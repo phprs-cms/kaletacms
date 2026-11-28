@@ -123,7 +123,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php foreach ($rows as $r): /* 3.32 (U27): who and what first, the form and its number under it */ ?>
 <tr data-enquiry="<?= (int) $r['id'] ?>">
 	<td><a href="<?= e($app->url($r['url'])) ?>"><?= bdi((string) ($r['name'] ?? $r['title'])) ?></a><br><span class="smltxt"><?= bdi(($r['title'] !== '' ? $r['title'] : t('Enquiry')) . ' #' . (int) $r['id']) ?></span></td>
-	<td><?= $r['status'] === 'new' ? '<span class="stitek stitek-koncept">' . e(t('new')) . '</span>' : '' ?></td>
+	<td><?= $r['status'] === 'new' ? '<span class="stitek stitek-koncept">' . e(t('new')) . '</span>' : '' ?><?= ($r['waiting_since'] ?? null) !== null ? '<span class="stitek" data-work-waiting>' . e(Kaleta\Core\EnquiryWaiting::label((string) $r['waiting_since'])) . '</span>' : '' /* 3.55 */ ?></td>
 	<td class="cislo"><?= e(format_date($r['date'], true)) ?></td>
 <?php if ($list === 'unassigned'): /* 3.32 (U35, R1): take an unanswered enquiry nobody handles; the Who cell above names it */ ?>
 	<td class="akce"><form method="post" action="<?= e($module->url('take')) ?>" data-enquiry-take><?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $r['id'] ?>"><button class="navigace" type="submit"><?= e(t('Take it')) ?></button></form></td>

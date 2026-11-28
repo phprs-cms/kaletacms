@@ -22,7 +22,7 @@ final class Enquiries extends Module
     public const string GROUP = 'Workspace';
     public const string ICON = 'poptavky';
 
-    public const array STATUSES = [0 => 'nová', 1 => 'přečtená', 2 => 'vyřízená'];
+    public const array STATUSES = [0 => 'new', 1 => 'read', 2 => 'resolved']; // 3.55: English dictionary keys (the Czech ones before)
     private const int PER_PAGE = 50;
 
     /** The text columns a search of enquiries looks in, besides the form data (3.52, A2) – the admin list and MCP list_enquiries. */
@@ -77,8 +77,10 @@ final class Enquiries extends Module
     {
         // T1 (Q5): the retention of enquiries and applications runs in the daily clean-up job (Notifications::purgePersonalData), never on this GET
         $filter = $this->request->get('status');
+        // 3.55: To do is our move – an enquiry waiting for the customer has its own tab (Core\EnquiryWaiting), oldest wait first
         $conditions = match ($filter) {
-            'otevrene' => ['stav < 2'],
+            'otevrene' => ['stav < 2 AND waiting_since IS NULL'],
+            'waiting' => [\Kaleta\Core\EnquiryWaiting::OPEN],
             'vyrizene' => ['stav = 2'],
             'moje' => ['prirazeno = ' . (int) $this->app->auth()->id()],
             default => [],
@@ -106,7 +108,7 @@ final class Enquiries extends Module
         $whereParts = 'WHERE ' . implode(' AND ', $conditions) . ' AND ' . $this->visibleHere(); // never empty: spam is left out unless asked for
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
-        $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano FROM {poptavky} ' . $whereParts . ' ORDER BY idp DESC LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
+        $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . ($filter === 'waiting' ? 'waiting_since, idp' : 'idp DESC') . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
         $deals = isset($this->kernel->modules()[Pipeline::IDENT]) ? \Kaleta\Core\Deals::forEnquiries($this->db, array_map('intval', array_column($rows, 'idp'))) : [];
 
@@ -114,6 +116,7 @@ final class Enquiries extends Module
             'enquiries' => $rows,
             'deals' => $deals, 'stages' => $deals !== [] ? \Kaleta\Core\Deals::stages($this->app->settings()) : [],
             'total' => $total,
+            'waiting' => (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryWaiting::OPEN . ' AND ' . self::NOT_SPAM . ' AND ' . $this->visibleHere()), // 3.55: the tab's count
             'filter' => $filter, 'kind' => $kind, 'spam' => (int) $this->db->value("SELECT COUNT(*) FROM {poptavky} WHERE kategorie = 'spam' AND " . $this->visibleHere()), 'search' => $search, 'pageNumber' => $pageNumber, 'perPage' => self::PER_PAGE,
             'users' => $this->db->pairs("SELECT idu, IF(jmeno = '', user, jmeno) FROM {uzivatele} WHERE blokovat = 0 ORDER BY " . $this->db->sortText("IF(jmeno = '', user, jmeno)")),
             'months' => $this->app->settings()->int('enquiries_months'),
@@ -217,7 +220,9 @@ final class Enquiries extends Module
 
     /**
      * Sends a reply to the enquiry's e-mail address (3.22, C10, Core\EnquiryReply) as the signed-in user: the site's sender,
-     * Reply-To = the user's e-mail, their signature appended; logged on the enquiry, resolved unless "keep open" is ticked.
+     * Reply-To = the user's e-mail, their signature appended; logged on the enquiry. 3.55: "After sending" (after =
+     * resolved | waiting | open) – resolved (the default), waiting for the customer's answer, or still open; keep_open=1
+     * without after still means open (forms and scripts from before 3.55).
      */
     protected function actionReply(): Response
     {
@@ -230,7 +235,9 @@ final class Enquiries extends Module
         $uploads = $this->request->fileList('files');
         try {
             $files = $internal !== [] || $uploads !== [] ? \Kaleta\Core\ReplyAttachments::collect($this->app, $internal, $uploads) : [];
-            $result = \Kaleta\Core\EnquiryReply::send($this->app, $id, $this->request->post('subject'), $this->request->post('text'), !$this->request->postBool('keep_open'), 'admin', $files);
+            $after = $this->request->post('after');
+            $after = in_array($after, ['resolved', 'waiting', 'open'], true) ? $after : ($this->request->postBool('keep_open') ? 'open' : 'resolved');
+            $result = \Kaleta\Core\EnquiryReply::send($this->app, $id, $this->request->post('subject'), $this->request->post('text'), $after === 'resolved', 'admin', $files, $after === 'waiting');
         } catch (\DomainException $e) {
             // what was written is not lost: the form shows it again, with the internal files ticked; uploads are chosen again
             $this->app->session->set('enquiry_reply_draft', ['id' => $id, 'subject' => mb_substr($this->request->post('subject'), 0, \Kaleta\Core\EnquiryReply::MAX_SUBJECT), 'text' => mb_substr($this->request->post('text'), 0, \Kaleta\Core\EnquiryReply::MAX_TEXT),
@@ -246,10 +253,12 @@ final class Enquiries extends Module
         }
         $added = $followUp !== null ? ' ' . t('A follow-up for %s is in My work.', format_date($followUp, true)) : '';
         if ($result['status'] === 'sent') {
-            return $this->back(t($result['resolved'] ? 'The reply was sent to %s and the enquiry is resolved.' : 'The reply was sent to %s.', $result['to']) . $added, 'detail', ['id' => $id]);
+            return $this->back(t($result['resolved'] ? 'The reply was sent to %s and the enquiry is resolved.' : ($result['waiting'] ? 'The reply was sent to %s and the enquiry waits for the customer.' : 'The reply was sent to %s.'), $result['to']) . $added, 'detail', ['id' => $id]);
         }
+        // 3.55: a reply still in the mail queue never marks the enquiry as waiting for the customer
+        $notWaiting = $after === 'waiting' ? ' ' . t('Not marked as waiting yet: the e-mail waits in the mail queue.') : '';
 
-        return $this->back(t('The reply could not be sent right now (%s). It waits in the mail queue and the site tries again in a few minutes – the history below shows when it goes out.', $result['error']) . $added, 'detail', ['id' => $id], 'chyba');
+        return $this->back(t('The reply could not be sent right now (%s). It waits in the mail queue and the site tries again in a few minutes – the history below shows when it goes out.', $result['error']) . $notWaiting . $added, 'detail', ['id' => $id], 'chyba');
     }
 
     /**
@@ -552,7 +561,7 @@ final class Enquiries extends Module
 
             return $this->back(t('Enquiries deleted: %d.', count($ids)));
         }
-        $this->db->run('UPDATE {poptavky} SET stav = 2 WHERE idp IN (' . $v . ')');
+        $this->db->run('UPDATE {poptavky} SET stav = 2, waiting_since = NULL WHERE idp IN (' . $v . ')'); // 3.55: a resolved enquiry does not wait
 
         return $this->back(t('Enquiries resolved: %d.', count($ids)));
     }
@@ -571,10 +580,38 @@ final class Enquiries extends Module
     {
         if ($this->request->isPost() && $this->findVisible($this->request->postInt('idp'), 'idp') !== null) {
             $state = $this->request->postInt('stav');
-            $this->db->update('poptavky', ['stav' => isset(self::STATUSES[$state]) ? $state : 1], ['idp' => $this->request->postInt('idp')]);
+            $state = isset(self::STATUSES[$state]) ? $state : 1;
+            // 3.55: resolving ends the waiting for the customer; reopening does not bring it back
+            $this->db->update('poptavky', ['stav' => $state] + ($state === 2 ? ['waiting_since' => null] : []), ['idp' => $this->request->postInt('idp')]);
         }
 
         return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.');
+    }
+
+    /**
+     * 3.55: "Wait for the customer" (waiting=1 – replied from the worker's own mail program) and "Customer answered"
+     * (waiting=0) on the detail (Core\EnquiryWaiting). The enquiry stays open either way.
+     */
+    protected function actionWaiting(): Response
+    {
+        $idp = $this->request->postInt('idp');
+        if (!$this->request->isPost() || $this->findVisible($idp, 'idp') === null) {
+            return $this->back('The enquiry does not exist.', '', [], 'chyba');
+        }
+        if ($this->request->postBool('waiting')) {
+            try {
+                \Kaleta\Core\EnquiryWaiting::set($this->app, $idp, (int) $this->app->auth()->id());
+            } catch (\DomainException $e) {
+                return $this->back($e->getMessage(), 'detail', ['id' => $idp], 'chyba');
+            }
+            \Kaleta\Core\ChangeLog::write($this->app, self::IDENT, 'waiting', '#' . $idp);
+
+            return $this->back('The enquiry waits for the customer.', 'detail', ['id' => $idp]);
+        }
+        \Kaleta\Core\EnquiryWaiting::clear($this->db, $idp);
+        \Kaleta\Core\ChangeLog::write($this->app, self::IDENT, 'customer answered', '#' . $idp);
+
+        return $this->back('No longer waiting – the enquiry is back in To do.', 'detail', ['id' => $idp]);
     }
 
     /**

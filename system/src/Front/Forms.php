@@ -265,6 +265,17 @@ final class Forms
         \Kaleta\Core\Webhook::enquiryReceived($this->app, $idp, (string) $element['obsah']['nazev'], $data, $email, $back, $campaign, $landing, $referrer, (string) $element['id'], $about);
         // a sheet and the CRM (2.13): through the connector queue, never while the visitor waits
         \Kaleta\Core\EnquiryDelivery::enquiryReceived($this->app, $idp, $source, (string) $element['obsah']['nazev'], $about, $email, $back, \Kaleta\Core\EnquiryDelivery::fields($data, $types));
+        if ($email !== '') {
+            // 3.55: the customer answered through the site – their other enquiries no longer wait for them. After every hook
+            // of the stored enquiry and never failing the form: the column may be missing while a migration waits.
+            try {
+                \Kaleta\Core\EnquiryWaiting::clearForAddress($db, $email, $idp);
+            } catch (\Throwable $e) {
+                if (!$e instanceof \PDOException || !\Kaleta\Core\Db::tableMissing($e)) {
+                    error_log('Kaleta: the waiting for the customer of earlier enquiries was not ended: ' . $e->getMessage());
+                }
+            }
+        }
         if ($gatedFile !== '') {
             \Kaleta\Core\Documents::sendGated($this->app, $email, $gatedFile); // a signed link that works for a week
         }

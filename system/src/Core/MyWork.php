@@ -144,13 +144,14 @@ final class MyWork
                 // opening an enquiry is not handling it – while it is new or arrived within UNASSIGNED_DAYS (3.32 review)
                 $where = ($list === 'assigned' ? 'prirazeno = ? AND stav < 2' : 'prirazeno IS NULL AND ' . self::UNANSWERED . ' AND (stav = 0 OR datum >= ?)') . ' AND ' . EnquiryVisibility::NOT_SPAM;
                 // 3.34 second review N6: not the job enquiries still moving to Applications for a person without them, never a moved twin
-                $rows = $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav, priorita FROM {poptavky} WHERE ' . $where
+                $rows = $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav, priorita, waiting_since FROM {poptavky} WHERE ' . $where
                     . ' AND ' . EnquiryVisibility::visible($db, $app->settings(), $app->auth()->hasModule(Applications::SECTION)) . ' ORDER BY idp DESC' . $limit,
                     $list === 'assigned' ? [$userId] : [Clock::at('-' . self::UNASSIGNED_DAYS . ' days')]);
 
                 // 3.32: name = who and what (RecordTitle::enquiry) for the screen; the MCP tool my_work keeps title (the form) and leaves name out
                 return array_map(fn (array $p): array => ['kind' => 'enquiry', 'id' => (int) $p['idp'], 'title' => (string) $p['formular'], 'name' => RecordTitle::enquiry($p), 'about' => (string) $p['tema'],
                     'status' => ['new', 'read', 'resolved'][(int) $p['stav']] ?? 'new', 'priority' => Triage::PRIORITIES[(int) $p['priorita']] ?? null, 'date' => (string) $p['datum'],
+                    'waiting_since' => EnquiryWaiting::waits($p) ? (string) $p['waiting_since'] : null, // 3.55: waits for the customer
                     'url' => 'admin.php?module=enquiries&action=detail&id=' . (int) $p['idp']], $rows);
             case 'pages':
                 $soon = Clock::day('+' . self::REVIEW_DAYS . ' days');

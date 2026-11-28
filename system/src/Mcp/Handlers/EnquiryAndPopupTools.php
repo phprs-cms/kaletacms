@@ -173,7 +173,12 @@ trait EnquiryAndPopupTools
             }
         }
         if ($changes !== []) {
+            // 3.55: a resolved enquiry does not wait for the customer – reported as "waiting" only when it did wait
+            $cleared = ($changes['stav'] ?? null) === 2 && \Kaleta\Core\EnquiryWaiting::clear($db, $id);
             $db->update('poptavky', $changes, ['idp' => $id]);
+            if ($cleared) {
+                $changes['waiting'] = true;
+            }
         }
         if (isset($a['add_note'])) {
             \Kaleta\Core\Comments::add($db, \Kaleta\Core\Comments::enquiry($id), (string) $a['add_note'], $auth->user() ?? [], 'mcp');
@@ -226,7 +231,7 @@ trait EnquiryAndPopupTools
         $result = \Kaleta\Core\EnquiryReply::send($this->app, (int) ($a['id'] ?? 0), is_string($a['subject'] ?? null) ? $a['subject'] : '', is_string($a['text'] ?? null) ? $a['text'] : '',
             ($a['keep_open'] ?? false) !== true, 'mcp');
 
-        return ['id' => (int) ($a['id'] ?? 0)] + $result + ['next' => $result['status'] === 'sent'
+        return ['id' => (int) ($a['id'] ?? 0)] + array_diff_key($result, ['waiting' => true]) /* 3.55: never waits over MCP – output unchanged */ + ['next' => $result['status'] === 'sent'
             ? 'Tell the user the reply went out. It is in the enquiry\'s history in the administration.'
             : 'Tell the user the mail server refused it for now (' . $result['error'] . '); the site retries from its mail queue – the enquiry\'s history shows when it goes out.'];
     }

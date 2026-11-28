@@ -155,12 +155,17 @@ final class EnquiryReply
      * by a person in the administration – never over MCP) go with the e-mail; such a reply is never queued: when the mail
      * server refuses it, nothing is recorded and \DomainException says so (the form keeps the text and the chosen files).
      *
+     * 3.55: every recorded reply sets the waiting for the customer (Core\EnquiryWaiting) by one rule – waiting_since = now
+     * when $wait, the enquiry stays open and the e-mail really left; NULL otherwise. So the days count from our last
+     * message, a resolving reply clears, and a reply waiting in the mail queue never claims to wait for the customer.
+     *
      * @param bool $resolve true = the enquiry becomes resolved (the default in the form); otherwise it stays as it is
      * @param 'admin'|'mcp' $via
      * @param list<array{name: string, type: string, data: string, file: int, queue: false}> $attachments
-     * @return array{status: 'sent'|'queued', error: string, resolved: bool, to: string}
+     * @param bool $wait 3.55: the next move is the customer's ("After sending: Waiting for the customer's answer")
+     * @return array{status: 'sent'|'queued', error: string, resolved: bool, to: string, waiting: bool}
      */
-    public static function send(App $app, int $idp, string $subject, string $text, bool $resolve, string $via = 'admin', array $attachments = []): array
+    public static function send(App $app, int $idp, string $subject, string $text, bool $resolve, string $via = 'admin', array $attachments = [], bool $wait = false): array
     {
         $db = $app->db();
         $s = $app->settings();
@@ -209,6 +214,8 @@ final class EnquiryReply
         } elseif ((int) $enquiry['stav'] === 0) {
             $changes['stav'] = 1;
         }
+        $waiting = $wait && !$resolve && $ok;
+        $changes['waiting_since'] = $waiting ? Clock::now() : null; // 3.55: the one rule of every recorded reply
         if ($enquiry['prirazeno'] === null && $sent['by_id'] > 0) {
             $changes['prirazeno'] = $sent['by_id']; // who answered handles it, unless someone already does
             $changes['assigned_by'] = $sent['by_id']; // 3.51 (N148): they took it themselves
@@ -221,7 +228,7 @@ final class EnquiryReply
         Events::record($db, 'enquiry.replied', $ok ? 'info' : 'warning', mb_substr(t($ok ? '%s replied to enquiry #%d.' : '%s replied to enquiry #%d – the e-mail waits in the queue for another attempt.', $name, $idp), 0, 255),
             ['enquiry' => $idp, 'via' => $via]);
 
-        return ['status' => $ok ? 'sent' : 'queued', 'error' => $error, 'resolved' => $resolve, 'to' => $to[0]];
+        return ['status' => $ok ? 'sent' : 'queued', 'error' => $error, 'resolved' => $resolve, 'to' => $to[0], 'waiting' => $waiting];
     }
 
     /**

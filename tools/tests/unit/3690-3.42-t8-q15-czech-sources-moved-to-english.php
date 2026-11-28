@@ -54,6 +54,9 @@ $q15Moved = [
     ['zatím nepoužita', 'not used yet', 'admin-'],
     ['zobrazit', 'show', 'admin-'],
     ['Štítek', 'Tag', 'admin-'],
+    ['nová', 'new', 'admin-'], // 3.55 A6: Enquiries::STATUSES
+    ['přečtená', 'read', 'admin-'],
+    ['vyřízená', 'resolved', 'admin-'],
 ];
 // the sets a pair is checked in: the admin's or the installer's for calls in their views and modules, every set for the
 // rest (Core code runs under the site's dictionaries for MCP and the public pages and under the admin's on a screen)

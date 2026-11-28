@@ -33,16 +33,27 @@ use Kaleta\Admin\Modules\Enquiries;
 
 // 3.19.1 (N79): a page becomes a link only with a safe address (an imported enquiry carries what the old site sent)
 $pageLink = Kaleta\Front\Forms::isSafePage((string) $p['stranka']);
+// 3.55: waits for the customer (Core\EnquiryWaiting – only an open enquiry); the hidden input of the waiting forms
+$waits = Kaleta\Core\EnquiryWaiting::waits($p);
+$waitingIdp = '<input type="hidden" name="idp" value="' . (int) $p['idp'] . '">';
+$mailboxNote = t('Kaleta does not read your mailbox. When the customer answers there, come back and click “Customer answered”. A new enquiry from the same address ends the waiting by itself.');
 ?>
 <div class="zaznam-lista" data-record-bar>
 <a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All enquiries')) ?></a>
 <div class="zaznam-akce">
 	<span class="stitek<?= (int) $p['stav'] === 2 ? ' stitek-vydano' : '' ?>" data-record-state><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span>
+<?php if ($waits): ?>
+	<span class="stitek" data-record-waiting><?= e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) ?></span>
+	<form method="post" action="<?= e($module->url('waiting')) ?>" data-record-answered><?= $csrf ?><?= $waitingIdp ?><input type="hidden" name="waiting" value="0"><button class="navigace" type="submit"><?= e(t('Customer answered')) ?></button></form>
+<?php endif ?>
 <?php if ($p['email'] !== '' && ($p['anonymizovano'] ?? null) === null && (int) $p['stav'] !== 2): /* the reply starts below the conversation – one tap there, also on a phone */ ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
 <?php endif ?>
 	<form method="post" action="<?= e($module->url('status')) ?>" data-record-status><?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><input type="hidden" name="stav" value="<?= (int) $p['stav'] === 2 ? 1 : 2 ?>"><button class="<?= (int) $p['stav'] === 2 ? 'navigace' : 'tl' ?>" type="submit"><?= e(t((int) $p['stav'] === 2 ? 'Reopen' : 'Označit jako vyřízenou')) ?></button></form>
 	<details class="zaznam-vice" data-zavrit-mimo data-record-more><summary><?= e(t('More')) ?></summary><div class="zaznam-vice-menu">
+<?php if (!$waits && (int) $p['stav'] !== 2 && ($p['anonymizovano'] ?? null) === null): /* 3.55: answered from the worker's own mail program */ ?>
+		<form method="post" action="<?= e($module->url('waiting')) ?>" data-record-wait><?= $csrf ?><?= $waitingIdp ?><input type="hidden" name="waiting" value="1"><button class="navigace" type="submit"><?= e(t('Wait for the customer')) ?></button></form>
+<?php endif ?>
 <?php if (($p['anonymizovano'] ?? null) === null): ?>
 		<form method="post" action="<?= e($module->url('anonymise')) ?>" data-potvrdit="<?= e(t('Blank the name, e-mail, phone, message and attachments of this enquiry? The row stays for statistics.')) ?>"><?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><button class="navigace" type="submit"><?= e(t('Anonymise')) ?></button></form>
 <?php endif ?>
@@ -159,7 +170,12 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 		}) ?></span></div></div>
 	<?= $app->view->render('admin/attachments', ['box' => $attachments, 'prefix' => 'odpoved', 'reloadForm' => 'odpoved-nacist', 'linkedLabel' => t('Linked to the customer'),
 	    'confirm' => str_replace('%1$s', (string) $p['email'], t('Send this reply to %1$s now, with attachments (%2$d)? It goes out as a real e-mail and cannot be taken back.'))]) ?>
-	<div class="radek"><span></span><div><label><input type="checkbox" name="keep_open" value="1"> <?= e(t('Keep the enquiry open (otherwise it is marked resolved)')) ?></label></div></div>
+	<?php /* 3.55: one choice of what follows the reply (Enquiries::actionReply, after = resolved | waiting | open) */ ?>
+	<div class="radek"><span class="popisek"><?= e(t('After sending')) ?></span><div class="volby-pod-sebou" data-reply-after>
+<?php foreach (['resolved' => 'Resolved', 'waiting' => 'Waiting for the customer’s answer', 'open' => 'Still open – I will continue'] as $afterKey => $afterLabel): ?>
+		<label><input type="radio" name="after" value="<?= e($afterKey) ?>"<?= $afterKey === ($waits ? 'waiting' : 'resolved') ? ' checked' : '' ?>> <?= e(t($afterLabel)) ?></label>
+<?php endforeach ?>
+		<span class="napoveda"><?= e($mailboxNote) ?></span></div></div>
 	<?php /* 3.32 (R4): the follow-up is offered with the reply – with no inbound mail, the task is the only memory of a reply left unanswered */ ?>
 	<div class="radek"><label for="odpoved-navazat"><?= e(t('Follow up if they do not answer')) ?></label><div><select id="odpoved-navazat" name="follow_up" data-reply-follow-up><option value=""><?= e(t('No follow-up')) ?></option>
 <?php foreach (Kaleta\Admin\TaskPanel::FOLLOW_UP as $key => $days): ?>
@@ -256,6 +272,9 @@ if ($testimonialFits): ?>
 	<dt><?= e(t('Campaign')) ?></dt><dd><?= e(Kaleta\Front\Forms::campaignText($p['kampan'])) ?></dd>
 <?php endif ?>
 	<dt><?= e(t('Status')) ?></dt><dd><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></dd>
+<?php if ($waits): /* 3.55: also where the reply form is not shown (a site without SMTP) */ ?>
+	<dt><?= e(t('Waiting for the customer')) ?></dt><dd data-details-waiting><?= e(t('since %s', format_date((string) $p['waiting_since'], true))) ?> · <?= e($mailboxNote) ?></dd>
+<?php endif ?>
 <?php if (($p['anonymizovano'] ?? null) !== null): ?>
 	<dt><?= e(t('Anonymised')) ?></dt><dd><?= e(format_date((string) $p['anonymizovano'], true)) ?> · <?= e(t('the row stays for statistics without the person')) ?></dd>
 <?php endif ?>

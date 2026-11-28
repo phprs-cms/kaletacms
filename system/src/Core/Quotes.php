@@ -667,6 +667,14 @@ final class Quotes
             if ($done === null) {
                 return false;
             }
+            // 3.55: the customer answered through the quote – the enquiry it was made from no longer waits for them
+            if ((int) ($done['enquiry_id'] ?? 0) > 0) {
+                try {
+                    EnquiryWaiting::clear($db, (int) $done['enquiry_id']);
+                } catch (\PDOException $e) {
+                    Db::rethrowUnlessMissing($e); // a site whose migration 0143 has not run yet
+                }
+            }
             Events::record($db, 'quote.' . $decision, 'info', mb_substr(t($decision === 'accepted' ? 'Quote %s was accepted by the customer.' : 'Quote %s was declined by the customer.', $done['label']), 0, 255), ['quote' => $id]);
             foreach (array_unique(array_filter([$done['owner_id'] ?? $done['sent_by']])) as $person) {
                 if (Quotes::mayOpen($db, $s, (int) $person)) {

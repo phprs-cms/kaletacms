@@ -22,6 +22,7 @@ $n6Exempt = [
         'SELECT triaged_by FROM {poptavky} WHERE idp = ?' => 'saving a triage a caller allowed',
         'SELECT idp, zdroj FROM {poptavky} WHERE idp = ?' => 'the rule on an enquiry the form has just stored'],
     'src/Core/Contacts.php' => ['SELECT p.idp, p.datum, p.formular, c.id, c.summary FROM {poptavky} p' => 'the first-contact line of the expiring enquiries the retention chose'],
+    'src/Core/EnquiryWaiting.php' => ['SELECT stav, prirazeno, anonymizovano, waiting_since FROM {poptavky} WHERE idp = ?' => 'marking an enquiry its caller found visible as waiting for the customer (3.55)'],
     'src/Core/Assignment.php' => ['SELECT formular FROM {poptavky} WHERE idp = ?' => 'the form name of an enquiry its caller just assigned'],
     'src/Admin/Modules/Enquiries.php' => [
         'FROM {poptavky} \' . $whereParts' => 'the list: $whereParts carries visibleHere()',
@@ -105,4 +106,4 @@ check('3.34 second review N6: visible() – a twin is an application with the en
 $n6Places = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Enquiries.php');
 check('[source-pin] 3.34 second review N6: in Enquiries the detail, attachment, triage, notes, status, delete, bulk and CSV act only on what the person may see', [
     substr_count($n6Places, '$this->findVisible('), str_contains($n6Places, "\$this->db->all('SELECT idp FROM {poptavky} WHERE idp IN (' . implode(',', \$ids) . ') AND ' . \$this->visibleHere())"),
-    str_contains($n6Places, "\$this->db->all('SELECT * FROM {poptavky} WHERE ' . \$this->visibleHere() . ' ORDER BY idp')")], [8, true, true]); // 3.49 A: + saved_reply_json
+    str_contains($n6Places, "\$this->db->all('SELECT * FROM {poptavky} WHERE ' . \$this->visibleHere() . ' ORDER BY idp')")], [9, true, true]); // 3.49 A: + saved_reply_json; 3.55: + waiting

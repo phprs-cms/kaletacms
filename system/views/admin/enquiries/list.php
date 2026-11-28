@@ -16,6 +16,7 @@
  * @var array{0: string, 1: int}|null $suggestion [country, months] usually kept there
  * @var string $kind the triage kind shown ('' = all but spam, '-' = not sorted yet)
  * @var int $spam enquiries marked as spam
+ * @var int $waiting open enquiries waiting for the customer (3.55, Core\EnquiryWaiting::OPEN; spam left out)
  * @var string $search
  * @var array<int, string> $users
  * @var array<int, array{id: int, stage: string, closed: bool}> $deals the deal each enquiry became (3.31, Core\Deals::forEnquiries; empty without the Pipeline)
@@ -37,8 +38,8 @@ $preview = function (string $data) use ($yes): string {
 };
 ?>
 <nav class="zalozky" aria-label="<?= e(t('Enquiry status')) ?>">
-<?php foreach (['' => 'Všechny', 'otevrene' => 'To do', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
-	<a href="<?= e($module->url('', array_filter(['status' => $key, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t($name)) ?></a>
+<?php foreach (['' => 'Všechny', 'otevrene' => 'To do', 'waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
+	<a href="<?= e($module->url('', array_filter(['status' => $key, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= $key === 'waiting' && $waiting > 0 ? ' (' . $waiting . ')' : '' ?></a>
 <?php endforeach ?>
 </nav>
 <nav class="zalozky" aria-label="<?= e(t('Kind')) ?>">
@@ -74,7 +75,7 @@ $preview = function (string $data) use ($yes): string {
 	<td><?= bdi($p['formular']) ?><?= ($p['tema'] ?? '') !== '' ? '<br><small>' . e(t('Topic')) . ': ' . (Kaleta\Front\Forms::isSafePage((string) $p['stranka']) ? '<a href="' . e($p['stranka']) . '" target="_blank" rel="noopener">' . bdi($p['tema']) . '</a>' : bdi($p['tema'])) . '</small>' : '' ?><?= $p['email'] !== '' ? '<br><small><bdi>' . mark_words((string) $p['email'], $search) . '</bdi></small>' : '' ?><?= $p['kategorie'] !== '' ? '<br><span class="stitek">' . e(t(Kaleta\Core\Triage::CATEGORIES[$p['kategorie']] ?? $p['kategorie'])) . '</span>' : '' ?><?= (int) $p['priorita'] === 3 ? ' <span class="stitek stitek-koncept">' . e(t('urgent')) . '</span>' : '' ?></td>
 	<?php $text = $preview((string) $p['data']); /* 3.32: no empty link when the form carried no text (axe link-name) */ ?>
 	<td><?= $text !== '' ? '<a href="' . e($module->url('detail', ['id' => $p['idp']])) . '"><bdi>' . mark_snippet($text, $search) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>
-	<td><span class="stitek<?= (int) $p['stav'] === 0 ? ' stitek-koncept' : ((int) $p['stav'] === 2 ? ' stitek-vydano' : '') ?>"><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span><?= $p['prirazeno'] && isset($users[(int) $p['prirazeno']]) ? '<br><small>' . e($users[(int) $p['prirazeno']]) . '</small>' : '' ?><?php if (isset($deals[(int) $p['idp']])): $deal = $deals[(int) $p['idp']]; $dealKind = $stageKinds[$deal['stage']] ?? 'open'; /* 3.31 */ ?><br><a class="stitek obchod-odznak<?= $dealKind === 'won' ? ' stitek-vydano' : ($dealKind === 'lost' ? ' stitek-chyba' : '') ?>" href="<?= e($app->url(Kaleta\Core\Deals::adminPath($deal['id']))) ?>" data-enquiry-deal="<?= (int) $deal['id'] ?>"><?= e(t('Deal: %s', $stageLabels[$deal['stage']] ?? $deal['stage'])) ?></a><?php endif ?></td>
+	<td><span class="stitek<?= (int) $p['stav'] === 0 ? ' stitek-koncept' : ((int) $p['stav'] === 2 ? ' stitek-vydano' : '') ?>"><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span><?= Kaleta\Core\EnquiryWaiting::waits($p) ? ' <span class="stitek" data-enquiry-waiting>' . e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) . '</span>' : '' /* 3.55 */ ?><?= $p['prirazeno'] && isset($users[(int) $p['prirazeno']]) ? '<br><small>' . e($users[(int) $p['prirazeno']]) . '</small>' : '' ?><?php if (isset($deals[(int) $p['idp']])): $deal = $deals[(int) $p['idp']]; $dealKind = $stageKinds[$deal['stage']] ?? 'open'; /* 3.31 */ ?><br><a class="stitek obchod-odznak<?= $dealKind === 'won' ? ' stitek-vydano' : ($dealKind === 'lost' ? ' stitek-chyba' : '') ?>" href="<?= e($app->url(Kaleta\Core\Deals::adminPath($deal['id']))) ?>" data-enquiry-deal="<?= (int) $deal['id'] ?>"><?= e(t('Deal: %s', $stageLabels[$deal['stage']] ?? $deal['stage'])) ?></a><?php endif ?></td>
 	<td class="stred"><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" aria-label="<?= e(t('Select')) ?>: #<?= (int) $p['idp'] ?>"></td>
 </tr>
 <?php endforeach ?>

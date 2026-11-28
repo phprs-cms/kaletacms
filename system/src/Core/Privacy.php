@@ -351,7 +351,7 @@ final class Privacy
         EnquiryFiles::delete($rows, $db);
         foreach ($rows as $r) {
             $db->update('poptavky', ['data' => (string) json_encode(self::anonymiseData(json_decode((string) $r['data'], true) ?: []), JSON_UNESCAPED_UNICODE),
-                'email' => '', 'navrh_odpovedi' => null, 'poznamka' => null, 'vstup' => '', 'odkud' => '', 'anonymizovano' => date('Y-m-d H:i:s'),
+                'email' => '', 'navrh_odpovedi' => null, 'poznamka' => null, 'vstup' => '', 'odkud' => '', 'anonymizovano' => date('Y-m-d H:i:s'), 'waiting_since' => null,
                 'replies' => EnquiryReply::anonymised($r['replies'])], ['idp' => $r['idp']]); // who replied and when stay, the text goes (3.22)
         }
         Comments::anonymiseEnquiries($db, array_map('intval', array_column($rows, 'idp')));
