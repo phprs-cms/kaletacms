@@ -117,9 +117,9 @@ trait WorkTools
         $origin = $this->app->request->origin();
         $row = function (array $r) use ($origin): array {
             $out = ['id' => $r['id'], 'title' => $r['title']];
-            foreach (['collection', 'about', 'status', 'priority', 'reasons', 'review_by', 'valid_until', 'date'] as $key) {
+            foreach (['collection', 'about', 'status', 'priority', 'reasons', 'review_by', 'valid_until', 'date', 'waiting_since'] as $key) {
                 if (isset($r[$key]) && $r[$key] !== '' && $r[$key] !== []) {
-                    $out[$key] = $key === 'date' ? substr((string) $r[$key], 0, 16) : $r[$key];
+                    $out[$key] = in_array($key, ['date', 'waiting_since'], true) ? substr((string) $r[$key], 0, 16) : $r[$key]; // 3.55: waiting_since
                 }
             }
             if (($r['comments'] ?? 0) > 0) {

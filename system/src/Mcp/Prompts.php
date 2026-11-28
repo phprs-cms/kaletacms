@@ -449,7 +449,8 @@ final class Prompts
                    the admin_url. Then `list_quotes` with status sent: a quote without an answer for a week needs a follow-up;
                    when I tell you the customer's answer, record it with `mark_quote`.
                 4. Follow-ups: every enquiry or quote that waits for the customer gets a task with a due date (`list_tasks`
-                   first, then `save_task`); finished ones `complete_task`.
+                   first, then `save_task`) – an enquiry that waits for the customer is marked too (`update_enquiry`
+                   waiting); finished ones `complete_task`.
                 5. End with a short list: what I should decide or send today, what you drafted, and what waits for whom.
 
                 Never send, publish or delete anything on your own. `reply_to_enquiry` and `send_quote` e-mail a customer: only

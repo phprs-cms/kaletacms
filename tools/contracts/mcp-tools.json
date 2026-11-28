@@ -2864,7 +2864,8 @@
             "id": "integer",
             "note": "string",
             "priority": "string",
-            "status": "string"
+            "status": "string",
+            "waiting": "boolean"
         },
         "required": [
             "id"

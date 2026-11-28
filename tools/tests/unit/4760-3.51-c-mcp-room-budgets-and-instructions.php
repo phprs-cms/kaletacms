@@ -11,9 +11,10 @@ use Kaleta\Mcp\Translator as C760Translator;
 $c760All = array_map(Kaleta\Mcp\Server::listed(...), C760Translator::listAll(Kaleta\Mcp\Tools::definitions()));
 $c760Json = fn (mixed $v): int => strlen((string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 $c760Bytes = fn (string $set): int => $c760Json(['tools' => C760Discovery::essentials($c760All, 'full', C760Catalog::listOf($set) ?? [])]);
-// 3.50.1 measured work 53,998 (2 bytes free), essentials 48,132, migration 48,257, fleet 27,433 – 3.51 keeps 800 free in the work set
-$c760Targets = ['work' => 53200, 'essentials' => 47900, 'migration' => 48000, 'fleet' => 27433];
-check('3.51 C1: every focused set stays at or under its 3.51 target (work leaves 800 bytes of its 54,000 for the next tools)', array_keys(array_filter($c760Targets,
+// 3.50.1 measured work 53,998 (2 bytes free), essentials 48,132, migration 48,257, fleet 27,433 – 3.51 keeps 800 free in the work set;
+// 3.55 (owner decision): work 53,400 for update_enquiry waiting (53,269 measured), still 600 under the hard 54,000
+$c760Targets = ['work' => 53400, 'essentials' => 47900, 'migration' => 48000, 'fleet' => 27433];
+check('3.51 C1: every focused set stays at or under its target (work, raised in 3.55, leaves 600 bytes of its 54,000 for the next tools)', array_keys(array_filter($c760Targets,
     fn (int $max, string $set): bool => $c760Bytes($set) > $max, ARRAY_FILTER_USE_BOTH)), []);
 $c760Tagged = [];
 foreach ($c760All as $c760Tool) {

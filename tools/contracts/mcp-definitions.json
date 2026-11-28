@@ -184,7 +184,7 @@
         "hledej",
         "search_site"
     ],
-    "raw": "4fc2cc6d46738a030028acbd5224da57a403820405338771689d88ba85ec7441",
+    "raw": "144cd854627c92cbfb2ec86b5a43edef3752472d7eade913f6272a70b4d6f222",
     "discovery": "f1edcf77b0a8fdd0d2a94d6928db8cb69038a4775befd3e06ac1fcfb8d0cd74d",
     "sha256": {
         "info_o_webu": "f3616b3d0a440cac737e92ff73850d599c5a867d94736a7f68cb44414d0f059e",
@@ -227,7 +227,7 @@
         "importuj_web": "06d522affd92a8c6a808203cb905457e30166cc677f0a0516ef019151654a74c",
         "nahled_odkaz": "beca46a54cab6e4fafcf806b477cc0fe423f8d349faefc541214d5b7da4817e4",
         "uprav_nastaveni": "49c44a45a318d419aa94783d58f79f0e57e24199a316e7f4eaacb1cc4b9668fc",
-        "seznam_poptavek": "487e8e340708f35727e477737f67ec5ad28d0f709e4888ebac6f6964a823ea1c",
+        "seznam_poptavek": "ffdb80332b8fc0a8627f09524baf23ac1157e59d228ba4e1de014ee05cbf6dfa",
         "seznam_presmerovani": "09a94c4b19b859a59917b77f456f1ac03f31618364187d44aec9cff4261d6b02",
         "uloz_presmerovani": "adb3e97d9fd7e6e5420eae36ab3c9410ed690b28130ea8f59ce56381e2125500",
         "list_trash": "90a30c2b55ea80aa5a641b1013c6c97d372e511eba76fa4b6374cf8c6eedec75",
@@ -245,7 +245,7 @@
         "delete_section": "3cad99101fbc2ec2dc5d53656826e1b76f964e9bbcbb29e20577c92c355f51e2",
         "update_media": "82fcba73b94973ee9672bd8aeb70b6175493f4a0bfd8be8d346bb3f0560da552",
         "delete_media": "7aa5db737e2f56e6a8ceb8161431d14edf5f3133dd6ec7d111e2b1a17786ff6a",
-        "update_enquiry": "9c72e7f5ccef8cb10ceae5bbd66fb76672aefea13500377a9dc0cdf5cb2269d0",
+        "update_enquiry": "c24face8104bb9ba6624d291794e3b33aed10172aa15d30444b3ebb02bf069af",
         "request_testimonial": "b49dcaf297e055e50ebe4e2710f54e22a2518bafa2f2483299b52df2ded092da",
         "reply_to_enquiry": "1305aa053c50f488ee1dd272c5b50f50250221c65e4325529b1cbfc2ba7b3b55",
         "triage_enquiries": "ada9a6fbb3f7cceb01218a0cc4bf7d3b5dce111c64276b98c63919475a117699",

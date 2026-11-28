@@ -33,11 +33,12 @@ trait EnquiryAndPopupTools
                     'aktivni' => ['type' => 'boolean', 'description' => 'true = okno se ukazuje na webu (jen publikované, jen na výslovný pokyn uživatele)'],
                     'poradi' => Schema::number('Pořadí, menší = přednost'), 'valid_until' => Schema::text('True until YYYY-MM-DD (2.10): after this day it hides itself; empty string = always (optional)'), 'review_by' => Schema::text('Review by YYYY-MM-DD (2.10): on this day the site audit and the event content.review ask the user to check it; empty string = none (optional)')])],
             'seznam_poptavek' => ['Poptávky z formulářů webu (rozšíření Formuláře a poptávky; jen s právem k Poptávkám), nejnovější první: datum, formulář, stránka, téma (about: položka kolekce, stránka nebo okno, kde formulář byl), kampaň (utm), e-mail, stav a vyplněná pole. Obsahují osobní údaje – používej je jen k tomu, oč uživatel žádá.',
-                Schema::object(['stav' => Schema::text('nove | prectene | vyrizene | vse (výchozí)'), 'hledat' => Schema::text('text v e-mailu nebo obsahu (nepovinné)'), 'limit' => Schema::number('1-50, výchozí 20'),
+                Schema::object(['stav' => Schema::text('nove | prectene | vyrizene | ceka | vse (výchozí)'), 'hledat' => Schema::text('text v e-mailu nebo obsahu (nepovinné)'), 'limit' => Schema::number('1-50, výchozí 20'),
                     'kategorie' => Schema::text('sales | support | job | supplier | spam | other | unsorted (nepovinné; bez ní se spam vynechá). Když jsou zapnuté Žádosti o místo (site_info features.applications), najdeš je v list_applications')])],
             'delete_popup' => ['Deletes a pop-up window for good, with its counters (administrators; only when the user explicitly asks).', Schema::object(['id' => Schema::number('pop-up ID from list_popups')], ['id'])],
             'update_enquiry' => ['Marks an enquiry new, read or resolved, adds an internal note (add_note, kept with who and when) and saves its triage (users with the Enquiries section): the kind, the priority and a drafted reply that a person checks and sends. A triage a person made is kept. A drafts-only connection saves only the triage (category, priority, draft_reply) – a suggestion; the status and the note are a person\'s.',
-                Schema::object(['id' => Schema::number('enquiry ID from list_enquiries'), 'status' => Schema::text('new | read | resolved'), 'note' => Schema::text('the summary note (replaces the previous one)'),
+                Schema::object(['id' => Schema::number('enquiry ID'), 'status' => Schema::text('new | read | resolved'), 'note' => Schema::text('the summary note (replaces the previous)'),
+                    'waiting' => ['type' => 'boolean', 'description' => 'true = waits for the customer from now; false = no longer'],
                     'add_note' => Schema::text('appends an internal note as the connected user; earlier notes stay (the customer never sees them)'),
                     'assignee' => Schema::text('who handles it: a user id, an e-mail, "me" or "none" (a user with the Enquiries section; e-mails them a link)'),
                     'category' => Schema::text('sales | support | job | supplier | spam | other'), 'priority' => Schema::text('high | normal | low'), 'draft_reply' => Schema::text('a short reply in the language of the enquiry – never promise prices, dates or facts the site does not state')], ['id'])],
@@ -72,6 +73,8 @@ trait EnquiryAndPopupTools
         if (isset($statuses[$a['stav'] ?? ''])) {
             $whereParts[] = 'stav = ?';
             $params[] = $statuses[$a['stav']];
+        } elseif (($a['stav'] ?? '') === 'ceka') {
+            $whereParts[] = \Kaleta\Core\EnquiryWaiting::OPEN; // 3.55: open and waiting for the customer
         }
         // a number (a phone, a year) is searched as before 3.52, never ignored
         $search = is_scalar($a['hledat'] ?? null) ? trim((string) $a['hledat']) : '';
@@ -97,7 +100,7 @@ trait EnquiryAndPopupTools
         $limit = max(1, min(50, (int) ($a['limit'] ?? 20)));
         $statusNames = array_flip($statuses);
 
-        $rows = $db->all('SELECT idp, datum, formular, stranka, tema, vstup, odkud, kampan, email, stav, kategorie, priorita, navrh_odpovedi, triaged_by, data, prirazeno, (stav < 2 AND email <> \'\' AND anonymizovano IS NULL AND (replies IS NULL OR replies IN (\'\', \'[]\'))) AS unanswered FROM {poptavky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY idp DESC LIMIT ' . $limit, $params);
+        $rows = $db->all('SELECT idp, datum, formular, stranka, tema, vstup, odkud, kampan, email, stav, kategorie, priorita, navrh_odpovedi, triaged_by, data, prirazeno, waiting_since, (stav < 2 AND email <> \'\' AND anonymizovano IS NULL AND (replies IS NULL OR replies IN (\'\', \'[]\'))) AS unanswered FROM {poptavky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY idp DESC LIMIT ' . $limit, $params);
         // 3.49 A: how many saved replies get_email_signature brings – once, on the first enquiry still waiting for an answer
         $savedReplies = array_filter(array_column($rows, 'unanswered')) !== [] ? \Kaleta\Core\SavedReplies::count($db) : 0;
         $firstUnanswered = $savedReplies > 0 ? (int) (array_values(array_filter($rows, fn (array $p): bool => (bool) $p['unanswered']))[0]['idp'] ?? 0) : 0;
@@ -115,6 +118,8 @@ trait EnquiryAndPopupTools
                 'draft_reply' => $p['navrh_odpovedi'] ?: null, 'triaged_by' => in_array($p['triaged_by'], ['claude', 'assistant', 'rule'], true) ? $p['triaged_by'] : 'person'] : [])
             // 3.24: who handles it ({id, name}; a removed account is "(former user)"), only when someone does
             + ($p['prirazeno'] !== null ? ['assignee' => \Kaleta\Core\Handover::person($db, $p['prirazeno'])] : [])
+            // 3.55: since when it waits for the customer, only on an open enquiry that does
+            + (\Kaleta\Core\EnquiryWaiting::waits($p) ? ['waiting_since' => substr((string) $p['waiting_since'], 0, 16)] : [])
             // 3.25: how many internal notes the team wrote on it (Core\Comments), only when there are some
             + (($notes[(int) $p['idp']] ?? 0) > 0 ? ['notes_count' => $notes[(int) $p['idp']]] : [])
             // 3.35 (N105): what the visitor typed or brought in the address
@@ -138,7 +143,7 @@ trait EnquiryAndPopupTools
 
         $need($auth->hasModule('enquiries'), 'Enquiries can be changed only by users with the Enquiries section.');
         // 3.34 second review N6: nothing still moving to Applications for a person without them, never a moved twin
-        $enquiry = $db->one('SELECT idp, data FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Admin\Modules\Enquiries::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
+        $enquiry = $db->one('SELECT idp, data, stav, anonymizovano, prirazeno, waiting_since FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Admin\Modules\Enquiries::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
             ?? throw new \InvalidArgumentException('The enquiry does not exist. Use list_enquiries.');
         if ($name === 'delete_enquiry') {
             \Kaleta\Admin\Modules\Enquiries::deleteAttachments([$enquiry], $db);
@@ -149,14 +154,21 @@ trait EnquiryAndPopupTools
             return ['deleted' => $id];
         }
         // a drafts-only connection (3.2) only suggests the triage – the status and the internal note are a person's
-        if ($auth->draftsOnly() && (isset($a['status']) || isset($a['note']) || isset($a['add_note']) || array_key_exists('assignee', $a))) {
+        // 3.55: whose move it is (waiting) is a person's statement too – array_key_exists, so even waiting: null is refused
+        if ($auth->draftsOnly() && (isset($a['status']) || isset($a['note']) || isset($a['add_note']) || array_key_exists('assignee', $a) || array_key_exists('waiting', $a))) {
             throw new \DomainException('This connection can only save drafts: for an enquiry that is its triage – category, priority and draft_reply – as a suggestion a person checks. '
-                . 'The status, the internal note and who handles it are set by a person (or a connection with full access); put what you would change into the note of the request or the summary of the run.');
+                . 'The status, the waiting state, the internal note and who handles it are set by a person (or a connection with full access); put what you would change into the note of the request or the summary of the run.');
         }
         $changes = [];
         if (isset($a['status'])) {
-            $status = ['new' => 0, 'read' => 1, 'resolved' => 2][(string) $a['status']] ?? throw new \InvalidArgumentException('status must be new, read or resolved.');
+            $status = ['new' => 0, 'read' => 1, 'resolved' => 2][(string) $a['status']]
+                ?? throw new \InvalidArgumentException('status must be new, read or resolved – to mark it waiting for the customer use waiting: true.');
             $changes['stav'] = $status;
+        }
+        // 3.55: waiting for the customer (Core\EnquiryWaiting) – checked here, before anything is written
+        $waiting = isset($a['waiting']) ? filter_var($a['waiting'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? throw new \InvalidArgumentException('waiting must be true or false.') : null;
+        if ($waiting === true && (($changes['stav'] ?? (int) $enquiry['stav']) === 2 || ($changes['stav'] ?? null) === 0 || $enquiry['anonymizovano'] !== null)) {
+            throw new \DomainException('A resolved or new enquiry does not wait for the customer – reopen it first (status: read), or leave waiting out. Nothing was changed.');
         }
         if (isset($a['note'])) {
             $changes['poznamka'] = mb_substr(trim((string) $a['note']), 0, 5000);
@@ -186,6 +198,21 @@ trait EnquiryAndPopupTools
         }
         if ($assignee !== false && \Kaleta\Core\Handover::assign($this->app, 'enquiry', $id, $assignee)['changed']) {
             $changes['assignee'] = true;
+        }
+        // 3.55: after the assignee, so a person named in the same call is not first replaced by the connected user
+        if ($waiting === true) {
+            // who marks it handles it when nobody does (the rule of a reply) – unless this call said assignee "none"
+            $selfAssign = $assignee === false && $enquiry['prirazeno'] === null ? (int) $auth->id() : 0;
+            // a repeated call keeps the first date (idempotent); an enquiry reopened in this call starts counting now
+            \Kaleta\Core\EnquiryWaiting::set($this->app, $id, $selfAssign, (int) $enquiry['stav'] === 2);
+            if (!\Kaleta\Core\EnquiryWaiting::waits($enquiry)) {
+                $changes['waiting'] = true;
+            }
+            if ($selfAssign > 0) {
+                $changes['assignee'] = true; // the rule of a reply: who marks it handles it, when nobody did
+            }
+        } elseif ($waiting === false && \Kaleta\Core\EnquiryWaiting::clear($db, $id)) {
+            $changes['waiting'] = true;
         }
         if (isset($a['category']) || isset($a['priority']) || isset($a['draft_reply'])) {
             $triage = \Kaleta\Core\Triage::clean($a['category'] ?? null, isset($a['priority']) ? ['high' => 3, 'normal' => 2, 'low' => 1][(string) $a['priority']] ?? 0 : null, $a['draft_reply'] ?? null);
@@ -233,6 +260,7 @@ trait EnquiryAndPopupTools
 
         return ['id' => (int) ($a['id'] ?? 0)] + array_diff_key($result, ['waiting' => true]) /* 3.55: never waits over MCP – output unchanged */ + ['next' => $result['status'] === 'sent'
             ? 'Tell the user the reply went out. It is in the enquiry\'s history in the administration.'
+                . (($a['keep_open'] ?? false) === true ? ' If you now wait for the customer: update_enquiry waiting=true.' : '')
             : 'Tell the user the mail server refused it for now (' . $result['error'] . '); the site retries from its mail queue – the enquiry\'s history shows when it goes out.'];
     }
 
