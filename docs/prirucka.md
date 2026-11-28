@@ -314,6 +314,19 @@ které smíte otevřít (soubory připojené k zákazníkovi poptávky nebo k na
 Odejdou hned a nikde se neukládají; Claude nikdy nic nepřikládá. Dlouhé seznamy – zákazníci, firmy, obchody, produkty,
 soubory – se vybírají napsáním několika písmen; bez JavaScriptu zůstanou obyčejným seznamem.
 
+**Čeká na zákazníka (3.55).** Poptávky mají tři hromádky: **K vyřízení** (tah je na vás), **Čeká na zákazníka** (tah je
+na zákazníkovi – záložka ukáže kolik, nejdéle čekající první) a **Vyřízené**. Pod formulářem odpovědi zvolíte **Po
+odeslání**: *Vyřízené* (výchozí), *Čeká na odpověď zákazníka*, nebo *Stále otevřená – budu pokračovat*; hned pod tím
+zůstává *Ozvat se, když neodpoví*, chcete-li i připomínku. Čekající poptávka ukazuje „čeká na zákazníka od dneška“ nebo
+počet dní – od poslední odpovědi odeslané s volbou Čeká, nebo od označení – v seznamu, u poptávky i v Moje práce. Když
+jste odpověděli ze svého poštovního programu, stejné označení nastaví **Čekat na zákazníka** v nabídce Další u poptávky.
+Kaleta vaši poštovní schránku nečte: když zákazník odpoví tam, vraťte se a klikněte na **Zákazník odpověděl** – poptávka
+se vrátí do K vyřízení. Čekání skončí také vyřízením poptávky (znovuotevření ho nevrátí), novou poptávkou ze stejné
+adresy, zařazením mezi spam nebo anonymizací a tím, že zákazník přijme nebo odmítne nabídku vytvořenou z poptávky.
+Odpověď, která čeká ve frontě pošty, poptávku neoznačí – označte ji, až e-mail odejde. Čekající poptávka je pořád
+otevřená: odznak v menu, nástěnka, Moje práce i přehledy ji počítají jako dřív, a když ji označíte a nikdo ji nevyřizuje,
+stanete se za ni odpovědní, stejně jako při odpovědi. Čekání poptávku nechrání před lhůtou uchování.
+
 **Soubory u záznamu (3.49).** Na stránce zákazníka, firmy, obchodu nebo nabídky připojí **Připojit soubor** interní soubor –
 ceník k obchodu, smlouvu k zákazníkovi. Každý vidí jen soubory ze složek, které jsou pro něj; stránka souboru ukáže, kde je
 připojený. Smazání nebo anonymizace záznamu odstraní odkazy, nikdy soubor.
@@ -878,6 +891,14 @@ nabídka**, nebo z poptávky, obchodu či zákazníka – zákazník a řádky z
 e-mailem (v Nastavení → Pošta musí být SMTP server); zákazník ji otevře soukromým odkazem, stáhne PDF a – když to nastavení
 dovolí – ji na té stránce přijme nebo odmítne. Číslo dostane při prvním odeslání. Claude nabídky připravuje jako koncepty
 a odešle je, jen když o to požádáte.
+
+**Nová verze nebo kopie.** **Upravit novou verzí** udělá další verzi nabídky pro stejného zákazníka: koncept se stejnými
+texty, řádky a cenami, který při odeslání dostane číslo původní nabídky s /2, /3… a původní nabídka pak propadne jako
+nahrazená. **Zkopírovat jako novou nabídku** (v nabídce Další, u každé nabídky včetně konceptu) založí samostatnou
+nabídku s vlastním číslem, pro stejného zákazníka nebo pro jiného, kterého vyberete: produkty se ocení podle ceníku toho
+zákazníka a slevy a ručně zadané ceny zůstanou jen pro stejného zákazníka a stejný ceník. Kopie pro jiného zákazníka
+začíná bez titulku, slev a adresy a nikdy se neváže na poptávku ani obchod původního zákazníka; volný řádek v jiné měně
+přijde bez ceny a produkt, který už neexistuje, se vynechá – koncept řekne který.
 
 ## 15. Zákazníci
 

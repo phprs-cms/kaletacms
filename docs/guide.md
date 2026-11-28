@@ -336,6 +336,20 @@ the site: pick one in the reply form – the ones in the enquiry's language come
 from your computer. They are sent at once and never stored; Claude never attaches anything. Long lists – customers,
 companies, deals, products, files – are chosen by typing a few letters; without JavaScript they stay ordinary lists.
 
+**Waiting for the customer (3.55).** Enquiries has three piles: **To do** (your move), **Waiting for the customer**
+(their move – the tab shows how many, the longest wait first) and **Resolved**. Under the reply form, **After sending**
+picks *Resolved* (the default), *Waiting for the customer’s answer* or *Still open – I will continue*; *Follow up if they
+do not answer* stays right under it when you also want a reminder. A waiting enquiry says "waiting for the customer since
+today" or for how many days – counted from your last reply sent with Waiting, or from the mark – in the list, on the
+enquiry and in My work. When you answered from your own mail program, **Wait for the customer** in the More menu of the
+enquiry sets the same mark. Kaleta does not read your mailbox: when the customer answers there, come back and click
+**Customer answered** – the enquiry goes back to To do. The waiting also ends when the enquiry is resolved (reopening it
+does not bring the mark back), when a new enquiry comes from the same address, when it is sorted as spam or anonymised,
+and when the customer accepts or declines a quote made from it. A reply that waits in the mail queue does not mark the
+enquiry – mark it once the e-mail has gone. A waiting enquiry is still open: the menu badge, the dashboard, My work and the
+reports count it as before, and marking one that nobody handles makes you responsible for it, as a reply does. Waiting
+does not hold an enquiry against its retention period.
+
 **Files on a record (3.49).** On a customer, company, deal or quote page, **Link a file** links an internal file to it – the
 price sheet of a deal, the contract of a customer. Everyone sees only the files of folders that are for them; the file's
 page lists where it is linked. Deleting or anonymising the record removes the links, never the file.
@@ -923,6 +937,14 @@ with **New quote**, or from an enquiry, a deal or a customer – the customer an
 along. A quote is sent by e-mail (Settings → Mail must have an SMTP server); the customer opens it by a private link,
 downloads a PDF and – when the settings allow it – accepts or declines it on that page. The number is given when it is
 first sent. Claude prepares quotes as drafts and sends one only when you ask.
+
+**Revise or duplicate.** **Revise** makes the next version of a quote for the same customer: a draft with the same
+texts, lines and prices that gets the original's number with /2, /3… when sent, and the original then expires as
+replaced. **Duplicate as a new quote** (in More, for any quote, a draft too) starts a separate quote with its own number,
+for the same customer or another one you pick: products are priced from that customer's price list, and discounts and
+manual prices stay only for the same customer and price list. A copy for another customer starts without the title, the
+discounts and the address, and is never linked to the old customer's enquiry or deal; a free line in another currency
+comes without a price and a product that no longer exists is left out – the draft says which.
 
 ## 15. Customers
 

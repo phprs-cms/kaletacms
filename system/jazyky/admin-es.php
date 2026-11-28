@@ -9689,4 +9689,5 @@ return [
     'Products are priced from the chosen customer’s price list. Discounts and manual prices stay only for the same customer and price list.' => 'Los productos se valoran según la lista de precios del cliente elegido. Los descuentos y los precios manuales se mantienen solo para el mismo cliente y la misma lista de precios.',
     'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'La copia conserva los datos del cliente como texto: elija la ficha del cliente en el borrador cuando tenga acceso.',
     'Create draft' => 'Crear borrador',
+    'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Revisar crea la siguiente versión de un presupuesto para el mismo cliente. Copiar como presupuesto nuevo empieza un presupuesto aparte para el mismo cliente u otro, con los precios de la lista de ese cliente.',
 ];

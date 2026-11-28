@@ -100,6 +100,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   zapnutý a nejde o formulář uchazeče (`Form::newsConsentText`, totéž pro vykreslení i server). Zaškrtnutí jen pošle potvrzovací e-mail – obě
   cesty přihlášení (prvek Newsletter i formulář) jdou přes `Subscription::request` (double opt-in; z formuláře nic adrese z registru a nejvýš
   jeden e-mail za 7 dní) a uloží doklad `consent_text|consent_source|consent_element` z publikované stavby (Odběratelé, CSV, export osobních údajů).
+- **Čeká na zákazníka (3.55, migrace 0143, `Core\EnquiryWaiting`):** `ka_poptavky.waiting_since` (NULL = nečeká, jinak od kdy, čas webu).
+  Jediný význam „čeká“ je `EnquiryWaiting::OPEN` (`stav < 2 AND waiting_since IS NOT NULL`) – vyřízený řádek se značkou nikdy neukáže.
+  Nastaví ho volba **Po odeslání** odpovědi (`after` = resolved | waiting | open; `keep_open=1` bez `after` = open) jen u opravdu odeslaného
+  e-mailu (ne ve frontě pošty), tlačítko **Čekat na zákazníka** (akce `waiting`) a MCP `update_enquiry waiting`; `set()` posune `stav` 0 → 1
+  a nepřidělenou poptávku přidělí tomu, kdo značí (pravidlo odpovědi). Konec: **Zákazník odpověděl**, každé vyřízení (i hromadné a MCP),
+  anonymizace, spam, rozhodnutí zákazníka o nabídce z poptávky a nová poptávka ze stejné adresy (`clearForAddress` ve `Front\Forms` za
+  posledním háčkem, v `try/catch`). Záložka **Čeká na zákazníka** s počtem, nejdéle čekající první; **K vyřízení** = `stav < 2 AND
+  waiting_since IS NULL`. Počty (odznak menu, nástěnka, Moje práce, přehledy, flotila) se nemění. MCP `list_enquiries status=waiting`
+  (česky `ceka`) a `waiting_since` u čekajících řádků, `my_work` ho nese. `Enquiries::STATUSES` má anglické klíče `new|read|resolved`.
 - **HTML → stavba** (`Builder\HtmlConverter`, MCP `stavba_z_html`): sémantické HTML + `<style>` s pravidly jedné třídy → prvky a třídy; `.trida:hover` a `@media (max-width: 1023px|767px)`
   se převedou na stavy třídy (`Style::fromCss` – deklarace s obdobou ve stylu builderu). Prvek se stylovanou třídou nedostane výchozí styl typu (vrstva `prvky` je
   v kaskádě za `tridy` a přebila by ji). Co převést nejde (mobile-first `min-width`, složité selektory), se nahlásí.
@@ -424,6 +433,11 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Moje práce a MCP `my_work`: `quotes_drafts` (moje a připravené bez odpovědné osoby), `quotes_waiting` (odeslané týden bez
   rozhodnutí), `quotes_expiring` (platnost do 7 dní) – číslo a titulek, nikdy částka (`Quotes::forMyWork`). Obchody: filtr
   „Bez dalšího kroku“ (`next=none`, MCP `list_deals` `next_step`).
+- **Zkopírovat jako novou nabídku (3.55, `Quotes::duplicate`, admin akce `duplicate`):** stránka s výběrem zákazníka (předvybraný
+  zákazník zdroje), postaveno na `save()`. Stejný zákazník: blok zákazníka, titulek, slevy, režim DPH a ručně zadané ceny (při stejném
+  ceníku); jiný zákazník: blok z `customerFrom()`, bez titulku a slev, výchozí DPH, řádky přeceněné ceníkem nového zákazníka
+  (`QuoteLineSets::stored()/inputs()`), volný řádek v jiné měně bez ceny. Nikdy se nekopíruje `enquiry_id`, `deal_id`, `revision_of`,
+  vlastník, platnost, číslo ani token; mrtvé produkty se vynechají s varováním; historie `duplicated`. MCP: `get_quote` + `save_quote`.
 - **Interní ceník a nabídky (3.38, migrace 0123):** `Core\Money` (jen celá čísla), `Core\Prices`, `Core\Quotes`, `Core\QuoteDelivery`;
   rozšíření a sekce `quotes` (přidělují se výslovně), oblast `prices_edit`. Ceny jen v `ka_prices`, nikdy v položce; pět tabulek smí
   jmenovat jen třídy z povolovacího seznamu (unit 2800). Číslo nabídky vzniká při prvním odeslání nebo Dokončení, počitadlo po rocích.

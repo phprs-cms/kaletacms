@@ -9261,4 +9261,5 @@ return [
     'Products are priced from the chosen customer’s price list. Discounts and manual prices stay only for the same customer and price list.' => 'Produkty se ocení podle ceníku vybraného zákazníka. Slevy a ručně zadané ceny zůstanou jen pro stejného zákazníka a stejný ceník.',
     'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'Kopie si nechá údaje zákazníka jako text – záznam zákazníka vyberte v konceptu, až k němu dostanete přístup.',
     'Create draft' => 'Vytvořit koncept',
+    'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Upravit novou verzí udělá další verzi nabídky pro stejného zákazníka. Zkopírovat jako novou nabídku založí samostatnou nabídku pro stejného nebo jiného zákazníka, oceněnou podle ceníku toho zákazníka.',
 ];

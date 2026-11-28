@@ -183,6 +183,9 @@ the tool set.
   `get_email_signature`, requests, the notebook, `list_pages`/`get_page`/`preview_link`, collections and their items)
   plus `find_tools` and the runners, the same way as the essentials – about 26 KB on a full connection (a unit test keeps
   it under 49,000 bytes). Offered under Advanced next to the essentials; existing connections keep their tool set.
+  Since 3.55 `list_enquiries` filters `status: waiting` (enquiries that wait for the customer, each with `waiting_since`)
+  and `update_enquiry` takes `waiting` (true marks the customer's move, false ends it; refused for a connection limited
+  to drafts).
 - **Migration (3.36)** – moving a site to Kaleta: the 28 tools of `Mcp\Catalog::MIGRATION` (the imports `import_website`,
   `import_wordpress` and `import_enquiries`, `read_old_page`, `migration_report`, the builder to rebuild layouts –
   `build_from_html`, `edit_build`, `get_build` –, pages and the menu, redirects, media, the design system, the audit, the

@@ -9669,4 +9669,5 @@ return [
     'Products are priced from the chosen customer’s price list. Discounts and manual prices stay only for the same customer and price list.' => 'Produkte werden nach der Preisliste des gewählten Kunden bepreist. Rabatte und manuelle Preise bleiben nur beim selben Kunden und derselben Preisliste.',
     'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'Die Kopie behält die Kundendaten als Text – wählen Sie den Kundeneintrag im Entwurf, sobald Sie Zugriff haben.',
     'Create draft' => 'Entwurf erstellen',
+    'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Überarbeiten erstellt die nächste Version eines Angebots für denselben Kunden. Als neues Angebot kopieren beginnt ein eigenes Angebot für denselben oder einen anderen Kunden, berechnet nach der Preisliste dieses Kunden.',
 ];

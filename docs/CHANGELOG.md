@@ -4,6 +4,68 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.55.0 – waiting for the customer: three piles in Enquiries, one choice after a reply, Claude sees the same; a quote duplicated for the next customer
+
+Until 3.55 an enquiry answered with "keep it open" looked like one nobody had touched: the customer's move hid among the
+team's own. 3.55 gives Enquiries three piles – To do, Waiting for the customer, Resolved – with one gesture that says it
+is the customer's move, and a mark that never outlives the open enquiry. A quote can be duplicated for another customer,
+priced from that customer's price list. **Database 143** (one migration, 0143 `.sql`: `waiting_since DATETIME NULL` and
+its key on `ka_poptavky`; every existing enquiry stays not waiting). **MCP:** no new tools; `list_enquiries` gains the
+status value `waiting` and the output key `waiting_since`, `update_enquiry` gains the optional parameter `waiting`,
+`my_work` gains the output key `waiting_since` (`tools/contracts.php` additive).
+
+1. **Three piles (A5).** Enquiries has the tabs To do, **Waiting for the customer** (with a count, the longest wait first)
+   and Resolved. **To do no longer lists enquiries that wait for the customer** (owner decision). Every count stays as it
+   was: the menu badge, the dashboard, "Assigned to me", My work, the team summary, the monthly report and the fleet keep
+   counting a waiting enquiry as open. The list, the enquiry and My work show "waiting for the customer since today",
+   "… since yesterday" or "… for N days".
+2. **One choice after a reply (A2).** The checkbox "Keep the enquiry open" became **After sending**: Resolved (the
+   default), Waiting for the customer's answer, or Still open – I will continue; the follow-up task stays right under it.
+   The days count from the last reply sent with Waiting. A reply that waits in the mail queue does not mark the enquiry
+   (the screen says so). `keep_open=1` without the new field still means "open".
+3. **By hand (A2).** For a reply sent from one's own mail program, **Wait for the customer** in the More menu of the
+   enquiry; while it waits, a chip beside the state and **Customer answered**, which sends it back to To do. Under the
+   choice the screen says once that Kaleta does not read your mailbox. Marking a new enquiry moves it to read, and one
+   nobody handles is given to the person who marks it – the rule of a reply.
+4. **The mark never lies (A1, A3, A4).** `Core\EnquiryWaiting` is its only owner; every reader requires an open
+   enquiry, so a resolved one never shows the mark. The waiting ends with Customer answered, every way of resolving
+   (the enquiry, the bulk action, a resolving reply, Claude), anonymising, sorting as spam, the customer's decision on a
+   quote made from the enquiry, and a new enquiry from the same address (any letter case; not a job application stored in
+   Applications, not `import_enquiries`). That last step runs after the visitor's enquiry is stored and its notification
+   queued, inside its own error guard: the form answers as before even when it fails. Reopening an enquiry does not bring
+   the mark back.
+5. **Status labels from English keys (A6).** `Enquiries::STATUSES` is `new` / `read` / `resolved`; the screens read the
+   same in every language.
+6. **Duplicate as a new quote (B).** In More of every quote, a draft too (not an anonymised one): a small page with the
+   customer preselected. For the same customer the copy keeps the block with the address, the title, the discounts, the
+   VAT mode and, in the same price list, the manual prices. For another customer it takes their block and price list –
+   products repriced, no discounts, the default VAT mode, no title; a free line in another currency comes without a
+   price. Never copied: the enquiry, the deal, the revision link, the owner, the validity, the number. A product that no
+   longer exists is left out, and the draft names every line it dropped or could not price. Without the Customers section
+   the copy keeps the customer's details as text. The quote's history says "Made as a copy of …".
+7. **Claude (MCP).** `list_enquiries status=waiting` (Czech alias `stav=ceka`) returns the waiting enquiries, each with
+   `waiting_since`; other rows have no such key. `update_enquiry waiting=true` marks the customer's move (a repeat keeps
+   the date; nobody handling it → the connected user, reported as `assignee`), `false` ends it; `changed` gains `waiting`
+   only when something about waiting changed, so a resolve of an enquiry that never waited answers as before. Refused for
+   a connection limited to drafts, on a resolved or anonymised enquiry and with `status: new`; `status: waiting` points to
+   the flag. `my_work` carries `waiting_since`; `reply_to_enquiry` with `keep_open` hints at the flag. A quote is
+   duplicated with `get_quote` and `save_quote`. The work tool set's byte target rises from 53,200 to 53,400 (owner
+   decision; the hard budget of 54,000 is unchanged).
+8. **Support filter: not built.** It exists as the **Support** kind tab of Enquiries (and `list_enquiries
+   category=support`); saved replies sorted by kind wait for a site that asks.
+9. **Guide.** Enquiries explains the three piles and how waiting starts and ends; Sales explains Revise and Duplicate, in
+   the guide and in the Quotes chapter of the administration.
+10. **Updating.** Database 143: 0143 adds the column and its key. Nobody waits after the update – enquiries answered with
+    "keep open" before 3.55 stay in To do until marked. To do now leaves out the enquiries you mark as waiting; they are
+    in their own tab.
+11. **Still open.** Kaleta does not see the customer's e-mail answer: the waiting ends by hand, by resolving, by a new
+    enquiry from the same address or by a quote decision. The older enquiry does not say why it stopped waiting; spam
+    from the customer's address, or anyone typing it, ends the waiting too, and a second address of the same customer
+    does not. A waiting enquiry marked by hand without a recorded reply still counts in the fleet's "unanswered over
+    24 h" (decided at the re-audit). Waiting does not hold an enquiry against its retention period and is not carried to
+    Applications, the CSV or the personal data export. A copy for another customer starts without discounts and title,
+    and the postal address is typed in the draft. Saved replies are not sorted by kind.
+
 ## 3.54.0 – audiences by consent: who a newsletter goes to, the number you confirm, news consent at the form, a results line; the site search on its index only (26 November 2026)
 
 Until 3.54 every newsletter went to every confirmed subscriber, a Czech one to English subscribers too, and the number on
