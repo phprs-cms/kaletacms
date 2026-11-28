@@ -75,7 +75,7 @@ final class TimeZoneConversion
         'novinky_koncepty' => ['cas'],
         'odkazy_vadne' => ['cas'],
         'draft_comments' => ['created_at', 'resolved_at'],
-        'poptavky' => ['datum', 'triaged_at', 'anonymizovano'],
+        'poptavky' => ['datum', 'triaged_at', 'anonymizovano', 'waiting_since'], // 3.55: waiting_since
         'comments' => ['created_at', 'edited_at', 'deleted_at'],
         'notifications' => ['created_at', 'read_at', 'emailed_at'],
         'tasks' => ['due_at', 'remind_at', 'notified_at', 'done_at', 'created_at', 'updated_at', 'escalated_at'], // 3.27; 3.42: escalated_at

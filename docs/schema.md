@@ -665,8 +665,9 @@ English name: `enquiries`. stav: 0 = new, 1 = read, 2 = handled Enquiries and me
 | `replies` |  | MEDIUMTEXT NULL | replies e-mailed from the enquiry (3.22, Core\EnquiryReply): JSON list of who, when, subject, text, the mail row |
 | `contact_id` |  | INT UNSIGNED NULL DEFAULT NULL | the customer it came from (3.28, Core\Contacts; linked after the response, no foreign key) |
 | `assigned_by` |  | INT UNSIGNED NULL | who last changed prirazeno (3.51); NULL = a rule of the site or before 3.51 |
+| `waiting_since` |  | DATETIME NULL | waits for the customer since (3.55, Core\EnquiryWaiting); NULL = not waiting, only meaningful while stav < 2 |
 
-Keys: `PRIMARY KEY (idp)`; `KEY ix_poptavky_stav (stav, idp)`; `KEY ix_poptavky_kategorie (kategorie, idp)`; `KEY ix_poptavky_prirazeno (prirazeno, stav)`; `KEY ix_poptavky_contact (contact_id)`; `KEY ix_poptavky_datum (datum)`.
+Keys: `PRIMARY KEY (idp)`; `KEY ix_poptavky_stav (stav, idp)`; `KEY ix_poptavky_kategorie (kategorie, idp)`; `KEY ix_poptavky_prirazeno (prirazeno, stav)`; `KEY ix_poptavky_contact (contact_id)`; `KEY ix_poptavky_datum (datum)`; `KEY ix_poptavky_waiting (waiting_since)`.
 
 ## ka_comments
 

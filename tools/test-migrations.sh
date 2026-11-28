@@ -539,4 +539,13 @@ expect_sql_value "3.54 (0142): audience, audience_filter and unsubscribed_count 
 "${MYSQL[@]}" "$OLD" -e "UPDATE ka_nastaveni SET hodnota = '141' WHERE promenna = 'db_version'" && migrate > /dev/null
 expect_sql_value "3.54 (0142): run again – nothing changes, the version is the latest again" "$(m354)|$("${MYSQL[@]}" "$OLD" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" "$M354_COLUMNS|$LAST_MIGRATION"
 
+m355() { "${MYSQL[@]}" "$OLD" -N -e "SELECT CONCAT((SELECT GROUP_CONCAT(CONCAT(column_name, ':', column_type, ':', is_nullable, ':', COALESCE(column_default, 'NULL')) SEPARATOR ',')
+  FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ka_poptavky' AND column_name = 'waiting_since'), '|',
+  (SELECT GROUP_CONCAT(column_name) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'ka_poptavky' AND index_name = 'ix_poptavky_waiting'), '|',
+  (SELECT COUNT(*) FROM ka_poptavky WHERE waiting_since IS NOT NULL))" | sed -E "s/'//g"; }
+M355_STATE="waiting_since:datetime:YES:NULL|waiting_since|0"
+expect_sql_value "3.55 (0143): waiting_since on enquiries – datetime, nullable, default NULL, its key, and no enquiry waits after the update" "$(m355)" "$M355_STATE"
+"${MYSQL[@]}" "$OLD" -e "UPDATE ka_nastaveni SET hodnota = '142' WHERE promenna = 'db_version'" && migrate > /dev/null
+expect_sql_value "3.55 (0143): run again – nothing changes, the version is the latest again" "$(m355)|$("${MYSQL[@]}" "$OLD" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" "$M355_STATE|$LAST_MIGRATION"
+
 [ "$ERRORS" = 0 ] && echo "VŠE V POŘÁDKU" || { echo "NALEZENO CHYB: $ERRORS"; exit 1; }

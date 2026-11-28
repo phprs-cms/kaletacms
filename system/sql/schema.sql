@@ -595,12 +595,14 @@ CREATE TABLE ka_poptavky (
     replies  MEDIUMTEXT NULL,                         -- replies e-mailed from the enquiry (3.22, Core\EnquiryReply): JSON list of who, when, subject, text, the mail row
     contact_id INT UNSIGNED NULL DEFAULT NULL,        -- the customer it came from (3.28, Core\Contacts; linked after the response, no foreign key)
     assigned_by INT UNSIGNED NULL,                    -- who last changed prirazeno (3.51); NULL = a rule of the site or before 3.51
+    waiting_since DATETIME NULL,                      -- waits for the customer since (3.55, Core\EnquiryWaiting); NULL = not waiting, only meaningful while stav < 2
     PRIMARY KEY (idp),
     KEY ix_poptavky_stav (stav, idp),
     KEY ix_poptavky_kategorie (kategorie, idp),
     KEY ix_poptavky_prirazeno (prirazeno, stav),                -- "assigned to me" (3.24, migration 0110)
     KEY ix_poptavky_contact (contact_id),                       -- the enquiries of a customer (3.28, migration 0114)
-    KEY ix_poptavky_datum (datum)                               -- the retention clean-up (T1, migration 0118)
+    KEY ix_poptavky_datum (datum),                              -- the retention clean-up (T1, migration 0118)
+    KEY ix_poptavky_waiting (waiting_since)                     -- the Waiting for the customer tab (3.55, migration 0143)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
 -- Internal comments of the team on a record (3.25, Core\Comments): appended, never overwritten. target = what they are
