@@ -1584,4 +1584,7 @@ return [
     'This newsletter already went out to some subscribers before it became a draft again – write a new newsletter instead of sending it once more.' => 'Dieser Newsletter ging bereits an einige Abonnenten, bevor er wieder zum Entwurf wurde – schreib einen neuen Newsletter, statt ihn noch einmal zu senden.',
     'A resolved enquiry does not wait for the customer – reopen it first.' => 'Eine erledigte Anfrage wartet nicht auf den Kunden – öffne sie zuerst wieder.',
     'Kaleta does not read your mailbox. When the customer answers there, come back and click “Customer answered”. A new enquiry from the same address ends the waiting by itself.' => 'Kaleta liest dein Postfach nicht. Wenn der Kunde dort antwortet, komm zurück und klicke auf „Kunde hat geantwortet“. Eine neue Anfrage von derselben Adresse beendet das Warten von selbst.',
+    'Check the intro and terms – they came from the quote for another customer.' => 'Prüfe Einleitung und Bedingungen – sie stammen aus dem Angebot für einen anderen Kunden.',
+    'The quote was in %1$s and the copy is in %2$s – its free lines came without a price; fill them in.' => 'Das Angebot war in %1$s, die Kopie ist in %2$s – ihre freien Positionen kamen ohne Preis; ergänze die Preise.',
+    'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'Die Kopie behält die Kundendaten als Text – wähle den Kundeneintrag im Entwurf, sobald du Zugriff hast.',
 ];

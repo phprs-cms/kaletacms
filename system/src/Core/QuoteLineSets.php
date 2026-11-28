@@ -211,12 +211,13 @@ final class QuoteLineSets
     }
 
     /**
-     * A line of a quote as a set keeps it (see the class): kind product | own | free.
+     * A line of a quote as a set keeps it (see the class): kind product | own | free. Public since 3.55 – Quotes::duplicate
+     * maps the lines of a quote into another price list the same way.
      *
      * @param array<string, mixed> $l a line of Quotes::get
      * @return array<string, mixed>
      */
-    private static function stored(Db $db, array $l): array
+    public static function stored(Db $db, array $l): array
     {
         $common = ['quantity' => (string) $l['quantity'], 'discount_percent' => (string) $l['discount_percent']] + ((string) $l['description'] !== '' ? ['description' => (string) $l['description']] : []);
         if ($l['item_id'] !== null) {

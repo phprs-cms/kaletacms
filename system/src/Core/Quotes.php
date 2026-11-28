@@ -917,6 +917,102 @@ final class Quotes
     }
 
     /**
+     * 3.55 B: "Duplicate as a new quote" – a new draft made from any quote (a draft too) for the customer chosen now, built
+     * on save(), never as a row copy (revise() copies the row: for another customer that would carry the old price list and
+     * currency, address, enquiry, deal and owner). The customer is chosen before the draft exists because the price list of
+     * a quote with lines cannot change.
+     *
+     *  - The same customer ($contactId and $companyId equal the source's; null = 0 = none): its block (address included),
+     *    title, the quote and line discounts and the VAT mode are copied; the ids only while the person may open Customers
+     *    and the records still exist (a contact not anonymised) – otherwise the block stays as text and a warning says so.
+     *  - Another customer (or none): the block comes from the records (customerFrom), the discounts, the VAT mode and the
+     *    title are not copied (they were the other customer's terms); a warning asks to check the intro and terms.
+     *  - Never copied: enquiry, deal, revision_of, owner, validity, price list, number, link, snapshot, sent and decided
+     *    fields – save() gives the customer's price list, the creator as owner and a fresh validity.
+     *  - Lines: in the same price list as they are (a manual price stays); in another list mapped like a line set
+     *    (QuoteLineSets::stored/inputs – products and own rows priced from the new list, a free line keeps its price only
+     *    in the same currency). A line of a product (or variant) that no longer exists is left out with a warning before
+     *    the save, so it never fails the copy. An anonymised quote is not copied (its customer is gone).
+     *
+     * @return array{id: int, warnings: list<string>}
+     * @throws \DomainException with a translated reason; nothing is saved
+     */
+    public static function duplicate(App $app, int $id, ?int $contactId, ?int $companyId, int $byUserId): array
+    {
+        $db = $app->db();
+        $s = $app->settings();
+        $source = self::get($db, $id) ?? throw new \DomainException(t('The quote does not exist.'));
+        if ($source['anonymised_at'] !== null) {
+            throw new \DomainException(t('An anonymised quote cannot be duplicated.'));
+        }
+        $contactId = $contactId !== null && $contactId > 0 ? $contactId : null;
+        $companyId = $companyId !== null && $companyId > 0 ? $companyId : null;
+        $same = $contactId === $source['contact_id'] && $companyId === $source['company_id'];
+        $warnings = [];
+        $fields = ['language' => $source['language'], 'intro' => $source['intro'], 'terms' => $source['terms']];
+        if ($same) {
+            if ($contactId !== null || $companyId !== null) {
+                $mayCustomers = $byUserId <= 0 || Handover::mayOpen($db, $s, $byUserId, Contacts::SECTION);
+                $contact = $contactId !== null ? Contacts::find($db, $contactId) : null;
+                $alive = ($contactId === null || ($contact !== null && $contact['anonymised_at'] === null)) && ($companyId === null || Contacts::findCompany($db, $companyId) !== null);
+                if ($mayCustomers && $alive) {
+                    $fields += ['contact_id' => $contactId ?? 0, 'company_id' => $companyId ?? 0];
+                } else {
+                    $warnings[] = t('The copy keeps the customer’s details as text – the link to the customer record was not kept.');
+                    $contactId = $companyId = null;
+                }
+            }
+            $fields += ['customer' => $source['customer'], 'title' => $source['title'], 'discount_percent' => $source['discount_percent'], 'vat_mode' => $source['vat_mode']];
+        } else {
+            $fields += $contactId !== null || $companyId !== null ? ['contact_id' => $contactId ?? 0, 'company_id' => $companyId ?? 0] : ['customer' => array_fill_keys(array_keys(self::CUSTOMER), '')];
+            $fields['title'] = '';
+            if (trim($source['intro']) !== '' || trim($source['terms']) !== '') {
+                $warnings[] = t('Check the intro and terms – they came from the quote for another customer.');
+            }
+        }
+
+        // the lines: the price list of the copy is known before the save (save() takes the customer's list, else the default)
+        $listCompany = $companyId ?? ($contactId !== null ? (int) (Contacts::find($db, $contactId)['company_id'] ?? 0) : 0); // as sources() derives it
+        $list = self::customerList($db, $contactId, $listCompany > 0 ? $listCompany : null) ?? Prices::defaultList($db, $s);
+        $lines = [];
+        foreach ($source['lines'] as $n => $l) {
+            if ($l['item_id'] !== null) {
+                $item = Prices::item($db, $l['item_id']);
+                if ($item === null || ($l['variant_code'] !== '' && !in_array($l['variant_code'], array_column($item['variants'], 'code'), true))) {
+                    $warnings[] = t('Line %1$d (%2$s) was left out – its product no longer exists.', $n + 1, $l['name']);
+                    continue;
+                }
+            }
+            $lines[] = $l;
+        }
+        if ($list['id'] === $source['price_list_id']) {
+            $inputs = array_map(fn (array $l): array => ['name' => $l['name'], 'description' => $l['description'], 'quantity' => $l['quantity'], 'unit' => $l['unit'],
+                'unit_price' => $l['unit_price'], 'discount_percent' => $same ? $l['discount_percent'] : '0', 'vat_rate' => $l['vat_rate']]
+                + ($l['item_id'] !== null ? ['item_id' => $l['item_id'], 'variant_code' => $l['variant_code']] : ['code' => $l['code']]), $lines);
+        } else {
+            $set = ['lines' => array_map(fn (array $l): array => QuoteLineSets::stored($db, $l), $lines), 'currency' => $source['currency']];
+            $inputs = array_map(fn (array $l): array => $same ? $l : ['discount_percent' => '0'] + $l, QuoteLineSets::inputs($set, $list['currency']));
+            if ($list['currency'] !== $source['currency'] && array_filter($set['lines'], fn (array $l): bool => $l['kind'] === 'free' && $l['unit_price'] !== null) !== []) {
+                $warnings[] = t('The quote was in %1$s and the copy is in %2$s – its free lines came without a price; fill them in.', $source['currency'], $list['currency']);
+            }
+        }
+        $fields['lines'] = $inputs;
+
+        $now = Clock::now();
+        $saved = $db->transaction(function (Db $db) use ($app, $fields, $byUserId, $source, $now): array {
+            $saved = self::save($app, null, $fields, $byUserId);
+            $history = json_decode((string) $db->value('SELECT history FROM {quotes} WHERE id = ?', [$saved['id']]), true);
+            $db->update('quotes', ['history' => self::appended(is_array($history) ? $history : [], ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'action' => 'duplicated',
+                'note' => self::label($source['number'], $source['id'])])], ['id' => $saved['id']]);
+
+            return $saved;
+        });
+        \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'duplicate', t('Quote %s duplicated as a new draft', self::label($source['number'], $source['id'])));
+
+        return ['id' => $saved['id'], 'warnings' => array_values(array_unique([...$warnings, ...$saved['warnings']]))];
+    }
+
+    /**
      * Deletes a quote with its lines: a draft by its author or an administrator, a numbered quote by an administrator only.
      *
      * @throws \DomainException

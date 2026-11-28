@@ -43,7 +43,7 @@ $vatMode = (string) ($doc['vat_mode'] ?? $q['vat_mode']);
 $money = fn (?string $decimal): string => $decimal === null ? '' : Money::format(Money::fromDecimal($decimal), $currency);
 $who = fn (?int $user): string => $user !== null && ($names[$user] ?? '') !== '' ? ' · ' . e($names[$user]) : '';
 $vatModes = ['standard' => 'Standard VAT', 'reverse_charge' => 'Reverse charge', 'none' => 'Without VAT'];
-$actions = ['created' => 'Created', 'sent' => 'Sent', 'finalised' => 'Finalised without sending', 'status' => 'Status changed', 'revision' => 'Made as a revision of %s', 'replaced' => 'Replaced by %s',
+$actions = ['created' => 'Created', 'sent' => 'Sent', 'finalised' => 'Finalised without sending', 'status' => 'Status changed', 'revision' => 'Made as a revision of %s', 'replaced' => 'Replaced by %s', 'duplicated' => 'Made as a copy of %s',
     'link' => 'Customer’s link made', 'link_withdrawn' => 'Customer’s link withdrawn'];
 // the customer's link and its actions are part C's (Core\QuoteDelivery, Admin\QuoteSending: actions preview, link, link_withdraw)
 $link = $status !== 'draft' && class_exists(\Kaleta\Core\QuoteDelivery::class) ? \Kaleta\Core\QuoteDelivery::linkUrl($app, $q) : null;
@@ -91,6 +91,9 @@ $hidden = $csrf . '<input type="hidden" name="id" value="' . $id . '">';
 <?php endif ?>
 <?php if (in_array($status, ['sent', 'accepted', 'declined'], true)): ?>
 		<form method="post" action="<?= e($module->url('revise')) ?>" data-quote-revise><?= $hidden ?><button class="navigace" type="submit"><?= e(t('Revise')) ?></button></form>
+<?php endif ?>
+<?php if ($q['anonymised_at'] === null): /* 3.55 B: a new draft for this or another customer, from any status */ ?>
+		<a class="navigace" href="<?= e($module->url('duplicate', ['id' => $id])) ?>" data-quote-duplicate><?= e(t('Duplicate as a new quote')) ?></a>
 <?php endif ?>
 <?php if ($status === 'sent'): ?>
 		<form method="post" action="<?= e($module->url('status')) ?>" data-quote-expire data-potvrdit="<?= e(t('Mark the quote expired? It cannot be accepted any more; revise it to send a new one.')) ?>"><?= $hidden ?><input type="hidden" name="status" value="expired"><button class="navigace" type="submit"><?= e(t('Mark expired')) ?></button></form>
@@ -163,7 +166,7 @@ $hidden = $csrf . '<input type="hidden" name="id" value="' . $id . '">';
 	<li data-history-action="<?= e($action) ?>"<?= ($h['via'] ?? '') === 'customer' ? ' data-history-customer' : '' ?>><span class="obchod-historie-co"><?= match ($action) {
 	    'status' => e(t(Quotes::STATUS_LABELS[$h['from'] ?? ''] ?? (string) ($h['from'] ?? '')) . ' → ' . t(Quotes::STATUS_LABELS[$h['to'] ?? ''] ?? (string) ($h['to'] ?? '')))
 	        . (($h['to'] ?? '') === 'declined' && isset(Deals::LOST_REASONS[(string) ($h['note'] ?? '')]) ? ' · ' . e(t(Deals::LOST_REASONS[(string) $h['note']])) : ''),
-	    'revision', 'replaced' => e(t($actions[$action], (string) ($h['note'] ?? ''))),
+	    'revision', 'replaced', 'duplicated' => e(t($actions[$action], (string) ($h['note'] ?? ''))),
 	    'customer_email' => e(t(($h['via'] ?? '') === 'mcp' ? 'Customer’s e-mail changed by Claude' : 'Customer’s e-mail changed')), // 3.44 (N146)
 	    default => e(t($actions[$action] ?? $action)),
 	} ?></span>

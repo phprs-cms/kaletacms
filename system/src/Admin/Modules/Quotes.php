@@ -375,6 +375,39 @@ final class Quotes extends Module
         return $this->back('A new draft of the quote – the original stays valid until this one is sent.', 'edit', ['id' => $new]);
     }
 
+    /**
+     * 3.55 B: "Duplicate as a new quote" (any status, a draft too). GET: a small page with the source in one line and the
+     * customer pickers preselected with the source's customer (without Customers no pickers – the copy keeps the block as
+     * text); POST: Store::duplicate, then the editor of the new draft with the warnings as a flash.
+     */
+    protected function actionDuplicate(): Response
+    {
+        $isPost = $this->request->isPost();
+        $quote = Store::get($this->db, $isPost ? $this->request->postInt('id') : $this->request->getInt('id'));
+        if ($quote === null) {
+            return $this->error('The quote does not exist.', 404);
+        }
+        $canContacts = isset($this->kernel->modules()[Customers::SECTION]);
+        if (!$isPost) {
+            return $this->view('duplicate', 'Duplicate as a new quote', ['q' => $quote, 'heading' => self::heading($quote), 'canContacts' => $canContacts,
+                'contacts' => $canContacts ? Pipeline::contactChoices($this->db, $quote['contact_id']) : [], 'companies' => $canContacts ? Pipeline::companyChoices($this->db, $quote['company_id']) : []]);
+        }
+        // without Customers the pickers are not shown: the copy is for the same customer
+        $contact = $canContacts ? $this->request->postInt('contact_id') : (int) $quote['contact_id'];
+        $company = $canContacts ? $this->request->postInt('company_id') : (int) $quote['company_id'];
+        try {
+            $saved = Store::duplicate($this->app, (int) $quote['id'], $contact, $company, $this->app->auth()->id());
+        } catch (\DomainException $e) {
+            return $this->back($e->getMessage(), 'duplicate', ['id' => $quote['id']], 'chyba');
+        }
+        $this->app->session->flash('ok', t('A new draft made as a copy of %s.', Store::label($quote['number'], (int) $quote['id'])));
+        if ($saved['warnings'] !== []) {
+            $this->app->session->flash('info', implode(' ', $saved['warnings']));
+        }
+
+        return Response::redirect($this->url('edit', ['id' => $saved['id']]));
+    }
+
     /** Delete: a draft by its author or an administrator, a numbered quote by an administrator only (Store::delete). */
     protected function actionDelete(): Response
     {
