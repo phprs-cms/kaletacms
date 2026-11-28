@@ -121,6 +121,13 @@ expect "3.55 B: the copy finalised gets a new number (no /2 of a revision); the 
   "$([ -n "$D5150_N2" ] && [ "$D5150_N2" != "$D5150_N1" ] && [ "${D5150_N2#"$D5150_N1"/}" = "$D5150_N2" ] && echo fresh)|$(d5150_source)" "fresh|$D5150_BEFORE"
 expect "3.55 B: an unknown quote answers 404" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=quotes&action=duplicate&id=99999999")" "404"
 
+# review: only the Customer picker changed – the preselected company of the source is not the new person's company; it follows
+# the contact (Firma B and its EUR list), never Firma A's name, registration number, VAT ID and list
+D5150_Q6=$(d5150_post "$JAR" -d id=$D5150_S1 -d contact_id=$D5150_BC -d company_id=$D5150_CA); D5150_Q6="${D5150_Q6:-0}"
+expect "3.55 B review: another contact with the source's company still chosen – the company follows the contact (block and list of Firma B)" \
+  "$([ "$D5150_Q6" -gt "$D5150_Q5" ] && echo new)|$(sq "SELECT CONCAT_WS('|', contact_id, company_id, customer_name, customer_company, customer_reg_no, customer_vat_id, price_list_id, currency, discount_percent) FROM ka_quotes WHERE id = $D5150_Q6")|$(d5150_lines "$D5150_Q6")" \
+  "new|$D5150_BC|$D5150_CB|Bára 5150|Firma B 5150|||$D5150_EUR|EUR|0.00|Vrtačka 5150:40.00:0.00|Montáž 5150:12.00:0.00|Doprava 5150:-:0.00"
+
 # clean up
 sq "DELETE FROM ka_quote_lines WHERE quote_id >= $D5150_FIRST; DELETE FROM ka_quotes WHERE id >= $D5150_FIRST;
   DELETE FROM ka_deal_stage_history WHERE deal_id = $D5150_DEAL; DELETE FROM ka_deals WHERE id = $D5150_DEAL; DELETE FROM ka_poptavky WHERE idp = ${D5150_ENQ:-0};

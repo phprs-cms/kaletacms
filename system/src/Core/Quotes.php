@@ -927,6 +927,9 @@ final class Quotes
      *    and the records still exist (a contact not anonymised) – otherwise the block stays as text and a warning says so.
      *  - Another customer (or none): the block comes from the records (customerFrom), the discounts, the VAT mode and the
      *    title are not copied (they were the other customer's terms); a warning asks to check the intro and terms.
+     *  - Another contact with the source's company still chosen (the page preselects both and nothing couples the two
+     *    pickers) means the company was not chosen: it follows the new contact (their own company, or none), so the
+     *    copy never puts the new person under the old customer's legal entity and price list.
      *  - Never copied: enquiry, deal, revision_of, owner, validity, price list, number, link, snapshot, sent and decided
      *    fields – save() gives the customer's price list, the creator as owner and a fresh validity.
      *  - Lines: in the same price list as they are (a manual price stays); in another list mapped like a line set
@@ -947,6 +950,9 @@ final class Quotes
         }
         $contactId = $contactId !== null && $contactId > 0 ? $contactId : null;
         $companyId = $companyId !== null && $companyId > 0 ? $companyId : null;
+        if ($contactId !== null && $contactId !== $source['contact_id'] && $companyId !== null && $companyId === $source['company_id']) {
+            $companyId = null; // only the contact was changed: the company follows the new contact (sources() derives it)
+        }
         $same = $contactId === $source['contact_id'] && $companyId === $source['company_id'];
         $warnings = [];
         $fields = ['language' => $source['language'], 'intro' => $source['intro'], 'terms' => $source['terms']];
