@@ -134,10 +134,11 @@ expect "3.40 reminder: the undecided and the hired one are announced (the day re
 sq "DELETE FROM ka_notifications WHERE target IN ('application:$C340_W', 'application:$C340_H')" > /dev/null
 c340_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
 expect "3.40 reminder: a dismissed bell entry does not come back for the same day" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target IN ('application:$C340_W', 'application:$C340_H')")" "0"
+# the expected day comes from Applications::deletionDate: "-6 months +5 days" and back is not always today + 5 days (months differ in length)
 sq "UPDATE ka_applications SET last_activity_at = '$(site_time '-6 months +5 days')' WHERE id = $C340_W" > /dev/null
 c340_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
 expect "3.40 reminder: the deletion moved and came close again – announced again for the new day" \
-  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(site_date '+5 days')' FROM ka_applications WHERE id = $C340_W")" "1|1"
+  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(c340_php 'echo Kaleta\Core\Applications::deletionDate(["last_activity_at" => "'"$(sq "SELECT last_activity_at FROM ka_applications WHERE id = $C340_W")"'"], 6);')' FROM ka_applications WHERE id = $C340_W")" "1|1"
 
 # the monthly report keeps the counts after the applications are gone
 c340_php 'Kaleta\Core\Applications::delete($app, ['"$C340_A, $C340_B, $C340_C, $C340_D, $C340_E, $C340_P, $C340_W, $C340_H, $C340_R"'], false);' > /dev/null
