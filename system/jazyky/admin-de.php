@@ -6137,7 +6137,7 @@ return [
     'The look from the file is in the draft look – preview the whole site, then publish it.' => 'Das Erscheinungsbild aus der Datei ist im Entwurf – sehen Sie sich die ganze Website an und veröffentlichen Sie es dann.',
     'Field to sort by' => 'Feld für die Sortierung',
     'Filter by field (optional)' => 'Nach Feld filtern (optional)',
-    'Only items where the field has the value (on an item page, {{field}} takes it from the item shown)' => 'Nur Einträge, bei denen das Feld diesen Wert hat (auf einer Eintragsseite nimmt {{field}} ihn vom angezeigten Eintrag)',
+    'Only items where the field has the value (on an item page, {{field}} takes it from the item shown; when that field is empty, the list shows nothing)' => 'Nur Einträge, bei denen das Feld diesen Wert hat (auf einer Eintragsseite nimmt {{field}} ihn vom angezeigten Eintrag; ist dieses Feld leer, zeigt die Liste nichts)',
     'Start date field' => 'Feld mit dem Startdatum',
     'End date field (optional)' => 'Feld mit dem Enddatum (optional)',
     'Pages Claude must not change – neither their settings nor their build.' => 'Seiten, die Claude nicht ändern darf – weder Einstellungen noch Build.',

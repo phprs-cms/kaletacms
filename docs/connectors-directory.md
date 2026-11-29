@@ -191,6 +191,9 @@ the tool set.
   `build_from_html`, `edit_build`, `get_build` –, pages and the menu, redirects, media, the design system, the audit, the
   notebook, the change log and undo) plus `find_tools` and the runners – about 46 KB on a full connection. `read_old_page`
   and `migration_report` stay full-connection tools, so a drafts-only migration connection never lists them.
+  Since 3.56 the build saves (`save_build`, `edit_build`, `build_from_html`, `insert_section`, `restore_build_version`)
+  and `save_classes` answer with `dropped` when the sanitizer left something out (marked untrusted), the builder schema
+  has the display condition `filled`, and the `migrate_site` prompt ends section 9 with its known limits.
 - **Fleet (3.36)** – the fleet console: the 24 tools of `Mcp\Catalog::FLEET` (`list_sites`, `get_site` and every `fleet_*`
   tool, with this site's health, events, my work, tasks, comments, requests, notebook and monthly reports) plus
   `find_tools` and the runners – about 27 KB. Offered only where the Fleet console extension is on

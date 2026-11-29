@@ -6,19 +6,17 @@ they are tested. What each released version brought is in the [changelog](CHANGE
 
 ## Next
 
-3.54 brought audiences by consent: a newsletter goes to everyone confirmed, to the confirmed subscribers of its language,
-or only to customers (a won deal or a quote the customer accepted); the number confirmed is the number queued; a form can
-offer news by e-mail with an unticked box whose wording is kept as proof; and the site search reads only its index.
 3.55 brought waiting for the customer: Enquiries has three piles – To do, Waiting for the customer (with how long) and
 Resolved; the reply form, the enquiry and Claude say when it is the customer's move, and the waiting ends by hand, by
 resolving, by a new enquiry from the same address or by the customer's decision on a quote's link; a quote can be duplicated for
-another customer, priced from that customer's price list. The support filter was not built: it exists as the Support kind
-tab, and saved replies by kind wait for a site that asks. The next releases, in number order: **3.56** collection pages
-without holes – no heading over an empty field, no list of everything on an item page, the sanitizers say what they
-dropped, and System status reports a list filter it cannot fill; **3.57** recovery – restoring from the off-site copy, and
-updates that check the host's PHP extensions first. A re-audit follows. A full-text engine for the site search
-(FULLTEXT, an ngram parser or an outside service) waits until measurements ask for it. Each release lists what it brought
-in the changelog when it ships.
+another customer, priced from that customer's price list. 3.56 brought collection pages without holes: an element can show
+only when a field of the item is filled, and the generated item template leaves out the lines of empty fields; a list
+filtered by an empty `{{field}}` directly in an item template shows nothing instead of the whole collection; a no-break
+space between two words survives every save; a build or class save says what the cleaning dropped; the migration report
+reads the news list's wrapper; and System status, together with every build save, names a list filter nothing can fill.
+The next releases, in number order: **3.57** recovery – restoring from the off-site copy, and updates that check the
+host's PHP extensions first. A re-audit follows. A full-text engine for the site search (FULLTEXT, an ngram parser or an
+outside service) waits until measurements ask for it. Each release lists what it brought in the changelog when it ships.
 
 ## Path to 4.0 (owner decisions of 13 October 2026, revised on 21 and 22 October and 10 November 2026)
 

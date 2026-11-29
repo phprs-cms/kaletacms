@@ -1,0 +1,109 @@
+// Kaleta browser steps 0440 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
+// the contract; tools/tests/README.md). 3.56 – collection pages without holes: Advanced → Display conditions of an item
+// template offers "Show only when filled" with the collection's fields; a ticked field hides the element on the page of an
+// item where it is empty while the canvas keeps showing it, and a key set elsewhere (Claude) stays as an extra checked box
+// (A4). The admin text editor: typed spaces, a double space and a space at the end of a paragraph store no non-breaking
+// space, and an existing "v&nbsp;Praze" survives loading and saving (B2). The browser site is installed in English.
+export default async (t) => {
+  const { BASE, SHOTS, sql, browser, page, watch, canvas, builderReady, builderSaved, step, visit, WEB_DIR, execFileSync } = t;
+  const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $app->applyTimezone(); $db = $app->db(); ${code}`], { cwd: WEB_DIR, encoding: 'utf8' });
+  const until = async (fn, what, ms = 8000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) { return v; } if (Date.now() > end) { throw new Error(what); } await page.waitForTimeout(150); } };
+
+  await step('3.56 A4: "Show only when filled" in an item template – the fields to tick, the canvas keeps the element, the empty item\'s page leaves it out; a key set by Claude stays', async () => {
+    if (!WEB_DIR) { throw new Error('WEB_DIR is not set (tools/test-browser.sh)'); }
+    sql("DELETE FROM ka_kolekce WHERE seo_link = 'contacts-b356'");
+    sql("INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('Contacts B356', 'contacts-b356', '[{\"klic\":\"telefon\",\"popisek\":\"Phone\",\"typ\":\"text\"},{\"klic\":\"skupina\",\"popisek\":\"Group\",\"typ\":\"text\"}]', 1);"
+      + " INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum, zobrazit, poradi) SELECT idk, 'Anna B356', 'anna-b356', '{\"telefon\":\"123 456\"}', NOW(), 1, 1 FROM ka_kolekce WHERE seo_link = 'contacts-b356';"
+      + " INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum, zobrazit, poradi) SELECT idk, 'Bob B356', 'bob-b356', '{\"telefon\":\"\"}', NOW(), 1, 2 FROM ka_kolekce WHERE seo_link = 'contacts-b356'");
+    const idk = Number(sql("SELECT idk FROM ka_kolekce WHERE seo_link = 'contacts-b356'").trim());
+    // the item template: a heading with the phone, and one whose condition Claude set on a built-in key the editor does not list
+    php(`[$b] = Kaleta\\Builder\\Build::sanitize(['v' => 1, 'deti' => [['id' => 's356', 'typ' => 'sekce', 'deti' => [
+      ['id' => 'h356a', 'typ' => 'nadpis', 'obsah' => ['text' => 'Phone line B356: {{telefon}}']],
+      ['id' => 'h356b', 'typ' => 'nadpis', 'obsah' => ['text' => 'Detail B356'], 'podminky' => ['vyplneno' => ['url']]]]]]]);
+      $j = json_encode($b, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+      $db->run('UPDATE {kolekce} SET stavba = ?, stavba_koncept = ? WHERE idk = ?', [$j, $j, ${idk}]);`);
+    try {
+      await visit(`/admin.php?module=collections&action=builder&id=${idk}`);
+      await builderReady();
+      await canvas().locator('h2', { hasText: 'Phone line B356' }).first().click();
+      await page.getByRole('tab', { name: 'Advanced' }).first().click();
+      const block = page.locator('.st-panel .st-pole', { has: page.locator('span', { hasText: /^Show only when filled \(any of the checked fields\)$/ }) });
+      await block.waitFor();
+      const offered = await block.locator('label.st-zaskrt').allTextContents();
+      if (offered.map((s) => s.trim()).join('|') !== 'Name|Phone|Group') { throw new Error(`the block offers ${JSON.stringify(offered)} – Name, Phone and Group expected`); }
+      if (await block.locator('input:checked').count()) { throw new Error('a field is ticked before anything was chosen'); }
+      if (SHOTS) { await page.locator('.st-pravy').screenshot({ path: `${SHOTS}/440-filled-condition.png` }); }
+      await block.locator('label.st-zaskrt', { hasText: 'Phone' }).locator('input').check();
+      await builderSaved();
+      const draftConditions = (i) => JSON.stringify(JSON.parse(sql(`SELECT stavba_koncept FROM ka_kolekce WHERE idk = ${idk}`)).deti[0].deti[i].podminky || {});
+      await until(() => draftConditions(0) === '{"vyplneno":["telefon"]}', 'ticking Phone did not save the condition in the draft');
+      if (!(await canvas().locator('h2', { hasText: 'Phone line B356' }).first().isVisible())) { throw new Error('the canvas hides the element with the condition'); }
+      // the heading Claude gave a condition on "url": an extra checked box, kept when the other heading changes
+      await canvas().locator('h2', { hasText: 'Detail B356' }).first().click();
+      await page.getByRole('tab', { name: 'Advanced' }).first().click();
+      await block.waitFor();
+      const extra = block.locator('input[value="url"]');
+      if ((await extra.count()) !== 1 || !(await extra.isChecked())) { throw new Error('the key "url" set elsewhere is not shown as a checked box'); }
+      await block.locator('label.st-zaskrt', { hasText: 'Group' }).locator('input').check();
+      await builderSaved();
+      await until(() => draftConditions(1) === '{"vyplneno":["url","skupina"]}', 'the editor dropped the "url" key or did not add Group');
+      // publish (the pre-publish check may ask first) and look at the two item pages as a visitor
+      await page.locator('.st-lista button.st-tl-hlavni').click();
+      const anyway = page.locator('dialog[open] .st-tl-hlavni');
+      if (await anyway.waitFor({ timeout: 1500 }).then(() => true, () => false)) { await anyway.click(); }
+      await until(() => (sql(`SELECT stavba FROM ka_kolekce WHERE idk = ${idk}`).match(/vyplneno/g) || []).length === 2, 'the template was not published with both conditions');
+      const visitor = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const v = await visitor.newPage();
+      watch(v);
+      try {
+        await v.goto(`${BASE}/contacts-b356/anna-b356`, { waitUntil: 'networkidle' });
+        if (!(await v.locator('h2', { hasText: 'Phone line B356: 123 456' }).count())) { throw new Error('Anna\'s page (phone filled) has no phone heading'); }
+        await v.goto(`${BASE}/contacts-b356/bob-b356`, { waitUntil: 'networkidle' });
+        if (await v.locator('h2', { hasText: 'Phone line B356' }).count()) { throw new Error('Bob\'s page (empty phone) shows the phone heading'); }
+        if (!(await v.locator('h2', { hasText: 'Detail B356' }).count())) { throw new Error('the heading shown when the item has a page ("url") is missing'); }
+        if (/\{\{/.test(await v.content())) { throw new Error('an item page prints a bare {{placeholder}}'); }
+      } finally {
+        await visitor.close();
+      }
+    } finally {
+      sql(`DELETE FROM ka_stavba_revize WHERE cast LIKE 'kolekce:${idk}%'; DELETE FROM ka_kolekce WHERE idk = ${idk}`);
+    }
+  });
+
+  await step('3.56 B2: the admin text editor stores no non-breaking space from typing (spaces, a double space, a space at the end) and keeps an existing "v&nbsp;Praze"', async () => {
+    const text = (id) => sql(`SELECT text FROM ka_novinky WHERE idc = ${id}`).replace(/\n$/, '');
+    const surface = () => page.locator('.editor:not(.editor-maly) .editor-plocha').first();
+    const save = async () => { await Promise.all([page.waitForNavigation(), page.locator('button[name="po_ulozeni"][value="zustat"]').click()]); };
+    await visit('/admin.php?module=news&action=new');
+    await page.fill('input[name="titulek"]', 'Spaces B356');
+    await surface().click();
+    await page.keyboard.type('a b c');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('d  e');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('f ');
+    await save();
+    const id = Number(new URL(page.url()).searchParams.get('id'));
+    if (!id) { throw new Error(`the news item was not saved (${page.url()})`); }
+    try {
+      const typed = text(id);
+      if (/&nbsp;| /.test(typed)) { throw new Error(`typing stored a non-breaking space: ${typed}`); }
+      if (!typed.includes('a b c')) { throw new Error(`the typed text is not stored as typed: ${typed}`); }
+      // an existing no-break space between two words survives loading and saving (also after typing into the same text)
+      sql(`UPDATE ka_novinky SET text = '<p>Sklad v&nbsp;Praze, balík 10&nbsp;kg.</p>' WHERE idc = ${id}`);
+      sql(`DELETE FROM ka_novinky_koncepty WHERE idc = ${id}`); // a server draft of the first save must not stand in for the stored text
+      await visit(`/admin.php?module=news&action=edit&id=${id}`);
+      await surface().click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.press('Meta+ArrowDown');
+      await page.keyboard.press('End');
+      await page.keyboard.type(' Ok');
+      await save();
+      const kept = text(id);
+      if (!kept.includes('v&nbsp;Praze') || !kept.includes('10&nbsp;kg')) { throw new Error(`the no-break spaces between words were lost: ${kept}`); }
+      if (!/kg\. Ok<\/p>|kg\.\s+Ok/.test(kept) || /kg\.(&nbsp;| )Ok/.test(kept)) { throw new Error(`the typed space after the text is stored as a non-breaking space: ${kept}`); }
+    } finally {
+      sql(`DELETE FROM ka_novinky WHERE idc = ${id}`);
+    }
+  });
+};

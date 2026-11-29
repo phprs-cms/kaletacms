@@ -89,6 +89,15 @@ webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
   Delete smazat, Esc vybrat nadřazený prvek, **?** nápověda. V nápovědě spustíte i **prohlídku editoru**.
 - **Náhled:** vedle přepínače zařízení zvolíte **široký monitor (1920 px)** nebo přiblížení 50–100 %.
 - **Podmínky zobrazení** (Pokročilé): prvek jen od–do data (akční banner) nebo jen pro nepřihlášené či přihlášené.
+  V šabloně položky a uvnitř Výpisu kolekce nabídne **Zobrazit jen, když je vyplněno (3.56)** pole položky: zaškrtněte
+  jedno nebo víc a prvek se ukáže, jen když aspoň jedno z nich má hodnotu – nadpis „Telefon“ u položky bez telefonu zmizí.
+  Taková stránka zůstává v mezipaměti. Na plátně je prvek vidět vždy, na obyčejné stránce (bez položky) se neukáže nikdy.
+  Uvnitř komponenty podmínka čte vlastnosti komponenty, ne položku; má-li zmizet celý blok, dejte podmínku na kontejner.
+- **Pevné mezery (3.56):** pevná mezera mezi dvěma slovy – `v&nbsp;Praze`, `10&nbsp;kg` – přežije uložení v builderu,
+  v textových editorech administrace, přes napojení na Clauda i při importu z WordPressu, takže se slova na konci řádku
+  nerozdělí. Pevná mezera vedle obyčejné, několik za sebou, na začátku či konci odstavce a odstavec vložený z Wordu, který
+  jich je plný, se změní na obyčejné mezery – psaním žádná nevznikne. Texty uložené před 3.56 o své už přišly. Sama je
+  Kaleta nepřidává (žádná typografie za jednopísmennými předložkami).
 - **Ukládání a publikování:** změny se průběžně ukládají jako **koncept** – návštěvníci vidí publikovanou verzi, dokud
   nestisknete **Publikovat**. **Zahodit změny** vrátí publikovanou podobu, **Verze** nabídne posledních 20 publikací.
   **Sdílet** vytvoří odkaz na koncept pro kolegu nebo klienta: otevře se bez přihlášení, platí 1–7 dní a vyhledávače ho neindexují.
@@ -214,6 +223,16 @@ nevidí. Claude ji nastaví parametrem `icon` u `create_collection` a `update_co
 Výpis umí **řazení** (i podle pole, např. ceny), **pevný filtr**, **tlačítka filtru** pro návštěvníky a **stránkování**.
 Když u kolekce zapnete **stránky položek**, každá položka má adresu `/kolekce/polozka`. Vzhled té stránky navrhnete
 v builderu přes **Šablona detailu**.
+
+**Stránky položek bez děr (3.56).** Kolekce bez vlastní Šablony detailu (i Tým) dostane vygenerovanou; od 3.56 vynechá
+řádek pole, které má položka prázdné – žádný popisek „Telefon:“ nad ničím, žádný prázdný blok textu. Ve vlastní šabloně
+zaškrtněte u nadpisu nebo boxu **Zobrazit jen, když je vyplněno** (Pokročilé → Podmínky zobrazení). **Pevný filtr** může
+vzít hodnotu ze zobrazené položky – `{{skupina}}` v „Jen položky, kde pole má hodnotu“ vypíše kolegy ze stejné skupiny.
+Když je to pole prázdné, výpis vložený přímo do šablony položky teď neukáže nic (svůj „Text, když kolekce nemá položky“,
+nebo nic) místo celé kolekce; s tlačítky filtru pro návštěvníky, v řádku jiného výpisu, v komponentě, na stránce kategorie
+a na obyčejné stránce vypisuje jako dřív. Pevný filtr funguje i na vestavěném **názvu** a **adrese**: jako pole napište
+`nazev` nebo `seo`. Dvě věci za vás neudělá: nadpis, jehož `{{pole}}` nic nevyplní a nemá podmínku, vypíše prázdný nadpis,
+a šablony hotových kolekcí (akce, produkty, lidé…) založené před 3.56 si popisky nechají, dokud podmínku nepřidáte.
 
 Na webu s **jazykovými verzemi** dejte každé položce jazyk. Překlad položky má stejnou adresu, např. `/compare/wordpress`
 a `/de/compare/wordpress`; přepínač jazyků a `hreflang` je propojí. Každý další jazyk má vlastní **Šablonu detailu (DE)**.
@@ -624,7 +643,13 @@ a přesměrování starých adres a píše novinky. Umí také založit **varian
 nadřazenou stránku, jazykovou verzi a plánované zveřejnění, vrátit do konceptu starší publikovanou stavbu a číst poptávky
 (jen s právem k Poptávkám). Po každé úpravě stavby dostane **podepsaný odkaz na náhled** konceptu
 (platí 60 minut, otevře ho i bez přihlášení) – zkontroluje si výsledek a odkaz může poslat i vám. S každým uložením dostane i **kontrolu před publikováním** (tlačítka bez odkazu, obrázky bez popisu,
-osnova nadpisů), aby je mohl rovnou opravit. Stavby stránek
+osnova nadpisů), aby je mohl rovnou opravit. Od 3.56 kontrola jmenuje i filtr výpisu `{{pole}}`, který nemá z čeho číst
+(na obyčejné stránce nebo v části webu vypíše všechny položky), pole filtru, které vypisovaná kolekce nemá, a pole podmínky
+„Zobrazit jen, když je vyplněno“, které místo nemá – prvek by se neukázal nikdy. Uložení stavby nebo sdílených tříd odpoví
+klíčem **`dropped`**, když čištění něco vynechalo: neznámý klíč (často překlep), nepovolenou deklaraci CSS, text zkrácený
+na maximum, neplatnou značku nebo volbu nahrazenou výchozí a značky, o které přišlo pole HTML – vždy s id a cestou prvku,
+nejvýš 50 (`dropped_more` spočítá zbytek). `errors` dál vypisuje, co bylo odmítnuto. Nové uložení starší stavby
+(`edit_build`, `restore_build_version`) může jmenovat i to, co volání neposlalo. Stavby stránek
 a částí webu i novinky vznikají jako **koncept** a publikuje je jen na váš pokyn (a jen s právem vydávat). Menu, design
 systém a sdílené třídy jdou do **konceptu vzhledu**, který návštěvníci uvidí až po zveřejnění (vámi, nebo Claudem na váš
 pokyn). Rovnou na webu se projeví nastavení webu, přesměrování, položky kolekce a text stránky – předchozí text stránky
@@ -743,6 +768,16 @@ Zaškrtnutím **vše skrytě** přijdou novinky jako koncepty a stránky skryté
 vždy skrytě: vezme export nahraný přes `upload_file` (soubor zůstane soukromý, do Médií nikdy nejde) nebo adresu exportu,
 pracuje po dávkách, které umí navázat, a vypíše, co přešlo, co se přeskočilo a proč, přesměrování i menu.
 
+**Co stěhování nechá za sebou (3.56).** Úkol pro Clauda na stěhování (`migrate_site`) končí jedním blokem známých mezí: co
+se nestěhuje (komentáře, účty, objednávky, skripty, staré záhlaví, patička a menu, rozvržení stránek z builderů – jejich
+text přejde), co se cestou změní (pevný seznam značek, žádné vložené styly ani třídy, z `h1` je `h2`, 500 znaků v krátkém
+textu kolekce a 5 000 v delším; importy nehlásí, co vynechaly) a co kontrola přesunu neporovnává (formuláře u novinek,
+formuláře a obrázky stránek kategorií kolekcí, jazykové šablony stránek položek, stránky za přihlášením nebo zakázané
+v `robots.txt`). Kontrola sama teď hledá formulář starého výpisu blogu v obálce výpisu novinek (Části webu → Výpis
+novinek), už nehlásí, že výpis novinek má méně obrázků (náhledy nejsou jeho obsah), u novinky počítá úvodní obrázek
+i obrázky obálky novinky a najde stránku štítku novinek. Pevná mezera mezi dvěma slovy importovaného textu (`10&nbsp;kg`)
+zůstane.
+
 ### Přesun dvojjazyčného arabského webu
 
 Web na WordPressu v angličtině a arabštině (Polylang nebo WPML, často s obchodem WooCommerce) se přesune jedním importem:
@@ -820,6 +855,13 @@ a aktualizace, záznamy DNS pro poštu (SPF, DMARC, DKIM), certifikát a registr
 web, a napojení na Clauda. Červený nebo oranžový řádek řekne, co udělat, a některé se opraví jedním kliknutím. Je tu adresa
 úloh pro cron, protokol chyb (posledních 40 záznamů), e-mail, který web pošle, když selže záloha, aktualizace nebo úloha
 (nejvýš jeden za hodinu), a stav ve formátu JSON pro monitorovací nástroje jako UptimeRobot.
+
+**Filtry výpisů kolekcí (3.56).** Oranžový řádek jmenuje výpisy, jejichž filtr `{{…}}` nemá co vyplnit: na stránce, v části
+webu nebo v pop-up okně žádná položka není, takže takový výpis ukáže všechny položky; v šabloně položky klíč, který kolekce
+nemá, výpis vyprázdní na každé stránce položky. Každé místo vede do svého builderu; dejte filtru pole položky, nebo ho
+odstraňte. Řádek se dívá na publikované stavby a obnoví se při každém otevření Stavu systému (pro monitoring a `get_health`
+Clauda nejvýš jednou za hodinu); výpis s tlačítky filtru pro návštěvníky a výpis uvnitř jiného výpisu neposuzuje. Správný
+filtr `{{pole}}` v šabloně položky žádný řádek nedá.
 
 **Firewall.** Nastavení → Firewall hlídá veřejný web a napojení na Clauda – nikdy administraci, takže se nezamknete,
 a adresy vaší místní sítě se nikdy neblokují. Zablokujte jednotlivé adresy nebo sítě, celé země (jen za Cloudflare nebo když

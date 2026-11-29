@@ -89,6 +89,18 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `uloz_polozku_kolekce`): prvek `kolekce` (Výpis kolekce) zopakuje svůj vnitřek pro každou položku a `{{pole}}` v obsahu nahradí přes `Collections::fill()`
   podle typu cílového pole (text se escapuje až prvkem, inline/html hned, odkaz se znovu ověří). Prvky uvnitř výpisu dostávají styl přes třídu `s-<id>`,
   ne přes id. Detail `/<kolekce>/<položka>` kreslí šablona z builderu (`ka_kolekce.stavba`, `Front\Kernel::showCollectionItem`).
+- **Stránky položek bez děr (3.56):** podmínka `podminky.vyplneno` = seznam 1–5 klíčů (jen seznam, `Collections::KEY_PATTERN`,
+  `Collections::filledKeys`), splněná, když je vyplněné aspoň jedno pole `$k->item` (`Collections::anyFilled`: trim po U+00A0 → mezera;
+  `0` je vyplněné, neznámý klíč ne, bez položky se prvek nevykreslí); vyhodnocuje se před `prihlaseni`, v editoru se přeskočí, stránku nechá
+  v cache (`conditionsBypassCache` – bezpečné `jazyky` a `vyplneno`), v `conditionsNarrower` jako `jazyky`. MCP `filled` (`Vocabulary::CONDITIONS`;
+  `conditions()` mapuje ano/ne jen u `prihlaseni`). Editor: Pokročilé → Podmínky zobrazení, zaškrtávátka polí `elementCollection()` + Název,
+  klíč odjinud zůstane zaškrtnutý navíc. `Collections::defaultTemplate` dává `vyplneno` větvím „Popisek: hodnota“ a `html`/`radky`.
+  Filtr `{{pole}}` výpisu přímo v šabloně zobrazené položky (`itemPage !== null && inLoop === 0`, bez `filtry`) s prázdnou hodnotou nevypíše nic
+  (`CollectionList::unfilledFilter`, nevyplněnou šablonu předá `Build::renderElement` jako 4. argument `repeat()`); řádek jiného výpisu,
+  komponenta, stránka kategorie a obyčejná stránka beze změny. `filtr_pole` `nazev`/`seo` filtruje sloupce `nazev`/`seo_link`
+  (`Collections::FILTER_COLUMNS`). Filtr, který nic nevyplní, hlídá `Builder\ListFilters::unfillable()` – v `Check::collections` (nálezy
+  `check` při uložení stavby přes MCP, audit) a v řádku Stavu systému „Filtry výpisů kolekcí“ (`ListFilters::refresh` zapíše líný klíč
+  `list_filters_watch`, Stav systému s 0, `get_health`/`status.json`/heartbeat nejvýš jednou za hodinu; `Core\Health` jen čte uložený výsledek).
 - **Komponenty** (`Builder\Components`, `ka_komponenty`, admin `Modules\Components`, v editoru „Uložit jako komponentu“): prvek `komponenta`
   vloží publikovanou stavbu komponenty s hodnotami `{{vlastností}}` (stejné `Collections::fill`); uvnitř bez značek editoru a se stylem přes třídu,
   ochrana proti zanoření (`Context::$nesting`). Náhled pro editor `/_komponenta/<id>` (jen správce).
@@ -337,6 +349,21 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   poznámku a nedostupný starý web otevřeně (`old_site_reachable`). `Core\MoveStatus` skládá blok Stěhování v Auditu webu a MCP
   `site_audit` (`move`) jen z toho, co už vědí importy a poslední kontrola – počty a odkazy, nic nového se neukládá; „nepřestavěné“
   stránky počítá `ImportLayout::pending`.
+- **Kontrola přesunu a známé meze (3.56):** výpis novinek, výpis kategorie a štítku (`/novinky/stitek/<seo>` – nově) i úvod bez úvodní
+  stránky berou `formular` z publikované obálky `vypis` (`MigrationReport::wrapper`, přímý dotaz na `{casti}`, cache po dávce) a nehlásí
+  `fewer_images`; novinka počítá `<img` v textu + `ka_novinky.obrazek` + obrázky obálky `novinka`, `form_missing` u novinek zůstává vypnutý
+  (komentářové formuláře). Prompt `migrate_site` má na konci oddílu 9 blok „Known limits of a move“ (co se nestěhuje, co se změní, co
+  kontrola neporovná, `dropped`/`errors`/`notes`); SKILL.md pluginu z `tools/build-plugin.php --skills`.
+- **Pevné mezery (3.56, `WpContent::noBreakSpaces`):** `allowedHtml` už nemění každé `&nbsp;` na mezeru; průchod DOM po `sanitizeNode`
+  a `normalizeRoot` nechá U+00A0 jen mezi dvěma neprázdnými znaky (soused přes vložené značky a–code, `INLINE_TAGS`), vedle mezery, v řadě,
+  na kraji bloku, u `<br>` a obrázku, v `<pre>` a v bloku z Wordu (≥ 5 a víc než mezer) z něj je mezera; v atributech mezera jako dřív.
+  Uloženo jako `&nbsp;`, druhý průchod nic nemění. Totéž pravidlo bez Word pojistky má `tidy()` v `image/editor.js`. Čtenáři prostého
+  textu (`plain_text`, hledání, llms.txt, newsletter) entitu dekódují.
+- **Co sanitizér vynechal (3.56, `Builder\Dropped`):** `Build::sanitize` vrací `[$build, $errors, $dropped]`; `Tools::saveBuild` (save_build,
+  edit_build, build_from_html, insert_section, restore_build_version) a `save_classes` (`HtmlConverter` `vynechano`) přidají `dropped`
+  (`{id, path, field, why, value, class, state}`; `why` = `unknown_key` | `declaration` | `cut` | `replaced` | `html_tags`) a `dropped_more`
+  nad 50, jen když něco vypadlo, s `untrusted: ["dropped"]` (`Untrusted::TOOLS`). `field` s předponou (`content.<klíč>`, `conditions.<klíč>`,
+  `tag`, `css`) přeloží `Vocabulary::droppedToEnglish`. `errors` beze změny; importy `dropped` zahazují.
 - **Widgety starých stránek (3.33, `Builder\HtmlWidgets`):** rozpoznává se obecně podle struktury a významu (ARIA tlačítko
   s `aria-controls` a panel, `role=tab`/`tabpanel`, `<details>`, adresy rámců map a videí, přehrávače kreslené skriptem, počitadla
   v data atributech) – žádný builder nemá vlastní cestu kódu. `WebImport` je vyjme před čištěním (značky `<kaleta-widget>`),

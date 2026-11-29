@@ -36,7 +36,7 @@ final class CollectionList extends Element
                 'pole' => 'by field – ascending', 'pole_sestupne' => 'by field – descending']],
             'razeni_pole' => ['typ' => 'text', 'popisek' => 'Field to sort by', 'vychozi' => '', 'max' => 31, 'volby' => 'pole'],
             'filtr_pole' => ['typ' => 'text', 'popisek' => 'Filter by field (optional)', 'vychozi' => '', 'max' => 31, 'volby' => 'pole'],
-            'filtr_hodnota' => ['typ' => 'text', 'popisek' => 'Only items where the field has the value (on an item page, {{field}} takes it from the item shown)', 'vychozi' => '', 'max' => 200],
+            'filtr_hodnota' => ['typ' => 'text', 'popisek' => 'Only items where the field has the value (on an item page, {{field}} takes it from the item shown; when that field is empty, the list shows nothing)', 'vychozi' => '', 'max' => 200],
             'bez_aktualni' => ['typ' => 'prepinac', 'popisek' => 'Leave out the item being shown (related content on an item page)', 'vychozi' => false],
             'obdobi' => ['typ' => 'vyber', 'popisek' => 'By date', 'vychozi' => '', 'moznosti' => Collections::PERIODS],
             'obdobi_od' => ['typ' => 'text', 'popisek' => 'Start date field', 'vychozi' => '', 'max' => 31, 'volby' => 'pole', 'typy_poli' => ['datum', 'termin']],

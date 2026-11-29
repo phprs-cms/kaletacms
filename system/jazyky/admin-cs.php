@@ -5729,7 +5729,7 @@ return [
     'The look from the file is in the draft look – preview the whole site, then publish it.' => 'Vzhled ze souboru je v konceptu vzhledu – prohlédněte si celý web a pak ho publikujte.',
     'Field to sort by' => 'Pole pro řazení',
     'Filter by field (optional)' => 'Filtrovat podle pole (nepovinné)',
-    'Only items where the field has the value (on an item page, {{field}} takes it from the item shown)' => 'Jen položky, kde pole má hodnotu (na stránce položky vezme {{pole}} hodnotu ze zobrazené položky)',
+    'Only items where the field has the value (on an item page, {{field}} takes it from the item shown; when that field is empty, the list shows nothing)' => 'Jen položky, kde pole má hodnotu (na stránce položky vezme {{pole}} hodnotu ze zobrazené položky; když je to pole prázdné, výpis neukáže nic)',
     'Start date field' => 'Pole s datem začátku',
     'End date field (optional)' => 'Pole s datem konce (nepovinné)',
     'Pages Claude must not change – neither their settings nor their build.' => 'Stránky, které Claude nesmí měnit – ani jejich nastavení, ani stavbu.',

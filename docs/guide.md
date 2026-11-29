@@ -99,6 +99,16 @@ page**, on the left the **Add / Structure** panel, on the right the properties o
 - **Display conditions** (Advanced): show an element only between two dates (a promo banner), only to visitors or signed-in users,
   only in chosen language versions, or only when the address has a URL parameter (`?utm_campaign=jaro`, `?variant=b`).
   A page with a date, sign-in or URL parameter condition is assembled for every visit instead of being served from the page cache.
+  In an item template and inside a Collection list, **Show only when filled (3.56)** offers the fields of the item: tick
+  one or more and the element shows only when at least one of them has a value – a "Phone" heading disappears on an item
+  without a phone. Such a page stays in the page cache. On the canvas the element is always visible; on an ordinary page
+  (no item) it is never shown. Inside a component the condition reads the component's properties, not the item; put the
+  condition on the container when a whole block should go.
+- **No-break spaces (3.56):** a no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg` – survives a save in the
+  builder, in the text editors of the administration, over the Claude connection and in the WordPress import, so the two
+  never part at the end of a line. One next to an ordinary space, several in a row, one at the start or end of a paragraph
+  and a paragraph pasted from Word full of them become ordinary spaces – typing never leaves one behind. Texts saved before
+  3.56 have already lost theirs. Kaleta does not add them by itself (no Czech typography after one-letter words).
 - **Saving and publishing:** changes save continuously as a **draft** – visitors see the published version until you
   press **Publish**. **Discard changes** restores the published version; **Versions** lists the last 20 publications.
   **Share** creates a link to the draft for a colleague or client: it opens without signing in, is valid for 1–7 days and is not indexed by search engines.
@@ -227,6 +237,17 @@ the generic list icon. Visitors never see it. Claude sets it with `icon` of `cre
 The list supports **sorting** (also by a field, e.g. price), a **fixed filter**, **filter buttons** for visitors and
 **pagination**. When you enable **item pages** for a collection, each item gets an address `/collection/item`; design that
 page in the builder via **Detail template**.
+
+**Item pages without holes (3.56).** A collection without its own Detail template (Team included) gets a generated one;
+since 3.56 it leaves out the line of a field the item has empty – no "Phone:" label over nothing, no empty text block. In
+your own template tick **Show only when filled** (Advanced → Display conditions) on a heading or a box. A **fixed filter**
+can take its value from the item shown – `{{group}}` in "Only items where the field has the value" lists the colleagues of
+the same group. When that field is empty, a list placed directly in the item template now shows nothing (its "Text when
+the collection has no items", or nothing) instead of the whole collection; with filter buttons for visitors, inside a row
+of another list, in a component, on a category page and on an ordinary page it lists as before. The fixed filter also
+works on the built-in **name** and **address**: type `nazev` or `seo` as the field. Two things are not done for you: a
+heading whose `{{field}}` fills to nothing without the condition still prints an empty heading, and the templates of
+ready-made collections (events, products, people…) created before 3.56 keep their labels until you add the condition.
 
 On a site with **language versions**, give each item a language. A translated item keeps the same address, e.g.
 `/compare/wordpress` and `/de/compare/wordpress`; the language switcher and `hreflang` link the two. Each further
@@ -653,7 +674,13 @@ selected pages, set a page's parent, language version and scheduled publishing, 
 draft, and read enquiries (only with access to Enquiries). After every build change it gets a **signed
 preview link** to the draft (valid for 60 minutes, opens without signing in) – it checks the result and can pass the
 link to you. With each save it also gets the **check before publishing** (buttons without links, images without descriptions,
-the heading outline) so it can fix them first. Page and site-part builds and news are created as a **draft** and published only when you say so (and only
+the heading outline) so it can fix them first. Since 3.56 the check also names a list filter `{{field}}` with nothing to
+read (on an ordinary page or a site part it lists every item), a filter field the listed collection does not have, and a
+"Show only when filled" field the place has no – it would never show. A save of a build or of shared classes answers with
+**`dropped`** when the cleaning left something out: an unknown key (often a misspelt one), a CSS declaration that is not
+allowed, a text cut to its maximum, an invalid tag or option replaced by the default, and the tags an HTML field lost –
+each with the element's id and path, at most 50 (`dropped_more` counts the rest). `errors` still lists what was refused.
+Saving an older build again (`edit_build`, `restore_build_version`) may list things the call did not send. Page and site-part builds and news are created as a **draft** and published only when you say so (and only
 with publishing permission). The menu, design system and shared classes go into the **draft look**, which visitors see
 only once it is published (by you, or by Claude when you ask). Site settings, redirects, collection items and page text
 take effect straight away – the previous page text and item go to the version history. Claude can move a page to
@@ -780,6 +807,16 @@ same with `import_wordpress`, always hidden: it takes an export uploaded with `u
 never goes to Media) or the export's address, works in batches it resumes, and reports what came over, what was skipped
 and why, the redirects and the menus.
 
+**What a move leaves behind (3.56).** Claude's moving task (`migrate_site`) ends with one block of known limits: what is
+not moved (comments, accounts, orders, scripts, the old header, footer and menus, the layout of builder pages – their text
+comes over), what changes on the way in (a fixed list of tags, no inline styles or classes, `h1` becomes `h2`, 500
+characters in a short collection text and 5,000 in a longer one; the imports do not report what they left out) and what
+the migration report does not compare (forms on news items, forms and images of collection category pages, the language
+templates of item pages, pages behind a sign-in or blocked by `robots.txt`). The report itself now looks for the form of
+an old blog index in the wrapper of the news list (Site parts → News list), no longer warns that a news list has fewer
+images (its thumbnails are not its content), counts a news item's lead image and the images of the news item wrapper, and
+finds the page of a news tag. A no-break space between two words of an imported text (`10&nbsp;kg`) stays.
+
 ### Moving a bilingual Arabic site
 
 A WordPress site in English and Arabic (Polylang or WPML, often with a WooCommerce shop) moves in one import:
@@ -862,6 +899,13 @@ whether `config.php` is readable only by the site, and the Claude connection. A 
 some are fixed with one click. Here is the tasks address for cron, the error log
 (the last 40 entries), the e-mail the site sends when a backup, an update or a job fails (at most one an hour) and the
 status in JSON for monitoring tools such as UptimeRobot.
+
+**Collection list filters (3.56).** A row in amber names the lists whose filter `{{…}}` nothing can fill: on a page, a
+site part or a pop-up there is no item, so such a list shows every item; in an item template a key the collection does
+not have empties the list on every item page. Each place links to its builder; give the filter a field of the item, or
+remove it. The row looks at published builds and is refreshed every time you open System status (for monitoring and
+Claude's `get_health` at most once an hour); a list with filter buttons for visitors and a list inside another list are
+not judged. A correct `{{field}}` filter in an item template gives no row.
 
 **Firewall.** Settings → Firewall guards the public site and the Claude connection – never the administration, so you
 cannot lock yourself out, and addresses of your local network are never blocked. Block single addresses or networks, whole

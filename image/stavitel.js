@@ -2829,6 +2829,21 @@
 					setCondition('jazyky', list.length ? list : null);
 				} }), l.nazev))));
 		}
+		// 3.56 (A4): only when a field of the item is filled – any of the checked ones; the fields of the collection whose items
+		// the element receives (the nearest list, else the item template), and a key set elsewhere (Claude) the list lacks
+		// stays as an extra checked box – the editor never drops it
+		const filledFrom = elementCollection(p.id);
+		const chosenFilled = Array.isArray(cond.vyplneno) ? cond.vyplneno : [];
+		if (filledFrom || chosenFilled.length) {
+			const offered = filledFrom ? (filledFrom.vestavene === false ? [] : [['nazev', T('Název')]]).concat(filledFrom.pole.map((f) => [f.klic, f.popisek || f.klic])) : [];
+			chosenFilled.forEach((k) => { if (!offered.some(([key]) => key === k)) { offered.push([k, '{{' + k + '}}']); } });
+			panel.append(el('div', { class: 'st-pole' }, el('span', {}, T('Show only when filled (any of the checked fields)')),
+				offered.map(([key, name]) => el('label', { class: 'st-zaskrt' }, el('input', { type: 'checkbox', value: key, checked: chosenFilled.includes(key), onchange: (e) => {
+					const list = chosenFilled.filter((k) => k !== key);
+					if (e.target.checked) { list.push(key); }
+					setCondition('vyplneno', list.length ? list : null);
+				} }), name))));
+		}
 		// a query parameter of the page address: a campaign link (?utm_campaign=jaro) or a variant (?variant=b)
 		const parameter = cond.parametr || {};
 		const setParameter = (name, value) => setCondition('parametr', name ? Object.assign({ nazev: name }, value ? { hodnota: value } : {}) : null);

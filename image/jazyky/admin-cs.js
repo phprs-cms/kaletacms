@@ -3006,4 +3006,5 @@ window.KALETA_PREKLAD = {
 	"+ %s more": "+ %s dalších",
 	"Searching…": "Hledám…",
 	"Search is not available – reload the page.": "Hledání není dostupné – načtěte stránku znovu.",
+	"Show only when filled (any of the checked fields)": "Zobrazit jen, když je vyplněno (stačí kterékoli zaškrtnuté pole)",
 };

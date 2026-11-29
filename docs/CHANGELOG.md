@@ -4,6 +4,98 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.56.0 – collection pages without holes: "show only when filled", no list of everything on an item page, no-break spaces kept, the sanitizers say what they dropped, System status names a list filter nothing can fill
+
+Until 3.56 an item page printed "Phone:" over an empty phone, a related list filtered by an empty field listed the whole
+collection, every save turned `v&nbsp;Praze` into two words that could part at a line end, and a build save dropped a
+misspelt key without a word. 3.56 gives the builder one display condition for "a field is filled", lets the generated item
+template use it, makes an empty `{{field}}` filter list nothing on an item page, keeps a deliberate no-break space, makes
+the build and class saves report what the cleaning left out, and names a list filter nothing can fill in System status and
+in every build save. **Database 143** – no migration; one internal settings key (`list_filters_watch`, lazy, not in a form,
+MCP or the export). **MCP:** no new tools or parameters; the build saves and `save_classes` gain the output keys `dropped`
+and `dropped_more`, the builder schema gains the condition `filled`, `check` gains four findings and `get_health` one
+conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
+
+1. **Show only when filled (A1, A4).** Advanced → Display conditions of an element in an item template or inside a
+   Collection list offers **Show only when filled (any of the checked fields)**: one box per field of the collection the
+   element receives (the nearest list, else the item template) plus Name. Stored as `podminky.vyplneno` – a list of 1–5
+   field keys (a bare string, a bad key or more than five is refused); met when at least one is filled (`0` is filled, a
+   field holding only no-break spaces is not, an unknown key is not). Checked before the sign-in condition. The page stays
+   in the page cache. On the canvas the element stays visible; without an item (an ordinary page, a site part, a pop-up)
+   it is never shown, so it never prints a bare `{{field}}`. Inside a component it reads the component's properties; on a
+   category page the category. A key set over MCP that the editor does not list (`url`, a derived key) stays as an extra
+   checked box. MCP: `"conditions": {"filled": ["phone", "email"]}`; the yes/no mapping of `Vocabulary::conditions()` now
+   applies to `signed_in` only (a URL parameter named `yes` is no longer stored as `ano`). An application form under the
+   condition counts as hidden for the publish guard and the hourly watch, as under any other condition.
+2. **The generated item template (A5).** A collection without its own Detail template – Team included – gets the condition
+   on its "Label: value" lines and its longer-text blocks: an item with an empty field shows no label over nothing and no
+   empty text block. An item with every field filled renders as before. This is the one change a site that edited nothing
+   sees.
+3. **An empty `{{field}}` filter lists nothing on an item page (A2, owner decision).** A Collection list placed directly
+   in the template of the item shown, whose fixed filter takes `{{field}}` from that item, shows its "Text when the
+   collection has no items" (or nothing) when the field is empty or not a field, instead of the whole collection. Unchanged:
+   lists with filter buttons for visitors, a list in a row of another list, in a component, on a category page and on an
+   ordinary page, and a plainly empty filter value. The label of the filter value says so.
+4. **Filter on the name and the address (A3).** The fixed filter field `nazev` filters by the item's name and `seo` by its
+   address (they are columns, so such a filter matched nothing before); custom fields as before.
+5. **No-break spaces (B).** A no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg`, also next to an inline tag
+   (`v&nbsp;<strong>Praze</strong>`) or a span Word or WordPress unwrapped – survives the builder's HTML and inline fields,
+   collection HTML fields, category descriptions, page text, the WordPress import and the admin text editor
+   (`WpContent::noBreakSpaces`, the same rule in `tidy()` of `image/editor.js`). One next to whitespace, in a run, at the
+   start or end of a block, beside `<br>` or an image, inside `<pre>` and every one of a block pasted from Word (five or
+   more and more than its spaces) becomes a space; attribute values as before. Stored as `&nbsp;`; a second save changes
+   nothing. Search, `llms.txt`, descriptions and the newsletter's text part read it as a space – a search for "v Praze"
+   finds `v&nbsp;Praze`. Texts saved before 3.56 have already lost theirs.
+6. **What the sanitizer dropped (C1, C1b).** `save_build`, `edit_build`, `build_from_html`, `insert_section`,
+   `restore_build_version` and `save_classes` answer with `dropped` when the cleaning left something out – one entry per
+   thing: `unknown_key` (a key an element or a condition does not have – the commonest silent loss, a misspelt English
+   key), `declaration` (a custom CSS declaration not allowed; for a class with its `state`), `cut` (a text or list
+   shortened, `sent→kept`), `replaced` (an invalid tag or option, the value sent) and `html_tags` (the tag names an HTML
+   field lost; expected renames such as `h1` → `h2` are not listed). Each names the element's `id` in the saved build and
+   the `path` the `errors` map uses, the field in English (`content.subtitle`, `conditions.x`, `tag`, `css`); at most 50,
+   `dropped_more` counts the rest; values cut to 80 characters, odd key names shown as `(invalid name)`, the key marked
+   untrusted. A clean save has no such key, and every key a save returned on 3.55 is unchanged (`errors` byte-identical).
+   `Build::sanitize` returns `[$build, $errors, $dropped]`.
+7. **The migration report (C2).** The news list, a news category or tag list (the tag page is new – it ended as missing)
+   and a home without a home page take their form from the published wrapper of the news list, so an old blog index with a
+   sign-up form is no longer an error when the wrapper has the form; such a list never gets `fewer_images`. A news item
+   counts the images of its text, its lead image and the images of the news item wrapper. `form_missing` stays off for
+   news items (an old post's comment form is not moved).
+8. **Known limits of a move (C3).** The `migrate_site` prompt ends section 9 with one block: what is not moved, what
+   changes on the way in (the fixed tag list, no inline styles or classes, `h1` → `h2`, 500 / 5,000 characters in
+   collection texts; the imports do not report what the conversion left out – read `dropped` after a build or class
+   save), what the report does not compare, and which key means what (`dropped`, `errors`, `notes`). The plugin's
+   migrate-from-wordpress skill is regenerated from it.
+9. **A list filter nothing can fill (D, owner decision: together with change 3).** `Builder\ListFilters::unfillable()`
+   judges every item list with a `{{key}}` filter and no visitor buttons: where no item will ever be (a page, a site part, a
+   pop-up) it lists everything; in an item template, a category template or a component a key the place does not have.
+   A correct filter is never reported. Every MCP build save returns it in `check`, with three more findings: a filter field
+   the listed collection does not have, and a "filled" key the place has no (it would never show); the site audit reports
+   them for pages. **System status** shows a conditional amber row "Collection list filters" with the places and links to
+   their builders; `/status.json`, the fleet heartbeat and the monthly report give the count only. The scan reads
+   published builds and is stored: System status refreshes it on every visit, `get_health`, `/status.json` and the
+   heartbeat at most once an hour (`Core\Health` reads only the stored result).
+10. **Updating.** Database 143, nothing to migrate. Collections without their own item template hide the lines of empty
+    fields at once; a related list filtered by an empty `{{field}}` on an item page now shows its empty text; System
+    status may show the new row for a list that has always listed everything. Stored builds are not changed.
+11. **Tests.** Render comparison of the section library, the three starter sites with every preset and a default-template
+    collection against 3.55.0 (`tools/render-golden.php`, kept outside the repository): only the half-empty and empty item
+    pages of default-template collections differ, by deletions only. Units 5200–5260 and 5222 (every library section
+    stable under sanitize, nothing dropped), smoke 5200–5250, browser 0440 (the editor's boxes, the item pages, typing
+    in the text editor).
+12. **Still open.** A heading or text whose placeholder fills to nothing still prints an empty tag without the condition,
+    and a container is not dropped when all its children are hidden – put the condition on the container. A `{{field}}`
+    filter still lists everything when the field is empty in a row of another list, in a component, on a category page and
+    on an ordinary page. The item templates of ready-made collections (events, products, people…) and templates stored
+    before 3.56 keep their labels over empty fields until the condition is added (owner decision; a 3.58 candidate).
+    `dropped` does not name regenerated ids, clamped numbers, classes, anchors or attributes over their limits, what the
+    HTML sanitizer removed from a value, item data, menus, pop-up rules or the design system; the importers report neither
+    `dropped` nor the conversion's notes; `edit_build` and `restore_build_version` may list things the call did not send.
+    The migration report does not compare forms on news items, forms and images of collection category pages or the
+    language templates of item pages. The System status row is at most an hour old outside System status and does not
+    judge lists with visitor buttons or lists inside another list. An older Kaleta drops the `filled` condition from a
+    3.56 export or page package without a word. `save_build` still says it returns the cleaned build; it does not.
+
 ## 3.55.0 – waiting for the customer: three piles in Enquiries, one choice after a reply, Claude sees the same; a quote duplicated for the next customer (29 November 2026)
 
 Until 3.55 an enquiry answered with "keep it open" looked like one nobody had touched: the customer's move hid among the

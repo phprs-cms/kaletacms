@@ -3122,4 +3122,5 @@ window.KALETA_PREKLAD = {
 	"+ %s more": "+ %s más",
 	"Searching…": "Buscando…",
 	"Search is not available – reload the page.": "La búsqueda no está disponible: vuelva a cargar la página.",
+	"Show only when filled (any of the checked fields)": "Mostrar solo si está rellenado (basta cualquiera de los campos marcados)",
 };

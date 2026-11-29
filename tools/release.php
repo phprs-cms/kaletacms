@@ -99,6 +99,14 @@ if ($options['package'] !== '') {
 if (!str_contains($releaseFile('system/bootstrap.php'), "const KALETA_VERSION = '{$version}';")) {
     exit($options['package'] !== '' ? "The package {$options['package']} is not version {$version}.\n" : "V system/bootstrap.php není KALETA_VERSION = '{$version}'. Nejprve zvyšte verzi a změnu commitněte.\n");
 }
+// 3.56: the MCP registry entry and the Claude plugin carry the version too (read from the working tree, never from a
+// package – neither is in it); a release that left either behind is refused
+foreach (['docs/server.json', 'integrations/claude-plugin/.claude-plugin/plugin.json'] as $versionFile) {
+    $declared = json_decode((string) @file_get_contents($root . '/' . $versionFile), true)['version'] ?? null;
+    if ($declared !== $version) {
+        exit("{$versionFile} says version " . json_encode($declared) . ", not {$version} – raise it together with KALETA_VERSION and commit.\n");
+    }
+}
 // the oldest PHP the release runs on: sites on an older one are not offered it (Core\Updater::state) and refuse to install it
 if (!preg_match("/const KALETA_MIN_PHP = '(\\d+\\.\\d+)';/", $releaseFile('system/bootstrap.php'), $minPhp)) {
     exit("V system/bootstrap.php chybí KALETA_MIN_PHP.\n");
