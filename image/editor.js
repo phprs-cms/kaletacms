@@ -929,7 +929,7 @@
 			e.preventDefault();
 			upload(e.dataTransfer.files, state.lastChild).then(function (newItems) { surface.focus(); newItems.forEach(function (o) { statement('insertHTML', imageHtml(o)); }); toField(); });
 		});
-		if (field.form) { field.form.addEventListener('submit', function () { if (!source) { field.value = cleanHtml(surface.innerHTML); } }); }
+		if (field.form) { field.form.addEventListener('submit', function () { if (!source) { field.value = cleanHtml(surface.innerHTML, false, false, kept); } }); }
 		count();
 		// the editor helper (accessibility check, AI assistant) redraws the editor after writing into the field
 		window.kaletaEditory = window.kaletaEditory || {};
