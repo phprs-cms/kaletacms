@@ -4,6 +4,56 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.57.0 – recovery: the off-site copy comes back from Settings → Backups, and an update never needs a PHP extension the server lacks
+
+Until 3.57 the off-site copy only went one way: every backup, media file and private file was uploaded, but bringing the
+site back meant downloading the copy by hand, uploading it over FTP and copying `media/` – and nothing had ever proved the
+copy restorable. 3.57 restores from the copy in the administration and proves it with a drill: a fresh site restores
+another site's copy. Updates learn the PHP extensions a release needs, so a host without one keeps the version it runs.
+**Database 143** – no migration. **MCP:** no new tools or parameters; `list_events` knows the type `backup.files_restored`
+and `get_health` names a release held back by a missing extension as available (`tools/contracts.php`: unchanged,
+tools/list byte-identical).
+
+1. **The copy lists and downloads (A1, A2).** The connection to the off-site target (`RemoteBackup::open()`) can download a
+   file of the backup folder and list a folder with the sizes – S3 through ListObjectsV2, FTPS through MLSD (cURL, or the
+   FTP extension's `ftp_mlsd`). Downloads are bounded (`OffsiteRestore::DOWNLOAD_LIMIT`, 4 GiB; a connection in 30 s, a
+   transfer below 1 kB/s for a minute ends) and only names below the backup folder are read (no `..`, no hidden name, no
+   absolute path). The same settings and test seam (`backup_test_url`) as the uploads.
+2. **Restore from the off-site copy (A3, `Core\OffsiteRestore`).** Settings → Backups and updates → Off-site backup copies has
+   **Show the off-site database copies** (when a target is set): the encrypted database copies of the folder, newest first,
+   this site's and other sites' told apart by the site mark in the name (a copy from before 3.46 has none). **Download for
+   restore** puts one into `storage/zalohy/` – only a name the listing has, only when the disk has room, and only when the
+   file carries the header of an encrypted backup – where it waits as an *uploaded copy* for the existing restore: the
+   recovery key, the safety backup, the restore ledger. Nothing new is trusted.
+3. **Bring back missing files (A4).** After a restore, **Bring back missing files** downloads the media and private files the
+   copy has and the site lacks, in batches of 20 seconds that continue by themselves (`data-auto-odeslat`) and resume from
+   `storage/zalohy/obnova-souboru.json` (a run not continued for 24 hours is over). A file on the site is never overwritten
+   and nothing is deleted (owner decision 2). A media file must be a type an import accepts (`SiteImport::mediaTarget`,
+   `contentMatches`; an SVG is cleaned) – a `.php` or a file that is not what its name says stays out; a private file only to
+   its private folder, decrypted with the site's recovery key (saved by the restore that used it) and still sealed as on the
+   old server. The page ends with the counts – brought back, already there, skipped, failed, waiting for the key, encrypted
+   with another key – also as the event `backup.files_restored` and in the change log.
+4. **A new server (A5, owner decision 1).** Install an empty Kaleta, sign in, enter the storage settings and the recovery key,
+   then steps 2 and 3. No page reachable without signing in accepts the storage's credentials or the key (the actions
+   answer 400 without a session); listing, downloading and starting the files need the recent proof of the administrator,
+   only the next batch of a started run does not. No command-line restore script.
+5. **The drill (B1).** Smoke 5300: the suite's site uploads its database, a media file and a private file to a fake S3; a
+   freshly installed second site lists the copy as another site's, downloads it, refuses a wrong key, restores with the
+   right one and brings back the files byte for byte – never over its own file, never a PHP file, a false PNG or a file
+   encrypted with another key; a second run changes nothing. FTPS has no fake server: its listing is covered by unit 5310.
+6. **PHP extensions (B2, B3).** `KALETA_REQUIRED_EXTENSIONS` (pdo_mysql, mbstring, sodium) and `KALETA_RECOMMENDED_EXTENSIONS`
+   (gd, fileinfo, curl, zip, exif, intl) in the bootstrap are the one list of the installer, System status and the updater
+   (`Core\PhpExtensions`). `tools/release.php` signs both into the manifest as `rozsireni` under a new signature v3
+   (`podpis3`; v2 is unchanged, so 3.56 and older verify as before and ignore the field). A release that needs a missing
+   required extension is not offered (`Updater::choose` → `vyzaduje_rozsireni`; Backups and updates and System status name
+   the extension), and `install()` re-checks the manifest and the package's own constant before a file is written. A list
+   changed after signing refuses the manifest; one without v3 states no extensions. System status lists the extensions from
+   the constants (a new row for zip; gd stays red as before) and adds a row for the offered version: what it needs or will
+   run without. The installed 3.56 updater ignores the field, so this protects updates from 3.57 on.
+
+Not done: no CI job with fileinfo off or `pcre.jit=0` (owner decision 3); no command-line restore; restoring another site's
+copy onto a site with content keeps today's warnings and nothing more.
+
 ## 3.56.0 – collection pages without holes: "show only when filled", no list of everything on an item page, no-break spaces kept, the sanitizers say what they dropped, System status names a list filter nothing can fill (29 November 2026)
 
 Until 3.56 an item page printed "Phone:" over an empty phone, a related list filtered by an empty field listed the whole

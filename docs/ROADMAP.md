@@ -14,8 +14,10 @@ only when a field of the item is filled, and the generated item template leaves 
 filtered by an empty `{{field}}` directly in an item template shows nothing instead of the whole collection; a no-break
 space between two words survives every save; a build or class save says what the cleaning dropped; the migration report
 reads the news list's wrapper; and System status, together with every build save, names a list filter nothing can fill.
-The next releases, in number order: **3.57** recovery – restoring from the off-site copy, and updates that check the
-host's PHP extensions first. A re-audit follows. A full-text engine for the site search (FULLTEXT, an ngram parser or an
+3.57 brought recovery: Settings → Backups lists the encrypted database copies of the off-site folder (also another site's,
+for a new server), downloads one for the guarded restore with the recovery key and brings back the media and private files
+the site lacks without overwriting anything; a release that needs a PHP extension the server lacks is no longer offered or
+installed. Next: a re-audit. A full-text engine for the site search (FULLTEXT, an ngram parser or an
 outside service) waits until measurements ask for it. Each release lists what it brought in the changelog when it ships.
 
 ## Path to 4.0 (owner decisions of 13 October 2026, revised on 21 and 22 October and 10 November 2026)

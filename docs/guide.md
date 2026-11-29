@@ -957,9 +957,36 @@ server's group can still read it. System status warns when everyone on the serve
 file, fixes it with one click (**Make config.php readable only by the site**); otherwise set the mode in your FTP client or
 the hosting's file manager.
 
-To **restore a site after losing the hosting**: install Kaleta on the new hosting with the same table prefix, upload the
-latest database backup over FTP into `storage/zalohy/`, copy the `media/` folder back from the FTPS or S3 copy, then click
-**Restore** at that backup in Settings → Backups and updates and sign in with the accounts from the backup.
+To **restore a site after losing the hosting** (3.57) you need three things kept away from the old server: the access to
+the off-site storage, the **recovery key** (KBK1-…, Settings → Backups and updates shows it once – it opens the encrypted
+copies) and the line `vault_key` of the old site's config.php (it opens the connector secrets, the whistleblowing reports
+and the sealed private files).
+
+1. Install Kaleta on the new hosting with the same table prefix (ka_ unless you changed it) and any starter site. Put the
+   old `vault_key` line into the new config.php in place of the one the installer wrote.
+2. Sign in, open **Settings → Backups and updates → Off-site backup copies**, fill in the same storage as the old site
+   (Copy to, Server, user, password, folder or bucket) and save. No page reachable without signing in ever asks for these
+   or for the key.
+3. **Show the off-site database copies** lists the encrypted copies in the folder, newest first – the old site's are
+   marked *another site*. **Download for restore** puts one into the list of backups (marked *uploaded copy*); the file
+   goes through the same checks as a copy uploaded by hand.
+4. Enter the recovery key and click **Restore** at that copy. As every restore, it saves the current state to a backup
+   first, puts back what a restore must never bring back (erased people, sign-in state) and refuses a wrong key before
+   anything changes. Sign in with the accounts from the backup.
+5. **Bring back missing files** downloads the media and the private files (CVs, internal files, whistleblowing and enquiry
+   attachments) that the site lacks, in batches – keep the page open, it continues by itself. A file that is on the site
+   is never overwritten and nothing is deleted; a media file must be a type the site accepts (an SVG is cleaned as an
+   upload), a private file is decrypted with the recovery key and lands in its private folder. The page ends with the
+   counts – brought back, already there, skipped, failed, waiting for the key.
+
+Without a connection to the storage the manual way still works: upload `kaleta-….sql.gz.enc` over FTP into
+`storage/zalohy/` and the `media/` folder into the site's root, then restore it with the recovery key.
+
+**PHP extensions (3.57):** Kaleta needs `pdo_mysql`, `mbstring` and `sodium` (the installer refuses to install without
+them) and uses `gd`, `fileinfo`, `curl`, `zip`, `exif` and `intl` when the server has them. Every release states its own
+list in the signed update information: a release that needs an extension your server lacks is not offered – Backups and
+updates and System status name the extension to ask the hosting for – and the update checks the package's own list again
+before it writes a file. System status also says which recommended extension a new version will run without.
 
 **Import and export → Export of the whole site** creates an open package with the content and media – for moving (see
 above) or keeping your content outside Kaleta. Enquiries, subscribers and accounts are not exported.

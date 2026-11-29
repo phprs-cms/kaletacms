@@ -248,6 +248,20 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `fleet_certificate_reminders` (14,7), domény `fleet_expiry_reminders` (30,7); zadržený rollout > 3 dny = položka Dnes (`Rollout::heldItem`).
 - **Zálohy mimo server** (`Core\RemoteBackup`): záloha databáze i přírůstková kopie `media/` (`syncMedia`, manifest `storage/zalohy/media-kopie.json`)
   na FTPS nebo S3; automatická záloha denně při změně (`ka_protokol`, nové poptávky), jinak týdně. Testy: falešné S3 přes `backup_test_url`.
+- **Obnova z kopie mimo server (3.57, `Core\OffsiteRestore`):** spojení `RemoteBackup::open()` umí i stáhnout soubor složky (`$get`, nejvýš
+  `OffsiteRestore::DOWNLOAD_LIMIT`, cURL `downloadOptions`: velikost, 30 s na spojení, pod 1 kB/s minutu = konec, do `.fetch-<hex>.part`) a vypsat složku
+  s velikostmi (`$scan`: '' = kopie databáze `kaleta-…`, `media`/`private` rekurzivně; S3 ListObjectsV2 `parseS3Keys`, FTPS MLSD `parseMlsd` – cURL
+  `CURLOPT_CUSTOMREQUEST`, rozšíření FTP `ftp_mlsd`; `walkFolder`, `remotePath`). Nastavení → Zálohy: `remote_list` (seznam `listBackups`, kopie
+  jiného webu = jiná značka `s<8 hex>`), `remote_fetch` (`fetchBackup`: jen jméno ze seznamu a `Backup::path`, hlavička `BackupEncryption::inspect`,
+  pak běžná obnova `restore_backup` s klíčem, bezpečnostní zálohou a `RestoreLedger`), `remote_files` + `remote_files_next` (`restoreFiles`: stav
+  `storage/zalohy/obnova-souboru.json`, dávky 20 s, `data-auto-odeslat`; chybějící soubory jen pod `localTarget` – média přes
+  `SiteImport::mediaTarget`/`contentMatches`/`Svg::sanitize`, soukromé jen do `PRIVATE_FOLDERS` dešifrované klíčem webu; existující soubor se nikdy
+  nepřepíše – `link()`, nic se nemaže; událost `backup.files_restored`). Další dávka je mezi výjimkami `FreshProof`; MCP nic (obnova přepisuje web).
+- **Rozšíření PHP (3.57, `Core\PhpExtensions`):** `KALETA_REQUIRED_EXTENSIONS` / `KALETA_RECOMMENDED_EXTENSIONS` v bootstrapu = jediný seznam pro
+  instalátor (`Installer::extensionLabels`), Stav systému (`Health::extensionPurposes`, řádek „Rozšíření PHP verze X“) i aktualizace. `tools/release.php`
+  je zapíše do manifestu jako `rozsireni` pod podpis v3 (`podpis3`, `Signature::manifestMessageV3`; v2 beze změny, takže weby do 3.56 ověřují jako dřív);
+  bez platného v3 se pole zahodí (`Updater::verified`). `Updater::choose` nenabídne vydání, kterému chybí povinné rozšíření (`vyzaduje_rozsireni`),
+  `install()` to zkontroluje v manifestu i v konstantě balíčku před zápisem souboru.
 - **Pošta** vždy přes `Core\Mail::send()` (fronta `ka_posta`). **Nahrávání:** obrázky `Core\Images`, přílohy `Core\Files` (whitelist přípon).
 - **Čas:** pásmo `time_zone` (`App::applyTimezone()`); databáze drží čas webu (wall time). Nový kód zapisuje přes `Core\Clock` (`now()`, `toDb()`, `fromDb()`, `at('-1 hour')` místo `NOW() - INTERVAL`) – do 4.1 dává totéž co `date()` (návrh `docs/design/4.0-data-model.md` §6). Stav systému hlídá, že PHP, nastavení a relace databáze počítají čas stejně.
 - **AI asistent** (`Core\Assistant`): poskytovatel `ai_provider` (anthropic | openai | google | mistral, pevné adresy v `PROVIDERS`),

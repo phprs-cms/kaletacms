@@ -911,9 +911,36 @@ webového serveru mohla číst dál. Stav systému upozorní, když ho může č
 opraví to jedním kliknutím (**Nastavit, aby config.php mohl číst jen web**); jinak nastavte práva v FTP klientovi nebo ve
 správci souborů hostingu.
 
-Chcete-li **obnovit web po ztrátě hostingu**, nainstalujte Kaletu na nový hosting se stejnou předponou tabulek, nahrajte poslední
-zálohu databáze přes FTP do `storage/zalohy/`, zkopírujte zpět složku `media/` z kopie na FTPS nebo S3 a pak v Nastavení →
-Zálohy a aktualizace u té zálohy klikněte na **Obnovit** a přihlaste se účty ze zálohy.
+Chcete-li **obnovit web po ztrátě hostingu** (3.57), potřebujete tři věci uložené mimo starý server: přístup k úložišti
+kopií mimo server, **obnovovací klíč** (KBK1-…, Nastavení → Zálohy a aktualizace ho ukáže jednou – otevírá zašifrované
+kopie) a řádek `vault_key` z config.php starého webu (otevírá přístupové údaje propojení, oznámení whistleblowingu
+a zapečetěné soukromé soubory).
+
+1. Nainstalujte Kaletu na nový hosting se stejnou předponou tabulek (ka_, pokud jste ji neměnili) a s libovolným startovacím
+   webem. Do nového config.php vložte starý řádek `vault_key` místo toho, který zapsal instalátor.
+2. Přihlaste se, otevřete **Nastavení → Zálohy a aktualizace → Kopie záloh mimo server**, vyplňte stejné úložiště jako
+   u starého webu (Kam kopírovat, Server, uživatele, heslo, složku nebo bucket) a uložte. Žádná stránka dostupná bez
+   přihlášení o tyto údaje ani o klíč nikdy nežádá.
+3. **Zobrazit kopie databáze mimo server** vypíše zašifrované kopie ve složce, nejnovější nahoře – kopie starého webu
+   jsou označené *jiný web*. **Stáhnout k obnově** přidá jednu do seznamu záloh (s označením *nahraná kopie*); soubor
+   projde stejnými kontrolami jako kopie nahraná ručně.
+4. Zadejte obnovovací klíč a u té kopie klikněte na **Obnovit**. Jako každá obnova nejdřív uloží současný stav do zálohy,
+   vrátí, co obnova nesmí vrátit (vymazané osoby, stav přihlášení), a špatný klíč odmítne dřív, než se cokoli změní.
+   Přihlaste se účty ze zálohy.
+5. **Vrátit chybějící soubory** stáhne média a soukromé soubory (životopisy, interní soubory, přílohy oznámení
+   a poptávek), které webu chybí, po dávkách – nechte stránku otevřenou, pokračuje sama. Soubor, který na webu je, se
+   nikdy nepřepíše a nic se nesmaže; soubor médií musí být typ, který web přijímá (SVG se vyčistí jako při nahrání),
+   soukromý soubor se dešifruje obnovovacím klíčem a přistane ve své soukromé složce. Na konci stránka ukáže počty –
+   vráceno, už tu bylo, přeskočeno, nepodařilo se, čeká na klíč.
+
+Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sql.gz.enc` přes FTP do `storage/zalohy/` a složku
+`media/` do kořene webu a zálohu obnovte s obnovovacím klíčem.
+
+**Rozšíření PHP (3.57):** Kaleta potřebuje `pdo_mysql`, `mbstring` a `sodium` (bez nich instalátor instalaci odmítne)
+a používá `gd`, `fileinfo`, `curl`, `zip`, `exif` a `intl`, když je server má. Každé vydání uvádí svůj seznam
+v podepsané informaci o aktualizaci: vydání, které potřebuje rozšíření, jež váš server nemá, se nenabídne – Zálohy
+a aktualizace i Stav systému řeknou, o které rozšíření požádat hosting – a aktualizace před zápisem prvního souboru
+zkontroluje i seznam v samotném balíčku. Stav systému také řekne, bez kterého doporučeného rozšíření nová verze poběží.
 
 **Import a export → Export celého webu** vytvoří otevřený balík s obsahem a médii – pro přesun (viz výše) nebo abyste
 měli obsah i mimo Kaletu. Poptávky, odběratelé a účty se neexportují.
