@@ -52,7 +52,8 @@ i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace
 
 
 0. Pusťte `tools/test.sh`, `tools/test-english.sh`, `tools/test-browser.sh` a `tools/test-migrations.sh` (aktualizace databáze z v1.0.0; workflow Vydání ji pouští taky).
-1. V `system/bootstrap.php` zvyšte `KALETA_VERSION`, změnu commitněte, označte tagem `vX.Y.Z` a pushněte (workflow Vydání
+1. V `system/bootstrap.php` zvyšte `KALETA_VERSION` a stejnou verzi zapište do `docs/server.json` a `integrations/claude-plugin/.claude-plugin/plugin.json`
+   (od 3.56 `tools/release.php` bez `--package` vydání se starší verzí v nich odmítne), změnu commitněte, označte tagem `vX.Y.Z` a pushněte (workflow Vydání
    spustí testy a založí koncept vydání).
 2. `php tools/release.php X.Y.Z --url=https://github.com/phprs-cms/kaletacms/releases/download/vX.Y.Z/kaleta-X.Y.Z.zip --zmena="…" [--bezpecnostni]`
    Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání: `PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`

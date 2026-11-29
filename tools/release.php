@@ -99,9 +99,10 @@ if ($options['package'] !== '') {
 if (!str_contains($releaseFile('system/bootstrap.php'), "const KALETA_VERSION = '{$version}';")) {
     exit($options['package'] !== '' ? "The package {$options['package']} is not version {$version}.\n" : "V system/bootstrap.php není KALETA_VERSION = '{$version}'. Nejprve zvyšte verzi a změnu commitněte.\n");
 }
-// 3.56: the MCP registry entry and the Claude plugin carry the version too (read from the working tree, never from a
-// package – neither is in it); a release that left either behind is refused
-foreach (['docs/server.json', 'integrations/claude-plugin/.claude-plugin/plugin.json'] as $versionFile) {
+// 3.56: the MCP registry entry and the Claude plugin carry the version too (read from the working tree – neither is in a
+// package); a release that left either behind is refused. Not with --package: a promotion or a re-sign signs a package
+// that was published already, from a working tree that is usually at a later version by then
+foreach ($options['package'] !== '' ? [] : ['docs/server.json', 'integrations/claude-plugin/.claude-plugin/plugin.json'] as $versionFile) {
     $declared = json_decode((string) @file_get_contents($root . '/' . $versionFile), true)['version'] ?? null;
     if ($declared !== $version) {
         exit("{$versionFile} says version " . json_encode($declared) . ", not {$version} – raise it together with KALETA_VERSION and commit.\n");
