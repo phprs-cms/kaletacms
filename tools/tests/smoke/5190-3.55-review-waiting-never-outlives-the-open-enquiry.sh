@@ -21,6 +21,13 @@ curl -s -b "$JAR" -c "$JAR" -o "$WORK/r5190-detail" "$B/admin.php?module=enquiri
 expect "3.55 review: a reply with Waiting on a resolved enquiry reopens it and marks it today – the chip shows it, the Waiting tab lists it" \
   "$(r5190_state "$R5190_A")|$(grep -c 'data-record-waiting' "$WORK/r5190-detail")|$(curl -s -b "$JAR" "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz" | grep -q "action=detail&amp;id=$R5190_A\"" && echo 1 || echo 0)" \
   "1|$R5190_ADMIN|today|1|1"
+# diagnostics for a failure seen only in CI: the row, the list's HTTP code and size, and what the list says about it
+curl -s -b "$JAR" -o "$WORK/r5190-list" -w '%{http_code}' "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz" > "$WORK/r5190-code"
+if ! grep -q "action=detail&amp;id=$R5190_A\"" "$WORK/r5190-list"; then
+  echo "  --     5190 diag: row $(sq "SELECT CONCAT_WS('|', idp, stav, IFNULL(waiting_since, '-'), kategorie, triaged_by, IFNULL(anonymizovano, '-'), datum, NOW()) FROM ka_poptavky WHERE idp = $R5190_A")"
+  echo "  --     5190 diag: list HTTP $(cat "$WORK/r5190-code"), $(wc -c < "$WORK/r5190-list") bytes, ids: $(grep -o 'action=detail&amp;id=[0-9]*' "$WORK/r5190-list" | head -5 | tr '\n' ' ')"
+  echo "  --     5190 diag: $(grep -o '<title>[^<]*' "$WORK/r5190-list" | head -1); empty: $(grep -c 'empty' "$WORK/r5190-list"); waiting OPEN count: $(sq "SELECT COUNT(*) FROM ka_poptavky WHERE stav < 2 AND waiting_since IS NOT NULL")"
+fi
 R5190_B=$(r5190_new b5190@example.cz 2 "$R5190_ADMIN")
 r5190_reply "$R5190_B" -d after=open
 expect "3.55 review: a reply with Still open on a resolved enquiry leaves it as it is (resolved, not waiting)" "$(r5190_state "$R5190_B")" "2|$R5190_ADMIN|no"
