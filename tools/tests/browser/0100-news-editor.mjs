@@ -57,13 +57,14 @@ export default async (t) => {
       const unstable = samples.filter((h) => clean(clean(h, true), true) !== clean(h, true));
       return { ran: window.__pasteRan, html: surface.innerHTML, unstable,
         youtube: clean('<iframe src="https://www.youtube.com/embed/abc">x</iframe>', true), other: clean('<iframe src="https://frames.example/x"></iframe>', true),
-        kept: clean('<iframe src="https://frames.example/x">x</iframe>'), spaces: clean('<p>b&nbsp;c</p><p>&nbsp;</p><p><br></p>', true) };
+        kept: clean('<iframe src="https://frames.example/x">x</iframe>'), spaces: clean('<p>b&nbsp;c</p><p>&nbsp;</p><p><br></p><p>d&nbsp; e&nbsp;</p>', true) };
     });
     if (bypass.ran) { throw new Error(`a pasted payload ran code (${bypass.ran})`); }
     if (/onerror|<iframe|frames\.example|rel="(?:[^"]*\s)?opener[\s"]|target="_top"/i.test(bypass.html)) { throw new Error(`the pasted HTML kept a handler, a frame, rel=opener or a target: ${bypass.html}`); }
-    if (!/<a href="https:\/\/e\.example\/2" target="_blank" rel="noopener nofollow">two<\/a>/.test(bypass.html) || !/b c/.test(bypass.html)) { throw new Error(`a link or the text was lost: ${bypass.html}`); }
+    if (!/<a href="https:\/\/e\.example\/2" target="_blank" rel="noopener nofollow">two<\/a>/.test(bypass.html) || !/b(&nbsp;| )c/.test(bypass.html)) { throw new Error(`a link or the text was lost: ${bypass.html}`); }
     if (bypass.unstable.length) { throw new Error(`the cleanup is not stable for: ${bypass.unstable.join(' | ')}`); }
-    if (bypass.spaces !== '<p>b c</p>') { throw new Error(`empty paragraphs and non-breaking spaces: ${bypass.spaces}`); }
+    // 3.56 (B2): a non-breaking space between two words stays, one next to a space or at the end of a paragraph goes
+    if (bypass.spaces !== '<p>b&nbsp;c</p><p>d  e </p>') { throw new Error(`empty paragraphs and non-breaking spaces: ${bypass.spaces}`); }
     if (bypass.youtube !== '<iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe>' || bypass.other !== '' || bypass.kept !== '<iframe src="https://frames.example/x"></iframe>') {
       throw new Error(`frames: ${JSON.stringify([bypass.youtube, bypass.other, bypass.kept])}`);
     }

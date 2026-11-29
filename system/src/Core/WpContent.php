@@ -268,14 +268,114 @@ final class WpContent
         }
         self::sanitizeNode($doc, $body, $mediaIds);
         self::normalizeRoot($doc, $body);
+        self::noBreakSpaces($body);
         $output = '';
         foreach ($body->childNodes as $n) {
             $output .= Html::outer($n) . ($n instanceof \Dom\Element ? "\n" : '');
         }
-        $output = str_replace(['&nbsp;', "\u{00A0}"], ' ', $output);
 
         // cleanup outside code samples: line breaks at the edge of a paragraph and empty lines mean nothing
         return trim(self::outsideCode($output, fn (string $part): string => (string) preg_replace(['#<p>(?:\s*<br>)+\s*#', '#(?:\s*<br>)+\s*</p>#', "/\n{2,}/"], ['<p>', '</p>', "\n"], $part)));
+    }
+
+    /** Tags a sentence runs through: a no-break space at their edge looks at the text on the other side. */
+    private const array INLINE_TAGS = ['a', 'strong', 'b', 'em', 'i', 'u', 'mark', 's', 'sub', 'sup', 'code'];
+
+    /**
+     * 3.56 (B1): a deliberate no-break space stays – "v&nbsp;Praze", "10&nbsp;kg" – and typing debris does not. A U+00A0 stays
+     * only between two characters that are neither whitespace nor another no-break space; at the edge of a text node the
+     * neighbour is the next text in the same block through inline tags (so "v&nbsp;<strong>Praze</strong>" keeps it, also
+     * after sanitizeNode unwrapped a <span> or <font> without merging the text nodes). Next to whitespace, in a run, at the
+     * start or end of a block and beside <br> or an image it becomes a space. A block with at least five of them that
+     * outnumber its ordinary spaces (whole sentences pasted from Word) loses all of them, and inside <pre> every one goes,
+     * as before. The walk reads its neighbours itself and does not rely on Node::normalize().
+     */
+    private static function noBreakSpaces(\Dom\Element $body): void
+    {
+        foreach (self::noBreakBlocks($body, false) as [$tokens, $pre]) {
+            $nbsp = 0;
+            $spaces = 0;
+            foreach ($tokens as $token) {
+                if ($token instanceof \Dom\Text) {
+                    $nbsp += substr_count($token->data, "\u{00A0}");
+                    $spaces += preg_match_all('/\s/', $token->data);
+                }
+            }
+            if ($nbsp === 0) {
+                continue;
+            }
+            $all = $pre || ($nbsp >= 5 && $nbsp > $spaces);
+            // runs of text between two breaks (a <br>, an image, a nested block or the block's edge)
+            $runs = [[]];
+            foreach ($tokens as $token) {
+                if ($token instanceof \Dom\Text) {
+                    $runs[array_key_last($runs)][] = $token;
+                } elseif ($runs[array_key_last($runs)] !== []) {
+                    $runs[] = [];
+                }
+            }
+            foreach ($runs as $run) {
+                $chars = [];
+                $owner = [];
+                foreach ($run as $i => $text) {
+                    foreach (mb_str_split($text->data) as $char) {
+                        $chars[] = $char;
+                        $owner[] = $i;
+                    }
+                }
+                $blank = fn (?string $c): bool => $c === null || $c === "\u{00A0}" || preg_match('/^[\s\p{Z}]$/u', $c) === 1;
+                $changed = false;
+                foreach ($chars as $at => $char) {
+                    if ($char === "\u{00A0}" && ($all || $blank($chars[$at - 1] ?? null) || $blank($chars[$at + 1] ?? null))) {
+                        $chars[$at] = ' ';
+                        $changed = true;
+                    }
+                }
+                if ($changed) {
+                    $data = array_fill(0, count($run), '');
+                    foreach ($chars as $at => $char) {
+                        $data[$owner[$at]] .= $char;
+                    }
+                    foreach ($run as $i => $text) {
+                        if ($text->data !== $data[$i]) {
+                            $text->data = $data[$i];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The blocks under a node, each as its text nodes in order (through inline tags) with null where a break interrupts the
+     * text, and whether the block is (inside) a <pre>.
+     *
+     * @return list<array{0: list<\Dom\Text|null>, 1: bool}>
+     */
+    private static function noBreakBlocks(\Dom\Element $block, bool $pre): array
+    {
+        $tokens = [];
+        $nested = [];
+        $walk = function (\Dom\Node $node) use (&$walk, &$tokens, &$nested, $pre): void {
+            foreach ($node->childNodes as $child) {
+                if ($child instanceof \Dom\Text) {
+                    $tokens[] = $child;
+                } elseif ($child instanceof \Dom\Element) {
+                    $tag = strtolower($child->localName);
+                    if (in_array($tag, self::INLINE_TAGS, true)) {
+                        $walk($child);
+                    } else {
+                        $tokens[] = null; // <br>, an image or a block: the text on either side does not touch
+                        if ($child->firstChild !== null) {
+                            array_push($nested, ...self::noBreakBlocks($child, $pre || $tag === 'pre'));
+                        }
+                    }
+                }
+            }
+        };
+        $walk($block);
+
+        return [[$tokens, $pre], ...$nested];
     }
 
     private static function sanitizeNode(\Dom\HTMLDocument $doc, \Dom\Node $node, bool $mediaIds): void
@@ -343,6 +443,11 @@ final class WpContent
             };
             if (!$ok) {
                 $n->removeAttributeNode($a);
+            }
+        }
+        foreach (iterator_to_array($n->attributes, false) as $a) {
+            if (str_contains($a->value, "\u{00A0}")) {
+                $a->value = str_replace("\u{00A0}", ' ', $a->value); // as before 3.56: no stored alt, title or address gains a no-break space
             }
         }
         if ($tag === 'figure' && $n->hasAttribute('class')) {

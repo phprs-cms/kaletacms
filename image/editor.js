@@ -104,16 +104,63 @@
 		});
 	}
 
-	/** Empty paragraphs out, non-breaking spaces into spaces – on the nodes, never on the markup (N3182-1). */
+	/**
+	 * Empty paragraphs out, typing debris among non-breaking spaces into spaces – on the nodes, never on the markup (N3182-1).
+	 * 3.56 (B2): the server's rule (WpContent::noBreakSpaces) without its Word guard – a non-breaking space stays only between
+	 * two characters that are not whitespace ("v&nbsp;Praze", "10&nbsp;kg"), looking through inline tags at the edge of a text
+	 * node; next to a space, in a run, at the edge of a block, beside <br> or an image and inside <pre> it becomes a space.
+	 */
 	function tidy(box) {
 		Array.prototype.slice.call(box.querySelectorAll('p')).forEach(function (p) {
 			var empty = Array.prototype.every.call(p.childNodes, function (c) { return (c.nodeType === 3 && /^\s*$/.test(c.data)) || (c.nodeType === 1 && c.tagName === 'BR'); });
 			if (empty) { p.remove(); }
 		});
-		var walker = box.ownerDocument.createTreeWalker(box, 4); // NodeFilter.SHOW_TEXT
-		for (var t = walker.nextNode(); t; t = walker.nextNode()) {
-			if (t.data.indexOf('\u00a0') !== -1) { t.data = t.data.replace(/\u00a0/g, ' '); }
-		}
+		noBreakBlocks(box, false, []).forEach(function (block) {
+			var runs = [[]]; // the text between two breaks (a <br>, an image, a nested block or the edge of the block)
+			block[0].forEach(function (t) {
+				if (t) { runs[runs.length - 1].push(t); } else if (runs[runs.length - 1].length) { runs.push([]); }
+			});
+			runs.forEach(function (run) {
+				var text = run.map(function (t) { return t.data; }).join('');
+				if (text.indexOf('\u00a0') === -1) { return; }
+				var out = '';
+				for (var i = 0; i < text.length; i++) {
+					var c = text.charAt(i);
+					// \s covers the non-breaking space too: one next to another is a run
+					out += c === '\u00a0' && (block[1] || i === 0 || i === text.length - 1 || /\s/.test(text.charAt(i - 1)) || /\s/.test(text.charAt(i + 1))) ? ' ' : c;
+				}
+				var at = 0;
+				run.forEach(function (t) {
+					var part = out.substr(at, t.data.length);
+					at += t.data.length;
+					if (part !== t.data) { t.data = part; }
+				});
+			});
+		});
+	}
+
+	// tags a sentence runs through: a non-breaking space at their edge looks at the text on the other side
+	var INLINE_TAGS = /^(A|STRONG|B|EM|I|U|MARK|S|SUB|SUP|CODE)$/;
+
+	/** The blocks under a node as [text nodes in order with null where a break interrupts them, inside <pre>]. */
+	function noBreakBlocks(block, pre, out) {
+		var tokens = [];
+		(function walk(node) {
+			Array.prototype.forEach.call(node.childNodes, function (c) {
+				if (c.nodeType === 3) {
+					tokens.push(c);
+				} else if (c.nodeType === 1) {
+					if (INLINE_TAGS.test(c.tagName)) {
+						walk(c);
+					} else {
+						tokens.push(null);
+						if (c.firstChild) { noBreakBlocks(c, pre || c.tagName === 'PRE', out); }
+					}
+				}
+			});
+		})(block);
+		out.push([tokens, pre]);
+		return out;
 	}
 
 	/* ---------- lists pasted from Word (3.22, U7) ---------- */
