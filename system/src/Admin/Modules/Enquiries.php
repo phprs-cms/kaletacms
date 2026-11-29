@@ -578,11 +578,14 @@ final class Enquiries extends Module
 
     protected function actionStatus(): Response
     {
-        if ($this->request->isPost() && $this->findVisible($this->request->postInt('idp'), 'idp') !== null) {
+        $row = $this->request->isPost() ? $this->findVisible($this->request->postInt('idp'), 'idp, stav') : null;
+        if ($row !== null) {
             $state = $this->request->postInt('stav');
             $state = isset(self::STATUSES[$state]) ? $state : 1;
-            // 3.55: resolving ends the waiting for the customer; reopening does not bring it back
-            $this->db->update('poptavky', ['stav' => $state] + ($state === 2 ? ['waiting_since' => null] : []), ['idp' => $this->request->postInt('idp')]);
+            // 3.55: resolving ends the waiting for the customer; reopening does not bring it back (review: not even a date a
+            // writer left on the resolved row), and a move back to new ends it too – a new enquiry never waits
+            $ends = $state !== 1 || (int) $row['stav'] === 2;
+            $this->db->update('poptavky', ['stav' => $state] + ($ends ? ['waiting_since' => null] : []), ['idp' => $this->request->postInt('idp')]);
         }
 
         return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.');

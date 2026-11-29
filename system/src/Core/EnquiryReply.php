@@ -158,6 +158,7 @@ final class EnquiryReply
      * 3.55: every recorded reply sets the waiting for the customer (Core\EnquiryWaiting) by one rule – waiting_since = now
      * when $wait, the enquiry stays open and the e-mail really left; NULL otherwise. So the days count from our last
      * message, a resolving reply clears, and a reply waiting in the mail queue never claims to wait for the customer.
+     * $wait on a resolved enquiry reopens it (review): a resolved row never waits.
      *
      * @param bool $resolve true = the enquiry becomes resolved (the default in the form); otherwise it stays as it is
      * @param 'admin'|'mcp' $via
@@ -211,7 +212,9 @@ final class EnquiryReply
         $changes = ['replies' => (string) json_encode($replies, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)];
         if ($resolve) {
             $changes['stav'] = 2;
-        } elseif ((int) $enquiry['stav'] === 0) {
+        } elseif ((int) $enquiry['stav'] === 0 || ($wait && (int) $enquiry['stav'] === 2)) {
+            // 3.55 review: "Waiting for the customer's answer" on a resolved enquiry reopens it – a resolved row never waits
+            // (EnquiryWaiting::set refuses one), so it would claim to wait and keep a date a later Reopen would bring back
             $changes['stav'] = 1;
         }
         $waiting = $wait && !$resolve && $ok;

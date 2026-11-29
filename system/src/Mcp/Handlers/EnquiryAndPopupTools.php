@@ -184,9 +184,18 @@ trait EnquiryAndPopupTools
                 throw new \InvalidArgumentException('add_note must be the text of the note.');
             }
         }
+        // 3.55 review: the triage is checked before anything is written too – a wrong category never leaves a half-done call
+        $triage = null;
+        if (isset($a['category']) || isset($a['priority']) || isset($a['draft_reply'])) {
+            $triage = \Kaleta\Core\Triage::clean($a['category'] ?? null, isset($a['priority']) ? ['high' => 3, 'normal' => 2, 'low' => 1][(string) $a['priority']] ?? 0 : null, $a['draft_reply'] ?? null);
+            if (isset($a['category']) && $triage['kategorie'] === null) {
+                throw new \InvalidArgumentException('category must be one of: ' . implode(', ', array_keys(\Kaleta\Core\Triage::CATEGORIES)) . '.');
+            }
+        }
         if ($changes !== []) {
-            // 3.55: a resolved enquiry does not wait for the customer – reported as "waiting" only when it did wait
-            $cleared = ($changes['stav'] ?? null) === 2 && \Kaleta\Core\EnquiryWaiting::clear($db, $id);
+            // 3.55: a resolved enquiry does not wait for the customer, and (review) neither does one moved back to new –
+            // reported as "waiting" only when it did wait
+            $cleared = in_array($changes['stav'] ?? null, [0, 2], true) && \Kaleta\Core\EnquiryWaiting::clear($db, $id);
             $db->update('poptavky', $changes, ['idp' => $id]);
             if ($cleared) {
                 $changes['waiting'] = true;
@@ -214,11 +223,7 @@ trait EnquiryAndPopupTools
         } elseif ($waiting === false && \Kaleta\Core\EnquiryWaiting::clear($db, $id)) {
             $changes['waiting'] = true;
         }
-        if (isset($a['category']) || isset($a['priority']) || isset($a['draft_reply'])) {
-            $triage = \Kaleta\Core\Triage::clean($a['category'] ?? null, isset($a['priority']) ? ['high' => 3, 'normal' => 2, 'low' => 1][(string) $a['priority']] ?? 0 : null, $a['draft_reply'] ?? null);
-            if (isset($a['category']) && $triage['kategorie'] === null) {
-                throw new \InvalidArgumentException('category must be one of: ' . implode(', ', array_keys(\Kaleta\Core\Triage::CATEGORIES)) . '.');
-            }
+        if ($triage !== null) {
             if (\Kaleta\Core\Triage::save($db, $id, $triage, 'claude')) {
                 $changes['triage'] = true;
             } else {

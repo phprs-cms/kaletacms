@@ -53,9 +53,18 @@ final class EnquiryWaiting
         if ($changes === []) {
             return false;
         }
-        $db->update('poptavky', $changes, ['idp' => $idp]);
+        // review: one conditional statement – a row resolved or anonymised since the read above is never marked (a later
+        // Reopen would bring back a waiting nobody set on the reopened enquiry)
+        $set = implode(', ', array_map(fn (string $column): string => $column . ' = ?', array_keys($changes)));
+        if ($db->run('UPDATE {poptavky} SET ' . $set . ' WHERE idp = ? AND stav < 2 AND anonymizovano IS NULL', [...array_values($changes), $idp])->rowCount() > 0) {
+            return true;
+        }
+        $now = $db->one('SELECT stav, anonymizovano FROM {poptavky} WHERE idp = ?', [$idp]) ?? throw new \DomainException('The enquiry does not exist.');
+        if ((int) $now['stav'] === 2 || $now['anonymizovano'] !== null) {
+            throw new \DomainException('A resolved enquiry does not wait for the customer – reopen it first.');
+        }
 
-        return true;
+        return false; // the same values within one second: nothing to change
     }
 
     /** Ends the waiting of one enquiry (the enquiry stays open). True when it was waiting. */

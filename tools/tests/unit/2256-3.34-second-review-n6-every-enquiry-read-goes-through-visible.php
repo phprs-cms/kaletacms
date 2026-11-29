@@ -22,7 +22,8 @@ $n6Exempt = [
         'SELECT triaged_by FROM {poptavky} WHERE idp = ?' => 'saving a triage a caller allowed',
         'SELECT idp, zdroj FROM {poptavky} WHERE idp = ?' => 'the rule on an enquiry the form has just stored'],
     'src/Core/Contacts.php' => ['SELECT p.idp, p.datum, p.formular, c.id, c.summary FROM {poptavky} p' => 'the first-contact line of the expiring enquiries the retention chose'],
-    'src/Core/EnquiryWaiting.php' => ['SELECT stav, prirazeno, anonymizovano, waiting_since FROM {poptavky} WHERE idp = ?' => 'marking an enquiry its caller found visible as waiting for the customer (3.55)'],
+    'src/Core/EnquiryWaiting.php' => ['SELECT stav, prirazeno, anonymizovano, waiting_since FROM {poptavky} WHERE idp = ?' => 'marking an enquiry its caller found visible as waiting for the customer (3.55)',
+        'SELECT stav, anonymizovano FROM {poptavky} WHERE idp = ?' => 'why that mark wrote nothing – resolved or anonymised meanwhile (3.55 review)'],
     'src/Core/Assignment.php' => ['SELECT formular FROM {poptavky} WHERE idp = ?' => 'the form name of an enquiry its caller just assigned'],
     'src/Admin/Modules/Enquiries.php' => [
         'FROM {poptavky} \' . $whereParts' => 'the list: $whereParts carries visibleHere()',
