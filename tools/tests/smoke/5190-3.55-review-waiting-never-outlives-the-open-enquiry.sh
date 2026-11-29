@@ -5,9 +5,7 @@ R5190_FROM=$(sq "SELECT IFNULL((SELECT hodnota FROM ka_nastaveni WHERE promenna 
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_from', 'web5190@example.cz')" > /dev/null
 R5190_FULL="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) SELECT idu, 'r5190 full', 'full', 'all', SHA2('$R5190_FULL', 256), '$(site_time)' FROM ka_uzivatele WHERE user = 'admin'" > /dev/null
-# already sorted (sales, by hand): the triage job after a reply's response would otherwise sort it on its own, and a row it
-# puts under spam leaves the list while the test reads it
-r5190_new() { sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, prirazeno, kategorie, triaged_by) VALUES ('$(site_time)', 'Poptávka 5190', 'stranka:1', '/kontakt', '$1', '[[\"Zpráva\",\"Dobrý den 5190\"]]', ${2:-0}, ${3:-NULL}, 'sales', 'admin'); SELECT LAST_INSERT_ID();"; }
+r5190_new() { sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, prirazeno) VALUES ('$(site_time)', 'Poptávka 5190', 'stranka:1', '/kontakt', '$1', '[[\"Zpráva\",\"Dobrý den 5190\"]]', ${2:-0}, ${3:-NULL}); SELECT LAST_INSERT_ID();"; }
 r5190_state() { sq "SELECT CONCAT_WS('|', stav, IFNULL(prirazeno, '-'), IF(waiting_since IS NULL, 'no', IF(DATE(waiting_since) = '$(site_date today)', 'today', DATE(waiting_since)))) FROM ka_poptavky WHERE idp = $1"; }
 r5190_post() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=$1" -d "_csrf=$(csrf)" "${@:2}"; }
 r5190_reply() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$1"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=reply" -d "_csrf=$(csrf)" -d "id=$1" --data-urlencode "subject=Re: 5190" --data-urlencode "text=Dobrý den, ještě doplňujeme." "${@:2}"; }
@@ -18,16 +16,11 @@ r5190_changed() { php -r '$v = json_decode((string) (json_decode(file_get_conten
 R5190_A=$(r5190_new a5190@example.cz 2 "$R5190_ADMIN")
 r5190_reply "$R5190_A" -d after=waiting
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/r5190-detail" "$B/admin.php?module=enquiries&action=detail&id=$R5190_A"
+# the page goes to a file first: "curl | grep -q" under pipefail fails when grep stops before curl has written it all (SIGPIPE)
+curl -s -b "$JAR" -o "$WORK/r5190-list" "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz"
 expect "3.55 review: a reply with Waiting on a resolved enquiry reopens it and marks it today – the chip shows it, the Waiting tab lists it" \
-  "$(r5190_state "$R5190_A")|$(grep -c 'data-record-waiting' "$WORK/r5190-detail")|$(curl -s -b "$JAR" "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz" | grep -q "action=detail&amp;id=$R5190_A\"" && echo 1 || echo 0)" \
+  "$(r5190_state "$R5190_A")|$(grep -c 'data-record-waiting' "$WORK/r5190-detail")|$(grep -q "action=detail&amp;id=$R5190_A\"" "$WORK/r5190-list" && echo 1 || echo 0)" \
   "1|$R5190_ADMIN|today|1|1"
-# diagnostics for a failure seen only in CI: the row, the list's HTTP code and size, and what the list says about it
-curl -s -b "$JAR" -o "$WORK/r5190-list" -w '%{http_code}' "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz" > "$WORK/r5190-code"
-if ! grep -q "action=detail&amp;id=$R5190_A\"" "$WORK/r5190-list"; then
-  echo "  --     5190 diag: row $(sq "SELECT CONCAT_WS('|', idp, stav, IFNULL(waiting_since, '-'), kategorie, triaged_by, IFNULL(anonymizovano, '-'), datum, NOW()) FROM ka_poptavky WHERE idp = $R5190_A")"
-  echo "  --     5190 diag: list HTTP $(cat "$WORK/r5190-code"), $(wc -c < "$WORK/r5190-list") bytes, ids: $(grep -o 'action=detail&amp;id=[0-9]*' "$WORK/r5190-list" | head -5 | tr '\n' ' ')"
-  echo "  --     5190 diag: $(grep -o '<title>[^<]*' "$WORK/r5190-list" | head -1); empty: $(grep -c 'empty' "$WORK/r5190-list"); waiting OPEN count: $(sq "SELECT COUNT(*) FROM ka_poptavky WHERE stav < 2 AND waiting_since IS NOT NULL")"
-fi
 R5190_B=$(r5190_new b5190@example.cz 2 "$R5190_ADMIN")
 r5190_reply "$R5190_B" -d after=open
 expect "3.55 review: a reply with Still open on a resolved enquiry leaves it as it is (resolved, not waiting)" "$(r5190_state "$R5190_B")" "2|$R5190_ADMIN|no"
