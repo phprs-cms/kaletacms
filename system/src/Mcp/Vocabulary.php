@@ -353,6 +353,34 @@ final class Vocabulary
         return $out;
     }
 
+    /**
+     * 3.56 (C1): the "dropped" entries of a build save (Builder\Dropped) with the stored field names in English – "obsah.text"
+     * → "content.text", "znacka" → "tag", "podminky.x" → "conditions.x", a class state "mobil" → "mobile"; a key the builder
+     * does not know stays as it was sent.
+     *
+     * @param array<int|string, mixed> $dropped
+     * @return array<int|string, mixed>
+     */
+    public static function droppedToEnglish(array $dropped): array
+    {
+        return array_map(function (mixed $entry): mixed {
+            if (is_array($entry) && is_string($entry['state'] ?? null)) {
+                $entry['state'] = self::STATES[$entry['state']] ?? $entry['state']; // save_classes: a state of the class
+            }
+            if (!is_array($entry) || !is_string($entry['field'] ?? null)) {
+                return $entry;
+            }
+            [$first, $rest] = array_pad(explode('.', $entry['field'], 2), 2, null);
+            $entry['field'] = (self::NODE[$first] ?? $first) . ($rest === null ? '' : '.' . match ($first) {
+                'obsah' => self::CONTENT[$rest] ?? $rest,
+                'podminky' => self::CONDITIONS[$rest] ?? $rest,
+                default => $rest,
+            });
+
+            return $entry;
+        }, $dropped);
+    }
+
     /** English => Czech of a map, with the element-specific content keys. @return array<string, string> */
     public static function reverse(string $map): array
     {

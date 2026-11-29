@@ -149,13 +149,14 @@ final class Build
         if (!is_array($input)) {
             $errors['stavba'] = 'Stavba musí být objekt {"v": 1, "deti": [...]}.';
         }
-        $build = ['v' => self::VERSION, 'deti' => self::sanitizeChildren($children, 'deti', 1, $errors, $used, $count, $admin, $protected)];
+        $dropped = []; // 3.56 (C1): what was removed without an error – Builder\Dropped
+        $build = ['v' => self::VERSION, 'deti' => self::sanitizeChildren($children, 'deti', 1, $errors, $used, $count, $admin, $protected, $dropped)];
 
-        return [$build, $errors];
+        return [$build, $errors, $dropped];
     }
 
     /** @param array<string, array<string, mixed>> $protected */
-    private static function sanitizeChildren(array $children, string $path, int $depth, array &$errors, array &$used, int &$count, bool $admin, array $protected): array
+    private static function sanitizeChildren(array $children, string $path, int $depth, array &$errors, array &$used, int &$count, bool $admin, array $protected, array &$dropped): array
     {
         $output = [];
         foreach (array_values($children) as $i => $p) {
@@ -232,6 +233,7 @@ final class Build
                 foreach ($discarded as $d) {
                     $errors[$place . '.css'] = 'Nepovolená deklarace: ' . mb_substr($d, 0, 60);
                 }
+                Dropped::declarations($discarded, $id, $place, $dropped);
             }
             // custom attributes: data-*, aria-*, title, lang, role, rel – the values are escaped when rendering
             if (is_array($p['atributy'] ?? null)) {
@@ -257,12 +259,13 @@ final class Build
             if (($p['zamek'] ?? false) === true) {
                 $clean['zamek'] = true; // in the editor it cannot be selected or dragged on the canvas
             }
+            Dropped::element($p, $clean, $className, $place, $dropped); // before the children: the list follows the build
             if ($className::CONTAINER) {
                 if ($depth >= self::MAX_DEPTH) {
                     $errors[$place . '.deti'] = 'Příliš hluboké vnoření – vnořené prvky vynechány.';
                     $clean['deti'] = [];
                 } else {
-                    $clean['deti'] = self::sanitizeChildren(is_array($p['deti'] ?? null) ? $p['deti'] : [], $place . '.deti', $depth + 1, $errors, $used, $count, $admin, $protected);
+                    $clean['deti'] = self::sanitizeChildren(is_array($p['deti'] ?? null) ? $p['deti'] : [], $place . '.deti', $depth + 1, $errors, $used, $count, $admin, $protected, $dropped);
                 }
             } elseif (!empty($p['deti'])) {
                 $errors[$place . '.deti'] = 'Prvek „' . $className::NAME . '“ nemůže obsahovat další prvky – vynechány.';

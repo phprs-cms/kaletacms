@@ -52,6 +52,9 @@ final class MigrationReport
     /** @var array<string, array{0: int, 1: int}> forms and images of a component (db:id:depth), counted once per batch (N3182-4) */
     private static array $componentCounts = [];
 
+    /** @var array<string, array{0: int, 1: int}> forms and images of a published wrapper part (db:type:language), counted once per batch (3.56) */
+    private static array $wrapperCounts = [];
+
     public function __construct(private readonly App $app, private readonly ImageDownloader $downloader)
     {
     }
@@ -184,7 +187,8 @@ final class MigrationReport
             if ($old['formular'] && !$target['formular'] && $target['typ'] !== 'news') {
                 $problems[] = 'form_missing';
             }
-            if ($old['obrazky'] >= 3 && $target['obrazky'] * 2 < $old['obrazky']) {
+            // 3.56 (C2): the thumbnails of a news list are not content of that page (the home without a home page is a news list)
+            if ($old['obrazky'] >= 3 && $target['obrazky'] * 2 < $old['obrazky'] && !in_array($target['typ'], ['news_list', 'home'], true)) {
                 $problems[] = 'fewer_images';
             }
             if (in_array($target['typ'], ['page', 'news', 'item', 'category'], true) && $status !== 'sample' && !self::sameTitle($old['titulek'], $target['titulek'])) {
@@ -264,26 +268,32 @@ final class MigrationReport
             $home = (int) $settings->get('home_page');
             $page = $home > 0 ? $db->one('SELECT ids, titulek, seo_titulek, popis, zobrazit, stavba, stavba_koncept, text FROM {stranky} WHERE ids = ? AND smazano IS NULL', [$home]) : null;
 
-            return $page !== null ? self::page($page, $db) : ['typ' => 'home', 'titulek' => (string) $settings->get('site_name'), 'popis' => (string) $settings->get('site_description'), 'formular' => false, 'obrazky' => 0, 'zobrazeno' => true];
+            // 3.56 (C2): without a home page the home is the news list – its form is the one of the published News list wrapper
+            return $page !== null ? self::page($page, $db) : ['typ' => 'home', 'titulek' => (string) $settings->get('site_name'), 'popis' => (string) $settings->get('site_description'),
+                'formular' => self::wrapper($db, 'vypis', $column)[0] > 0, 'obrazky' => 0, 'zobrazeno' => true];
         }
-        if ($s[0] === 'novinky' && (count($s) === 1 || (count($s) === 3 && $s[1] === 'kategorie'))) {
-            // the news list and a category list (not pages, but content on the site when the extension is on)
+        if ($s[0] === 'novinky' && (count($s) === 1 || (count($s) === 3 && in_array($s[1], ['kategorie', 'stitek'], true)))) {
+            // the news list, a category list and (3.56) a tag list (not pages, but content on the site when the extension is on)
             if (!Extensions::isEnabled($settings, 'novinky')) {
                 return null;
             }
-            $topic = count($s) === 3 ? $db->one('SELECT nazev, popis FROM {kategorie} WHERE seo_link = ? ORDER BY jazyk = ? DESC LIMIT 1', [$s[2], $column]) : [];
+            $topic = count($s) === 3 ? $db->one('SELECT nazev, popis FROM {' . ($s[1] === 'stitek' ? 'stitky' : 'kategorie') . '} WHERE seo_link = ? ORDER BY jazyk = ? DESC LIMIT 1', [$s[2], $column]) : [];
             if ($topic === null) {
                 return null;
             }
 
-            return ['typ' => 'news_list', 'titulek' => (string) ($topic['nazev'] ?? t('News')), 'popis' => trim((string) ($topic['popis'] ?? '')), 'formular' => false, 'obrazky' => 0, 'zobrazeno' => true];
+            return ['typ' => 'news_list', 'titulek' => (string) ($topic['nazev'] ?? t('News')), 'popis' => trim((string) ($topic['popis'] ?? '')),
+                'formular' => self::wrapper($db, 'vypis', $column)[0] > 0, 'obrazky' => 0, 'zobrazeno' => true];
         }
         if ($s[0] === 'novinky' && count($s) === 2) {
-            $n = $db->one('SELECT titulek, seo_titulek, seo_popis, uvod, text, visible FROM {novinky} WHERE seo_link = ? AND smazano IS NULL ORDER BY jazyk = ? DESC LIMIT 1', [$s[1], $column]);
+            $n = $db->one('SELECT titulek, seo_titulek, seo_popis, uvod, text, obrazek, visible FROM {novinky} WHERE seo_link = ? AND smazano IS NULL ORDER BY jazyk = ? DESC LIMIT 1', [$s[1], $column]);
 
+            // formular stays false: news are exempt from form_missing (an old post's comment form is not moved, check());
+            // 3.56 (C2): the images are the text's, the lead image the news page draws and those of the News item wrapper
             return $n === null ? null : ['typ' => 'news', 'titulek' => (string) ($n['seo_titulek'] ?: $n['titulek']),
                 'popis' => trim((string) ($n['seo_popis'] ?: strip_tags((string) $n['uvod']))), 'formular' => false,
-                'obrazky' => substr_count(strtolower((string) $n['text']), '<img'), 'zobrazeno' => (bool) $n['visible']];
+                'obrazky' => substr_count(strtolower((string) $n['text']), '<img') + ((string) $n['obrazek'] !== '' ? 1 : 0) + self::wrapper($db, 'novinka', $column)[1],
+                'zobrazeno' => (bool) $n['visible']];
         }
         $page = $db->one('SELECT ids, titulek, seo_titulek, popis, zobrazit, stavba, stavba_koncept, text FROM {stranky} WHERE seo_link = ? AND smazano IS NULL ORDER BY jazyk = ? DESC LIMIT 1', [implode('/', $s), $column]);
         if ($page !== null) {
@@ -376,10 +386,29 @@ final class MigrationReport
         return [$forms, $images];
     }
 
-    /** Forgets the component counts (a new batch reads the components again – they may have changed). */
+    /** Forgets the component and wrapper counts (a new batch reads them again – they may have changed). */
     public static function forgetComponents(): void
     {
         self::$componentCounts = [];
+        self::$wrapperCounts = [];
+    }
+
+    /**
+     * 3.56 (C2): forms and images of the published wrapper part of a language (vypis = the news list, novinka = a news item)
+     * – what the site draws around that content. Read directly, as siteHasSharedForm(); counted once per batch.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function wrapper(Db $db, string $type, string $language): array
+    {
+        $key = spl_object_id($db) . ':' . $type . ':' . $language;
+        if (!isset(self::$wrapperCounts[$key])) {
+            $json = $db->value("SELECT stavba FROM {casti} WHERE typ = ? AND jazyk = ? AND varianta = ''", [$type, $language]);
+            $build = is_string($json) ? Build::fromJson($json) : null;
+            self::$wrapperCounts[$key] = self::countElements($build['deti'] ?? [], $db);
+        }
+
+        return self::$wrapperCounts[$key];
     }
 
     /**

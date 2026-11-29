@@ -416,8 +416,7 @@ final class Translator
         'seo_popis' => 'seo_description', 'obrazek' => 'image', 'obrazek_popis' => 'image_caption', 'noindex' => 'noindex', 'nadrazena' => 'parent', 'preklad_z' => 'translation_of',
         'zverejnit_od' => 'publish_at', 'uvod' => 'intro', 'kategorie' => 'category', 'stitky' => 'tags', 'visible' => 'published', 'vydana' => 'published', 'formular' => 'form',
         'email' => 'email', 'kampan' => 'campaign', 'url' => 'url', 'rozmery' => 'size', 'velikost' => 'size', 'soubory' => 'files', 'sablona' => 'theme', 'presmerovani' => 'redirects', 'nenalezeno' => 'not_found', 'z' => 'from', 'na' => 'to', 'pocet' => 'count', 'naposledy' => 'last_seen',
-        'cesta' => 'path', 'neplatna_pole' => 'invalid_fields', 'chyby_operaci' => 'operation_errors', 'texty' => 'texts', 'nezname_klice' => 'unknown_keys', 'nastaveni' => 'settings', 'faq' => 'faq', 'data' => 'values', 'stavba' => 'build',
-        'vlastnosti' => 'properties', 'deti' => 'children', 'nove_okno' => 'new_window', 'popup' => 'popup', 'aktivni' => 'active',
+        'cesta' => 'path', 'neplatna_pole' => 'invalid_fields', 'chyby_operaci' => 'operation_errors', 'texty' => 'texts', 'nezname_klice' => 'unknown_keys', 'nastaveni' => 'settings', 'faq' => 'faq', 'data' => 'values', 'stavba' => 'build', 'vlastnosti' => 'properties', 'deti' => 'children', 'nove_okno' => 'new_window', 'popup' => 'popup', 'aktivni' => 'active',
     ];
 
     /** Keys whose values are not translated: build JSON, item field values, design system, conversion and check messages. */
@@ -846,6 +845,7 @@ final class Translator
                 in_array($k, self::UNTRANSLATED, true) => $h,
                 // 3.35 (N105): the marker lists keys of the same object – they get the English names the result uses
                 $k === Untrusted::KEY && is_array($h) => array_map(fn (mixed $key): mixed => is_string($key) ? ($overrides[$key] ?? self::KEYS[$key] ?? $key) : $key, $h),
+                $k === 'dropped' && is_array($h) => Vocabulary::droppedToEnglish($h), // 3.56 (C1): stored field names in English
                 // build texts for translation: the inside of the content are element properties as in the build (text, odkaz, html…)
                 $k === 'texty' && is_array($h) => array_map(fn (mixed $t): mixed => is_array($t) ? ['id' => $t['id'] ?? '', 'type' => Vocabulary::TYPES[$t['typ'] ?? ''] ?? ($t['typ'] ?? '')]
                     + (isset($t['obsah']) ? ['content' => Vocabulary::contentToEnglish((string) ($t['typ'] ?? ''), (array) $t['obsah'])] : []) + (isset($t['atributy']) ? ['attributes' => $t['atributy']] : []) : $t, $h),

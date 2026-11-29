@@ -30,6 +30,9 @@ final class HtmlConverter
     /** @var list<string> */
     private array $messages = [];
 
+    /** @var list<array<string, string>> 3.56 (C1): the class declarations left out, as Builder\Dropped entries (save_classes returns them) */
+    private array $dropped = [];
+
     /** @var array<string, string> class => safe declarations */
     private array $classes = [];
 
@@ -47,7 +50,7 @@ final class HtmlConverter
      * @param bool $admin a Custom HTML element may be created (for SVG and embedded maps)
      * @param list<array{html: string, kind: string}> $widgets the widgets an import took out of the page before it was
      *        sanitized (Core\WebImport): <kaleta-widget title="N"> in $html stands for the N-th; kind unreadable_form = a placeholder
-     * @return array{stavba: array<string, mixed>, tridy: array<string, string>, tridy_styl: array<string, array<string, array<string, string>>>, hlaseni: list<string>}
+     * @return array{stavba: array<string, mixed>, tridy: array<string, string>, tridy_styl: array<string, array<string, array<string, string>>>, hlaseni: list<string>, vynechano: list<array<string, string>>}
      * @throws \Kaleta\Core\HtmlTooLarge when the HTML is over a limit of Core\HtmlLimits (nothing is converted)
      */
     public static function convert(string $html, bool $admin = false, array $widgets = []): array
@@ -79,7 +82,7 @@ final class HtmlConverter
         }
 
         return ['stavba' => ['v' => Build::VERSION, 'deti' => $root], 'tridy' => $conversion->classes, 'tridy_styl' => $conversion->classStyles,
-            'hlaseni' => array_values(array_unique($conversion->messages))];
+            'hlaseni' => array_values(array_unique($conversion->messages)), 'vynechano' => $conversion->dropped];
     }
 
     /**
@@ -563,6 +566,7 @@ final class HtmlConverter
                     $this->classes[$t[1]] = trim(($this->classes[$t[1]] ?? '') . ' ' . $safe);
                     foreach ($discarded as $d) {
                         $this->messages[] = 'Třída .' . $t[1] . ': nepovolená deklarace „' . mb_substr($d, 0, 60) . '“ vynechána.';
+                        $this->dropped[] = Dropped::classDeclaration($t[1], null, $d);
                     }
                 } elseif (preg_match('/^\.([a-z][a-z0-9_-]*)(:hover|:focus-visible|:active)$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
                     $this->addClassState($t[1], $t[2] === ':active' ? 'aktivni' : 'hover', $declarations);
@@ -605,6 +609,7 @@ final class HtmlConverter
             $properties = Style::fromCss($property, $value);
             if ($properties === null) {
                 $this->messages[] = 'Třída .' . $className . ' (' . $state . '): deklaraci „' . mb_substr(trim($d), 0, 60) . '“ builder ve stavu neumí – vynechána.';
+                $this->dropped[] = Dropped::classDeclaration($className, $state, trim($d));
                 continue;
             }
             $this->classStyles[$className][$state] = array_merge($this->classStyles[$className][$state] ?? [], $properties);

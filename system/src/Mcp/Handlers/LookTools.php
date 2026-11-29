@@ -88,7 +88,8 @@ trait LookTools
         }
 
         return ['ulozeno' => $stored, 'look_draft' => $inDraft, 'smazano' => $deleted, 'hlaseni' => $conversion['hlaseni']]
-            + ($inDraft !== [] || $deleted !== [] ? ['pozn' => 'Changes of existing classes and deletions are in the draft look – check them with preview_link site: true, publish with publish_look.'] : []);
+            + ($inDraft !== [] || $deleted !== [] ? ['pozn' => 'Changes of existing classes and deletions are in the draft look – check them with preview_link site: true, publish with publish_look.'] : [])
+            + (($removed = \Kaleta\Builder\Dropped::result($conversion['vynechano'])) !== [] ? $removed + \Kaleta\Mcp\Untrusted::mark(['dropped']) : []); // 3.56 (C1)
     }
 
     /** update_design_system (uprav_design_system) */

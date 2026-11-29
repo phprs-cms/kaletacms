@@ -52,6 +52,9 @@ final class Untrusted
         'search' => ['results'],
         // 3.52 (B1): the site's own content, but pages and items may come from an import of another site
         'search_site' => ['results'],
+        // 3.56 (C1): what the sanitizer removed may echo stored text that came from an import (a restored version, a section)
+        'save_build' => ['dropped'], 'edit_build' => ['dropped'], 'build_from_html' => ['dropped'], 'insert_section' => ['dropped'],
+        'restore_build_version' => ['dropped'], 'save_classes' => ['dropped'],
     ];
 
     /**

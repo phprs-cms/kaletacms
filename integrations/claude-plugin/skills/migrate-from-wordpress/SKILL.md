@@ -180,12 +180,25 @@ more_problems page through them with `offset` (100, 200…). Fix what it finds a
 no errors are left. Then run `site_audit` (sample content, accessibility and fonts included), and
 `list_media_without_alt` with `update_media` for missing image descriptions.
 
+**Known limits of a move** – say them to the user instead of discovering them later:
+
+- Not moved: comments, accounts, orders, variations and coupons, scripts, the old header, footer and menus as
+  they were, and the layout of page-builder pages (only their text comes over – section 5 rebuilds them).
+- Changed on the way in: the text sanitizer keeps a fixed list of tags, drops inline styles and classes and
+  turns h1 into h2; a text field of a collection holds 500 characters, a longer text 5,000; the imports do not
+  say what the conversion left out. After a build or class save read `dropped` and fix what matters or tell
+  the user.
+- Not compared by the report: forms on news items (an old comment form), forms and images of collection
+  category pages, the language templates of item pages, and pages behind a sign-in or blocked by robots.txt.
+- In a result, `dropped` is what the sanitizer removed, `errors` what it refused, `notes` what the conversion
+  remarks.
+
 ## 10. Hand over
 
-Give the user: what was moved, what was not and why (variations, orders, accounts, scripts), the remaining
-warnings of the report, preview links of the main pages and `list_pending_review`. List what only a person can
-do in the administration: SMTP mail, the CAPTCHA secret key, the Google Tag Manager ID or head code, off-site
-backups, the time zone, and the DNS switch of the domain.
+Give the user: what was moved, what was not and why (the known limits above: variations, orders, accounts,
+scripts), the remaining warnings of the report, preview links of the main pages and `list_pending_review`. List
+what only a person can do in the administration: SMTP mail, the CAPTCHA secret key, the Google Tag Manager ID or
+head code, off-site backups, the time zone, and the DNS switch of the domain.
 
 Publishing is the user's call. On their explicit instruction, with full access and the publishing permission:
 `publish_build` per page, `update_page` with `visible` true, `publish_look` for the look and the menus, and the
