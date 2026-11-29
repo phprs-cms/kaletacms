@@ -315,12 +315,16 @@ final class Updater
      * 3.15: only a release of the site's own major version is offered ($nextMajor false) – a regular manifest that offers
      * another major (4.0 at aktualizace.json by mistake) offers nothing; with $nextMajor only one of the next major version.
      *
+     * 3.57: nor is a release that needs a PHP extension the server lacks (the signed field "rozsireni", Core\PhpExtensions) –
+     * vyzaduje_rozsireni names the version and the missing extensions instead. $loaded only for tests.
+     *
      * @param array<string, mixed>|null $manifest
-     * @return array{nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, ahead_of: ?string, chyba: ?string}
+     * @param (callable(string): bool)|null $loaded
+     * @return array{nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, vyzaduje_rozsireni: ?array{verze: string, rozsireni: list<string>, bezpecnostni: bool}, ahead_of: ?string, chyba: ?string}
      */
-    public static function choose(?array $manifest, string $channel, string $current = KALETA_VERSION, string $php = PHP_VERSION, bool $nextMajor = false): array
+    public static function choose(?array $manifest, string $channel, string $current = KALETA_VERSION, string $php = PHP_VERSION, bool $nextMajor = false, ?callable $loaded = null): array
     {
-        $choice = ['nova' => null, 'vyzaduje_php' => null, 'ahead_of' => null, 'chyba' => null];
+        $choice = ['nova' => null, 'vyzaduje_php' => null, 'vyzaduje_rozsireni' => null, 'ahead_of' => null, 'chyba' => null];
         if ($manifest === null || !is_scalar($manifest['verze'] ?? null)) {
             return $choice;
         }
@@ -343,6 +347,9 @@ final class Updater
             // or by the fleet console) – the site says which PHP it needs instead
             if (self::phpTooOld($manifest, $php)) {
                 $choice['vyzaduje_php'] = ['verze' => $version, 'min_php' => self::minPhp($manifest), 'bezpecnostni' => !empty($manifest['bezpecnostni'])];
+            } elseif (($missing = PhpExtensions::missing(PhpExtensions::fromManifest($manifest)['required'], $loaded)) !== []) {
+                // 3.57: nor one that needs an extension this server lacks – the site names it, as with PHP
+                $choice['vyzaduje_rozsireni'] = ['verze' => $version, 'rozsireni' => $missing, 'bezpecnostni' => !empty($manifest['bezpecnostni'])];
             } else {
                 $choice['nova'] = $manifest;
             }
@@ -378,6 +385,17 @@ final class Updater
     }
 
     /**
+     * 3.57: why a release is not installed – it needs PHP extensions this server lacks.
+     *
+     * @param list<string> $missing
+     */
+    public static function missingExtensionsText(string $version, array $missing, bool $installing = false): string
+    {
+        return t('Version %s needs the PHP extension %s, which this server lacks. Ask your hosting to enable it, then the update will be offered here.', $version, implode(', ', $missing))
+            . ($installing ? ' ' . t('Nothing was installed.') : '');
+    }
+
+    /**
      * Update status; the result of the request is remembered for 12 hours.
      *
      * 3.8: channel = latest | stable | custom (effectiveChannel); ahead_of = on the stable channel, the stable version this
@@ -390,11 +408,11 @@ final class Updater
      *
      * 3.15: behind_since = since when a newer release of the site's line has been offered (0 = none; behindDays()).
      *
-     * @return array{nastaveno:bool, aktualni:string, nova:?array<string, mixed>, vyzaduje_php:?array{verze:string, min_php:string, bezpecnostni:bool}, chyba:?string, overeno:int, channel:string, ahead_of:?string, stale:bool, refused:bool, source_refused:bool, failing_since:int, newest:?array{verze:string, vydano:string, at:int}, future_date:string, behind_since:int}
+     * @return array{nastaveno:bool, aktualni:string, nova:?array<string, mixed>, vyzaduje_php:?array{verze:string, min_php:string, bezpecnostni:bool}, vyzaduje_rozsireni:?array{verze:string, rozsireni:list<string>, bezpecnostni:bool}, chyba:?string, overeno:int, channel:string, ahead_of:?string, stale:bool, refused:bool, source_refused:bool, failing_since:int, newest:?array{verze:string, vydano:string, at:int}, future_date:string, behind_since:int}
      */
     public function state(bool $force = false): array
     {
-        $state = ['nastaveno' => $this->url() !== '', 'aktualni' => KALETA_VERSION, 'nova' => null, 'vyzaduje_php' => null, 'chyba' => null, 'overeno' => 0,
+        $state = ['nastaveno' => $this->url() !== '', 'aktualni' => KALETA_VERSION, 'nova' => null, 'vyzaduje_php' => null, 'vyzaduje_rozsireni' => null, 'chyba' => null, 'overeno' => 0,
             'channel' => $this->effectiveChannel(), 'ahead_of' => null, 'stale' => false, 'refused' => false, 'source_refused' => false, 'failing_since' => 0, 'newest' => null, 'future_date' => '', 'behind_since' => 0];
         if (!$state['nastaveno']) {
             return $state;
@@ -435,7 +453,7 @@ final class Updater
             $this->noteBehind($choice['nova']);
         }
 
-        return ['nova' => $choice['nova'], 'vyzaduje_php' => $choice['vyzaduje_php'], 'ahead_of' => $choice['ahead_of'], 'chyba' => $state['chyba'] ?? $choice['chyba'],
+        return ['nova' => $choice['nova'], 'vyzaduje_php' => $choice['vyzaduje_php'], 'vyzaduje_rozsireni' => $choice['vyzaduje_rozsireni'], 'ahead_of' => $choice['ahead_of'], 'chyba' => $state['chyba'] ?? $choice['chyba'],
             'behind_since' => $this->settings->int('update_behind_since')] + $state;
     }
 
@@ -489,7 +507,7 @@ final class Updater
      * newest release must be confirmed – a failing, refused or stale source says nothing, and a newer release of the line
      * counts even when it needs a newer PHP.
      *
-     * @param array{nastaveno: bool, nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, chyba: ?string, stale: bool, refused: bool} $state
+     * @param array{nastaveno: bool, nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, vyzaduje_rozsireni?: ?array{verze: string, rozsireni: list<string>, bezpecnostni: bool}, chyba: ?string, stale: bool, refused: bool} $state
      */
     public static function majorBlocker(array $state, string $current = KALETA_VERSION): ?string
     {
@@ -497,6 +515,8 @@ final class Updater
             $state['nova'] !== null => t('Install version %s first – a new major version is installed only from the newest release of the current one.', (string) $state['nova']['verze']),
             $state['vyzaduje_php'] !== null => t('Install version %s first – it needs PHP %s or newer, and a new major version is installed only from the newest release of the current one.',
                 $state['vyzaduje_php']['verze'], $state['vyzaduje_php']['min_php']),
+            ($state['vyzaduje_rozsireni'] ?? null) !== null => t('Install version %s first – it needs the PHP extension %s, and a new major version is installed only from the newest release of the current one.',
+                $state['vyzaduje_rozsireni']['verze'], implode(', ', $state['vyzaduje_rozsireni']['rozsireni'])),
             !$state['nastaveno'] || $state['chyba'] !== null || $state['stale'] || $state['refused']
                 => t('Kaleta could not confirm that this site runs the newest %d.x release, and a new major version is installed only from it. Press Check now and try again.', self::majorOf($current)),
             default => null,
@@ -680,6 +700,9 @@ final class Updater
         if (self::phpTooOld($m)) {
             throw new \RuntimeException(t('The new version requires PHP %s; the server runs %s.', self::minPhp($m), PHP_VERSION));
         }
+        if (($missing = PhpExtensions::missing(PhpExtensions::fromManifest($m)['required'])) !== []) {
+            throw new \RuntimeException(self::missingExtensionsText((string) $m['verze'], $missing, true));
+        }
         if (!is_writable($this->root) || !is_writable($this->root . '/system')) {
             throw new \RuntimeException(t('The system files are not writable – update manually over FTP.'));
         }
@@ -715,6 +738,12 @@ final class Updater
             $packageMinPhp = self::packageMinPhp((string) file_get_contents($workDir . '/system/bootstrap.php'));
             if ($packageMinPhp !== null && version_compare(PHP_VERSION, $packageMinPhp, '<')) {
                 throw new \RuntimeException(t('The new version requires PHP %s; the server runs %s.', $packageMinPhp, PHP_VERSION));
+            }
+            // 3.57: and the extensions it cannot run without (its KALETA_REQUIRED_EXTENSIONS) – the manifest's field is signed, the
+            // package decides
+            $packageMissing = PhpExtensions::missing(PhpExtensions::packageRequired((string) file_get_contents($workDir . '/system/bootstrap.php')) ?? []);
+            if ($packageMissing !== []) {
+                throw new \RuntimeException(self::missingExtensionsText((string) $m['verze'], $packageMissing, true));
             }
             $previous = $this->releaseFiles();
             $releaseHashes = $this->releaseHashes();
@@ -1036,6 +1065,14 @@ final class Updater
         }
         if (!array_key_exists('podpis2', $manifest)) {
             unset($manifest['kanal']);
+        }
+        // 3.57: the extensions a release needs only under a valid signature v3; one that is there but does not match refuses the
+        // manifest like v2, a manifest without it states no extensions (install() still reads the package's own list)
+        if (array_key_exists('podpis3', $manifest) && !Signature::manifestValidV3($manifest, $keyFile)) {
+            throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
+        }
+        if (!array_key_exists('podpis3', $manifest)) {
+            unset($manifest['rozsireni']);
         }
 
         return $manifest;

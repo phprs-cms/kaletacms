@@ -182,6 +182,14 @@ if ($options['package'] === '') {
     $zipFile = $options['package']; // a promotion: the package keeps its hash, only the manifest is new
 }
 
+// 3.57: the PHP extensions the release cannot run without and the ones it uses – signed into the manifest (v3): a site of 3.57
+// or later is not offered a release that needs an extension its server lacks (Core\Updater, Core\PhpExtensions). A package
+// from before 3.57 (a promotion) states none
+require_once $root . '/system/src/Core/PhpExtensions.php';
+$extensions = [
+    'required' => Kaleta\Core\PhpExtensions::packageList($releaseFile('system/bootstrap.php'), 'KALETA_REQUIRED_EXTENSIONS'),
+    'recommended' => Kaleta\Core\PhpExtensions::packageList($releaseFile('system/bootstrap.php'), 'KALETA_RECOMMENDED_EXTENSIONS') ?? [],
+];
 $sha = hash_file('sha256', $zipFile);
 // two signatures (3.9): "podpis" (v1: version|sha256|security flag – the only one installed versions up to 3.8 check) and
 // "podpis2" (v2: every field below, the channel and min_php included – checked by 3.9 and later, Core\Signature::manifestMessage)
@@ -191,7 +199,7 @@ $manifest = Kaleta\Core\Signature::signManifest([
     'klic' => $keyId, // the key that signed it; signature v2 is checked against this key only
     'min_php' => $minPhp[1], 'bezpecnostni' => $options['bezpecnostni'], 'zmeny' => $options['zmeny'],
     'kanal' => $options['channel'], // 3.8: a site on the stable channel accepts only a manifest that says "stable" (Core\Updater::choose)
-], $sk);
+] + ($extensions['required'] !== null ? ['rozsireni' => $extensions] : []), $sk); // 3.57: "podpis3" covers it (Signature::manifestMessageV3)
 $manifestName = Kaleta\Core\Updater::manifestFile($releaseMajor, $options['channel']); // 3.15: aktualizace.json, aktualizace-stable.json, aktualizace-4.json…
 // N315-8: a 4.x manifest never goes to the 3.x files – sites before 3.15 (stable ones too) read only those and would take it
 if ($releaseMajor > 3 && in_array($manifestName, [Kaleta\Core\Updater::manifestFile(3), Kaleta\Core\Updater::manifestFile(3, 'stable')], true)) {

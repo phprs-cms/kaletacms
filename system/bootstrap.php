@@ -20,6 +20,15 @@ define('KALETA_SYSTEM', __DIR__);
  */
 const KALETA_MIN_PHP = '8.3';
 
+/**
+ * 3.57: the PHP extensions Kaleta cannot run without (the installer refuses to install, System status shows an error) and the
+ * ones it uses when the server has them (a warning). tools/release.php writes both lists into the signed update manifest
+ * ("rozsireni"): a site is not offered, and never installs, a release that needs an extension its server lacks
+ * (Core\Updater, Core\PhpExtensions) – as with KALETA_MIN_PHP.
+ */
+const KALETA_REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'sodium'];
+const KALETA_RECOMMENDED_EXTENSIONS = ['gd', 'fileinfo', 'curl', 'zip', 'exif', 'intl'];
+
 if (version_compare(PHP_VERSION, KALETA_MIN_PHP, '<')) {
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');

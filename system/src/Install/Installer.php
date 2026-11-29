@@ -150,19 +150,32 @@ final class Installer
     }
 
     /**
+     * 3.57: the label and the purpose of each required extension on the installer's list (translated).
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function extensionLabels(): array
+    {
+        return ['pdo_mysql' => [t('pdo_mysql extension'), t('connection to a MySQL / MariaDB database')], 'mbstring' => [t('mbstring extension'), t('working with accented text (UTF-8)')],
+            'sodium' => [t('sodium extension'), t('encrypting stored passwords, CVs and private files')]];
+    }
+
+    /**
      * ok = false blocks the installation; varovani = a recommended extension is missing (shown, never blocking – 3.46.2).
      *
      * @return list<array{nazev:string, ok:bool, info:string, varovani?:bool}>
      */
     private function requirements(): array
     {
+        $labels = self::extensionLabels();
         $write = fn (string $path): bool => is_writable(KALETA_ROOT . $path);
 
         return [
             ['nazev' => t('PHP %s or newer', KALETA_MIN_PHP), 'ok' => version_compare(PHP_VERSION, KALETA_MIN_PHP, '>='), 'info' => t('running') . ' ' . PHP_VERSION],
-            ['nazev' => t('pdo_mysql extension'), 'ok' => extension_loaded('pdo_mysql'), 'info' => t('connection to a MySQL / MariaDB database')],
-            ['nazev' => t('mbstring extension'), 'ok' => extension_loaded('mbstring'), 'info' => t('working with accented text (UTF-8)')],
-            ['nazev' => t('sodium extension'), 'ok' => \Kaleta\Core\Vault::hasSodium(), 'info' => t('encrypting stored passwords, CVs and private files')],
+            // 3.57: the required extensions are the installed version's list (KALETA_REQUIRED_EXTENSIONS, Core\PhpExtensions) – the
+            // same the updater checks for a new release; each one has its label here (unit 5300 checks it)
+            ...array_map(fn (string $extension): array => ['nazev' => $labels[$extension][0] ?? $extension, 'ok' => \Kaleta\Core\PhpExtensions::loaded($extension),
+                'info' => $labels[$extension][1] ?? ''], \Kaleta\Core\PhpExtensions::required()),
             ['nazev' => t('fileinfo extension'), 'ok' => true, 'varovani' => !class_exists(\finfo::class),
                 'info' => class_exists(\finfo::class) ? t('recognising what uploaded files contain') : t('recommended – recognising what uploaded files contain; without it Kaleta checks file signatures itself')],
             ['nazev' => t('Write access to the root folder'), 'ok' => $write(''), 'info' => t('needed to create config.php')],

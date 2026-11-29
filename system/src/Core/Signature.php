@@ -118,6 +118,46 @@ final class Signature
     }
 
     /**
+     * 3.57: manifest signature v3 ("podpis3") – the bytes of v2 under the header "kaleta-manifest-v3", then the line
+     * "rozsireni=<byte length>:required=<names, comma-separated>;recommended=<names>". The extensions a release needs are
+     * signed apart from v2, so the sites before 3.57 still verify v2 as before (they ignore the field and podpis3); a site
+     * of 3.57 or later reads the field only from a manifest with a valid v3 (Updater::verified). Null = a field no site reads
+     * (no "rozsireni", or names that are not extension names).
+     *
+     * @param array<array-key, mixed> $manifest
+     */
+    public static function manifestMessageV3(array $manifest): ?string
+    {
+        $v2 = self::manifestMessage($manifest);
+        $field = $manifest['rozsireni'] ?? null;
+        if ($v2 === null || !is_array($field) || array_diff(array_keys($field), ['required', 'recommended']) !== []) {
+            return null;
+        }
+        $required = PhpExtensions::names($field['required'] ?? []);
+        $recommended = PhpExtensions::names($field['recommended'] ?? []);
+        if ($required === null || $recommended === null) {
+            return null;
+        }
+        $value = 'required=' . implode(',', $required) . ';recommended=' . implode(',', $recommended);
+
+        return "kaleta-manifest-v3\n" . substr($v2, strlen("kaleta-manifest-v2\n")) . 'rozsireni=' . strlen($value) . ':' . $value . "\n";
+    }
+
+    /**
+     * 3.57: does the manifest carry a valid signature v3 ("podpis3", manifestMessageV3)? The key as for v2: the one named in "klic".
+     *
+     * @param array<array-key, mixed> $manifest
+     */
+    public static function manifestValidV3(array $manifest, string $file): bool
+    {
+        $message = self::manifestMessageV3($manifest);
+        $signature = $manifest['podpis3'] ?? null;
+        $keyId = $manifest['klic'] ?? null;
+
+        return $message !== null && is_string($signature) && self::isValid($message, $signature, $file, is_string($keyId) && $keyId !== '' ? $keyId : null);
+    }
+
+    /**
      * Does the manifest carry a valid signature v2 ("podpis2")? Only the key named in its signed field "klic" counts; a
      * manifest without "klic" may be signed by any key in the file.
      *
@@ -135,7 +175,7 @@ final class Signature
     /**
      * Signs a manifest as tools/release.php publishes it: "klic" = the identifier of the key, "podpis" = signature v1 exactly
      * as before 3.9 (every installed version up to 3.8 checks only that one) and "podpis2" = signature v2 over every field
-     * in MANIFEST_FIELDS. Used by tools/release.php and by the tests (with throwaway keys).
+     * in MANIFEST_FIELDS; 3.57: "podpis3" = signature v3 when the manifest states the extensions ("rozsireni"). Used by tools/release.php and by the tests (with throwaway keys).
      *
      * @param array<string, mixed> $manifest verze, sha256 and the other fields filled in
      * @param non-empty-string $secretKey
@@ -152,6 +192,11 @@ final class Signature
         $manifest['podpis'] = base64_encode(sodium_crypto_sign_detached(self::packageMessage($version, $sha256, !empty($manifest['bezpecnostni'])), $secretKey));
         $message = self::manifestMessage($manifest) ?? throw new \InvalidArgumentException('A manifest field has a type the sites do not read.');
         $manifest['podpis2'] = base64_encode(sodium_crypto_sign_detached($message, $secretKey));
+        if (array_key_exists('rozsireni', $manifest)) {
+            // 3.57: the extensions the release needs, under signature v3 (manifestMessageV3)
+            $v3 = self::manifestMessageV3($manifest) ?? throw new \InvalidArgumentException('The field "rozsireni" is not a list of extension names.');
+            $manifest['podpis3'] = base64_encode(sodium_crypto_sign_detached($v3, $secretKey));
+        }
 
         return $manifest;
     }

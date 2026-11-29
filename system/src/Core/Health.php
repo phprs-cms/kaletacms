@@ -17,6 +17,41 @@ final class Health
     public const array WEBHOOK_SETTINGS = ['webhook_url', 'webhook_enquiries', 'webhook_applications'];
 
     /**
+     * 3.57: what each extension of the installed version's lists does for the site (System status) – unit 5300 checks that
+     * every required and recommended extension has one.
+     *
+     * @return array<string, string>
+     */
+    public static function extensionPurposes(): array
+    {
+        return ['pdo_mysql' => t('database'), 'mbstring' => t('text with diacritics'), 'sodium' => t('encrypted secrets, CVs, reports and private files'), 'gd' => t('image processing'),
+            'fileinfo' => t('recognising what uploaded files contain'), 'curl' => t('notifying search engines about new content'), 'zip' => t('installing updates and packing the media backup'),
+            'exif' => t('correct rotation of photos from phones'), 'intl' => t('language-aware sorting')];
+    }
+
+    /**
+     * 3.57: the offered version (Updater::state: nova or vyzaduje_rozsireni) and the extensions of its signed list this server
+     * lacks; null when nothing is offered or the manifest states no extensions (a release before 3.57).
+     *
+     * @param array<string, mixed> $update
+     * @return array{verze: string, required: list<string>, recommended: list<string>}|null
+     */
+    public static function offeredExtensions(array $update, Settings $settings): ?array
+    {
+        $offered = is_array($update['nova'] ?? null) ? (string) ($update['nova']['verze'] ?? '') : (is_array($update['vyzaduje_rozsireni'] ?? null) ? (string) $update['vyzaduje_rozsireni']['verze'] : '');
+        if ($offered === '') {
+            return null;
+        }
+        $manifest = is_array($update['nova'] ?? null) ? $update['nova'] : ((array) (json_decode($settings->get('update_cache'), true)['manifest'] ?? []));
+        if (!is_array($manifest['rozsireni'] ?? null)) {
+            return null;
+        }
+        $lists = PhpExtensions::fromManifest($manifest);
+
+        return ['verze' => $offered, 'required' => PhpExtensions::missing($lists['required']), 'recommended' => PhpExtensions::missing($lists['recommended'])];
+    }
+
+    /**
      * $leaving = the checks go out of the site (the fleet heartbeat, the monthly report – 3.16, N316-3): the background job
      * and the events of the whistleblowing channel are left out of them (Whistleblowing::concerns).
      * $details (3.19, N319-7; default: not leaving) = the database's own error message of a failed address switch (it can
@@ -40,20 +75,32 @@ final class Health
         if (($jit = self::riskyJit()) !== null) {
             $add(t('Server'), t('PHP JIT'), 'varovani', t('opcache.jit = %s on PHP %s can crash pages (a bug in PHP 8.3) – ask the hosting for opcache.jit = tracing (the default) or PHP 8.4', $jit, PHP_VERSION));
         }
-        foreach (['pdo_mysql' => t('database'), 'mbstring' => t('text with diacritics'), 'gd' => t('image processing')] as $ext => $purpose) {
-            $add(t('Server'), t('Extension %s', $ext), extension_loaded($ext), extension_loaded($ext) ? $purpose : t('%s - missing', $purpose));
+        // 3.57: the extensions come from the installed version's lists (KALETA_REQUIRED_EXTENSIONS and KALETA_RECOMMENDED_EXTENSIONS,
+        // Core\PhpExtensions) – the same ones the installer and the updater check; a required one missing is red, a recommended one
+        // amber, except gd (red as before 3.57: images are not resized without it) and fileinfo (below)
+        $purposes = self::extensionPurposes();
+        foreach (PhpExtensions::required() as $ext) {
+            if ($ext === 'sodium') {
+                // 3.46.2: sodium encrypts the stored secrets, CVs, whistleblowing reports and private files
+                $add(t('Server'), t('Extension %s', 'sodium'), Vault::hasSodium(), Vault::hasSodium() ? t('encrypted secrets, CVs, reports and private files')
+                    : t('encrypted secrets, CVs, reports and private files - missing, so nothing encrypted can be stored or read; ask the hosting provider to enable it'));
+                continue;
+            }
+            $add(t('Server'), t('Extension %s', $ext), PhpExtensions::loaded($ext), PhpExtensions::loaded($ext) ? ($purposes[$ext] ?? $ext) : t('%s - missing', $purposes[$ext] ?? $ext));
         }
-        // 3.46.2: sodium encrypts the stored secrets, CVs, whistleblowing reports and private files – required; fileinfo
-        // recognises what an uploaded file is – without it Kaleta checks file signatures itself, so it is a warning that
-        // turns into an error while job applications are on (their CVs) – the update never waits for it
-        $add(t('Server'), t('Extension %s', 'sodium'), Vault::hasSodium(), Vault::hasSodium() ? t('encrypted secrets, CVs, reports and private files')
-            : t('encrypted secrets, CVs, reports and private files - missing, so nothing encrypted can be stored or read; ask the hosting provider to enable it'));
-        $fileinfo = class_exists(\finfo::class);
-        $add(t('Server'), t('Extension %s', 'fileinfo'), $fileinfo ? 'ok' : (Applications::isOn($siteSettings) ? 'chyba' : 'varovani'), $fileinfo ? t('recognising what uploaded files contain')
-            : t('recognising what uploaded files contain - missing; Kaleta checks the signatures of the allowed file types itself and refuses what it cannot confirm. Job applications with CVs need it – ask the hosting provider to enable it')
-                . ' ' . t('Until then some ordinary files are refused too: text not in UTF-8 (a Windows-1250 CSV from Excel), a PDF with bytes before its start, an empty file.')); // 3.50 L5
-        foreach (['exif' => t('correct rotation of photos from phones'), 'intl' => t('language-aware sorting'), 'curl' => t('notifying search engines about new content')] as $ext => $purpose) {
-            $add(t('Server'), t('Extension %s', $ext), extension_loaded($ext) ? 'ok' : 'varovani', extension_loaded($ext) ? $purpose : t('%s - installing it is recommended', $purpose));
+        foreach (PhpExtensions::recommended() as $ext) {
+            if ($ext === 'fileinfo') {
+                // 3.46.2: fileinfo recognises what an uploaded file is – without it Kaleta checks file signatures itself, so it is a
+                // warning that turns into an error while job applications are on (their CVs) – the update never waits for it
+                $fileinfo = class_exists(\finfo::class);
+                $add(t('Server'), t('Extension %s', 'fileinfo'), $fileinfo ? 'ok' : (Applications::isOn($siteSettings) ? 'chyba' : 'varovani'), $fileinfo ? t('recognising what uploaded files contain')
+                    : t('recognising what uploaded files contain - missing; Kaleta checks the signatures of the allowed file types itself and refuses what it cannot confirm. Job applications with CVs need it – ask the hosting provider to enable it')
+                        . ' ' . t('Until then some ordinary files are refused too: text not in UTF-8 (a Windows-1250 CSV from Excel), a PDF with bytes before its start, an empty file.')); // 3.50 L5
+                continue;
+            }
+            $loaded = PhpExtensions::loaded($ext);
+            $add(t('Server'), t('Extension %s', $ext), $loaded ? 'ok' : ($ext === 'gd' ? 'chyba' : 'varovani'), $loaded ? ($purposes[$ext] ?? $ext)
+                : t($ext === 'gd' ? '%s - missing' : '%s - installing it is recommended', $purposes[$ext] ?? $ext));
         }
         // 3.22 (C14): a small limit says how to raise it on this server (php.ini, .user.ini, .htaccess, the hosting panel)
         $uploadOk = self::bytes((string) ini_get('upload_max_filesize')) >= 8 * 1024 * 1024;
@@ -378,13 +425,14 @@ final class Health
         // 3.11 (UX310-3): old update information makes the Updates row amber too – never a green "up to date" next to the
         // warning; Backups and updates shows the same (Updater::staleDays)
         $staleDays = Updater::staleDays($update);
-        $add(t('Operation'), t('Updates'), !$update['nastaveno'] || $update['chyba'] !== null || $update['nova'] !== null || $update['vyzaduje_php'] !== null || $staleDays !== null ? 'varovani' : 'ok', match (true) {
+        $add(t('Operation'), t('Updates'), !$update['nastaveno'] || $update['chyba'] !== null || $update['nova'] !== null || $update['vyzaduje_php'] !== null || $update['vyzaduje_rozsireni'] !== null || $staleDays !== null ? 'varovani' : 'ok', match (true) {
             !$update['nastaveno'] => t('no update source is set'),
             $update['refused'] => (string) $update['chyba'] . ' ' . t('If the publisher really published this, reset the update history in Settings → Backups and updates.'), // 3.10 (N39-7, N310-1): the message says what happened
             $update['source_refused'] => (string) $update['chyba'] . ' ' . t('Change the update source in Settings → Backups and updates, or leave it empty for the official one.'), // 3.41 review L4: refused, not unreachable
             $update['chyba'] !== null => t('the update source is not responding: %s', (string) $update['chyba'])
                 . ($update['failing_since'] > 0 && time() - $update['failing_since'] >= 86400 ? ' ' . t('The checks have been failing for %d days.', intdiv(time() - $update['failing_since'], 86400)) : ''),
             $update['vyzaduje_php'] !== null => t('version %s needs PHP %s or newer, the server runs PHP %s – ask the hosting for a newer PHP to update', $update['vyzaduje_php']['verze'], $update['vyzaduje_php']['min_php'], PHP_VERSION),
+            $update['vyzaduje_rozsireni'] !== null => t('version %s needs the PHP extension %s, which this server lacks – ask the hosting to enable it to update', $update['vyzaduje_rozsireni']['verze'], implode(', ', $update['vyzaduje_rozsireni']['rozsireni'])),
             $update['nova'] !== null => t('version %s is available (Settings → Backups and updates)', (string) $update['nova']['verze']) . ($staleDays !== null ? ' ' . self::staleText($staleDays) : ''),
             // 3.10 (N39-7): the newest signed update information the source gave is old – the source may be stuck or replay
             // an old copy (a warning only: nothing re-signs it automatically, see Updater::FRESHNESS_DAYS)
@@ -393,6 +441,15 @@ final class Health
                 // 3.15: the next major version is offered on its own – never installed by itself
                 . (($major = Updater::nextMajor($siteSettings)) !== null ? '. ' . t('Kaleta %s is available – read what changes, back up, then update.', (string) $major['verze']) : ''),
         });
+        // 3.57: the PHP extensions of the offered version (its signed list) that this server lacks – a required one holds the update
+        // back (the Updates row says so too), a recommended one only says what the new version will do without
+        if (($offered = self::offeredExtensions($update, $siteSettings)) !== null) {
+            $add(t('Operation'), t('PHP extensions of version %s', $offered['verze']), $offered['required'] !== [] || $offered['recommended'] !== [] ? 'varovani' : 'ok', match (true) {
+                $offered['required'] !== [] => t('needs %s, which this server lacks – the update waits until the hosting enables it', implode(', ', $offered['required'])),
+                $offered['recommended'] !== [] => t('also uses %s, which this server lacks – it runs without them; ask the hosting to enable them', implode(', ', $offered['recommended'])),
+                default => t('this server has every extension it needs'),
+            });
+        }
         // 3.10 (N310-3): a signed date in the future is not remembered – a wrong clock here or at the publisher
         if ($update['future_date'] !== '') {
             $add(t('Operation'), t('Update information'), 'varovani', t('the update source signs its update information with a date in the future (%s), so the site does not remember it for the freshness check. Check the date and time of the server; if they are right, tell the Kaleta publisher.', $update['future_date']));

@@ -268,7 +268,7 @@ final class Console
         // the console's own PHP does not decide for the sites: a release it cannot run itself is still the newest one
         // (a site on an older PHP than the release needs refuses it itself – Core\Updater)
         $state = (new Updater($s))->state();
-        $new = $state['nova'] ?? $state['vyzaduje_php'];
+        $new = $state['nova'] ?? $state['vyzaduje_php'] ?? $state['vyzaduje_rozsireni']; // 3.57: a release the console's server lacks an extension for is still the newest
         $version = $new !== null ? (string) $new['verze'] : KALETA_VERSION;
         $security = self::isSecurityRelease($version, $new, json_decode($s->get('update_cache'), true));
         $seen = json_decode($s->get('fleet_versions'), true);
