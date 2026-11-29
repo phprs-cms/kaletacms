@@ -107,7 +107,9 @@ page**, on the left the **Add / Structure** panel, on the right the properties o
 - **No-break spaces (3.56):** a no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg` – survives a save in the
   builder, in the text editors of the administration, over the Claude connection and in the WordPress import, so the two
   never part at the end of a line. One next to an ordinary space, several in a row, one at the start or end of a paragraph
-  and a paragraph pasted from Word full of them become ordinary spaces – typing never leaves one behind. Texts saved before
+  and a paragraph pasted from Word full of them become ordinary spaces – typing never leaves one behind. In the text
+  editors and on the builder's canvas one right next to bold, italic or a link becomes a space as well (browsers leave one
+  there whenever you type past it); over Claude and in imports it stays. Texts saved before
   3.56 have already lost theirs. Kaleta does not add them by itself (no Czech typography after one-letter words).
 - **Saving and publishing:** changes save continuously as a **draft** – visitors see the published version until you
   press **Publish**. **Discard changes** restores the published version; **Versions** lists the last 20 publications.

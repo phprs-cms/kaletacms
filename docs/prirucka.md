@@ -96,7 +96,9 @@ webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
 - **Pevné mezery (3.56):** pevná mezera mezi dvěma slovy – `v&nbsp;Praze`, `10&nbsp;kg` – přežije uložení v builderu,
   v textových editorech administrace, přes napojení na Clauda i při importu z WordPressu, takže se slova na konci řádku
   nerozdělí. Pevná mezera vedle obyčejné, několik za sebou, na začátku či konci odstavce a odstavec vložený z Wordu, který
-  jich je plný, se změní na obyčejné mezery – psaním žádná nevznikne. Texty uložené před 3.56 o své už přišly. Sama je
+  jich je plný, se změní na obyčejné mezery – psaním žádná nevznikne. V textových editorech a na plátně builderu se na
+  obyčejnou změní i pevná mezera hned vedle tučného písma, kurzívy nebo odkazu (prohlížeč ji tam nechá pokaždé, když za
+  ně napíšete mezeru); přes Clauda a v importu zůstane. Texty uložené před 3.56 o své už přišly. Sama je
   Kaleta nepřidává (žádná typografie za jednopísmennými předložkami).
 - **Ukládání a publikování:** změny se průběžně ukládají jako **koncept** – návštěvníci vidí publikovanou verzi, dokud
   nestisknete **Publikovat**. **Zahodit změny** vrátí publikovanou podobu, **Verze** nabídne posledních 20 publikací.

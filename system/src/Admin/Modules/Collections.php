@@ -974,10 +974,7 @@ final class Collections extends Module
             return [
                 'adresa' => $url, 'nahled' => $url . '?build=koncept&editor=1', 'zobrazena' => true, 'casti' => false,
                 'zpet' => ['adresa' => $this->url('categories', ['id' => (int) $k['idk']]), 'text' => t('Categories: %s', $k['nazev'])], 'nastaveni' => $this->url('categories', ['id' => (int) $k['idk']]), 'textNastaveni' => t('Categories'),
-                'kolekce' => ['seo_link' => $k['seo_link'], 'nazev' => t('Category page: %s', $k['nazev']), 'detail' => true, 'pole' => [
-                    ['klic' => 'popis', 'popisek' => t('Category description'), 'typ' => 'html'], ['klic' => 'obrazek', 'popisek' => t('Image'), 'typ' => 'obrazek'],
-                    ['klic' => 'pocet', 'popisek' => t('Number of items'), 'typ' => 'text'], ['klic' => 'nadrazena', 'popisek' => t('Parent category'), 'typ' => 'text'],
-                    ['klic' => 'nadrazena_url', 'popisek' => t('Parent category page'), 'typ' => 'odkaz']]],
+                'kolekce' => ['seo_link' => $k['seo_link'], 'nazev' => t('Category page: %s', $k['nazev']), 'detail' => true, 'pole' => CategoryTree::builderFields()],
                 'podpis' => KolekceObsahu::templateKey($k),
             ];
         }

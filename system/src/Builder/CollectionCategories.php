@@ -531,6 +531,21 @@ final class CollectionCategories
         ];
     }
 
+    /**
+     * The fields of a category the builder offers besides its name: the category template's placeholder help and (3.56
+     * review) the "Show only when filled" boxes inside a Collection list of categories.
+     *
+     * @return list<array{klic: string, popisek: string, typ: string}>
+     */
+    public static function builderFields(): array
+    {
+        return [
+            ['klic' => 'popis', 'popisek' => t('Category description'), 'typ' => 'html'], ['klic' => 'obrazek', 'popisek' => t('Image'), 'typ' => 'obrazek'],
+            ['klic' => 'pocet', 'popisek' => t('Number of items'), 'typ' => 'text'], ['klic' => 'nadrazena', 'popisek' => t('Parent category'), 'typ' => 'text'],
+            ['klic' => 'nadrazena_url', 'popisek' => t('Parent category page'), 'typ' => 'odkaz'],
+        ];
+    }
+
     /** Sample values for the editor of the category template when the collection has no category yet. @return array<string, array{0: string, 1: string}> */
     public static function sample(): array
     {

@@ -74,3 +74,13 @@ $r5290Peak = static function (string $html): int {
 $r5290Long = str_repeat('word another ', 120000);
 check('3.56 review: one no-break space in a 1.5 MB <pre> or a 1 MB paragraph costs no per-character arrays (under 40 MB each)', [
     $r5290Peak('<pre>' . $r5290Long . "a\u{00A0}b</pre>") < 40, $r5290Peak('<p>' . substr($r5290Long, 0, 1000000) . 'v&nbsp;Praze</p>') < 40], [true, true]);
+
+// "Show only when filled" inside a list of categories offers the category's fields: the ones a category row really holds
+check('3.56 review: the category fields the editor offers (besides Name) are keys of a category row', [
+    array_column(Kaleta\Builder\CollectionCategories::builderFields(), 'klic'),
+    array_values(array_diff(array_column(Kaleta\Builder\CollectionCategories::builderFields(), 'klic'), array_keys(Kaleta\Builder\CollectionCategories::sample())))],
+    [['popis', 'obrazek', 'pocet', 'nadrazena', 'nadrazena_url'], []]);
+
+// render-golden's internal steps refuse to run outside the copy it installed (they would rewrite the configured database)
+$r5290Golden = (string) shell_exec('cd ' . escapeshellarg(KALETA_ROOT) . ' && env -u KALETA_GOLDEN_TOKEN ' . escapeshellarg(PHP_BINARY) . ' tools/render-golden.php --seed 2>&1; echo " exit=$?"');
+check('3.56 review: render-golden --seed in a checkout without its marker refuses before loading config.php', [str_contains($r5290Golden, 'run only inside the copy'), str_contains($r5290Golden, 'exit=2')], [true, true]);

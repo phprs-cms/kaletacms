@@ -109,6 +109,7 @@ trait BuilderActions
             'komponenty' => $components,
             'ai' => (new \Kaleta\Core\Assistant($app->settings()))->isReady(),
             'kolekceDetailu' => $e['kolekce'] ?? null,
+            'poleKategorie' => \Kaleta\Builder\CollectionCategories::builderFields(), // 3.56 review: what a row of a list of categories holds
             'knihovna' => Library::listAll($extensions),
             'kategorieKnihovny' => array_map(fn (string $k): string => t($k), Library::CATEGORIES),
             // language versions of the site for the display condition ('' = the default language, as the "jazyk" column has it)

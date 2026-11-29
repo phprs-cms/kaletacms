@@ -7,7 +7,7 @@ $builder3231 = (string) file_get_contents(KALETA_ROOT . '/image/stavitel.js');
 $builderCss3231 = (string) file_get_contents(KALETA_ROOT . '/image/stavitel.css');
 check('[source-pin] 3.23.1 (N-U1): a paste while editing on the canvas goes through the cleanup of the panel editor; a heading, a button and a quote take plain text', [
     str_contains($builder3231, "target.addEventListener('paste', paste);"), str_contains($builder3231, "target.removeEventListener('paste', paste);"),
-    str_contains($builder3231, "doc.execCommand('insertHTML', false, window.kaletaCistiHtml(html, 'paste'))"),
+    str_contains($builder3231, "doc.execCommand('insertHTML', false, space + window.kaletaCistiHtml(html, 'paste'))"),
     str_contains($builder3231, "const html = n.p.typ === 'text' && window.kaletaCistiHtml ? transfer.getData('text/html') : '';"),
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/editor.js'), 'window.kaletaCistiHtml = cleanHtml;'),
 ], [true, true, true, true, true]);

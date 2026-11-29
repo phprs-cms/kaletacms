@@ -106,61 +106,53 @@
 
 	/**
 	 * Empty paragraphs out, typing debris among non-breaking spaces into spaces – on the nodes, never on the markup (N3182-1).
-	 * 3.56 (B2): the server's rule (WpContent::noBreakSpaces) without its Word guard – a non-breaking space stays only between
-	 * two characters that are not whitespace ("v&nbsp;Praze", "10&nbsp;kg"), looking through inline tags at the edge of a text
-	 * node; next to a space, in a run, at the edge of a block, beside <br> or an image and inside <pre> it becomes a space.
+	 * 3.56 (B2), review: a non-breaking space stays only between two characters of the same text that are not whitespace
+	 * ("v&nbsp;Praze", "10&nbsp;kg"). One at the edge of a text – next to bold, italic or a link, a <br>, an image or the edge of
+	 * the block – becomes a space: browsers leave one there whenever a space is typed past such an edge or before a paste, so
+	 * there it is no sign of intent. Next to a space, in a run and inside <pre> it becomes a space too. The server (WpContent)
+	 * keeps one beside an inline tag – MCP and imports send what they mean.
 	 */
 	function tidy(box) {
 		Array.prototype.slice.call(box.querySelectorAll('p')).forEach(function (p) {
 			var empty = Array.prototype.every.call(p.childNodes, function (c) { return (c.nodeType === 3 && /^\s*$/.test(c.data)) || (c.nodeType === 1 && c.tagName === 'BR'); });
 			if (empty) { p.remove(); }
 		});
-		noBreakBlocks(box, false, []).forEach(function (block) {
-			var runs = [[]]; // the text between two breaks (a <br>, an image, a nested block or the edge of the block)
-			block[0].forEach(function (t) {
-				if (t) { runs[runs.length - 1].push(t); } else if (runs[runs.length - 1].length) { runs.push([]); }
-			});
-			runs.forEach(function (run) {
-				var text = run.map(function (t) { return t.data; }).join('');
-				if (text.indexOf('\u00a0') === -1) { return; }
-				var out = '';
-				for (var i = 0; i < text.length; i++) {
-					var c = text.charAt(i);
-					// \s covers the non-breaking space too: one next to another is a run
-					out += c === '\u00a0' && (block[1] || i === 0 || i === text.length - 1 || /\s/.test(text.charAt(i - 1)) || /\s/.test(text.charAt(i + 1))) ? ' ' : c;
-				}
-				var at = 0;
-				run.forEach(function (t) {
-					var part = out.substr(at, t.data.length);
-					at += t.data.length;
-					if (part !== t.data) { t.data = part; }
-				});
-			});
-		});
+		spaceNoBreaks(box);
 	}
 
-	// tags a sentence runs through: a non-breaking space at their edge looks at the text on the other side
-	var INLINE_TAGS = /^(A|STRONG|B|EM|I|U|MARK|S|SUB|SUP|CODE)$/;
+	/** The non-breaking spaces under a node that are no sign of intent (tidy) become spaces; shared with the builder's canvas. */
+	function spaceNoBreaks(box) {
+		box.normalize(); // a text split without a tag in between is one text
+		var walker = box.ownerDocument.createTreeWalker(box, 4); // NodeFilter.SHOW_TEXT
+		for (var t = walker.nextNode(); t; t = walker.nextNode()) {
+			if (t.data.indexOf('\u00a0') === -1) { continue; }
+			var pre = !!(t.parentNode && t.parentNode.closest && t.parentNode.closest('pre'));
+			var text = t.data;
+			var out = '';
+			for (var i = 0; i < text.length; i++) {
+				var c = text.charAt(i);
+				// \s covers the non-breaking space too: one next to another is a run
+				out += c === '\u00a0' && (pre || i === 0 || i === text.length - 1 || /\s/.test(text.charAt(i - 1)) || /\s/.test(text.charAt(i + 1))) ? ' ' : c;
+			}
+			if (out !== text) { t.data = out; }
+		}
+	}
 
-	/** The blocks under a node as [text nodes in order with null where a break interrupts them, inside <pre>]. */
-	function noBreakBlocks(block, pre, out) {
-		var tokens = [];
-		(function walk(node) {
-			Array.prototype.forEach.call(node.childNodes, function (c) {
-				if (c.nodeType === 3) {
-					tokens.push(c);
-				} else if (c.nodeType === 1) {
-					if (INLINE_TAGS.test(c.tagName)) {
-						walk(c);
-					} else {
-						tokens.push(null);
-						if (c.firstChild) { noBreakBlocks(c, pre || c.tagName === 'PRE', out); }
-					}
-				}
-			});
-		})(block);
-		out.push([tokens, pre]);
-		return out;
+	/**
+	 * Before a paste: a non-breaking space the browser put before the caret (a typed space at the end of a text) is taken
+	 * out, and the caller starts the pasted text with an ordinary space instead – so it does not join the word before with
+	 * one ("Price&nbsp;10 kg"). Turning it into a space in place does not work: the browser drops a space at the caret when
+	 * it inserts. Returns whether it took one.
+	 */
+	function takeNoBreakBeforeCaret(doc) {
+		var selection = doc.getSelection();
+		if (!selection || !selection.rangeCount || !selection.isCollapsed) { return false; }
+		var node = selection.anchorNode;
+		var at = selection.anchorOffset;
+		if (!node || node.nodeType !== 3 || at === 0 || node.data.charAt(at - 1) !== '\u00a0') { return false; }
+		node.deleteData(at - 1, 1);
+		selection.collapse(node, at - 1);
+		return true;
 	}
 
 	/* ---------- lists pasted from Word (3.22, U7) ---------- */
@@ -939,7 +931,17 @@
 				return;
 			}
 			var inserted = transfer.getData('text/html');
-			if (inserted) { e.preventDefault(); statement('insertHTML', cleanHtml(inserted, 'paste')); toField(); }
+			var plain = transfer.getData('text/plain');
+			if (inserted) {
+				e.preventDefault();
+				var html = cleanHtml(inserted, 'paste');
+				statement('insertHTML', (takeNoBreakBeforeCaret(document) && !/^\s*<(p|h[1-6]|ul|ol|blockquote|figure|table|pre|div)\b/i.test(html) ? ' ' : '') + html);
+				toField();
+			} else if (plain && takeNoBreakBeforeCaret(document)) {
+				e.preventDefault();
+				statement('insertText', ' ' + plain);
+				toField();
+			}
 		});
 		surface.addEventListener('dragover', function (e) { if (hasImages(e.dataTransfer) || (e.dataTransfer.types || []).indexOf('Files') !== -1) { e.preventDefault(); wrapper.classList.add('editor-pretazeni'); } });
 		surface.addEventListener('dragleave', function () { wrapper.classList.remove('editor-pretazeni'); });
@@ -1115,6 +1117,8 @@
 	});
 
 	window.kaletaCistiHtml = cleanHtml; // the same cleanup for other admin scripts (3.18.2)
+	window.kaletaMezery = spaceNoBreaks; // 3.56 review: the builder's canvas tidies its no-break spaces the same way
+	window.kaletaMezeraPredKurzorem = takeNoBreakBeforeCaret;
 	window.kaletaZobrazCiste = showClean; // the builder's inspector shows text typed on the canvas as cleaned nodes (3.18.2, N3182-1)
 	window.kaletaVytvorEditor = createEditor; // the page builder creates the editor itself over a dynamic field
 	window.kaletaVyberObrazek = pickImage; // picking an image from Media for the builder (the callback gets {url, nazev, …})

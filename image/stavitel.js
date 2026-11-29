@@ -753,8 +753,10 @@
 			const plain = transfer.getData('text/plain');
 			const doc = target.ownerDocument;
 			e.preventDefault();
-			if (html) { doc.execCommand('insertHTML', false, window.kaletaCistiHtml(html, 'paste')); return; }
-			if (plain) { doc.execCommand('insertText', false, n.p.typ === 'text' ? plain : plain.replace(/\s+/g, ' ').trim()); }
+			// 3.56 review: a no-break space typed before the caret is taken out and the paste starts with a space (no "Price&nbsp;10 kg")
+			const space = (html || plain) && window.kaletaMezeraPredKurzorem && window.kaletaMezeraPredKurzorem(doc) ? ' ' : '';
+			if (html) { doc.execCommand('insertHTML', false, space + window.kaletaCistiHtml(html, 'paste')); return; }
+			if (plain) { doc.execCommand('insertText', false, space + (n.p.typ === 'text' ? plain : plain.replace(/\s+/g, ' ').trim())); }
 		};
 		target.addEventListener('paste', paste);
 		const done = () => {
@@ -763,7 +765,7 @@
 			target.removeAttribute('contenteditable');
 			state.upravaNaPlatne = false;
 			const field = { nadpis: 'text', text: 'html', tlacitko: 'text', citat: 'text' }[n.p.typ];
-			const value = n.p.typ === 'tlacitko' ? target.textContent.trim() : target.innerHTML.trim();
+			const value = n.p.typ === 'tlacitko' ? target.textContent.trim() : canvasHtml(target);
 			// nothing changed (a paste of the same text too): the "Editing on the canvas…" status goes as well (3.23.1)
 			if (value !== n.p.obsah[field]) { applyChange(() => { n.p.obsah[field] = value; }); } else { state.zmeny = changedBefore; redrawBar(); refreshPreview(); setState(state.zmeny ? T('Draft in progress') : T('Publikováno')); }
 		};
@@ -774,6 +776,17 @@
 			syncInspector(n.p.id, key, n.p.typ === 'tlacitko' ? target.textContent.trim() : target.innerHTML.trim());
 		});
 		target.addEventListener('keydown', (e) => { if (e.key === 'Escape' || (e.key === 'Enter' && n.p.typ !== 'text' && !e.shiftKey)) { e.preventDefault(); target.blur(); } });
+	}
+
+	/**
+	 * 3.56 review: the HTML of an element edited on the canvas, with the no-break spaces typing leaves at the edge of bold,
+	 * italic or a link (and next to a space) turned into spaces – the editor's rule (window.kaletaMezery), on a copy.
+	 */
+	function canvasHtml(target) {
+		if (!window.kaletaMezery) { return target.innerHTML.trim(); }
+		const copy = target.cloneNode(true);
+		window.kaletaMezery(copy);
+		return copy.innerHTML.trim();
 	}
 
 	/** Shows a value typed on the canvas in the inspector's field and the draft state in the top bar, before it is saved. */
@@ -1999,6 +2012,17 @@
 		return D.kolekceDetailu || null;
 	}
 
+	/** The nearest Collection list around the element (not the element itself), or null. */
+	function enclosingList(id) {
+		let n = find(id);
+		n = n && n.rodic ? find(n.rodic.id) : null;
+		while (n) {
+			if (n.p.typ === 'kolekce') { return n; }
+			n = n.rodic ? find(n.rodic.id) : null;
+		}
+		return null;
+	}
+
 	/** Help for {{pole}} placeholders – a click copies the placeholder. */
 	function placeholderHint(collection) {
 		const tags = (collection.vestavene === false ? [] : [['nazev', T('Název')], ['url', T('Detail address')], ['datum', T('Date')]]).concat(collection.pole.map((p) => [p.klic, p.popisek]));
@@ -2832,7 +2856,9 @@
 		// 3.56 (A4): only when a field of the item is filled – any of the checked ones; the fields of the collection whose items
 		// the element receives (the nearest list, else the item template), and a key set elsewhere (Claude) the list lacks
 		// stays as an extra checked box – the editor never drops it
-		const filledFrom = elementCollection(p.id);
+		// (3.56 review: inside a list of categories the category's fields – CollectionCategories::builderFields – not the items')
+		const filledList = enclosingList(p.id);
+		const filledFrom = filledList && filledList.p.obsah.zdroj === 'kategorie' ? { vestavene: true, pole: D.poleKategorie || [] } : elementCollection(p.id);
 		const chosenFilled = Array.isArray(cond.vyplneno) ? cond.vyplneno : [];
 		if (filledFrom || chosenFilled.length) {
 			const offered = filledFrom ? (filledFrom.vestavene === false ? [] : [['nazev', T('Název')]]).concat(filledFrom.pole.map((f) => [f.klic, f.popisek || f.klic])) : [];

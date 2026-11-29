@@ -3,7 +3,8 @@
 // template offers "Show only when filled" with the collection's fields; a ticked field hides the element on the page of an
 // item where it is empty while the canvas keeps showing it, and a key set elsewhere (Claude) stays as an extra checked box
 // (A4). The admin text editor: typed spaces, a double space and a space at the end of a paragraph store no non-breaking
-// space, and an existing "v&nbsp;Praze" survives loading and saving (B2). The browser site is installed in English.
+// space, and an existing "v&nbsp;Praze" survives loading and saving (B2); nor does typing past italic, bold or a link, or a
+// paste after a typed space (3.56 review). The browser site is installed in English.
 export default async (t) => {
   const { BASE, SHOTS, sql, browser, page, watch, canvas, builderReady, builderSaved, step, visit, WEB_DIR, execFileSync } = t;
   const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $app->applyTimezone(); $db = $app->db(); ${code}`], { cwd: WEB_DIR, encoding: 'utf8' });
@@ -70,6 +71,30 @@ export default async (t) => {
     }
   });
 
+  await step('3.56 review: inside a Collection list of categories "Show only when filled" offers the category\'s fields, not the items\'', async () => {
+    sql("DELETE FROM ka_kolekce WHERE seo_link = 'kinds-b356'");
+    sql("INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('Kinds B356', 'kinds-b356', '[{\"klic\":\"telefon\",\"popisek\":\"Phone\",\"typ\":\"text\"}]', 1);"
+      + " INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum, zobrazit, poradi) SELECT idk, 'Item B356', 'item-b356', '{}', NOW(), 1, 1 FROM ka_kolekce WHERE seo_link = 'kinds-b356'");
+    const idk = Number(sql("SELECT idk FROM ka_kolekce WHERE seo_link = 'kinds-b356'").trim());
+    php(`Kaleta\\Builder\\CollectionCategories::save($db, ${idk}, null, '', ['name' => 'Kind A', 'slug' => 'kind-a']);
+      [$b] = Kaleta\\Builder\\Build::sanitize(['v' => 1, 'deti' => [['id' => 'k356', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'kinds-b356', 'zdroj' => 'kategorie'], 'deti' => [
+        ['id' => 'h356k', 'typ' => 'nadpis', 'obsah' => ['text' => 'Kind B356: {{nazev}}']]]]]]);
+      $j = json_encode($b, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+      $db->run('UPDATE {kolekce} SET stavba = ?, stavba_koncept = ? WHERE idk = ?', [$j, $j, ${idk}]);`);
+    try {
+      await visit(`/admin.php?module=collections&action=builder&id=${idk}`);
+      await builderReady();
+      await canvas().locator('h2', { hasText: 'Kind B356' }).first().click();
+      await page.getByRole('tab', { name: 'Advanced' }).first().click();
+      const block = page.locator('.st-panel .st-pole', { has: page.locator('span', { hasText: /^Show only when filled \(any of the checked fields\)$/ }) });
+      await block.waitFor();
+      const offered = (await block.locator('label.st-zaskrt').allTextContents()).map((x) => x.trim()).join('|');
+      if (offered !== 'Name|Category description|Image|Number of items|Parent category|Parent category page') { throw new Error(`a list of categories offers ${offered}`); }
+    } finally {
+      sql(`DELETE FROM ka_collection_category_texts WHERE category_id IN (SELECT id FROM ka_collection_categories WHERE idk = ${idk}); DELETE FROM ka_collection_categories WHERE idk = ${idk}; DELETE FROM ka_kolekce WHERE idk = ${idk}`);
+    }
+  });
+
   await step('3.56 B2: the admin text editor stores no non-breaking space from typing (spaces, a double space, a space at the end) and keeps an existing "v&nbsp;Praze"', async () => {
     const text = (id) => sql(`SELECT text FROM ka_novinky WHERE idc = ${id}`).replace(/\n$/, '');
     const surface = () => page.locator('.editor:not(.editor-maly) .editor-plocha').first();
@@ -102,6 +127,57 @@ export default async (t) => {
       const kept = text(id);
       if (!kept.includes('v&nbsp;Praze') || !kept.includes('10&nbsp;kg')) { throw new Error(`the no-break spaces between words were lost: ${kept}`); }
       if (!/kg\. Ok<\/p>|kg\.\s+Ok/.test(kept) || /kg\.(&nbsp;| )Ok/.test(kept)) { throw new Error(`the typed space after the text is stored as a non-breaking space: ${kept}`); }
+    } finally {
+      sql(`DELETE FROM ka_novinky WHERE idc = ${id}`);
+    }
+  });
+
+  await step('3.56 review: typing past italic and bold from the toolbar, past the end of a link and pasting after a typed space stores no non-breaking space', async () => {
+    const text = (id) => sql(`SELECT text FROM ka_novinky WHERE idc = ${id}`).replace(/\n$/, '');
+    const editor = page.locator('.editor:not(.editor-maly)').first();
+    const surface = () => editor.locator('.editor-plocha');
+    const save = async () => { await Promise.all([page.waitForNavigation(), page.locator('button[name="po_ulozeni"][value="zustat"]').click()]); };
+    await visit('/admin.php?module=news&action=new');
+    await page.fill('input[name="titulek"]', 'Seams B356');
+    await surface().click();
+    await page.keyboard.type('one ');
+    await editor.locator('button[title^="Italic"]').click();
+    await page.keyboard.type('two');
+    await editor.locator('button[title^="Italic"]').click();
+    await page.keyboard.type(' three');
+    await page.keyboard.press('Enter');
+    await editor.locator('button[title^="Bold"]').click();
+    await page.keyboard.type('Pozor');
+    await editor.locator('button[title^="Bold"]').click();
+    await page.keyboard.type(' na zmenu.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Price ');
+    // a paste of HTML after the typed space (the editor's own paste handler: insertHTML of the cleaned HTML)
+    await surface().evaluate((el) => {
+      const data = new DataTransfer();
+      data.setData('text/html', '<span>10 kg</span>');
+      data.setData('text/plain', '10 kg');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await save();
+    const id = Number(new URL(page.url()).searchParams.get('id'));
+    if (!id) { throw new Error(`the news item was not saved (${page.url()})`); }
+    try {
+      const typed = text(id);
+      if (/&nbsp;|\u00a0/.test(typed)) { throw new Error(`typing at a formatting or paste seam stored a non-breaking space: ${typed}`); }
+      if (!/one <(i|em)>two<\/(i|em)> three/.test(typed) || !/<(b|strong)>Pozor<\/(b|strong)> na zmenu\./.test(typed) || !typed.includes('Price 10 kg')) { throw new Error(`the typed text is not stored as typed: ${typed}`); }
+      // past the end of an existing link
+      sql(`UPDATE ka_novinky SET text = '<p>see <a href="/x">link</a></p>' WHERE idc = ${id}`);
+      sql(`DELETE FROM ka_novinky_koncepty WHERE idc = ${id}`);
+      await visit(`/admin.php?module=news&action=edit&id=${id}`);
+      await surface().click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.press('Meta+ArrowDown');
+      await page.keyboard.press('End');
+      await page.keyboard.type(' more text');
+      await save();
+      const linked = text(id);
+      if (/&nbsp;|\u00a0/.test(linked) || !/<\/a> more text/.test(linked)) { throw new Error(`typing past the end of a link stored a non-breaking space: ${linked}`); }
     } finally {
       sql(`DELETE FROM ka_novinky WHERE idc = ${id}`);
     }

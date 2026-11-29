@@ -41,7 +41,9 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
 5. **No-break spaces (B).** A no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg`, also next to an inline tag
    (`v&nbsp;<strong>Praze</strong>`) or a span Word or WordPress unwrapped – survives the builder's HTML and inline fields,
    collection HTML fields, category descriptions, page text, the WordPress import and the admin text editor
-   (`WpContent::noBreakSpaces`, the same rule in `tidy()` of `image/editor.js`). One next to whitespace, in a run, at the
+   (`WpContent::noBreakSpaces`; `tidy()` of `image/editor.js` and the builder's canvas keep one only inside one text –
+   next to bold, italic or a link, where browsers leave one whenever a space is typed past it or before a paste, it becomes
+   a space there). One next to whitespace, in a run, at the
    start or end of a block, beside `<br>` or an image, inside `<pre>` and every one of a block pasted from Word (five or
    more and more than its spaces) becomes a space; attribute values as before. Stored as `&nbsp;`; a second save changes
    nothing. Search, `llms.txt`, descriptions and the newsletter's text part read it as a space – a search for "v Praze"
