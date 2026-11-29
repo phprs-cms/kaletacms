@@ -6,9 +6,16 @@ declare(strict_types=1);
 // An SQLite connection put into Db (as 4690 does) holds one collection: Anna and Bob in group a, Cyril in b, Dana in none.
 $a5610Result = ['pdo_sqlite is not loaded – the check did not run'];
 $a5610Db = null;
-if (extension_loaded('pdo_sqlite') && class_exists(Pdo\Sqlite::class)) {
-    $a5610Pdo = Pdo\Sqlite::connect('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-    $a5610Pdo->createFunction('JSON_UNQUOTE', fn (mixed $v): mixed => $v, 1); // SQLite's JSON_EXTRACT already gives the bare value
+if (extension_loaded('pdo_sqlite')) {
+    $a5610Options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
+    $a5610Unquote = fn (mixed $v): mixed => $v; // SQLite's JSON_EXTRACT already gives the bare value
+    if (class_exists(Pdo\Sqlite::class)) { // PHP 8.4+
+        $a5610Pdo = Pdo\Sqlite::connect('sqlite::memory:', null, null, $a5610Options);
+        $a5610Pdo->createFunction('JSON_UNQUOTE', $a5610Unquote, 1);
+    } else { // PHP 8.3
+        $a5610Pdo = new PDO('sqlite::memory:', null, null, $a5610Options);
+        $a5610Pdo->sqliteCreateFunction('JSON_UNQUOTE', $a5610Unquote, 1);
+    }
     $a5610Pdo->exec('CREATE TABLE ka_nastaveni (promenna TEXT, hodnota TEXT)');
     $a5610Pdo->exec("CREATE TABLE ka_kolekce (idk INTEGER PRIMARY KEY, nazev TEXT, seo_link TEXT, pole TEXT, detail INTEGER, preset TEXT DEFAULT '')");
     $a5610Pdo->exec('CREATE TABLE ka_kolekce_polozky (idp INTEGER PRIMARY KEY, idk INTEGER, nazev TEXT, seo_link TEXT, data TEXT, datum TEXT, poradi INTEGER, zobrazit INTEGER, jazyk TEXT, smazano TEXT, obrazek TEXT)');
