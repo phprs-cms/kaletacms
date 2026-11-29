@@ -5,7 +5,9 @@ R5190_FROM=$(sq "SELECT IFNULL((SELECT hodnota FROM ka_nastaveni WHERE promenna 
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_from', 'web5190@example.cz')" > /dev/null
 R5190_FULL="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) SELECT idu, 'r5190 full', 'full', 'all', SHA2('$R5190_FULL', 256), '$(site_time)' FROM ka_uzivatele WHERE user = 'admin'" > /dev/null
-r5190_new() { sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, prirazeno) VALUES ('$(site_time)', 'Poptávka 5190', 'stranka:1', '/kontakt', '$1', '[[\"Zpráva\",\"Dobrý den 5190\"]]', ${2:-0}, ${3:-NULL}); SELECT LAST_INSERT_ID();"; }
+# already sorted (sales, by hand): the triage job after a reply's response would otherwise sort it on its own, and a row it
+# puts under spam leaves the list while the test reads it
+r5190_new() { sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, prirazeno, kategorie, triaged_by) VALUES ('$(site_time)', 'Poptávka 5190', 'stranka:1', '/kontakt', '$1', '[[\"Zpráva\",\"Dobrý den 5190\"]]', ${2:-0}, ${3:-NULL}, 'sales', 'admin'); SELECT LAST_INSERT_ID();"; }
 r5190_state() { sq "SELECT CONCAT_WS('|', stav, IFNULL(prirazeno, '-'), IF(waiting_since IS NULL, 'no', IF(DATE(waiting_since) = '$(site_date today)', 'today', DATE(waiting_since)))) FROM ka_poptavky WHERE idp = $1"; }
 r5190_post() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=$1" -d "_csrf=$(csrf)" "${@:2}"; }
 r5190_reply() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$1"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=reply" -d "_csrf=$(csrf)" -d "id=$1" --data-urlencode "subject=Re: 5190" --data-urlencode "text=Dobrý den, ještě doplňujeme." "${@:2}"; }
