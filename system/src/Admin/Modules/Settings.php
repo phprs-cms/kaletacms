@@ -1322,7 +1322,7 @@ class Settings extends Module
         if ($state['faze'] === 'done') {
             $counts = ['media' => (int) $state['media'], 'private' => (int) $state['private'], 'present' => (int) $state['present'], 'skipped' => (int) $state['skipped'],
                 'failed' => (int) $state['failed'], 'needs_key' => (int) $state['needs_key'], 'other_key' => (int) $state['other_key']];
-            \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'files brought back from the off-site copy', implode(', ', array_map(fn (string $k, int $v): string => $k . ' ' . $v, array_keys($counts), $counts)));
+            \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'files brought back from off-site copy', implode(', ', array_map(fn (string $k, int $v): string => $k . ' ' . $v, array_keys($counts), $counts)));
             \Kaleta\Core\Events::record($this->db, 'backup.files_restored', $counts['failed'] > 0 ? 'warning' : 'info', t('Files were brought back from the off-site copy: %d media files, %d private files.', $counts['media'], $counts['private']),
                 $counts + ['user' => (int) ($this->app->auth()->user()['idu'] ?? 0)]);
         }
