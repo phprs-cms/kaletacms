@@ -20,15 +20,25 @@
  * dropped and created for each install and dropped at the end.
  *
  * Internal steps, run inside the installed copy: --seed (adds the collections and fixes the dates), --library (renders
- * the library sections), --paths (the addresses to open).
+ * the library sections), --paths (the addresses to open). They refuse to run anywhere else: the copy holds a marker file
+ * with a random token that the run passes in KALETA_GOLDEN_TOKEN (--seed would rewrite a real database – 3.56 review).
  */
 declare(strict_types=1);
 
 $options = getopt('', ['record:', 'check:', 'seed', 'library', 'paths']);
 
+/** The marker file of the throwaway copy (its content is the token of the run). */
+const GOLDEN_MARKER = '.render-golden';
+
 if (isset($options['seed']) || isset($options['library']) || isset($options['paths'])) {
-    // inside an installed copy: its own bootstrap and config.php
+    // inside an installed copy: its own bootstrap and config.php – only the throwaway copy golden_run() made (its marker and token)
     $root = dirname(__DIR__);
+    $marker = (string) @file_get_contents($root . '/' . GOLDEN_MARKER);
+    $token = (string) getenv('KALETA_GOLDEN_TOKEN');
+    if ($marker === '' || $token === '' || !hash_equals(trim($marker), $token)) {
+        fwrite(STDERR, "--seed, --library and --paths run only inside the copy that --record or --check installs – not here.\n");
+        exit(2);
+    }
     require $root . '/system/bootstrap.php';
     $app = new Kaleta\Core\App(require $root . '/config.php');
     $app->applyTimezone();
@@ -109,6 +119,9 @@ function golden_run(): array
     golden_sh('cd ' . escapeshellarg($root) . ' && git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d "" f; do [ -e "$f" ] && printf "%s\0" "$f"; done'
         . ' | tar --null -T - -cf - | tar -xf - -C ' . escapeshellarg($work . '/web'));
     copy($work . '/web/install.php', $work . '/install.php');
+    $token = bin2hex(random_bytes(16));
+    file_put_contents($work . '/web/' . GOLDEN_MARKER, $token . "\n");
+    $step = fn (string $flag): string => 'cd ' . escapeshellarg($work . '/web') . ' && KALETA_GOLDEN_TOKEN=' . escapeshellarg($token) . ' php tools/render-golden.php ' . $flag;
     foreach (['media', 'storage/log', 'storage/cache'] as $dir) {
         @mkdir($work . '/web/' . $dir, 0o755, true);
     }
@@ -141,16 +154,16 @@ function golden_run(): array
             if (is_file($work . '/web/install.php')) {
                 throw new RuntimeException("Install of $starter ($language) failed");
             }
-            golden_sh('cd ' . escapeshellarg($work . '/web') . ' && php tools/render-golden.php --seed');
+            golden_sh($step('--seed'));
             $site = "$starter-$language";
             if ($result['library'] === []) {
-                $library = json_decode(golden_sh('cd ' . escapeshellarg($work . '/web') . ' && php tools/render-golden.php --library'), true);
+                $library = json_decode(golden_sh($step('--library')), true);
                 if (!is_array($library) || $library === []) {
                     throw new RuntimeException('The library sections did not render');
                 }
                 $result['library'] = $library;
             }
-            $paths = json_decode(golden_sh('cd ' . escapeshellarg($work . '/web') . ' && php tools/render-golden.php --paths'), true);
+            $paths = json_decode(golden_sh($step('--paths')), true);
             if (!is_array($paths) || $paths === []) {
                 throw new RuntimeException("No paths for $site");
             }

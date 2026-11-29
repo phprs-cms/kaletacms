@@ -47,3 +47,30 @@ $r5290State = Kaleta\Core\Health::listFilterState(Kaleta\Builder\ListFilters::en
 check('3.56 review: the part keeps its suffix, a page none; at 0 reads as stale; the trusted age is two days', [$r5290State['places'], $r5290State['at'], Kaleta\Core\Health::LIST_FILTERS_TRUSTED], [
     [['kind' => 'part', 'title' => 'Footer', 'link' => 'module=parts&action=builder&type=paticka&language=&variant=v1', 'suffix' => ' – Var'], ['kind' => 'page', 'title' => 'P', 'link' => 'module=pages&action=builder&id=4']],
     0, 172800]);
+
+// No-break spaces: the Word guard counts as the stored form will have it – a block at the five-against-spaces edge gives
+// the same result on every save (a trailing space trimmed by an inline field, whitespace beside <br> at a paragraph's edge)
+$r5290Twice = static function (array $content, string $type): array {
+    [$first] = Build::sanitize(['v' => 1, 'deti' => [['id' => 'nb1', 'typ' => $type, 'obsah' => $content]]]);
+    [$second] = Build::sanitize($first);
+
+    return [$first['deti'][0]['obsah'], $second['deti'][0]['obsah']];
+};
+$r5290Kg = '10&nbsp;kg 20&nbsp;kg 30&nbsp;kg 40&nbsp;kg 50&nbsp;kg';
+$r5290Cases = [$r5290Twice(['text' => $r5290Kg . ' '], 'nadpis'), $r5290Twice(['html' => '<p>' . $r5290Kg . ' <br></p>'], 'text'), $r5290Twice(['html' => '<p><br> ' . $r5290Kg . '</p>'], 'text'),
+    $r5290Twice(['text' => '10&nbsp;kg 20&nbsp;kg a b c d'], 'nadpis')];
+check('3.56 review: a second save changes nothing at the guard\'s edge – five no-break spaces against four inner spaces are a Word paste on the first save already; fewer stay', [
+    array_map(fn (array $c): bool => $c[0] === $c[1], $r5290Cases), str_contains(json_encode($r5290Cases[0][0]) ?: '', 'nbsp'), str_contains(json_encode($r5290Cases[1][0]) ?: '', 'nbsp'),
+    $r5290Cases[3][0]['text']], [[true, true, true, true], false, false, '10&nbsp;kg 20&nbsp;kg a b c d']);
+
+// …and works on the strings: a 1.5 MB <pre> and a 1 MB paragraph with one no-break space each stay well inside the memory of 3.55
+$r5290Peak = static function (string $html): int {
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+    Kaleta\Core\WpContent::safeHtml($html);
+
+    return (int) round((memory_get_peak_usage() - $before) / 1048576);
+};
+$r5290Long = str_repeat('word another ', 120000);
+check('3.56 review: one no-break space in a 1.5 MB <pre> or a 1 MB paragraph costs no per-character arrays (under 40 MB each)', [
+    $r5290Peak('<pre>' . $r5290Long . "a\u{00A0}b</pre>") < 40, $r5290Peak('<p>' . substr($r5290Long, 0, 1000000) . 'v&nbsp;Praze</p>') < 40], [true, true]);

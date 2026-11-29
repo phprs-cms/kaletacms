@@ -292,67 +292,97 @@ final class WpContent
      */
     private static function noBreakSpaces(\Dom\Element $body): void
     {
-        foreach (self::noBreakBlocks($body, false) as [$tokens, $pre]) {
-            $nbsp = 0;
-            $spaces = 0;
-            foreach ($tokens as $token) {
-                if ($token instanceof \Dom\Text) {
-                    $nbsp += substr_count($token->data, "\u{00A0}");
-                    $spaces += preg_match_all('/\s/', $token->data);
-                }
-            }
-            if ($nbsp === 0) {
-                continue;
-            }
-            $all = $pre || ($nbsp >= 5 && $nbsp > $spaces);
+        $blocks = [];
+        self::noBreakBlocks($body, false, $blocks);
+        foreach ($blocks as [$tokens, $pre]) {
             // runs of text between two breaks (a <br>, an image, a nested block or the block's edge)
             $runs = [[]];
+            $any = false;
             foreach ($tokens as $token) {
                 if ($token instanceof \Dom\Text) {
                     $runs[array_key_last($runs)][] = $token;
+                    $any = $any || str_contains($token->data, self::NBSP);
                 } elseif ($runs[array_key_last($runs)] !== []) {
                     $runs[] = [];
                 }
             }
+            if (!$any) {
+                continue;
+            }
+            // the Word guard, counted on the text as it will be stored (3.56 review: idempotent) – the no-break spaces that
+            // stay between two words, against the runs of whitespace inside each run once its edges are trimmed (later steps
+            // trim an inline field, drop whitespace beside <br> at a paragraph's edge and collapse blank lines)
+            $kept = 0;
+            $spaces = 0;
             foreach ($runs as $run) {
-                $chars = [];
-                $owner = [];
-                foreach ($run as $i => $text) {
-                    foreach (mb_str_split($text->data) as $char) {
-                        $chars[] = $char;
-                        $owner[] = $i;
+                $text = self::spacedNoBreaks(' ' . implode('', array_map(fn (\Dom\Text $t): string => $t->data, $run)) . ' ');
+                $kept += substr_count($text, self::NBSP);
+                $spaces += preg_match_all('/\s+/', trim($text));
+            }
+            $all = $pre || ($kept >= 5 && $kept > $spaces);
+            foreach ($runs as $run) {
+                // each text node with its neighbours in the run (the last character before, the first after – the run's
+                // edge counts as whitespace), all read before any node changes
+                $data = array_map(fn (\Dom\Text $t): string => $t->data, $run);
+                $new = [];
+                foreach ($data as $i => $value) {
+                    if (!str_contains($value, self::NBSP)) {
+                        continue;
                     }
-                }
-                $blank = fn (?string $c): bool => $c === null || $c === "\u{00A0}" || preg_match('/^[\s\p{Z}]$/u', $c) === 1;
-                $changed = false;
-                foreach ($chars as $at => $char) {
-                    if ($char === "\u{00A0}" && ($all || $blank($chars[$at - 1] ?? null) || $blank($chars[$at + 1] ?? null))) {
-                        $chars[$at] = ' ';
-                        $changed = true;
+                    if ($all) {
+                        $new[$i] = str_replace(self::NBSP, ' ', $value);
+                        continue;
                     }
-                }
-                if ($changed) {
-                    $data = array_fill(0, count($run), '');
-                    foreach ($chars as $at => $char) {
-                        $data[$owner[$at]] .= $char;
-                    }
-                    foreach ($run as $i => $text) {
-                        if ($text->data !== $data[$i]) {
-                            $text->data = $data[$i];
+                    $before = ' ';
+                    for ($j = $i - 1; $j >= 0; $j--) {
+                        if ($data[$j] !== '') {
+                            $before = mb_substr(substr($data[$j], -4), -1, 1, 'UTF-8');
+                            break;
                         }
+                    }
+                    $after = ' ';
+                    for ($j = $i + 1, $n = count($data); $j < $n; $j++) {
+                        if ($data[$j] !== '') {
+                            $after = mb_substr(substr($data[$j], 0, 4), 0, 1, 'UTF-8');
+                            break;
+                        }
+                    }
+                    $new[$i] = substr(self::spacedNoBreaks(self::neighbour($before) . $value . self::neighbour($after)), 1, -1);
+                }
+                foreach ($new as $i => $value) {
+                    if ($value !== $data[$i]) {
+                        $run[$i]->data = $value;
                     }
                 }
             }
         }
     }
 
+    private const string NBSP = "\u{00A0}";
+
+    /** A neighbouring character as one ASCII byte for spacedNoBreaks(): a space when it is whitespace (no-break too), else x. */
+    private static function neighbour(string $char): string
+    {
+        return preg_match('/^[\s\p{Z}]$/u', $char) === 1 ? ' ' : 'x';
+    }
+
+    /**
+     * The no-break spaces of a text that touch whitespace, another no-break space or the text's edge become spaces – a
+     * string operation (3.56 review: no per-character arrays). The caller frames the text with its neighbours, one ASCII
+     * byte each (neighbour()), and cuts them off again.
+     */
+    private static function spacedNoBreaks(string $text): string
+    {
+        return (string) preg_replace('/(?<![^\s\p{Z}])\x{00A0}|\x{00A0}(?![^\s\p{Z}])/u', ' ', $text);
+    }
+
     /**
      * The blocks under a node, each as its text nodes in order (through inline tags) with null where a break interrupts the
-     * text, and whether the block is (inside) a <pre>.
+     * text, and whether the block is (inside) a <pre> – appended to one list (3.56 review: no copying at every level).
      *
-     * @return list<array{0: list<\Dom\Text|null>, 1: bool}>
+     * @param list<array{0: list<\Dom\Text|null>, 1: bool}> $out
      */
-    private static function noBreakBlocks(\Dom\Element $block, bool $pre): array
+    private static function noBreakBlocks(\Dom\Element $block, bool $pre, array &$out): void
     {
         $tokens = [];
         $nested = [];
@@ -367,15 +397,17 @@ final class WpContent
                     } else {
                         $tokens[] = null; // <br>, an image or a block: the text on either side does not touch
                         if ($child->firstChild !== null) {
-                            array_push($nested, ...self::noBreakBlocks($child, $pre || $tag === 'pre'));
+                            $nested[] = [$child, $pre || $tag === 'pre'];
                         }
                     }
                 }
             }
         };
         $walk($block);
-
-        return [[$tokens, $pre], ...$nested];
+        $out[] = [$tokens, $pre];
+        foreach ($nested as [$child, $childPre]) {
+            self::noBreakBlocks($child, $childPre, $out);
+        }
     }
 
     private static function sanitizeNode(\Dom\HTMLDocument $doc, \Dom\Node $node, bool $mediaIds): void
