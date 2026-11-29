@@ -10,6 +10,9 @@ namespace Kaleta\Core;
  */
 final class Health
 {
+    /** 3.56 review: a stored list-filter scan older than this (seconds) is not shown – see checks(). */
+    public const int LIST_FILTERS_TRUSTED = 2 * 86400;
+
     /** The settings holding a webhook address: one filled in shows the Webhooks row (3.40 review L6: applications too). */
     public const array WEBHOOK_SETTINGS = ['webhook_url', 'webhook_enquiries', 'webhook_applications'];
 
@@ -309,12 +312,15 @@ final class Health
             $add(t('Operation'), t('Custom layout'), 'varovani', t('%s in the layout/ folder is no longer used – since 1.6 the look comes only from Site appearance and the builder. Move what you need into shared classes and site parts, then delete the folder.', implode(', ', $leftover)));
         }
         // 3.56 (D3): Collection lists whose {{…}} filter nothing fills – from the result Builder\ListFilters::refresh stored (the
-        // upper-layer callers refresh it: System status always, monitoring at most once an hour); a row only when there are any
+        // upper-layer callers refresh it: System status always, monitoring at most once an hour); a row only when there are any.
+        // 3.56 review: a reader that does not refresh (the monthly report – Core may not call the builder) ignores a result
+        // that is marked stale by a publish or older than two days, rather than repeat a fixed problem month after month
         $listFilters = self::listFilterState($siteSettings->get('list_filters_watch'));
-        if ($listFilters['count'] > 0) {
+        if ($listFilters['count'] > 0 && $listFilters['at'] > time() - self::LIST_FILTERS_TRUSTED) {
             $places = array_map(fn (array $p): array => ['text' => match ($p['kind']) {
                 'item' => t('%s – item page', $p['title']),
                 'category' => t('%s – category page', $p['title']),
+                'part' => t($p['title']) . ($p['suffix'] ?? ''), // 3.56 review: stored untranslated, shown in the reader's language
                 default => $p['title'],
             }, 'url' => $app->url('admin.php?' . $p['link'])], $listFilters['places']);
             $add(t('Operation'), t('Collection list filters'), 'varovani', $details
@@ -543,9 +549,10 @@ final class Health
 
     /**
      * 3.56 (D3): the result Builder\ListFilters stored in list_filters_watch – when (0 = never), how many lists, the places
-     * by name (kind, title, the builder's query string). Anything that does not decode reads as nothing found. Pure.
+     * by name (kind, title, the builder's query string; a site part also the suffix after its untranslated type label).
+     * Anything that does not decode reads as nothing found. Pure.
      *
-     * @return array{at: int, count: int, places: list<array{kind: string, title: string, link: string}>}
+     * @return array{at: int, count: int, places: list<array{kind: string, title: string, link: string, suffix?: string}>}
      */
     public static function listFilterState(string $stored): array
     {
@@ -555,7 +562,8 @@ final class Health
         foreach (is_array($data['places'] ?? null) ? $data['places'] : [] as $p) {
             if (is_array($p) && in_array($p['kind'] ?? null, ['page', 'part', 'popup', 'component', 'item', 'category'], true) && is_string($p['title'] ?? null)
                 && is_string($p['link'] ?? null) && preg_match('/^module=[a-z]+&action=builder(?:&[a-z]+=[A-Za-z0-9%_.-]*)*$/D', $p['link']) === 1) {
-                $places[] = ['kind' => $p['kind'], 'title' => mb_substr($p['title'], 0, 100), 'link' => $p['link']];
+                $places[] = ['kind' => $p['kind'], 'title' => mb_substr($p['title'], 0, 100), 'link' => $p['link']]
+                    + ($p['kind'] === 'part' && is_string($p['suffix'] ?? null) && $p['suffix'] !== '' ? ['suffix' => mb_substr($p['suffix'], 0, 120)] : []);
             }
         }
 

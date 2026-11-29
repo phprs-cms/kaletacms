@@ -859,8 +859,9 @@ web, a napojení na Clauda. Červený nebo oranžový řádek řekne, co udělat
 **Filtry výpisů kolekcí (3.56).** Oranžový řádek jmenuje výpisy, jejichž filtr `{{…}}` nemá co vyplnit: na stránce, v části
 webu nebo v pop-up okně žádná položka není, takže takový výpis ukáže všechny položky; v šabloně položky klíč, který kolekce
 nemá, výpis vyprázdní na každé stránce položky. Každé místo vede do svého builderu; dejte filtru pole položky, nebo ho
-odstraňte. Řádek se dívá na publikované stavby a obnoví se při každém otevření Stavu systému (pro monitoring a `get_health`
-Clauda nejvýš jednou za hodinu); výpis s tlačítky filtru pro návštěvníky a výpis uvnitř jiného výpisu neposuzuje. Správný
+odstraňte. Řádek se dívá na publikované stavby a obnoví se při každém otevření Stavu systému (pro monitoring nejvýš jednou
+za hodinu, pro `get_health` Clauda jednou za minutu; po každém publikování se příště podívá znovu; měsíční report ho ukáže,
+jen když se podíval během posledních dvou dnů); výpis s tlačítky filtru pro návštěvníky a výpis uvnitř jiného výpisu neposuzuje. Správný
 filtr `{{pole}}` v šabloně položky žádný řádek nedá.
 
 **Firewall.** Nastavení → Firewall hlídá veřejný web a napojení na Clauda – nikdy administraci, takže se nezamknete,

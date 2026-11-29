@@ -903,8 +903,9 @@ status in JSON for monitoring tools such as UptimeRobot.
 **Collection list filters (3.56).** A row in amber names the lists whose filter `{{…}}` nothing can fill: on a page, a
 site part or a pop-up there is no item, so such a list shows every item; in an item template a key the collection does
 not have empties the list on every item page. Each place links to its builder; give the filter a field of the item, or
-remove it. The row looks at published builds and is refreshed every time you open System status (for monitoring and
-Claude's `get_health` at most once an hour); a list with filter buttons for visitors and a list inside another list are
+remove it. The row looks at published builds and is refreshed every time you open System status (for monitoring at most
+once an hour, for Claude's `get_health` once a minute; publishing anything makes the next of them look again; the monthly
+report shows it only when it was looked at in the last two days); a list with filter buttons for visitors and a list inside another list are
 not judged. A correct `{{field}}` filter in an item template gives no row.
 
 **Firewall.** Settings → Firewall guards the public site and the Claude connection – never the administration, so you

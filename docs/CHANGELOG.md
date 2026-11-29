@@ -72,9 +72,12 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
    A correct filter is never reported. Every MCP build save returns it in `check`, with three more findings: a filter field
    the listed collection does not have, and a "filled" key the place has no (it would never show); the site audit reports
    them for pages. **System status** shows a conditional amber row "Collection list filters" with the places and links to
-   their builders; `/status.json`, the fleet heartbeat and the monthly report give the count only. The scan reads
-   published builds and is stored: System status refreshes it on every visit, `get_health`, `/status.json` and the
-   heartbeat at most once an hour (`Core\Health` reads only the stored result).
+   their builders; `/status.json`, the fleet heartbeat and the monthly report give the count only. The scan reads only
+   the published builds whose filter value holds `{{`, one at a time, and is stored: System status refreshes it on every
+   visit, `get_health` when it is over a minute old, `/status.json` and the heartbeat at most once an hour; every publish
+   marks it stale, so the next of them scans again (`Core\Health` reads only the stored result; the monthly report, which
+   cannot scan, leaves the row out when no scan of the last two days is stored). A site part is named in the language of
+   whoever reads the row.
 10. **Updating.** Database 143, nothing to migrate. Collections without their own item template hide the lines of empty
     fields at once; a related list filtered by an empty `{{field}}` on an item page now shows its empty text; System
     status may show the new row for a list that has always listed everything. Stored builds are not changed.
@@ -92,7 +95,9 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
     HTML sanitizer removed from a value, item data, menus, pop-up rules or the design system; the importers report neither
     `dropped` nor the conversion's notes; `edit_build` and `restore_build_version` may list things the call did not send.
     The migration report does not compare forms on news items, forms and images of collection category pages or the
-    language templates of item pages. The System status row is at most an hour old outside System status and does not
+    language templates of item pages. Outside System status the row comes from the last stored scan – a publish makes
+    the next read scan again, a change of a collection's fields or a page hidden or put in the trash waits up to an hour
+    (a minute for `get_health`), and the monthly report shows the row only from a scan of the last two days; it does not
     judge lists with visitor buttons or lists inside another list. An older Kaleta drops the `filled` condition from a
     3.56 export or page package without a word. `save_build` still says it returns the cleaned build; it does not.
 

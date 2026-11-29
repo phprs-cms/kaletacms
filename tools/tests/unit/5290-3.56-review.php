@@ -38,3 +38,12 @@ check('3.56 review: unknown keys sent as video / faq stay video / faq; sent back
         return array_column(Translator::result('save_build', ['dropped' => [['id' => 'l1', 'path' => 'deti[0]', 'field' => 'obsah.nazev', 'why' => 'replaced', 'value' => 'x']]])['dropped'], 'field');
     })(),
 ], [['content.video', 'content.faq'], ['content.background_video'], ['content.show_name'], ['content.name']]);
+
+// ListFilters: a site part is stored by its untranslated type label and a suffix (Health translates it for whoever reads);
+// a publish keeps the result but marks it stale (at 0); a result older than two days is not trusted by a reader that does not refresh
+$r5290State = Kaleta\Core\Health::listFilterState(Kaleta\Builder\ListFilters::encode(['count' => 2, 'places' => [
+    ['kind' => 'part', 'title' => 'Footer', 'link' => 'module=parts&action=builder&type=paticka&language=&variant=v1', 'suffix' => ' – Var'],
+    ['kind' => 'page', 'title' => 'P', 'link' => 'module=pages&action=builder&id=4', 'suffix' => ' – not for a page']]], 0));
+check('3.56 review: the part keeps its suffix, a page none; at 0 reads as stale; the trusted age is two days', [$r5290State['places'], $r5290State['at'], Kaleta\Core\Health::LIST_FILTERS_TRUSTED], [
+    [['kind' => 'part', 'title' => 'Footer', 'link' => 'module=parts&action=builder&type=paticka&language=&variant=v1', 'suffix' => ' – Var'], ['kind' => 'page', 'title' => 'P', 'link' => 'module=pages&action=builder&id=4']],
+    0, 172800]);

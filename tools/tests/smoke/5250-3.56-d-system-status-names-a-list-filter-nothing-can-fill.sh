@@ -27,10 +27,27 @@ curl -s "$B/status.json?token=$D5250_TOKEN" | php -r 'echo json_encode(json_deco
 expect "3.56 D3: /status.json carries the warning with the count only – no page title, no builder link" \
   "$(grep -c '"nazev":"Collection list filters","stav":"varovani","info":"Lists whose filter {{…}} nothing fills: 1 – ' "$WORK/d5250-status.json" || true)|$(grep -c 'Stranka S5250\|action=builder' "$WORK/d5250-status.json" || true)" "1|0"
 
-# the fix: the filter gets a plain value – System status is silent at once
-mcp save_build "{\"id\":${D5250_PAGE:-0},\"publish\":true,\"build\":{\"v\":1,\"children\":[{\"type\":\"collection_list\",\"content\":{\"collection\":\"lide-s5250\",\"filter_field\":\"skupina\",\"filter_value\":\"a\"},\"children\":[{\"type\":\"heading\",\"content\":{\"text\":\"{{nazev}}\"}}]}]}}" > /dev/null
+# 3.56 review: a site part is stored untranslated – a publish makes get_health (English) scan again at once, Czech System
+# status scans next, and the English get_health that reads the Czech scan still names the part in English
+mcp save_part_variant '{"part":"footer","name":"Var S5250"}' > "$WORK/response"; D5250_VARIANT=$(mcp_value variant)
+mcp save_build "{\"part\":\"footer\",\"variant\":\"$D5250_VARIANT\",\"publish\":true,\"build\":{\"v\":1,\"children\":[{\"type\":\"section\",\"tag\":\"footer\",\"children\":[{\"type\":\"collection_list\",\"content\":{\"collection\":\"lide-s5250\",\"filter_field\":\"skupina\",\"filter_value\":\"{{skupina}}\"},\"children\":[{\"type\":\"heading\",\"content\":{\"text\":\"{{nazev}}\"}}]}]}]}}" > /dev/null
+D5250_HEALTH_PART=$(d5250_health)
 d5250_status
-expect "3.56 D3: after the fix System status has no row and get_health no warning" "$(d5250_rows)|$(d5250_health)" "0|"
+expect "3.56 review: get_health right after the part's publish counts it (English part name); System status names it in Czech; get_health over that scan still in English" \
+  "$(echo "$D5250_HEALTH_PART" | grep -c 'nothing fills: 2 .*Footer – Var S5250' || true)|$(grep -c 'Patička – Var S5250' "$WORK/d5250-status.html" || true)|$(d5250_health | grep -c 'Footer – Var S5250' || true)|$(d5250_health | grep -c 'Patička' || true)" "1|1|1|0"
+mcp save_part_variant "{\"part\":\"footer\",\"variant\":\"$D5250_VARIANT\",\"delete\":true}" > /dev/null
+d5250_status
+
+# the fix: the filter gets a plain value – the publish marks the stored scan stale, so get_health is silent at once (before
+# anyone opens System status), and so is System status
+mcp save_build "{\"id\":${D5250_PAGE:-0},\"publish\":true,\"build\":{\"v\":1,\"children\":[{\"type\":\"collection_list\",\"content\":{\"collection\":\"lide-s5250\",\"filter_field\":\"skupina\",\"filter_value\":\"a\"},\"children\":[{\"type\":\"heading\",\"content\":{\"text\":\"{{nazev}}\"}}]}]}}" > /dev/null
+D5250_STALE=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'list_filters_watch'" | grep -c '"at":0,' || true)
+D5250_HEALTH_FIXED=$(d5250_health)
+d5250_status
+expect "3.56 D3: after the fix the stored scan is marked stale, get_health (before System status) has no warning, System status no row" "$D5250_STALE|$D5250_HEALTH_FIXED|$(d5250_rows)" "1||0"
+# the scan's prefilter: a list with a plain filter value and a {{nazev}} card is not read at all (it used to match every list)
+expect "3.56 review: the prefilter passes only a build whose filter value holds {{" \
+  "$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${D5250_PAGE:-0} AND stavba LIKE '%\"filtr_hodnota\":\"%{{%' AND stavba REGEXP '\"filtr_hodnota\":\"[^\"]*[{][{]'")|$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${D5250_PAGE:-0} AND stavba LIKE '%filtr_hodnota%{{%'")" "0|1"
 sq "DELETE FROM ka_stavba_revize WHERE ids = ${D5250_PAGE:-0}; DELETE FROM ka_stranky WHERE ids = ${D5250_PAGE:-0}" > /dev/null
 mcp delete_collection '{"collection":"lide-s5250"}' > /dev/null
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('health_token', '$D5250_TOKEN_BEFORE')" > /dev/null
