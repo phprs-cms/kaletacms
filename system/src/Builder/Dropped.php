@@ -37,12 +37,14 @@ final class Dropped
     private const int VALUE_LENGTH = 80;
 
     /**
-     * The losses of one element: $raw as sent, $clean as sanitize() keeps it.
+     * The losses of one element: $raw as sent, $clean as sanitize() keeps it. A content key with an entry in $errors (e.g.
+     * a locked recipient of an application form put back, 3.56 review) is not reported a second time.
      *
      * @param class-string<Element> $className
      * @param list<array<string, string>> $dropped
+     * @param array<string, string> $errors
      */
-    public static function element(array $raw, array $clean, string $className, string $place, array &$dropped): void
+    public static function element(array $raw, array $clean, string $className, string $place, array &$dropped, array $errors = []): void
     {
         $add = function (string $field, string $why, ?string $value = null) use ($clean, $place, &$dropped): void {
             $dropped[] = ['id' => (string) $clean['id'], 'path' => $place, 'field' => $field, 'why' => $why] + ($value !== null ? ['value' => self::value($value)] : []);
@@ -61,6 +63,9 @@ final class Dropped
             $def = $properties[$key] ?? null;
             if ($def === null) {
                 $add('obsah.' . self::name($key), 'unknown_key');
+                continue;
+            }
+            if (isset($errors[$place . '.obsah.' . $key])) {
                 continue;
             }
             $kept = $clean['obsah'][$key] ?? null;

@@ -672,13 +672,13 @@ final class Translator
 
     /**
      * English arguments to Czech (unknown keys stay as they are – so Czech parameters also work with the English name).
-     *
      * @param array<string, mixed> $a
      * @return array<string, mixed>
      */
     public static function arguments(string $name, array $a): array
     {
         $mapping = array_map(fn (array $p): string => $p[0], self::parameters($name));
+        Vocabulary::forgetSentContent(); // 3.56 review: the "dropped" names of this call are the ones it sends
         $result = [];
         foreach ($a as $key => $value) {
             $cs = $mapping[$key] ?? $key;

@@ -239,10 +239,27 @@ final class Vocabulary
         $out = [];
         foreach ($content as $k => $v) {
             $cs = self::reverse('CONTENT')[$k] ?? $k;
+            if ($cs !== $k) {
+                self::$sentContent[$cs][$k] = true; // 3.56 review: droppedToEnglish names the key as it was sent
+            }
             $out[$cs] = self::valueToCzech((string) $cs, $v);
         }
 
         return $out;
+    }
+
+    /**
+     * 3.56 review: the English content names of the current call, by the stored name they were turned into – a "dropped"
+     * entry names the key as the caller sent it (logo show_name, not name; an English key, not the stored one it maps to).
+     *
+     * @var array<string, array<string, true>>
+     */
+    private static array $sentContent = [];
+
+    /** A new call: forget the content names the previous one sent (Translator::arguments). */
+    public static function forgetSentContent(): void
+    {
+        self::$sentContent = [];
     }
 
     private static function valueToEnglish(string $key, mixed $v): mixed
@@ -355,8 +372,9 @@ final class Vocabulary
 
     /**
      * 3.56 (C1): the "dropped" entries of a build save (Builder\Dropped) with the stored field names in English – "obsah.text"
-     * → "content.text", "znacka" → "tag", "podminky.x" → "conditions.x", a class state "mobil" → "mobile"; a key the builder
-     * does not know stays as it was sent.
+     * → "content.text", "znacka" → "tag", "podminky.x" → "conditions.x", a class state "mobil" → "mobile"; a content key is
+     * named as the caller sent it when the call sent it in English under exactly one name (logo "show_name"), an unknown key
+     * the call did not send in English stays as it was sent ("video" is not renamed "background_video", 3.56 review).
      *
      * @param array<int|string, mixed> $dropped
      * @return array<int|string, mixed>
@@ -372,7 +390,8 @@ final class Vocabulary
             }
             [$first, $rest] = array_pad(explode('.', $entry['field'], 2), 2, null);
             $entry['field'] = (self::NODE[$first] ?? $first) . ($rest === null ? '' : '.' . match ($first) {
-                'obsah' => self::CONTENT[$rest] ?? $rest,
+                'obsah' => count(self::$sentContent[$rest] ?? []) === 1 ? (string) array_key_first(self::$sentContent[$rest])
+                    : (($entry['why'] ?? '') === 'unknown_key' ? $rest : self::CONTENT[$rest] ?? $rest),
                 'podminky' => self::CONDITIONS[$rest] ?? $rest,
                 default => $rest,
             });

@@ -259,7 +259,7 @@ final class Build
             if (($p['zamek'] ?? false) === true) {
                 $clean['zamek'] = true; // in the editor it cannot be selected or dragged on the canvas
             }
-            Dropped::element($p, $clean, $className, $place, $dropped); // before the children: the list follows the build
+            Dropped::element($p, $clean, $className, $place, $dropped, $errors); // before the children: the list follows the build
             if ($className::CONTAINER) {
                 if ($depth >= self::MAX_DEPTH) {
                     $errors[$place . '.deti'] = 'Příliš hluboké vnoření – vnořené prvky vynechány.';
