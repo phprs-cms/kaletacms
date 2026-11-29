@@ -105,9 +105,10 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Nastaví ho volba **Po odeslání** odpovědi (`after` = resolved | waiting | open; `keep_open=1` bez `after` = open) jen u opravdu odeslaného
   e-mailu (ne ve frontě pošty), tlačítko **Čekat na zákazníka** (akce `waiting`) a MCP `update_enquiry waiting`; `set()` posune `stav` 0 → 1
   a nepřidělenou poptávku přidělí tomu, kdo značí (pravidlo odpovědi). Konec: **Zákazník odpověděl**, každé vyřízení (i hromadné a MCP),
-  anonymizace, spam, rozhodnutí zákazníka o nabídce z poptávky a nová poptávka ze stejné adresy (`clearForAddress` ve `Front\Forms` za
+  návrat na novou, anonymizace, spam, rozhodnutí zákazníka na odkazu nabídky z poptávky (ruční zápis rozhodnutí ne), každá další odpověď
+  bez volby Čeká a nová poptávka ze stejné adresy (`clearForAddress` ve `Front\Forms` za
   posledním háčkem, v `try/catch`). Záložka **Čeká na zákazníka** s počtem, nejdéle čekající první; **K vyřízení** = `stav < 2 AND
-  waiting_since IS NULL`. Počty (odznak menu, nástěnka, Moje práce, přehledy, flotila) se nemění. MCP `list_enquiries status=waiting`
+  waiting_since IS NULL`. Počty otevřených (nástěnka, Moje práce, přehledy, flotila) se nemění; odznak menu počítá jen nové, takže označení nové ji z něj ubere. Odpověď s volbou Čeká u vyřízené poptávky ji znovu otevře. MCP `list_enquiries status=waiting`
   (česky `ceka`) a `waiting_since` u čekajících řádků, `my_work` ho nese. `Enquiries::STATUSES` má anglické klíče `new|read|resolved`.
 - **HTML → stavba** (`Builder\HtmlConverter`, MCP `stavba_z_html`): sémantické HTML + `<style>` s pravidly jedné třídy → prvky a třídy; `.trida:hover` a `@media (max-width: 1023px|767px)`
   se převedou na stavy třídy (`Style::fromCss` – deklarace s obdobou ve stylu builderu). Prvek se stylovanou třídou nedostane výchozí styl typu (vrstva `prvky` je

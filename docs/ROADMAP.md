@@ -11,7 +11,7 @@ or only to customers (a won deal or a quote the customer accepted); the number c
 offer news by e-mail with an unticked box whose wording is kept as proof; and the site search reads only its index.
 3.55 brought waiting for the customer: Enquiries has three piles – To do, Waiting for the customer (with how long) and
 Resolved; the reply form, the enquiry and Claude say when it is the customer's move, and the waiting ends by hand, by
-resolving, by a new enquiry from the same address or by the customer's decision on a quote; a quote can be duplicated for
+resolving, by a new enquiry from the same address or by the customer's decision on a quote's link; a quote can be duplicated for
 another customer, priced from that customer's price list. The support filter was not built: it exists as the Support kind
 tab, and saved replies by kind wait for a site that asks. The next releases, in number order: **3.56** collection pages
 without holes – no heading over an empty field, no list of everything on an item page, the sanitizers say what they

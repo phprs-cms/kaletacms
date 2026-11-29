@@ -322,9 +322,12 @@ počet dní – od poslední odpovědi odeslané s volbou Čeká, nebo od označ
 jste odpověděli ze svého poštovního programu, stejné označení nastaví **Čekat na zákazníka** v nabídce Další u poptávky.
 Kaleta vaši poštovní schránku nečte: když zákazník odpoví tam, vraťte se a klikněte na **Zákazník odpověděl** – poptávka
 se vrátí do K vyřízení. Čekání skončí také vyřízením poptávky (znovuotevření ho nevrátí), novou poptávkou ze stejné
-adresy, zařazením mezi spam nebo anonymizací a tím, že zákazník přijme nebo odmítne nabídku vytvořenou z poptávky.
-Odpověď, která čeká ve frontě pošty, poptávku neoznačí – označte ji, až e-mail odejde. Čekající poptávka je pořád
-otevřená: odznak v menu, nástěnka, Moje práce i přehledy ji počítají jako dřív, a když ji označíte a nikdo ji nevyřizuje,
+adresy, zařazením mezi spam nebo anonymizací a tím, že zákazník přijme nebo odmítne nabídku vytvořenou z poptávky na
+jejím soukromém odkazu (rozhodnutí, které zapíšete ručně, čekání neukončí – klikněte na **Zákazník odpověděl**). Každá další
+odpověď nastaví označení znovu podle své volby Po odeslání: odpověď s volbou *Stále otevřená*, odpověď od Clauda nebo
+odpověď, která čeká ve frontě pošty, čekání ukončí – označte poptávku znovu, až e-mail odejde. Čekající poptávka je pořád
+otevřená: nástěnka, Moje práce i přehledy ji počítají jako dřív (odznak v menu ukazuje jen nové poptávky, takže označení
+nové poptávky ji z odznaku ubere, stejně jako odpověď), a když ji označíte a nikdo ji nevyřizuje,
 stanete se za ni odpovědní, stejně jako při odpovědi. Čekání poptávku nechrání před lhůtou uchování.
 
 **Soubory u záznamu (3.49).** Na stránce zákazníka, firmy, obchodu nebo nabídky připojí **Připojit soubor** interní soubor –

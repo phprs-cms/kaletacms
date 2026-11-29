@@ -345,9 +345,11 @@ enquiry and in My work. When you answered from your own mail program, **Wait for
 enquiry sets the same mark. Kaleta does not read your mailbox: when the customer answers there, come back and click
 **Customer answered** – the enquiry goes back to To do. The waiting also ends when the enquiry is resolved (reopening it
 does not bring the mark back), when a new enquiry comes from the same address, when it is sorted as spam or anonymised,
-and when the customer accepts or declines a quote made from it. A reply that waits in the mail queue does not mark the
-enquiry – mark it once the e-mail has gone. A waiting enquiry is still open: the menu badge, the dashboard, My work and the
-reports count it as before, and marking one that nobody handles makes you responsible for it, as a reply does. Waiting
+and when the customer accepts or declines a quote made from it on the quote's private link (a decision you record by
+hand does not end it – click **Customer answered**). Every later reply sets the mark again by its own After sending
+choice: a reply sent as *Still open*, a reply by Claude or one that waits in the mail queue ends the waiting – mark it
+again once the e-mail has gone. A waiting enquiry is still open: the dashboard, My work and the reports count it as
+before (the menu badge shows new enquiries only, so marking a new one takes it off the badge, as a reply does), and marking one that nobody handles makes you responsible for it, as a reply does. Waiting
 does not hold an enquiry against its retention period.
 
 **Files on a record (3.49).** On a customer, company, deal or quote page, **Link a file** links an internal file to it – the

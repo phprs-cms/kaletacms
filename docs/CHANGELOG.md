@@ -15,9 +15,10 @@ status value `waiting` and the output key `waiting_since`, `update_enquiry` gain
 `my_work` gains the output key `waiting_since` (`tools/contracts.php` additive).
 
 1. **Three piles (A5).** Enquiries has the tabs To do, **Waiting for the customer** (with a count, the longest wait first)
-   and Resolved. **To do no longer lists enquiries that wait for the customer** (owner decision). Every count stays as it
-   was: the menu badge, the dashboard, "Assigned to me", My work, the team summary, the monthly report and the fleet keep
-   counting a waiting enquiry as open. The list, the enquiry and My work show "waiting for the customer since today",
+   and Resolved. **To do no longer lists enquiries that wait for the customer** (owner decision). Every count of open
+   enquiries stays as it was: the dashboard, "Assigned to me", My work, the team summary, the monthly report and the fleet
+   keep counting a waiting enquiry as open. The menu badge shows new enquiries only, so marking a new one takes it off the
+   badge, as a reply does. The list, the enquiry and My work show "waiting for the customer since today",
    "… since yesterday" or "… for N days".
 2. **One choice after a reply (A2).** The checkbox "Keep the enquiry open" became **After sending**: Resolved (the
    default), Waiting for the customer's answer, or Still open – I will continue; the follow-up task stays right under it.
@@ -29,11 +30,14 @@ status value `waiting` and the output key `waiting_since`, `update_enquiry` gain
    nobody handles is given to the person who marks it – the rule of a reply.
 4. **The mark never lies (A1, A3, A4).** `Core\EnquiryWaiting` is its only owner; every reader requires an open
    enquiry, so a resolved one never shows the mark. The waiting ends with Customer answered, every way of resolving
-   (the enquiry, the bulk action, a resolving reply, Claude), anonymising, sorting as spam, the customer's decision on a
-   quote made from the enquiry, and a new enquiry from the same address (any letter case; not a job application stored in
+   (the enquiry, the bulk action, a resolving reply, Claude), moving it back to new, anonymising, sorting as spam, the
+   customer's decision on the private link of a quote made from the enquiry (a decision recorded by hand does not end
+   it), and a new enquiry from the same address (any letter case; not a job application stored in
    Applications, not `import_enquiries`). That last step runs after the visitor's enquiry is stored and its notification
    queued, inside its own error guard: the form answers as before even when it fails. Reopening an enquiry does not bring
-   the mark back.
+   the mark back. Any later reply sets the mark again by its own After sending choice: a reply sent as Still open, a
+   reply by Claude or one that waits in the mail queue ends the waiting, and a reply with Waiting on a resolved enquiry
+   reopens it.
 5. **Status labels from English keys (A6).** `Enquiries::STATUSES` is `new` / `read` / `resolved`; the screens read the
    same in every language.
 6. **Duplicate as a new quote (B).** In More of every quote, a draft too (not an anonymised one): a small page with the
@@ -41,14 +45,16 @@ status value `waiting` and the output key `waiting_since`, `update_enquiry` gain
    VAT mode and, in the same price list, the manual prices. For another customer it takes their block and price list –
    products repriced, no discounts, the default VAT mode, no title; a free line in another currency comes without a
    price. Never copied: the enquiry, the deal, the revision link, the owner, the validity, the number. A product that no
-   longer exists is left out, and the draft names every line it dropped or could not price. Without the Customers section
-   the copy keeps the customer's details as text. The quote's history says "Made as a copy of …".
+   longer exists is left out, and the draft names every line it dropped or could not price. Only one picker changed: a
+   new contact takes their own company, a new company drops a contact of another company (the draft says so). Without
+   the Customers section the copy keeps the customer's details as text and the source's price list. The quote's history says "Made as a copy of …".
 7. **Claude (MCP).** `list_enquiries status=waiting` (Czech alias `stav=ceka`) returns the waiting enquiries, each with
    `waiting_since`; other rows have no such key. `update_enquiry waiting=true` marks the customer's move (a repeat keeps
    the date; nobody handling it → the connected user, reported as `assignee`), `false` ends it; `changed` gains `waiting`
-   only when something about waiting changed, so a resolve of an enquiry that never waited answers as before. Refused for
-   a connection limited to drafts, on a resolved or anonymised enquiry and with `status: new`; `status: waiting` points to
-   the flag. `my_work` carries `waiting_since`; `reply_to_enquiry` with `keep_open` hints at the flag. A quote is
+   only when something about waiting changed, so a resolve of an enquiry that never waited answers as before;
+   `status: new` ends the waiting like `resolved`. Refused for a connection limited to drafts, on a resolved or anonymised
+   enquiry and with `status: new`; `status: waiting` points to the flag. Every parameter is checked before anything is
+   written. `my_work` carries `waiting_since`; `reply_to_enquiry` with `keep_open` hints at the flag. A quote is
    duplicated with `get_quote` and `save_quote`. The work tool set's byte target rises from 53,200 to 53,400 (owner
    decision; the hard budget of 54,000 is unchanged).
 8. **Support filter: not built.** It exists as the **Support** kind tab of Enquiries (and `list_enquiries
@@ -59,7 +65,7 @@ status value `waiting` and the output key `waiting_since`, `update_enquiry` gain
     "keep open" before 3.55 stay in To do until marked. To do now leaves out the enquiries you mark as waiting; they are
     in their own tab.
 11. **Still open.** Kaleta does not see the customer's e-mail answer: the waiting ends by hand, by resolving, by a new
-    enquiry from the same address or by a quote decision. The older enquiry does not say why it stopped waiting; spam
+    enquiry from the same address or by the customer's decision on the quote's link. The older enquiry does not say why it stopped waiting; spam
     from the customer's address, or anyone typing it, ends the waiting too, and a second address of the same customer
     does not. A waiting enquiry marked by hand without a recorded reply still counts in the fleet's "unanswered over
     24 h" (decided at the re-audit). Waiting does not hold an enquiry against its retention period and is not carried to
