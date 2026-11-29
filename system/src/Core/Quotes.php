@@ -667,18 +667,21 @@ final class Quotes
             if ($done === null) {
                 return false;
             }
-            // 3.55: the customer answered through the quote – the enquiry it was made from no longer waits for them
-            if ((int) ($done['enquiry_id'] ?? 0) > 0) {
-                try {
-                    EnquiryWaiting::clear($db, (int) $done['enquiry_id']);
-                } catch (\PDOException $e) {
-                    Db::rethrowUnlessMissing($e); // a site whose migration 0143 has not run yet
-                }
-            }
             Events::record($db, 'quote.' . $decision, 'info', mb_substr(t($decision === 'accepted' ? 'Quote %s was accepted by the customer.' : 'Quote %s was declined by the customer.', $done['label']), 0, 255), ['quote' => $id]);
             foreach (array_unique(array_filter([$done['owner_id'] ?? $done['sent_by']])) as $person) {
                 if (Quotes::mayOpen($db, $s, (int) $person)) {
                     Inbox::notify($app, (int) $person, $decision === 'accepted' ? 'quote_accepted' : 'quote_declined', 'quote:' . $id, null); // the number only – never the customer's words
+                }
+            }
+            // 3.55: the customer answered through the quote – the enquiry it was made from no longer waits for them. Review:
+            // after the decision's own event and bell, and never failing the decision already stored (as Front\Forms does)
+            if ((int) ($done['enquiry_id'] ?? 0) > 0) {
+                try {
+                    EnquiryWaiting::clear($db, (int) $done['enquiry_id']);
+                } catch (\Throwable $e) {
+                    if (!$e instanceof \PDOException || !Db::tableMissing($e)) { // a site whose migration 0143 has not run yet stays quiet
+                        error_log('Kaleta: the waiting for the customer of enquiry #' . (int) $done['enquiry_id'] . ' was not ended: ' . $e->getMessage());
+                    }
                 }
             }
 
@@ -928,11 +931,15 @@ final class Quotes
      *  - Another customer (or none): the block comes from the records (customerFrom), the discounts, the VAT mode and the
      *    title are not copied (they were the other customer's terms); a warning asks to check the intro and terms.
      *  - Another contact with the source's company still chosen (the page preselects both and nothing couples the two
-     *    pickers) means the company was not chosen: it follows the new contact (their own company, or none), so the
-     *    copy never puts the new person under the old customer's legal entity and price list.
+     *    pickers) means the company was not chosen: it follows the new contact's own company, so the copy never puts the
+     *    new person under the old customer's legal entity and price list; a contact with no company keeps the company
+     *    left chosen. Mirrored: another company with the source's contact still chosen drops that contact (with a
+     *    warning) when the contact belongs to a different company.
+     *  - Without Customers the same customer stays as text and the copy keeps the source's price list (unless archived).
      *  - Never copied: enquiry, deal, revision_of, owner, validity, price list, number, link, snapshot, sent and decided
      *    fields – save() gives the customer's price list, the creator as owner and a fresh validity.
-     *  - Lines: in the same price list as they are (a manual price stays); in another list mapped like a line set
+     *  - Lines: in the same price list as they are for the same customer (a manual price stays); for another customer
+     *    products and own rows take today's list price, a free line keeps its price; in another list mapped like a line set
      *    (QuoteLineSets::stored/inputs – products and own rows priced from the new list, a free line keeps its price only
      *    in the same currency). A line of a product (or variant) that no longer exists is left out with a warning before
      *    the save, so it never fails the copy. An anonymised quote is not copied (its customer is gone).
@@ -950,11 +957,24 @@ final class Quotes
         }
         $contactId = $contactId !== null && $contactId > 0 ? $contactId : null;
         $companyId = $companyId !== null && $companyId > 0 ? $companyId : null;
+        $warnings = [];
+        // the page preselects both pickers and nothing couples them: a picker left as the source had it while the other one
+        // changed belongs to the old customer – unless it fits the new choice (review: in both directions)
+        $ownCompany = fn (int $contact): ?int => (int) (Contacts::find($db, $contact)['company_id'] ?? 0) ?: null;
         if ($contactId !== null && $contactId !== $source['contact_id'] && $companyId !== null && $companyId === $source['company_id']) {
-            $companyId = null; // only the contact was changed: the company follows the new contact (sources() derives it)
+            $own = $ownCompany($contactId);
+            if ($own !== null && $own !== $companyId) {
+                $companyId = null; // only the contact was changed: the company follows the new contact (sources() derives it)
+            } // a contact with no company of their own keeps the company left chosen (a new person of that firm)
+        }
+        if ($companyId !== null && $companyId !== $source['company_id'] && $contactId !== null && $contactId === $source['contact_id']) {
+            $own = $ownCompany($contactId);
+            if ($own !== null && $own !== $companyId) {
+                $contactId = null; // only the company was changed: the old customer's person (and e-mail) does not go with it
+                $warnings[] = t('The contact of the original quote belongs to another company – the copy has no contact person; choose one in the draft.');
+            }
         }
         $same = $contactId === $source['contact_id'] && $companyId === $source['company_id'];
-        $warnings = [];
         $fields = ['language' => $source['language'], 'intro' => $source['intro'], 'terms' => $source['terms']];
         if ($same) {
             if ($contactId !== null || $companyId !== null) {
@@ -966,6 +986,11 @@ final class Quotes
                 } else {
                     $warnings[] = t('The copy keeps the customer’s details as text – the link to the customer record was not kept.');
                     $contactId = $companyId = null;
+                    // review: the customer is the same, so the copy stays on the source's price list (not the default one)
+                    $kept = Prices::priceList($db, $source['price_list_id']);
+                    if ($kept !== null && $kept['archived_at'] === null) {
+                        $fields['price_list_id'] = $kept['id'];
+                    }
                 }
             }
             $fields += ['customer' => $source['customer'], 'title' => $source['title'], 'discount_percent' => $source['discount_percent'], 'vat_mode' => $source['vat_mode']];
@@ -979,7 +1004,8 @@ final class Quotes
 
         // the lines: the price list of the copy is known before the save (save() takes the customer's list, else the default)
         $listCompany = $companyId ?? ($contactId !== null ? (int) (Contacts::find($db, $contactId)['company_id'] ?? 0) : 0); // as sources() derives it
-        $list = self::customerList($db, $contactId, $listCompany > 0 ? $listCompany : null) ?? Prices::defaultList($db, $s);
+        $list = (isset($fields['price_list_id']) ? Prices::priceList($db, $fields['price_list_id']) : null)
+            ?? self::customerList($db, $contactId, $listCompany > 0 ? $listCompany : null) ?? Prices::defaultList($db, $s);
         $lines = [];
         foreach ($source['lines'] as $n => $l) {
             if ($l['item_id'] !== null) {
@@ -992,8 +1018,12 @@ final class Quotes
             $lines[] = $l;
         }
         if ($list['id'] === $source['price_list_id']) {
+            // review: a manual price is the customer's term like a discount – for another customer a product or own row takes
+            // today's list price (save() prices a line without unit_price from the list); a free line keeps its price
+            $priced = fn (array $l): bool => $l['item_id'] !== null || ((string) $l['code'] !== '' && $l['list_price'] !== null);
             $inputs = array_map(fn (array $l): array => ['name' => $l['name'], 'description' => $l['description'], 'quantity' => $l['quantity'], 'unit' => $l['unit'],
-                'unit_price' => $l['unit_price'], 'discount_percent' => $same ? $l['discount_percent'] : '0', 'vat_rate' => $l['vat_rate']]
+                'discount_percent' => $same ? $l['discount_percent'] : '0', 'vat_rate' => $l['vat_rate']]
+                + ($same || !$priced($l) ? ['unit_price' => $l['unit_price']] : [])
                 + ($l['item_id'] !== null ? ['item_id' => $l['item_id'], 'variant_code' => $l['variant_code']] : ['code' => $l['code']]), $lines);
         } else {
             $set = ['lines' => array_map(fn (array $l): array => QuoteLineSets::stored($db, $l), $lines), 'currency' => $source['currency']];

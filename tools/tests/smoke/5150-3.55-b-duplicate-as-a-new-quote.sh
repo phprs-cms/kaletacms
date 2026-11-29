@@ -128,11 +128,39 @@ expect "3.55 B review: another contact with the source's company still chosen �
   "$([ "$D5150_Q6" -gt "$D5150_Q5" ] && echo new)|$(sq "SELECT CONCAT_WS('|', contact_id, company_id, customer_name, customer_company, customer_reg_no, customer_vat_id, price_list_id, currency, discount_percent) FROM ka_quotes WHERE id = $D5150_Q6")|$(d5150_lines "$D5150_Q6")" \
   "new|$D5150_BC|$D5150_CB|Bára 5150|Firma B 5150|||$D5150_EUR|EUR|0.00|Vrtačka 5150:40.00:0.00|Montáž 5150:12.00:0.00|Doprava 5150:-:0.00"
 
+# review: another customer on the same (default) price list – products and own rows take today's list price, never the old
+# customer's manual 900; the free line keeps its price; no discounts
+sq "INSERT INTO ka_contacts (email, email_norm, name, company_id, source, created_at, updated_at) VALUES ('cyril5150@example.cz', 'cyril5150@example.cz', 'Cyril 5150', NULL, 'manual', '$D5150_NOW', '$D5150_NOW')" > /dev/null
+D5150_CC=$(sq "SELECT id FROM ka_contacts WHERE email = 'cyril5150@example.cz'"); D5150_CC="${D5150_CC:-0}"
+D5150_Q7=$(d5150_post "$JAR" -d id=$D5150_S1 -d contact_id=$D5150_CC -d company_id=0); D5150_Q7="${D5150_Q7:-0}"
+expect "3.55 B review: another customer on the same list – the drill at today's list price (not the manual 900), the free line kept, no discounts" \
+  "$([ "$D5150_Q7" -gt "$D5150_Q6" ] && echo new)|$(sq "SELECT CONCAT_WS('|', contact_id, IFNULL(company_id, '-'), price_list_id, discount_percent) FROM ka_quotes WHERE id = $D5150_Q7")|$(d5150_lines "$D5150_Q7")" \
+  "new|$D5150_CC|-|$D5150_DEFAULT|0.00|Vrtačka 5150:1000.00:0.00|Montáž 5150:300.00:0.00|Doprava 5150:250.00:0.00"
+
+# review: a contact with no company of their own and the source's company left chosen – the company stays (block and list)
+D5150_Q8=$(d5150_post "$JAR" -d id=$D5150_S1 -d contact_id=$D5150_CC -d company_id=$D5150_CA); D5150_Q8="${D5150_Q8:-0}"
+expect "3.55 B review: a contact without a company keeps the company left chosen – Firma A's name, reg. no. and VAT ID, its list" \
+  "$([ "$D5150_Q8" -gt "$D5150_Q7" ] && echo new)|$(sq "SELECT CONCAT_WS('|', contact_id, company_id, customer_name, customer_company, customer_reg_no, customer_vat_id, price_list_id) FROM ka_quotes WHERE id = $D5150_Q8")" \
+  "new|$D5150_CC|$D5150_CA|Cyril 5150|Firma A 5150|5150|CZ5150|$D5150_DEFAULT"
+
+# review (mirror of the fixed bug): only the Company picker changed – Anna of Firma A does not go to Firma B's copy
+D5150_Q9=$(d5150_post "$JAR" -d id=$D5150_S1 -d contact_id=$D5150_A -d company_id=$D5150_CB); D5150_Q9="${D5150_Q9:-0}"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/d5150-edit" "$B/admin.php?module=quotes&action=edit&id=$D5150_Q9"
+expect "3.55 B review: another company with the source's contact still chosen – no contact, no old e-mail, Firma B's block and EUR list, and a warning" \
+  "$([ "$D5150_Q9" -gt "$D5150_Q8" ] && echo new)|$(sq "SELECT CONCAT_WS('|', IFNULL(contact_id, '-'), company_id, customer_company, customer_email, price_list_id) FROM ka_quotes WHERE id = $D5150_Q9")|$(grep -c 'Kontaktní osoba původní nabídky patří k jiné firmě' "$WORK/d5150-edit")" \
+  "new|-|$D5150_CB|Firma B 5150||$D5150_EUR|1"
+
+# review: without Customers a copy for the same customer stays on the source's price list (Q2: Bára's EUR list), not the default
+D5150_Q10=$(d5150_post "$JAR_D5150" -d id=$D5150_Q2); D5150_Q10="${D5150_Q10:-0}"
+expect "3.55 B review: without Customers the copy keeps the source's EUR list and its prices, the details as text" \
+  "$([ "$D5150_Q10" -gt "$D5150_Q9" ] && echo new)|$(sq "SELECT CONCAT_WS('|', IFNULL(contact_id, '-'), customer_company, price_list_id, currency) FROM ka_quotes WHERE id = $D5150_Q10")|$(d5150_lines "$D5150_Q10")" \
+  "new|-|Firma B 5150|$D5150_EUR|EUR|Vrtačka 5150:40.00:0.00|Montáž 5150:12.00:0.00|Doprava 5150:-:0.00"
+
 # clean up
 sq "DELETE FROM ka_quote_lines WHERE quote_id >= $D5150_FIRST; DELETE FROM ka_quotes WHERE id >= $D5150_FIRST;
   DELETE FROM ka_deal_stage_history WHERE deal_id = $D5150_DEAL; DELETE FROM ka_deals WHERE id = $D5150_DEAL; DELETE FROM ka_poptavky WHERE idp = ${D5150_ENQ:-0};
   DELETE FROM ka_prices WHERE price_list_id = $D5150_EUR OR code IN ('D5150', 'P5150', 'MONT5150'); DELETE FROM ka_price_lists WHERE id = $D5150_EUR;
-  DELETE FROM ka_contacts WHERE id IN ($D5150_A, $D5150_BC); DELETE FROM ka_companies WHERE id IN ($D5150_CA, $D5150_CB);
+  DELETE FROM ka_contacts WHERE id IN ($D5150_A, $D5150_BC, ${D5150_CC:-0}); DELETE FROM ka_companies WHERE id IN ($D5150_CA, $D5150_CB);
   DELETE FROM ka_kolekce_polozky WHERE idk = $D5150_IDK; DELETE FROM ka_kolekce WHERE idk = $D5150_IDK;
   DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $D5150_USER; DELETE FROM ka_uzivatele WHERE idu = $D5150_USER" > /dev/null
 features --exact "$D5150_EXT"

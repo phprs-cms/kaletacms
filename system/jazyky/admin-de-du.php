@@ -1587,4 +1587,5 @@ return [
     'Check the intro and terms – they came from the quote for another customer.' => 'Prüfe Einleitung und Bedingungen – sie stammen aus dem Angebot für einen anderen Kunden.',
     'The quote was in %1$s and the copy is in %2$s – its free lines came without a price; fill them in.' => 'Das Angebot war in %1$s, die Kopie ist in %2$s – ihre freien Positionen kamen ohne Preis; ergänze die Preise.',
     'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'Die Kopie behält die Kundendaten als Text – wähle den Kundeneintrag im Entwurf, sobald du Zugriff hast.',
+    'The contact of the original quote belongs to another company – the copy has no contact person; choose one in the draft.' => 'Die Kontaktperson des ursprünglichen Angebots gehört zu einer anderen Firma – die Kopie hat keine Kontaktperson; wähle eine im Entwurf.',
 ];

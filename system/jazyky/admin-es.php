@@ -9690,4 +9690,5 @@ return [
     'The copy keeps the customer’s details as text – choose the customer record in the draft if you get access.' => 'La copia conserva los datos del cliente como texto: elija la ficha del cliente en el borrador cuando tenga acceso.',
     'Create draft' => 'Crear borrador',
     'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Revisar crea la siguiente versión de un presupuesto para el mismo cliente. Copiar como presupuesto nuevo empieza un presupuesto aparte para el mismo cliente u otro, con los precios de la lista de ese cliente.',
+    'The contact of the original quote belongs to another company – the copy has no contact person; choose one in the draft.' => 'El contacto de la oferta original pertenece a otra empresa: la copia no tiene persona de contacto; elija una en el borrador.',
 ];
