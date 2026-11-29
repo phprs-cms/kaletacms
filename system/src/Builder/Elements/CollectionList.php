@@ -71,8 +71,11 @@ final class CollectionList extends Element
         ])];
     }
 
-    /** The inside for each item (called by Build when rendering). */
-    public static function repeat(array $p, Context $k, callable $inner): string
+    /**
+     * The inside for each item (called by Build when rendering). $filterTemplate is the filter value as stored, before Build
+     * filled the item's values into it (3.56).
+     */
+    public static function repeat(array $p, Context $k, callable $inner, string $filterTemplate = ''): string
     {
         $o = $p['obsah'];
         $collection = $o['kolekce'] === '' ? null : Collections::bySlug($k->app->db(), (string) $o['kolekce']);
@@ -129,7 +132,8 @@ final class CollectionList extends Element
         if ($period !== null) {
             $k->withoutCache = true;
         }
-        [$items, $total] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), (int) $o['pocet'] + ($withoutCurrent ? 1 : 0), (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories);
+        [$items, $total] = self::unfilledFilter($filterTemplate, $filterValue, $filterField, (bool) $o['filtry'], $k) ? [[], 0]
+            : Collections::items($db, (int) $collection['idk'], Language::siteColumn(), (int) $o['pocet'] + ($withoutCurrent ? 1 : 0), (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories);
         if ($current && $pageNumber > 1 && $items === []) {
             $k->pastEnd = true; // a page of the category past its last one is a 404, as with the news list
         }
@@ -155,6 +159,17 @@ final class CollectionList extends Element
         [$k->item, $k->inLoop] = [$previousItem, $depth];
 
         return $html;
+    }
+
+    /**
+     * 3.56: a list filtered by {{field}} directly in the template of the item shown, whose field is empty (or no field of it),
+     * lists nothing – "related items" of an item without a group were the whole collection before. A list with visitor
+     * filter buttons, inside a row of another list or a component (inLoop), on a category page or an ordinary page (no
+     * itemPage) and a plainly empty filter value are unchanged. Pure.
+     */
+    public static function unfilledFilter(string $template, string $filled, string $field, bool $buttons, Context $k): bool
+    {
+        return str_contains($template, '{{') && $filled === '' && $field !== '' && !$buttons && $k->itemPage !== null && $k->inLoop === 0;
     }
 
     /**

@@ -81,8 +81,8 @@ foreach ($record['sites'] as $site => $pages) {
         $now = $result['sites'][$site][$path] ?? null;
         if ($now === null) {
             $report("$site $path is gone");
-        } elseif ($now['sha'] !== $entry['sha']) {
-            $report("$site $path differs (HTTP {$entry['code']} → {$now['code']})", golden_diff($entry['body'], $now['body']));
+        } elseif ($now['sha'] !== $entry['sha'] && ($now['code'] !== $entry['code'] || golden_origin($now['body']) !== golden_origin($entry['body']))) {
+            $report("$site $path differs (HTTP {$entry['code']} → {$now['code']})", golden_diff(golden_origin($entry['body']), golden_origin($now['body'])));
         }
     }
     foreach (array_diff_key($result['sites'][$site] ?? [], $pages) as $path => $unused) {
@@ -209,6 +209,12 @@ function golden_normalise(string $html): string
     $html = (string) preg_replace('/data-hit-key="[^"]*"/', 'data-hit-key="H"', $html);
 
     return golden_ids($html);
+}
+
+/** The port of the test server: a check may run on another PORT than the record (canonical, og:url, JSON-LD, share links). */
+function golden_origin(string $body): string
+{
+    return (string) preg_replace('#127\.0\.0\.1(:|%3A)\d+#i', '127.0.0.1$1PORT', $body);
 }
 
 /** Element ids (7 hex characters, Build::newId) by their order of first appearance. */

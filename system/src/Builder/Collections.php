@@ -402,6 +402,52 @@ final class Collections
         }
     }
 
+    /**
+     * The field keys of the display condition "vyplneno" (3.56): a list of 1–5 keys (KEY_PATTERN – built-in and derived ones
+     * such as url or x_url fit), duplicates dropped. A bare string, a bad key or more than 5 clear $valid (Build writes the
+     * error); the valid keys (at most 5) are kept. null = no condition.
+     *
+     * @param-out bool $valid
+     * @return list<string>
+     */
+    public static function filledKeys(mixed $input, ?bool &$valid = null): array
+    {
+        $keys = [];
+        $list = is_array($input) && array_is_list($input) ? $input : null;
+        foreach ($list ?? [] as $key) {
+            if (is_string($key) && preg_match(self::KEY_PATTERN, $key) === 1) {
+                $keys[$key] = true;
+            } else {
+                $list = null;
+            }
+        }
+        $valid = $input === null || ($list !== null && count($keys) <= 5);
+
+        return array_slice(array_keys($keys), 0, 5);
+    }
+
+    /**
+     * Whether at least one of the item's fields is filled (3.56, the condition "vyplneno"): more than white space – a
+     * no-break space counts as white space, "0" is filled, an unknown key is empty. Without an item (an ordinary page, a
+     * site part, a pop-up) never: the element would print a bare {{field}} there. Pure.
+     *
+     * @param list<string> $keys
+     * @param array<string, array{0: string, 1: string}>|null $item
+     */
+    public static function anyFilled(array $keys, ?array $item): bool
+    {
+        foreach ($item === null ? [] : $keys as $key) {
+            if (trim(str_replace("\u{00A0}", ' ', (string) ($item[$key][0] ?? ''))) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Built-in fields a Collection list can filter by (3.56): key => column of ka_kolekce_polozky. */
+    public const array FILTER_COLUMNS = ['nazev' => 'nazev', 'seo' => 'seo_link'];
+
     /** At most this many items in one query (3.18.2: 500 for the Store locator of a producer with many partner stores, 100 before). */
     public const int MAX_ITEMS = 500;
 
@@ -419,7 +465,8 @@ final class Collections
         $whereParts = 'idk = ? AND zobrazit = 1 AND jazyk = ?';
         $params = [$idk, $language];
         if ($filter !== null && preg_match(self::KEY_PATTERN, $filter[0]) && $filter[1] !== '') {
-            $whereParts .= ' AND ' . $field($filter[0]) . ' = ?';
+            // 3.56: the built-in name and address are columns (a custom field never carries their key – sanitizeFields renames it)
+            $whereParts .= ' AND ' . (self::FILTER_COLUMNS[$filter[0]] ?? $field($filter[0])) . ' = ?';
             $params[] = $filter[1];
         }
         if ($period !== null && ($condition = self::periodCondition($period[0], $period[1], $period[2], date('Y-m-d H:i'))) !== null) {
@@ -728,18 +775,23 @@ final class Collections
         return $result;
     }
 
-    /** Item template until the administrator edits it in the builder: heading, image and all fields one below another. */
+    /**
+     * Item template until the administrator edits it in the builder: heading, image and all fields one below another. 3.56: a
+     * text line ("Label: value") and a longer text show only when their field is filled – no label over nothing, no empty
+     * block in the column's gap; an image and a button already print nothing when empty.
+     */
     public static function defaultTemplate(array $collection): array
     {
         $n = Build::fresh(...);
         $children = [['znacka' => 'h1'] + $n('nadpis', ['text' => '{{nazev}}'])];
         foreach ($collection['pole'] as $p) {
+            $whenFilled = ['podminky' => ['vyplneno' => [$p['klic']]]];
             $children[] = match ($p['typ']) {
                 'obrazek' => $n('obrazek', ['src' => '{{' . $p['klic'] . '}}', 'alt' => '{{nazev}}']),
                 'odkaz' => $n('tlacitko', ['text' => $p['popisek'], 'odkaz' => '{{' . $p['klic'] . '}}', 'varianta' => 'obrys']),
                 'soubor' => $n('tlacitko', ['text' => $p['popisek'] . ' ({{' . $p['klic'] . '_name}})', 'odkaz' => '{{' . $p['klic'] . '}}', 'varianta' => 'obrys']),
-                'html', 'radky' => $n('text', ['html' => '{{' . $p['klic'] . '}}']),
-                default => $n('text', ['html' => '<p><strong>' . e($p['popisek']) . ':</strong> {{' . $p['klic'] . '}}</p>']),
+                'html', 'radky' => $whenFilled + $n('text', ['html' => '{{' . $p['klic'] . '}}']),
+                default => $whenFilled + $n('text', ['html' => '<p><strong>' . e($p['popisek']) . ':</strong> {{' . $p['klic'] . '}}</p>']),
             };
         }
 

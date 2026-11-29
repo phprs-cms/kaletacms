@@ -22,7 +22,7 @@ final class Vocabulary
     public const array NODE = ['typ' => 'type', 'znacka' => 'tag', 'obsah' => 'content', 'styl' => 'style', 'tridy' => 'classes', 'kotva' => 'anchor',
         'popis' => 'label', 'atributy' => 'attributes', 'podminky' => 'conditions', 'zamek' => 'locked', 'deti' => 'children'];
 
-    public const array CONDITIONS = ['prihlaseni' => 'signed_in', 'od' => 'from', 'do' => 'to', 'jazyky' => 'languages', 'parametr' => 'url_parameter'];
+    public const array CONDITIONS = ['prihlaseni' => 'signed_in', 'od' => 'from', 'do' => 'to', 'jazyky' => 'languages', 'parametr' => 'url_parameter', 'vyplneno' => 'filled'];
 
     public const array CONDITION_VALUES = ['ano' => 'yes', 'ne' => 'no'];
 
@@ -346,7 +346,8 @@ final class Vocabulary
                 // {nazev, hodnota} <-> {name, value}; the language codes of "jazyky" are the same on both sides
                 $v = array_combine(array_map(fn (string|int $pk): string|int => $parameterKeys[$pk] ?? $pk, array_keys($v)), $v);
             }
-            $out[$keys[$k] ?? $k] = is_string($v) ? ($values[$v] ?? $v) : $v;
+            // 3.56: only the sign-in rule says yes/no – a URL parameter named "yes" (or a later key's value) stays as sent
+            $out[$keys[$k] ?? $k] = $cs === 'prihlaseni' && is_string($v) ? ($values[$v] ?? $v) : $v;
         }
 
         return $out;
@@ -426,7 +427,7 @@ final class Vocabulary
                 'columns' => 'a number 1–12, “auto:16rem” (as many as fit) or “2fr 1fr”', 'rows' => 'a number or “auto 1fr”', 'areas' => 'rows separated by /, e.g. “a a / b c”',
             ],
             'node' => '{"id":"(optional, keep it when editing)","type":"…","tag":"(one of the tags; the first is the default)","content":{…},"style":{"base":{…},"tablet":{…},"mobile":{…},"hover":{…}},"classes":["…"],"anchor":"id-for-links","children":[…]}; leave out empty fields and default values',
-            'conditions' => 'optional "conditions" of a node: {"signed_in":"yes|no","from":"YYYY-MM-DD","to":"YYYY-MM-DD","languages":["","de"] ("" = the default language),"url_parameter":{"name":"utm_campaign","value":"jaro"}} – the element is rendered only when all of them hold',
+            'conditions' => 'optional "conditions" of a node: {"signed_in":"yes|no","from":"YYYY-MM-DD","to":"YYYY-MM-DD","languages":["","de"] ("" = the default language),"url_parameter":{"name":"utm_campaign","value":"jaro"},"filled":["phone","email"] (shown when any of these fields of the item is filled)} – the element is rendered only when all of them hold',
             'rules' => [
                 'One element = one HTML tag; a section has at most one inner wrapper. Build page content from sections.',
                 'Take style from tokens (space “l”, colour “primary”, step “2”); a free value only when no token fits.',

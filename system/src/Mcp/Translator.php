@@ -380,8 +380,7 @@ final class Translator
         'home_page' => 'home_page', 'social_facebook' => 'social_facebook', 'social_instagram' => 'social_instagram', 'social_x' => 'social_x', 'social_youtube' => 'social_youtube',
         'social_linkedin' => 'social_linkedin', 'news_per_page' => 'news_per_page', 'share_buttons' => 'share_buttons', 'article_outline' => 'article_outline', 'related_news_auto' => 'related_news_auto', 'dark_mode' => 'dark_mode', 'theme_switcher' => 'theme_switcher',
         'company_name' => 'company_name', 'company_type' => 'company_type', 'company_id' => 'company_id', 'company_vat_id' => 'company_vat_id', 'company_register' => 'company_register', 'company_representative' => 'company_representative', 'company_street' => 'company_street',
-        'company_city' => 'company_city', 'company_postcode' => 'company_postcode', 'company_country' => 'company_country', 'company_phone' => 'company_phone', 'company_email' => 'company_email',
-        'company_hours' => 'company_hours', 'company_map' => 'company_map', 'company_gps' => 'company_gps',
+        'company_city' => 'company_city', 'company_postcode' => 'company_postcode', 'company_country' => 'company_country', 'company_phone' => 'company_phone', 'company_email' => 'company_email', 'company_hours' => 'company_hours', 'company_map' => 'company_map', 'company_gps' => 'company_gps',
     ];
 
     /**
@@ -571,6 +570,7 @@ final class Translator
         '/^Jazyk podmínky zobrazení musí být kód jazykové verze webu \(„“ = výchozí jazyk\)\.$/su' => 'The language of a display condition must be the code of a language version of the site ("" = the default language).',
         '/^Název parametru adresy: 1–40 znaků, písmena bez diakritiky, číslice, _ a -\.$/su' => 'URL parameter name: 1–40 characters, letters without accents, digits, _ and -.',
         '/^Hodnota parametru adresy: 1–80 znaků, písmena bez diakritiky, číslice, _ \. a -\.$/su' => 'URL parameter value: 1–80 characters, letters without accents, digits, _ . and -.',
+        '/^Podmínka „vyplněno“ je seznam 1–5 klíčů polí položky \(malá písmena bez diakritiky, číslice a _\)\.$/su' => 'The "filled" condition is a list of 1–5 field keys of the item (lower-case letters without accents, digits and _).',
         '/^Kotvu „(.*)“ už na stránce používá jiný prvek nebo šablona – vynechána\.$/su' => 'The anchor “$1” is already used on the page by another element or the theme – left out.',
         '/^Najednou jde provést nejvýš (\d+) operací – zbytek vynechán\.$/su' => 'At most $1 operations can run at once – the rest was left out.',
         '/^Neplatná hodnota „(.*)“\.$/su' => 'Invalid value “$1”.',

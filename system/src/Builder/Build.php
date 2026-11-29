@@ -281,7 +281,8 @@ final class Build
 
     /**
      * Display conditions of an element: prihlaseni (ano|ne), od/do (YYYY-MM-DD, inclusive), jazyky (language versions, '' = the
-     * default language) and parametr {nazev, hodnota?} (the page address has a query parameter, optionally with an exact value).
+     * default language), parametr {nazev, hodnota?} (the page address has a query parameter, optionally with an exact value)
+     * and vyplneno (3.56, Collections::filledKeys: 1–5 field keys of the item, met when at least one of them is filled).
      *
      * @param array<string, mixed> $input
      * @param array<string, string> $errors
@@ -329,6 +330,12 @@ final class Build
                 $conditions['parametr'] = ['nazev' => $name] + ($value !== '' ? ['hodnota' => $value] : []);
             }
         }
+        if (($keys = Collections::filledKeys($input['vyplneno'] ?? null, $valid)) !== []) {
+            $conditions['vyplneno'] = $keys;
+        }
+        if (!$valid) {
+            $errors[$place] = 'Podmínka „vyplněno“ je seznam 1–5 klíčů polí položky (malá písmena bez diakritiky, číslice a _).';
+        }
 
         return $conditions;
     }
@@ -336,13 +343,13 @@ final class Build
     /**
      * Whether a page with these conditions must be assembled anew for every visit: a language version has its own address
      * (and its own entry in the page cache), everything else (date, sign-in, URL parameter) can differ between two visits
-     * of the same address.
+     * of the same address. "vyplneno" (3.56) reads the item of the page or row: each has its own address, every save clears.
      *
      * @param array<string, mixed> $conditions
      */
     public static function conditionsBypassCache(array $conditions): bool
     {
-        return array_diff(array_keys($conditions), ['jazyky']) !== [];
+        return array_diff(array_keys($conditions), ['jazyky', 'vyplneno']) !== [];
     }
 
     /** @param array<string, array<string, mixed>> $field */
@@ -688,7 +695,7 @@ final class Build
             if (!match ($key) {
                 'od' => is_string($value) && is_string($was) && $value <= $was,
                 'do' => is_string($value) && is_string($was) && $value >= $was,
-                'jazyky' => is_array($value) && is_array($was) && array_diff($was, $value) === [],
+                'jazyky', 'vyplneno' => is_array($value) && is_array($was) && array_diff($was, $value) === [], // 3.56: more fields = any of more
                 // the same address parameter, with the value dropped or kept: shown at least as often
                 'parametr' => is_array($value) && is_array($was) && ($value['nazev'] ?? null) === ($was['nazev'] ?? null)
                     && (!array_key_exists('hodnota', $value) || ($value['hodnota'] ?? null) === ($was['hodnota'] ?? null)),
@@ -1041,7 +1048,7 @@ final class Build
     /**
      * Whether an element with the (sanitized) display conditions is shown to this visitor: every condition must hold.
      *
-     * @param array{prihlaseni?: string, od?: string, do?: string, jazyky?: list<string>, parametr?: array{nazev: string, hodnota?: string}} $conditions
+     * @param array{prihlaseni?: string, od?: string, do?: string, jazyky?: list<string>, parametr?: array{nazev: string, hodnota?: string}, vyplneno?: list<string>} $conditions
      */
     public static function meetsConditions(array $conditions, Context $k): bool
     {
@@ -1058,6 +1065,9 @@ final class Build
             if (!$r->has($conditions['parametr']['nazev']) || (isset($conditions['parametr']['hodnota']) && $r->get($conditions['parametr']['nazev']) !== $conditions['parametr']['hodnota'])) {
                 return false;
             }
+        }
+        if (isset($conditions['vyplneno']) && !Collections::anyFilled($conditions['vyplneno'], $k->item)) { // before the sign-in rule, which answers itself
+            return false;
         }
         if (isset($conditions['prihlaseni'])) {
             $signedIn = $k->app->auth()->user() !== null;
@@ -1090,13 +1100,15 @@ final class Build
         // a build saved by an older version may lack properties the element got later – they are filled with the default value
         $p['obsah'] = (is_array($p['obsah'] ?? null) ? $p['obsah'] : []) + array_map(fn (array $field): mixed => $field['vychozi'] ?? '', $className::properties());
         $k->types[$className::TYPE] = true;
+        // 3.56: a Collection list needs its filter as written ({{skupina}}) – once filled, an empty field looks like no filter
+        $filterTemplate = (string) ($p['obsah']['filtr_hodnota'] ?? '');
         if ($k->item !== null) {
             // 3.54 review: a consent wording is never filled – the server stores it from the published build as the proof,
             // so the page shows it as stored (Collections::withoutPlaceholders), not with an item's or a component's values
             $p['obsah'] = self::fillItem(array_diff_key($className::properties(), array_flip(self::CONSENT_TEXTS[$className::TYPE] ?? [])), $p['obsah'] ?? [], $k->item);
         }
         $children = match (true) {
-            $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (): string => self::renderChildren($p['deti'] ?? [], $k)),
+            $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (): string => self::renderChildren($p['deti'] ?? [], $k), $filterTemplate),
             $className === Elements\Component::class => Elements\Component::inner($p, $k, fn (array $build): string => self::renderChildren($build['deti'] ?? [], $k)),
             $className::CONTAINER => self::renderChildren($p['deti'] ?? [], $k),
             default => '',
@@ -1333,7 +1345,7 @@ final class Build
                 'sloupce' => 'číslo 1–12, „auto:16rem“ (kolik se vejde) nebo „2fr 1fr“', 'radky' => 'číslo nebo „auto 1fr“', 'oblasti' => 'řádky oddělené /, např. „a a / b c“',
             ],
             'uzel' => '{"id":"(nepovinné, zachovej při úpravách)","typ":"…","znacka":"(jedna ze značek; výchozí první)","obsah":{…},"styl":{"zaklad":{…},"tablet":{…},"mobil":{…},"hover":{…}},"tridy":["…"],"kotva":"id-pro-odkaz","deti":[…]}; prázdná pole a výchozí hodnoty vynech',
-            'podminky' => 'nepovinné "podminky" prvku: {"prihlaseni":"ano|ne","od":"RRRR-MM-DD","do":"RRRR-MM-DD","jazyky":["","de"] ("" = výchozí jazyk),"parametr":{"nazev":"utm_campaign","hodnota":"jaro"}} – prvek se na webu vykreslí, jen když platí všechny',
+            'podminky' => 'nepovinné "podminky" prvku: {"prihlaseni":"ano|ne","od":"RRRR-MM-DD","do":"RRRR-MM-DD","jazyky":["","de"] ("" = výchozí jazyk),"parametr":{"nazev":"utm_campaign","hodnota":"jaro"},"vyplneno":["telefon","email"] (zobrazí se, když je vyplněné aspoň jedno z těchto polí položky)} – prvek se na webu vykreslí, jen když platí všechny',
             'pravidla' => $schema['pravidla']];
     }
 
