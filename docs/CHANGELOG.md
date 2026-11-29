@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.55.0 – waiting for the customer: three piles in Enquiries, one choice after a reply, Claude sees the same; a quote duplicated for the next customer
+## 3.55.0 – waiting for the customer: three piles in Enquiries, one choice after a reply, Claude sees the same; a quote duplicated for the next customer (29 November 2026)
 
 Until 3.55 an enquiry answered with "keep it open" looked like one nobody had touched: the customer's move hid among the
 team's own. 3.55 gives Enquiries three piles – To do, Waiting for the customer, Resolved – with one gesture that says it
