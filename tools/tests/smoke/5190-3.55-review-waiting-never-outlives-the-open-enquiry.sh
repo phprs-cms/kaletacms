@@ -17,7 +17,7 @@ R5190_A=$(r5190_new a5190@example.cz 2 "$R5190_ADMIN")
 r5190_reply "$R5190_A" -d after=waiting
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/r5190-detail" "$B/admin.php?module=enquiries&action=detail&id=$R5190_A"
 expect "3.55 review: a reply with Waiting on a resolved enquiry reopens it and marks it today – the chip shows it, the Waiting tab lists it" \
-  "$(r5190_state "$R5190_A")|$(grep -c 'data-record-waiting' "$WORK/r5190-detail")|$(curl -s -b "$JAR" "$B/admin.php?module=enquiries&status=waiting" | grep -q "action=detail&amp;id=$R5190_A\"" && echo 1 || echo 0)" \
+  "$(r5190_state "$R5190_A")|$(grep -c 'data-record-waiting' "$WORK/r5190-detail")|$(curl -s -b "$JAR" "$B/admin.php?module=enquiries&status=waiting&search=a5190%40example.cz" | grep -q "action=detail&amp;id=$R5190_A\"" && echo 1 || echo 0)" \
   "1|$R5190_ADMIN|today|1|1"
 R5190_B=$(r5190_new b5190@example.cz 2 "$R5190_ADMIN")
 r5190_reply "$R5190_B" -d after=open
