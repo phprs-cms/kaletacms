@@ -926,12 +926,18 @@ a zapečetěné soukromé soubory).
    projde stejnými kontrolami jako kopie nahraná ručně.
 4. Zadejte obnovovací klíč a u té kopie klikněte na **Obnovit**. Jako každá obnova nejdřív uloží současný stav do zálohy,
    vrátí, co obnova nesmí vrátit (vymazané osoby, stav přihlášení), a špatný klíč odmítne dřív, než se cokoli změní.
-   Přihlaste se účty ze zálohy.
+   Nastavení úložiště, které jste zadali v kroku 2, zůstane – nenahradí ho to z kopie (starého webu). Přihlaste se účty
+   ze zálohy.
 5. **Vrátit chybějící soubory** stáhne média a soukromé soubory (životopisy, interní soubory, přílohy oznámení
-   a poptávek), které webu chybí, po dávkách – nechte stránku otevřenou, pokračuje sama. Soubor, který na webu je, se
-   nikdy nepřepíše a nic se nesmaže; soubor médií musí být typ, který web přijímá (SVG se vyčistí jako při nahrání),
-   soukromý soubor se dešifruje obnovovacím klíčem a přistane ve své soukromé složce. Na konci stránka ukáže počty –
-   vráceno, už tu bylo, přeskočeno, nepodařilo se, čeká na klíč.
+   a poptávek), které webu chybí, po dávkách – nechte stránku otevřenou, pokračuje sama. Vrátí se jen soubory, které
+   obnovená databáze ještě používá: médium z knihovny Média (i s jeho variantami WebP a srcset) a soukromý soubor, který
+   uvádí některý záznam. Soubor odstraněný před zálohou – mezi nimi i životopis vymazané osoby – a soukromý soubor, který
+   má kopie mimo server na seznamu souborů smazaných z tohoto webu, zůstanou venku a započítají se jako *vynechané*.
+   Soubor, který na webu je, se nikdy nepřepíše a nic se nesmaže; soubor médií musí být typ, který web přijímá (SVG se
+   vyčistí jako při nahrání), soukromý soubor se dešifruje obnovovacím klíčem a přistane ve své soukromé složce. Na konci
+   stránka ukáže počty – vráceno, už tu bylo, přeskočeno, vynecháno, nepodařilo se, čeká na klíč. Seznamy soukromých
+   souborů se otevřou jen se starým `vault_key` (krok 1); bez něj se jejich soubory nevrátí – vložte řádek a spusťte to
+   znovu. Složka s více než 200 000 soubory se vypíše jen do té míry a stránka na to upozorní.
 
 Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sql.gz.enc` přes FTP do `storage/zalohy/` a složku
 `media/` do kořene webu a zálohu obnovte s obnovovacím klíčem.

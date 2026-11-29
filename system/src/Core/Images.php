@@ -200,15 +200,34 @@ final class Images
     public static function delete(string ...$paths): void
     {
         foreach ($paths as $path) {
-            if (!preg_match('#^(media/\d{4}/\d{2}/[a-z0-9-]+)\.(jpg|png|webp|gif|svg)$#D', $path, $m)
-                && !(Files::importedName($path) && preg_match('#^(media/.+?)\.(jpe?g|png|webp|gif|svg|avif|ico)$#D', $path, $m))) {
+            if (!preg_match('#^media/\d{4}/\d{2}/[a-z0-9-]+\.(jpg|png|webp|gif|svg)$#D', $path)
+                && !(Files::importedName($path) && preg_match('#^media/.+?\.(jpe?g|png|webp|gif|svg|avif|ico)$#D', $path))) {
                 continue;
             }
             // together with the image its variants for srcset and WebP are removed too (also the copy waiting for approval, 3.15)
-            foreach ([$path, $path . '.webp', $path . '.avif', $m[1] . '-1200.' . $m[2], $m[1] . '-1200.' . $m[2] . '.webp', $m[1] . '-1200.' . $m[2] . '.avif'] as $file) {
+            foreach (self::variants($path) as $file) {
                 Files::removeFromMedia($file);
             }
         }
+    }
+
+    /**
+     * The files of one media path (pure): the file itself, its WebP and AVIF twins and the 1200 px srcset variant with its
+     * twins – what delete() removes, and (3.57 review) what a restore from the off-site copy counts as used by a ka_media row.
+     *
+     * @return list<string>
+     */
+    public static function variants(string $path): array
+    {
+        if ($path === '') {
+            return [];
+        }
+        $files = [$path, $path . '.webp', $path . '.avif'];
+        if (preg_match('#^(.+)\.([A-Za-z0-9]+)$#D', $path, $m) === 1) {
+            array_push($files, $m[1] . '-1200.' . $m[2], $m[1] . '-1200.' . $m[2] . '.webp', $m[1] . '-1200.' . $m[2] . '.avif');
+        }
+
+        return $files;
     }
 
     /**

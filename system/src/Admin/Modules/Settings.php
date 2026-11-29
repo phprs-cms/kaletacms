@@ -1181,7 +1181,7 @@ class Settings extends Module
         try {
             // 3.46 (N156): the state of today, put back over the restored tables afterwards – review M2: written to a file before
             // a table changes, so a request that dies in the middle leaves it for the next request to finish
-            $today = $ledger::capture($this->db, $madeAt, (int) ($this->app->auth()->user()['idu'] ?? 0));
+            $today = $ledger::capture($this->db, $madeAt, (int) ($this->app->auth()->user()['idu'] ?? 0), \Kaleta\Core\OffsiteRestore::fetched($file));
             $safetyBackup = Backup::create($this->db, 'predobnovou', false);
             $ledger::begin($today, $file, $safetyBackup, $madeAt);
             $statementCount = Backup::restore($this->db, $file, Backup::encrypted($file) ? $key : null);
@@ -1321,9 +1321,10 @@ class Settings extends Module
         }
         if ($state['faze'] === 'done') {
             $counts = ['media' => (int) $state['media'], 'private' => (int) $state['private'], 'present' => (int) $state['present'], 'skipped' => (int) $state['skipped'],
-                'failed' => (int) $state['failed'], 'needs_key' => (int) $state['needs_key'], 'other_key' => (int) $state['other_key']];
+                'unused' => (int) ($state['unused'] ?? 0), 'failed' => (int) $state['failed'], 'needs_key' => (int) $state['needs_key'], 'other_key' => (int) $state['other_key'],
+                'incomplete' => !empty($state['incomplete']) ? 1 : 0];
             \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'files brought back from off-site copy', implode(', ', array_map(fn (string $k, int $v): string => $k . ' ' . $v, array_keys($counts), $counts)));
-            \Kaleta\Core\Events::record($this->db, 'backup.files_restored', $counts['failed'] > 0 ? 'warning' : 'info', t('Files were brought back from the off-site copy: %d media files, %d private files.', $counts['media'], $counts['private']),
+            \Kaleta\Core\Events::record($this->db, 'backup.files_restored', $counts['failed'] > 0 || $counts['incomplete'] > 0 ? 'warning' : 'info', t('Files were brought back from the off-site copy: %d media files, %d private files.', $counts['media'], $counts['private']),
                 $counts + ['user' => (int) ($this->app->auth()->user()['idu'] ?? 0)]);
         }
 

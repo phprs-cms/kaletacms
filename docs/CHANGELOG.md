@@ -24,7 +24,10 @@ tools/list byte-identical).
    this site's and other sites' told apart by the site mark in the name (a copy from before 3.46 has none). **Download for
    restore** puts one into `storage/zalohy/` – only a name the listing has, only when the disk has room, and only when the
    file carries the header of an encrypted backup – where it waits as an *uploaded copy* for the existing restore: the
-   recovery key, the safety backup, the restore ledger. Nothing new is trusted.
+   recovery key, the safety backup, the restore ledger. Nothing new is trusted. Review: a restore of a copy downloaded
+   this way keeps today's connection to the storage (`RestoreLedger::OFFSITE_SETTINGS` – Copy to, server, user, sealed
+   password, folder, region; marked by `OffsiteRestore::FETCHED`) also onto another site's copy; a restore of a local
+   backup puts the backup's back as before. A name with an impossible time (`…-256161-…`) shows no time instead of failing.
 3. **Bring back missing files (A4).** After a restore, **Bring back missing files** downloads the media and private files the
    copy has and the site lacks, in batches of 20 seconds that continue by themselves (`data-auto-odeslat`) and resume from
    `storage/zalohy/obnova-souboru.json` (a run not continued for 24 hours is over). A file on the site is never overwritten
@@ -32,7 +35,15 @@ tools/list byte-identical).
    `contentMatches`; an SVG is cleaned) – a `.php` or a file that is not what its name says stays out; a private file only to
    its private folder, decrypted with the site's recovery key (saved by the restore that used it) and still sealed as on the
    old server. The page ends with the counts – brought back, already there, skipped, failed, waiting for the key, encrypted
-   with another key – also as the event `backup.files_restored` and in the change log.
+   with another key – also as the event `backup.files_restored` and in the change log. Review: only files the restored
+   database still uses come back (`OffsiteRestore::referencedFiles` – the media of `ka_media` with their `Images::variants`,
+   the files the applications, enquiries, internal files, whistleblowing cases and requests list) and never a private file
+   the copy's manifest lists as deleted here (`deletedPrivate`, `smazano`/`nesmazano`) – otherwise an erased person's CV
+   would come back and the off-site deletion of it would be cancelled; they are counted as *left out* (`unused`). A list
+   sealed under another `vault_key` names no file (the note says to put the old line in and run it again). A download
+   stops at the size the listing gave, the disk must have room for each file, `.fetch-*.part` leftovers are swept with
+   the other leftovers, and a listing cut at `SCAN_LIMIT` (or below the depth limit, or an S3 listing with pages left)
+   ends as a warning (`incomplete`, the event a warning).
 4. **A new server (A5, owner decision 1).** Install an empty Kaleta, sign in, enter the storage settings and the recovery key,
    then steps 2 and 3. No page reachable without signing in accepts the storage's credentials or the key (the actions
    answer 400 without a session); listing, downloading and starting the files need the recent proof of the administrator,
@@ -47,7 +58,9 @@ tools/list byte-identical).
    (`podpis3`; v2 is unchanged, so 3.56 and older verify as before and ignore the field). A release that needs a missing
    required extension is not offered (`Updater::choose` → `vyzaduje_rozsireni`; Backups and updates and System status name
    the extension), and `install()` re-checks the manifest and the package's own constant before a file is written. A list
-   changed after signing refuses the manifest; one without v3 states no extensions. System status lists the extensions from
+   changed after signing refuses the manifest; one without v3 states no extensions. Review: a field this version cannot
+   read (a key or a name a later release may add) is dropped with its v3 instead of refusing the manifest, and a manifest
+   read under v1 ignores a v3; `tools/check-channel.php` requires a valid `podpis3` on every manifest from 3.57.0 on. System status lists the extensions from
    the constants (a new row for zip; gd stays red as before) and adds a row for the offered version: what it needs or will
    run without. The installed 3.56 updater ignores the field, so this protects updates from 3.57 on.
 

@@ -55,6 +55,13 @@ final class RestoreLedger
         'firewall_enabled', 'firewall_ips', 'firewall_countries', 'firewall_probes', 'firewall_rate', 'firewall_proxy',
         'captcha_provider', 'captcha_site_key', 'captcha_secret', 'captcha_fail_open'];
 
+    /**
+     * 3.57 review (6): the connection to the off-site storage, today's after a restore of a copy downloaded from it
+     * (OffsiteRestore::fetched) – the administrator just entered them, the copy holds the old site's (a password sealed under
+     * the old vault_key would not even open here). Only for that path: a restore of a local backup puts the old ones back.
+     */
+    public const array OFFSITE_SETTINGS = ['remote_backup', 'backup_host', 'backup_user', 'backup_password', 'backup_folder', 'backup_region', 'backup_test_url'];
+
     /** Review M4: the settings that say "sent already" for a period – today's value stays when it is later than the backup's. */
     public const array SENT_MARKERS = ['report_last_month', 'fleet_digest_sent', 'inbox_digest_day'];
 
@@ -223,11 +230,11 @@ final class RestoreLedger
 
     /**
      * When a backup was made, as the site's wall time (Y-m-d H:i:s), from its name (kaleta-YYYYMMDD-HHMMSS-…, also an
-     * uploaded ….enc copy); null for a name without it. Pure.
+     * uploaded ….enc copy); null for a name without it – 3.57 review: or with an impossible date or time (25:61:61). Pure.
      */
     public static function madeAt(string $file): ?string
     {
-        if (preg_match('/^kaleta-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-/', basename($file), $m) !== 1 || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        if (preg_match('/^kaleta-(\d{4})(\d{2})(\d{2})-([01]\d|2[0-3])([0-5]\d)([0-5]\d)-/', basename($file), $m) !== 1 || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
             return null;
         }
 
@@ -284,7 +291,7 @@ final class RestoreLedger
      *
      * @return array<string, mixed>
      */
-    public static function capture(Db $db, ?string $madeAt = null, int $user = 0): array
+    public static function capture(Db $db, ?string $madeAt = null, int $user = 0, bool $offsite = false): array
     {
         $site = self::siteKeys($db);
         foreach ($site as $hash) {
@@ -325,6 +332,8 @@ final class RestoreLedger
             'codes' => self::attempt(fn (): array => array_map('strval', array_column($db->all('SELECT otisk FROM {oauth_kody}'), 'otisk')), []),
             'connectors' => $connectors,
             'settings' => $settings,
+            // 3.57 review (6): the off-site connection, only when the backup came from the off-site copy (null = not carried)
+            'offsite' => $offsite ? self::attempt(fn (): array => $db->pairs('SELECT promenna, hodnota FROM {nastaveni} WHERE promenna IN (' . implode(',', array_fill(0, count(self::OFFSITE_SETTINGS), '?')) . ')', self::OFFSITE_SETTINGS), null) : null,
             // 3.51: with the state of a paused send (D10: a structure before 0138 gives the columns of 3.50); 3.54: and the
             // audience (A3: a structure before 0142 gives the columns of 3.51)
             'newsletters' => self::attempt(fn (): array => $db->all('SELECT id, status, scheduled_at, started_at, finished_at, recipients, sent_count, failed_count, ' . implode(', ', self::NEWSLETTER_COLUMNS_351)
@@ -490,6 +499,10 @@ final class RestoreLedger
             $step('connectors', fn (): array => ['connections_kept' => self::connectors($db, $before['connectors'])]);
             $step('signing_key', fn (): array => self::signingKeys($app, $before['settings'] ?? []));
             $step('settings', fn (): array => ['settings_kept' => self::settings($db, $before['settings'] ?? [])]);
+        }
+        if (is_array($before['offsite'] ?? null)) {
+            // 3.57 review (6): also onto another site's copy – the storage the administrator entered to fetch it stays
+            $step('offsite', fn (): array => ['offsite_kept' => self::offsiteSettings($db, $before['offsite'])]);
         }
         $step('newsletters', fn (): array => ['newsletters_stopped' => self::newsletters($db, $before['newsletters'] ?? [])]);
         $step('sent', fn (): array => ['sent_flags_kept' => self::sentFlags($db, $before['flags'] ?? [], $before['settings'] ?? [])]);
@@ -684,6 +697,9 @@ final class RestoreLedger
         }
         if ($done['same_site'] ?? false) {
             $text .= ' ' . self::backupsOwnText(); // 3.46.1 (re-audit M5)
+        }
+        if ((int) ($done['offsite_kept'] ?? 0) > 0) {
+            $text .= ' ' . t('The connection to the off-site storage stays as it was entered here.'); // 3.57 review (6)
         }
 
         return $text;
@@ -967,6 +983,25 @@ final class RestoreLedger
         }
 
         return $count;
+    }
+
+    /**
+     * 3.57 review (6): today's connection to the off-site storage over the restored one (OFFSITE_SETTINGS) – stored values as
+     * they are, a key today did not have is removed.
+     *
+     * @param array<string, string> $settings capture()['offsite']
+     */
+    private static function offsiteSettings(Db $db, array $settings): int
+    {
+        foreach (self::OFFSITE_SETTINGS as $key) {
+            if (array_key_exists($key, $settings)) {
+                $db->run('REPLACE INTO {nastaveni} (promenna, hodnota) VALUES (?, ?)', [$key, (string) $settings[$key]]);
+            } else {
+                $db->run('DELETE FROM {nastaveni} WHERE promenna = ?', [$key]);
+            }
+        }
+
+        return count(self::OFFSITE_SETTINGS);
     }
 
     /**

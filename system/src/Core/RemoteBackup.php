@@ -964,6 +964,9 @@ final class RemoteBackup
                     break;
                 }
             }
+            if ($token !== '') {
+                OffsiteRestore::$scanCut = true; // review 3.57 (7): more pages than SCAN_LIMIT allows – the run says so
+            }
 
             return $files;
         };

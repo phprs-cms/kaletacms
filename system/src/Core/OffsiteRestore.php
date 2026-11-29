@@ -24,6 +24,15 @@ final class OffsiteRestore
     /** 3.57: the state of a run that brings back missing files (restoreFiles) – the files still to download and the counts. */
     public const string FILES_STATE = Backup::FOLDER . '/obnova-souboru.json';
 
+    /**
+     * 3.57 review (6): the database copies fetchBackup() downloaded (name => when) – a restore of one keeps today's
+     * connection to the storage (RestoreLedger::OFFSITE_SETTINGS). Entries older than FETCHED_DAYS are dropped.
+     */
+    public const string FETCHED = Backup::FOLDER . '/offsite-stazene.json';
+
+    /** 3.57 review (6): days a downloaded copy counts as one from the off-site copy. */
+    public const int FETCHED_DAYS = 30;
+
     /** 3.57: seconds one batch of restoreFiles() downloads for; the rest continues with the next request. */
     public const int FILES_SECONDS = 20;
 
@@ -32,6 +41,12 @@ final class OffsiteRestore
 
     /** 3.57: at most this many files a listing of the copy reads (media/ and private/ each). */
     public const int SCAN_LIMIT = 200000;
+
+    /**
+     * Review 3.57 (7): set by a listing (walkFolder, the S3 scan of RemoteBackup) that stopped before the end – SCAN_LIMIT or
+     * the depth limit; listMissing() resets it and records the run as incomplete.
+     */
+    public static bool $scanCut = false;
 
     /**
      * 3.57: the encrypted database copies in the backup folder, newest first – this site's (its mark, Backup::siteMark) and
@@ -112,18 +127,37 @@ final class OffsiteRestore
             if ($size > self::DOWNLOAD_LIMIT || ($free !== false && $size * 1.1 > $free)) {
                 throw new \RuntimeException(t('The off-site copy %s is too large for the free space of this server.', $name));
             }
-            $get($name, $part, self::DOWNLOAD_LIMIT);
+            $get($name, $part, (int) $size); // review 3.57 (2): no more than the listing said
             BackupEncryption::inspect($part); // throws when it is not an encrypted backup of this format
             if (!@rename($part, Backup::FOLDER . '/' . $name)) {
                 throw new \RuntimeException(t('The backup cannot be decrypted here – check the write permissions of storage/zalohy.'));
             }
             @touch(Backup::FOLDER . '/' . $name); // the newest of the uploaded copies – the rotation keeps it
+            $fetched = array_filter(self::fetchedList(), fn (int $at): bool => $at >= time() - self::FETCHED_DAYS * 86400);
+            $fetched[$name] = time();
+            @file_put_contents(self::FETCHED, (string) json_encode($fetched, JSON_UNESCAPED_SLASHES), LOCK_EX);
         } finally {
             $close();
             @unlink($part);
         }
 
         return $name;
+    }
+
+    /** 3.57 review (6): was this backup downloaded from the off-site copy (fetchBackup) in the last FETCHED_DAYS days? */
+    public static function fetched(string $name): bool
+    {
+        $at = self::fetchedList()[basename($name)] ?? null;
+
+        return $at !== null && $at >= time() - self::FETCHED_DAYS * 86400 && Backup::path(basename($name)) !== null;
+    }
+
+    /** @return array<string, int> */
+    private static function fetchedList(): array
+    {
+        $list = is_file(self::FETCHED) ? json_decode((string) file_get_contents(self::FETCHED), true) : null;
+
+        return is_array($list) ? array_filter(array_map(fn (mixed $at): int => is_int($at) ? $at : 0, $list), fn (int $at, int|string $name): bool => $at > 0 && is_string($name) && self::backupName($name), ARRAY_FILTER_USE_BOTH) : [];
     }
 
     /**
@@ -172,12 +206,12 @@ final class OffsiteRestore
                 throw new \RuntimeException(t('There is no run of “Bring back missing files” to continue. Start it again in Settings → Backups and updates.'));
             }
             $state ??= ['faze' => 'list', 'start' => time(), 'at' => time(), 'pending' => [], 'total' => 0, 'media' => 0, 'private' => 0, 'present' => 0,
-                'skipped' => 0, 'failed' => 0, 'needs_key' => 0, 'other_key' => 0, 'errors' => []];
+                'skipped' => 0, 'unused' => 0, 'failed' => 0, 'needs_key' => 0, 'other_key' => 0, 'incomplete' => false, 'errors' => []];
             $began = microtime(true);
             [, $close, , , $get, $scan] = RemoteBackup::open($s);
             try {
                 if ($state['faze'] === 'list') {
-                    self::listMissing($state, $scan);
+                    self::listMissing($state, $scan, $s);
                 }
                 self::fetchMissing($state, $get, $seconds - (int) (microtime(true) - $began), $s);
             } finally {
@@ -224,10 +258,11 @@ final class OffsiteRestore
      * @param array<string, mixed> $state
      * @param callable(string): array<string, int> $scan
      */
-    private static function listMissing(array &$state, callable $scan): void
+    private static function listMissing(array &$state, callable $scan, Settings $s): void
     {
         $remote = [];
         $failure = null;
+        self::$scanCut = false;
         foreach (['media', 'private'] as $folder) {
             try {
                 $remote += $scan($folder);
@@ -239,29 +274,146 @@ final class OffsiteRestore
         if ($remote === [] && $failure !== null) {
             throw new \RuntimeException($failure->getMessage(), 0, $failure);
         }
-        [$state['pending'], $present, $skipped] = self::missingFiles($remote, fn (string $path): bool => file_exists(KALETA_ROOT . '/' . $path));
+        if (self::$scanCut) {
+            // review 3.57 (7): a listing that stopped at SCAN_LIMIT (or the depth limit) is said, never passed off as the whole copy
+            $state['incomplete'] = true;
+            self::note($state, t('The off-site copy holds more files than a run lists (%s per folder), so not all of them were checked.', number_format(self::SCAN_LIMIT, 0, '', ' ')));
+        }
+        // review 3.57 (1): only what the restored database still uses comes back – never a file deleted on purpose (an erased
+        // person's CV, a removed medium), and never a private file the off-site copy has on its list of files deleted here
+        [$referenced, $unreadable] = self::referencedFiles($s);
+        $deleted = self::deletedPrivate();
+        [$state['pending'], $present, $skipped, $unused] = self::missingFiles($remote, fn (string $path): bool => file_exists(KALETA_ROOT . '/' . $path),
+            fn (string $target): bool => isset($referenced[$target]) && !isset($deleted[$target]));
         $state['present'] += $present;
         $state['skipped'] += count($skipped);
+        $state['unused'] = (int) ($state['unused'] ?? 0) + $unused;
         foreach (array_slice($skipped, 0, 5) as $name) {
             self::note($state, t('Skipped (not a file the site takes): %s', $name));
+        }
+        if ($unreadable > 0) {
+            self::note($state, t('%d lists of private files could not be opened – put the line vault_key of the old site into config.php, then run Bring back missing files again.', $unreadable));
         }
         $state['total'] = count($remote);
         $state['faze'] = 'copy';
     }
 
     /**
-     * Which files of the copy the site lacks (pure apart from $exists): remote path => size of the files to bring back, how
-     * many are here already, and the names the site does not take (localTarget) or that exceed DOWNLOAD_LIMIT.
+     * Review 3.57 (1): the files the restored database uses, relative to the site root – the media of ka_media (the file, its
+     * preview and their WebP, AVIF and srcset siblings, Images::variants) and the private files the rows list: the CVs of
+     * applications (attachment_paths, else the sealed list) and of enquiries, enquiry attachments, internal files (every
+     * version), whistleblowing attachments and the attachments of requests. With how many sealed lists could not be opened
+     * (another vault_key) – their files are not known, so they do not come back.
+     *
+     * @return array{0: array<string, true>, 1: int}
+     */
+    public static function referencedFiles(Settings $s): array
+    {
+        $db = $s->db();
+        $files = [];
+        $unreadable = 0;
+        $add = function (?string $absolute) use (&$files): void {
+            if ($absolute !== null && str_starts_with($absolute, KALETA_ROOT . '/')) {
+                $files[substr($absolute, strlen(KALETA_ROOT) + 1)] = true;
+            }
+        };
+        $query = function (string $sql, array $params = []) use ($db): array {
+            try {
+                return $db->all($sql, $params);
+            } catch (\PDOException $e) {
+                Db::rethrowUnlessMissing($e);
+
+                return [];
+            }
+        };
+        foreach ($query('SELECT obr_poloha, nahl_poloha FROM {media}') as $row) {
+            foreach ([...Images::variants((string) $row['obr_poloha']), ...Images::variants((string) $row['nahl_poloha'])] as $path) {
+                $files[$path] = true;
+            }
+        }
+        foreach ($query('SELECT attachments, attachment_paths FROM {applications} WHERE attachments IS NOT NULL OR attachment_paths IS NOT NULL') as $row) {
+            if ($row['attachment_paths'] === null && ApplicationFiles::attachmentsLocked($s, $row['attachments'])) {
+                $unreadable++;
+                continue;
+            }
+            foreach (ApplicationFiles::pathFiles($row['attachment_paths'] ?? ApplicationFiles::paths(ApplicationFiles::attachments($s, $row['attachments']))) as $file) {
+                $add($file);
+            }
+        }
+        $after = 0;
+        while (($enquiries = $query('SELECT idp, data FROM {poptavky} WHERE idp > ? ORDER BY idp LIMIT 500', [$after])) !== []) {
+            foreach ($enquiries as $row) {
+                $after = (int) $row['idp'];
+                foreach (json_decode((string) $row['data'], true) ?: [] as $field) {
+                    if (is_array($field) && is_string($field[2] ?? null) && preg_match('#^\d{4}/\d{2}/[a-f0-9]{24}\.[a-z0-9]{2,5}$#D', $field[2]) === 1) {
+                        $add(ApplicationFiles::OLD_FOLDER . '/' . $field[2]);
+                        $add(ApplicationFiles::FOLDER . '/' . ApplicationFiles::sealedTarget($field[2])); // a CV sealed by the move to applications
+                    }
+                }
+            }
+        }
+        foreach (InternalFiles::storedPaths($db) as $file) {
+            $add($file);
+        }
+        foreach ($query('SELECT attachments FROM {whistleblowing_cases} WHERE attachments IS NOT NULL') as $row) {
+            $list = Whistleblowing::decrypt($s, (string) $row['attachments']);
+            if ($list === null) {
+                $unreadable++;
+                continue;
+            }
+            foreach ((array) json_decode($list, true) as $attachment) {
+                if (is_array($attachment) && is_string($attachment['path'] ?? null) && preg_match('#^\d{4}/[a-f0-9]{32}\.[a-z0-9]{2,5}$#D', $attachment['path']) === 1) {
+                    $add(Whistleblowing::FOLDER . '/' . $attachment['path']);
+                }
+            }
+        }
+        foreach ($query("SELECT files FROM {requests} WHERE files IS NOT NULL AND files <> ''") as $row) {
+            if (Vault::openFor($s, Requests::FILE_PURPOSE, (string) $row['files']) === null) {
+                $unreadable++;
+                continue;
+            }
+            foreach (Requests::files($s, $row['files']) as $file) {
+                $add(Requests::filePath((string) $file['path']));
+            }
+        }
+
+        return [$files, $unreadable];
+    }
+
+    /**
+     * Review 3.57 (1): the private files the off-site copy has on its list of files deleted from this site (PRIVATE_MANIFEST:
+     * "smazano" – gone, deleted off-site after backup_remote_days – and "nesmazano", whose deletion the target refused). One
+     * of them brought back would also cancel its deletion from the copy (RemoteBackup::privateGone).
+     *
+     * @return array<string, true>
+     */
+    public static function deletedPrivate(): array
+    {
+        $manifest = is_file(RemoteBackup::PRIVATE_MANIFEST) ? json_decode((string) file_get_contents(RemoteBackup::PRIVATE_MANIFEST), true) : null;
+        if (!is_array($manifest)) {
+            return [];
+        }
+        $paths = array_keys([...(array) ($manifest['smazano'] ?? []), ...(array) ($manifest['nesmazano'] ?? [])]);
+
+        return array_fill_keys(array_map('strval', $paths), true);
+    }
+
+    /**
+     * Which files of the copy the site lacks (pure apart from $exists and $wanted): remote path => size of the files to bring
+     * back, how many are here already, the names the site does not take (localTarget) or that exceed DOWNLOAD_LIMIT, and
+     * (review 3.57, 1) how many the site no longer uses ($wanted false – deleted on purpose, or not listed by the database).
      *
      * @param array<string, int> $remote
      * @param callable(string): bool $exists the local path (relative to the site root)
-     * @return array{0: array<string, int>, 1: int, 2: list<string>}
+     * @param (callable(string): bool)|null $wanted the local path – does the restored site use it? null = every file
+     * @return array{0: array<string, int>, 1: int, 2: list<string>, 3: int}
      */
-    public static function missingFiles(array $remote, callable $exists): array
+    public static function missingFiles(array $remote, callable $exists, ?callable $wanted = null): array
     {
         $pending = [];
         $present = 0;
         $skipped = [];
+        $unused = 0;
         ksort($remote);
         foreach ($remote as $path => $size) {
             $path = (string) $path;
@@ -270,12 +422,25 @@ final class OffsiteRestore
                 $skipped[] = $path;
             } elseif ($exists($target)) {
                 $present++;
+            } elseif ($wanted !== null && !$wanted($target)) {
+                $unused++;
             } else {
                 $pending[$path] = (int) $size;
             }
         }
 
-        return [$pending, $present, $skipped];
+        return [$pending, $present, $skipped, $unused];
+    }
+
+    /**
+     * Review 3.57 (2): does the disk have room for one download of $size bytes (pure)? The part file, for a private file also
+     * its decrypted twin, and a tenth more; an unknown free space ($free false) does not stop it.
+     */
+    public static function roomFor(int $size, bool $private, int|float|false $free): bool
+    {
+        $need = $size * ($private ? 2 : 1);
+
+        return $free === false || $need + intdiv($need, 10) <= $free;
     }
 
     /**
@@ -291,6 +456,7 @@ final class OffsiteRestore
         $start = microtime(true);
         while ($state['pending'] !== [] && microtime(true) - $start < max(1, $seconds)) {
             $remote = (string) array_key_first($state['pending']);
+            $size = (int) $state['pending'][$remote];
             unset($state['pending'][$remote]);
             $target = self::localTarget($remote);
             if ($target === null) {
@@ -306,10 +472,15 @@ final class OffsiteRestore
                 $state['needs_key']++;
                 continue;
             }
+            if (!self::roomFor($size, $private, @disk_free_space(Backup::FOLDER))) {
+                $state['failed']++;
+                self::note($state, $remote . ' – ' . t('There is not enough free space on this server for it.'));
+                continue;
+            }
             $part = Backup::FOLDER . '/.fetch-' . bin2hex(random_bytes(6)) . '.part';
             $plain = $part . '.plain';
             try {
-                $get($remote, $part, self::DOWNLOAD_LIMIT);
+                $get($remote, $part, $size); // review 3.57 (2): no more than the listing said
                 if ($private) {
                     if (!hash_equals(BackupEncryption::inspect($part)['key_id'], BackupEncryption::keyId((string) $key))) {
                         $state['other_key']++;
@@ -449,10 +620,15 @@ final class OffsiteRestore
                 }
                 if ($type === 'dir' && $folder !== '' && $depth < 12) {
                     $queue[] = [$path, $depth + 1];
+                } elseif ($type === 'dir' && $folder !== '') {
+                    self::$scanCut = true; // deeper than the walk goes
                 } elseif ($type === 'file' && ($folder !== '' || str_starts_with((string) $name, 'kaleta-'))) {
                     $files[$path] = $size;
                 }
             }
+        }
+        if ($queue !== []) {
+            self::$scanCut = true; // review 3.57 (7): stopped at SCAN_LIMIT with folders still to read
         }
 
         return $files;

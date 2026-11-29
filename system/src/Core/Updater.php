@@ -1064,10 +1064,15 @@ final class Updater
             throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
         }
         if (!array_key_exists('podpis2', $manifest)) {
-            unset($manifest['kanal']);
+            unset($manifest['kanal'], $manifest['podpis3']); // 3.57 review: v3 extends v2 – without v2 there is nothing for it to cover
         }
         // 3.57: the extensions a release needs only under a valid signature v3; one that is there but does not match refuses the
-        // manifest like v2, a manifest without it states no extensions (install() still reads the package's own list)
+        // manifest like v2, a manifest without it states no extensions (install() still reads the package's own list).
+        // 3.57 review (4): a field this version cannot read (a key or a name a later release may add) is dropped, not refused –
+        // nothing is signed over it here, and install() checks the package's own constant before a file is written
+        if (array_key_exists('podpis3', $manifest) && Signature::manifestMessageV3($manifest) === null) {
+            unset($manifest['podpis3']);
+        }
         if (array_key_exists('podpis3', $manifest) && !Signature::manifestValidV3($manifest, $keyFile)) {
             throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
         }

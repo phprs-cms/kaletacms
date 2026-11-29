@@ -23,7 +23,7 @@
 <?php foreach ($copies as $copy): ?>
 <tr>
 	<td><?= e($copy['name']) ?></td>
-	<td class="cislo"><?= $copy['made'] !== null ? e(format_date(new DateTimeImmutable($copy['made']), true)) : '–' ?></td>
+	<td class="cislo"><?php $made = $copy['made'] !== null ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $copy['made']) : false; // 3.57 review: never an exception from a name ?><?= $made !== false ? e(format_date($made, true)) : '–' ?></td>
 	<td class="cislo"><?= format_count($copy['size'] / 1024) ?> kB</td>
 	<td><?= e($copy['own'] ? t('this site') : ($copy['mark'] !== '' ? t('another site (%s)', $copy['mark']) : t('a copy from before 3.46'))) ?></td>
 	<td class="akce"><?php if (in_array($copy['name'], $local, true)): ?><?= e(t('downloaded')) ?><?php else: ?><button class="navigace" type="submit" name="soubor" value="<?= e($copy['name']) ?>"><?= e(t('Download for restore')) ?></button><?php endif ?></td>
@@ -33,6 +33,6 @@
 </table>
 </div>
 </form>
-<p class="napoveda"><?= e(t('A copy of another site is the one to pick on a new server that replaces it. The recovery key of that site opens it; this site\'s accounts and settings are replaced by the ones in the copy.')) ?></p>
+<p class="napoveda"><?= e(t('A copy of another site is the one to pick on a new server that replaces it. The recovery key of that site opens it; this site\'s accounts and settings are replaced by the ones in the copy – only the storage settings entered here stay.')) ?></p>
 <?php endif ?>
 <p><a class="navigace" href="<?= e($module->url('', ['tab' => 'backups'])) ?>"><?= e(t('Back to Backups and updates')) ?></a></p>

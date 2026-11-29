@@ -114,7 +114,7 @@ Jak to funguje (`Core\Updater`):
   povýšení vynechal, dostane novou řadu s její první bezpečnostní záplatou.
 - Kanál ukazují: administrace (karty Nejnovější/Stabilní), Stav systému, měsíční zpráva (řádek *Verze Kalety*), MCP
   `site_info` (`update_channel`) a `get_health` (`update`), heartbeat konzole webů (`update_channel`).
-- `tools/check-channel.php` (i denní kontrola) ověří oba manifesty: podpis v1 i v2, balíček, klíče, `"kanal"` a že Stable
+- `tools/check-channel.php` (i denní kontrola) ověří oba manifesty: podpis v1, v2 i v3 (od 3.57.0), balíček, klíče, `"kanal"` a že Stable
   není napřed před Latest. Dokud stabilní manifest neexistuje (404), kontroluje se jen Latest.
 
 ### Kde stabilní manifest leží
@@ -185,6 +185,12 @@ Manifest (`aktualizace.json` i `aktualizace-stable.json`) nese od 3.9 **dva podp
   kterou web čte (chybějící text = prázdný, příznak `true`/`false`, otisk malými písmeny, každá změna seznamu
   `<délka>:<text>`). Díky délkám nemůže žádná hodnota „přetéct“ do jiného pole. Platí jen klíč uvedený v `klic`.
   Starší weby pole `podpis2` neznají a přeskočí ho.
+- `podpis3` (v3, od 3.57): přes stejné řádky jako v2 pod hlavičkou `kaleta-manifest-v3\n` a navíc řádek `rozsireni` –
+  rozšíření PHP, která vydání potřebuje a používá (`Core\Signature::manifestMessageV3`). `tools/release.php` je čte
+  z `system/bootstrap.php` balíčku a podepíše je do každého manifestu od 3.57.0. Web od 3.57 seznam pod platným v3 použije,
+  bez v3 seznam zahodí (instalace stejně ověří konstantu v balíčku); v3, který nad čitelným seznamem neplatí, manifest
+  odmítne. Seznam, který tahle verze přečíst neumí (nový klíč nebo jméno z pozdějšího vydání), se zahodí, neodmítne.
+  `tools/check-channel.php` (i denní kontrola) chce platný `podpis3` u každého manifestu verze 3.57.0 a novější.
 
 Web od 3.9 manifest ověří hned po stažení, dřív než cokoli nabídne (`Core\Updater::verified`):
 

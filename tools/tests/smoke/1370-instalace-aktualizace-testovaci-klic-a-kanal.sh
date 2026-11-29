@@ -3,6 +3,7 @@ cat > "$WORK/vydani-test.php" <<'PHP'
 <?php
 [$site, $port] = [$argv[1], $argv[2]];
 require $site . '/system/src/Core/Signature.php';
+require $site . '/system/src/Core/PhpExtensions.php'; // 3.57: signature v3 reads the extension names
 $pair = sodium_crypto_sign_keypair();
 $sk = sodium_crypto_sign_secretkey($pair);
 file_put_contents($site . '/system/aktualizace.pub', base64_encode(sodium_crypto_sign_publickey($pair)) . " test\n");
@@ -20,8 +21,10 @@ $zip->addFromString('index.php', (string) file_get_contents($site . '/index.php'
 $zip->addFromString('system/aktualizace.pub', (string) file_get_contents($site . '/system/aktualizace.pub')); // the same test key: tools/check-channel.php checks the keys of the package
 $zip->close();
 $sha = hash_file('sha256', dirname($site) . '/kanal/k.zip');
-// signed as tools/release.php signs: v1 ("podpis") and v2 over every field ("podpis2", 3.9)
-$m = Kaleta\Core\Signature::signManifest(['verze' => '3.99.9', 'vydano' => date('Y-m-d'), 'url' => "http://127.0.0.1:$port/k.zip", 'sha256' => $sha, 'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'zmeny' => ['test']], $sk);
+// signed as tools/release.php signs: v1 ("podpis"), v2 over every field ("podpis2", 3.9) and v3 with the PHP extensions ("podpis3", 3.57 –
+// tools/check-channel.php requires it from 3.57.0 on)
+$m = Kaleta\Core\Signature::signManifest(['verze' => '3.99.9', 'vydano' => date('Y-m-d'), 'url' => "http://127.0.0.1:$port/k.zip", 'sha256' => $sha, 'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'zmeny' => ['test'],
+    'rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => []]], $sk);
 file_put_contents(dirname($site) . '/kanal/ok.json', json_encode($m));
 // 3.3.2 (N40): the same release, genuinely signed as a security release (the source changes its answer between check and installation)
 file_put_contents(dirname($site) . '/kanal/ok-bezpecnostni.json', json_encode(Kaleta\Core\Signature::signManifest(['bezpecnostni' => true] + $m, $sk)));
@@ -72,6 +75,9 @@ $channels = [
     'podvrh' => [$signed('3.99.10', 'latest'), ['kanal' => 'stable'] + $signed('3.99.10', 'latest')],
     // the manifest published today (3.8.0, written before v2 existed): the daily check keeps passing on its v1 signature
     'stary' => [array_diff_key($signed('3.8.0', 'latest'), ['podpis2' => 1]), null],
+    // 3.57 (review): a 3.57+ manifest without v3, and one whose extensions changed after signing (v3 fails)
+    'bezv3' => [array_diff_key($signed('3.99.10', 'latest'), ['podpis3' => 1]), null],
+    'podvrhv3' => [['rozsireni' => ['required' => [], 'recommended' => []]] + $signed('3.99.10', 'latest'), null],
     // 3.10 (N39-7): a manifest signed 50 days ago (sites warn at 60, the check two weeks earlier) and one without a signed date
     'zastaraly' => [Kaleta\Core\Signature::signManifest(['verze' => '3.99.10', 'kanal' => 'latest', 'vydano' => date('Y-m-d', strtotime('-50 days'))] + $m, $sk), null],
     'nedatovany' => [Kaleta\Core\Signature::signManifest(['verze' => '3.99.10', 'kanal' => 'latest', 'vydano' => ''] + $m, $sk), null],
@@ -256,13 +262,16 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&a
 channel_source ok.json; backups_page
 contains -F 'nemá proto stabilní protějšek' "$WORK/response" && contains -F 'value="3.99.9"' "$WORK/response" && echo "  ok     3.8 channels: a custom source without a stable twin keeps working on Stable" || { echo "  CHYBA  3.8 channels: custom source on Stable"; ERRORS=$((ERRORS+1)); }
 # tools/check-channel.php checks both manifests (signature, package, keys, the channel mark) and skips a stable one not yet published
-for c in kanaly spatne bez podvrh stary; do
+for c in kanaly spatne bez podvrh stary bezv3 podvrhv3; do
   if php "$WORK/web/tools/check-channel.php" "http://127.0.0.1:$CHANNEL_PORT/$c/aktualizace.json" > "$WORK/channel-$c.txt" 2>&1; then echo ok >> "$WORK/channel-$c.txt"; else echo failed >> "$WORK/channel-$c.txt"; fi
 done
 expect "3.8 check-channel: both manifests pass, a latest one at the stable address fails, a missing stable one is skipped" \
   "$(tail -1 "$WORK/channel-kanaly.txt")|$(contains -F 'aktualizace-stable.json – nabízená verze: 3.99.9' "$WORK/channel-kanaly.txt" && echo stable)|$(tail -1 "$WORK/channel-spatne.txt")|$(contains -F '"kanal": "stable"' "$WORK/channel-spatne.txt" && echo why)|$(tail -1 "$WORK/channel-bez.txt")|$(contains -F '404' "$WORK/channel-bez.txt" && echo skipped)" \
   "ok|stable|failed|why|ok|skipped"
 [ "$(tail -1 "$WORK/channel-kanaly.txt")" = ok ] || cat "$WORK/channel-kanaly.txt"
+expect "3.57 review check-channel: a 3.57+ manifest without signature v3 fails, one whose extensions changed after signing fails" \
+  "$(tail -1 "$WORK/channel-bezv3.txt")|$(contains -F 'podpis3) with the PHP extensions (rozsireni) is missing' "$WORK/channel-bezv3.txt" && echo why)|$(tail -1 "$WORK/channel-podvrhv3.txt")|$(contains -F 'signature v3 (podpis3) does NOT hold' "$WORK/channel-podvrhv3.txt" && echo why)" \
+  "failed|why|failed|why"
 expect "3.9 check-channel: a relabelled stable manifest fails on signature v2; a pre-3.9 manifest without v2 passes on v1" \
   "$(tail -1 "$WORK/channel-podvrh.txt")|$(contains -F 'podpis v2 (podpis2) NEPLATÍ' "$WORK/channel-podvrh.txt" && echo why)|$(tail -1 "$WORK/channel-stary.txt")|$(contains -F 'bez podpisu v2' "$WORK/channel-stary.txt" && echo noted)" \
   "failed|why|ok|noted"

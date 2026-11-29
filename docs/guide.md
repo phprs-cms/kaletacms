@@ -972,12 +972,18 @@ and the sealed private files).
    goes through the same checks as a copy uploaded by hand.
 4. Enter the recovery key and click **Restore** at that copy. As every restore, it saves the current state to a backup
    first, puts back what a restore must never bring back (erased people, sign-in state) and refuses a wrong key before
-   anything changes. Sign in with the accounts from the backup.
+   anything changes. The storage settings you entered in step 2 stay – the copy's own (the old site's) do not replace
+   them. Sign in with the accounts from the backup.
 5. **Bring back missing files** downloads the media and the private files (CVs, internal files, whistleblowing and enquiry
-   attachments) that the site lacks, in batches – keep the page open, it continues by itself. A file that is on the site
-   is never overwritten and nothing is deleted; a media file must be a type the site accepts (an SVG is cleaned as an
-   upload), a private file is decrypted with the recovery key and lands in its private folder. The page ends with the
-   counts – brought back, already there, skipped, failed, waiting for the key.
+   attachments) that the site lacks, in batches – keep the page open, it continues by itself. Only files the restored
+   database still uses come back: a medium of the Media library (with its WebP and srcset siblings) and a private file a
+   row lists. A file removed before the backup – an erased person's CV among them – and a private file the off-site copy
+   has on its list of files deleted from this site stay out, counted as *left out*. A file that is on the site is never
+   overwritten and nothing is deleted; a media file must be a type the site accepts (an SVG is cleaned as an upload), a
+   private file is decrypted with the recovery key and lands in its private folder. The page ends with the counts –
+   brought back, already there, skipped, left out, failed, waiting for the key. Lists of private files open only with the
+   old `vault_key` (step 1); without it their files are not brought back – put the line in and run it again. A folder of
+   more than 200,000 files is listed only that far, and the page says so in a warning.
 
 Without a connection to the storage the manual way still works: upload `kaleta-….sql.gz.enc` over FTP into
 `storage/zalohy/` and the `media/` folder into the site's root, then restore it with the recovery key.

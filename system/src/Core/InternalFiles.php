@@ -922,6 +922,25 @@ final class InternalFiles
         }
     }
 
+    /**
+     * 3.57 review: the disk paths of every stored version – a restore from the off-site copy brings back only the files the
+     * restored database still lists (OffsiteRestore::referencedFiles). Paths only, nothing of a file's name or content.
+     *
+     * @return list<string>
+     */
+    public static function storedPaths(Db $db): array
+    {
+        try {
+            $paths = array_map('strval', array_column($db->all('SELECT path FROM {internal_file_versions}'), 'path'));
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+
+            return [];
+        }
+
+        return array_values(array_filter(array_map(self::diskPath(...), $paths), 'is_string'));
+    }
+
     /** The disk path of a stored path, or null when it is not one this class writes (pure apart from the constant). */
     public static function diskPath(string $path): ?string
     {

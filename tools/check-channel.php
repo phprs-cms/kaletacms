@@ -23,6 +23,9 @@
  * major from 4 on has its own manifest next to it (aktualizace-4.json, Core\Updater::manifestFile), checked the same way
  * up to the major after this code's – while one is not published (404), it is skipped. --major=<url> checks another address.
  *
+ * 3.57 (review): signature v3 ("podpis3", over the v2 fields and the PHP extensions "rozsireni" – Core\Signature::manifestValidV3)
+ * must hold when it is there, and must be there on any manifest of SIGNED_V3_SINCE or later.
+ *
  * Signs nothing and needs no private key.
  */
 
@@ -47,6 +50,9 @@ foreach ($arguments as $i => $argument) {
 }
 /** The check fails this many days before sites warn about old update information – two weeks to re-sign it. */
 const RESIGN_BEFORE_DAYS = 14;
+
+/** 3.57 (review): manifests of this release and later must carry a valid signature v3 (podpis3, the PHP extensions). */
+const SIGNED_V3_SINCE = '3.57.0';
 
 $manifestUrl = array_values($arguments)[0] ?? Updater::DEFAULT_URL;
 $stableUrl = $stableArgument ?? Updater::stableUrl($manifestUrl);
@@ -117,6 +123,15 @@ $check = static function (string $json, string $label, bool $stableManifest = fa
         $errors[] = "$label: chybí podpis v2 (podpis2) – weby od 3.9 manifest odmítnou; podepište ho znovu nástrojem tools/release.php z větve main";
     } else {
         echo "$label: bez podpisu v2 – vydání před " . Updater::SIGNED_V2_SINCE . ", platí podpis v1 (tak ho čtou weby do 3.8)\n";
+    }
+    // 3.57 (review): signature v3 ("podpis3") over the PHP extensions a release needs ("rozsireni") – what installations from 3.57
+    // on check (Core\Updater::verified); release.php signs it into every manifest of 3.57.0 or later
+    if (array_key_exists('podpis3', $m)) {
+        if (!Signature::manifestValidV3($m, $keys)) {
+            $errors[] = "$label: signature v3 (podpis3) does NOT hold – sites from 3.57 refuse the manifest (the list rozsireni changed after signing, or the key in \"klic\" is not in system/aktualizace.pub)";
+        }
+    } elseif (preg_match('/^(\d+\.\d+\.\d+)/', $m['verze'], $release) !== 1 || version_compare($release[1], SIGNED_V3_SINCE, '>=')) {
+        $errors[] = "$label: signature v3 (podpis3) with the PHP extensions (rozsireni) is missing – every release from " . SIGNED_V3_SINCE . " carries it; sign it again with tools/release.php";
     }
     $zip = (string) tempnam(sys_get_temp_dir(), 'kaleta');
     file_put_contents($zip, $download($m['url']));
