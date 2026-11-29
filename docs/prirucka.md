@@ -91,14 +91,15 @@ webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
 - **Podmínky zobrazení** (Pokročilé): prvek jen od–do data (akční banner) nebo jen pro nepřihlášené či přihlášené.
   V šabloně položky a uvnitř Výpisu kolekce nabídne **Zobrazit jen, když je vyplněno (3.56)** pole položky: zaškrtněte
   jedno nebo víc a prvek se ukáže, jen když aspoň jedno z nich má hodnotu – nadpis „Telefon“ u položky bez telefonu zmizí.
+  Uvnitř výpisu kategorií jsou to pole kategorie: název, popis, obrázek, nadřazená kategorie.
   Taková stránka zůstává v mezipaměti. Na plátně je prvek vidět vždy, na obyčejné stránce (bez položky) se neukáže nikdy.
   Uvnitř komponenty podmínka čte vlastnosti komponenty, ne položku; má-li zmizet celý blok, dejte podmínku na kontejner.
 - **Pevné mezery (3.56):** pevná mezera mezi dvěma slovy – `v&nbsp;Praze`, `10&nbsp;kg` – přežije uložení v builderu,
   v textových editorech administrace, přes napojení na Clauda i při importu z WordPressu, takže se slova na konci řádku
   nerozdělí. Pevná mezera vedle obyčejné, několik za sebou, na začátku či konci odstavce a odstavec vložený z Wordu, který
-  jich je plný, se změní na obyčejné mezery – psaním žádná nevznikne. V textových editorech a na plátně builderu se na
-  obyčejnou změní i pevná mezera hned vedle tučného písma, kurzívy nebo odkazu (prohlížeč ji tam nechá pokaždé, když za
-  ně napíšete mezeru); přes Clauda a v importu zůstane. Texty uložené před 3.56 o své už přišly. Sama je
+  jich je plný, se změní na obyčejné mezery – psaním žádná nevznikne. V textových editorech a na plátně builderu si odstavec,
+  do kterého nepíšete, pevné mezery nechá; v textu, do kterého píšete nebo vkládáte, se všechny změní na obyčejné
+  (prohlížeč je při psaní nechává za sebou). Přes Clauda a v importu zůstanou. Texty uložené před 3.56 o své už přišly. Sama je
   Kaleta nepřidává (žádná typografie za jednopísmennými předložkami).
 - **Ukládání a publikování:** změny se průběžně ukládají jako **koncept** – návštěvníci vidí publikovanou verzi, dokud
   nestisknete **Publikovat**. **Zahodit změny** vrátí publikovanou podobu, **Verze** nabídne posledních 20 publikací.
@@ -862,8 +863,8 @@ web, a napojení na Clauda. Červený nebo oranžový řádek řekne, co udělat
 webu nebo v pop-up okně žádná položka není, takže takový výpis ukáže všechny položky; v šabloně položky klíč, který kolekce
 nemá, výpis vyprázdní na každé stránce položky. Každé místo vede do svého builderu; dejte filtru pole položky, nebo ho
 odstraňte. Řádek se dívá na publikované stavby a obnoví se při každém otevření Stavu systému (pro monitoring nejvýš jednou
-za hodinu, pro `get_health` Clauda jednou za minutu; po každém publikování se příště podívá znovu; měsíční report ho ukáže,
-jen když se podíval během posledních dvou dnů); výpis s tlačítky filtru pro návštěvníky a výpis uvnitř jiného výpisu neposuzuje. Správný
+za hodinu, pro `get_health` Clauda jednou za minutu; po každém publikování stavby se příště podívá znovu; měsíční report ho ukáže,
+jen když se podíval během posledních dvou dnů a od té doby se nic nepublikovalo); výpis s tlačítky filtru pro návštěvníky a výpis uvnitř jiného výpisu neposuzuje. Správný
 filtr `{{pole}}` v šabloně položky žádný řádek nedá.
 
 **Firewall.** Nastavení → Firewall hlídá veřejný web a napojení na Clauda – nikdy administraci, takže se nezamknete,

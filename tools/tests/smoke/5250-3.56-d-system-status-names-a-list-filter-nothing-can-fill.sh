@@ -45,9 +45,17 @@ D5250_STALE=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'list_filter
 D5250_HEALTH_FIXED=$(d5250_health)
 d5250_status
 expect "3.56 D3: after the fix the stored scan is marked stale, get_health (before System status) has no warning, System status no row" "$D5250_STALE|$D5250_HEALTH_FIXED|$(d5250_rows)" "1||0"
-# the scan's prefilter: a list with a plain filter value and a {{nazev}} card is not read at all (it used to match every list)
+# the scan's prefilter: a list with a plain filter value and a {{nazev}} card is listed by the LIKE but not decoded – the exact
+# test is in PHP (a REGEXP in SQL timed out on a build of a few MB and ended the whole scan, 3.56 review 2)
+sq "SELECT stavba FROM ka_stranky WHERE ids = ${D5250_PAGE:-0}" > "$WORK/d5250-build.json"
 expect "3.56 review: the prefilter passes only a build whose filter value holds {{" \
-  "$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${D5250_PAGE:-0} AND stavba LIKE '%\"filtr_hodnota\":\"%{{%' AND stavba REGEXP '\"filtr_hodnota\":\"[^\"]*[{][{]'")|$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${D5250_PAGE:-0} AND stavba LIKE '%filtr_hodnota%{{%'")" "0|1"
+  "$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; echo Kaleta\Builder\ListFilters::filterHoldsKey(file_get_contents($argv[1])) ? 1 : 0;' -- "$WORK/d5250-build.json")|$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${D5250_PAGE:-0} AND stavba LIKE '%\"filtr_hodnota\":\"%{{%'")" "0|1"
+# 3.56 review 2: a filter value holding a quote before the {{key}} (stored as \") is found by the scan too
+mcp save_build "{\"id\":${D5250_PAGE:-0},\"publish\":true,\"build\":{\"v\":1,\"children\":[{\"type\":\"collection_list\",\"content\":{\"collection\":\"lide-s5250\",\"filter_field\":\"skupina\",\"filter_value\":\"Typ \\\"A\\\" {{skupina}}\"},\"children\":[{\"type\":\"heading\",\"content\":{\"text\":\"{{nazev}}\"}}]}]}}" > /dev/null
+expect "3.56 review 2: get_health warns about a filter value with a quote before {{skupina}}" "$(d5250_health | grep -c '^warning:Lists whose filter {{…}} nothing fills: 1 .*Stranka S5250' || true)" "1"
+# …and saving a collection item does not mark the stored scan stale (only a build publish does)
+mcp save_collection_items '{"collection":"lide-s5250","items":[{"name":"Anna S5250","slug":"anna","visible":true,"values":{"skupina":"b"}}]}' > /dev/null
+expect "3.56 review 2: an item save keeps the time of the stored scan" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'list_filters_watch'" | grep -c '"at":0,' || true)" "0"
 sq "DELETE FROM ka_stavba_revize WHERE ids = ${D5250_PAGE:-0}; DELETE FROM ka_stranky WHERE ids = ${D5250_PAGE:-0}" > /dev/null
 mcp delete_collection '{"collection":"lide-s5250"}' > /dev/null
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('health_token', '$D5250_TOKEN_BEFORE')" > /dev/null

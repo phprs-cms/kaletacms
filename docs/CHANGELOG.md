@@ -18,7 +18,8 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
 
 1. **Show only when filled (A1, A4).** Advanced → Display conditions of an element in an item template or inside a
    Collection list offers **Show only when filled (any of the checked fields)**: one box per field of the collection the
-   element receives (the nearest list, else the item template) plus Name. Stored as `podminky.vyplneno` – a list of 1–5
+   element receives (the nearest list, else the item template) plus Name; inside a list of categories the boxes are the
+   category's (Name, description, image, parent category and its page). Stored as `podminky.vyplneno` – a list of 1–5
    field keys (a bare string, a bad key or more than five is refused); met when at least one is filled (`0` is filled, a
    field holding only no-break spaces is not, an unknown key is not). Checked before the sign-in condition. The page stays
    in the page cache. On the canvas the element stays visible; without an item (an ordinary page, a site part, a pop-up)
@@ -40,10 +41,11 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
    address (they are columns, so such a filter matched nothing before); custom fields as before.
 5. **No-break spaces (B).** A no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg`, also next to an inline tag
    (`v&nbsp;<strong>Praze</strong>`) or a span Word or WordPress unwrapped – survives the builder's HTML and inline fields,
-   collection HTML fields, category descriptions, page text, the WordPress import and the admin text editor
-   (`WpContent::noBreakSpaces`; `tidy()` of `image/editor.js` and the builder's canvas keep one only inside one text –
-   next to bold, italic or a link, where browsers leave one whenever a space is typed past it or before a paste, it becomes
-   a space there). One next to whitespace, in a run, at the
+   collection HTML fields, category descriptions, page text, the Claude connection and the WordPress import
+   (`WpContent::noBreakSpaces`). In the admin text editor and on the builder's canvas a text that was not typed or pasted
+   into keeps its no-break spaces; in a text that was, every one becomes a space, as before 3.56 – browsers leave them
+   wherever a space is typed past bold, a link or a block edge or before a paste, and no rule told those apart reliably
+   (`tidy()` of `image/editor.js`, review 2). On the server, one next to whitespace, in a run, at the
    start or end of a block, beside `<br>` or an image, inside `<pre>` and every one of a block pasted from Word (five or
    more and more than its spaces) becomes a space; attribute values as before. Stored as `&nbsp;`; a second save changes
    nothing. Search, `llms.txt`, descriptions and the newsletter's text part read it as a space – a search for "v Praze"
@@ -76,17 +78,18 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
    them for pages. **System status** shows a conditional amber row "Collection list filters" with the places and links to
    their builders; `/status.json`, the fleet heartbeat and the monthly report give the count only. The scan reads only
    the published builds whose filter value holds `{{`, one at a time, and is stored: System status refreshes it on every
-   visit, `get_health` when it is over a minute old, `/status.json` and the heartbeat at most once an hour; every publish
-   marks it stale, so the next of them scans again (`Core\Health` reads only the stored result; the monthly report, which
-   cannot scan, leaves the row out when no scan of the last two days is stored). A site part is named in the language of
+   visit, `get_health` when it is over a minute old, `/status.json` and the heartbeat at most once an hour; every build
+   publish (not a collection item's save) marks it stale, so the next of them scans again (`Core\Health` reads only the
+   stored result; the monthly report, which cannot scan, leaves the row out unless a scan of the last two days is stored
+   with nothing published since). A site part is named in the language of
    whoever reads the row.
 10. **Updating.** Database 143, nothing to migrate. Collections without their own item template hide the lines of empty
     fields at once; a related list filtered by an empty `{{field}}` on an item page now shows its empty text; System
     status may show the new row for a list that has always listed everything. Stored builds are not changed.
 11. **Tests.** Render comparison of the section library, the three starter sites with every preset and a default-template
     collection against 3.55.0 (`tools/render-golden.php`, kept outside the repository): only the half-empty and empty item
-    pages of default-template collections differ, by deletions only. Units 5200–5260 and 5222 (every library section
-    stable under sanitize, nothing dropped), smoke 5200–5250, browser 0440 (the editor's boxes, the item pages, typing
+    pages of default-template collections differ, by deletions only. Units 5200–5260, 5222 (every library section
+    stable under sanitize, nothing dropped) and 5290 (the review: dropped names, category boxes, no-break spaces), smoke 5200–5250, browser 0440 (the editor's boxes, the item pages, typing
     in the text editor).
 12. **Still open.** A heading or text whose placeholder fills to nothing still prints an empty tag without the condition,
     and a container is not dropped when all its children are hidden – put the condition on the container. A `{{field}}`
@@ -99,7 +102,7 @@ conditional row (`tools/contracts.php`: unchanged, tools/list byte-identical).
     The migration report does not compare forms on news items, forms and images of collection category pages or the
     language templates of item pages. Outside System status the row comes from the last stored scan – a publish makes
     the next read scan again, a change of a collection's fields or a page hidden or put in the trash waits up to an hour
-    (a minute for `get_health`), and the monthly report shows the row only from a scan of the last two days; it does not
+    (a minute for `get_health`), and the monthly report shows the row only from a scan of the last two days with nothing published since; it does not
     judge lists with visitor buttons or lists inside another list. An older Kaleta drops the `filled` condition from a
     3.56 export or page package without a word. `save_build` still says it returns the cleaned build; it does not.
 

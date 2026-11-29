@@ -24,12 +24,13 @@ final class ListFilters
     /** At most this many places are stored by name (the count covers them all). */
     public const int MAX_PLACES = 10;
     /**
-     * Only published builds whose filter value itself holds a {{ are read: every list stores "filtr_hodnota":"" and the
-     * {{nazev}} of its card follows, so a plain LIKE matched nearly every list (3.56 review). The LIKE is the cheap part, the
-     * REGEXP (a character class – no escaping that MySQL and MariaDB read differently) the exact one.
+     * The builds the scan lists by their keys: a filter value and a {{ somewhere after it. The exact test is in PHP, on each
+     * build read on its own (FILTER_VALUE, then unfillable()): a REGEXP in SQL timed out on a build of a few MB under MySQL's
+     * regexp_time_limit and the error ended the whole scan, and "[^"]*" missed a value holding an escaped quote (3.56 review 2).
      */
     private const string PREFILTER = '%"filtr_hodnota":"%{{%';
-    private const string PREFILTER_REGEXP = '"filtr_hodnota":"[^"]*[{][{]';
+    /** A filter value of the stored JSON that holds a {{ – escaped characters included, possessive (no backtracking). */
+    public const string FILTER_VALUE = '/"filtr_hodnota":"(?:[^"\\\\{]++|\\\\.|\{(?!\{))*+\{\{/';
 
     /**
      * The lists of the build whose filter value holds a {{key}} nothing fills: $known = the keys of the item the place has
@@ -96,7 +97,14 @@ final class ListFilters
             $s->set(self::SETTING, self::encode($state, time()));
             $s->set(self::SETTING, self::encode(self::scan($app->db()), time()));
         } catch (\Throwable) {
-            // System status and monitoring open without the row rather than fail
+            // System status and monitoring open without the row rather than fail; a failed scan is not shown as a current
+            // one – the result keeps the time it had (3.56 review 2)
+            if (isset($state)) {
+                try {
+                    $s->set(self::SETTING, self::encode($state, $state['at']));
+                } catch (\Throwable) {
+                }
+            }
         }
     }
 
@@ -147,8 +155,8 @@ final class ListFilters
 
             return $keys[$idk];
         };
-        $match = 'stavba LIKE ? AND stavba REGEXP ?';
-        $matchT = 't.stavba LIKE ? AND t.stavba REGEXP ?';
+        $match = 'stavba LIKE ?';
+        $matchT = 't.stavba LIKE ?';
         // [the keys of the matching builds, the build by those keys, the key columns, what the place is]
         $sources = [
             ["SELECT ids, titulek FROM {stranky} WHERE smazano IS NULL AND zobrazit = 1 AND $match", 'SELECT stavba FROM {stranky} WHERE ids = ?', ['ids'],
@@ -175,13 +183,13 @@ final class ListFilters
         ];
         foreach ($sources as [$listSql, $rowSql, $keyColumns, $place]) {
             try {
-                foreach ($db->all($listSql, [self::PREFILTER, self::PREFILTER_REGEXP]) as $r) {
+                foreach ($db->all($listSql, [self::PREFILTER]) as $r) {
                     [$known, $kind, $title, $link, $suffix] = $place($r);
                     if ($kind === 'item' && $known === null) {
                         continue;
                     }
                     $json = $db->value($rowSql, array_map(static fn (string $c) => $r[$c], $keyColumns));
-                    if ($json !== null) {
+                    if ($json !== null && self::filterHoldsKey((string) $json)) {
                         $take((string) $json, $known, $kind, $title, $link, $suffix);
                     }
                 }
@@ -191,6 +199,12 @@ final class ListFilters
         }
 
         return ['count' => $count, 'places' => $places];
+    }
+
+    /** Whether a stored build has a filter value with a {{ (a cheap test before decoding it); unsure (a PCRE error) = yes. Pure. */
+    public static function filterHoldsKey(string $json): bool
+    {
+        return preg_match(self::FILTER_VALUE, $json) !== 0;
     }
 
     /**

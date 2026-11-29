@@ -458,10 +458,18 @@ final class Build
     {
         $clean = WpContent::safeHtml('<p>' . mb_substr($html, 0, $max * 2) . '</p>');
         $clean = (string) preg_replace('#^<p>|</p>$#', '', trim($clean));
-        $clean = strip_tags($clean, '<strong><b><em><i><mark><br><a><s><sub><sup>');
+        $stripped = strip_tags($clean, self::INLINE_TAGS);
+        if ($stripped !== $clean && str_contains($stripped, '&nbsp;')) {
+            // 3.56 review 2: the field held blocks, which the Word guard of safeHtml counted one by one; the stored text is one
+            // run, so the guard counts it again as the next save will (two saves give the same text)
+            $stripped = strip_tags((string) preg_replace('#^<p>|</p>$#', '', trim(WpContent::safeHtml('<p>' . $stripped . '</p>'))), self::INLINE_TAGS);
+        }
 
-        return trim(str_replace(['</p>', '<p>'], ['<br>', ''], $clean));
+        return trim($stripped);
     }
+
+    /** The tags an inline field keeps (inline()). */
+    private const string INLINE_TAGS = '<strong><b><em><i><mark><br><a><s><sub><sup>';
 
     /** Elements the administrator's custom HTML never keeps: they run code, change the page's base or reload it, or hide markup from the parser. */
     private const array CODE_DISCARD = ['script', 'object', 'embed', 'applet', 'base', 'meta', 'link', 'frame', 'frameset', 'portal', 'template', 'noscript',

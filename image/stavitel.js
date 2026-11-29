@@ -741,6 +741,9 @@
 		const target = n.p.typ === 'citat' ? node.querySelector('p') : node;
 		if (!target) { return; }
 		state.upravaNaPlatne = true;
+		// 3.56: the HTML and the texts with a no-break space before editing – an untouched text keeps its no-break spaces
+		const before = target.innerHTML.trim();
+		const kept = window.kaletaTextyMezer ? window.kaletaTextyMezer(target) : null;
 		const changedBefore = state.zmeny; // typing shows the draft state at once (syncInspector); no real change gives it back
 		target.contentEditable = n.p.typ === 'tlacitko' ? 'plaintext-only' : 'true';
 		target.focus();
@@ -753,10 +756,8 @@
 			const plain = transfer.getData('text/plain');
 			const doc = target.ownerDocument;
 			e.preventDefault();
-			// 3.56 review: a no-break space typed before the caret is taken out and the paste starts with a space (no "Price&nbsp;10 kg")
-			const space = (html || plain) && window.kaletaMezeraPredKurzorem && window.kaletaMezeraPredKurzorem(doc) ? ' ' : '';
-			if (html) { doc.execCommand('insertHTML', false, space + window.kaletaCistiHtml(html, 'paste')); return; }
-			if (plain) { doc.execCommand('insertText', false, space + (n.p.typ === 'text' ? plain : plain.replace(/\s+/g, ' ').trim())); }
+			if (html) { doc.execCommand('insertHTML', false, window.kaletaCistiHtml(html, 'paste')); return; }
+			if (plain) { doc.execCommand('insertText', false, n.p.typ === 'text' ? plain : plain.replace(/\s+/g, ' ').trim()); }
 		};
 		target.addEventListener('paste', paste);
 		const done = () => {
@@ -765,7 +766,9 @@
 			target.removeAttribute('contenteditable');
 			state.upravaNaPlatne = false;
 			const field = { nadpis: 'text', text: 'html', tlacitko: 'text', citat: 'text' }[n.p.typ];
-			const value = n.p.typ === 'tlacitko' ? target.textContent.trim() : canvasHtml(target);
+			const typed = target.innerHTML.trim();
+			// nothing typed: the stored value stays as it is (a double-click and a click away change nothing, 3.56 review 2)
+			const value = n.p.typ === 'tlacitko' ? target.textContent.trim() : (typed === before || typed === n.p.obsah[field] ? n.p.obsah[field] : canvasHtml(target, kept));
 			// nothing changed (a paste of the same text too): the "Editing on the canvas…" status goes as well (3.23.1)
 			if (value !== n.p.obsah[field]) { applyChange(() => { n.p.obsah[field] = value; }); } else { state.zmeny = changedBefore; redrawBar(); refreshPreview(); setState(state.zmeny ? T('Draft in progress') : T('Publikováno')); }
 		};
@@ -779,13 +782,14 @@
 	}
 
 	/**
-	 * 3.56 review: the HTML of an element edited on the canvas, with the no-break spaces typing leaves at the edge of bold,
-	 * italic or a link (and next to a space) turned into spaces – the editor's rule (window.kaletaMezery), on a copy.
+	 * 3.56: the HTML of an element edited on the canvas, with the no-break spaces of the texts typed or pasted into turned into
+	 * spaces – the editor's rule (window.kaletaMezery), on a copy; a text that has not changed since editing began ($kept)
+	 * keeps its no-break spaces.
 	 */
-	function canvasHtml(target) {
+	function canvasHtml(target, kept) {
 		if (!window.kaletaMezery) { return target.innerHTML.trim(); }
 		const copy = target.cloneNode(true);
-		window.kaletaMezery(copy);
+		window.kaletaMezery(copy, kept);
 		return copy.innerHTML.trim();
 	}
 

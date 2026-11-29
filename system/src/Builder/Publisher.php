@@ -335,7 +335,11 @@ final class Publisher
     /** Saves the previous published version to the history. @param array{ids?: int|string, cast?: string} $target */
     public static function version(App $app, array $target, ?string $old, ?string $newVersion, ?string $date): void
     {
-        ListFilters::invalidate($app->settings()); // 3.56 review: every publish passes here – the stored list-filter scan is stale now
+        if (!str_starts_with((string) ($target['cast'] ?? ''), 'polozka:')) {
+            // 3.56 review: every build publish passes here – the stored list-filter scan is stale now; a collection item's
+            // values cannot change which filters nothing fills, so an item save keeps it (review 2)
+            ListFilters::invalidate($app->settings());
+        }
         // 2.8: every publishing is an event (who: a user id and whether it came through a Claude connection)
         \Kaleta\Core\Events::record($app->db(), 'build.published', 'info', t('Published: %s', isset($target['ids']) ? 'page ' . (int) $target['ids'] : (string) ($target['cast'] ?? '')),
             $target + ['user' => $app->auth()->id() ?: null, 'claude' => $app->auth()->connection() !== null]);

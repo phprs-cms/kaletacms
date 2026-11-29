@@ -105,54 +105,40 @@
 	}
 
 	/**
-	 * Empty paragraphs out, typing debris among non-breaking spaces into spaces – on the nodes, never on the markup (N3182-1).
-	 * 3.56 (B2), review: a non-breaking space stays only between two characters of the same text that are not whitespace
-	 * ("v&nbsp;Praze", "10&nbsp;kg"). One at the edge of a text – next to bold, italic or a link, a <br>, an image or the edge of
-	 * the block – becomes a space: browsers leave one there whenever a space is typed past such an edge or before a paste, so
-	 * there it is no sign of intent. Next to a space, in a run and inside <pre> it becomes a space too. The server (WpContent)
-	 * keeps one beside an inline tag – MCP and imports send what they mean.
+	 * Empty paragraphs out, non-breaking spaces of changed text into spaces – on the nodes, never on the markup (N3182-1).
+	 * 3.56 (B2): a text that has not changed since the editor loaded it ($kept, noBreakTexts()) keeps its no-break spaces
+	 * ("v&nbsp;Praze" from an import or from Claude survives opening, editing another paragraph and saving). In a text that was
+	 * typed or pasted into, every no-break space becomes a space, as before 3.56: browsers leave them wherever a space is typed
+	 * past bold, a link, a block edge or before a paste, and no rule tells those from an intended one reliably (3.56 review 2).
 	 */
-	function tidy(box) {
+	function tidy(box, kept) {
 		Array.prototype.slice.call(box.querySelectorAll('p')).forEach(function (p) {
 			var empty = Array.prototype.every.call(p.childNodes, function (c) { return (c.nodeType === 3 && /^\s*$/.test(c.data)) || (c.nodeType === 1 && c.tagName === 'BR'); });
 			if (empty) { p.remove(); }
 		});
-		spaceNoBreaks(box);
+		spaceNoBreaks(box, kept);
 	}
 
-	/** The non-breaking spaces under a node that are no sign of intent (tidy) become spaces; shared with the builder's canvas. */
-	function spaceNoBreaks(box) {
+	/** The non-breaking spaces of every text under a node that is not in $kept become spaces; shared with the builder's canvas. */
+	function spaceNoBreaks(box, kept) {
 		box.normalize(); // a text split without a tag in between is one text
 		var walker = box.ownerDocument.createTreeWalker(box, 4); // NodeFilter.SHOW_TEXT
 		for (var t = walker.nextNode(); t; t = walker.nextNode()) {
-			if (t.data.indexOf('\u00a0') === -1) { continue; }
-			var pre = !!(t.parentNode && t.parentNode.closest && t.parentNode.closest('pre'));
-			var text = t.data;
-			var out = '';
-			for (var i = 0; i < text.length; i++) {
-				var c = text.charAt(i);
-				// \s covers the non-breaking space too: one next to another is a run
-				out += c === '\u00a0' && (pre || i === 0 || i === text.length - 1 || /\s/.test(text.charAt(i - 1)) || /\s/.test(text.charAt(i + 1))) ? ' ' : c;
-			}
-			if (out !== text) { t.data = out; }
+			if (t.data.indexOf('\u00a0') === -1 || (kept && kept.has(t.data))) { continue; }
+			t.data = t.data.replace(/\u00a0/g, ' ');
 		}
 	}
 
-	/**
-	 * Before a paste: a non-breaking space the browser put before the caret (a typed space at the end of a text) is taken
-	 * out, and the caller starts the pasted text with an ordinary space instead – so it does not join the word before with
-	 * one ("Price&nbsp;10 kg"). Turning it into a space in place does not work: the browser drops a space at the caret when
-	 * it inserts. Returns whether it took one.
-	 */
-	function takeNoBreakBeforeCaret(doc) {
-		var selection = doc.getSelection();
-		if (!selection || !selection.rangeCount || !selection.isCollapsed) { return false; }
-		var node = selection.anchorNode;
-		var at = selection.anchorOffset;
-		if (!node || node.nodeType !== 3 || at === 0 || node.data.charAt(at - 1) !== '\u00a0') { return false; }
-		node.deleteData(at - 1, 1);
-		selection.collapse(node, at - 1);
-		return true;
+	/** The texts under a node that hold a no-break space, as loaded – tidy() leaves them alone while unchanged. */
+	function noBreakTexts(box) {
+		var copy = box.cloneNode(true);
+		copy.normalize();
+		var kept = new Set();
+		var walker = copy.ownerDocument.createTreeWalker(copy, 4); // NodeFilter.SHOW_TEXT
+		for (var t = walker.nextNode(); t; t = walker.nextNode()) {
+			if (t.data.indexOf('\u00a0') !== -1) { kept.add(t.data); }
+		}
+		return kept;
 	}
 
 	/* ---------- lists pasted from Word (3.22, U7) ---------- */
@@ -266,13 +252,13 @@
 	// parsed in an inert document (3.18.2, CodeQL #32): in the admin page itself a pasted <img onerror> loaded and ran
 	// before sanitize() removed it – nothing loads or runs in a document without a window
 	var inert = null;
-	function cleanOnce(html, strict, keepEmpty) {
+	function cleanOnce(html, strict, keepEmpty, kept) {
 		inert = inert || document.implementation.createHTMLDocument('');
 		var box = inert.createElement('div');
 		box.innerHTML = html;
 		if (strict === 'paste') { wordLists(box); } // only what is pasted; text typed in the builder's canvas stays as it was typed
 		sanitize(box, strict);
-		if (!keepEmpty) { tidy(box); }
+		if (!keepEmpty) { tidy(box, kept); }
 		return box.innerHTML.trim();
 	}
 
@@ -281,10 +267,10 @@
 	 * when cleaned once more – nested paragraphs or a table the parser rebuilds settle in a pass or two; markup that does
 	 * not settle is given back as plain text.
 	 */
-	function cleanHtml(html, strict, keepEmpty) {
-		var out = cleanOnce(html, strict, keepEmpty);
+	function cleanHtml(html, strict, keepEmpty, kept) {
+		var out = cleanOnce(html, strict, keepEmpty, kept);
 		for (var i = 0; i < 4; i++) {
-			var again = cleanOnce(out, strict, keepEmpty);
+			var again = cleanOnce(out, strict, keepEmpty, kept);
 			if (again === out) { return out; }
 			out = again;
 		}
@@ -825,10 +811,11 @@
 		var state = document.createElement('div');
 		state.className = 'editor-stav';
 		var source = false;
+		var kept = null; // the texts with a no-break space as loaded (noBreakTexts) – tidy leaves them while unchanged
 
-		function toField() { if (!source) { field.value = cleanHtml(surface.innerHTML); } count(); field.dispatchEvent(new Event('input', { bubbles: true })); }
+		function toField() { if (!source) { field.value = cleanHtml(surface.innerHTML, false, false, kept); } count(); field.dispatchEvent(new Event('input', { bubbles: true })); }
 		// the field's HTML goes through the cleanup too (it also comes from the builder canvas) and is shown as inert nodes
-		function fromField() { showClean(surface, field.value.trim() || '<p><br></p>', false, true); }
+		function fromField() { showClean(surface, field.value.trim() || '<p><br></p>', false, true); kept = noBreakTexts(surface); }
 		function count() {
 			var wordCount = (surface.innerText.trim().match(/\S+/g) || []).length;
 			state.firstChild.textContent = wordCount + T(' words') + (small ? '' : T(' · reading time about ') + Math.max(1, Math.round(wordCount / 200)) + ' min');
@@ -864,7 +851,7 @@
 		html.setAttribute('aria-pressed', 'false');
 		html.addEventListener('click', function () {
 			source = !source;
-			if (source) { field.value = cleanHtml(surface.innerHTML).replace(/<\/(p|h2|h3|h4|ul|ol|li|blockquote|figure)>/g, '</$1>\n'); } else { fromField(); }
+			if (source) { field.value = cleanHtml(surface.innerHTML, false, false, kept).replace(/<\/(p|h2|h3|h4|ul|ol|li|blockquote|figure)>/g, '</$1>\n'); } else { fromField(); }
 			wrapper.classList.toggle('editor-zdroj', source);
 			html.setAttribute('aria-pressed', source ? 'true' : 'false');
 			(source ? field : surface).focus();
@@ -931,17 +918,7 @@
 				return;
 			}
 			var inserted = transfer.getData('text/html');
-			var plain = transfer.getData('text/plain');
-			if (inserted) {
-				e.preventDefault();
-				var html = cleanHtml(inserted, 'paste');
-				statement('insertHTML', (takeNoBreakBeforeCaret(document) && !/^\s*<(p|h[1-6]|ul|ol|blockquote|figure|table|pre|div)\b/i.test(html) ? ' ' : '') + html);
-				toField();
-			} else if (plain && takeNoBreakBeforeCaret(document)) {
-				e.preventDefault();
-				statement('insertText', ' ' + plain);
-				toField();
-			}
+			if (inserted) { e.preventDefault(); statement('insertHTML', cleanHtml(inserted, 'paste')); toField(); }
 		});
 		surface.addEventListener('dragover', function (e) { if (hasImages(e.dataTransfer) || (e.dataTransfer.types || []).indexOf('Files') !== -1) { e.preventDefault(); wrapper.classList.add('editor-pretazeni'); } });
 		surface.addEventListener('dragleave', function () { wrapper.classList.remove('editor-pretazeni'); });
@@ -1117,8 +1094,8 @@
 	});
 
 	window.kaletaCistiHtml = cleanHtml; // the same cleanup for other admin scripts (3.18.2)
-	window.kaletaMezery = spaceNoBreaks; // 3.56 review: the builder's canvas tidies its no-break spaces the same way
-	window.kaletaMezeraPredKurzorem = takeNoBreakBeforeCaret;
+	window.kaletaMezery = spaceNoBreaks; // 3.56: the builder's canvas tidies its no-break spaces the same way
+	window.kaletaTextyMezer = noBreakTexts; // …and keeps those of the texts it did not change
 	window.kaletaZobrazCiste = showClean; // the builder's inspector shows text typed on the canvas as cleaned nodes (3.18.2, N3182-1)
 	window.kaletaVytvorEditor = createEditor; // the page builder creates the editor itself over a dynamic field
 	window.kaletaVyberObrazek = pickImage; // picking an image from Media for the builder (the callback gets {url, nazev, …})

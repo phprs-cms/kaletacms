@@ -101,15 +101,15 @@ page**, on the left the **Add / Structure** panel, on the right the properties o
   A page with a date, sign-in or URL parameter condition is assembled for every visit instead of being served from the page cache.
   In an item template and inside a Collection list, **Show only when filled (3.56)** offers the fields of the item: tick
   one or more and the element shows only when at least one of them has a value – a "Phone" heading disappears on an item
-  without a phone. Such a page stays in the page cache. On the canvas the element is always visible; on an ordinary page
+  without a phone. Inside a list of categories the boxes are the category's: name, description, image, parent category. Such a page stays in the page cache. On the canvas the element is always visible; on an ordinary page
   (no item) it is never shown. Inside a component the condition reads the component's properties, not the item; put the
   condition on the container when a whole block should go.
 - **No-break spaces (3.56):** a no-break space between two words – `v&nbsp;Praze`, `10&nbsp;kg` – survives a save in the
   builder, in the text editors of the administration, over the Claude connection and in the WordPress import, so the two
   never part at the end of a line. One next to an ordinary space, several in a row, one at the start or end of a paragraph
   and a paragraph pasted from Word full of them become ordinary spaces – typing never leaves one behind. In the text
-  editors and on the builder's canvas one right next to bold, italic or a link becomes a space as well (browsers leave one
-  there whenever you type past it); over Claude and in imports it stays. Texts saved before
+  editors and on the builder's canvas a paragraph you do not type into keeps its no-break spaces; in the text you type or
+  paste into they all become ordinary spaces (browsers leave them behind as you type). Over Claude and in imports they stay. Texts saved before
   3.56 have already lost theirs. Kaleta does not add them by itself (no Czech typography after one-letter words).
 - **Saving and publishing:** changes save continuously as a **draft** – visitors see the published version until you
   press **Publish**. **Discard changes** restores the published version; **Versions** lists the last 20 publications.
@@ -906,8 +906,8 @@ status in JSON for monitoring tools such as UptimeRobot.
 site part or a pop-up there is no item, so such a list shows every item; in an item template a key the collection does
 not have empties the list on every item page. Each place links to its builder; give the filter a field of the item, or
 remove it. The row looks at published builds and is refreshed every time you open System status (for monitoring at most
-once an hour, for Claude's `get_health` once a minute; publishing anything makes the next of them look again; the monthly
-report shows it only when it was looked at in the last two days); a list with filter buttons for visitors and a list inside another list are
+once an hour, for Claude's `get_health` once a minute; publishing a build makes the next of them look again; the monthly
+report shows it only when it was looked at in the last two days and nothing was published since); a list with filter buttons for visitors and a list inside another list are
 not judged. A correct `{{field}}` filter in an item template gives no row.
 
 **Firewall.** Settings → Firewall guards the public site and the Claude connection – never the administration, so you

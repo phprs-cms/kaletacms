@@ -741,7 +741,7 @@ final class Translator
             $cs = self::OPERATION_KEYS[$k] ?? $k;
             $result[$cs] = match (true) {
                 $cs === 'op' && is_string($h) => self::OPERATION_TYPES[$h] ?? $h,
-                $cs === 'obsah' && is_array($h) => Vocabulary::contentToCzech($h),
+                $cs === 'obsah' && is_array($h) => Vocabulary::contentToCzech($h, is_string($o['id'] ?? null) ? $o['id'] : null),
                 $cs === 'styl' && is_array($h) => Vocabulary::styleToCzech($h),
                 $cs === 'prvek' => Vocabulary::elementToCzech($h),
                 $cs === 'prvky' && is_array($h) => array_map(Vocabulary::elementToCzech(...), $h),

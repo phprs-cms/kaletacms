@@ -173,7 +173,7 @@ final class Vocabulary
         $out = [];
         foreach ($build as $k => $v) {
             $cs = $k === 'children' ? 'deti' : $k;
-            $out[$cs] = $cs === 'deti' && is_array($v) ? array_map(self::elementToCzech(...), $v) : $v;
+            $out[$cs] = $cs === 'deti' && is_array($v) ? self::childrenToCzech($v, 'deti') : $v;
         }
 
         return $out;
@@ -200,22 +200,39 @@ final class Vocabulary
         return $out;
     }
 
-    public static function elementToCzech(mixed $element): mixed
+    /**
+     * An element in Czech. $path = its place as Build::sanitize() names it ("deti[0].deti[2]") when the element is part of a
+     * build sent whole, null elsewhere (an edit_build operation): with its id it finds the element's own content names for
+     * droppedToEnglish().
+     */
+    public static function elementToCzech(mixed $element, ?string $path = null): mixed
     {
         if (!is_array($element)) {
             return $element;
         }
+        $id = is_string($element['id'] ?? null) ? $element['id'] : null;
         $out = [];
         foreach ($element as $k => $v) {
             $cs = self::reverse('NODE')[$k] ?? $k;
             $out[$cs] = match ($cs) {
                 'typ' => is_string($v) ? (self::reverse('TYPES')[$v] ?? $v) : $v,
-                'obsah' => is_array($v) ? self::contentToCzech($v) : $v,
+                'obsah' => is_array($v) ? self::contentToCzech($v, $id, $path) : $v,
                 'styl' => is_array($v) ? self::styleToCzech($v) : $v,
-                'deti' => is_array($v) ? array_map(self::elementToCzech(...), $v) : $v,
+                'deti' => is_array($v) ? self::childrenToCzech($v, $path === null ? null : $path . '.deti') : $v,
                 'podminky' => is_array($v) ? self::conditions($v, false) : $v,
                 default => $v,
             };
+        }
+
+        return $out;
+    }
+
+    /** The children of a build or an element in Czech, each with its place ($path[i], as Build::sanitize() counts them). @return list<mixed> */
+    private static function childrenToCzech(array $children, ?string $path): array
+    {
+        $out = [];
+        foreach (array_values($children) as $i => $child) {
+            $out[] = self::elementToCzech($child, $path === null ? null : $path . '[' . $i . ']');
         }
 
         return $out;
@@ -233,16 +250,26 @@ final class Vocabulary
         return $out;
     }
 
-    /** Content keys in English or Czech; the element type is not needed (every English key has one meaning). */
-    public static function contentToCzech(array $content): array
+    /**
+     * Content keys in English or Czech; the element type is not needed (every English key has one meaning). $id and $path
+     * name the element the content belongs to (elementToCzech, an edit_build operation's id), for droppedToEnglish().
+     */
+    public static function contentToCzech(array $content, ?string $id = null, ?string $path = null): array
     {
         $out = [];
+        $own = ['id' => $id, 'path' => $path, 'sent' => [], 'verbatim' => []];
         foreach ($content as $k => $v) {
             $cs = self::reverse('CONTENT')[$k] ?? $k;
             if ($cs !== $k) {
                 self::$sentContent[$cs][$k] = true; // 3.56 review: droppedToEnglish names the key as it was sent
+                $own['sent'][$cs] = (string) $k;
+            } else {
+                $own['verbatim'][$cs] = true;
             }
             $out[$cs] = self::valueToCzech((string) $cs, $v);
+        }
+        if ($id !== null || $path !== null) {
+            self::$sentByElement[] = $own; // 3.56 review 2: the names this element sent – not another element's
         }
 
         return $out;
@@ -256,10 +283,19 @@ final class Vocabulary
      */
     private static array $sentContent = [];
 
+    /**
+     * 3.56 review 2: the content names of the current call element by element (its id as sent, its place in a build sent
+     * whole): sent = stored name => the English name the element used, verbatim = the names it sent as they are stored.
+     *
+     * @var list<array{id: ?string, path: ?string, sent: array<string, string>, verbatim: array<string, true>}>
+     */
+    private static array $sentByElement = [];
+
     /** A new call: forget the content names the previous one sent (Translator::arguments). */
     public static function forgetSentContent(): void
     {
         self::$sentContent = [];
+        self::$sentByElement = [];
     }
 
     private static function valueToEnglish(string $key, mixed $v): mixed
@@ -390,14 +426,45 @@ final class Vocabulary
             }
             [$first, $rest] = array_pad(explode('.', $entry['field'], 2), 2, null);
             $entry['field'] = (self::NODE[$first] ?? $first) . ($rest === null ? '' : '.' . match ($first) {
-                'obsah' => count(self::$sentContent[$rest] ?? []) === 1 ? (string) array_key_first(self::$sentContent[$rest])
-                    : (($entry['why'] ?? '') === 'unknown_key' ? $rest : self::CONTENT[$rest] ?? $rest),
+                'obsah' => self::sentContentName($entry, $rest),
                 'podminky' => self::CONDITIONS[$rest] ?? $rest,
                 default => $rest,
             });
 
             return $entry;
         }, $dropped);
+    }
+
+    /**
+     * The English name of a dropped content key: the one its own element sent (found by the entry's id, else its path), a key
+     * that element sent as stored stays so when unknown; without the element's record, the one English name the call sent
+     * for it (when there was exactly one), an unknown key as it is, else the general vocabulary.
+     *
+     * @param array<string, mixed> $entry
+     */
+    private static function sentContentName(array $entry, string $rest): string
+    {
+        $unknown = ($entry['why'] ?? '') === 'unknown_key';
+        $own = null;
+        foreach (['id', 'path'] as $by) {
+            foreach (self::$sentByElement as $record) {
+                if ($record[$by] !== null && $record[$by] === ($entry[$by] ?? null)) {
+                    $own = $record;
+                    break 2;
+                }
+            }
+        }
+        if ($own !== null && isset($own['sent'][$rest])) {
+            return $own['sent'][$rest];
+        }
+        if ($own !== null && isset($own['verbatim'][$rest])) {
+            return $unknown ? $rest : self::CONTENT[$rest] ?? $rest;
+        }
+        if (count(self::$sentContent[$rest] ?? []) === 1) {
+            return (string) array_key_first(self::$sentContent[$rest]);
+        }
+
+        return $unknown ? $rest : self::CONTENT[$rest] ?? $rest;
     }
 
     /** English => Czech of a map, with the element-specific content keys. @return array<string, string> */
