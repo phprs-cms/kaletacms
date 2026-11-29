@@ -859,10 +859,16 @@ final class Tools
         // an item template checks its {{fields}} against its collection; a category template has other placeholders
         $collection = $target['druh'] === 'kolekce' && ($target['radek']['sablona_druh'] ?? '') !== 'kategorie'
             ? \Kaleta\Builder\Collections::byId($this->app->db(), (int) $target['radek']['idk']) : null;
+        // 3.56 (D2): the item of a category template is the category, of a component its properties; a page, a part or a pop-up has none
+        $placeKeys = match (true) {
+            $target['druh'] === 'kolekce' && ($target['radek']['sablona_druh'] ?? '') === 'kategorie' => array_keys(\Kaleta\Builder\CollectionCategories::sample()),
+            $target['druh'] === 'komponenta' => array_column(\Kaleta\Builder\Components::byId($this->app->db(), (int) $target['radek']['idm'])['vlastnosti'] ?? [], 'klic'),
+            default => null,
+        };
         // 3.11 (UX310-1): sample content of a starter site or a template first – placeholders and sample texts to replace
         $findings = array_slice([...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),
             ...\Kaleta\Builder\Check::builds($build, $target['druh'] === 'stranka'),
-            ...\Kaleta\Builder\Check::collections($this->app->db(), $build, $collection),
+            ...\Kaleta\Builder\Check::collections($this->app->db(), $build, $collection, \Kaleta\Builder\Check::MAX, $placeKeys),
             ...\Kaleta\Builder\Check::formLimits($build, \Kaleta\Core\Files::limit(), \Kaleta\Core\Files::postLimit())], 0, \Kaleta\Builder\Check::MAX); // 3.47
 
         return $findings === [] ? [] : ['kontrola' => $findings];

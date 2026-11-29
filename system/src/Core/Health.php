@@ -308,6 +308,20 @@ final class Health
         if ($leftover !== []) {
             $add(t('Operation'), t('Custom layout'), 'varovani', t('%s in the layout/ folder is no longer used – since 1.6 the look comes only from Site appearance and the builder. Move what you need into shared classes and site parts, then delete the folder.', implode(', ', $leftover)));
         }
+        // 3.56 (D3): Collection lists whose {{…}} filter nothing fills – from the result Builder\ListFilters::refresh stored (the
+        // upper-layer callers refresh it: System status always, monitoring at most once an hour); a row only when there are any
+        $listFilters = self::listFilterState($siteSettings->get('list_filters_watch'));
+        if ($listFilters['count'] > 0) {
+            $places = array_map(fn (array $p): array => ['text' => match ($p['kind']) {
+                'item' => t('%s – item page', $p['title']),
+                'category' => t('%s – category page', $p['title']),
+                default => $p['title'],
+            }, 'url' => $app->url('admin.php?' . $p['link'])], $listFilters['places']);
+            $add(t('Operation'), t('Collection list filters'), 'varovani', $details
+                ? t('Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it: %s', $listFilters['count'], implode('; ', array_column($places, 'text')))
+                : t('Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it.', $listFilters['count']),
+                $details ? $places : []);
+        }
         // 3.3.3 (N63): content imported before 3.3.2 was checked again with today's sanitizers
         $recheck = ImportRecheck::state($siteSettings);
         if ($recheck !== null) {
@@ -526,4 +540,26 @@ final class Health
             'G' => $number * 1024 ** 3, 'M' => $number * 1024 ** 2, 'K' => $number * 1024, default => $number,
         };
     }
+
+    /**
+     * 3.56 (D3): the result Builder\ListFilters stored in list_filters_watch – when (0 = never), how many lists, the places
+     * by name (kind, title, the builder's query string). Anything that does not decode reads as nothing found. Pure.
+     *
+     * @return array{at: int, count: int, places: list<array{kind: string, title: string, link: string}>}
+     */
+    public static function listFilterState(string $stored): array
+    {
+        $data = json_decode($stored, true);
+        $data = is_array($data) ? $data : [];
+        $places = [];
+        foreach (is_array($data['places'] ?? null) ? $data['places'] : [] as $p) {
+            if (is_array($p) && in_array($p['kind'] ?? null, ['page', 'part', 'popup', 'component', 'item', 'category'], true) && is_string($p['title'] ?? null)
+                && is_string($p['link'] ?? null) && preg_match('/^module=[a-z]+&action=builder(?:&[a-z]+=[A-Za-z0-9%_.-]*)*$/D', $p['link']) === 1) {
+                $places[] = ['kind' => $p['kind'], 'title' => mb_substr($p['title'], 0, 100), 'link' => $p['link']];
+            }
+        }
+
+        return ['at' => max(0, (int) ($data['at'] ?? 0)), 'count' => max(0, (int) ($data['count'] ?? 0)), 'places' => array_slice($places, 0, 10)];
+    }
+
 }

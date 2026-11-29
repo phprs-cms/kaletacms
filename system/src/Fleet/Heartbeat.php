@@ -85,6 +85,7 @@ final class Heartbeat
     {
         $db = $app->db();
         $s = $app->settings();
+        \Kaleta\Builder\ListFilters::refresh($app, 3600); // 3.56 (D3): at most one scan of the list filters an hour
         $checks = Language::runWith('en', fn (): array => Health::checks($app, true)); // without the whistleblowing channel
         $problems = array_values(array_map(fn (array $c): array => ['group' => $c['skupina'], 'check' => $c['nazev'], 'status' => $c['stav'] === 'chyba' ? 'error' : 'warning',
             'detail' => mb_substr(trim(strip_tags((string) $c['info'])), 0, 200)], array_filter($checks, fn (array $c): bool => $c['stav'] !== 'ok')));

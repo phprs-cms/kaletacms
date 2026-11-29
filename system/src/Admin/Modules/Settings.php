@@ -208,6 +208,10 @@ class Settings extends Module
         $this->app->session->set('konfigurace_chybne', null);
         $invalid = is_array($invalid) && ($invalid['tab'] ?? '') === $tab ? $invalid : ['pole' => [], 'hodnoty' => []];
 
+        if ($tab === 'health') {
+            \Kaleta\Builder\ListFilters::refresh($this->app, 0); // 3.56 (D3): System status shows the list filters as they are now
+        }
+
         return $this->view('list', 'Settings', [
             'tab' => $tab,
             'invalidFields' => $invalid['pole'],

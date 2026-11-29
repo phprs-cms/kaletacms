@@ -714,6 +714,7 @@ final class Kernel
         }
         // monitoring always gets the texts in Czech - they must not change with the language of the shown site version
         // N319-7: without the database's own error text and the old addresses of colliding redirects (counts only)
+        \Kaleta\Builder\ListFilters::refresh($this->app, 3600); // 3.56 (D3): a monitoring poll scans the list filters at most once an hour
         $checks = Language::runWith('cs', fn (): array => \Kaleta\Core\Health::checks($this->app, false, false));
 
         return Response::json(['stav' => \Kaleta\Core\Health::summary($checks), 'verze' => KALETA_VERSION, 'cas' => date('c'), 'kontroly' => $checks]);

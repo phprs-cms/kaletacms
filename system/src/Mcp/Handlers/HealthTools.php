@@ -42,6 +42,7 @@ trait HealthTools
             throw new \DomainException('The health of the site is for administrators.');
         }
         $db = $this->app->db();
+        \Kaleta\Builder\ListFilters::refresh($this->app, 3600); // 3.56 (D3): at most one scan of the list filters an hour
         $checks = Language::runWith('en', fn (): array => Health::checks($this->app), 'admin-'); // as System status in an English administration (the group names are Czech keys of the admin dictionary)
         $backup = Backup::listLocal()[0] ?? null; // 3.31.1: the last backup made here, never an uploaded copy (….enc)
         $cron = $this->app->settings()->int('tasks_last_run');

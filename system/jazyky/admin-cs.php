@@ -9263,4 +9263,13 @@ return [
     'Create draft' => 'Vytvořit koncept',
     'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Upravit novou verzí udělá další verzi nabídky pro stejného zákazníka. Zkopírovat jako novou nabídku založí samostatnou nabídku pro stejného nebo jiného zákazníka, oceněnou podle ceníku toho zákazníka.',
     'The contact of the original quote belongs to another company – the copy has no contact person; choose one in the draft.' => 'Kontaktní osoba původní nabídky patří k jiné firmě – kopie je bez kontaktní osoby; vyberte ji v konceptu.',
+    'The filter {{%s}} has nothing to read here – the list shows every item. Use it in an item template or inside another list.' => 'Filtr {{%s}} tu nemá z čeho číst – výpis ukáže všechny položky. Použijte ho v šabloně položky nebo uvnitř jiného výpisu.',
+    '{{%s}} in the list’s filter is not a field of “%s” – the list will stay empty on item pages.' => '{{%s}} ve filtru výpisu není pole kolekce „%s“ – na stránkách položek zůstane výpis prázdný.',
+    '{{%s}} in the list’s filter has no value here – the list shows every item.' => '{{%s}} ve filtru výpisu tu nemá hodnotu – výpis ukáže všechny položky.',
+    'The list filters by “%s”, which the collection “%s” does not have – it will stay empty.' => 'Výpis filtruje podle pole „%s“, které kolekce „%s“ nemá – zůstane prázdný.',
+    'The element shows only when “%s” is filled, but this place has no such field – it will never show.' => 'Prvek se ukáže, jen když je vyplněno „%s“, ale tady takové pole není – neukáže se nikdy.',
+    '%s – category page' => '%s – stránka kategorie',
+    'Collection list filters' => 'Filtry výpisů kolekcí',
+    'Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it: %s' => 'Výpisy, jejichž filtr {{…}} nic nevyplní: %d – na stránce položky takový výpis neukáže nic, jinde všechny položky. Dejte filtru pole položky, nebo ho odstraňte: %s',
+    'Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it.' => 'Výpisy, jejichž filtr {{…}} nic nevyplní: %d – na stránce položky takový výpis neukáže nic, jinde všechny položky. Dejte filtru pole položky, nebo ho odstraňte.',
 ];

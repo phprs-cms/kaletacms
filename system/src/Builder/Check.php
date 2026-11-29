@@ -127,36 +127,40 @@ final class Check
     /**
      * Collection lists and item templates (3.9.2): a list of a missing collection or category shows only its empty text, and
      * {{key}} that the collection does not have stays empty on the site – both look fine in the draft JSON and break the page.
+     * 3.56 (D2): a list filter {{key}} nothing fills (ListFilters::unfillable), a filter field the listed collection does not
+     * have, and the condition "filled" on a key the place has no – the element never shows.
      *
      * @param array<string, mixed> $build sanitized build
      * @param ?array<string, mixed> $collection the collection whose item template this is (null = a page, a part…)
+     * @param ?list<string> $placeKeys without a collection: the keys of the place's item – a category template's (the
+     *     category's), a component's (its properties); null = no item here (a page, a site part, a pop-up)
      * @return list<array{id: ?string, zprava: string}>
      */
-    public static function collections(\Kaleta\Core\Db $db, array $build, ?array $collection, int $max = self::MAX): array
+    public static function collections(\Kaleta\Core\Db $db, array $build, ?array $collection, int $max = self::MAX, ?array $placeKeys = null): array
     {
         $findings = [];
-        $keys = static function (array $collection) use ($db): array {
-            // the keys derived from fields ({{file_name}}, {{date_iso}}…) come from the values of an empty item, those of a
-            // preset (an event's place, a product's price) from a real one when there is any
-            $empty = ['idp' => 0, 'nazev' => '', 'seo_link' => '', 'datum' => date('Y-m-d H:i:s'), 'obrazek' => '', 'data' => []];
-            $item = $db->one('SELECT * FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL ORDER BY zobrazit DESC, idp LIMIT 1', [(int) $collection['idk']]);
-            if (is_array($item)) {
-                $item['data'] = json_decode((string) ($item['data'] ?? ''), true) ?: [];
-            }
-            $values = Collections::sample($collection) + Collections::values($collection, $empty, static fn (string $p): string => $p, $db)
-                + (is_array($item) ? Collections::values($collection, $item, static fn (string $p): string => $p, $db) : []);
-
-            return [...array_keys($values), 'latest', 'versions']; // + a document library's file links (Core\Documents::values)
-        };
-        $walk = static function (array $children, ?array $collection, array $known) use (&$walk, &$findings, $db, $keys): void {
+        $known = $collection !== null ? self::collectionKeys($db, $collection) : $placeKeys;
+        foreach (ListFilters::unfillable($build, $known) as $u) {
+            $findings[] = ['id' => $u['id'], 'zprava' => match (true) {
+                $u['why'] === ListFilters::NO_ITEM => t('The filter {{%s}} has nothing to read here – the list shows every item. Use it in an item template or inside another list.', $u['key']),
+                $collection !== null => t('{{%s}} in the list’s filter is not a field of “%s” – the list will stay empty on item pages.', $u['key'], (string) $collection['nazev']),
+                default => t('{{%s}} in the list’s filter has no value here – the list shows every item.', $u['key']),
+            }];
+        }
+        $walk = static function (array $children, ?array $collection, ?array $known) use (&$walk, &$findings, $db): void {
             foreach ($children as $p) {
                 if (!is_array($p)) {
                     continue;
                 }
                 $o = is_array($p['obsah'] ?? null) ? $p['obsah'] : [];
                 $id = isset($p['id']) ? (string) $p['id'] : null;
+                // 3.56 (A1): "show only when filled" reads the item of the place – met by none of its keys, the element never shows
+                $filled = $p['podminky']['vyplneno'] ?? null;
+                if (is_array($filled) && $filled !== [] && ($known === null || array_intersect($filled, $known) === [])) {
+                    $findings[] = ['id' => $id, 'zprava' => t('The element shows only when “%s” is filled, but this place has no such field – it will never show.', implode('”, “', array_map('strval', $filled)))];
+                }
                 $inner = [$collection, $known];
-                if (($p['typ'] ?? '') === 'kolekce' && ($o['kolekce'] ?? '') !== '') {
+                if (($p['typ'] ?? '') === Elements\CollectionList::TYPE && ($o['kolekce'] ?? '') !== '') {
                     $list = Collections::bySlug($db, (string) $o['kolekce']);
                     if ($list === null) {
                         $findings[] = ['id' => $id, 'zprava' => t('The collection list shows the collection “%s”, which does not exist.', (string) $o['kolekce'])];
@@ -169,23 +173,51 @@ final class Check
                             $findings[] = ['id' => $id, 'zprava' => t('The collection list shows the category “%s”, which the collection does not have – it will stay empty.', $category)];
                         }
                     }
-                    $inner = ($o['zdroj'] ?? 'polozky') === 'kategorie' ? [null, []] : [$list, $keys($list)];
+                    $byCategory = ($o['zdroj'] ?? 'polozky') === 'kategorie';
+                    // 3.56 (A3): Collections::items filters by a field of the item data, the name or the address – any other key matches nothing
+                    $field = (string) ($o['filtr_pole'] ?? '');
+                    if (!$byCategory && preg_match(Collections::KEY_PATTERN, $field) === 1 && (string) ($o['filtr_hodnota'] ?? '') !== ''
+                        && !in_array($field, [...array_column($list['pole'], 'klic'), ...array_keys(Collections::FILTER_COLUMNS)], true)) {
+                        $findings[] = ['id' => $id, 'zprava' => t('The list filters by “%s”, which the collection “%s” does not have – it will stay empty.', $field, (string) $list['nazev'])];
+                    }
+                    $inner = $byCategory ? [null, array_keys(CollectionCategories::sample())] : [$list, self::collectionKeys($db, $list)];
                 } elseif ($collection !== null) {
                     preg_match_all('/\{\{\s*([a-z0-9_]+)\s*\}\}/', (string) json_encode($o, JSON_UNESCAPED_UNICODE), $m);
                     foreach (array_unique($m[1]) as $key) {
-                        if (!in_array($key, $known, true)) {
+                        if (!in_array($key, $known ?? [], true)) {
                             $findings[] = ['id' => $id, 'zprava' => t('{{%s}} is not a field of the collection “%s” – it will stay empty on the site.', $key, (string) $collection['nazev'])];
                         }
                     }
                 }
-                if (is_array($p['deti'] ?? null) && ($p['typ'] ?? '') !== 'komponenta') {
+                if (is_array($p['deti'] ?? null) && ($p['typ'] ?? '') !== Elements\Component::TYPE) {
                     $walk($p['deti'], ...$inner);
                 }
             }
         };
-        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : [], $collection, $collection !== null ? $keys($collection) : []);
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : [], $collection, $known);
 
         return array_slice($findings, 0, $max);
+    }
+
+    /**
+     * The {{keys}} an item of the collection has (3.56: public for ListFilters): its fields, the keys derived from them
+     * ({{file_name}}, {{date_iso}}…, from the values of an empty item), those of a preset (an event's place, a product's
+     * price, from a real item when there is any) and a document library's file links.
+     *
+     * @param array<string, mixed> $collection
+     * @return list<string>
+     */
+    public static function collectionKeys(\Kaleta\Core\Db $db, array $collection): array
+    {
+        $empty = ['idp' => 0, 'nazev' => '', 'seo_link' => '', 'datum' => date('Y-m-d H:i:s'), 'obrazek' => '', 'data' => []];
+        $item = $db->one('SELECT * FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL ORDER BY zobrazit DESC, idp LIMIT 1', [(int) $collection['idk']]);
+        if (is_array($item)) {
+            $item['data'] = json_decode((string) ($item['data'] ?? ''), true) ?: [];
+        }
+        $values = Collections::sample($collection) + Collections::values($collection, $empty, static fn (string $p): string => $p, $db)
+            + (is_array($item) ? Collections::values($collection, $item, static fn (string $p): string => $p, $db) : []);
+
+        return array_map('strval', [...array_keys($values), 'latest', 'versions']); // + a document library's file links (Core\Documents::values)
     }
 
     private static function text(mixed $html): string

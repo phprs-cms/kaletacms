@@ -304,6 +304,7 @@ final class Settings
         'search_index_at' => '',       // 3.53 (A3, Core\SearchIndex::STATE): "version:cursor" of the news search index; '' = version 1 (3.52 or older) – internal
         'search_index_checked' => '',  // 3.53 (SearchIndex::WAITING): "waiting:done" after the last run of the job with time – internal
         'application_forms_watch' => '', // 3.50.1 (Builder\ApplicationFormWatch): the pages and pop-ups whose application form was reachable / reported at the last hourly run (JSON) – internal
+        'list_filters_watch' => '',    // 3.56 (Builder\ListFilters::refresh): the Collection lists whose {{…}} filter nothing fills, as last scanned (JSON) – System status, internal
         'starter_pages' => '',         // 3.33 (M2, Core\StarterPages): the installer's record of its starter pages as JSON {ids: fingerprint}; '' = a site from before 3.33 – internal
         // 3.42 (audit Q9): keys the code read or wrote without declaring them – declared so that every setting has a default here
         'newsletter_service' => '',    // the mailing service of the subscribers (Core\Newsletter): '' | brevo | mailerlite | mailchimp | ecomail | smartemailing | webhook
@@ -342,7 +343,7 @@ final class Settings
      * loading them apart would add queries instead of saving them. 3.50: a mirror of keysWith('lazy') (unit 4541).
      * Removed by the first release whose oldest supported update source is 3.50 or later.
      */
-    public const array LAZY = ['look_draft', 'domain_watch', 'application_forms_watch'];
+    public const array LAZY = ['look_draft', 'domain_watch', 'application_forms_watch', 'list_filters_watch'];
 
     /**
      * The tabs of the settings forms, in their order (3.50: from Admin\Modules\Settings::FIELDS). vzhled, presmerovani, claude
@@ -568,6 +569,7 @@ final class Settings
         'domain_watch' => ['lazy' => true],
         'extensions' => ['export' => true],
         'application_forms_watch' => ['lazy' => true], // 3.50.1: read by the hourly job only
+        'list_filters_watch' => ['lazy' => true], // 3.56: read by System status and monitoring only
     ];
 
     /** @var array<string, list<string>> keysWith() per flag, worked out once per request */

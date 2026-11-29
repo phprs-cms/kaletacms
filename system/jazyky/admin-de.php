@@ -9671,4 +9671,13 @@ return [
     'Create draft' => 'Entwurf erstellen',
     'Revise makes the next version of a quote for the same customer. Duplicate as a new quote starts a separate quote for the same or another customer, priced from that customer’s price list.' => 'Überarbeiten erstellt die nächste Version eines Angebots für denselben Kunden. Als neues Angebot kopieren beginnt ein eigenes Angebot für denselben oder einen anderen Kunden, berechnet nach der Preisliste dieses Kunden.',
     'The contact of the original quote belongs to another company – the copy has no contact person; choose one in the draft.' => 'Die Kontaktperson des ursprünglichen Angebots gehört zu einer anderen Firma – die Kopie hat keine Kontaktperson; wählen Sie eine im Entwurf.',
+    'The filter {{%s}} has nothing to read here – the list shows every item. Use it in an item template or inside another list.' => 'Der Filter {{%s}} hat hier nichts zu lesen – die Liste zeigt alle Einträge. Verwenden Sie ihn in einer Eintragsvorlage oder in einer anderen Liste.',
+    '{{%s}} in the list’s filter is not a field of “%s” – the list will stay empty on item pages.' => '{{%s}} im Filter der Liste ist kein Feld von „%s“ – auf den Eintragsseiten bleibt die Liste leer.',
+    '{{%s}} in the list’s filter has no value here – the list shows every item.' => '{{%s}} im Filter der Liste hat hier keinen Wert – die Liste zeigt alle Einträge.',
+    'The list filters by “%s”, which the collection “%s” does not have – it will stay empty.' => 'Die Liste filtert nach „%s“, das die Sammlung „%s“ nicht hat – sie bleibt leer.',
+    'The element shows only when “%s” is filled, but this place has no such field – it will never show.' => 'Das Element erscheint nur, wenn „%s“ ausgefüllt ist, aber hier gibt es kein solches Feld – es erscheint nie.',
+    '%s – category page' => '%s – Kategorieseite',
+    'Collection list filters' => 'Filter der Sammlungslisten',
+    'Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it: %s' => 'Listen, deren Filter {{…}} nichts füllt: %d – auf einer Eintragsseite zeigt eine solche Liste keine Einträge, anderswo alle. Geben Sie dem Filter ein Feld des Eintrags oder entfernen Sie ihn: %s',
+    'Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it.' => 'Listen, deren Filter {{…}} nichts füllt: %d – auf einer Eintragsseite zeigt eine solche Liste keine Einträge, anderswo alle. Geben Sie dem Filter ein Feld des Eintrags oder entfernen Sie ihn.',
 ];
