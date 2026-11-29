@@ -4,3 +4,6 @@ e970ab98a09a39d5918666729d8bd5d48341bc6d:tools/tests/smoke/3050-3.39-b-n106-seal
 # 3.41: test passwords written as literals in 3.41 B commits, built at run time since the 3.41 review (never real secrets)
 4fd92dd33dfd3022a139d716abb6c01a4237bddb:tools/tests/smoke/3450-3.41-b-security-lows.sh:generic-api-key:69
 ca611c98295eee418c242dce3f0b122ef7d55117:tools/tests/smoke/3450-3.41-b-security-lows.sh:generic-api-key:89
+
+# 3.57: the fake S3 of the restore drill compares an object key with a test file name (liar-357.png) – never a secret
+f3476ee0d52a4a4704cb537057c93eaa60eb09ec:tools/tests/smoke/5300-3.57-a-the-restore-drill-from-the-off-site-copy.sh:generic-api-key:22
