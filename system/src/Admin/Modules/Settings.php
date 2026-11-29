@@ -1242,6 +1242,94 @@ class Settings extends Module
             . ' ' . $ledger::summary($kept), '', ['tab' => 'backups'], !empty($kept['failed']) ? 'chyba' : 'ok');
     }
 
+    /**
+     * 3.57: the encrypted database copies in the off-site folder – this site's and other sites' (a new server restores the copy
+     * of the site it replaces) – each with a button that downloads it for the restore of the Backups tab.
+     */
+    protected function actionRemoteList(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->back('', '', ['tab' => 'backups']);
+        }
+        $settings = $this->app->settings();
+        if (!\Kaleta\Core\RemoteBackup::isOn($settings)) {
+            return $this->back(t('Fill in where the off-site copies go (Copy to, Server and the rest) and save the settings first.'), '', ['tab' => 'backups'], 'chyba');
+        }
+        try {
+            $copies = \Kaleta\Core\OffsiteRestore::listBackups($settings);
+        } catch (\Throwable $e) {
+            return $this->back(t('The off-site copies could not be listed: %s', \Kaleta\Core\RemoteBackup::failureText($e->getMessage(), $settings)), '', ['tab' => 'backups'], 'chyba');
+        }
+
+        return $this->view('offsite', 'Restore from the off-site copy', ['copies' => $copies, 'local' => array_column(Backup::listAll(), 'soubor')]);
+    }
+
+    /**
+     * 3.57: downloads one off-site database copy into storage/zalohy/ – it then waits in the list of backups, marked as an
+     * uploaded copy, for the restore with the recovery key (actionRestoreBackup: the safety backup, the ledger). Nothing is
+     * restored here.
+     */
+    protected function actionRemoteFetch(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->back('', '', ['tab' => 'backups']);
+        }
+        $settings = $this->app->settings();
+        if (!\Kaleta\Core\RemoteBackup::isOn($settings)) {
+            return $this->back(t('Fill in where the off-site copies go (Copy to, Server and the rest) and save the settings first.'), '', ['tab' => 'backups'], 'chyba');
+        }
+        try {
+            $file = \Kaleta\Core\OffsiteRestore::fetchBackup($settings, $this->request->post('soubor'));
+        } catch (\Throwable $e) {
+            return $this->back(t('The off-site copy could not be downloaded: %s', \Kaleta\Core\RemoteBackup::failureText($e->getMessage(), $settings)), '', ['tab' => 'backups'], 'chyba');
+        }
+        \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'off-site copy downloaded', $file);
+
+        return $this->back(t('The off-site copy %s is downloaded – it is in the list of backups below, marked “uploaded copy”. Enter the recovery key, then click Restore at it.', $file), '', ['tab' => 'backups']);
+    }
+
+    /**
+     * 3.57: brings back the media and private files of the off-site copy that the site lacks (OffsiteRestore::restoreFiles) –
+     * never overwrites or deletes a file; the page continues by itself in batches (actionRemoteFilesNext).
+     */
+    protected function actionRemoteFiles(): Response
+    {
+        return $this->filesBatch(true);
+    }
+
+    /** 3.57: the next batch of actionRemoteFiles – continues the run a proven request started (FreshProof::EXEMPT). */
+    protected function actionRemoteFilesNext(): Response
+    {
+        return $this->filesBatch(false);
+    }
+
+    /** One batch of the files from the off-site copy, and the page with its progress or its result. */
+    private function filesBatch(bool $start): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->back('', '', ['tab' => 'backups']);
+        }
+        $settings = $this->app->settings();
+        if (!\Kaleta\Core\RemoteBackup::isOn($settings)) {
+            return $this->back(t('Fill in where the off-site copies go (Copy to, Server and the rest) and save the settings first.'), '', ['tab' => 'backups'], 'chyba');
+        }
+        @set_time_limit(120);
+        try {
+            $state = \Kaleta\Core\OffsiteRestore::restoreFiles($settings, $start);
+        } catch (\Throwable $e) {
+            return $this->back(t('The files could not be brought back: %s', \Kaleta\Core\RemoteBackup::failureText($e->getMessage(), $settings)), '', ['tab' => 'backups'], 'chyba');
+        }
+        if ($state['faze'] === 'done') {
+            $counts = ['media' => (int) $state['media'], 'private' => (int) $state['private'], 'present' => (int) $state['present'], 'skipped' => (int) $state['skipped'],
+                'failed' => (int) $state['failed'], 'needs_key' => (int) $state['needs_key'], 'other_key' => (int) $state['other_key']];
+            \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'files brought back from the off-site copy', implode(', ', array_map(fn (string $k, int $v): string => $k . ' ' . $v, array_keys($counts), $counts)));
+            \Kaleta\Core\Events::record($this->db, 'backup.files_restored', $counts['failed'] > 0 ? 'warning' : 'info', t('Files were brought back from the off-site copy: %d media files, %d private files.', $counts['media'], $counts['private']),
+                $counts + ['user' => (int) ($this->app->auth()->user()['idu'] ?? 0)]);
+        }
+
+        return $this->view('offsite_files', 'Bring back missing files', ['state' => $state]);
+    }
+
     /** The id of the recovery key the database just restored had confirmed (3.28) – read fresh, the settings in memory are older. */
     private static function restoredKeyId(\Kaleta\Core\Db $db): string
     {

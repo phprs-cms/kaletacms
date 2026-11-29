@@ -19,6 +19,8 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 <p class="hlaska hlaska-chyba"><?= e($update['chyba']) ?></p>
 <?php elseif ($update['vyzaduje_php'] !== null): ?>
 <p class="hlaska"><?= e(t('Version %s needs PHP %s or newer; the server runs PHP %s. Ask your hosting to switch the site to a newer PHP, then the update will be offered here.', $update['vyzaduje_php']['verze'], $update['vyzaduje_php']['min_php'], PHP_VERSION)) ?></p>
+<?php elseif ($update['vyzaduje_rozsireni'] !== null): // 3.57: the release needs a PHP extension this server lacks ?>
+<p class="hlaska"><?= e(Kaleta\Core\Updater::missingExtensionsText($update['vyzaduje_rozsireni']['verze'], $update['vyzaduje_rozsireni']['rozsireni'])) ?></p>
 <?php elseif ($update['nova'] !== null): ?>
 <div class="hlaska hlaska-ok">
 	<p><strong><?= e(t(!empty($update['nova']['bezpecnostni']) ? 'Security update: version %s' : 'Version %s is available', (string) $update['nova']['verze'])) ?></strong><?= !empty($update['nova']['vydano']) ? ' (' . e(format_date((string) $update['nova']['vydano'])) . ')' : '' ?></p>
@@ -75,6 +77,8 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 	<p class="napoveda"><?= e($majorBlocker) ?></p>
 <?php elseif (Kaleta\Core\Updater::phpTooOld($major)): ?>
 	<p class="napoveda"><?= e(t('Version %s needs PHP %s or newer; the server runs PHP %s. Ask your hosting to switch the site to a newer PHP, then the update will be offered here.', $majorVersion, Kaleta\Core\Updater::minPhp($major), PHP_VERSION)) ?></p>
+<?php elseif (($majorMissing = Kaleta\Core\PhpExtensions::missing(Kaleta\Core\PhpExtensions::fromManifest($major)['required'])) !== []): // 3.57 ?>
+	<p class="napoveda"><?= e(Kaleta\Core\Updater::missingExtensionsText($majorVersion, $majorMissing)) ?></p>
 <?php else: ?>
 	<p><label><input type="checkbox" name="precteno" value="1"> <?= e(t('I have read what changes')) ?></label></p>
 	<p><button class="navigace" type="submit" name="verze" value="<?= e($majorVersion) ?>" formaction="<?= e($module->url('update_major')) ?>" data-potvrdit="<?= e(t('Update to Kaleta %s? A database backup is created first; the update cannot be undone by a click – going back means restoring that backup and the files of this version.', $majorVersion)) ?>"><?= e(t('Back up and update to %s', $majorVersion)) ?></button></p>
@@ -156,6 +160,14 @@ if ($privateStatus !== '' && $remoteOn): [$when, $how, $waiting] = explode('|', 
 <p class="hlaska hlaska-chyba"><?= e(t('Private files: %d files removed from the site could not be deleted from the off-site copy – the target refuses deletion. Allow deleting in the folder private/, or delete them there by hand; Kaleta keeps trying.', $undeleted)) ?></p>
 <?php endif ?>
 <p class="napoveda"><?= e(t('Save the settings, then click “Create backup now” – the copy uploads right away and you will see whether the connection works.')) ?></p>
+<?php if (Kaleta\Core\RemoteBackup::isOn($app->settings())): // 3.57: the copy comes back – the database through the guarded restore below, then the missing files ?>
+<div id="offsite-restore" class="hlaska">
+	<p><strong><?= e(t('Restore from the off-site copy')) ?></strong></p>
+	<p class="napoveda"><?= e(t('List the encrypted database copies in the off-site folder and download one – it appears in the list of backups below, where you enter the recovery key and click Restore. Afterwards bring back the media and private files the site lacks: files that are here are never overwritten and nothing is deleted.')) ?></p>
+	<p><button class="navigace" type="submit" formaction="<?= e($module->url('remote_list')) ?>"><?= e(t('Show the off-site database copies')) ?></button>
+	<button class="navigace" type="submit" formaction="<?= e($module->url('remote_files')) ?>" data-potvrdit="<?= e(t('Bring back the media and private files the site lacks from the off-site copy? Files that are on the site stay as they are; nothing is deleted.')) ?>"><?= e(t('Bring back missing files')) ?></button></p>
+</div>
+<?php endif ?>
 </details>
 <?php $field('auto_backups', 'Automatic backups', 'ano', 'Every day something changed on the site, otherwise once a week – while an administrator works in the administration or cron runs. The last 10 backups are kept, none older than 30 days.'); ?>
 <p><button class="tl" type="submit" formaction="<?= e($module->url('backup')) ?>"><?= e(t('Create backup now')) ?></button></p>
@@ -194,11 +206,13 @@ $previews = Kaleta\Core\RestoreLedger::previewMany($app->db(), array_values($bac
 <summary><?= e(t('How to restore the site after losing the hosting')) ?></summary>
 <ol>
 	<li><?= e(t('Install Kaleta on the new hosting with the same table prefix (ka_ unless you changed it) and any starter site.')) ?></li>
-	<li><?= e(t('Copy the line with vault_key from the old site\'s config.php into the new config.php, in place of the one the installer wrote – without it the connector secrets and whistleblowing reports in the backup cannot be read.')) ?></li>
-	<li><?= e(t('Upload the latest database backup over FTP into the backups folder storage/zalohy/: kaleta-….sql.gz.enc from your FTP or S3 copy (encrypted), or a downloaded kaleta-….sql.gz.')) ?></li>
-	<li><?= e(t('Copy the media/ folder from the same place into the root of the site.')) ?></li>
-	<li><?= e(t('Here in Backups, enter the recovery key you saved (only for an encrypted ….enc backup), then click Restore at that backup. Without the recovery key an encrypted backup cannot be restored. Then sign in with the accounts from the backup.')) ?></li>
+	<li><?= e(t('Copy the line with vault_key from the old site\'s config.php into the new config.php, in place of the one the installer wrote – without it the connector secrets, whistleblowing reports and sealed private files in the backup cannot be read.')) ?></li>
+	<li><?= e(t('Here in Backups, under Off-site backup copies, fill in the same storage as the old site (Copy to, Server, user, password, folder or bucket) and save.')) ?></li>
+	<li><?= e(t('Click “Show the off-site database copies” and download the newest copy of the old site.')) ?></li>
+	<li><?= e(t('Enter the recovery key you saved, then click Restore at that copy. Without the recovery key an encrypted backup cannot be restored. Then sign in with the accounts from the backup.')) ?></li>
+	<li><?= e(t('Click “Bring back missing files” – the media and the private files (CVs, internal files, attachments) come back from the copy.')) ?></li>
 </ol>
+<p class="napoveda"><?= e(t('Without a connection to the storage: upload kaleta-….sql.gz.enc from your copy over FTP into the backups folder storage/zalohy/ and the media/ folder into the root of the site, then restore it here with the recovery key.')) ?></p>
 <p class="napoveda"><?= e(t('Moving a site to another Kaleta installation without accounts and secrets is simpler with Export of the whole site and Import from Kaleta (Import and export).')) ?></p>
 </details>
 </fieldset>

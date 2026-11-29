@@ -66,6 +66,7 @@ final class FreshProof
      */
     private const array SETTINGS_EXEMPT = ['check', 'domain_check', 'cookie_scan', 'test_mail', 'test_webhook', 'retry_webhook',
         'report_preview', 'report_rebuild', 'backup', 'media_backup', 'accessibility_statement',
+        'remote_files_next', // 3.57: the next batch of bringing back missing files – continues what a proven request started, never overwrites
         'hours_add', 'hours_delete', 'hours_apply', 'hours_discard'];
 
     /**

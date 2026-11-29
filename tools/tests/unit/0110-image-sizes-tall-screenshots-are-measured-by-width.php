@@ -58,6 +58,10 @@ $settingsParity = ['list' => $readOnly, 'save' => 'update_settings', 'download_b
     'backup_key_confirm' => 'admin: only the administrator who saved the recovery key can confirm it (3.28, D-W12)',
     'backup_key_new' => 'admin: a new recovery key is the administrator\'s security decision (3.28, D-W12)',
     'backup_key_use' => 'admin: a kept recovery key is put back by the administrator, never through a connection (3.28, D-W12)',
+    'remote_list' => $readOnly, // 3.57: the off-site database copies, listed
+    'remote_fetch' => 'admin: restore overwrites the site – an off-site copy is downloaded for it only by the administrator, never through a connection (3.57)',
+    'remote_files' => 'admin: restore overwrites the site – bringing back files from the off-site copy is the administrator\'s step after a restore (3.57)',
+    'remote_files_next' => 'admin: restore overwrites the site – the next batch of bringing back files from the off-site copy (3.57)',
     'new_signing_key' => 'admin: a new signing key withdraws every signed link of the site – a security decision of the administrator (3.19.1, N84)',
     'config_permissions' => 'admin: the file permissions of config.php are the server\'s, never set through a connection (3.19.1, N83)', 'user_ini' => 'admin: a .user.ini with larger upload limits is a file of the server, never written through a connection (3.22, C14)', 'instructions_seen' => 'admin: an administrator has looked at the changed instructions for Claude (3.15, N44)',
     'delete_backup' => 'admin: backups', 'media_backup' => 'admin: backups', 'delete_log' => 'admin: error log', 'check' => 'admin: updates', 'update' => 'admin: updates', 'forget_updates' => 'admin: updates',

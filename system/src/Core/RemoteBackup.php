@@ -20,6 +20,9 @@ namespace Kaleta\Core;
  * only encrypted at rest with BackupEncryption under the recovery key, as <path>.enc, never in the clear; until the
  * recovery key is saved nothing private leaves the server. Most of them are sealed on the disk already (Core\SealedFiles):
  * restoring them needs the recovery key for the copy and the site's vault_key (config.php) for the content.
+ *
+ * Since 3.57 the copy comes back too (Core\OffsiteRestore): every connection can also download a file of the folder and list
+ * a folder with the sizes (open()).
  */
 final class RemoteBackup
 {
@@ -516,11 +519,14 @@ final class RemoteBackup
 
     /**
      * A connection to the target: a function that uploads one file under a path relative to the backup folder, one that
-     * closes the connection, and (3.46) one that lists the file names in the backup folder and one that deletes a file there.
+     * closes the connection, and (3.46) one that lists the file names in the backup folder and one that deletes a file there;
+     * 3.57: one that downloads a file of the folder into a local path (at most the given bytes, a part file is removed when it
+     * fails) and one that lists a folder with the sizes – '' = the database copies in the backup folder itself (kaleta-…),
+     * 'media' or 'private' = every file below it, recursively, by its path relative to the backup folder.
      *
-     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void}
+     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>}
      */
-    private static function open(Settings $s): array
+    public static function open(Settings $s): array
     {
         return $s->get('remote_backup') === 'ftp' ? self::ftp($s) : self::s3($s);
     }
@@ -589,7 +595,7 @@ final class RemoteBackup
         return [CURLOPT_UPLOAD => false, CURLOPT_FTP_CREATE_MISSING_DIRS => 0] + self::ftpsOptions($user, $password);
     }
 
-    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void} */
+    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>} */
     private static function ftp(Settings $s): array
     {
         if (self::ftpsVerified()) {
@@ -649,8 +655,31 @@ final class RemoteBackup
         $close = function () use ($connection): void {
             @ftp_close($connection);
         };
+        // 3.57: downloading and listing with the sizes (MLSD) – the extension cannot stop a transfer midway, so the size is
+        // asked first and the file checked after
+        $get = function (string $remote, string $local, int $limit) use ($connection): void {
+            $size = @ftp_size($connection, $remote);
+            if ($size > $limit || !@ftp_get($connection, $local, $remote, FTP_BINARY) || (int) @filesize($local) > $limit) {
+                @unlink($local);
+                throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote));
+            }
+        };
+        $scan = function (string $folder) use ($connection): array {
+            return OffsiteRestore::walkFolder($folder, function (string $dir) use ($connection): array {
+                $entries = @ftp_mlsd($connection, $dir === '' ? '.' : $dir);
+                if ($entries === false) {
+                    throw new \RuntimeException(t('The folder %s could not be listed on the FTP server.', $dir === '' ? '.' : $dir));
+                }
+                $out = [];
+                foreach ($entries as $entry) {
+                    $out[(string) ($entry['name'] ?? '')] = [strtolower((string) ($entry['type'] ?? '')), (int) ($entry['size'] ?? 0)];
+                }
 
-        return [$put, $close, $list, $delete];
+                return $out;
+            });
+        };
+
+        return [$put, $close, $list, $delete, $get, $scan];
     }
 
     /**
@@ -711,7 +740,7 @@ final class RemoteBackup
     /**
      * FTPS through cURL (3.19.1, N80): one handle for the whole run, so cURL keeps the control connection between files.
      *
-     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void}
+     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>}
      */
     private static function ftpsCurl(Settings $s): array
     {
@@ -769,7 +798,31 @@ final class RemoteBackup
             }
         };
 
-        return [$put, fn () => null, $list, $delete]; // PHP 8: the handle (and the connection) closes when $put is released
+        // 3.57: a download writes into the local file (a part file the caller names) and stops past $limit; the listing with
+        // sizes is MLSD (RFC 3659), which states the type and the size of each entry
+        $get = function (string $remote, string $local, int $limit) use ($s, $host, $folder): void {
+            $f = @fopen($local, 'wb');
+            if ($f === false) {
+                throw new \RuntimeException(t('The backup cannot be decrypted here – check the write permissions of storage/zalohy.'));
+            }
+            $ch3 = curl_init();
+            curl_setopt_array($ch3, array_replace(self::ftpsCommandOptions($s->get('backup_user'), $s->get('backup_password')),
+                [CURLOPT_URL => self::ftpUrl($host, $folder, $remote), CURLOPT_RETURNTRANSFER => false, CURLOPT_FILE => $f], OffsiteRestore::downloadOptions($limit)));
+            $ok = curl_exec($ch3) !== false;
+            $errno = curl_errno($ch3);
+            $error = curl_error($ch3);
+            fclose($f);
+            if (!$ok) {
+                @unlink($local);
+                throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote) . ($error !== '' ? ' (' . $errno . ': ' . $error . ')' : ''));
+            }
+        };
+        $scan = function (string $root) use ($command, $host, $folder): array {
+            return OffsiteRestore::walkFolder($root, fn (string $dir): array => OffsiteRestore::parseMlsd($command([CURLOPT_CUSTOMREQUEST => 'MLSD']
+                + ($dir !== '' ? [CURLOPT_URL => rtrim(self::ftpUrl($host, $folder, $dir), '/') . '/'] : []))));
+        };
+
+        return [$put, fn () => null, $list, $delete, $get, $scan]; // PHP 8: the handle (and the connection) closes when $put is released
     }
 
     /** What a failed FTPS upload through cURL means for the administrator (N80: a certificate that cannot be checked is named). */
@@ -788,7 +841,7 @@ final class RemoteBackup
         };
     }
 
-    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void} */
+    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>} */
     private static function s3(Settings $s): array
     {
         if (!function_exists('curl_init')) {
@@ -876,7 +929,46 @@ final class RemoteBackup
             }
         };
 
-        return [$put, fn () => null, $list, $delete];
+        // 3.57: downloading an object of the folder into a local file, and listing a folder with the sizes
+        $get = function (string $remote, string $local, int $limit) use ($s, $host, $bucket, $base): void {
+            $uri = '/' . implode('/', array_map(rawurlencode(...), explode('/', $bucket . '/' . $remote)));
+            $headers = self::signS3('GET', $host, $uri, hash('sha256', ''), $s->get('backup_region') ?: 'us-east-1', $s->get('backup_user'), $s->get('backup_password'), time());
+            $f = @fopen($local, 'wb');
+            if ($f === false) {
+                throw new \RuntimeException(t('The backup cannot be decrypted here – check the write permissions of storage/zalohy.'));
+            }
+            $ch = curl_init($base . $uri);
+            curl_setopt_array($ch, [CURLOPT_FILE => $f, CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_PROTOCOLS => str_starts_with($base, 'https://') ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
+                CURLOPT_HTTPHEADER => array_map(fn (string $k, string $v): string => $k . ': ' . $v, array_keys($headers), $headers)] + OffsiteRestore::downloadOptions($limit));
+            $ok = curl_exec($ch) !== false;
+            $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            fclose($f);
+            if (!$ok || $code < 200 || $code >= 300) {
+                @unlink($local);
+                throw new \RuntimeException(t('The storage refused the download (code %s).', (string) $code) . ($code === 0 ? ' ' . t('could not connect') : ''));
+            }
+        };
+        $scan = function (string $folder) use ($request, $bucketName, $prefix): array {
+            $files = [];
+            $token = '';
+            $want = $prefix . ($folder === '' ? 'kaleta-' : trim($folder, '/') . '/');
+            for ($page = 0; $page < intdiv(OffsiteRestore::SCAN_LIMIT, 1000); $page++) {
+                $xml = $request('GET', '/' . rawurlencode($bucketName), ['list-type' => '2', 'prefix' => $want] + ($token !== '' ? ['continuation-token' => $token] : []));
+                foreach (OffsiteRestore::parseS3Keys($xml, $prefix) as $key => $size) {
+                    if ($folder !== '' || !str_contains($key, '/')) {
+                        $files[$key] = $size;
+                    }
+                }
+                $token = preg_match('#<NextContinuationToken>([^<]+)</NextContinuationToken>#', $xml, $t) === 1 ? html_entity_decode($t[1], ENT_QUOTES | ENT_XML1) : '';
+                if ($token === '') {
+                    break;
+                }
+            }
+
+            return $files;
+        };
+
+        return [$put, fn () => null, $list, $delete, $get, $scan];
     }
 
     /**
