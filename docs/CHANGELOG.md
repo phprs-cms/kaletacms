@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.56.0 – collection pages without holes: "show only when filled", no list of everything on an item page, no-break spaces kept, the sanitizers say what they dropped, System status names a list filter nothing can fill
+## 3.56.0 – collection pages without holes: "show only when filled", no list of everything on an item page, no-break spaces kept, the sanitizers say what they dropped, System status names a list filter nothing can fill (29 November 2026)
 
 Until 3.56 an item page printed "Phone:" over an empty phone, a related list filtered by an empty field listed the whole
 collection, every save turned `v&nbsp;Praze` into two words that could part at a line end, and a build save dropped a
