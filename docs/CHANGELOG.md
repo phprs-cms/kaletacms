@@ -4,6 +4,21 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.58.1 – sites on 3.12–3.39 can update again: data migrations use only what an older update request has
+
+An update runs the new version's migrations inside the update request of the release it starts from, with that release's
+`Core\Db` already loaded. Migration `0106-addresses-per-language` (3.19) called `Db::tableName()`, which came in 3.15, so
+every site on 3.12–3.14 failed to update ("Call to undefined method Kaleta\Core\Db::tableName()") and its files were
+returned. Migrations 0073, 0120, 0134, 0135 and 0139 called `Db::rethrowUnlessMissing()` (3.40) in their catch blocks, which
+broke an update from 3.39 or older whenever such a table was missing. **Database 144** – no new migration, no structure change.
+**MCP:** no changes (`tools/contracts.php`: unchanged).
+
+1. **0106** takes the physical table name from `Db::sql()` (in every 3.x release) instead of `Db::tableName()`.
+2. **0073, 0120, 0134, 0135, 0139** check a missing table or column themselves (MySQL and MariaDB 1146 / 1054, SQLSTATE
+   42S02 / 42S22) instead of calling `Db::rethrowUnlessMissing()`.
+3. **Test 5492:** a data migration may call only the methods of the `Db` of 3.0.0. `tools/test-update.sh FROM=v3.12.1`
+   updates a 3.12.1 site to this release and checks it.
+
 ## 3.58.0 – images and building convenience: backgrounds follow the focal point, decorative images, a formatting bar on the canvas (30 November 2026)
 
 Pictures sit where the editor wants them, and building a site needs fewer workarounds. **Database 144** – no migration.
