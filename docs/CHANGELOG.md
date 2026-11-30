@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.57.0 – recovery: the off-site copy comes back from Settings → Backups, and an update never needs a PHP extension the server lacks
+## 3.57.0 – recovery: the off-site copy comes back from Settings → Backups, and an update never needs a PHP extension the server lacks (30 November 2026)
 
 Until 3.57 the off-site copy only went one way: every backup, media file and private file was uploaded, but bringing the
 site back meant downloading the copy by hand, uploading it over FTP and copying `media/` – and nothing had ever proved the
