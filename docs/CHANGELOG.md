@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.58.0 – images and building convenience: backgrounds follow the focal point, decorative images, a formatting bar on the canvas
+## 3.58.0 – images and building convenience: backgrounds follow the focal point, decorative images, a formatting bar on the canvas (30 November 2026)
 
 Pictures sit where the editor wants them, and building a site needs fewer workarounds. **Database 144** – no migration.
 **MCP:** additive only – `update_media` takes `focal_point` and `list_media` returns it when set; `save_collection_items`
