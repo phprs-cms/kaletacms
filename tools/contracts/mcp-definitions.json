@@ -184,7 +184,7 @@
         "hledej",
         "search_site"
     ],
-    "raw": "b0a42d3039bb434dd151354c54ff9086e9daf4aa3a1771b11ec0203640cdc56b",
+    "raw": "7123a4a1afc7748d933c86fb3f01884f3fd9409487be46fc9c6a5a9f874490a1",
     "discovery": "f1edcf77b0a8fdd0d2a94d6928db8cb69038a4775befd3e06ac1fcfb8d0cd74d",
     "sha256": {
         "info_o_webu": "f3616b3d0a440cac737e92ff73850d599c5a867d94736a7f68cb44414d0f059e",
@@ -266,7 +266,7 @@
         "resolve_draft_comment": "b78ad3c21a1f32b30e095f254a576a13194a0bec2c27fe5cffc2a31431aeeeaf",
         "ignore_not_found": "363b2385c5138bfc3f3d6610b36e04e473f4bd21804be501fe95c979ff0684be",
         "save_redirects": "65e3a0c15b83b4c4a92260cea2652e21f45368b651316851fce482d4f9d2b1c9",
-        "save_collection_items": "af51aa06b58a07c16f2c6ba0e81862882f1c37cefbf5d795b7805d147db3fca3",
+        "save_collection_items": "c12a50d3e00917c0db2001394035c7ee903d2541057bc4db8ea952ac210a784d",
         "list_item_versions": "5796f9fce43504e229b16e770c10e04baf3a440e19bb6bffec26bfefb68fc664",
         "restore_item_version": "4a09a61a9d44d1fb93fa934ec55280c531817778b6c635807fc0f420813ab75e",
         "get_email_signature": "12b05382fd3b3ea590544817c4aaa0e60c38624089cb67805f21428163a03b47",

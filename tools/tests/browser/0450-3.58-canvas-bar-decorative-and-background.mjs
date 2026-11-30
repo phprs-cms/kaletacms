@@ -34,7 +34,8 @@ export default async (t) => {
     const ids = insertPage('canvas-bar-b358', 'Canvas bar B358', { v: 1, deti: [
       element('h358', 'nadpis', { text: 'Heading words here' }, 'h2'),
       element('t358', 'text', { html: '<p>Some plain words to format.</p>' }, 'div'),
-      element('b358', 'tlacitko', { text: 'Button text', odkaz: '/contact' }, 'a')] });
+      element('b358', 'tlacitko', { text: 'Button text', odkaz: '/contact' }, 'a'),
+      element('h358a', 'nadpis', { text: 'Our <a href="/x">services</a>' }, 'h2')] });
     try {
       await visit(`/admin.php?module=pages&action=builder&id=${ids}`);
       await builderReady();
@@ -88,6 +89,17 @@ export default async (t) => {
       await builderSaved();
       const title = await until(() => { const h = draftValue(ids, '$.deti[0].obsah.text'); return /mark/.test(h) ? h : null; }, 'the highlighted heading was not saved');
       if (!/<mark>words<\/mark>/.test(title) || !/<(strong|b)>here<\/(strong|b)>/.test(title)) { throw new Error(`the heading lost its highlight or bold: ${title}`); }
+
+      // 3.58 review: bold over a whole heading holding a link wraps through the DOM – the link survives inside the <strong>
+      const linked = liveCanvas().locator('[data-ka-id="h358a"]');
+      await linked.dblclick();
+      await linked.evaluate((node) => { const r = node.ownerDocument.createRange(); r.selectNodeContents(node); const s = node.ownerDocument.getSelection(); s.removeAllRanges(); s.addRange(r); });
+      await barShown('over a whole heading with a link');
+      await bar().locator('[data-format="bold"]').click();
+      await linked.evaluate((node) => node.blur());
+      await builderSaved();
+      const linkedTitle = await until(() => { const h = draftValue(ids, '$.deti[3].obsah.text'); return /strong|<b>/.test(h) ? h : null; }, 'the bolded heading with a link was not saved');
+      if (!/^<(strong|b)>Our <a href="\/x">services<\/a><\/(strong|b)>$/.test(linkedTitle)) { throw new Error(`bold on a heading dropped its link: ${linkedTitle}`); }
 
       // a button is plain text: no bar
       const button = liveCanvas().locator('[data-ka-id="b358"]');

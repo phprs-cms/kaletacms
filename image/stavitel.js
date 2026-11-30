@@ -863,8 +863,15 @@
 				const tag = command === 'mark' ? 'mark' : 'strong';
 				const m = around(range.commonAncestorContainer, command === 'mark' ? 'mark' : 'strong, b');
 				if (m) { unwrap(m); } else {
-					const text = range.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-					doc.execCommand('insertHTML', false, '<' + tag + '>' + text + '</' + tag + '>');
+					// wrapped through the DOM, so links, italics or a highlight inside the selection stay
+					const el = doc.createElement(tag);
+					el.append(range.extractContents());
+					range.insertNode(el);
+					const sel = doc.getSelection();
+					const r = doc.createRange();
+					r.selectNodeContents(el);
+					sel.removeAllRanges();
+					sel.addRange(r);
 				}
 			} else if (command === 'clear') {
 				doc.execCommand('removeFormat', false, null);

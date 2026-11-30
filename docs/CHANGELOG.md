@@ -37,15 +37,18 @@ so the subject stays in view on a phone. Choose a position in Style → Backgrou
    bold, italic, link and remove formatting, and on a heading the highlight (`<mark>`, the accent colour) – no lists or
    subheadings (owner decision). Ctrl/⌘+B, I, K; Escape closes the bar, then the edit. The link uses the editor's own
    dialog (`window.kaletaOdkazDialog`, page search and the same `unsafeUrl` check); the canvas edit holds while it is
-   open. What the bar inserts is cleaned by the server's sanitizer like typed text. A button stays plain text.
+   open. Bold and the highlight on a heading wrap the selection through the DOM, so a link or italics inside it stay. What the bar inserts is cleaned by the server's sanitizer like typed text. A button stays plain text.
 5. **The panel editor in the builder's font (B).** A rich-text field in the builder's panel reads in Bricolage at 14 px;
    the news, menu and collection editors keep their serif.
 6. **Categories in save_collection_items (C5).** Each item may carry `categories` (slugs in its language, a list or a
-   comma text): sent = replaces, `[]` = removes all, left out = kept. A slug that is no category of the collection – a
-   number included – comes back in `unknown_categories`; `dry_run` says it all and saves nothing.
+   comma text): sent = replaces, `[]` = removes all (so does `{}` – the MCP message is decoded into arrays, the description
+   says so), left out = kept; a slug sent twice counts once. A slug that is no category of the collection – a number
+   included – comes back in `unknown_categories`; `dry_run` says it all and saves nothing.
 7. **Class states from `<style>` (C2).** `text-decoration` is a style property (**Underline**, also in hover), `position`
-   has `static`, and a `var(--ka-…)` becomes a token only as a whole value or shorthand part – `width: calc(100% -
-   var(--ka-mezera-l))` used to be stored as the invalid `calc(100% - l)`. Builds stored that way stay as they are.
+   has `static`, and a `var(--ka-…)` becomes a token only as a whole value or a whole space-separated part of a shorthand
+   outside parentheses – `width: calc(100% - var(--ka-mezera-l) - 2rem)` used to be stored as the invalid
+   `calc(100% - l - 2rem)`; inside `calc()`, `min()`, `max()` or `clamp()` the var stays, spaces or not. Builds stored that
+   way stay as they are.
 8. **A site class gives the layout (C4).** `build_from_html` leaves out an element's untouched default style (a
    container's flex column) when it carries a class the site already styles (the draft look included), and says so once;
    an element style the HTML set stays.
@@ -57,7 +60,7 @@ so the subject stays in view on a phone. Choose a position in Style → Backgrou
     the template's top elements; only a class the site has is used and its CSS is on the page; the field's value never
     reaches an attribute; the editor's sample card gets none.
 
-Tests: units 5420, 5422, 5430, 5432, 5434, 5436; smoke 5424, 5438; browser 0450 (the canvas bar, the panel font in light
+Tests: units 5420, 5422, 5430, 5432, 5434, 5436, 5490; smoke 5424, 5438; browser 0450 (the canvas bar, the panel font in light
 and dark, the background position and size, Decorative image and its pre-publish finding).
 
 ## 3.57.1 – fixes of the re-audit after 3.57: hidden text stays out of the search, and the listing of the off-site copy resumes (30 November 2026)

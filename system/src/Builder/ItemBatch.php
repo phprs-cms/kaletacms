@@ -109,8 +109,9 @@ final class ItemBatch
             if (!(is_array($categories) && array_is_list($categories)) && !is_string($categories)) {
                 return ['error' => 'categories must be a list of category slugs (list_collection_categories), [] to remove them all.'] + $row;
             }
-            $row['categories'] = array_values(array_filter(array_map(fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '',
-                is_array($categories) ? $categories : explode(',', $categories)), fn (string $v): bool => $v !== ''));
+            // a slug sent twice is listed once in category_slugs (3.58 review; the ids were unique already); {} arrives here as [] (the MCP message is decoded into arrays) and clears them too
+            $row['categories'] = array_values(array_unique(array_filter(array_map(fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '',
+                is_array($categories) ? $categories : explode(',', $categories)), fn (string $v): bool => $v !== '')));
         }
         $values = $item['values'] ?? [];
         $media = $item['media'] ?? [];

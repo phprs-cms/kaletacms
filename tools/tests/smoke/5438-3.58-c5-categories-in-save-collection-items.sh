@@ -22,4 +22,12 @@ mcp save_collection_items '{"collection":"kategorie-s438","items":[{"slug":"dub-
 expect "3.58 C5: [] removes every category (changed, though no field changed); another slug replaces them" \
   "$(s438_result)|$(s438_cats dub-s438)|$(s438_cats buk-s438)" 'changed:[]:[];changed:["stoly-s438"]:[];|-|stoly-s438'
 
+mcp save_collection_items '{"collection":"kategorie-s438","items":[{"slug":"buk-s438","categories":["stoly-s438","stoly-s438"]},{"slug":"dub-s438","categories":"zidle-s438,zidle-s438"}]}' > "$WORK/response"
+expect "3.58 review: a slug sent twice is one category – the same category again stays unchanged" \
+  "$(s438_result)|$(s438_cats dub-s438)" 'unchanged:["stoly-s438"]:[];changed:["zidle-s438"]:[];|zidle-s438'
+
+mcp save_collection_items '{"collection":"kategorie-s438","items":[{"slug":"dub-s438","categories":{}}]}' > "$WORK/response"
+expect "3.58 review: {} arrives as [] (the message is decoded into arrays) and removes the categories, as the description says" \
+  "$(s438_result)|$(s438_cats dub-s438)" 'changed:[]:[];|-'
+
 mcp delete_collection '{"collection":"kategorie-s438"}' > /dev/null

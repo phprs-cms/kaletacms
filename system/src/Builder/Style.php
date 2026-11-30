@@ -238,16 +238,33 @@ final class Style
         if ($property === 'text-align') {
             $value = ['left' => 'start', 'right' => 'end'][$value] ?? $value;
         }
-        // 3.58 (C2): a token only where the whole value (or a whole part of a shorthand) is that var – inside calc(), min() or clamp()
-        // the var stays as it is ("calc(100% - var(--ka-mezera-l))", never the bare and broken "calc(100% - l)")
-        $token = static fn (string $h): string => (string) preg_replace_callback('/(?<![^\s])var\(--ka-(mezera|krok|zaobleni|stin|barva)-([a-z0-9-]{1,20})\)(?![^\s])/',
-            static fn (array $m): string => match ($m[1]) {
-                'mezera' => isset(DesignSystem::SPACES[$m[2]]) ? $m[2] : $m[0],
-                'krok' => in_array($m[2], DesignSystem::STEPS, true) ? $m[2] : $m[0],
-                'zaobleni' => isset(DesignSystem::RADII[$m[2]]) ? (string) $m[2] : $m[0],
-                'stin' => isset(DesignSystem::SHADOWS[$m[2]]) ? $m[2] : $m[0],
-                default => isset(DesignSystem::COLOR_TOKENS[$m[2]]) ? $m[2] : $m[0],
-            }, $h);
+        // 3.58 (C2): a token only where the whole value (or a whole whitespace-separated part of a shorthand, outside any parentheses)
+        // is that var – inside calc(), min(), max() or clamp() the var stays as it is, spaces or not ("calc(100% - var(--ka-mezera-l) - 2rem)",
+        // never the bare and broken "calc(100% - l - 2rem)")
+        $token = static function (string $h): string {
+            $one = static fn (string $part): string => preg_match('/^var\(--ka-(mezera|krok|zaobleni|stin|barva)-([a-z0-9-]{1,20})\)$/D', $part, $m) ? match ($m[1]) {
+                'mezera' => isset(DesignSystem::SPACES[$m[2]]) ? $m[2] : $part,
+                'krok' => in_array($m[2], DesignSystem::STEPS, true) ? $m[2] : $part,
+                'zaobleni' => isset(DesignSystem::RADII[$m[2]]) ? (string) $m[2] : $part,
+                'stin' => isset(DesignSystem::SHADOWS[$m[2]]) ? $m[2] : $part,
+                default => isset(DesignSystem::COLOR_TOKENS[$m[2]]) ? $m[2] : $part,
+            } : $part;
+            // split at whitespace on paren depth 0 only, keeping the separators as they are
+            $out = '';
+            $part = '';
+            $depth = 0;
+            foreach (str_split($h) as $ch) {
+                $depth += $ch === '(' ? 1 : ($ch === ')' ? -1 : 0);
+                if ($depth === 0 && ctype_space($ch)) {
+                    $out .= $one($part) . $ch;
+                    $part = '';
+                    continue;
+                }
+                $part .= $ch;
+            }
+
+            return $out . $one($part);
+        };
         $pairs = static function (string $h): ?array {
             $parts = preg_split('/\s+/', trim($h)) ?: [];
 
