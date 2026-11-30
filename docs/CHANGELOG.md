@@ -4,6 +4,34 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.57.1 – fixes of the re-audit after 3.57: hidden text stays out of the search, and the listing of the off-site copy resumes
+
+The two Low findings of the re-audit after 3.57.0. **Database 144:** one data migration, `0144-hidden-text-out-of-search`
+(`.php`), no structure change. **MCP:** no tool, parameter or description changes (`tools/contracts.php`: unchanged);
+`search_site` stops finding what the page hides.
+
+1. **Display conditions and the page text (L1).** An element whose display conditions hide it from an anonymous visitor –
+   shown only to signed-in people, only with a URL parameter, or only from or until a date – is left out, with everything
+   inside it, of the page text (`Core\BuildText::of`, the `text` column that search snippets, llms.txt and the API read)
+   and of the search text (`Core\SearchText`, also inside components). `BuildText::hides()` is the one rule. Every date
+   window counts, not only a future one: the text is made on publish, not every day. "Only for visitors who are not signed
+   in", languages and "filled" stay – an anonymous visitor of the language version sees them. The editor's own views keep
+   the hidden text (`Build::asText($build, true)`: draft history, the check before publishing, facts). A publish whose
+   only text is hidden writes an empty text instead of keeping the old one. **Pages published before:** migration 0144
+   makes the `text` of every page whose published build has such an element again and empties its search text, and the
+   search text of pages using a component that holds one; the index job and the search page fill it again. Run by the
+   update request of 3.57.0 (whose classes still write the hidden text) it only marks itself unfinished, and the first
+   request of 3.57.1 does the work (the 0120 pattern).
+2. **Bring back missing files lists in batches (L2).** The listing of the copy no longer runs in the first request without
+   a time budget: `OffsiteRestore::listBatch` reads folder by folder (an S3 page counts as one) for the batch's 20 seconds
+   and writes each folder read as one line of `storage/zalohy/obnova-souboru-vypis.jsonl` before reading the next; the next
+   batch (`data-auto-odeslat`) replays the lines and goes on. A request the time limit kills loses only the folder it was
+   reading – and the first batch saves the run before it lists, so **Bring back missing files** clicked again resumes an
+   unfinished listing of the same storage instead of starting from zero. A folder below media/ or private/ that cannot be
+   read is noted once and marks the run incomplete. While it lists, the page shows the folders read and the files found.
+   `RemoteBackup::open()` returns the step as a seventh element (`OffsiteRestore::folderStep` for both FTPS ways, the S3
+   page for S3); `walkFolder`, `walk` and the one-go listings of the database copies are unchanged in what they return.
+
 ## 3.57.0 – recovery: the off-site copy comes back from Settings → Backups, and an update never needs a PHP extension the server lacks (30 November 2026)
 
 Until 3.57 the off-site copy only went one way: every backup, media file and private file was uploaded, but bringing the
