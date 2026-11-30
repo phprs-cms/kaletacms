@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.57.1 – fixes of the re-audit after 3.57: hidden text stays out of the search, and the listing of the off-site copy resumes
+## 3.57.1 – fixes of the re-audit after 3.57: hidden text stays out of the search, and the listing of the off-site copy resumes (30 November 2026)
 
 The two Low findings of the re-audit after 3.57.0. **Database 144:** one data migration, `0144-hidden-text-out-of-search`
 (`.php`), no structure change. **MCP:** no tool, parameter or description changes (`tools/contracts.php`: unchanged);
