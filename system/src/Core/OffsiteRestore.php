@@ -36,6 +36,13 @@ final class OffsiteRestore
     /** 3.57: seconds one batch of restoreFiles() downloads for; the rest continues with the next request. */
     public const int FILES_SECONDS = 20;
 
+    /**
+     * 3.57.1: the listing of the copy while restoreFiles() is in its first phase – one JSON line per folder (or S3 page) read
+     * (listBatch), so the listing goes on over as many batches as it needs and a request the time limit kills loses only
+     * the folder it was reading.
+     */
+    public const string FILES_LISTING = Backup::FOLDER . '/obnova-souboru-vypis.jsonl';
+
     /** 3.57: a run of restoreFiles() not continued for this long is over – a new one starts with a fresh listing. */
     public const int FILES_HOURS = 24;
 
@@ -181,8 +188,10 @@ final class OffsiteRestore
 
     /**
      * 3.57: brings back the media and private files of the off-site copy that the site lacks, after a restore of the database
-     * (Settings → Backups). The first batch ($start) lists media/ and private/ of the copy and keeps what is missing here; every
-     * batch downloads for at most $seconds, the next request continues (FILES_STATE). A file that is here is never overwritten
+     * (Settings → Backups). The first batches list media/ and private/ of the copy (3.57.1: folder by folder, for at most
+     * $seconds a batch, FILES_LISTING) and keep what is missing here; every batch downloads for at most $seconds, the next
+     * request continues (FILES_STATE). A start while a listing is unfinished (a batch the time limit killed, the page closed)
+     * goes on with that listing when it is of the same storage. A file that is here is never overwritten
      * and nothing is ever deleted; a media file passes the checks of an import, a private file is decrypted with the site's
      * recovery key (RecoveryKey::load – the restore saved the key entered for it) and lands, still sealed as it was, in its
      * private folder. Returns the state with the counts: brought back (media, private), already here, skipped (a name or a type
@@ -201,19 +210,29 @@ final class OffsiteRestore
             throw new \RuntimeException(t('Another batch of the files is under way. Wait a moment, then try again.'));
         }
         try {
-            $state = $start ? null : self::filesState();
+            $state = self::filesState();
             if (!$start && ($state === null || ($state['faze'] ?? '') === 'done')) {
                 throw new \RuntimeException(t('There is no run of “Bring back missing files” to continue. Start it again in Settings → Backups and updates.'));
             }
-            $state ??= ['faze' => 'list', 'start' => time(), 'at' => time(), 'pending' => [], 'total' => 0, 'media' => 0, 'private' => 0, 'present' => 0,
-                'skipped' => 0, 'unused' => 0, 'failed' => 0, 'needs_key' => 0, 'other_key' => 0, 'incomplete' => false, 'errors' => []];
+            // 3.57.1: a start resumes only an unfinished listing of the same storage; anything else starts afresh
+            if ($start && ($state === null || $state['faze'] !== 'list' || ($state['target'] ?? '') !== self::target($s))) {
+                $state = null;
+                @unlink(self::FILES_LISTING);
+            }
+            if ($state === null) {
+                $state = ['faze' => 'list', 'start' => time(), 'at' => time(), 'target' => self::target($s), 'pending' => [], 'total' => 0, 'media' => 0, 'private' => 0, 'present' => 0,
+                    'skipped' => 0, 'unused' => 0, 'failed' => 0, 'needs_key' => 0, 'other_key' => 0, 'incomplete' => false, 'folders' => 0, 'found' => 0, 'errors' => []];
+                self::saveFilesState($state); // a first batch the time limit kills leaves a run to continue
+            }
             $began = microtime(true);
-            [, $close, , , $get, $scan] = RemoteBackup::open($s);
+            [, $close, , , $get, , $step] = RemoteBackup::open($s);
             try {
                 if ($state['faze'] === 'list') {
-                    self::listMissing($state, $scan, $s);
+                    self::listMissing($state, $step, $s, $began + $seconds);
                 }
-                self::fetchMissing($state, $get, $seconds - (int) (microtime(true) - $began), $s);
+                if ($state['faze'] !== 'list') {
+                    self::fetchMissing($state, $get, $seconds - (int) (microtime(true) - $began), $s);
+                }
             } finally {
                 $close();
                 $state['at'] = time();
@@ -245,6 +264,12 @@ final class OffsiteRestore
         return $state;
     }
 
+    /** 3.57.1: which storage a run lists (a listing of another one is never resumed) – a fingerprint, never the credentials. */
+    private static function target(Settings $s): string
+    {
+        return hash('sha256', $s->get('remote_backup') . "\n" . $s->get('backup_host') . "\n" . $s->get('backup_folder'));
+    }
+
     /** @param array<string, mixed> $state */
     private static function saveFilesState(array $state): void
     {
@@ -252,29 +277,32 @@ final class OffsiteRestore
     }
 
     /**
-     * The first batch: the files of media/ and private/ of the copy that the site lacks – the rest is counted (here already,
-     * a name or a type the site does not take, too large).
+     * The first batches: the files of media/ and private/ of the copy (3.57.1: listBatch until $until, the rest on the next
+     * request), and once the listing is whole the files the site lacks – the rest is counted (here already, a name or a type
+     * the site does not take, too large).
      *
      * @param array<string, mixed> $state
-     * @param callable(string): array<string, int> $scan
+     * @param callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool} $step
      */
-    private static function listMissing(array &$state, callable $scan, Settings $s): void
+    private static function listMissing(array &$state, callable $step, Settings $s, float $until): void
     {
-        $remote = [];
-        $failure = null;
-        self::$scanCut = false;
-        foreach (['media', 'private'] as $folder) {
-            try {
-                $remote += $scan($folder);
-            } catch (\Throwable $e) {
-                $failure ??= $e; // a folder the copy never had cannot be listed on some FTP servers – the other one still counts
-                self::note($state, $folder . '/: ' . $e->getMessage());
-            }
+        $listing = self::listBatch(self::FILES_LISTING, ['media', 'private'], $step, $until);
+        [$state['folders'], $state['found']] = [$listing['folders'], count($listing['files'])];
+        if (!$listing['done']) {
+            return;
         }
-        if ($remote === [] && $failure !== null) {
-            throw new \RuntimeException($failure->getMessage(), 0, $failure);
+        $remote = $listing['files'];
+        foreach ($listing['errors'] as $error) {
+            // a folder the copy never had cannot be listed on some FTP servers – the other one still counts; a folder below
+            // them that cannot be read leaves the listing incomplete
+            self::note($state, $error['dir'] . '/: ' . $error['message']);
+            $state['incomplete'] = $state['incomplete'] || !$error['root'];
         }
-        if (self::$scanCut) {
+        if ($remote === [] && $listing['errors'] !== []) {
+            @unlink(self::FILES_LISTING); // a start after this lists afresh
+            throw new \RuntimeException($listing['errors'][0]['message']);
+        }
+        if ($listing['cut']) {
             // review 3.57 (7): a listing that stopped at SCAN_LIMIT (or the depth limit) is said, never passed off as the whole copy
             $state['incomplete'] = true;
             self::note($state, t('The off-site copy holds more files than a run lists (%s per folder), so not all of them were checked.', number_format(self::SCAN_LIMIT, 0, '', ' ')));
@@ -296,6 +324,8 @@ final class OffsiteRestore
         }
         $state['total'] = count($remote);
         $state['faze'] = 'copy';
+        self::saveFilesState($state); // the list of what to download is safe before the listing goes
+        @unlink(self::FILES_LISTING);
     }
 
     /**
@@ -601,37 +631,199 @@ final class OffsiteRestore
     /**
      * 3.57: a folder of the copy, recursively, through $read (one folder's entries name => [type, size]); '' = only the
      * database copies in the backup folder itself. At most SCAN_LIMIT files and 12 levels deep; a path the copy does not use
-     * (remotePath) is left out.
+     * (remotePath) is left out. 3.57.1: the steps of folderStep() walked to the end in one go (walk()).
      *
      * @param callable(string): array<string, array{0: string, 1: int}> $read
      * @return array<string, int>
      */
     public static function walkFolder(string $folder, callable $read): array
     {
-        $files = [];
-        $folder = trim($folder, '/');
-        $queue = [[$folder, 0]];
-        while ($queue !== [] && count($files) < self::SCAN_LIMIT) {
-            [$dir, $depth] = array_shift($queue);
+        return self::walk($folder, self::folderStep($read));
+    }
+
+    /**
+     * 3.57.1: one step of a listing through $read – one folder (a unit {dir, depth, token}): its files (path => size), its
+     * folders as the next units (down to 12 levels; a deeper one marks the listing cut) and whether it was cut. A unit with
+     * dir '' gives only the database copies of the backup folder itself and never goes deeper.
+     *
+     * @param callable(string): array<string, array{0: string, 1: int}> $read
+     * @return \Closure(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool}
+     */
+    public static function folderStep(callable $read): \Closure
+    {
+        return function (array $unit) use ($read): array {
+            $dir = (string) $unit['dir'];
+            $depth = (int) $unit['depth'];
+            $files = [];
+            $next = [];
+            $cut = false;
             foreach ($read($dir) as $name => [$type, $size]) {
                 $path = ($dir === '' ? '' : $dir . '/') . $name;
                 if (!self::remotePath($path)) {
                     continue;
                 }
-                if ($type === 'dir' && $folder !== '' && $depth < 12) {
-                    $queue[] = [$path, $depth + 1];
-                } elseif ($type === 'dir' && $folder !== '') {
-                    self::$scanCut = true; // deeper than the walk goes
-                } elseif ($type === 'file' && ($folder !== '' || str_starts_with((string) $name, 'kaleta-'))) {
-                    $files[$path] = $size;
+                if ($type === 'dir' && $dir !== '' && $depth < 12) {
+                    $next[] = ['dir' => $path, 'depth' => $depth + 1, 'token' => ''];
+                } elseif ($type === 'dir' && $dir !== '') {
+                    $cut = true; // deeper than the walk goes
+                } elseif ($type === 'file' && ($dir !== '' || str_starts_with((string) $name, 'kaleta-'))) {
+                    $files[$path] = (int) $size;
                 }
             }
-        }
-        if ($queue !== []) {
-            self::$scanCut = true; // review 3.57 (7): stopped at SCAN_LIMIT with folders still to read
+
+            return [$files, $next, $cut];
+        };
+    }
+
+    /**
+     * 3.57.1: a listing of $folder through $step (folderStep, the S3 pages of RemoteBackup) to the end in one go – a step that
+     * fails throws. Sets $scanCut when it stopped before the end (SCAN_LIMIT, the depth or the page limit).
+     *
+     * @param callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool} $step
+     * @return array<string, int>
+     */
+    public static function walk(string $folder, callable $step): array
+    {
+        $listing = self::newListing([trim($folder, '/')]);
+        self::listSteps($listing, $step, INF, null, false);
+        if ($listing['cut']) {
+            self::$scanCut = true;
         }
 
-        return $files;
+        return $listing['files'];
+    }
+
+    /**
+     * 3.57.1: one batch of the resumable listing of $roots (RESTORE: media and private) through $step, kept in the file
+     * $log – one JSON line per folder or page read, written before the next is read, so a request the time limit kills
+     * loses only the folder it was reading. The lines of earlier batches are replayed first; the batch reads until $until
+     * (at least one folder). A folder that cannot be read is a line with its error (never read again). A last line cut off
+     * by a killed request is ignored – that folder is read again.
+     *
+     * @param list<string> $roots
+     * @param callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool} $step
+     * @return array{files: array<string, int>, done: bool, cut: bool, folders: int, errors: list<array{dir: string, root: bool, message: string}>}
+     */
+    public static function listBatch(string $log, array $roots, callable $step, float $until): array
+    {
+        $listing = self::newListing($roots);
+        foreach (is_file($log) ? (file($log, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [] as $line) {
+            $row = json_decode($line, true);
+            if (is_array($row) && is_array($row['u'] ?? null) && isset($row['u']['dir'])) {
+                self::record($listing, self::unit($row['u']), array_map(intval(...), array_filter((array) ($row['f'] ?? []), is_int(...))),
+                    array_map(self::unit(...), array_values(array_filter((array) ($row['n'] ?? []), fn (mixed $u): bool => is_array($u) && isset($u['dir'])))),
+                    !empty($row['c']), is_string($row['e'] ?? null) ? $row['e'] : null);
+            }
+        }
+        $handle = @fopen($log, 'ab');
+        if ($handle === false) {
+            throw new \RuntimeException('The folder storage/zalohy cannot be written - check the write permissions.');
+        }
+        try {
+            clearstatcache(true, $log);
+            if ((int) @filesize($log) > 0 && @file_get_contents($log, false, null, -1) !== "\n") {
+                fwrite($handle, "\n"); // the line a killed request cut off stays apart from the next one
+            }
+            $done = self::listSteps($listing, $step, $until, $handle, true);
+        } finally {
+            fclose($handle);
+        }
+
+        return ['files' => $listing['files'], 'done' => $done, 'cut' => $listing['cut'], 'folders' => $listing['folders'], 'errors' => $listing['errors']];
+    }
+
+    /**
+     * @param list<string> $roots
+     * @return array{queue: list<array{dir: string, depth: int, token: string}>, files: array<string, int>, counts: array<string, int>, cut: bool, folders: int, errors: list<array{dir: string, root: bool, message: string}>}
+     */
+    private static function newListing(array $roots): array
+    {
+        return ['queue' => array_map(fn (string $root): array => ['dir' => $root, 'depth' => 0, 'token' => ''], $roots), 'files' => [], 'counts' => [], 'cut' => false, 'folders' => 0, 'errors' => []];
+    }
+
+    /**
+     * @param array<mixed> $u
+     * @return array{dir: string, depth: int, token: string}
+     */
+    private static function unit(array $u): array
+    {
+        return ['dir' => (string) $u['dir'], 'depth' => (int) ($u['depth'] ?? 0), 'token' => (string) ($u['token'] ?? '')];
+    }
+
+    /**
+     * Reads units until the queue is empty (true) or $until has passed (false; at least one unit is read). A root that holds
+     * SCAN_LIMIT files reads no more (the listing is cut). $log: each unit read is written there before the next.
+     *
+     * @param array{queue: list<array{dir: string, depth: int, token: string}>, files: array<string, int>, counts: array<string, int>, cut: bool, folders: int, errors: list<array{dir: string, root: bool, message: string}>} $listing
+     * @param resource|null $log
+     */
+    private static function listSteps(array &$listing, callable $step, float $until, mixed $log, bool $catch): bool
+    {
+        $first = true;
+        while ($listing['queue'] !== []) {
+            $unit = $listing['queue'][0];
+            if (($listing['counts'][self::rootOf($unit)] ?? 0) >= self::SCAN_LIMIT) {
+                array_shift($listing['queue']); // review 3.57 (7): stopped at SCAN_LIMIT with folders still to read
+                $listing['cut'] = true;
+                continue;
+            }
+            if (!$first && microtime(true) >= $until) {
+                return false;
+            }
+            $first = false;
+            [$files, $next, $cut, $error] = [[], [], false, null];
+            try {
+                [$files, $next, $cut] = $step($unit);
+            } catch (\Throwable $e) {
+                if (!$catch) {
+                    throw $e;
+                }
+                $error = $e->getMessage();
+            }
+            if ($log !== null) {
+                fwrite($log, json_encode(['u' => $unit, 'f' => $files, 'n' => $next] + ($cut ? ['c' => true] : []) + ($error !== null ? ['e' => $error] : []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n");
+                fflush($log);
+            }
+            self::record($listing, $unit, $files, $next, $cut, $error);
+        }
+
+        return true;
+    }
+
+    /**
+     * One unit read: out of the queue (it is at its head, or – replayed – somewhere in it), its files counted for its root,
+     * its next units at the end of the queue.
+     *
+     * @param array{queue: list<array{dir: string, depth: int, token: string}>, files: array<string, int>, counts: array<string, int>, cut: bool, folders: int, errors: list<array{dir: string, root: bool, message: string}>} $listing
+     * @param array{dir: string, depth: int, token: string} $unit
+     * @param array<string, int> $files
+     * @param list<array{dir: string, depth: int, token: string}> $next
+     */
+    private static function record(array &$listing, array $unit, array $files, array $next, bool $cut, ?string $error): void
+    {
+        $at = array_search($unit, $listing['queue'], true);
+        if ($at !== false) {
+            array_splice($listing['queue'], (int) $at, 1);
+        }
+        $root = self::rootOf($unit);
+        foreach ($files as $path => $size) {
+            if (!isset($listing['files'][(string) $path])) {
+                $listing['counts'][$root] = ($listing['counts'][$root] ?? 0) + 1;
+            }
+            $listing['files'][(string) $path] = $size;
+        }
+        $listing['queue'] = [...$listing['queue'], ...$next];
+        $listing['cut'] = $listing['cut'] || $cut;
+        $listing['folders']++;
+        if ($error !== null) {
+            $listing['errors'][] = ['dir' => $unit['dir'], 'root' => $unit['depth'] === 0 && $unit['token'] === '', 'message' => $error];
+        }
+    }
+
+    /** @param array{dir: string, depth: int, token: string} $unit */
+    private static function rootOf(array $unit): string
+    {
+        return explode('/', $unit['dir'], 2)[0];
     }
 
     /**

@@ -9334,4 +9334,5 @@ return [
     'The off-site copy holds more files than a run lists, so not all of them were checked. Copy the rest of media/ from the storage by hand (FTP or the storage\'s own tool).' => 'Kopie mimo server obsahuje víc souborů, než jeden běh vypíše, takže se nezkontrolovaly všechny. Zbytek složky media/ zkopírujte z úložiště ručně (přes FTP nebo nástrojem úložiště).',
     'Only files the restored database still uses come back: a medium or a private file removed from the site before the backup – an erased person\'s CV among them – stays out.' => 'Vrátí se jen soubory, které obnovená databáze ještě používá: médium nebo soukromý soubor odstraněný z webu před zálohou – mezi nimi i životopis vymazané osoby – zůstane venku.',
     'The connection to the off-site storage stays as it was entered here.' => 'Spojení s úložištěm kopií mimo server zůstává, jak bylo zadáno tady.',
+    'Listing the off-site copy: %d folders read, %d files found so far. Keep this page open, it continues by itself.' => 'Procházím kopii mimo server: přečteno %d složek, zatím nalezeno %d souborů. Nechte tuto stránku otevřenou, pokračuje sama.',
 ];

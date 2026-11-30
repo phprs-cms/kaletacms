@@ -56,7 +56,8 @@ final class SearchText
     {
         $html = '';
         foreach ($children as $p) {
-            if (!is_array($p)) {
+            // 3.57.1: what the display conditions hide from an anonymous visitor (BuildText::hides) is not searchable, nor its inside
+            if (!is_array($p) || BuildText::hides($p)) {
                 continue;
             }
             $type = (string) ($p['typ'] ?? '');

@@ -548,4 +548,24 @@ expect_sql_value "3.55 (0143): waiting_since on enquiries – datetime, nullable
 "${MYSQL[@]}" "$OLD" -e "UPDATE ka_nastaveni SET hodnota = '142' WHERE promenna = 'db_version'" && migrate > /dev/null
 expect_sql_value "3.55 (0143): run again – nothing changes, the version is the latest again" "$(m355)|$("${MYSQL[@]}" "$OLD" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" "$M355_STATE|$LAST_MIGRATION"
 
+# 3.57.1 (0144): the text a page's display conditions hide from an anonymous visitor (signed-in only, a URL parameter, a date)
+# leaves the text column and the search text of pages published before; a page without such an element stays as it was;
+# under an older release's code nothing is written and the migration waits unfinished for the new code
+M3571_BUILD='{"v":1,"deti":[{"id":"a","typ":"text","obsah":{"html":"<p>m3571seen</p>"}},{"id":"b","typ":"sekce","podminky":{"prihlaseni":"ano"},"deti":[{"id":"c","typ":"text","obsah":{"html":"<p>m3571staff</p>"}}]},{"id":"d","typ":"text","podminky":{"od":"2099-01-01"},"obsah":{"html":"<p>m3571later</p>"}},{"id":"e","typ":"text","podminky":{"jazyky":[""]},"obsah":{"html":"<p>m3571lang</p>"}}]}'
+"${MYSQL[@]}" "$OLD" -e "INSERT INTO ka_stranky (ids, seo_link, titulek, text, stavba, hledani, jazyk) VALUES
+  (93571, 'm3571-a', 'M3571', '<p>m3571seen</p><p>m3571staff</p><p>m3571later</p><p>m3571lang</p>', '$M3571_BUILD', 'm3571staff', ''),
+  (93572, 'm3571-b', 'M3571 b', '<p>m3571plain</p>', '{\"v\":1,\"deti\":[{\"id\":\"a\",\"typ\":\"text\",\"podminky\":{\"prihlaseni\":\"ne\"},\"obsah\":{\"html\":\"<p>m3571plain</p>\"}}]}', 'm3571plain', '');
+  REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('data_migrations_unfinished', '');
+  UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0144-hidden-text-out-of-search,', ',')) WHERE promenna = 'data_migrations'"
+m3571() { "${MYSQL[@]}" "$OLD" -N -e "SELECT CONCAT_WS('|', (SELECT REPLACE(text, '\n', '') FROM ka_stranky WHERE ids = 93571), (SELECT COALESCE(hledani, 'NULL') FROM ka_stranky WHERE ids = 93571),
+  (SELECT CONCAT(text, '/', hledani) FROM ka_stranky WHERE ids = 93572), (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'data_migrations_unfinished'),
+  FIND_IN_SET('0144-hidden-text-out-of-search', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'data_migrations')) > 0)"; }
+migrate_with 'define("KALETA_MIGRATION_AS_OLD_CODE", true);' > /dev/null
+expect_sql_value "3.57.1 (0144): under an older release's code – nothing written, unfinished" "$(m3571)" "<p>m3571seen</p><p>m3571staff</p><p>m3571later</p><p>m3571lang</p>|m3571staff|<p>m3571plain</p>/m3571plain|0144-hidden-text-out-of-search|1"
+migrate > /dev/null
+expect_sql_value "3.57.1 (0144): the new code – the hidden words leave the text, the search text waits for the index, the language condition and a page without hidden text stay" "$(m3571)" "<p>m3571seen</p><p>m3571lang</p>|NULL|<p>m3571plain</p>/m3571plain||1"
+"${MYSQL[@]}" "$OLD" -e "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0144-hidden-text-out-of-search,', ',')) WHERE promenna = 'data_migrations'; UPDATE ka_nastaveni SET hodnota = '143' WHERE promenna = 'db_version'" && migrate > /dev/null
+expect_sql_value "3.57.1 (0144): run again by name – the same result, the version is the latest again" "$(m3571)|$("${MYSQL[@]}" "$OLD" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" "<p>m3571seen</p><p>m3571lang</p>|NULL|<p>m3571plain</p>/m3571plain||1|$LAST_MIGRATION"
+"${MYSQL[@]}" "$OLD" -e "DELETE FROM ka_stranky WHERE ids IN (93571, 93572)"
+
 [ "$ERRORS" = 0 ] && echo "VŠE V POŘÁDKU" || { echo "NALEZENO CHYB: $ERRORS"; exit 1; }

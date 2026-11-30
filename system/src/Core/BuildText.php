@@ -9,15 +9,22 @@ namespace Kaleta\Core;
  * paragraphs, lists, links, images (3.53, A3 – moved here from Builder\Build::asText, which calls it). On publish it is
  * saved into the text column of a page – search, llms.txt, the .md version, the API, MCP and export draw on it – and the
  * search index makes the text of a page from it (Core\SearchIndex). Pure: reads only the tree.
+ *
+ * 3.57.1: an element whose display conditions hide it from an anonymous visitor or at another time (hides()) is left out
+ * with everything inside it – the text column, the search, llms.txt and the .md version never show what the page hides.
+ * $hidden = true keeps it, for the editor's own views (draft history, the check before publishing, facts).
  */
 final class BuildText
 {
     /** @param array<string, mixed> $build */
-    public static function of(array $build): string
+    public static function of(array $build, bool $hidden = false): string
     {
         $html = '';
-        $walk = function (array $children) use (&$walk, &$html): void {
+        $walk = function (array $children) use (&$walk, &$html, $hidden): void {
             foreach ($children as $p) {
+                if (!$hidden && is_array($p) && self::hides($p)) {
+                    continue;
+                }
                 $o = $p['obsah'] ?? [];
                 $z = preg_match('/^h[1-6]$/', $p['znacka'] ?? '') ? $p['znacka'] : 'p';
                 $html .= match ($p['typ'] ?? '') {
@@ -53,6 +60,22 @@ final class BuildText
         $walk($build['deti'] ?? []);
 
         return trim($html);
+    }
+
+    /**
+     * Whether the display conditions (podminky, Builder\Build::meetsConditions) of an element hide it from an anonymous
+     * visitor or at some time (3.57.1): shown only to signed-in people, only with a URL parameter, or only from or until a
+     * date (every date window – the text is made once on publish, not every day). Languages and "filled" stay: neither
+     * hides the element from an anonymous visitor of its language version (an item's fields are the same for everyone),
+     * and "only for visitors who are not signed in" is exactly what an anonymous visitor sees.
+     *
+     * @param array<string, mixed> $element
+     */
+    public static function hides(array $element): bool
+    {
+        $c = $element['podminky'] ?? null;
+
+        return is_array($c) && (($c['prihlaseni'] ?? '') === 'ano' || isset($c['parametr']) || isset($c['od']) || isset($c['do']));
     }
 
     /**

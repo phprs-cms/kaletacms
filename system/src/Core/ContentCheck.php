@@ -111,7 +111,7 @@ final class ContentCheck
         return self::run([
             'title' => (string) ($page['seo_titulek'] !== '' ? $page['seo_titulek'] : $page['titulek']),
             'description' => (string) ($page['popis'] ?? ''),
-            'html' => $build !== null ? Build::asText($build) : (string) ($page['text'] ?? ''),
+            'html' => $build !== null ? Build::asText($build, true) : (string) ($page['text'] ?? ''),
             'title_is_h1' => $build === null,
         ]);
     }

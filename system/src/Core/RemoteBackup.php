@@ -522,9 +522,10 @@ final class RemoteBackup
      * closes the connection, and (3.46) one that lists the file names in the backup folder and one that deletes a file there;
      * 3.57: one that downloads a file of the folder into a local path (at most the given bytes, a part file is removed when it
      * fails) and one that lists a folder with the sizes – '' = the database copies in the backup folder itself (kaleta-…),
-     * 'media' or 'private' = every file below it, recursively, by its path relative to the backup folder.
+     * 'media' or 'private' = every file below it, recursively, by its path relative to the backup folder; 3.57.1: and one step of
+     * such a listing (one folder, or one S3 page – OffsiteRestore::listBatch makes a listing resumable from them).
      *
-     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>}
+     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>, 6: callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool}}
      */
     public static function open(Settings $s): array
     {
@@ -595,7 +596,7 @@ final class RemoteBackup
         return [CURLOPT_UPLOAD => false, CURLOPT_FTP_CREATE_MISSING_DIRS => 0] + self::ftpsOptions($user, $password);
     }
 
-    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>} */
+    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>, 6: callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool}} */
     private static function ftp(Settings $s): array
     {
         if (self::ftpsVerified()) {
@@ -664,22 +665,21 @@ final class RemoteBackup
                 throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote));
             }
         };
-        $scan = function (string $folder) use ($connection): array {
-            return OffsiteRestore::walkFolder($folder, function (string $dir) use ($connection): array {
-                $entries = @ftp_mlsd($connection, $dir === '' ? '.' : $dir);
-                if ($entries === false) {
-                    throw new \RuntimeException(t('The folder %s could not be listed on the FTP server.', $dir === '' ? '.' : $dir));
-                }
-                $out = [];
-                foreach ($entries as $entry) {
-                    $out[(string) ($entry['name'] ?? '')] = [strtolower((string) ($entry['type'] ?? '')), (int) ($entry['size'] ?? 0)];
-                }
+        $read = function (string $dir) use ($connection): array {
+            $entries = @ftp_mlsd($connection, $dir === '' ? '.' : $dir);
+            if ($entries === false) {
+                throw new \RuntimeException(t('The folder %s could not be listed on the FTP server.', $dir === '' ? '.' : $dir));
+            }
+            $out = [];
+            foreach ($entries as $entry) {
+                $out[(string) ($entry['name'] ?? '')] = [strtolower((string) ($entry['type'] ?? '')), (int) ($entry['size'] ?? 0)];
+            }
 
-                return $out;
-            });
+            return $out;
         };
+        $scan = fn (string $folder): array => OffsiteRestore::walkFolder($folder, $read);
 
-        return [$put, $close, $list, $delete, $get, $scan];
+        return [$put, $close, $list, $delete, $get, $scan, OffsiteRestore::folderStep($read)];
     }
 
     /**
@@ -740,7 +740,7 @@ final class RemoteBackup
     /**
      * FTPS through cURL (3.19.1, N80): one handle for the whole run, so cURL keeps the control connection between files.
      *
-     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>}
+     * @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>, 6: callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool}}
      */
     private static function ftpsCurl(Settings $s): array
     {
@@ -817,12 +817,11 @@ final class RemoteBackup
                 throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote) . ($error !== '' ? ' (' . $errno . ': ' . $error . ')' : ''));
             }
         };
-        $scan = function (string $root) use ($command, $host, $folder): array {
-            return OffsiteRestore::walkFolder($root, fn (string $dir): array => OffsiteRestore::parseMlsd($command([CURLOPT_CUSTOMREQUEST => 'MLSD']
-                + ($dir !== '' ? [CURLOPT_URL => rtrim(self::ftpUrl($host, $folder, $dir), '/') . '/'] : []))));
-        };
+        $read = fn (string $dir): array => OffsiteRestore::parseMlsd($command([CURLOPT_CUSTOMREQUEST => 'MLSD']
+            + ($dir !== '' ? [CURLOPT_URL => rtrim(self::ftpUrl($host, $folder, $dir), '/') . '/'] : [])));
+        $scan = fn (string $root): array => OffsiteRestore::walkFolder($root, $read);
 
-        return [$put, fn () => null, $list, $delete, $get, $scan]; // PHP 8: the handle (and the connection) closes when $put is released
+        return [$put, fn () => null, $list, $delete, $get, $scan, OffsiteRestore::folderStep($read)]; // PHP 8: the handle (and the connection) closes when $put is released
     }
 
     /** What a failed FTPS upload through cURL means for the administrator (N80: a certificate that cannot be checked is named). */
@@ -841,7 +840,7 @@ final class RemoteBackup
         };
     }
 
-    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>} */
+    /** @return array{0: callable(string, string): void, 1: callable(): void, 2: callable(): list<string>, 3: callable(string): void, 4: callable(string, string, int): void, 5: callable(string): array<string, int>, 6: callable(array{dir: string, depth: int, token: string}): array{0: array<string, int>, 1: list<array{dir: string, depth: int, token: string}>, 2: bool}} */
     private static function s3(Settings $s): array
     {
         if (!function_exists('curl_init')) {
@@ -948,30 +947,27 @@ final class RemoteBackup
                 throw new \RuntimeException(t('The storage refused the download (code %s).', (string) $code) . ($code === 0 ? ' ' . t('could not connect') : ''));
             }
         };
-        $scan = function (string $folder) use ($request, $bucketName, $prefix): array {
+        // 3.57.1: one page of a listing is one step (OffsiteRestore::listBatch resumes between them); depth counts the pages
+        $step = function (array $unit) use ($request, $bucketName, $prefix): array {
+            $folder = (string) $unit['dir'];
             $files = [];
-            $token = '';
             $want = $prefix . ($folder === '' ? 'kaleta-' : trim($folder, '/') . '/');
-            for ($page = 0; $page < intdiv(OffsiteRestore::SCAN_LIMIT, 1000); $page++) {
-                $xml = $request('GET', '/' . rawurlencode($bucketName), ['list-type' => '2', 'prefix' => $want] + ($token !== '' ? ['continuation-token' => $token] : []));
-                foreach (OffsiteRestore::parseS3Keys($xml, $prefix) as $key => $size) {
-                    if ($folder !== '' || !str_contains($key, '/')) {
-                        $files[$key] = $size;
-                    }
-                }
-                $token = preg_match('#<NextContinuationToken>([^<]+)</NextContinuationToken>#', $xml, $t) === 1 ? html_entity_decode($t[1], ENT_QUOTES | ENT_XML1) : '';
-                if ($token === '') {
-                    break;
+            $xml = $request('GET', '/' . rawurlencode($bucketName), ['list-type' => '2', 'prefix' => $want] + ($unit['token'] !== '' ? ['continuation-token' => (string) $unit['token']] : []));
+            foreach (OffsiteRestore::parseS3Keys($xml, $prefix) as $key => $size) {
+                if ($folder !== '' || !str_contains($key, '/')) {
+                    $files[$key] = $size;
                 }
             }
-            if ($token !== '') {
-                OffsiteRestore::$scanCut = true; // review 3.57 (7): more pages than SCAN_LIMIT allows – the run says so
-            }
+            $token = preg_match('#<NextContinuationToken>([^<]+)</NextContinuationToken>#', $xml, $t) === 1 ? html_entity_decode($t[1], ENT_QUOTES | ENT_XML1) : '';
+            $page = (int) $unit['depth'] + 1;
+            // review 3.57 (7): more pages than SCAN_LIMIT allows – the run says so
+            $more = $token !== '' && $page < intdiv(OffsiteRestore::SCAN_LIMIT, 1000);
 
-            return $files;
+            return [$files, $more ? [['dir' => $folder, 'depth' => $page, 'token' => $token]] : [], $token !== '' && !$more];
         };
+        $scan = fn (string $folder): array => OffsiteRestore::walk($folder, $step);
 
-        return [$put, fn () => null, $list, $delete, $get, $scan];
+        return [$put, fn () => null, $list, $delete, $get, $scan, $step];
     }
 
     /**

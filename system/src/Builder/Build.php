@@ -1275,11 +1275,12 @@ final class Build
      * Build content as plain semantic HTML without layout and style (headings, paragraphs, lists, links, images).
      * On publish it is saved into the text column – search, llms.txt, the .md version, API, MCP and export draw on it, and it is
      * also the page content if the page went back to text. 3.53 (A3): the walk lives in Core\BuildText, so the search index
-     * (Core\SearchIndex) makes it without reaching up into Builder.
+     * (Core\SearchIndex) makes it without reaching up into Builder. 3.57.1: without what the display conditions hide from an
+     * anonymous visitor (BuildText::hides); $hidden = true keeps it (the editor's own views).
      */
-    public static function asText(array $build): string
+    public static function asText(array $build, bool $hidden = false): string
     {
-        return \Kaleta\Core\BuildText::of($build);
+        return \Kaleta\Core\BuildText::of($build, $hidden);
     }
 
     /** A text page converted to a build: one narrow section with a heading and text (going back works through versions). */

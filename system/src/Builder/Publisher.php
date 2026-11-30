@@ -271,8 +271,12 @@ final class Publisher
         self::guard($page, $app);
         $new = $page['stavba_koncept'] ?? $page['stavba'];
         self::version($app, ['ids' => $page['ids']], $page['stavba'], $new, $page['zmeneno'] ?? null);
-        $text = Build::asText(Build::fromJson($new) ?? []);
-        $app->db()->update('stranky', ['stavba' => $new, 'stavba_koncept' => null] + \Kaleta\Core\Clock::edited($app->auth()->id()) + ($text !== '' ? ['text' => $text] : []), ['ids' => $page['ids']]); // when and who (3.20, C11)
+        $build = Build::fromJson($new) ?? [];
+        $text = Build::asText($build);
+        // an empty text keeps the text of before (a text page's content) – unless the build has text that its display
+        // conditions hide (3.57.1): then the text is empty, never the hidden words of an earlier publish
+        $keep = $text === '' && Build::asText($build, true) === '';
+        $app->db()->update('stranky', ['stavba' => $new, 'stavba_koncept' => null] + \Kaleta\Core\Clock::edited($app->auth()->id()) + ($keep ? [] : ['text' => $text]), ['ids' => $page['ids']]); // when and who (3.20, C11)
         // a page that waited hidden for its first build (3.5, Modules\Pages::visibility) goes on the site with it – unless a
         // publisher set a publish date: then the schedule shows it, not this publish (N35-1)
         $now = date('Y-m-d H:i:s');

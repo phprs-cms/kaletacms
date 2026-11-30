@@ -140,14 +140,14 @@ final class DraftHistory
         foreach ($new as $id => $section) {
             $position++;
             $name = self::sectionName($section, $position);
-            $text = Build::asText(['deti' => [$section]]);
+            $text = Build::asText(['deti' => [$section]], true);
             if (!isset($old[$id])) {
                 $diff = \Kaleta\Core\Diff::html('', $text);
                 $out[] = ['nazev' => $name, 'stav' => 'added', 'html' => $diff['html'], 'pridano' => $diff['pridano'], 'smazano' => 0];
                 $added += $diff['pridano'];
                 continue;
             }
-            $before = Build::asText(['deti' => [$old[$id]]]);
+            $before = Build::asText(['deti' => [$old[$id]]], true);
             if ($before === $text) {
                 $out[] = ['nazev' => $name, 'stav' => self::json($old[$id]) === self::json($section) ? 'same' : 'layout', 'html' => '', 'pridano' => 0, 'smazano' => 0];
                 continue;
@@ -161,7 +161,7 @@ final class DraftHistory
         foreach ($old as $id => $section) {
             $position++;
             if (!isset($new[$id])) {
-                $diff = \Kaleta\Core\Diff::html(Build::asText(['deti' => [$section]]), '');
+                $diff = \Kaleta\Core\Diff::html(Build::asText(['deti' => [$section]], true), '');
                 $out[] = ['nazev' => self::sectionName($section, $position), 'stav' => 'removed', 'html' => $diff['html'], 'pridano' => 0, 'smazano' => $diff['smazano']];
                 $deleted += $diff['smazano'];
             }

@@ -16,8 +16,12 @@ $counts = [
     'other_key' => 'Private files encrypted with another recovery key',
 ];
 ?>
-<?php if (!$done): ?>
+<?php if ($state['faze'] === 'list'): // 3.57.1: the listing of the copy goes on over several batches ?>
+<p class="hlaska" role="status"><?= e(t('Listing the off-site copy: %d folders read, %d files found so far. Keep this page open, it continues by itself.', (int) ($state['folders'] ?? 0), (int) ($state['found'] ?? 0))) ?></p>
+<?php elseif (!$done): ?>
 <p class="hlaska" role="status"><?= e(t('Bringing back the files: %d of %d still to download. Keep this page open, it continues by itself.', (int) $state['waiting'], (int) $state['waiting'] + (int) $state['media'] + (int) $state['private'] + (int) $state['failed'] + (int) $state['needs_key'] + (int) $state['other_key'])) ?></p>
+<?php endif ?>
+<?php if (!$done): ?>
 <form method="post" action="<?= e($module->url('remote_files_next')) ?>" data-auto-odeslat="400"><?= $csrf ?>
 	<p><button class="tl" type="submit"><?= e(t('Continue')) ?></button></p></form>
 <?php else: ?>
