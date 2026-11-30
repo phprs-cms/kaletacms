@@ -82,7 +82,7 @@
 	const state = {
 		stavba: D.stavba && Array.isArray(D.stavba.deti) ? D.stavba : { v: 1, deti: [] },
 		vybrane: null, bp: 'zaklad', stavPrvku: '', levo: 'pridat', pravo: 'obsah', zpet: [], vpred: [], posledniKlic: null, posledniCas: 0,
-		zmeny: !!D.zmeny, uklada: false, skryte: {}, casovac: null, verze: D.verze || '', ulozeno: '', pokusy: 0, prihlaseni: false, konflikt: false, vycistena: null, chyby: {}, sbalene: {}, otevrene: {}, trida: null, tazeny: null, tazeno: null, upravaNaPlatne: false, umistovani: null, lupa: '', vlozeni: null,
+		zmeny: !!D.zmeny, uklada: false, skryte: {}, casovac: null, verze: D.verze || '', ulozeno: '', pokusy: 0, prihlaseni: false, konflikt: false, vycistena: null, chyby: {}, sbalene: {}, otevrene: {}, trida: null, tazeny: null, tazeno: null, upravaNaPlatne: false, dialogNaPlatne: false, umistovani: null, lupa: '', vlozeni: null,
 		vzory: Array.isArray(D.vzory) ? D.vzory : [], // sample content of the saved draft, found by the server (3.11, UX310-1)
 	};
 
@@ -356,9 +356,13 @@
 		if (!doc) { return; }
 		doc.head.append(Object.assign(doc.createElement('style'), { textContent:
 			'[data-ka-id]{cursor:default} .ka-st-hover{outline:1px dashed #ff4f2e!important;outline-offset:-1px} .ka-st-vybrany{outline:2px solid #ff4f2e!important;outline-offset:-2px}'
-			+ '[contenteditable]{outline:2px solid #f79009!important;outline-offset:2px;cursor:text} .ka-upravit-zde,.cookies-lista,.cookies-znovu{display:none!important}' }));
+			+ '[contenteditable]{outline:2px solid #f79009!important;outline-offset:2px;cursor:text} .ka-upravit-zde,.cookies-lista,.cookies-znovu{display:none!important}'
+			// 3.58 (B2): the formatting bar of a text edited on the canvas – the editor's own look, never the site's
+			+ '#ka-st-format{position:absolute;z-index:2147483647;display:flex;gap:2px;margin:0;padding:3px;border-radius:7px;background:#121212;box-shadow:0 4px 14px rgb(0 0 0/.28);transform-origin:0 0}'
+			+ '#ka-st-format[hidden]{display:none}#ka-st-format button{all:unset;box-sizing:border-box;min-width:28px;height:28px;padding:0 7px;border-radius:5px;color:#F6F4EE;font:600 14px/28px system-ui,sans-serif;text-align:center;cursor:pointer}'
+			+ '#ka-st-format button:hover,#ka-st-format button:focus-visible{background:rgb(255 79 46/.3)}#ka-st-format [data-format=italic]{font-style:italic}#ka-st-format [data-format=mark]{color:#FF4F2E}' }));
 		doc.addEventListener('click', (e) => {
-			if (e.target.closest('[contenteditable]') || e.target.id === 'ka-st-uchyt' || e.target.closest('.ka-st-skryty-prvek button')) { return; }
+			if (e.target.closest('[contenteditable]') || e.target.id === 'ka-st-uchyt' || e.target.closest('.ka-st-skryty-prvek button') || e.target.closest('#ka-st-format')) { return; }
 			e.preventDefault();
 			e.stopPropagation(); // page scripts do not run on the canvas (player, popups, sharing) – a click only selects
 			if (state.umistovani) {
@@ -760,10 +764,14 @@
 			if (plain) { doc.execCommand('insertText', false, n.p.typ === 'text' ? plain : plain.replace(/\s+/g, ' ').trim()); }
 		};
 		target.addEventListener('paste', paste);
+		// 3.58 (B2): bold, italic, link and remove formatting over a selection (a heading also highlights); a button stays plain text
+		const bar = n.p.typ === 'tlacitko' ? null : canvasFormatBar(target, n.p.typ);
 		const done = () => {
+			if (state.dialogNaPlatne) { return; } // the link dialog took the focus – the edit goes on when it closes
 			target.removeEventListener('blur', done);
 			target.removeEventListener('paste', paste);
 			target.removeAttribute('contenteditable');
+			if (bar) { bar.end(); }
 			state.upravaNaPlatne = false;
 			const field = { nadpis: 'text', text: 'html', tlacitko: 'text', citat: 'text' }[n.p.typ];
 			const typed = target.innerHTML.trim();
@@ -778,7 +786,105 @@
 			const key = { nadpis: 'text', text: 'html', tlacitko: 'text', citat: 'text' }[n.p.typ];
 			syncInspector(n.p.id, key, n.p.typ === 'tlacitko' ? target.textContent.trim() : target.innerHTML.trim());
 		});
-		target.addEventListener('keydown', (e) => { if (e.key === 'Escape' || (e.key === 'Enter' && n.p.typ !== 'text' && !e.shiftKey)) { e.preventDefault(); target.blur(); } });
+		target.addEventListener('keydown', (e) => {
+			// Ctrl/⌘+B, I, K format as the bar does; Escape closes the bar first, the edit second
+			if (bar && (e.ctrlKey || e.metaKey) && !e.altKey && ['b', 'i', 'k'].includes(e.key.toLowerCase())) { e.preventDefault(); bar.run({ b: 'bold', i: 'italic', k: 'link' }[e.key.toLowerCase()]); return; }
+			if (e.key === 'Escape' && bar && bar.shown()) { e.preventDefault(); bar.hide(); return; }
+			if (e.key === 'Escape' || (e.key === 'Enter' && n.p.typ !== 'text' && !e.shiftKey)) { e.preventDefault(); target.blur(); }
+		});
+	}
+
+	/**
+	 * 3.58 (B2): the formatting bar over a selection in a text edited on the canvas. It lives in the canvas document (a click in
+	 * the editor around it would blur the text and end the edit), keeps the selection (mousedown does not take the focus),
+	 * shows above a selection inside the edited element and keeps its size whatever the canvas zoom. What it inserts is saved
+	 * through the same sanitizer as typed text (Build::inline / html on the server).
+	 */
+	function canvasFormatBar(target, type) {
+		const doc = target.ownerDocument;
+		const win = doc.defaultView;
+		let bar = doc.getElementById('ka-st-format');
+		if (!bar) {
+			bar = doc.createElement('div');
+			bar.id = 'ka-st-format';
+			bar.setAttribute('role', 'toolbar');
+			bar.setAttribute('aria-label', T('Text formatting'));
+			doc.body.append(bar);
+		}
+		bar.textContent = '';
+		const buttons = [['bold', 'B', T('Bold') + ' (Ctrl+B)'], ['italic', 'I', T('Italic') + ' (Ctrl+I)'], ['link', '🔗', T('Link') + ' (Ctrl+K)']]
+			.concat(type === 'nadpis' ? [['mark', '●', T('Highlight in the accent colour')]] : [], [['clear', '⌫', T('Remove formatting')]]);
+		buttons.forEach(([command, label, title]) => {
+			const b = doc.createElement('button');
+			b.type = 'button';
+			b.textContent = label;
+			b.title = title;
+			b.setAttribute('aria-label', title);
+			b.dataset.format = command;
+			b.addEventListener('mousedown', (e) => { e.preventDefault(); }); // the text keeps the focus and the selection
+			b.addEventListener('click', (e) => { e.preventDefault(); run(command); });
+			bar.append(b);
+		});
+		bar.hidden = true;
+		const selected = () => {
+			const sel = doc.getSelection();
+			return sel && sel.rangeCount && !sel.isCollapsed && target.contains(sel.anchorNode) && target.contains(sel.focusNode) ? sel.getRangeAt(0) : null;
+		};
+		const place = () => {
+			const range = selected();
+			if (!range || state.dialogNaPlatne) { bar.hidden = true; return; }
+			const frame = win.frameElement;
+			// the canvas is the page drawn at 1280 px and scaled down: the bar is scaled back up to stay readable
+			const zoom = frame && frame.clientWidth ? frame.getBoundingClientRect().width / frame.clientWidth : 1;
+			const scale = zoom > 0 ? 1 / zoom : 1;
+			bar.style.transform = 'scale(' + scale + ')';
+			bar.hidden = false;
+			const r = range.getBoundingClientRect();
+			const height = bar.offsetHeight * scale;
+			const top = r.top - height - 8 < 0 ? r.bottom + 8 : r.top - height - 8;
+			bar.style.top = Math.round(top + win.scrollY) + 'px';
+			bar.style.left = Math.round(Math.max(4, Math.min(r.left, doc.documentElement.clientWidth - bar.offsetWidth * scale - 4)) + win.scrollX) + 'px';
+		};
+		const changed = () => { target.dispatchEvent(new Event('input', { bubbles: true })); place(); };
+		const around = (node, tags) => { const el = node && (node.nodeType === 1 ? node : node.parentElement); const m = el && el.closest(tags); return m && target.contains(m) ? m : null; };
+		const unwrap = (el) => { el.replaceWith(...el.childNodes); };
+		function run(command) {
+			const range = selected();
+			if (!range) { return; }
+			if (command === 'link') {
+				if (!window.kaletaOdkazDialog) { return; }
+				state.dialogNaPlatne = true;
+				bar.hidden = true;
+				window.kaletaOdkazDialog(doc, range, () => { win.focus(); target.focus(); }, () => { state.dialogNaPlatne = false; win.focus(); target.focus(); changed(); });
+				return;
+			}
+			// the highlight, and bold in a heading (already bold to the browser, whose own command would turn it off): wrap or unwrap
+			if (command === 'mark' || (command === 'bold' && type === 'nadpis')) {
+				const tag = command === 'mark' ? 'mark' : 'strong';
+				const m = around(range.commonAncestorContainer, command === 'mark' ? 'mark' : 'strong, b');
+				if (m) { unwrap(m); } else {
+					const text = range.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+					doc.execCommand('insertHTML', false, '<' + tag + '>' + text + '</' + tag + '>');
+				}
+			} else if (command === 'clear') {
+				doc.execCommand('removeFormat', false, null);
+				doc.execCommand('unlink', false, null);
+				const sel = selected();
+				if (sel) { target.querySelectorAll('mark').forEach((m) => { if (sel.intersectsNode(m)) { unwrap(m); } }); }
+			} else {
+				doc.execCommand(command, false, null);
+			}
+			changed();
+		}
+		const onSelection = () => { if (state.upravaNaPlatne) { place(); } };
+		doc.addEventListener('selectionchange', onSelection);
+		win.addEventListener('scroll', onSelection, { passive: true });
+		return {
+			run,
+			shown: () => !bar.hidden,
+			hide: () => { bar.hidden = true; },
+			end: () => { bar.hidden = true; doc.removeEventListener('selectionchange', onSelection); win.removeEventListener('scroll', onSelection); },
+		};
 	}
 
 	/**

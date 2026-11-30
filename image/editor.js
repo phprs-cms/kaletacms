@@ -743,9 +743,23 @@
 		var selection = window.getSelection();
 		var scope = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
 		var node = selection.anchorNode && (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement);
-		var anchor = node && node.closest('a');
 		var surface = node && node.closest('.editor-plocha');
 		if (!surface || !scope) { return; }
+		linkDialogOver(window, scope, node.closest('a'), function () { surface.focus(); }, function () { surface.dispatchEvent(new Event('input', { bubbles: true })); });
+	}
+
+	/* 3.58 (B3): the same dialog for a text edited on the builder's canvas – the selection lives in the canvas document (an
+	   iframe); "restore" gives the focus back to the edited element before the link goes in, "done" follows the change. The
+	   address passes the same unsafeUrl check; what is inserted is cleaned by the server's sanitizer like typed text. */
+	window.kaletaOdkazDialog = function (doc, range, restore, done) {
+		var node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+		linkDialogOver(doc.defaultView, range.cloneRange(), node && node.closest('a'), restore, done);
+	};
+
+	/** The link dialog over a selection (scope) of the window win; anchor = the link the selection is in (edit or remove it). */
+	function linkDialogOver(win, scope, anchor, restore, done) {
+		var doc = win.document;
+		var selection = win.getSelection();
 		if (!linkDialog) {
 			linkDialog = document.createElement('dialog');
 			linkDialog.className = 'galerie-okno odkaz-okno';
@@ -776,16 +790,16 @@
 		linkDialog.querySelector('[data-zrusit]').hidden = !anchor;
 		linkDialog.returnValue = '';
 		linkDialog.hotovo = function (result) {
-			surface.focus();
+			restore();
 			selection.removeAllRanges();
-			if (anchor) { var r = document.createRange(); r.selectNode(anchor); selection.addRange(r); } else { selection.addRange(scope); }
+			if (anchor) { var r = doc.createRange(); r.selectNode(anchor); selection.addRange(r); } else { selection.addRange(scope); }
 			var url = f.adresa.value.trim();
-			if (result === 'zrusit') { statement('unlink'); } else if (result === 'ok' && url !== '' && !unsafeUrl(url)) { // the sanitizer's check (N3182-6)
+			if (result === 'zrusit') { doc.execCommand('unlink', false, null); } else if (result === 'ok' && url !== '' && !unsafeUrl(url)) { // the sanitizer's check (N3182-6)
 				var target = f.nove.checked ? ' target="_blank" rel="noopener"' : '';
 				var text = selection.isCollapsed ? url : (anchor ? anchor.innerHTML : selection.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;'));
-				statement('insertHTML', '<a href="' + url.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' + target + '>' + (anchor || !selection.isCollapsed ? text : url.replace(/&/g, '&amp;').replace(/</g, '&lt;')) + '</a>');
+				doc.execCommand('insertHTML', false, '<a href="' + url.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' + target + '>' + (anchor || !selection.isCollapsed ? text : url.replace(/&/g, '&amp;').replace(/</g, '&lt;')) + '</a>');
 			}
-			surface.dispatchEvent(new Event('input', { bubbles: true }));
+			done(result);
 		};
 		linkDialog.showModal();
 		f.adresa.focus();

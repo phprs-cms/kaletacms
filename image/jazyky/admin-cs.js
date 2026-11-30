@@ -3008,4 +3008,8 @@ window.KALETA_PREKLAD = {
 	"Search is not available – reload the page.": "Hledání není dostupné – načtěte stránku znovu.",
 	"Show only when filled (any of the checked fields)": "Zobrazit jen, když je vyplněno (stačí kterékoli zaškrtnuté pole)",
 	"A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.": "Obrázek s odkazem potřebuje popis – jinak odkaz nemá název. Vypněte Dekorativní obrázek a popište, kam vede.",
+	"Text formatting": "Formátování textu",
+	"Bold": "Tučně",
+	"Italic": "Kurzíva",
+	"Highlight in the accent colour": "Zvýraznit doplňkovou barvou",
 };

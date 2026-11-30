@@ -104,6 +104,11 @@ body.stavitel-telo { display: block; margin: 0; padding: 0; max-width: none; ove
 .st-pole textarea { min-height: 80px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 .st-pole .editor { font-size: 14px; }
 .st-pole .editor-plocha { min-height: 140px; max-height: 360px; overflow: auto; }
+/* 3.58 (B1): a text in the panel reads in the builder's own font, not the serif of the news editor (editor.css) */
+.st-pole .editor .editor-plocha { font: 14px/1.55 var(--pismo); }
+.st-pole .editor-plocha h2 { font-size: 18px; }
+.st-pole .editor-plocha h3 { font-size: 16px; }
+.st-pole .editor-plocha figcaption { font: 12px/1.4 var(--pismo); }
 .st-pole-radek { display: flex; gap: 6px; align-items: center; }
 .st-pole-radek > input { flex: 1; }
 .st-zaskrt { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
