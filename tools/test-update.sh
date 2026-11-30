@@ -67,6 +67,7 @@ cat > "$WORK/balicek.php" <<'PHP'
 <?php
 [, $root, $site, $channel, $port, $newVersion] = $argv;
 require $root . '/system/src/Core/Signature.php';
+require $root . '/system/src/Core/PhpExtensions.php'; // 3.57: the v3 message reads the extension names through it
 require $root . '/system/src/Core/Integrity.php';
 $exclude = '#^(tools/|docs/|integrations/|\.github/|\.claude/|CLAUDE\.md$|\.gitignore$|\.gitattributes$|\.gitleaks\.toml$|\.git-blame-ignore-revs$|phpstan\.neon\.dist$|phpstan-views\.neon\.dist$|phpstan-baseline\.neon$|docker/|Dockerfile$|compose\.yaml$|\.dockerignore$)#';
 $unhashed = '#^(media|storage)/|^install\.php$#';
@@ -147,17 +148,27 @@ if [ -n "${PACKAGE:-}" ]; then
 // the real manifest: both signatures must hold for the keys the sites know; then its package address points to the local channel
 [, $root, $source, $port, $target, $sitePub, $fromV2, $trustKey] = $argv;
 require $root . '/system/src/Core/Signature.php';
+require $root . '/system/src/Core/PhpExtensions.php'; // 3.57: the v3 message reads the extension names through it
 $keys = tempnam(sys_get_temp_dir(), 'kaleta-pub');
 file_put_contents($keys, file_get_contents($root . '/system/aktualizace.pub') . ($trustKey !== '' ? "\n" . $trustKey . " test-release\n" : ''));
 $m = json_decode((string) file_get_contents($source), true);
 $v1 = Kaleta\Core\Signature::isValid(Kaleta\Core\Signature::packageMessage((string) $m['verze'], (string) $m['sha256'], !empty($m['bezpecnostni'])), (string) $m['podpis'], $keys);
 $v2 = isset($m['podpis2']) ? Kaleta\Core\Signature::manifestValid($m, $keys) : null;
+// 3.57: signature v3 (podpis3, the PHP extensions) must hold for the publisher's key too, before the address changes
+$v3 = isset($m['podpis3']) ? Kaleta\Core\Signature::manifestValidV3($m, $keys) : null;
 unlink($keys);
 if (!$v1 || $v2 === false) {
     fwrite(STDOUT, '  CHYBA  the manifest ' . $source . ': signature ' . (!$v1 ? 'v1' : 'v2') . " does not hold for system/aktualizace.pub\n");
     exit(1);
 }
 echo "  ok     the manifest holds signature v1" . ($v2 ? ' and v2' : ' (no v2: a release before 3.9)') . "\n";
+if ($v3 === false) {
+    fwrite(STDOUT, '  CHYBA  the manifest ' . $source . ": signature v3 does not hold for system/aktualizace.pub\n");
+    exit(1);
+}
+if ($v3) {
+    echo "  ok     the manifest holds signature v3\n";
+}
 $m['url'] = "http://127.0.0.1:$port/kaleta.zip";
 if ($fromV2 === '1') {
     // v2 covers the package address, which the test has just changed: an old release that checks v2 gets it signed again
@@ -167,6 +178,11 @@ if ($fromV2 === '1') {
     $m['klic'] = Kaleta\Core\Signature::id(sodium_crypto_sign_publickey($pair));
     $m['podpis2'] = base64_encode(sodium_crypto_sign_detached((string) Kaleta\Core\Signature::manifestMessage($m), sodium_crypto_sign_secretkey($pair)));
     echo "  ok     v2 signed again for the local package address (the old release checks v2)\n";
+    if ($v3) {
+        // v3 covers the address too and uses the same key (klic): a 3.57+ site would refuse the manifest otherwise
+        $m['podpis3'] = base64_encode(sodium_crypto_sign_detached((string) Kaleta\Core\Signature::manifestMessageV3($m), sodium_crypto_sign_secretkey($pair)));
+        echo "  ok     v3 signed again for the local package address\n";
+    }
 }
 file_put_contents($target, json_encode($m));
 PHP
