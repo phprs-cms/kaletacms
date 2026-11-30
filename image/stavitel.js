@@ -2310,7 +2310,7 @@
 	}
 
 	/** Collection list options under "More options". */
-	const COLLECTION_MORE = ['filtr_pole', 'filtr_hodnota', 'bez_aktualni', 'filtry', 'obdobi', 'obdobi_od', 'obdobi_do'];
+	const COLLECTION_MORE = ['filtr_pole', 'filtr_hodnota', 'bez_aktualni', 'filtry', 'obdobi', 'obdobi_od', 'obdobi_do', 'trida_pole', 'tridy_hodnot']; // 3.58 (C1): the row class too
 
 	/**
 	 * The collection a field or category choice of an element lists (3.23, U10): its own "kolekce" (Collection list, Store

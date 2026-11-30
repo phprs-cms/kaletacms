@@ -77,7 +77,11 @@ webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
   je **komponenta** (Vzhled → Komponenty).
 - **Přesun:** vybraný prvek má na plátně úchyt ⠿ – přetáhněte ho jinam. Přetahovat jde i ve Struktuře. Na tabletu
   a telefonu klepněte na **Přesunout** (čtyři šipky) a pak na místo, kam prvek patří.
-- **Text:** dvojklikem upravíte nadpis nebo text přímo na plátně; delší úpravy v panelu **Obsah**.
+- **Text:** dvojklikem upravíte nadpis nebo text přímo na plátně; delší úpravy v panelu **Obsah**. Když při úpravě na
+  plátně označíte slova, objeví se nad nimi **lišta formátování (3.58)**: **tučně**, *kurzíva*, **odkaz** (stejné okno
+  odkazu s hledáním stránek jako v panelu Obsah) a **odstranit formátování**; u nadpisu navíc **zvýraznění** doplňkovou
+  barvou. Totéž dělá Ctrl/⌘+B, I a K; Esc zavře lištu, druhý Esc ukončí úpravu. Tlačítko zůstává prostým textem. Seznamy
+  a podnadpisy v textu zůstávají v panelu Obsah, jehož editor teď píše písmem builderu.
 - **Styl:** panel **Styl** – rozložení, rozměry, mezery, typografie, pozadí. Nahoře přepínáte **Počítač / Tablet / Mobil**:
   hodnota pro menší obrazovku přepíše tu větší jen tam. Přepínače **Najetí** a **Stisk** nastaví vzhled při najetí myší
   (i fokusu z klávesnice) a při stisknutí – i zvlášť pro tablet a mobil. **Typografický styl** (Nadpis sekce, Perex…)
@@ -111,6 +115,17 @@ webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
   **vyhledávání**, **tlačítko nahoru** a **odběr novinek**. Prvek **vyhledávání** je pole s tlačítkem nebo **ikona**,
   která pole otevře (Vzhled) – hodí se do záhlaví. Sekce umí **video na pozadí**, video **plakát**, navigace
   **mega menu** a obrázek pozadí **paralaxu**.
+- **Obrázky na pozadí (3.58):** Styl → Pozadí nastaví **velikost pozadí** – vyplnit plochu (oříznout, výchozí), celý
+  obrázek, původní velikost nebo opakovat jako vzor – a **polohu pozadí**: na střed, k okraji nebo do rohu, nebo
+  **ohnisko** označené v Médiích. Obojí jde zvlášť pro každé zařízení. **Obrázek pozadí bez nastavené polohy se řídí svým
+  ohniskem z Médií** (obrázek bez ohniska zůstává na středu jako dřív) – portrét nebo výrobek v úvodní sekci tak zůstane
+  vidět i na telefonu. Jinou polohou ho umístíte jinak.
+- **Dekorativní obrázek (3.58):** obrázek, který jen zdobí (vzor, náladová fotka vedle textu, který řekne vše), dostane
+  v panelu Obsah **Dekorativní obrázek**: web mu dá prázdný popis, čtečky obrazovky ho přeskočí a pole popisu i jeho
+  kontrola před publikováním zmizí. Dekorativní obrázek s odkazem kontrola nahlásí – odkaz potřebuje název. Importované
+  a převedené stránky obrázek jako dekorativní samy nikdy neoznačí.
+- **Odkazy v textu (3.58):** volba **Odkazy v textu** prvku Text ukáže jeho odkazy jako na celém webu, **bez podtržení**
+  (podtržené při najetí) nebo **v barvě textu, podtržené** – třída na textu na podtržení jeho odkazů nedosáhne.
 
 Stránku, která byla dosud jen textem, builder převede na stavbu sám. Zpět k textu ji vrátíte v nastavení stránky.
 
@@ -210,6 +225,10 @@ Co se má u každého použití lišit, nastavte jako **vlastnosti** (např. Nad
 2. Přidejte položky.
 3. V builderu vložte prvek **Výpis kolekce**. Jeho vnitřek je vzor jedné karty – do textů, obrázků a odkazů vložte
    značky `{{nazev}}`, `{{url}}` (stránka položky) nebo vlastní pole. Nápověda se značkami se ukáže v panelu Obsah.
+   **Třída řádku podle pole (3.58):** pod Další volby nastavíte *Třída řádku podle pole* a řádky `hodnota = třída`
+   (`prodáno = prodano`) – karta, jejíž pole má přesně tu hodnotu, dostane jednu ze tříd webu: prodaný pozemek zešedne,
+   doporučený výrobek dostane rámeček. Použije se jen třída, kterou web má, nejvýš 20 řádků; samotná hodnota pole se na
+   stránku nikdy nedostane.
 
 **Rovnou z menu (3.18.3):** každá kolekce má navíc vlastní položku v levém menu, hned pod **Kolekcemi** – přímý odkaz
 na její položky (produkty, volná místa…), zvýrazněný na každé obrazovce té kolekce. Kolekci, která tam být nemá,
@@ -261,7 +280,8 @@ místo aby je přidal podruhé; prázdná buňka hodnotu nechá, jak je. Nové p
 *Zobrazit nové položky na webu hned*. Sloupec obrázku nebo souboru s adresami `https://` se po uložení položek stáhne do
 Médií po několika kusech a stránka pokračuje sama. Claude dělá totéž nástrojem `save_collection_items` – až 200 položek
 na volání s pravidly jedné položky, `dry_run` ukáže, co by se změnilo, a `media` stáhne obrázky podle adresy (napojení
-jen na koncepty uloží jen skryté položky).
+jen na koncepty uloží jen skryté položky). Od 3.58 může každá položka nést `categories` – adresy kategorií; `[]` je
+všechny odebere, vynechaný klíč je ponechá a adresa, která kategorií není, se vrátí v `unknown_categories`.
 
 **Kategorie (3.7).** **Kategorie** na obrazovce položek rozdělí kolekci do skupin s vlastními stránkami: kategorie a její
 podkategorie (dvě úrovně), každá na `/kolekce/kategorie` a `/kolekce/kategorie/podkategorie`. Kategorie má název, adresu,
@@ -1091,6 +1111,11 @@ nastavení, stejný soubor nahraný dvakrát, příliš velké obrázky ke zmen�
 takže víte, co se změní, než ho nahradíte nebo smažete. Média nemají koš: smazaný soubor je pryč a soubory, které web ještě
 používá, se při mazání více souborů najednou přeskočí. Claude nahrává soubory nástrojem `upload_file`, obrázky bez popisu
 najde nástrojem `list_media_without_alt` a popíše je nástrojem `update_media`.
+
+**Ohnisko (3.58).** V náhledu v detailu obrázku klikněte na to, co musí zůstat vidět, když se obrázek ořízne. Ohnisko
+umístí obrázek v kartách a galeriích a od 3.58 i jako **obrázek pozadí** v builderu, kdykoli jeho styl nenastaví jinou
+polohu. Claude ho nastaví nástrojem `update_media` (`focal_point: "30% 40%"`, `""` pro střed); `list_media` ho ukáže,
+když ho obrázek má.
 
 ## 21. Statistika a protokol změn
 

@@ -4,6 +4,62 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.58.0 – images and building convenience: backgrounds follow the focal point, decorative images, a formatting bar on the canvas
+
+Pictures sit where the editor wants them, and building a site needs fewer workarounds. **Database 144** – no migration.
+**MCP:** additive only – `update_media` takes `focal_point` and `list_media` returns it when set; `save_collection_items`
+takes `categories` per item; the builder vocabulary gains `background_size`, `background_position` (`pattern`,
+`focal_point`), `text_decoration`, `decorative`, `link_style` (`subtle`, `text_colour`), `class_field` and
+`class_by_value`. Contracts re-recorded: the definitions of `update_media` and `save_collection_items`, the content of
+Image (`dekorativni`), Text (`odkazy`) and Collection list (`trida_pole`, `tridy_hodnot`).
+
+**What an existing site will notice: the focal point now moves existing backgrounds.** A builder background image whose
+style sets no position used to be centred; it now takes the focal point marked for that image in Media (an image without
+a focal point stays centred, byte for byte as before). A hero whose photo has a focal point shifts towards it – intended,
+so the subject stays in view on a phone. Choose a position in Style → Background to place it otherwise.
+
+1. **Background size and position (A).** Style → Background has **Background size** (fill the area – the default, whole
+   image, original size, repeat as a pattern) and **Background position** (focal point, centre, the four sides and corners),
+   per device (`Style::PROPERTIES` `velikost_pozadi`, `poloha_pozadi`). Unset or "focal point" = the image's focal point
+   (`Context::focalPoint`: only the site's own media, a `-1200`/`-nahled` variant counts as its original, one query per
+   image and request, the value re-checked as `x% y%`; an https image has none), else the centre; a smaller screen that
+   sets only "focal point" uses the base image's. Library classes and pages without focal points render as before
+   (render-golden: no rendered page changed). `<style>` in `build_from_html` maps `background-size` and
+   `background-position` to them.
+2. **Focal point over Claude (A).** `update_media` sets an image's focal point (`"30% 40%"`, `""` = the centre; refused
+   for an SVG or a file, or outside 0–100) – the parity gap with Media's detail closes; `list_media` shows it. Media's
+   detail says the focal point also places backgrounds.
+3. **Decorative image (A).** Image has **Decorative image**: the site writes `alt=""` whatever alt holds, the description
+   field hides, the check before publishing (PHP and the editor's mirror) no longer asks for a description – but a
+   decorative image that is a link is a finding (a link needs a name). Picking a file from Media no longer fills alt into
+   a decorative image. Converted and imported HTML never sets it, `alt=""` included (owner decision).
+4. **A formatting bar on the canvas (B).** While a heading, text or quote is edited on the canvas, a selection shows a bar:
+   bold, italic, link and remove formatting, and on a heading the highlight (`<mark>`, the accent colour) – no lists or
+   subheadings (owner decision). Ctrl/⌘+B, I, K; Escape closes the bar, then the edit. The link uses the editor's own
+   dialog (`window.kaletaOdkazDialog`, page search and the same `unsafeUrl` check); the canvas edit holds while it is
+   open. What the bar inserts is cleaned by the server's sanitizer like typed text. A button stays plain text.
+5. **The panel editor in the builder's font (B).** A rich-text field in the builder's panel reads in Bricolage at 14 px;
+   the news, menu and collection editors keep their serif.
+6. **Categories in save_collection_items (C5).** Each item may carry `categories` (slugs in its language, a list or a
+   comma text): sent = replaces, `[]` = removes all, left out = kept. A slug that is no category of the collection – a
+   number included – comes back in `unknown_categories`; `dry_run` says it all and saves nothing.
+7. **Class states from `<style>` (C2).** `text-decoration` is a style property (**Underline**, also in hover), `position`
+   has `static`, and a `var(--ka-…)` becomes a token only as a whole value or shorthand part – `width: calc(100% -
+   var(--ka-mezera-l))` used to be stored as the invalid `calc(100% - l)`. Builds stored that way stay as they are.
+8. **A site class gives the layout (C4).** `build_from_html` leaves out an element's untouched default style (a
+   container's flex column) when it carries a class the site already styles (the draft look included), and says so once;
+   an element style the HTML set stays.
+9. **Links in a text (C3).** Text **Links in the text**: as the site, without underline (underlined on hover), or in the
+   text colour, underlined – a wrapper class with two zero-weight rules in the builder layer, added only to a page that
+   uses them.
+10. **A row's class by a field (C1).** Collection list **Class of a row by a field** with `value = class` lines (at most
+    20, user classes only – the sanitizer reports the rest): a card whose field has exactly that value gets the class on
+    the template's top elements; only a class the site has is used and its CSS is on the page; the field's value never
+    reaches an attribute; the editor's sample card gets none.
+
+Tests: units 5420, 5422, 5430, 5432, 5434, 5436; smoke 5424, 5438; browser 0450 (the canvas bar, the panel font in light
+and dark, the background position and size, Decorative image and its pre-publish finding).
+
 ## 3.57.1 – fixes of the re-audit after 3.57: hidden text stays out of the search, and the listing of the off-site copy resumes (30 November 2026)
 
 The two Low findings of the re-audit after 3.57.0. **Database 144:** one data migration, `0144-hidden-text-out-of-search`

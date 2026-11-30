@@ -17,7 +17,11 @@ reads the news list's wrapper; and System status, together with every build save
 3.57 brought recovery: Settings → Backups lists the encrypted database copies of the off-site folder (also another site's,
 for a new server), downloads one for the guarded restore with the recovery key and brings back the media and private files
 the site lacks without overwriting anything; a release that needs a PHP extension the server lacks is no longer offered or
-installed. Next: a re-audit. A full-text engine for the site search (FULLTEXT, an ngram parser or an
+installed. 3.58 brought images and building convenience: a background image follows the focal point marked in Media
+unless its style sets a position, backgrounds have a size and a position, an image can be decorative, a text edited on the
+canvas has a formatting bar, and building got shorter – categories in `save_collection_items`, underline and calc() in
+class states, a site class keeps its layout in `build_from_html`, a link style for texts and a list row's class by a field.
+Next: a re-audit. A full-text engine for the site search (FULLTEXT, an ngram parser or an
 outside service) waits until measurements ask for it. Each release lists what it brought in the changelog when it ships.
 
 ## Path to 4.0 (owner decisions of 13 October 2026, revised on 21 and 22 October and 10 November 2026)

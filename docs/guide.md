@@ -81,7 +81,11 @@ page**, on the left the **Add / Structure** panel, on the right the properties o
   must stay the same everywhere is a **component** (Appearance → Components).
 - **Moving:** the selected element has a ⠿ handle on the canvas – drag it elsewhere. You can also drag in the Structure.
   On tablets and phones tap **Move** (four arrows) and then the place where the element belongs.
-- **Text:** double-click a heading or text to edit it right on the canvas; longer edits in the **Content** panel.
+- **Text:** double-click a heading or text to edit it right on the canvas; longer edits in the **Content** panel. Select
+  words while editing on the canvas and a **formatting bar (3.58)** appears above them: **bold**, *italic*, **link** (the
+  same link dialog as the Content panel, with page search) and **remove formatting**; on a heading also **highlight** –
+  the accent colour. Ctrl/⌘+B, I and K do the same; Esc closes the bar, a second Esc ends the edit. A button stays plain
+  text. Lists and subheadings inside a text stay in the Content panel, whose editor now uses the builder's own font.
 - **Style:** the **Style** panel – layout, size, spacing, typography, background. At the top, switch **Desktop / Tablet /
   Mobile**: a value for a smaller screen overrides the larger one only there. The **Hover** and **Press** toggles set the look
   on mouse hover (and keyboard focus) and when pressed – separately for tablet and mobile too. A **typography style**
@@ -121,6 +125,17 @@ page**, on the left the **Add / Structure** panel, on the right the properties o
   **back-to-top button** and **newsletter sign-up**. The **search** element is a field with a button or an **icon** that
   opens the field (Appearance), handy in a header. Sections support a **background video**, videos a **poster**,
   navigation a **mega menu** and background images **parallax**.
+- **Background images (3.58):** Style → Background sets the **background size** – fill the area (crop, the default),
+  whole image, original size or repeat as a pattern – and the **background position**: the centre, a side or a corner,
+  or the **focal point** marked in Media. Both work per device. **A background image that sets no position follows its
+  focal point from Media** (an image without one stays centred, as before) – so a portrait or a product in a hero stays in
+  view on a phone. Set a position to place it otherwise.
+- **Decorative image (3.58):** an image that only decorates (a pattern, a mood photo next to a text that says it all)
+  gets **Decorative image** in its Content panel: the site gives it an empty description, screen readers skip it, and the
+  description field and its check before publishing go away. A decorative image that is a link is flagged – a link needs a
+  name. Imported and converted pages never mark an image decorative by themselves.
+- **Links in a text (3.58):** a Text element's **Links in the text** shows its links as the site has them, **without
+  underline** (underlined on hover) or **in the text colour, underlined** – a class on the text cannot reach its links.
 
 A page that used to be plain text is converted by the builder automatically. You can switch it back to text in the page settings.
 
@@ -223,6 +238,10 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
 2. Add items.
 3. In the builder, insert a **Collection list**. Its inside is the template for one card – put `{{nazev}}` (name),
    `{{url}}` (item page) or your own field tags into texts, images and links. The Content panel shows the available tags.
+   **A row's class by a field (3.58):** under More options, *Class of a row by a field* and lines `value = class`
+   (`sold = prodano`) give each card whose field has exactly that value one of the site's classes – a sold plot greyed out,
+   a featured product framed. Only a class the site has is used, at most 20 lines; the field's value itself never reaches
+   the page.
 
 **Straight from the menu (3.18.3):** every collection also has its own item in the left menu, right under
 **Collections** – a direct link to its items (products, job openings…), current on every screen of that collection.
@@ -276,7 +295,9 @@ instead of adding them twice; an empty cell leaves a value as it is. New items a
 *Show new items on the site at once*. An image or file column with `https://` addresses is downloaded into Media after
 the items are saved, a few at a time, and the page continues by itself. Claude does the same with
 `save_collection_items` – up to 200 items per call with the rules of one item, `dry_run` to show what would change, and
-`media` to download images by address (a drafts-only connection saves hidden items only).
+`media` to download images by address (a drafts-only connection saves hidden items only). Since 3.58 each item may carry
+`categories` – category slugs; `[]` removes them all, leaving the key out keeps them, and a slug that is no category comes
+back in `unknown_categories`.
 
 **Categories (3.7).** **Categories** on the items screen sort a collection into groups with pages of their own: a category
 and its subcategories (two levels), each at `/collection/category` and `/collection/category/subcategory`. A category has
@@ -1143,6 +1164,11 @@ uploaded twice, oversized images to make smaller and images without a descriptio
 logo – so you know what changes before you replace or delete it. Media has no trash: a deleted file is gone, and files
 the site still uses are skipped when you delete several at once. Claude uploads files with `upload_file`, finds images
 without a description with `list_media_without_alt` and describes them with `update_media`.
+
+**Focal point (3.58).** Click in the preview of an image's detail on what must stay visible when it is cropped. The focal
+point places the image in cards and galleries and, since 3.58, also as a **background image** in the builder whenever its
+style sets no other position. Claude sets it with `update_media` (`focal_point: "30% 40%"`, `""` for the centre);
+`list_media` shows it when an image has one.
 
 ## 21. Statistics and the change log
 

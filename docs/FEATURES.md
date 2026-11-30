@@ -125,6 +125,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - **HTML → stavba** (`Builder\HtmlConverter`, MCP `stavba_z_html`): sémantické HTML + `<style>` s pravidly jedné třídy → prvky a třídy; `.trida:hover` a `@media (max-width: 1023px|767px)`
   se převedou na stavy třídy (`Style::fromCss` – deklarace s obdobou ve stylu builderu). Prvek se stylovanou třídou nedostane výchozí styl typu (vrstva `prvky` je
   v kaskádě za `tridy` a přebila by ji). Co převést nejde (mobile-first `min-width`, složité selektory), se nahlásí.
+  3.58 (C4): `saveToSite` vezme výchozí styl i prvku, jehož třídu web už stylovanou má (i v konceptu vzhledu, `withoutDefaultStyle`), a řekne to jednou;
+  `var(--ka-…)` se na token mění jen jako celá hodnota nebo celá část zkratky, nikdy uvnitř `calc()`/`min()`/`clamp()`; `text-decoration` je vlastnost `podtrzeni`.
+- **Obrázky a pozadí (3.58):** `Style` `velikost_pozadi` (cover | contain | auto | vzor) a `poloha_pozadi` (ohnisko | strany a rohy), po stavech; obrázek pozadí bez
+  polohy bere ohnisko z Médií (`Context::focalPoint` – jen média webu, varianta = originál, jednou za požadavek; `Style::css(..., $focal)`, `Style::focalValue`),
+  jinak střed. MCP `update_media` `focal_point`, `list_media` ho vrací. Obrázek `dekorativni` (alt="" vždy, bez nálezu alt, ale nález u obrázku s odkazem;
+  import a převod HTML ho nenastaví). Text `odkazy` ('' | jemne | barva_textu – třída na obalu, pravidla `:where()` ve vrstvě `stavitel` přes `Context::$baseCss`,
+  jen na stránce, která je použije). Výpis kolekce `trida_pole` + `tridy_hodnot` (`CollectionList::classMap`, nejvýš 20, jen třídy webu, hodnota položky nikdy
+  do atributu). Lišta formátování na plátně (`canvasFormatBar` v `image/stavitel.js`, okno odkazu `window.kaletaOdkazDialog` z `image/editor.js`).
+  `save_collection_items` bere `categories` (adresy, `[]` vyprázdní, `unknown_categories`).
 
 ## Obsah a služby
 
