@@ -3122,4 +3122,5 @@ window.KALETA_PREKLAD = {
 	"Searching…": "Suche…",
 	"Search is not available – reload the page.": "Die Suche ist nicht verfügbar – laden Sie die Seite neu.",
 	"Show only when filled (any of the checked fields)": "Nur anzeigen, wenn ausgefüllt (eines der angehakten Felder genügt)",
+	"A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.": "Ein verlinktes Bild braucht eine Beschreibung – sonst hat der Link keinen Namen. Schalten Sie „Dekoratives Bild“ aus und beschreiben Sie, wohin er führt.",
 };

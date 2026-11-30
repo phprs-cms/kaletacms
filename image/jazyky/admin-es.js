@@ -3123,4 +3123,5 @@ window.KALETA_PREKLAD = {
 	"Searching…": "Buscando…",
 	"Search is not available – reload the page.": "La búsqueda no está disponible: vuelva a cargar la página.",
 	"Show only when filled (any of the checked fields)": "Mostrar solo si está rellenado (basta cualquiera de los campos marcados)",
+	"A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.": "Una imagen con enlace necesita una descripción: de lo contrario, el enlace no tiene nombre. Desactive Imagen decorativa y describa adónde lleva.",
 };

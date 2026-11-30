@@ -37,6 +37,11 @@ final class Check
                 }
                 if ($type === 'obrazek' && ($o['src'] ?? '') === '') {
                     $findings[] = ['id' => $id, 'zprava' => t('No image selected – it will not appear on the site.')];
+                } elseif ($type === 'obrazek' && ($o['dekorativni'] ?? false) === true) {
+                    // 3.58 (A5): a decorative image needs no description – unless it is a link, which would have no name
+                    if (($o['odkaz'] ?? '') !== '') {
+                        $findings[] = ['id' => $id, 'zprava' => t('A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.')];
+                    }
                 } elseif ($type === 'obrazek' && ($o['alt'] ?? '') === '' && !$tags($o['src'])) {
                     $findings[] = ['id' => $id, 'zprava' => t('The image has no description for blind visitors (alt).')];
                 }

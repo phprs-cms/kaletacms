@@ -426,4 +426,5 @@ Object.assign(window.KALETA_PREKLAD, {
 	"Picked up “%s” in %s. Choose a stage with the arrow keys, Space drops it, Esc cancels.": "„%s“ in %s aufgenommen. Wähl die Phase mit den Pfeiltasten; die Leertaste legt ihn ab, Esc bricht ab.",
 	"Say why “%s” was rejected, then press Move.": "Gib an, warum „%s“ abgesagt wurde, und drück dann „Verschieben“.",
 	"Search is not available – reload the page.": "Die Suche ist nicht verfügbar – lade die Seite neu.",
+	"A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.": "Ein verlinktes Bild braucht eine Beschreibung – sonst hat der Link keinen Namen. Schalte „Dekoratives Bild“ aus und beschreibe, wohin er führt.",
 });

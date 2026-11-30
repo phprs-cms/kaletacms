@@ -96,6 +96,27 @@ final class Context
         return $this->app->url($path);
     }
 
+    /** @var array<string, ?string> 3.58: focal points of background images already looked up in this request (path => "x% y%" | null) */
+    private array $focalPoints = [];
+
+    /**
+     * 3.58 (A3): the focal point Media holds for a background image of the site ("30% 40%"), null for the centre. Only the site's
+     * own media (a -1200 or -nahled variant counts as its original), one query per distinct image and request; an https image
+     * has none.
+     */
+    public function focalPoint(string $src): ?string
+    {
+        if (!preg_match('#^/?(?:[A-Za-z0-9_.-]+/){0,3}?(media/\d{4}/\d{2}/[a-z0-9-]+?)(?:-1200|-nahled)?\.(jpg|png|webp)$#iD', $src, $m)) {
+            return null;
+        }
+        $path = $m[1] . '.' . strtolower($m[2]);
+        if (!array_key_exists($path, $this->focalPoints)) {
+            $this->focalPoints[$path] = Style::focalValue($this->app->db()->value('SELECT ohnisko FROM {media} WHERE obr_poloha = ? LIMIT 1', [$path]));
+        }
+
+        return $this->focalPoints[$path];
+    }
+
     /** Image url from media/ completed with the installation path; a foreign url stays. */
     public function image(string $src): string
     {

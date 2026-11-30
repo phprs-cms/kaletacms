@@ -1333,7 +1333,8 @@
 				const o = p.obsah || {};
 				if (p.typ === 'tlacitko' && (!o.odkaz || o.odkaz === '#')) { findings.push([p.id, T('The button “%s” leads nowhere – add a link.').replace('%s', o.text || '')]); }
 				if (p.typ === 'obrazek' && !o.src) { findings.push([p.id, T('No image selected – it will not appear on the site.')]); }
-				if (p.typ === 'obrazek' && o.src && !o.alt && !tags(o.src)) { findings.push([p.id, T('The image has no description for blind visitors (alt).')]); }
+				if (p.typ === 'obrazek' && o.src && o.dekorativni === true && o.odkaz) { findings.push([p.id, T('A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.')]); }
+				if (p.typ === 'obrazek' && o.src && o.dekorativni !== true && !o.alt && !tags(o.src)) { findings.push([p.id, T('The image has no description for blind visitors (alt).')]); }
 				const level = p.typ === 'nadpis' && /^h([1-6])$/.exec(p.znacka || 'h2'); // a heading with the p tag (big number, label) is not in the outline
 				if (level) { headings.push([p.id, Number(level[1]), text(o.text)]); }
 				if (p.deti) { walk(p.deti, inComponent); }
@@ -2186,7 +2187,7 @@
 		// the field and category choices follow the element's own collection (Collection list, Store locator)
 		if (properties.some(([, d]) => d.volby === 'pole' || d.volby === 'kategorie') && s.vlastnosti.kolekce) { dependsOn.add('kolekce'); }
 		properties.forEach(([key, def]) => {
-			if (def.kdyz && !Object.entries(def.kdyz).every(([pk, pv]) => p.obsah[pk] === pv)) { return; }
+			if (def.kdyz && !Object.entries(def.kdyz).every(([pk, pv]) => (p.obsah[pk] === undefined ? (s.vlastnosti[pk] || {}).vychozi : p.obsah[pk]) === pv)) { return; }
 			const change = (h) => {
 				if (JSON.stringify(p.obsah[key]) !== JSON.stringify(h)) { applyChange(() => { p.obsah[key] = h; }, 'obsah:' + p.id + ':' + key); fastCanvasText(p, key, h); }
 				if (dependsOn.has(key)) { redrawRight(); }
@@ -2357,7 +2358,7 @@
 					inputEl.value = o.url; show(o.url); change(o.url);
 					// the description for blind users from the Media library, when the element has none yet (can be overwritten)
 					const p = options && options.prvek;
-					if (p && 'alt' in p.obsah && !p.obsah.alt && o.nazev) { applyChange(() => { p.obsah.alt = o.nazev; }); redrawRight(); }
+					if (p && 'alt' in p.obsah && !p.obsah.alt && p.obsah.dekorativni !== true && o.nazev) { applyChange(() => { p.obsah.alt = o.nazev; }); redrawRight(); }
 				}));
 				removeButton.addEventListener('click', () => { inputEl.value = ''; show(''); change(''); });
 				show(value || '');

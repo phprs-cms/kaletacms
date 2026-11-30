@@ -957,7 +957,8 @@ final class Tools
     {
         return ['id' => (int) $o['ido'], 'nazev' => $o['nazev'], 'adresa' => $o['obr_poloha'], 'url' => $this->app->request->origin() . $this->app->url($o['obr_poloha']),
             'obrazek' => $o['nahl_poloha'] !== '', 'rozmery' => $o['nahl_poloha'] !== '' ? $o['obr_width'] . '×' . $o['obr_height'] : null]
-            + (($o['staged_at'] ?? null) !== null ? ['staged' => true] : []); // 3.15: waiting for approval (Core\MediaStaging)
+            + (($o['staged_at'] ?? null) !== null ? ['staged' => true] : []) // 3.15: waiting for approval (Core\MediaStaging)
+            + (\Kaleta\Builder\Style::focalValue($o['ohnisko'] ?? null) !== null ? ['focal_point' => $o['ohnisko']] : []); // 3.58 (A4): only when set
     }
 
 

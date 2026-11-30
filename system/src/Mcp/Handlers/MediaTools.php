@@ -36,8 +36,9 @@ trait MediaTools
                     'novinky' => ['type' => 'boolean', 'description' => 'články jako novinky (výchozí true)'],
                     'ponechat_vzory' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'staré adresy, jejichž ukázková stránka webu zůstane (ve fázi nahled; ["*"] = všechny)'],
                     'nahradit_vzory' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'staré adresy, jejichž ukázkovou stránku s why "legacy" (poznanou jen podle titulků instalace před 3.33) import přece nahradí (ve fázi nahled; každá adresa jmenovitě)']])],
-            'update_media' => ['Changes the description of a file in Media: alt (the text for screen readers, also the name), caption and author. Only the owner or an administrator.',
-                Schema::object(['id' => Schema::number('file ID from list_media'), 'alt' => Schema::text('alternative text'), 'caption' => Schema::text('caption below the image'), 'author' => Schema::text('photo author')], ['id'])],
+            'update_media' => ['Changes a Media file: alt (screen-reader text, also its name), caption, author, image focal point. Owner or administrator only.',
+                Schema::object(['id' => Schema::number('file ID from list_media'), 'alt' => Schema::text('alternative text'), 'caption' => Schema::text('caption below the image'), 'author' => Schema::text('photo author'),
+                    'focal_point' => Schema::text('"x% y%" (0-100), "" = centre')], ['id'])],
             'delete_media' => ['Deletes a file from Media for good (only when the user explicitly asks; the owner or an administrator). A file still used on the site is not deleted – the error says where it is used.', Schema::object(['id' => Schema::number('file ID from list_media')], ['id'])],
             'list_media_without_alt' => ['Images in Media without a description for blind visitors (alt), read-only (2.14): id, path, size and where each is used. Write the descriptions with update_media (alt) – say what the image shows, in the site language, a few words – and show the user the batch before or after saving it, as they prefer.',
                 Schema::object(['limit' => Schema::number('how many, 1–200, default 50')])],
@@ -151,12 +152,23 @@ trait MediaTools
         if ($name === 'update_media') {
             $changes = array_filter(['nazev' => isset($a['alt']) ? mb_substr(trim((string) $a['alt']), 0, 150) : null, 'popis' => isset($a['caption']) ? mb_substr(trim((string) $a['caption']), 0, 500) : null,
                 'autor' => isset($a['author']) ? mb_substr(trim((string) $a['author']), 0, 120) : null], fn (?string $v): bool => $v !== null);
+            if (array_key_exists('focal_point', $a)) {
+                // 3.58 (A4): the same focal point as Media's detail – images only, "x% y%" in 0–100, the centre stored as ""
+                $focal = is_string($a['focal_point']) ? trim((string) preg_replace('/\s+/', ' ', $a['focal_point'])) : null;
+                if ($file['nahl_poloha'] === '' || str_ends_with((string) $file['obr_poloha'], '.svg')) {
+                    throw new \InvalidArgumentException('Only an image (JPG, PNG, WebP) has a focal point.');
+                }
+                if ($focal === null || ($focal !== '' && \Kaleta\Builder\Style::focalValue($focal) === null)) {
+                    throw new \InvalidArgumentException('focal_point is "x% y%" with both numbers from 0 to 100 (e.g. "30% 40%"), or "" for the centre.');
+                }
+                $changes['ohnisko'] = $focal === '50% 50%' ? '' : $focal;
+            }
             if ($changes !== []) {
                 $db->update('media', $changes, ['ido' => $id]);
                 \Kaleta\Core\PageCache::clear();
             }
 
-            return ['id' => $id, 'path' => $file['obr_poloha'], 'changed' => array_keys($changes)];
+            return ['id' => $id, 'path' => $file['obr_poloha'], 'changed' => array_map(fn (string $k): string => $k === 'ohnisko' ? 'focal_point' : $k, array_keys($changes))];
         }
         $usedAt = array_keys(\Kaleta\Admin\Modules\Media::findUsagesElsewhere($db)[$id] ?? []);
         if ($usedAt !== [] || $db->value('SELECT 1 FROM {media_pouziti} WHERE ido = ? LIMIT 1', [$id]) !== null) {

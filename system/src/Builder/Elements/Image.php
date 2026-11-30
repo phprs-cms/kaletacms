@@ -10,6 +10,7 @@ use Kaleta\Builder\Element;
 
 /**
  * Image from Media: srcset from the prepared variants, lazy loading (except for the page's main image), optionally a caption and a link.
+ * A decorative image (3.58) renders alt="" whatever its alt holds.
  * Loading (priorita): '' automatic – the first image of the page's first section loads at once with high priority (the usual
  * hero, its LCP), others lazily; '1' at once; '0' lazily. Builds saved before 3.5 hold true (= '1') or false (= automatic).
  */
@@ -25,7 +26,9 @@ final class Image extends Element
     {
         return [
             'src' => ['typ' => 'obrazek', 'popisek' => 'Image', 'vychozi' => ''],
-            'alt' => ['typ' => 'text', 'popisek' => 'Popis pro nevidomé (alt)', 'vychozi' => '', 'max' => 300],
+            // 3.58 (A5): a decorative image says nothing to a screen reader (alt="") and needs no description; a deliberate choice, never inferred
+            'dekorativni' => ['typ' => 'prepinac', 'popisek' => 'Decorative image (screen readers skip it)', 'vychozi' => false],
+            'alt' => ['typ' => 'text', 'popisek' => 'Popis pro nevidomé (alt)', 'vychozi' => '', 'max' => 300, 'kdyz' => ['dekorativni' => false]],
             'popisek' => ['typ' => 'text', 'popisek' => 'Caption below the image', 'vychozi' => '', 'max' => 300],
             'odkaz' => ['typ' => 'odkaz', 'popisek' => 'Link', 'vychozi' => ''],
             'priorita' => ['typ' => 'vyber', 'popisek' => 'When to load the image', 'vychozi' => '', 'moznosti' => [
@@ -53,7 +56,7 @@ final class Image extends Element
             default => false,
         };
         $img = '<img' . ($labelText || $o['odkaz'] !== '' ? '' : $a) . ' src="' . e($src) . '"' . ($srcset !== '' ? ' srcset="' . e($srcset) . '" sizes="' . ($priority ? '' : 'auto, ') . '(max-width: 900px) 100vw, 900px"' : '') // a lazy image: the browser knows its laid-out width
-            . ' alt="' . e($o['alt']) . '"' . ($priority ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
+            . ' alt="' . (($o['dekorativni'] ?? false) === true ? '' : e($o['alt'])) . '"' . ($priority ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
         if ($o['odkaz'] !== '') {
             $img = '<a' . ($labelText ? '' : $a) . ' href="' . e($o['odkaz']) . '">' . $img . '</a>';
         }

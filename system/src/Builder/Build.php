@@ -1138,7 +1138,7 @@ final class Build
         $classes = array_merge($isRepeated && $hasStyle ? ['s-' . $p['id']] : [], $own);
         if ($hasStyle && !isset($k->styles[$p['id']])) {
             $k->styles[$p['id']] = true;
-            $k->css .= Style::css($isRepeated ? '.s-' . $p['id'] : '#' . $id, $style, $customCss, $k->app->request->basePath());
+            $k->css .= Style::css($isRepeated ? '.s-' . $p['id'] : '#' . $id, $style, $customCss, $k->app->request->basePath(), $k->focalPoint(...));
         }
         foreach ($own as $t) {
             $k->classes[$t] = true;
@@ -1234,7 +1234,7 @@ final class Build
         if ($k->classes !== []) {
             $names = array_keys($k->classes);
             foreach (\Kaleta\Core\Look::classesForCss($db, $names) as $r) { // the draft classes in a preview of the draft look
-                $classes .= Style::css('.' . $r['nazev'], json_decode((string) $r['styl'], true) ?: [], Style::customCss((string) $r['css']), $k->app->request->basePath());
+                $classes .= Style::css('.' . $r['nazev'], json_decode((string) $r['styl'], true) ?: [], Style::customCss((string) $r['css']), $k->app->request->basePath(), $k->focalPoint(...));
             }
         }
         $used = array_filter(Style::KEYFRAMES, fn (string $name): bool => str_contains($k->css . $classes, $name . ' linear both'), ARRAY_FILTER_USE_KEY);

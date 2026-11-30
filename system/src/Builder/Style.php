@@ -80,6 +80,10 @@ final class Style
         // background and border
         'pozadi' => ['background-color', 'barva', 'pozadi', 'Background colour', null],
         'obrazek_pozadi' => ['background-image', 'obrazek', 'pozadi', 'Background image', null],
+        // 3.58 (A1): how the background image fills the area and where it sits; unset = cover and the image's focal point (Media), else the centre
+        'velikost_pozadi' => ['background-size', 'vyber', 'pozadi', 'Background size', ['cover' => 'fill the area (crop)', 'contain' => 'whole image', 'auto' => 'original size', 'vzor' => 'repeat as a pattern']],
+        'poloha_pozadi' => ['background-position', 'vyber', 'pozadi', 'Background position', ['ohnisko' => 'focal point (from Media)', 'center' => 'centre', 'top' => 'top', 'bottom' => 'bottom',
+            'left' => 'left', 'right' => 'right', 'top left' => 'top left', 'top right' => 'top right', 'bottom left' => 'bottom left', 'bottom right' => 'bottom right']],
         'prechod' => ['background-image', 'vyber', 'pozadi', 'Gradient', [
             'linear-gradient(135deg, var(--ka-barva-primarni), var(--ka-barva-sekundarni))' => 'primary → secondary',
             'linear-gradient(180deg, var(--ka-barva-primarni-jemna), var(--ka-barva-pozadi))' => 'soft from the top',
@@ -295,6 +299,9 @@ final class Style
                 $value = '1';
             }
         }
+        if (in_array($value, ['vzor', 'ohnisko'], true)) {
+            return null; // 3.58: the builder's own words for a pattern and the focal point are no CSS – never taken from a stylesheet
+        }
         foreach (self::PROPERTIES as $key => [$css]) {
             if ($css === $property && self::value($key, $value) !== null) {
                 return [$key => $value];
@@ -380,12 +387,16 @@ final class Style
      *
      * @param array<string, array<string, string>> $style
      */
-    public static function css(string $selector, array $style, string $customCss = '', string $base = ''): string
+    public static function css(string $selector, array $style, string $customCss = '', string $base = '', ?callable $focal = null): string
     {
         $css = '';
-        $declarations = function (array $properties) use ($base): string {
+        // 3.58 (A2): the base state's background image – a smaller screen that sets only the position "focal point" uses its focal point
+        $baseImage = isset($style['zaklad']['obrazek_pozadi']) ? self::value('obrazek_pozadi', (string) $style['zaklad']['obrazek_pozadi']) : null;
+        $declarations = function (array $properties, bool $isBase = false) use ($base, $focal, $baseImage): string {
             $rows = [];
             $image = null;
+            $size = null;
+            $position = null;
             $animations = [];
             if (isset($properties['typ_styl'])) {
                 // the typography style first: a size or weight set separately fine-tunes it (the later declaration wins)
@@ -417,6 +428,14 @@ final class Style
                     $image = $css;
                     continue;
                 }
+                if ($key === 'velikost_pozadi') {
+                    $size = $css;
+                    continue;
+                }
+                if ($key === 'poloha_pozadi') {
+                    $position = $css;
+                    continue;
+                }
                 if ($key === 'max_sirka' && preg_match('/^([\d.]+(px|rem|em|ch)|var\(--[\w-]+\))$/', $css)) {
                     // never wider than the space (3.9.2): a max width replaces the img { max-width: 100% } of the template, and
                     // an 800px photo with width="2000" then ran off a phone screen
@@ -436,10 +455,19 @@ final class Style
                 if (!str_starts_with($image, 'https://') && !str_starts_with($image, '/')) {
                     $image = $base . '/' . $image;
                 }
-                // the background image always covers the area; an optional overlay (--ka-prekryv) goes over it for text legibility
+                // the background image covers the area unless the state says otherwise; an optional overlay (--ka-prekryv) goes over it for text legibility
                 $rows[] = 'background-image: linear-gradient(var(--ka-prekryv, transparent), var(--ka-prekryv, transparent)), url("' . $image . '")';
-                $rows[] = 'background-size: cover';
-                $rows[] = 'background-position: center';
+            }
+            $source = $properties['obrazek_pozadi'] ?? null;
+            if ($image !== null || $size !== null) {
+                array_push($rows, ...self::backgroundSize($size ?? 'cover'));
+            }
+            if ($image !== null || $position !== null) {
+                // unset or "focal point": the focal point of the image (this state's, else the base state's) when Media has one, else the centre
+                $resolve = $image !== null ? (string) $source : ($isBase ? null : $baseImage);
+                $rows[] = 'background-position: ' . ($position === null || $position === 'ohnisko'
+                    ? (($resolve !== null && $focal !== null ? self::focalValue($focal($resolve)) : null) ?? 'center')
+                    : $position);
             }
 
             if ($animations !== []) {
@@ -450,7 +478,7 @@ final class Style
 
             return $rows === [] ? '' : implode('; ', $rows) . ';';
         };
-        $base = $declarations($style['zaklad'] ?? []) . ($customCss !== '' ? ' ' . $customCss : '');
+        $base = $declarations($style['zaklad'] ?? [], true) . ($customCss !== '' ? ' ' . $customCss : '');
         if (trim($base) !== '') {
             $css .= $selector . ' { ' . trim($base) . " }\n";
         }
@@ -483,6 +511,22 @@ final class Style
         }
 
         return $css;
+    }
+
+    /** 3.58 (A2): the declarations of a background size choice. @return list<string> */
+    private static function backgroundSize(string $size): array
+    {
+        return match ($size) {
+            'contain', 'auto' => ['background-size: ' . $size, 'background-repeat: no-repeat'],
+            'vzor' => ['background-size: auto', 'background-repeat: repeat'],
+            default => ['background-size: cover'],
+        };
+    }
+
+    /** 3.58 (A2): a focal point as Media stores it ("30% 40%"), re-checked before it reaches CSS; anything else is null. */
+    public static function focalValue(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^(\d{1,3})% (\d{1,3})%$/D', $value, $m) && (int) $m[1] <= 100 && (int) $m[2] <= 100 ? $value : null;
     }
 
     /**

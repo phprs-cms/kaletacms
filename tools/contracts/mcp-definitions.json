@@ -184,7 +184,7 @@
         "hledej",
         "search_site"
     ],
-    "raw": "144cd854627c92cbfb2ec86b5a43edef3752472d7eade913f6272a70b4d6f222",
+    "raw": "0f655b0b26ee4f588e9d36fca3928644ecc6d2bac34756756ae4bfbcd47b48b3",
     "discovery": "f1edcf77b0a8fdd0d2a94d6928db8cb69038a4775befd3e06ac1fcfb8d0cd74d",
     "sha256": {
         "info_o_webu": "f3616b3d0a440cac737e92ff73850d599c5a867d94736a7f68cb44414d0f059e",
@@ -243,7 +243,7 @@
         "delete_component": "abbf8d5ee267d86bbefc7d161deeb5776caf82e7c85c5e97ba829544f2357349",
         "save_section": "0b0dac55baad4eee5a8b343a37dd8fe7d479b60aa0679fc5e10feb422f7efb1e",
         "delete_section": "3cad99101fbc2ec2dc5d53656826e1b76f964e9bbcbb29e20577c92c355f51e2",
-        "update_media": "82fcba73b94973ee9672bd8aeb70b6175493f4a0bfd8be8d346bb3f0560da552",
+        "update_media": "828d8159a0a119219aa635ad6efa6d28982521bbf01572cee5407149bd3fb7d9",
         "delete_media": "7aa5db737e2f56e6a8ceb8161431d14edf5f3133dd6ec7d111e2b1a17786ff6a",
         "update_enquiry": "c24face8104bb9ba6624d291794e3b33aed10172aa15d30444b3ebb02bf069af",
         "request_testimonial": "b49dcaf297e055e50ebe4e2710f54e22a2518bafa2f2483299b52df2ded092da",

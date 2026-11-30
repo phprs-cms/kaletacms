@@ -70,6 +70,8 @@ final class Vocabulary
         'souhlas_novinky' => 'news_consent',
         // 3.52: the search field as a field or as an icon that opens it
         'podoba' => 'appearance',
+        // 3.58: a decorative image (alt="", no description needed)
+        'dekorativni' => 'decorative',
     ];
 
     /** A field that means something else in one element. */
@@ -130,7 +132,7 @@ final class Vocabulary
         'typ_styl' => 'text_style', 'velikost_pisma' => 'font_size', 'tloustka_pisma' => 'font_weight', 'pismo' => 'font', 'zarovnani_textu' => 'text_align',
         'radkovani' => 'line_height', 'velka_pismena' => 'text_transform', 'proklad' => 'letter_spacing', 'max_radek' => 'line_length', 'barva' => 'color',
         'pozadi' => 'background', 'obrazek_pozadi' => 'background_image', 'prechod' => 'gradient', 'paralaxa' => 'background_attachment', 'prekryv' => 'overlay',
-        'ramecek' => 'border', 'barva_ramecku' => 'border_color', 'linka_nahore' => 'border_top', 'linka_dole' => 'border_bottom', 'zaobleni' => 'radius',
+        'velikost_pozadi' => 'background_size', 'poloha_pozadi' => 'background_position', 'ramecek' => 'border', 'barva_ramecku' => 'border_color', 'linka_nahore' => 'border_top', 'linka_dole' => 'border_bottom', 'zaobleni' => 'radius',
         'stin' => 'shadow', 'pruhlednost' => 'opacity', 'orez' => 'overflow', 'pozice' => 'position', 'odshora' => 'top', 'zdola' => 'bottom', 'zleva' => 'left',
         'zprava' => 'right', 'posun' => 'translate', 'meritko' => 'scale', 'otoceni' => 'rotate', 'plynule' => 'transition', 'vrstva' => 'z_index', 'animace' => 'animation', 'pohyb' => 'scroll_motion', 'najeti' => 'hover_effect',
     ];
@@ -381,6 +383,8 @@ final class Vocabulary
             in_array($czechProperty, self::COLOR_PROPERTIES, true) => self::COLORS,
             $czechProperty === 'typ_styl' => self::TEXT_STYLES,
             $czechProperty === 'zaobleni' => self::RADII,
+            $czechProperty === 'velikost_pozadi' => ['vzor' => 'pattern'], // 3.58: the builder's own words, the CSS keywords stay as they are
+            $czechProperty === 'poloha_pozadi' => ['ohnisko' => 'focal_point'],
             default => [],
         };
 

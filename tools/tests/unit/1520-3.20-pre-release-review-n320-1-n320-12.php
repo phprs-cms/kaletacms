@@ -129,7 +129,7 @@ check('3.22 C15: per-form confirmation text', [
     Kaleta\Front\Forms::confirmationText($leadApp, ['dekujeme' => 'Thanks.', 'potvrzeni_text' => ['not', 'text']]),
     $c15Form['potvrzeni_text']['typ'] ?? null, $c15Form['potvrzeni_text']['kdyz'] ?? null, Kaleta\Mcp\Vocabulary::CONTENT['potvrzeni_text'] ?? null,
     str_contains(Kaleta\Builder\Build::overview(Kaleta\Builder\Build::schema())['prvky']['formular'] ?? '', 'potvrzeni_text:radky'),
-    str_contains($builderScript, 'if (def.kdyz && !Object.entries(def.kdyz).every(([pk, pv]) => p.obsah[pk] === pv)) { return; }'),
+    str_contains($builderScript, 'if (def.kdyz && !Object.entries(def.kdyz).every(([pk, pv]) => (p.obsah[pk] === undefined ? (s.vlastnosti[pk] || {}).vychozi : p.obsah[pk]) === pv)) { return; }'), // 3.58: a missing key counts as its default
 ], [t('Thanks.') === 'Thanks.' ? "Thanks.\n\n" . t('What happens next') . ":\n1. Call\n2. Offer" : null, "Hello,\nwe reply within a day.\n\nJana", Kaleta\Builder\Elements\Form::CONFIRMATION_MAX, 'Thanks.',
     'radky', ['potvrzeni' => true], 'confirmation_text', true, true]);
 [$c15Build] = Kaleta\Builder\Build::sanitize(['deti' => [['typ' => 'formular', 'id' => 'c15f', 'obsah' => ['potvrzeni' => true, 'potvrzeni_text' => '<b>Hi</b> there' . $c15Long]]]]);
