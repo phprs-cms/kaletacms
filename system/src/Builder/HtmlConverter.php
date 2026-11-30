@@ -122,8 +122,47 @@ final class HtmlConverter
         if ($skipped !== []) {
             $messages[] = 'Třídy bez stylu vynechány: ' . implode(', ', array_unique($skipped)) . '.';
         }
+        // 3.58 (C4): a class the site already styles (also in the draft look) gives the layout – an element that carries one keeps no
+        // untouched default style of its type (the elements layer would beat the class, as convert() avoids for <style> classes)
+        $styled = [];
+        foreach ($settings !== null ? \Kaleta\Core\Look::classes($db, $settings, true) : array_map(fn (array $r): array => ['styl' => json_decode((string) $r['styl'], true) ?: [], 'css' => (string) $r['css']],
+            array_column($db->all('SELECT nazev, styl, css FROM {tridy}'), null, 'nazev')) as $name => $class) {
+            if ($class['styl'] !== [] || trim($class['css']) !== '') {
+                $styled[] = (string) $name;
+            }
+        }
+        $left = [];
+        $build = self::withoutDefaultStyle($build, $styled, $left);
+        if ($left !== []) {
+            $messages[] = 'Default layout left to the class ' . implode(', ', array_map(fn (string $c): string => '.' . $c, array_unique($left))) . '.';
+        }
 
         return ['stavba' => $build, 'hlaseni' => $messages];
+    }
+
+    /**
+     * 3.58 (C4): an element carrying one of the $styled classes loses its type's default style when that style is untouched –
+     * an element style the HTML set (anything else than the default) stays.
+     *
+     * @param list<string> $styled the site's classes with a style
+     * @param list<string> $left the classes that took over a default layout are written here
+     */
+    public static function withoutDefaultStyle(array $node, array $styled, array &$left = []): array
+    {
+        if (isset($node['typ'], $node['tridy']) && is_array($node['tridy']) && ($hit = array_values(array_intersect($node['tridy'], $styled))) !== []) {
+            $className = Build::className((string) $node['typ']);
+            if ($className !== null && ($node['styl'] ?? []) !== [] && ($node['styl'] ?? []) == $className::defaultStyle()) {
+                $node['styl'] = [];
+                $left[] = (string) $hit[0];
+            }
+        }
+        foreach (isset($node['deti']) && is_array($node['deti']) ? $node['deti'] : [] as $i => $child) {
+            if (is_array($child)) {
+                $node['deti'][$i] = self::withoutDefaultStyle($child, $styled, $left);
+            }
+        }
+
+        return $node;
     }
 
     /**

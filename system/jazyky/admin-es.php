@@ -9781,4 +9781,13 @@ return [
     'bottom right' => 'abajo a la derecha',
     'A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.' => 'Una imagen con enlace necesita una descripción: de lo contrario, el enlace no tiene nombre. Desactive Imagen decorativa y describa adónde lleva.',
     'It also positions the image as a background in the builder, unless its style sets another position.' => 'También coloca la imagen como fondo en el constructor, salvo que su estilo indique otra posición.',
+    'Underline' => 'Subrayado',
+    'underlined' => 'subrayado',
+    'in the flow (no anchor)' => 'en el flujo (sin anclaje)',
+    'Links in the text' => 'Enlaces en el texto',
+    'As the site has them' => 'Como en todo el sitio',
+    'Without underline (underlined on hover)' => 'Sin subrayado (subrayado al pasar el ratón)',
+    'In the text colour, underlined' => 'En el color del texto, subrayados',
+    'Class of a row by a field (optional)' => 'Clase de una fila según un campo (opcional)',
+    'Value = class, one per line (at most 20); a row whose field has the value gets the class' => 'Valor = clase, uno por línea (como máximo 20); una fila cuyo campo tiene ese valor recibe la clase',
 ];

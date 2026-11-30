@@ -61,7 +61,7 @@ trait CollectionTools
             'delete_collection' => ['Deletes a whole collection with all its items and its item template, for good (administrators; only when the user explicitly asks for this collection). Lists and pages that show it become empty.',
                 Schema::object(['collection' => Schema::text('collection slug')], ['collection'])],
             'save_collection_items' => ['Saves many collection items at once (3.7, editors and administrators) – the products, references or people of a site being moved. Up to ' . \Kaleta\Builder\ItemBatch::MAX_ITEMS . ' items per call; send more in further calls. '
-                . 'Each item is {"name":"…","slug":"…","values":{"field key":"value"},"language":"en","visible":false} with the optional id, order, seo_title, description, share_image, noindex and media. An item with id changes that item; with a slug it changes the item with that slug in its language, or creates it; without either a new item is created. '
+                . 'Each item is {"name":"…","slug":"…","values":{"field key":"value"},"language":"en","visible":false} with the optional id, order, seo_title, description, share_image, noindex, media and categories (slugs; [] removes all). An item with id changes that item; with a slug it changes the item with that slug in its language, or creates it; without either a new item is created. '
                 . 'The rules are those of save_collection_item: values by the field keys of list_collections (fields left out keep their value), a new item stays hidden unless visible is true (only when the user asks), and a drafts-only connection creates hidden items and changes hidden ones only. '
                 . 'media fills image and file fields from https addresses: {"photo":"https://old-site.example/img/a.jpg"} – the file is downloaded into Media (images JPEG, PNG, GIF or WebP; never SVG), at most ' . \Kaleta\Builder\ItemBatch::MAX_DOWNLOADS . ' downloads per call (the rest is reported as media_deferred – send those items again), and a file downloaded before is reused; only a full connection downloads. '
                 . 'Every item is checked and saved on its own: the result says per item (index in your list) added, changed, unchanged or refused with the reason, and lists invalid_fields, unknown_keys (keys in values that are no field), unknown_item_keys (keys of the item this tool does not know – they are ignored) and media_failed. dry_run: true only checks and saves nothing – use it first to show the user what would change.',
@@ -501,7 +501,10 @@ trait CollectionTools
             $results[] = array_filter(['index' => $p['index'], 'status' => $p['status'], 'reason' => $p['reason'], 'note' => $p['note'] !== [] ? sprintf(...$p['note']) : '', 'id' => $p['id'] ?: null, 'slug' => $p['slug'],
                 'language' => $p['language'], 'visible' => $p['status'] !== 'refused' ? $p['visible'] : null,
                 'invalid_fields' => $p['invalid'], 'unknown_keys' => $p['unknown'], 'unknown_item_keys' => $p['unknown_item'], 'media_downloaded' => $p['media_downloaded'] ?? [], 'media_failed' => $p['media_failed'],
-                'media_deferred' => $p['media_deferred'] ?? []], fn (mixed $v): bool => $v !== '' && $v !== null && $v !== []);
+                'media_deferred' => $p['media_deferred'] ?? []], fn (mixed $v): bool => $v !== '' && $v !== null && $v !== [])
+                // 3.58 (C5): the categories a row sent ([] = removed) and the slugs that are no category of the collection
+                + ($p['categories'] !== null && $p['status'] !== 'refused' ? ['categories' => $p['category_slugs']] : [])
+                + ($p['unknown_categories'] !== [] ? ['unknown_categories' => $p['unknown_categories']] : []);
         }
         $media = array_filter($media);
 

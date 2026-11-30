@@ -39,7 +39,12 @@ use Kaleta\Core\WpFile;
  * (only the fields a row sets are written), and the visibility is written only when the row sets it – an item a person
  * published meanwhile stays published.
  *
- * @phpstan-type Row array{id: ?int, slug: string, name: ?string, values: array<string, mixed>, language: ?string, visible: ?bool, order: ?int, page: array<string, mixed>, media: array<string, string>, error: string, extra: list<string>}
+ *
+ * Categories (3.58, C5): a row with `categories` (category slugs, in the item's language else the default one) replaces the
+ * item's categories – [] removes them all; a row without the key leaves them as they are. A slug that is no category of the
+ * collection (a numeric id included) is reported in unknown_categories, never silently dropped.
+ *
+ * @phpstan-type Row array{id: ?int, slug: string, name: ?string, values: array<string, mixed>, language: ?string, visible: ?bool, order: ?int, page: array<string, mixed>, media: array<string, string>, categories: ?list<string>, error: string, extra: list<string>}
  */
 final class ItemBatch
 {
@@ -60,7 +65,7 @@ final class ItemBatch
     private const array PAGE_COLUMNS = ['seo_titulek', 'popis', 'obrazek', 'noindex'];
 
     /** The keys of an item from MCP; any other key is reported back as unknown (3.7, N37-28). */
-    private const array ITEM_KEYS = ['id', 'slug', 'name', 'values', 'language', 'visible', 'order', 'seo_title', 'description', 'share_image', 'noindex', 'media'];
+    private const array ITEM_KEYS = ['id', 'slug', 'name', 'values', 'language', 'visible', 'order', 'seo_title', 'description', 'share_image', 'noindex', 'media', 'categories'];
 
     /** The order of an item (ka_kolekce_polozky.poradi) goes from -MAX_ORDER to MAX_ORDER. */
     private const int MAX_ORDER = 9999;
@@ -98,6 +103,15 @@ final class ItemBatch
                 $row['page'][$cs] = $item[$en];
             }
         }
+        if (array_key_exists('categories', $item)) {
+            // as save_collection_item: a list of slugs, or one comma-separated text; a number stays a slug to look up (and is reported unknown)
+            $categories = $item['categories'];
+            if (!is_array($categories) && !is_string($categories)) {
+                return ['error' => 'categories must be a list of category slugs (list_collection_categories), [] to remove them all.'] + $row;
+            }
+            $row['categories'] = array_values(array_filter(array_map(fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '',
+                is_array($categories) ? array_values($categories) : explode(',', $categories)), fn (string $v): bool => $v !== ''));
+        }
         $values = $item['values'] ?? [];
         $media = $item['media'] ?? [];
         if (!is_array($values) || ($values !== [] && array_is_list($values))) {
@@ -115,7 +129,7 @@ final class ItemBatch
     /** @return Row */
     public static function emptyRow(): array
     {
-        return ['id' => null, 'slug' => '', 'name' => null, 'values' => [], 'language' => null, 'visible' => null, 'order' => null, 'page' => [], 'media' => [], 'error' => '', 'extra' => []];
+        return ['id' => null, 'slug' => '', 'name' => null, 'values' => [], 'language' => null, 'visible' => null, 'order' => null, 'page' => [], 'media' => [], 'categories' => null, 'error' => '', 'extra' => []];
     }
 
     /**
@@ -151,7 +165,8 @@ final class ItemBatch
         $plan = [];
         foreach ($rows as $index => $row) {
             $entry = ['index' => $index, 'status' => 'refused', 'reason' => '', 'note' => [], 'id' => 0, 'slug' => '', 'name' => (string) ($row['name'] ?? ''), 'language' => '',
-                'visible' => false, 'invalid' => [], 'unknown' => [], 'unknown_item' => $row['extra'], 'media' => [], 'media_failed' => [], 'row' => [], 'data' => [], 'set' => [], 'previous' => null];
+                'visible' => false, 'invalid' => [], 'unknown' => [], 'unknown_item' => $row['extra'], 'media' => [], 'media_failed' => [], 'row' => [], 'data' => [], 'set' => [], 'previous' => null,
+                'categories' => null, 'categories_changed' => false, 'category_slugs' => [], 'unknown_categories' => []];
             $refuse = function (string $reason) use (&$entry, &$plan): void {
                 $entry['reason'] = $reason;
                 $plan[] = $entry;
@@ -230,7 +245,22 @@ final class ItemBatch
                 $refuse(Notices::REFUSAL_HIDE);
                 continue;
             }
-            $entry = ['status' => self::status($previous, $columns), 'note' => $note, 'id' => (int) ($previous['idp'] ?? 0), 'slug' => $seo, 'name' => $name, 'language' => $language, 'visible' => $visible,
+            // 3.58 (C5): the categories by their slugs in the item's language – only when the row sends them
+            $categoryIds = null;
+            $unknownCategories = [];
+            if ($row['categories'] !== null) {
+                $categoryIds = CollectionCategories::idsFromSlugs($db, (int) $collection['idk'], $row['categories'], $language, $unknownCategories);
+                sort($categoryIds);
+            }
+            $categoriesChanged = false;
+            if ($categoryIds !== null && $previous !== null) {
+                $current = CollectionCategories::ofItem($db, (int) $previous['idp']);
+                sort($current);
+                $categoriesChanged = $current !== $categoryIds;
+            }
+            $status = self::status($previous, $columns);
+            $entry = ['status' => $status === 'unchanged' && $categoriesChanged ? 'changed' : $status, 'note' => $note, 'categories' => $categoryIds, 'categories_changed' => $categoriesChanged, 'category_slugs' => array_values(array_diff($row['categories'] ?? [], $unknownCategories)),
+                'unknown_categories' => array_values(array_unique($unknownCategories)), 'id' => (int) ($previous['idp'] ?? 0), 'slug' => $seo, 'name' => $name, 'language' => $language, 'visible' => $visible,
                 'invalid' => array_values($errors), 'unknown' => array_values(array_diff(array_map('strval', array_keys($row['values'])), array_keys($types))),
                 'row' => $columns, 'data' => $data, 'set' => array_intersect_key($data, $row['values']), 'previous' => $previous] + $entry;
             foreach ($row['media'] as $field => $url) {
@@ -301,7 +331,8 @@ final class ItemBatch
             }
             if ($entry['media_downloaded'] !== []) {
                 $entry['row']['data'] = (string) json_encode($entry['data'], JSON_UNESCAPED_UNICODE);
-                $entry['status'] = self::status($entry['previous'], $entry['row']);
+                $status = self::status($entry['previous'], $entry['row']);
+                $entry['status'] = $status === 'unchanged' && $entry['categories_changed'] ? 'changed' : $status;
             }
         }
         unset($entry);
@@ -335,6 +366,9 @@ final class ItemBatch
                     } else {
                         $row += ['idk' => $collection['idk'], 'datum' => date('Y-m-d H:i:s')];
                         $idp = $db->insert('kolekce_polozky', $row);
+                    }
+                    if ($entry['categories'] !== null) {
+                        CollectionCategories::assign($db, $idp, (int) $collection['idk'], $entry['categories']); // 3.58 (C5): [] clears
                     }
                     Notices::recordSave($app, $collection, $previous, $row, $idp);
 

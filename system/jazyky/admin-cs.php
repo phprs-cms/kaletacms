@@ -9353,4 +9353,13 @@ return [
     'bottom right' => 'vpravo dole',
     'A linked image needs a description – the link has no name otherwise. Turn off Decorative image and describe where it leads.' => 'Obrázek s odkazem potřebuje popis – jinak odkaz nemá název. Vypněte Dekorativní obrázek a popište, kam vede.',
     'It also positions the image as a background in the builder, unless its style sets another position.' => 'Podle něj se obrázek umístí i jako pozadí v builderu, pokud jeho styl nenastaví jinou polohu.',
+    'Underline' => 'Podtržení',
+    'underlined' => 'podtržené',
+    'in the flow (no anchor)' => 'v toku (bez ukotvení)',
+    'Links in the text' => 'Odkazy v textu',
+    'As the site has them' => 'Jako na celém webu',
+    'Without underline (underlined on hover)' => 'Bez podtržení (podtržené při najetí)',
+    'In the text colour, underlined' => 'V barvě textu, podtržené',
+    'Class of a row by a field (optional)' => 'Třída řádku podle pole (nepovinné)',
+    'Value = class, one per line (at most 20); a row whose field has the value gets the class' => 'Hodnota = třída, jedna na řádek (nejvýš 20); řádek, jehož pole má tu hodnotu, dostane třídu',
 ];

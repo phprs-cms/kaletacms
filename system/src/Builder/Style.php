@@ -73,6 +73,8 @@ final class Style
         'pismo' => ['font-family', 'vyber', 'typografie', 'Font', ['var(--ka-pismo-text)' => 'textové', 'var(--ka-pismo-titulky)' => 'titulkové']],
         'zarovnani_textu' => ['text-align', 'vyber', 'typografie', 'Text alignment', ['start' => 'vlevo', 'center' => 'na střed', 'end' => 'vpravo']],
         'radkovani' => ['line-height', 'vyber', 'typografie', 'Line height', ['1.1' => 'těsné', '1.3' => 'menší', '1.6' => 'běžné', '1.8' => 'volné']],
+        // 3.58 (C2): a link's underline (a class's hover state can take it away or bring it back)
+        'podtrzeni' => ['text-decoration', 'vyber', 'typografie', 'Underline', ['none' => 'none', 'underline' => 'underlined']],
         'velka_pismena' => ['text-transform', 'vyber', 'typografie', 'Capitals', ['uppercase' => 'UPPERCASE', 'none' => 'normální']],
         'proklad' => ['letter-spacing', 'vyber', 'typografie', 'Letter spacing', ['-0.02em' => 'užší', '0' => 'normální', '0.06em' => 'širší', '0.12em' => 'široký']],
         'max_radek' => ['max-width', 'vyber', 'typografie', 'Line length', ['var(--ka-sirka-textu)' => 'comfortable for reading', '20ch' => 'short (headline)', '60ch' => '60 characters']],
@@ -101,7 +103,7 @@ final class Style
         'stin' => ['box-shadow', 'stin', 'pozadi', 'Shadow', null],
         'pruhlednost' => ['opacity', 'vyber', 'pozadi', 'Opacity', ['1' => 'žádná', '0.8' => '80 %', '0.6' => '60 %', '0.4' => '40 %']],
         'orez' => ['overflow', 'vyber', 'pozadi', 'Overflow', ['hidden' => 'oříznout', 'visible' => 'nechat']],
-        'pozice' => ['position', 'vyber', 'pokrocile', 'Placement', ['relative' => 'normal (anchor for nested)', 'sticky' => 'sticky on scroll', 'absolute' => 'free within parent', 'fixed' => 'fixed in window']],
+        'pozice' => ['position', 'vyber', 'pokrocile', 'Placement', ['static' => 'in the flow (no anchor)', 'relative' => 'normal (anchor for nested)', 'sticky' => 'sticky on scroll', 'absolute' => 'free within parent', 'fixed' => 'fixed in window']],
         'odshora' => ['top', 'mezera', 'pokrocile', 'From top', null],
         'zdola' => ['bottom', 'mezera', 'pokrocile', 'From bottom', null],
         // the start and end sides (left and right in a left-to-right language, mirrored in Arabic); the stored keys keep their names
@@ -236,7 +238,9 @@ final class Style
         if ($property === 'text-align') {
             $value = ['left' => 'start', 'right' => 'end'][$value] ?? $value;
         }
-        $token = static fn (string $h): string => (string) preg_replace_callback('/var\(--ka-(mezera|krok|zaobleni|stin|barva)-([a-z0-9-]{1,20})\)/',
+        // 3.58 (C2): a token only where the whole value (or a whole part of a shorthand) is that var – inside calc(), min() or clamp()
+        // the var stays as it is ("calc(100% - var(--ka-mezera-l))", never the bare and broken "calc(100% - l)")
+        $token = static fn (string $h): string => (string) preg_replace_callback('/(?<![^\s])var\(--ka-(mezera|krok|zaobleni|stin|barva)-([a-z0-9-]{1,20})\)(?![^\s])/',
             static fn (array $m): string => match ($m[1]) {
                 'mezera' => isset(DesignSystem::SPACES[$m[2]]) ? $m[2] : $m[0],
                 'krok' => in_array($m[2], DesignSystem::STEPS, true) ? $m[2] : $m[0],

@@ -92,6 +92,8 @@
         "razeni",
         "razeni_pole",
         "strankovani",
+        "trida_pole",
+        "tridy_hodnot",
         "zdroj"
     ],
     "komponenta": [
@@ -209,7 +211,8 @@
         "nazvy"
     ],
     "text": [
-        "html"
+        "html",
+        "odkazy"
     ],
     "tlacitko": [
         "ikona",

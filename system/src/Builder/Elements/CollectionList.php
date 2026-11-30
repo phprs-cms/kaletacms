@@ -44,7 +44,67 @@ final class CollectionList extends Element
             'filtry' => ['typ' => 'prepinac', 'popisek' => 'Filter buttons for visitors (by the field above, without a field by category)', 'vychozi' => false],
             'strankovani' => ['typ' => 'prepinac', 'popisek' => 'Paginate (by “Maximum items”)', 'vychozi' => false],
             'prazdne' => ['typ' => 'text', 'popisek' => 'Text when the collection has no items', 'vychozi' => '', 'max' => 300],
+            // 3.58 (C1): a row's class by a field's value (sold → .prodano); only a class mapped to the exact value, never the value itself
+            'trida_pole' => ['typ' => 'text', 'popisek' => 'Class of a row by a field (optional)', 'vychozi' => '', 'max' => 31, 'volby' => 'pole'],
+            'tridy_hodnot' => ['typ' => 'radky', 'popisek' => 'Value = class, one per line (at most 20); a row whose field has the value gets the class', 'vychozi' => '', 'max' => 2000],
         ];
+    }
+
+    /** 3.58 (C1): the most value = class lines of a list. */
+    public const int MAX_CLASS_VALUES = 20;
+
+    /**
+     * 3.58 (C1): "value = class" lines as [value => class] and the lines refused (no "=", an empty value, a class that is no
+     * user class – reserved ka-, other characters – or past the limit). The value is everything before the last "=", trimmed.
+     *
+     * @return array{0: array<string, string>, 1: list<string>}
+     */
+    public static function classMap(string $lines): array
+    {
+        $map = [];
+        $refused = [];
+        foreach (preg_split('/\R/', $lines) ?: [] as $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            $at = strrpos($line, '=');
+            $value = $at === false ? '' : trim(substr($line, 0, $at));
+            $class = $at === false ? '' : trim(substr($line, $at + 1));
+            if ($value === '' || \Kaleta\Builder\Build::userClasses([$class]) === [] || count($map) >= self::MAX_CLASS_VALUES) {
+                $refused[] = mb_substr(trim($line), 0, 60);
+                continue;
+            }
+            $map[$value] = $class;
+        }
+
+        return [$map, $refused];
+    }
+
+    /**
+     * 3.58 (C1): the sanitizer's step for the value = class lines – kept in the stored form; a refused line is dropped and reported.
+     *
+     * @param array<string, mixed> $content
+     * @param array<string, string> $errors
+     * @return array<string, mixed>
+     */
+    public static function cleanClassLines(array $content, string $path, array &$errors): array
+    {
+        if (($content['tridy_hodnot'] ?? '') === '') {
+            return $content;
+        }
+        [$map, $refused] = self::classMap((string) $content['tridy_hodnot']);
+        $content['tridy_hodnot'] = self::classLines($map);
+        if ($refused !== []) {
+            $errors[$path . '.tridy_hodnot'] = 'Lines "value = class" left out (a class is lower-case letters, digits and hyphens, never "ka-"; at most ' . self::MAX_CLASS_VALUES . ' lines): ' . implode('; ', $refused);
+        }
+
+        return $content;
+    }
+
+    /** The map as it is stored: one "value = class" line each. @param array<string, string> $map */
+    public static function classLines(array $map): string
+    {
+        return implode("\n", array_map(fn (string $v, string $c): string => $v . ' = ' . $c, array_map('strval', array_keys($map)), $map));
     }
 
     public static function baseCss(): string
@@ -77,6 +137,7 @@ final class CollectionList extends Element
      */
     public static function repeat(array $p, Context $k, callable $inner, string $filterTemplate = ''): string
     {
+        // $inner(?string $rowClass) renders the template once; the class goes on each of its top-level elements (3.58, C1)
         $o = $p['obsah'];
         $collection = $o['kolekce'] === '' ? null : Collections::bySlug($k->app->db(), (string) $o['kolekce']);
         if ($collection === null) {
@@ -143,22 +204,51 @@ final class CollectionList extends Element
         if ($withoutCurrent) {
             $values = array_slice(array_values(array_filter($values, fn (array $h): bool => $h['url'][0] !== $custom['url'][0])), 0, (int) $o['pocet']);
         }
+        $sample = false;
         if ($values === []) {
             if (!$k->editor) {
                 return $o['prazdne'] !== '' ? '<p>' . e($o['prazdne']) . '</p>' : '';
             }
             $values = [Collections::sample($collection)]; // in the editor a sample with the field labels, so that there is something to design
+            $sample = true;
         }
+        $rowClasses = $sample ? [] : self::rowClasses($o, $collection, $k);
         [$previousItem, $depth] = [$k->item, $k->inLoop];
         $k->inLoop++;
         $html = '';
         foreach ($values as $h) {
             $k->item = $h;
-            $html .= $inner();
+            // the field's value only picks a class from the map – it never reaches the page itself
+            $html .= $inner($rowClasses === [] ? null : ($rowClasses[Collections::fill('{{' . $o['trida_pole'] . '}}', 'text', $h)] ?? null));
         }
         [$k->item, $k->inLoop] = [$previousItem, $depth];
 
         return $html;
+    }
+
+    /**
+     * 3.58 (C1): value => class of a list whose rows get a class by a field: only the collection's own field, only classes the
+     * site has (the draft look in its preview); every mapped class is on the page's CSS (a row may switch to it after a save).
+     *
+     * @return array<string, string>
+     */
+    private static function rowClasses(array $o, array $collection, Context $k): array
+    {
+        $field = (string) ($o['trida_pole'] ?? '');
+        if (!preg_match(Collections::KEY_PATTERN, $field) || !in_array($field, ['nazev', ...array_column((array) $collection['pole'], 'klic')], true)) {
+            return [];
+        }
+        [$map] = self::classMap((string) ($o['tridy_hodnot'] ?? ''));
+        if ($map === []) {
+            return [];
+        }
+        $existing = array_column(\Kaleta\Core\Look::classesForCss($k->app->db(), array_values(array_unique($map))), 'nazev');
+        $map = array_filter($map, fn (string $c): bool => in_array($c, $existing, true));
+        foreach ($map as $class) {
+            $k->classes[$class] = true;
+        }
+
+        return $map;
     }
 
     /**

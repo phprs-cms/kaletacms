@@ -222,7 +222,7 @@ ksort($u10Sources);
 $u10Script = (string) file_get_contents(KALETA_ROOT . '/image/stavitel.js');
 check('3.23 (U10): the fields referring to collections, their fields and categories, news categories and Bookings name their source', $u10Sources, [
     'kolekce.filtr_pole' => 'pole:text', 'kolekce.kategorie' => 'kategorie:text', 'kolekce.kolekce' => 'kolekce:text', 'kolekce.obdobi_do' => 'pole:text', 'kolekce.obdobi_od' => 'pole:text',
-    'kolekce.razeni_pole' => 'pole:text', 'novinky.kategorie' => 'kategorie_novinek:text', 'pobocky.kolekce' => 'kolekce:text', 'pobocky.pole_poloha' => 'pole:text',
+    'kolekce.razeni_pole' => 'pole:text', 'kolekce.trida_pole' => 'pole:text', 'novinky.kategorie' => 'kategorie_novinek:text', 'pobocky.kolekce' => 'kolekce:text', 'pobocky.pole_poloha' => 'pole:text',
     'predchozi_dalsi.pole_obrazku' => 'pole:text', 'rezervace.osoba' => 'osoba:cislo', 'rezervace.sluzba' => 'sluzba:cislo',
 ]);
 check('[source-pin] 3.23 (U10): each source has a choice in the builder and a hint in MCP', array_values(array_filter(array_unique(array_map(fn (string $s): string => explode(':', $s)[0], $u10Sources)),

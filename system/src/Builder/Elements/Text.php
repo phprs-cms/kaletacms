@@ -18,8 +18,17 @@ final class Text extends Element
 
     public static function properties(): array
     {
-        return ['html' => ['typ' => 'html', 'popisek' => 'Text', 'vychozi' => '<p>' . t('Write your text here. A few sentences telling visitors what they will find here are enough.') . '</p>']];
+        return ['html' => ['typ' => 'html', 'popisek' => 'Text', 'vychozi' => '<p>' . t('Write your text here. A few sentences telling visitors what they will find here are enough.') . '</p>'],
+            // 3.58 (C3): how the text's links look – a class on the text cannot reach its links' underline
+            'odkazy' => ['typ' => 'vyber', 'popisek' => 'Links in the text', 'vychozi' => '', 'moznosti' => [
+                '' => 'As the site has them', 'jemne' => 'Without underline (underlined on hover)', 'barva_textu' => 'In the text colour, underlined']]];
     }
+
+    /** 3.58 (C3): the link styles: value => [wrapper class, zero-weight rules in the builder layer – a class still wins]. */
+    private const array LINK_STYLES = [
+        'jemne' => ['ka-text-odkazy-jemne', ':where(.ka-text-odkazy-jemne) a { text-decoration: none; }' . "\n" . ':where(.ka-text-odkazy-jemne) a:is(:hover, :focus-visible) { text-decoration: underline; }'],
+        'barva_textu' => ['ka-text-odkazy-barva', ':where(.ka-text-odkazy-barva) a { color: inherit; text-decoration: underline; }'],
+    ];
 
     public static function baseCss(): string
     {
@@ -34,8 +43,12 @@ final class Text extends Element
     public static function render(array $p, string $a, string $children, Context $k): string
     {
         $html = $k->inLoop === 0 ? self::anchors($p['obsah']['html'], $k) : $p['obsah']['html'];
+        $links = self::LINK_STYLES[(string) ($p['obsah']['odkazy'] ?? '')] ?? null;
+        if ($links !== null) {
+            $k->baseCss[$links[0]] = $links[1]; // only on a page that uses it – the default output stays as it was
+        }
 
-        return '<div' . self::withClass($a, 'ka-text') . '>' . $html . '</div>';
+        return '<div' . self::withClass($a, 'ka-text' . ($links !== null ? ' ' . $links[0] : '')) . '>' . $html . '</div>';
     }
 
     /**

@@ -96,6 +96,9 @@ final class Context
         return $this->app->url($path);
     }
 
+    /** @var array<string, string> 3.58 (C3): base CSS an element's choice needs on this page (key => rules), in the builder layer after the types' own */
+    public array $baseCss = [];
+
     /** @var array<string, ?string> 3.58: focal points of background images already looked up in this request (path => "x% y%" | null) */
     private array $focalPoints = [];
 

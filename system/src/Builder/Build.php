@@ -200,6 +200,9 @@ final class Build
                 }
                 $errors[$place . '.obsah.' . $field] = 'Příjemce formuláře žádostí o místo smí měnit jen uživatel se sekcí Žádosti o místo – ponecháni.';
             }
+            if ($className === Elements\CollectionList::class) {
+                $clean['obsah'] = Elements\CollectionList::cleanClassLines($clean['obsah'], $place . '.obsah', $errors); // 3.58 (C1)
+            }
             $style = Style::sanitize($p['styl'] ?? [], $place . '.styl', $errors);
             if ($style !== []) {
                 $clean['styl'] = $style;
@@ -1119,7 +1122,8 @@ final class Build
             $p['obsah'] = self::fillItem(array_diff_key($className::properties(), array_flip(self::CONSENT_TEXTS[$className::TYPE] ?? [])), $p['obsah'] ?? [], $k->item);
         }
         $children = match (true) {
-            $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (): string => self::renderChildren($p['deti'] ?? [], $k), $filterTemplate),
+            $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (?string $rowClass = null): string => self::renderChildren($rowClass === null ? ($p['deti'] ?? [])
+                : array_map(fn (mixed $c): mixed => is_array($c) ? ['tridy' => [...(is_array($c['tridy'] ?? null) ? $c['tridy'] : []), $rowClass]] + $c : $c, $p['deti'] ?? []), $k), $filterTemplate),
             $className === Elements\Component::class => Elements\Component::inner($p, $k, fn (array $build): string => self::renderChildren($build['deti'] ?? [], $k)),
             $className::CONTAINER => self::renderChildren($p['deti'] ?? [], $k),
             default => '',
@@ -1230,6 +1234,7 @@ final class Build
                 $base .= $className::baseCss() . "\n" . ($rtl && $className::rtlCss() !== '' ? $className::rtlCss() . "\n" : '');
             }
         }
+        $base .= implode('', array_map(fn (string $r): string => $r . "\n", $k->baseCss)); // 3.58 (C3): what an element's choice needs, only where used
         $classes = '';
         if ($k->classes !== []) {
             $names = array_keys($k->classes);

@@ -72,6 +72,8 @@ final class Vocabulary
         'podoba' => 'appearance',
         // 3.58: a decorative image (alt="", no description needed)
         'dekorativni' => 'decorative',
+        // 3.58: a Text's link style; the class of a Collection list row by a field's value
+        'odkazy' => 'link_style', 'trida_pole' => 'class_field', 'tridy_hodnot' => 'class_by_value',
     ];
 
     /** A field that means something else in one element. */
@@ -116,6 +118,7 @@ final class Vocabulary
         'rozlozeni' => ['seznam' => 'list', 'panel' => 'sidebar'],
         'cast' => ['cele' => 'whole', 'prvni' => 'first_half', 'druha' => 'second_half'],
         'podoba' => ['pole' => 'field', 'ikona' => 'icon'],
+        'odkazy' => ['' => '', 'jemne' => 'subtle', 'barva_textu' => 'text_colour'], // 3.58 (C3)
         'udaj' => ['adresa' => 'address', 'telefon' => 'phone', 'email' => 'email', 'hodiny' => 'hours', 'otevreno' => 'open_now', 'mapa' => 'map', 'firma' => 'company', 'tiraz' => 'imprint',
             'copyright' => 'copyright', 'nazev' => 'name', 'popis' => 'description', 'text_paticky' => 'footer_text', 'site' => 'social', 'rss' => 'rss'],
     ];
@@ -130,7 +133,7 @@ final class Vocabulary
         'min_vyska' => 'min_height', 'pomer_stran' => 'aspect_ratio', 'prizpusobeni' => 'object_fit', 'na_stred' => 'center', 'odsazeni_y' => 'padding_y',
         'odsazeni_x' => 'padding_x', 'okraj_nahore' => 'margin_top', 'okraj_dole' => 'margin_bottom', 'okraj_vlevo' => 'margin_left', 'okraj_vpravo' => 'margin_right',
         'typ_styl' => 'text_style', 'velikost_pisma' => 'font_size', 'tloustka_pisma' => 'font_weight', 'pismo' => 'font', 'zarovnani_textu' => 'text_align',
-        'radkovani' => 'line_height', 'velka_pismena' => 'text_transform', 'proklad' => 'letter_spacing', 'max_radek' => 'line_length', 'barva' => 'color',
+        'radkovani' => 'line_height', 'velka_pismena' => 'text_transform', 'podtrzeni' => 'text_decoration', 'proklad' => 'letter_spacing', 'max_radek' => 'line_length', 'barva' => 'color',
         'pozadi' => 'background', 'obrazek_pozadi' => 'background_image', 'prechod' => 'gradient', 'paralaxa' => 'background_attachment', 'prekryv' => 'overlay',
         'velikost_pozadi' => 'background_size', 'poloha_pozadi' => 'background_position', 'ramecek' => 'border', 'barva_ramecku' => 'border_color', 'linka_nahore' => 'border_top', 'linka_dole' => 'border_bottom', 'zaobleni' => 'radius',
         'stin' => 'shadow', 'pruhlednost' => 'opacity', 'orez' => 'overflow', 'pozice' => 'position', 'odshora' => 'top', 'zdola' => 'bottom', 'zleva' => 'left',
