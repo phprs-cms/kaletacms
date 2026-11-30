@@ -21,8 +21,8 @@
  *    the smaller language code); every other language gets the existing tag with that slug in that language, or a copy of
  *    this one (name, slug, description, image) – languages in the order of their codes, so a second run changes nothing.
  *
- * Self-contained on purpose: the update request of 3.18.3 runs it with its own classes already loaded, so only Db, Settings
- * and Core\RedirectSources (unchanged since 3.14) are used. Safe to run again: every step looks at the state first.
+ * Self-contained on purpose: the update request of an older release (3.12 and up) runs it with its own classes already
+ * loaded, so only the methods of Db and Settings every 3.x release has and Core\RedirectSources (unchanged since 3.14) are used. Safe to run again: every step looks at the state first.
  * Runs under the migration lock (Core\Migration::apply, Core\Slug::enableEverywhere); on a web request with a time limit
  * it gets 300 seconds, as the updater gives an update (a large site's first request after an upload by FTP, N319-5).
  */
@@ -45,7 +45,7 @@ return static function (Db $db, Settings $settings): void {
         }
     };
     $hasKey = static fn (string $table, string $key): bool => $db->value('SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1',
-        [$db->tableName($table), $key]) !== null;
+        [trim($db->sql('{' . $table . '}'), '`'), $key]) !== null; // not Db::tableName(): an update from 3.14 or older runs this with its own Db (3.58.1)
 
     // --- 1. redirects by the exact address
     if (class_exists(\Kaleta\Core\RedirectSources::class)) {

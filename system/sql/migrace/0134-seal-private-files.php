@@ -34,6 +34,12 @@ use Kaleta\Core\Db;
 use Kaleta\Core\Settings;
 
 return static function (Db $db, Settings $settings): void {
+    // not Db::rethrowUnlessMissing() (3.40): the update request of an older release runs this file with its own Db (3.58.1)
+    $rethrowUnlessMissing = static function (\PDOException $e): void {
+        if (!in_array((int) ($e->errorInfo[1] ?? 0), [1146, 1054], true) && !in_array((string) $e->getCode(), ['42S02', '42S22'], true)) {
+            throw $e; // only a missing table or column (MySQL and MariaDB 1146 / 1054, SQLSTATE 42S02 / 42S22) reads as "nothing yet"
+        }
+    };
     $name = '0134-seal-private-files';
     $others = array_values(array_filter(explode(',', $settings->get('data_migrations_unfinished')), static fn (string $n): bool => $n !== '' && $n !== $name));
     $finish = static function (bool $left) use ($settings, $name, $others): void {
@@ -49,7 +55,7 @@ return static function (Db $db, Settings $settings): void {
             }
         } catch (\PDOException $e) {
             if ((int) ($e->errorInfo[1] ?? 0) !== 1060) { // 1060: added meanwhile by a parallel run
-                Db::rethrowUnlessMissing($e);
+                $rethrowUnlessMissing($e);
             }
         }
     }

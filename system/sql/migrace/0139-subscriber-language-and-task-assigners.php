@@ -26,6 +26,12 @@ use Kaleta\Core\Db;
 use Kaleta\Core\Settings;
 
 return static function (Db $db, Settings $settings): void {
+    // not Db::rethrowUnlessMissing() (3.40): the update request of an older release runs this file with its own Db (3.58.1)
+    $rethrowUnlessMissing = static function (\PDOException $e): void {
+        if (!in_array((int) ($e->errorInfo[1] ?? 0), [1146, 1054], true) && !in_array((string) $e->getCode(), ['42S02', '42S22'], true)) {
+            throw $e; // only a missing table or column (MySQL and MariaDB 1146 / 1054, SQLSTATE 42S02 / 42S22) reads as "nothing yet"
+        }
+    };
     $stored = [];
     foreach ($db->all("SELECT promenna, hodnota FROM {nastaveni} WHERE promenna IN ('site_language', 'additional_languages', 'site_url')") as $row) {
         $stored[(string) $row['promenna']] = (string) $row['hodnota'];
@@ -49,7 +55,7 @@ return static function (Db $db, Settings $settings): void {
         try {
             $rows = $db->all("SELECT o.ido, o.zdroj, c.language AS contact_language FROM {odberatele} o LEFT JOIN {contacts} c ON c.id = o.contact_id WHERE o.language = ''");
         } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e);
+            $rethrowUnlessMissing($e);
             $rows = $db->all("SELECT ido, zdroj, '' AS contact_language FROM {odberatele} WHERE language = ''"); // a site without customer records
         }
         foreach ($rows as $row) {
@@ -66,12 +72,12 @@ return static function (Db $db, Settings $settings): void {
     try {
         $db->run('UPDATE {tasks} SET assigned_by = created_by WHERE assigned_by IS NULL AND assignee_id IS NOT NULL AND created_by IS NOT NULL');
     } catch (\PDOException $e) {
-        Db::rethrowUnlessMissing($e); // a site without tasks
+        $rethrowUnlessMissing($e); // a site without tasks
     }
 
     try {
         $db->run('UPDATE {testimonial_requests} SET sent_at = created_at WHERE sent_at IS NULL');
     } catch (\PDOException $e) {
-        Db::rethrowUnlessMissing($e); // a site without testimonial requests
+        $rethrowUnlessMissing($e); // a site without testimonial requests
     }
 };
