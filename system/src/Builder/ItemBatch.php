@@ -110,7 +110,7 @@ final class ItemBatch
                 return ['error' => 'categories must be a list of category slugs (list_collection_categories), [] to remove them all.'] + $row;
             }
             $row['categories'] = array_values(array_filter(array_map(fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '',
-                is_array($categories) ? array_values($categories) : explode(',', $categories)), fn (string $v): bool => $v !== ''));
+                is_array($categories) ? $categories : explode(',', $categories)), fn (string $v): bool => $v !== ''));
         }
         $values = $item['values'] ?? [];
         $media = $item['media'] ?? [];
