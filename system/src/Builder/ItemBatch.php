@@ -106,7 +106,7 @@ final class ItemBatch
         if (array_key_exists('categories', $item)) {
             // as save_collection_item: a list of slugs, or one comma-separated text; a number stays a slug to look up (and is reported unknown)
             $categories = $item['categories'];
-            if (!is_array($categories) && !is_string($categories)) {
+            if (!(is_array($categories) && array_is_list($categories)) && !is_string($categories)) {
                 return ['error' => 'categories must be a list of category slugs (list_collection_categories), [] to remove them all.'] + $row;
             }
             $row['categories'] = array_values(array_filter(array_map(fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '',
