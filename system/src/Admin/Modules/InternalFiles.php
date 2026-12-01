@@ -87,13 +87,13 @@ final class InternalFiles extends Module
         $stored = [];
         $refused = [];
         foreach ($uploads as $upload) {
-            $name = Library::safeName((string) ($upload['name'] ?? '')) ?: t('File');
+            $name = Library::safeName($upload['name']) ?: t('File');
             $problem = self::uploadProblem($upload);
             if ($problem !== null) {
                 $refused[] = [$name, $problem];
                 continue;
             }
-            $saved = Library::store($this->app, $folder, (string) $upload['tmp_name'], (string) ($upload['name'] ?? ''),
+            $saved = Library::store($this->app, $folder, (string) $upload['tmp_name'], $upload['name'],
                 ['description' => $this->request->post('description'), 'tags' => $this->request->post('tags')]);
             if (is_string($saved)) {
                 $refused[] = [$name, t($saved)];

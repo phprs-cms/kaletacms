@@ -28,7 +28,7 @@ final class Csv
         fwrite($f, self::BOM);
         fputcsv($f, $header, ';', '"', '');
         foreach ($rows as $row) {
-            fputcsv($f, self::safe(array_values($row)), ';', '"', '');
+            fputcsv($f, self::safe($row), ';', '"', '');
         }
         rewind($f);
         $csv = (string) stream_get_contents($f);

@@ -235,7 +235,7 @@ final class Media extends Module
                 $imageCount += $data['nahl_poloha'] !== '' ? 1 : 0;
                 $uploaded[] = $this->toJson($data + ['popis' => '']);
             } catch (\RuntimeException $e) {
-                $errors[] = ($file['name'] ?? t('file')) . ': ' . t($e->getMessage());
+                $errors[] = ($file['name'] !== '' ? $file['name'] : t('file')) . ': ' . t($e->getMessage());
             }
         }
         if ($uploaded === [] && $errors === []) {

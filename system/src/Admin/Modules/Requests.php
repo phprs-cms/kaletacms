@@ -70,7 +70,7 @@ final class Requests extends Module
                 foreach ($files as $done) {
                     @unlink((string) Inbox::filePath((string) $done['path'])); // nothing stays on the disk of a request that was not saved
                 }
-                $message = t('The attachment %s could not be saved: %s', (string) ($file['name'] ?? ''), t($stored));
+                $message = t('The attachment %s could not be saved: %s', $file['name'], t($stored));
 
                 return $fromDashboard ? $this->toDashboard($message, 'chyba') : $this->back($message, 'new', [], 'chyba');
             }
