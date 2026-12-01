@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.58.1 – sites on 3.12–3.39 can update again: data migrations use only what an older update request has
+## 3.58.1 – sites on 3.12–3.39 can update again: data migrations use only what an older update request has (1 December 2026)
 
 An update runs the new version's migrations inside the update request of the release it starts from, with that release's
 `Core\Db` already loaded. Migration `0106-addresses-per-language` (3.19) called `Db::tableName()`, which came in 3.15, so
