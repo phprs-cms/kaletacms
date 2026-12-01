@@ -9,10 +9,10 @@ use Kaleta\Core\Updater;
 /* ---------- 3.57 B: the PHP extensions a release needs – one list, a signed manifest field, an updater that waits ---------- */
 
 // one source: the bootstrap's lists, each extension labelled in the installer (required) and in System status (both)
-check('3.57 B: the installed version needs pdo_mysql, mbstring and sodium; gd, fileinfo, curl, zip, exif and intl are recommended; no name twice', [
+check('3.57 B: the installed version needs pdo_mysql, mbstring, sodium and dom (3.59); gd, fileinfo, curl, zip, exif and intl are recommended; no name twice', [
     PhpExtensions::required(), PhpExtensions::recommended(), array_intersect(PhpExtensions::required(), PhpExtensions::recommended()),
     PhpExtensions::names(PhpExtensions::required()) !== null && PhpExtensions::names(PhpExtensions::recommended()) !== null,
-], [['pdo_mysql', 'mbstring', 'sodium'], ['gd', 'fileinfo', 'curl', 'zip', 'exif', 'intl'], [], true]);
+], [['pdo_mysql', 'mbstring', 'sodium', 'dom'], ['gd', 'fileinfo', 'curl', 'zip', 'exif', 'intl'], [], true]);
 check('3.57 B: every required extension has its installer label, every listed one its System status purpose', [
     array_values(array_diff(PhpExtensions::required(), array_keys(Kaleta\Install\Installer::extensionLabels()))),
     array_values(array_diff([...PhpExtensions::required(), ...PhpExtensions::recommended()], array_keys(Kaleta\Core\Health::extensionPurposes()))),

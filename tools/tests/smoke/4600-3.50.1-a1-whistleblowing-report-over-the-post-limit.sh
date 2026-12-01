@@ -22,7 +22,7 @@ A600_HTTP=$(curl -s -o "$WORK/a600-big.html" -w '%{http_code}' -X POST "$A600_B/
 expect "3.50.1 A1: a 2 MB body answers 413 with the size text and the limits, no case is stored and no antispam attempt is counted" \
   "$A600_HTTP|$(grep -c 'Soubory jsou příliš velké, proto se nic neodeslalo. Jeden soubor může mít nejvýše 10 MB, všechny soubory dohromady nejvýše 1 MB.\|The files are too large, so nothing was sent. One file can have up to 10 MB, all files together up to 1 MB.' "$WORK/a600-big.html")|$(sq "SELECT COUNT(*) FROM ka_whistleblowing_cases WHERE id > $A600_CASES")|$(sq "SELECT COUNT(*) FROM ka_kontrola_ip")" \
   "413|1|0|$A600_BEFORE"
-sleep 4
+as_backdate oznameni A600_TIME A600_SIGNATURE
 A600_HTTP=$(curl -s -o "$WORK/a600-ok.html" -w '%{http_code}' -X POST "$A600_B/_report" -F "as_cas=$A600_TIME" -F "as_podpis=$A600_SIGNATURE" --form-string "text=A600 normal report" -F name= -F contact=)
 expect "3.50.1 A1: a normal report on the same server is still received with a case number" \
   "$A600_HTTP|$(grep -c 'ka-oznameni-cislo' "$WORK/a600-ok.html")|$(sq "SELECT COUNT(*) FROM ka_whistleblowing_cases WHERE id > $A600_CASES")" "200|1|1"

@@ -6,6 +6,9 @@ use Kaleta\Builder\Check;
 use Kaleta\Builder\ListFilters;
 
 /* ---------- 3.56 D: a Collection list filter {{key}} nothing can fill – the rule, the build check, the stored result ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$a5610 = unit_people_collection();
+['pdo' => $a5610Pdo, 'db' => $a5610Db, 'list' => $a5610List, 'render' => $a5610Render] = $a5610 ?? ['pdo' => null, 'db' => null, 'list' => null, 'render' => null];
 // D1: ListFilters::unfillable over the kinds of place (no item, an item template's keys), nested lists, buttons, a list of categories
 $d5250List = fn (string $id, array $content, array $children = []): array => ['id' => $id, 'typ' => 'kolekce', 'obsah' => $content + ['kolekce' => 'lide'], 'deti' => $children];
 $d5250Related = fn (string $id, string $value = '{{skupina}}', array $extra = []): array => $d5250List($id, ['filtr_pole' => 'skupina', 'filtr_hodnota' => $value] + $extra);

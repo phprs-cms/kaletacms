@@ -8,6 +8,8 @@ use Kaleta\Core\TeamSummary;
 use Kaleta\Mcp\Catalog;
 
 /* ---------- 3.41 A: the team summary (step 7, counts only) and the deal card (days in the stage, the next step) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$scriptDictionary = unit_script_dictionary(...);
 Clock::freeze('2026-11-12 10:30:00');
 check('3.41 A: the periods – the last N days end now, this month from its first day, last month the whole calendar month; an unknown one is 30 days', [
     TeamSummary::range('7_days'), TeamSummary::range('30_days'), TeamSummary::range('this_month'), TeamSummary::range('last_month'), TeamSummary::range('90_days'),

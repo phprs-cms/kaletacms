@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.23.1 (N-U1, N-U5, N-U13, N-U15, N-U16): builder on the canvas, at 1024–1179 px and for screen readers ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$jsDictionary = unit_js_dictionary(...);
 $builder3231 = (string) file_get_contents(KALETA_ROOT . '/image/stavitel.js');
 $builderCss3231 = (string) file_get_contents(KALETA_ROOT . '/image/stavitel.css');
 check('[source-pin] 3.23.1 (N-U1): a paste while editing on the canvas goes through the cleanup of the panel editor; a heading, a button and a quote take plain text', [

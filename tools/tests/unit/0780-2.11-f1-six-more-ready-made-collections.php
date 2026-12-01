@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 2.11 F1: six more ready-made collections ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$presets = Kaleta\Builder\Presets::all();
 $f1Presets = Kaleta\Builder\Presets::all();
 check('2.11 presets: services, references, price_list, faq, machines and courses in order after people, with their pages and structured data', array_map(fn (string $k): array => [
     $f1Presets[$k]['order'], (bool) $f1Presets[$k]['detail'], (string) ($f1Presets[$k]['schema']['typ'] ?? ''), is_callable($f1Presets[$k]['template'])], ['services', 'references', 'price_list', 'faq', 'machines', 'courses']),

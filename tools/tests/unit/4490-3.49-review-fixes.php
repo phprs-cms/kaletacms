@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.49 review: the palette for authors, saved replies of a language switched off, filters of a record's files, the parity of Link by e-mail ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$parity = unit_admin_parity();
 use Kaleta\Admin\Palette as R449Palette;
 use Kaleta\Core\InternalFiles as R449Files;
 use Kaleta\Core\SavedReplies as R449Saved;

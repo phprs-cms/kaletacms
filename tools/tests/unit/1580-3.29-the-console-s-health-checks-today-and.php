@@ -109,12 +109,7 @@ check('3.29 Checks::workload – totals over the sites that send each count, the
         4, [1 => true, 2 => true, 3 => true, 4 => false, 5 => true], false]);
 
 // the site's side: pure helpers, no host, no name, no text of anything
-$c329Settings = function (array $values): Kaleta\Core\Settings {
-    $s = (new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($s, $values + Kaleta\Core\Settings::DEFAULTS);
-
-    return $s;
-};
+$c329Settings = unit_settings_over_defaults(...);
 $c329Remote = ['remote_backup' => 'ftp', 'backup_host' => 'ftp.client.example'];
 check('3.29 Heartbeat – off-site, mail, cookie scan, hand-over and the median reply time as states, days and counts', [
     Kaleta\Fleet\Heartbeat::offsite($c329Settings(['remote_backup' => 'vypnuto', 'remote_backup_status' => '2026-11-01 10:00|ok']), 'none'),

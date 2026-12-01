@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.18: whether Claude is connected (Core\ClaudeConnection) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$fleetNow = UNIT_FLEET_NOW;
+$fleetRow = unit_fleet_row(...);
 $cc = Kaleta\Core\ClaudeConnection::class;
 $ccNow = 1_800_000_000;
 $ccAt = fn (string $modifier): string => date('Y-m-d H:i:s', (int) strtotime($modifier, $ccNow));

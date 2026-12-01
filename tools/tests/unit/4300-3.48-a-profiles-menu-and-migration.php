@@ -8,6 +8,8 @@ use Kaleta\Core\Extensions;
 use Kaleta\Mcp\Catalog;
 
 /* ---------- 3.48 A (decision 3 and 6): Customers and Pipeline as features, three profiles, the Sales and Addresses hubs, migration 0135 ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 
 // the catalogue: a fourth column with the lowest profile, the profiles derived from it and cumulative
 $a348Profiles = array_keys(Extensions::PROFILES);

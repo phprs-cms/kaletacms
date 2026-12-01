@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Kaleta\Core\QuoteDelivery;
 
 /* ---------- 3.38 review: the fixes of the security review of internal prices and quotes ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$c338Quotes = unit_quotes_for_retention();
 
 // L1: the customer's token is 32 random bytes per link – never derived from the quote, its expiry or the secret key
 $r338Tokens = array_map(fn (int $i): string => QuoteDelivery::newToken(), range(1, 200));

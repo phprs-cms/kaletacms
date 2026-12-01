@@ -3,10 +3,13 @@
  * Kaleta – render comparison (3.56 step 0). Records how a tree renders and compares a later tree with that record, so a
  * renderer or sanitizer change shows every page whose output moved. A release gate, not a committed fixture: the record is
  * taken on the untouched tree and kept outside the repository; a fixture pinned to one release would fail at the next
- * intended renderer change.
+ * intended renderer change. Since 3.59 (TESTS-13) the gate of every clean-up release (docs/RELEASING.md): --against the
+ * previous release must say "Identical"; the manual workflow .github/workflows/render-golden.yml runs the same.
  *
  *   php tools/render-golden.php --record <file>   install and render, write the record
  *   php tools/render-golden.php --check <file>    install and render again, list what differs from the record (exit 1)
+ *   php tools/render-golden.php --against <tag>   record a clean clone of <tag> (its own render-golden.php, 3.56+), then
+ *                                                 check this tree against that record – one command for the gate
  *
  * What is rendered:
  *  - every section of the Builder\Library: the sanitized build (as JSON) and a sha256 of its rendered HTML plus CSS;
@@ -25,7 +28,7 @@
  */
 declare(strict_types=1);
 
-$options = getopt('', ['record:', 'check:', 'seed', 'library', 'paths']);
+$options = getopt('', ['record:', 'check:', 'against:', 'seed', 'library', 'paths']);
 
 /** The marker file of the throwaway copy (its content is the token of the run). */
 const GOLDEN_MARKER = '.render-golden';
@@ -52,9 +55,13 @@ if (isset($options['seed']) || isset($options['library']) || isset($options['pat
 
 $recordFile = (string) ($options['record'] ?? '');
 $checkFile = (string) ($options['check'] ?? '');
-if (($recordFile === '') === ($checkFile === '')) {
-    fwrite(STDERR, "Usage: php tools/render-golden.php --record <file> | --check <file>\n");
+$against = (string) ($options['against'] ?? '');
+if (count(array_filter([$recordFile, $checkFile, $against], fn (string $value): bool => $value !== '')) !== 1) {
+    fwrite(STDERR, "Usage: php tools/render-golden.php --record <file> | --check <file> | --against <tag>\n");
     exit(2);
+}
+if ($against !== '') {
+    $checkFile = golden_record_of($against);
 }
 $result = golden_run();
 if ($recordFile !== '') {
@@ -104,6 +111,35 @@ echo $differences === 0 ? "Identical: $count renders\n" : "$differences of $coun
 exit($differences === 0 ? 0 : 1);
 
 /* ---------- the run ---------- */
+
+/**
+ * --against: a shared clone of this repository at <ref> (the working tree and its .git stay untouched) records itself with its
+ * own render-golden.php under the same environment; returns the record file (kept in the temp folder for a closer look).
+ */
+function golden_record_of(string $ref): string
+{
+    if (preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]*$#D', $ref) !== 1) {
+        fwrite(STDERR, "Not a tag or commit: $ref\n");
+        exit(2);
+    }
+    $root = dirname(__DIR__);
+    $clone = rtrim(sys_get_temp_dir(), '/') . '/kaleta-golden-base-' . bin2hex(random_bytes(4));
+    $record = $clone . '.json';
+    try {
+        golden_sh('git clone -q --shared --no-checkout ' . escapeshellarg($root) . ' ' . escapeshellarg($clone)
+            . ' && git -C ' . escapeshellarg($clone) . ' checkout -q --detach ' . escapeshellarg($ref));
+        if (!is_file($clone . '/tools/render-golden.php')) {
+            throw new RuntimeException("$ref has no tools/render-golden.php (it came in 3.56)");
+        }
+        echo "Recording $ref …\n";
+        echo golden_sh('cd ' . escapeshellarg($clone) . ' && ' . escapeshellarg(PHP_BINARY) . ' tools/render-golden.php --record ' . escapeshellarg($record)) . "\n";
+    } finally {
+        golden_sh('rm -rf ' . escapeshellarg($clone));
+    }
+    echo "Checking this tree against $ref (record: $record) …\n";
+
+    return $record;
+}
 
 /** @return array{library: array<string, array{build: string, sha: string, html: string}>, sites: array<string, array<string, array{code: int, sha: string, body: string}>>} */
 function golden_run(): array

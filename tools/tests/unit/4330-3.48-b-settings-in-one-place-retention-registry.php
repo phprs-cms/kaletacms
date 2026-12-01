@@ -7,6 +7,8 @@ use Kaleta\Core\Retention;
 use Kaleta\Core\Settings;
 
 /* ---------- 3.48 B (U40, U70, U31): every retention period in one registry and on the Privacy tab, Settings of sections, the stage arrows ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 
 $b348Fields = Kaleta\Core\Settings::fields();
 check('3.48 B1: every setting of Retention::PERIODS has a default, and a field on the Privacy tab with the same range – or a screen of its own (edit)', [

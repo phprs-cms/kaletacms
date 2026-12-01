@@ -337,7 +337,7 @@ final class Db
     /** @param array<string, scalar|null> $data */
     public function insert(string $table, array $data): int
     {
-        $name = $table; // the placeholder keeps the name the caller wrote ({news} resolves the same; only a legacy name is logged, 3.14)
+        $name = $table; // the placeholder keeps the name the caller wrote ({news} and {novinky} resolve to the same physical table, sql())
         $table = Names::table($table); // {news} and 'news' are the news table – journaled and undone like 'novinky' (3.10, N310-5)
         $data = $this->searchText($table, $data, true);
         $columns = array_keys($data);

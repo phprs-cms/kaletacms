@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.13: Spanish administration and installer ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$jsDictionary = unit_js_dictionary(...);
 // every text the German admin, its scripts and the installer translate has a Spanish translation with the same placeholders,
 // tags and {{tokens}}; the Spanish admin says "tú" throughout (the texts for visitors in es.php keep "usted")
 $esPlaceholders = function (string $text): array { preg_match_all('/%(?:\d+\$)?[sd]|<\/?[a-z]+|\{\{[^}]*\}\}/i', $text, $m); sort($m[0]); return $m[0]; };

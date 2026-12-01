@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.23 (C12, C8): Settings → General split into tabs, the console tab renamed and shown only when it matters ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 use Kaleta\Admin\Modules\Settings as S323;
 $fields323 = Kaleta\Core\Settings::fields();
 $split323 = ['general', ...S323::SPLIT_FROM_GENERAL];

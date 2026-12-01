@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 /* ---------- 3.31.2 (pre-release review): one check of the current password, on the sign-in's counter and lock ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$a3312 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Account.php');
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
+$a3312Du = require KALETA_SYSTEM . '/jazyky/admin-de-du.php';
 $c3312Auth = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Auth.php');
 $c3312Confirm = substr($c3312Auth, (int) strpos($c3312Auth, 'public function confirmPassword('), 900);
 $c3312User = substr($c3312Auth, (int) strpos($c3312Auth, 'public function user(): ?array'), 2200);

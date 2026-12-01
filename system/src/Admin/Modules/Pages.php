@@ -862,8 +862,8 @@ final class Pages extends Module
     }
 
     /**
-     * Pages in the trash longer than TRASH_DAYS are deleted permanently (called by Admin\Kernel on every admin request, so
-     * it only looks first); their team threads go with them (3.26).
+     * Pages in the trash longer than TRASH_DAYS are deleted permanently (the task "trash" of Core\Scheduler; it only looks
+     * first); their team threads go with them (3.26).
      */
     public static function emptyTrash(\Kaleta\Core\Db $db): int
     {

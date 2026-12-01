@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.3.2: attribute text never becomes markup – sanitized HTML is changed on the DOM only (N23, N30, N6) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$types = (new ReflectionClass(Kaleta\Front\NewsText::class))->newInstanceWithoutConstructor();
 // what a browser would run: a script-capable element or an on… attribute anywhere in the parsed HTML
 $liveMarkup = static function (string $html): bool {
     $doc = Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR, 'UTF-8');

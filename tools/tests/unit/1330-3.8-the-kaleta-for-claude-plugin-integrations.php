@@ -8,12 +8,8 @@ declare(strict_types=1);
 // parameter of a tool, a setting update_settings accepts, or a term the skill marks in metadata.kaleta-terms – so a
 // renamed or invented tool name fails here instead of in a user's conversation.
 $pluginRoot = KALETA_ROOT . '/integrations/claude-plugin';
-$pluginParameters = [];
-foreach (Kaleta\Mcp\Translator::listAll(Kaleta\Mcp\Tools::definitions()) as $pluginTool) {
-    $pluginParameters += array_fill_keys(array_keys((array) $pluginTool['inputSchema']['properties']), true);
-}
-$pluginIsSetting = fn (string $word): bool => array_key_exists($word, Kaleta\Core\Settings::DEFAULTS)
-    && (Kaleta\Core\Settings::claudeMaySet($word) || in_array($word, ['extensions', 'additional_languages'], true));
+$pluginParameters = unit_mcp_parameters();
+$pluginIsSetting = unit_claude_may_set(...);
 /**
  * The frontmatter of a SKILL.md as the simple YAML the skills use: "key: value" lines and one "metadata:" map of
  * "  key: value" lines; anything else (a nested list, an unquoted ": " or " #") is a problem, not a guess.

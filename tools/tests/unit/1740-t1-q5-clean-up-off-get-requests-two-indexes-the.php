@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- T1 (Q5): clean-up off GET requests, two indexes, the customers' order ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
 $t5Enq = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Enquiries.php');
 $t5List = substr($t5Enq, (int) strpos($t5Enq, 'protected function actionList('), 3000);
 $t5Kernel = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Kernel.php');

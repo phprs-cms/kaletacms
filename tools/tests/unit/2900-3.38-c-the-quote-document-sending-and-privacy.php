@@ -30,11 +30,7 @@ check('3.38 C: what is not a token is refused before the database (a guess of an
     [null, null, null, null]);
 
 // retention (A-11): drafts after 6 months; others quotes_months after the last status change; anonymised never again
-$c338Quotes = ['draft-old' => ['status' => 'draft', 'updated_at' => '2026-05-11 09:00:00', 'anonymised_at' => null],
-    'draft-new' => ['status' => 'draft', 'updated_at' => '2026-05-13 09:00:00', 'anonymised_at' => null],
-    'sent-old' => ['status' => 'accepted', 'updated_at' => '2023-11-11 23:00:00', 'anonymised_at' => null],
-    'sent-new' => ['status' => 'declined', 'updated_at' => '2023-11-13 00:00:00', 'anonymised_at' => null],
-    'done' => ['status' => 'expired', 'updated_at' => '2020-01-01 00:00:00', 'anonymised_at' => '2024-01-01 00:00:00']];
+$c338Quotes = unit_quotes_for_retention();
 check('3.38 C (A-11): the retention takes drafts after 6 months, the rest 36 months after the last status change, nothing twice; 0 months = only drafts', [
     QuoteDelivery::due($c338Quotes, 36, '2026-11-12 10:00:00'), QuoteDelivery::due($c338Quotes, 0, '2026-11-12 10:00:00'),
     QuoteDelivery::due(['x' => ['status' => 'draft', 'updated_at' => '2026-02-28 12:00:00', 'anonymised_at' => null]], 36, '2026-08-31 12:00:00')],

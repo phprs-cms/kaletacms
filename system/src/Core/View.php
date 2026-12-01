@@ -34,17 +34,6 @@ final class View
         })($file, $data, $this);
     }
 
-    public function exists(string $template): bool
-    {
-        try {
-            $this->find($template);
-
-            return true;
-        } catch (\RuntimeException) {
-            return false;
-        }
-    }
-
     private function find(string $template): string
     {
         if (!preg_match('#^[a-z0-9_\-/]+$#iD', $template)) {

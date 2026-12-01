@@ -3,57 +3,11 @@
 declare(strict_types=1);
 
 /* ---------- 3.56 A2: a list filtered by an empty {{field}} lists nothing on an item page – through Build::html ---------- */
-// An SQLite connection put into Db (as 4690 does) holds one collection: Anna and Bob in group a, Cyril in b, Dana in none.
+// The SQLite collection "lide" of fixtures.php (unit_people_collection): Anna and Bob in group a, Cyril in b, Dana in none.
 $a5610Result = ['pdo_sqlite is not loaded – the check did not run'];
 $a5610Db = null;
-if (extension_loaded('pdo_sqlite')) {
-    $a5610Options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-    $a5610Unquote = fn (mixed $v): mixed => $v; // SQLite's JSON_EXTRACT already gives the bare value
-    if (class_exists(Pdo\Sqlite::class)) { // PHP 8.4+
-        $a5610Pdo = Pdo\Sqlite::connect('sqlite::memory:', null, null, $a5610Options);
-        $a5610Pdo->createFunction('JSON_UNQUOTE', $a5610Unquote, 1);
-    } else { // PHP 8.3
-        $a5610Pdo = new PDO('sqlite::memory:', null, null, $a5610Options);
-        $a5610Pdo->sqliteCreateFunction('JSON_UNQUOTE', $a5610Unquote, 1);
-    }
-    $a5610Pdo->exec('CREATE TABLE ka_nastaveni (promenna TEXT, hodnota TEXT)');
-    $a5610Pdo->exec("CREATE TABLE ka_kolekce (idk INTEGER PRIMARY KEY, nazev TEXT, seo_link TEXT, pole TEXT, detail INTEGER, preset TEXT DEFAULT '')");
-    $a5610Pdo->exec('CREATE TABLE ka_kolekce_polozky (idp INTEGER PRIMARY KEY, idk INTEGER, nazev TEXT, seo_link TEXT, data TEXT, datum TEXT, poradi INTEGER, zobrazit INTEGER, jazyk TEXT, smazano TEXT, obrazek TEXT)');
-    $a5610Pdo->exec('CREATE TABLE ka_komponenty (idm INTEGER PRIMARY KEY, nazev TEXT, stavba TEXT, stavba_koncept TEXT, vlastnosti TEXT)');
-    $a5610Insert = $a5610Pdo->prepare('INSERT INTO ka_kolekce VALUES (?, ?, ?, ?, 1, \'\')');
-    $a5610Insert->execute([1, 'Lidé', 'lide', json_encode([['klic' => 'skupina', 'popisek' => 'Skupina', 'typ' => 'text'], ['klic' => 'telefon', 'popisek' => 'Telefon', 'typ' => 'text']])]);
-    $a5610Insert = $a5610Pdo->prepare("INSERT INTO ka_kolekce_polozky VALUES (?, 1, ?, ?, ?, '2026-01-15 10:00:00', ?, 1, '', NULL, '')");
-    foreach ([[1, 'Anna', 'anna', ['skupina' => 'a']], [2, 'Bob', 'bob', ['skupina' => 'a']], [3, 'Cyril', 'cyril', ['skupina' => 'b']], [4, 'Dana', 'dana', []]] as [$a5610Id, $a5610Name, $a5610Seo, $a5610Data]) {
-        $a5610Insert->execute([$a5610Id, $a5610Name, $a5610Seo, json_encode($a5610Data, JSON_FORCE_OBJECT), $a5610Id]);
-    }
-    $a5610Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'pdo'))->setValue($a5610Db, $a5610Pdo);
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'english'))->setValue($a5610Db, false);
-    $a5610Columns = new ReflectionProperty(Kaleta\Core\SearchIndex::class, 'columns');
-    $a5610Columns->setValue(null, ['ka_kolekce_polozky' => 'idp, idk, nazev, seo_link, data, datum, poradi, zobrazit, jazyk, obrazek'] + $a5610Columns->getValue());
-    $a5610Collection = Kaleta\Builder\Collections::bySlug($a5610Db, 'lide');
-    $a5610Values = function (int $idp) use ($a5610Db, $a5610Collection): array {
-        $item = (array) $a5610Db->one('SELECT * FROM ka_kolekce_polozky WHERE idp = ?', [$idp]);
-        $item['data'] = json_decode((string) $item['data'], true) ?: [];
-
-        return [Kaleta\Builder\Collections::values($a5610Collection, $item, fn (string $path): string => '/' . $path, $a5610Db), $item];
-    };
-    $a5610List = fn (array $content, array $children = []): array => ['typ' => 'kolekce', 'obsah' => $content + ['kolekce' => 'lide', 'prazdne' => 'Nikdo'],
-        'deti' => $children !== [] ? $children : [['typ' => 'nadpis', 'obsah' => ['text' => '[{{nazev}}]']]]];
-    // where: item = an item page (itemPage set), page = no item, category = a category page (the item is the category's values, no itemPage)
-    $a5610Render = function (array $node, string $where = 'item', int $idp = 4, bool $editor = false) use ($a5610Db, $a5610Values, $a5610Collection): array {
-        $app = new Kaleta\Core\App([], new Kaleta\Core\Request([], [], []));
-        (new ReflectionProperty(Kaleta\Core\App::class, 'db'))->setValue($app, $a5610Db);
-        $k = new Kaleta\Builder\Context($app);
-        [$values, $item] = $a5610Values($idp);
-        $k->item = match ($where) { 'item' => $values, 'category' => ['nazev' => ['Kategorie', 'text'], 'popis' => ['', 'text']], default => null };
-        $k->itemPage = $where === 'item' ? ['kolekce' => $a5610Collection, 'polozka' => $item] : null;
-        $k->editor = $editor;
-        $html = Kaleta\Builder\Build::html(Kaleta\Builder\Build::sanitize(['deti' => [$node]])[0], $k);
-        preg_match_all('/\[([^\]{]+)\]/', $html, $m);
-
-        return [$m[1], str_contains($html, 'Nikdo'), $k->withoutCache];
-    };
+if (($a5610 = unit_people_collection()) !== null) {
+    ['pdo' => $a5610Pdo, 'db' => $a5610Db, 'list' => $a5610List, 'render' => $a5610Render] = $a5610;
     $a5610Related = $a5610List(['filtr_pole' => 'skupina', 'filtr_hodnota' => '{{skupina}}']);
     $a5610Everyone = [['Anna', 'Bob', 'Cyril', 'Dana'], false, false];
     $a5610Result = [

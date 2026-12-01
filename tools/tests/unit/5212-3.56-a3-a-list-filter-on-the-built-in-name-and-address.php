@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- 3.56 A3: a Collection list can filter by the built-in name (nazev) and address (seo) ---------- */
-// Uses the SQLite collection of 5210 (Anna, Bob, Cyril, Dana).
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$a5610 = unit_people_collection();
+['pdo' => $a5610Pdo, 'db' => $a5610Db, 'list' => $a5610List, 'render' => $a5610Render] = $a5610 ?? ['pdo' => null, 'db' => null, 'list' => null, 'render' => null];
+// Uses the SQLite collection of unit_people_collection() (Anna, Bob, Cyril, Dana).
 $a5612Result = ['pdo_sqlite is not loaded – the check did not run'];
 if ($a5610Db !== null) {
     $a5612Items = fn (array $filter): array => array_column(Kaleta\Builder\Collections::items($a5610Db, 1, '', 10, 'poradi', $filter)[0], 'nazev');

@@ -43,233 +43,7 @@ check('Pošta: jedna neplatná adresa odmítne celý seznam (žádná vložená 
 // Parity guard: every admin action is a read, has an MCP tool, or is admin only on purpose (with the reason). A new action
 // that is none of these fails the test – decide whether Claude can do it too (MCP is the main way to work with a site).
 $readOnly = 'read';
-$builderParity = [
-    'build_ai_section' => 'admin: AI helper of the builder – Claude writes the content itself', 'build_ai_text' => 'admin: AI helper of the builder – Claude writes the content itself',
-    'build_class' => 'save_classes', 'build_delete_section' => 'delete_section', 'build_discard' => 'discard_draft', 'build_publish' => 'publish_build',
-    'build_restore' => 'restore_build_version', 'build_save' => 'save_build', 'build_save_section' => 'save_section', 'build_section' => 'insert_section',
-    'build_share' => 'preview_link', 'build_versions' => $readOnly, 'builder' => $readOnly, 'build_comment_resolve' => 'resolve_draft_comment',
-    'build_package' => $readOnly, 'build_choices' => $readOnly, 'build_compare' => $readOnly, 'build_paste' => 'admin: paste from the system clipboard of another Kaleta site – Claude inserts elements with save_build or edit_build and brings classes with save_classes',
-];
-$settingsParity = ['list' => $readOnly, 'save' => 'update_settings', 'download_backup' => $readOnly, 'backup' => 'admin: backups', 'restore_backup' => 'admin: backups',
-    'delete_backup' => 'admin: backups', 'media_backup' => 'admin: backups', 'delete_log' => 'admin: error log', 'check' => 'admin: updates', 'update' => 'admin: updates', 'forget_updates' => 'admin: updates', 'update_major' => 'admin: updates (a major version only on an explicit action, 3.15)',
-    'vault_move' => 'admin: the encryption key goes into config.php – never through a connection (3.15, N42)',
-    'backup_key' => 'admin: the recovery key of the encrypted off-site backups is shown only to an administrator, never through a connection (3.28, D-W12)',
-    'backup_key_download' => 'admin: the recovery key of the encrypted off-site backups is shown only to an administrator, never through a connection (3.28, D-W12)',
-    'backup_key_confirm' => 'admin: only the administrator who saved the recovery key can confirm it (3.28, D-W12)',
-    'backup_key_new' => 'admin: a new recovery key is the administrator\'s security decision (3.28, D-W12)',
-    'backup_key_use' => 'admin: a kept recovery key is put back by the administrator, never through a connection (3.28, D-W12)',
-    'remote_list' => $readOnly, // 3.57: the off-site database copies, listed
-    'remote_fetch' => 'admin: restore overwrites the site – an off-site copy is downloaded for it only by the administrator, never through a connection (3.57)',
-    'remote_files' => 'admin: restore overwrites the site – bringing back files from the off-site copy is the administrator\'s step after a restore (3.57)',
-    'remote_files_next' => 'admin: restore overwrites the site – the next batch of bringing back files from the off-site copy (3.57)',
-    'new_signing_key' => 'admin: a new signing key withdraws every signed link of the site – a security decision of the administrator (3.19.1, N84)',
-    'config_permissions' => 'admin: the file permissions of config.php are the server\'s, never set through a connection (3.19.1, N83)', 'user_ini' => 'admin: a .user.ini with larger upload limits is a file of the server, never written through a connection (3.22, C14)', 'instructions_seen' => 'admin: an administrator has looked at the changed instructions for Claude (3.15, N44)',
-    'delete_backup' => 'admin: backups', 'media_backup' => 'admin: backups', 'delete_log' => 'admin: error log', 'check' => 'admin: updates', 'update' => 'admin: updates', 'forget_updates' => 'admin: updates',
-    'test_mail' => 'admin: mail server settings', 'domain_check' => 'admin: the domain and mail watch runs on its own once a day', 'test_webhook' => 'admin: webhooks (addresses and the signing secret stay out of MCP)',
-    'retry_webhook' => 'admin: webhooks (addresses and the signing secret stay out of MCP)', 'new_webhook_secret' => 'admin: webhooks (addresses and the signing secret stay out of MCP)',
-    'firewall_unblock' => 'admin: the firewall is a security setting (2.8) – not over MCP',
-    'hours_add' => 'save_hours_exception', 'hours_delete' => 'delete_hours_exception', 'hours_sign' => $readOnly,
-    'hours_apply' => 'save_hours_exception', 'hours_discard' => 'delete_hours_exception', // a proposal from a drafts-only connection (3.2)
-    'fleet_pair' => 'admin: which console a site reports to is a security decision (2.9)', 'fleet_send' => 'admin: the site reports every hour on its own',
-    'fleet_updates' => 'admin: who decides about updates is a security decision (2.9)', 'fleet_unpair' => 'admin: which console a site reports to is a security decision (2.9)',
-    'fleet_kit' => 'admin: receiving the console\'s design kit is an opt-in of the site (2.16); site_info reports the version that arrived',
-    'fleet_titles' => 'admin: what the site tells its console is the administrator\'s decision (3.16)',
-    'report_preview' => $readOnly, 'report_send' => 'admin: the monthly report goes to e-mail addresses that stay out of MCP (2.9) – Claude reads the same numbers with get_stats and get_health',
-    'report_view' => 'get_monthly_report', 'report_download' => 'get_monthly_report', // 3.16: the archive – Claude reads the same data and print_url
-    'report_rebuild' => 'admin: rebuilding an archived month replaces the stored report with what the data still hold (3.16) – the administrator decides after the warning',
-    'cookie_scan' => 'admin: the cookie scan runs daily on its own (2.14); Claude reads the table in processing_record', 'processing_record' => 'processing_record',
-    'accessibility_statement' => 'admin: the draft page is the administrator’s step (2.14); Claude reads the text with accessibility_statement',
-    'time_zone' => 'admin: the time zone and converting the saved dates are the administrator’s decision (3.12) – update_settings does not change the zone',
-    'retention' => 'admin: a shorter period is confirmed on a screen by the administrator; cookies_log_months alone is also set by update_settings and a shorter value is logged'];
-// 3.28: the MCP tools of Customers come with agent A's branch; until both are merged the admin actions name them as admin-only
-// (after the merge this falls back to the plain tool names – the lead may inline them)
-$contactTool = fn (string $tool): string => in_array($tool, Kaleta\Mcp\Translator::names(), true) ? $tool : 'admin: ' . $tool . ' (the MCP tool of 3.28)';
-// 3.31: the MCP tools of the Pipeline come with agent A's branch – the same fallback until both are merged
-$dealTool = fn (string $tool): string => in_array($tool, Kaleta\Mcp\Translator::names(), true) ? $tool : 'admin: ' . $tool . ' (the MCP tool of 3.31)';
-$parity = [
-    'pages' => $builderParity + ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'export' => $readOnly, 'save' => 'update_page', 'save_text' => 'update_page',
-        'delete' => 'trash_page', 'restore' => 'restore_from_trash', 'delete_permanently' => 'admin: the trash empties itself after 30 days',
-        'duplicate' => 'admin: a copy of a page – Claude creates the page and saves the build', 'import' => 'admin: upload of a page export file',
-        'build_text' => 'admin: back from the builder to a text page', 'restore_version' => 'admin: text revisions of a text page',
-        'translations' => 'translation_status', 'bulk' => 'update_page',
-        'owner' => 'assign', // 3.24: the responsible person of a published page for someone who may not save its settings
-        'comment' => 'admin: the team’s thread on a page (3.26) – a person writes it; Claude gets the comments over MCP with the work tools',
-        'task' => 'save_task'], // 3.27: the tasks of a page in its settings – Claude saves and completes them with save_task / complete_task
-    'news' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'compare' => $readOnly, 'versions' => $readOnly, 'search_json' => $readOnly,
-        'save' => 'update_news', 'save_text' => 'update_news', 'delete' => 'trash_news', 'restore' => 'restore_from_trash', 'delete_permanently' => 'admin: the trash empties itself after 30 days',
-        'draft' => 'admin: autosave of the editor', 'duplicate' => 'admin: a copy of a news item – Claude creates a new one', 'links' => 'admin: link check runs on its own',
-        'assistant' => 'admin: AI helper – Claude writes the text itself', 'translate' => 'admin: AI translation – Claude translates and uses create_news', 'bulk' => 'update_news',
-        'social_save' => 'update_social_draft', 'social_posted' => 'admin: the person who posted it marks it', 'social_suggest' => 'admin: AI helper – Claude polishes the drafts itself with update_social_draft'],
-    'broken_links' => ['list' => 'list_broken_links', 'links' => 'admin: link check runs on its own'], // 3.20 (C20): the News screen under Site care; links = "Check again" posting back to it (N320-5)
-    'collections' => $builderParity + ['list' => $readOnly, 'new' => $readOnly, 'preset' => 'create_collection', 'edit' => $readOnly, 'items' => $readOnly, 'item' => $readOnly,
-        'publish_page' => 'update_page', // 3.20 (C5): publishing the listing page from the items screen
-        'save' => 'update_collection', 'delete' => 'delete_collection', 'save_item' => 'save_collection_item', 'delete_item' => 'delete_collection_item',
-        'restore_item' => 'restore_from_trash', 'delete_item_permanently' => 'admin: the trash empties itself after 30 days', 'duplicate_item' => 'admin: a copy of an item – Claude saves a new one',
-        'restore_item_version' => 'restore_item_version', 'signature' => 'get_email_signature', 'notice_log' => 'list_notice_log', 'bulk_items' => 'save_collection_item',
-        // 3.7: the CSV/JSON import of items – the same rows Claude sends with save_collection_items (dry_run = the preview)
-        'import' => $readOnly, 'import_preview' => $readOnly, 'import_upload' => 'save_collection_items', 'import_map' => 'save_collection_items',
-        'import_progress' => 'save_collection_items', 'import_delete' => 'admin: removing the record of an import',
-        // 3.7: collection categories
-        'categories' => 'list_collection_categories', 'category' => $readOnly, 'save_category' => 'save_collection_category', 'delete_category' => 'delete_collection_category',
-        'comment' => 'admin: the team’s thread on an item (3.26) – a person writes it; Claude gets the comments over MCP with the work tools',
-        'task' => 'save_task'], // 3.27: the tasks of an item in its form
-    // 2.15: requests to Claude – staff write them in the admin (not over MCP: a request is what a person asks Claude), Claude reads and answers them
-    'requests' => ['list' => 'list_requests', 'new' => $readOnly, 'save' => 'admin: a request is written by a person for Claude – Claude reads it with list_requests', 'detail' => 'list_requests',
-        'reply' => 'admin: the requester answers Claude in the request; Claude answers with update_request', 'status' => 'update_request',
-        'file' => 'admin: a colleague downloads a private attachment; Claude sees it in list_requests (files) and places it with update_request place_files'],
-    'enquiries' => ['list' => $readOnly, 'detail' => $readOnly, 'csv' => $readOnly, 'attachment' => $readOnly, 'note' => 'update_enquiry', 'status' => 'update_enquiry', 'waiting' => 'update_enquiry', 'triage' => 'update_enquiry', 'testimonial' => 'request_testimonial', 'reply' => 'reply_to_enquiry', 'personal' => 'erase_personal_data',
-        'bulk' => 'update_enquiry', 'delete' => 'delete_enquiry', 'settings' => 'admin: how long enquiries are kept',
-        'to_application' => 'admin: moving an enquiry with its attachments into Applications (3.34) is a person’s decision about personal data – CVs never pass through Claude', 'anonymise' => 'admin: blanking a person from an enquiry is the owner’s decision about personal data (2.14)',
-        'comment' => 'admin: editing or deleting one’s own note (3.26) – notes are added with update_enquiry add_note',
-        'task' => 'save_task', // 3.27: the tasks and follow-ups of an enquiry
-        // 3.49 A: saved replies – Claude reads them with get_email_signature; the files of a reply (reply above) are chosen in the admin only (D6)
-        'saved_replies' => $readOnly, 'saved_reply_json' => $readOnly,
-        'saved_replies_save' => 'admin: the firm’s own reply texts are written by a person; Claude reads them with get_email_signature'],
-    // 3.0: online booking – bookings are personal data (the Bookings section), the set-up is the administrator's
-    'bookings' => ['list' => $readOnly, 'detail' => $readOnly, 'new' => $readOnly, 'status' => 'cancel_booking', 'confirm' => 'confirm_booking', 'decline' => 'decline_booking', 'propose' => 'propose_booking_times', 'anonymise' => 'admin: blanking a person from a booking is the owner’s decision about personal data',
-        'create' => 'admin: a booking taken by phone is entered by the person who took the call – customers’ personal data never come from Claude', 'services' => $readOnly, 'service_save' => 'save_booking_service',
-        'service_delete' => 'admin: removing a service is the administrator’s decision; save_booking_service switches it off', 'staff' => $readOnly, 'staff_edit' => $readOnly, 'staff_save' => 'save_booking_staff', 'book_page' => 'create_page',
-        'staff_delete' => 'admin: removing a person is the administrator’s decision; save_booking_staff switches them off', 'off_save' => 'save_booking_staff', 'off_delete' => 'save_booking_staff', 'settings' => 'update_settings',
-        'staff_link' => 'admin: linking booking people to accounts by e-mail – user accounts are the administrator’s matter, the account of a person is not part of the published save_booking_staff schema'], // 3.49 B: "Link by e-mail" (review C8)
-    // 3.28: Customers – Claude reads and changes the same records with list_contacts, get_contact, save_contact (a company too),
-    // log_activity and merge_contacts; deleting a record, the CSV import and linking an old record by hand stay with a person
-    'contacts' => ['list' => $contactTool('list_contacts'), 'companies' => $contactTool('list_contacts'), 'detail' => $contactTool('get_contact'), 'company' => $readOnly,
-        'new' => $readOnly, 'company_new' => $readOnly, 'search_json' => $readOnly, 'company_search_json' => $readOnly, 'export' => $readOnly, 'import' => $readOnly, // 3.49 C: choosing by search
-        'save' => $contactTool('save_contact'), 'company_save' => $contactTool('save_contact'), 'activity' => $contactTool('log_activity'), 'merge' => $contactTool('merge_contacts'),
-        'delete' => 'admin: deleting a customer for good is an administrator\'s decision – erase_personal_data removes a person on request',
-        'company_delete' => 'admin: deleting a company is an administrator\'s decision; its contacts stay',
-        'link' => 'admin: an old enquiry or booking linked by hand – the job "contacts" links them by itself',
-        'import_upload' => 'admin: a CSV of customers comes through the admin, never over MCP (personal data in bulk)', 'import_run' => 'admin: a CSV of customers comes through the admin, never over MCP (personal data in bulk)',
-        'comment' => 'admin: the team’s thread on a customer or a company – a person writes it; Claude gets the comments over MCP with the work tools',
-        'task' => 'save_task'],
-    // 3.31: the Pipeline – Claude reads and moves the same deals with list_deals, save_deal, move_deal and pipeline_summary; deleting a
-    // deal and changing the stages stay with an administrator
-    'pipeline' => ['list' => $dealTool('list_deals'), 'detail' => $dealTool('list_deals'), 'new' => $readOnly, 'search_json' => $readOnly, 'stages' => $readOnly,
-        'save' => $dealTool('save_deal'), 'move' => $dealTool('move_deal'), 'from_enquiry' => $dealTool('save_deal'),
-        'delete' => 'admin: deleting a deal for good is an administrator\'s decision', 'stages_save' => 'admin: the stages of the pipeline are the administrator\'s set-up',
-        'comment' => 'admin: the team’s thread on a deal – a person writes it; Claude gets the comments over MCP with the work tools',
-        'task' => 'save_task'],
-    // 3.34: job applications (Core\Applications) – Claude reads and changes them with list_applications, get_application,
-    // update_application and reply_to_application (3.34 B); the file, deletion, the consent, the settings and the move stay admin
-    'applications' => ['list' => 'list_applications', 'detail' => 'get_application', 'attachment' => 'admin: a CV is downloaded by a person with the section, never passed to Claude',
-        'status' => 'update_application', 'assign' => 'update_application', 'handling' => 'update_application', 'bulk' => 'update_application', 'reply' => 'reply_to_application',
-        'consent' => 'admin: the applicant withdrew the consent for future openings – a person records it', 'delete' => 'admin: deleting an application for good is an administrator\'s decision',
-        'comment' => 'admin: the team’s notes on an application – a person writes them; Claude adds one with update_application add_note', 'task' => 'save_task',
-        'settings' => $readOnly, 'settings_save' => 'admin: the retention, the templates and the switches of applications are the administrator\'s set-up',
-        'search_json' => $readOnly, 'move' => $readOnly, 'move_run' => 'admin: moving enquiries of a form to applications or back is the administrator\'s decision about personal data',
-        'board' => 'list_applications', 'pool' => 'list_applications', 'stats' => $readOnly], // 3.40
-    // 3.38: quotes and internal prices (Core\Prices, Core\Quotes) – Claude reads and saves prices with list_prices and save_price;
-    // the CSV import, the price lists and the settings stay with people (the quote tools come with the quote screens)
-    'quotes' => ['list' => 'list_quotes', 'create' => 'save_quote', 'edit' => 'get_quote', 'save' => 'save_quote', 'detail' => 'get_quote', 'status' => 'mark_quote',
-        'revise' => 'admin: a revision is a person\'s decision to replace a quote the customer already has (design A8)', 'duplicate' => 'save_quote' /* 3.55 B: get_quote + save_quote under the stricter Claude rules */, 'delete' => 'admin: deleting a quote stays in the administration (design A8)',
-        'totals' => $readOnly, 'product_search_json' => $readOnly, 'prices' => 'list_prices', 'prices_save' => 'save_price', 'item_prices_save' => 'save_price', 'prices_export' => 'list_prices',
-        'prices_import' => 'admin: a CSV file of prices is uploaded and checked by a person before it is written',
-        'prices_import_run' => 'admin: writing a checked CSV import is the decision of the person who checked it',
-        'list_save' => 'admin: creating and renaming price lists is the administrator\'s set-up', 'list_archive' => 'admin: archiving a price list is the administrator\'s set-up',
-        'list_default' => 'admin: the default price list is the administrator\'s set-up', 'settings' => $readOnly, 'setup' => $readOnly, // 3.45 (U62): Price list set-up
-        'settings_save' => 'admin: numbering, VAT, limits and retention of quotes are the administrator\'s set-up',
-        'collections_save' => 'admin: which collections feed the internal price list is the administrator\'s set-up (3.42)',
-        // 3.40: the tasks of a quote and "Remind me" are tasks (save_task, target quote:<id>); saved line sets are inserted by save_quote (line_set)
-        'task' => 'save_task', 'follow_up' => 'save_task',
-        'customer_list' => 'admin: which price list a customer gets is a commercial decision a person makes in the customer\'s record',
-        'line_set_rename' => 'admin: the saved line sets are the administrator\'s set-up (Quotes → Settings)', 'line_set_delete' => 'admin: deleting a saved line set is the administrator\'s set-up',
-        'send' => 'send_quote', // 3.49 A: the files sent with a quote are chosen in the admin only (D6) – send_quote has no parameter for them
-        'preview' => $readOnly, 'link' => 'admin: a new customer\'s link for a sent quote is handed over by a person',
-        'link_withdraw' => 'admin: withdrawing a customer\'s link is the person\'s decision', 'texts_save' => 'admin: the default texts of quotes are the administrator\'s set-up',
-        'pdf' => $readOnly], // 3.40 A: the quote as a PDF file
-    // 3.42: internal files (Core\InternalFiles) – Claude lists, reads text documents and saves documents and metadata with the
-    // internal-file tools; uploads of binary files, deleting and the folders' audiences stay with people
-    'internal_files' => ['list' => 'list_internal_files', 'file' => 'get_internal_file', 'save' => 'save_internal_file', 'search_json' => $readOnly, // 3.49 C
-        'link' => 'save_internal_file', 'unlink' => 'save_internal_file', // 3.49 B: link / unlink of a write connection
-        'upload' => 'admin: a binary file is uploaded by a person; Claude writes text documents with save_internal_file',
-        'replace' => 'admin: a new binary version is uploaded by a person; a text document gets new content with save_internal_file',
-        'download' => 'admin: the bytes of an internal file are downloaded by a signed-in person, never passed to Claude',
-        'preview' => 'admin: the bytes of an internal file are shown to a signed-in person, never passed to Claude',
-        'delete' => 'admin: deleting an internal file with its versions stays with people (administrators or who uploaded it)',
-        'folder' => $readOnly, 'folder_save' => 'admin: a folder decides who sees its documents – the administrator\'s set-up',
-        'folder_delete' => 'admin: deleting a folder is the administrator\'s set-up'],
-    'subscribers' => ['list' => $readOnly, 'csv' => $readOnly, 'delete' => 'admin: subscribers’ addresses stay out of MCP', 'sync' => 'admin: mailing service keys', 'retry' => 'admin: mailing service keys',
-        'lift' => 'admin: a person decides that an address works again'], // 3.51
-    'newsletters' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'preview' => $readOnly, 'save' => 'draft_newsletter', 'test' => 'send_test_newsletter',
-        'send' => 'send_newsletter', 'unschedule' => 'send_newsletter', 'delete' => 'delete_newsletter',
-        'pause' => 'send_newsletter', 'resume' => 'admin: a person decides whether a stopped send goes on or ends', 'cancel' => 'admin: a person decides whether a stopped send goes on or ends'],
-    'categories' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'save' => 'update_category', 'delete' => 'delete_category'],
-    'tags' => ['list' => $readOnly, 'save' => 'admin: tags are set with news items (update_news)', 'delete' => 'admin: tags are set with news items (update_news)'],
-    'media' => ['list' => $readOnly, 'listing' => $readOnly, 'upload' => 'upload_file', 'save' => 'update_media', 'save_caption' => 'update_media', 'bulk' => 'delete_media',
-        'replace' => 'admin: a new file behind the same address', 'folder' => 'admin: media folders', 'folder_delete' => 'admin: media folders',
-        'cleanup' => 'list_media_without_alt', 'save_alts' => 'update_media', 'shrink' => 'admin: re-encoding a stored image in place (2.14) – Claude uploads a smaller file instead',
-        'approve' => 'admin: a person approves a file a drafts-only connection staged (3.15, N10) – publishing the content that uses it does it too', 'discard' => 'delete_media'],
-    'appearance' => ['list' => $readOnly, 'preview' => $readOnly, 'tokens' => $readOnly, 'save' => 'update_design_system', 'tokens_import' => 'admin: upload of a design tokens file',
-        'publish_look' => 'publish_look', 'discard_look' => 'discard_look', 'restore_look' => 'restore_look_version', 'preview_site' => 'preview_link'],
-    'parts' => $builderParity + ['list' => $readOnly, 'variant' => $readOnly, 'save_variant' => 'save_part_variant', 'template' => 'save_part_variant',
-        'templates' => $readOnly, 'apply_template' => 'apply_part_template'],
-    'menu' => ['list' => $readOnly, 'save' => 'save_menu', 'automatic' => 'save_menu'],
-    'components' => $builderParity + ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'save' => 'save_component', 'delete' => 'delete_component', 'from_element' => 'save_component'],
-    'popups' => $builderParity + ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'create' => 'save_popup', 'save' => 'save_popup', 'toggle' => 'save_popup',
-        'delete' => 'delete_popup', 'reset' => 'admin: resetting the counters'],
-    'users' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'save' => 'admin: accounts and permissions', 'delete' => 'admin: accounts and permissions', 'password_link' => 'admin: accounts and permissions',
-        'reactivate' => 'admin: accounts and permissions', 'revoke_connection' => 'admin: accounts and permissions',
-        'handover' => 'admin: handing all of a leaver\'s work over goes with blocking or deleting the account (3.24) – Claude moves one record with assign',
-        // 3.42: the team hierarchy – Claude reads it with list_colleagues; departments and absences are the administrator's set-up
-        'departments' => 'list_colleagues', 'department_save' => 'admin: departments and who heads them are the administrator\'s set-up (3.42)',
-        'department_delete' => 'admin: departments and who heads them are the administrator\'s set-up (3.42)',
-        'absence_add' => 'admin: an absence and its deputy are recorded by the person or an administrator (3.42); list_colleagues shows it',
-        'absence_delete' => 'admin: an absence and its deputy are recorded by the person or an administrator (3.42)'],
-    'my_work' => ['list' => 'my_work', 'team' => 'list_tasks', 'complete' => 'complete_task', 'snooze' => 'save_task', 'task' => 'save_task', 'reassign' => 'save_task', 'task_edit' => 'save_task', 'take' => 'assign', 'summary' => 'team_summary'], // 3.41: the team summary; 3.32 (U35): edit a task, take an enquiry; 3.24; 3.27 tasks (task = New task; reassign = a task nobody has, list_tasks assignee:none)
-    'roles' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'save' => 'admin: accounts and permissions', 'delete' => 'admin: accounts and permissions'],
-    'stats' => ['list' => 'get_stats'], 'changelog' => ['list' => 'list_changes', 'sessions' => 'list_agent_sessions', 'undo' => 'undo_agent_session'], 'audit' => ['list' => 'site_audit'],
-    'addons' => ['list' => $readOnly, 'toggle' => 'admin: running code from another developer is the administrator’s decision (3.0)', 'page' => 'admin: pages add-ons add to the administration'],
-    'redirects' => ['list' => $readOnly, 'save' => 'save_redirect', 'delete' => 'save_redirect', 'import' => $readOnly, 'import_save' => 'save_redirects', 'clear' => 'admin: clearing the list of 404 addresses', 'ignore' => 'ignore_not_found', 'ignore_all' => 'ignore_not_found',
-        'settings' => 'update_settings'],
-    'transfer' => ['list' => $readOnly, 'preview' => $readOnly, 'download' => $readOnly, 'export' => $readOnly, 'upload' => 'admin: WordPress import', 'select' => 'admin: WordPress import',
-        'run' => 'admin: WordPress import', 'progress' => 'admin: WordPress import', 'images' => 'admin: WordPress import', 'publish_menus' => 'publish_look', 'delete_file' => 'admin: WordPress import', 'delete_export' => 'admin: site export',
-        'kaleta' => 'admin: moving a whole site into a new installation', 'kaleta_select' => 'admin: moving a whole site into a new installation',
-        'kaleta_run' => 'admin: moving a whole site into a new installation', 'kaleta_delete' => 'admin: moving a whole site into a new installation',
-        'web_start' => 'import_website', 'web_progress' => 'import_website', 'web_run' => 'import_website', 'web_delete' => 'admin: removing the record of an import',
-        'report_start' => 'migration_report', 'report' => 'migration_report', 'report_delete' => 'admin: removing a saved report',
-        'starter_remove' => 'trash_page', // 3.33 (M2): the untouched sample pages to the trash – Claude trashes each one
-        'source_upload' => 'admin: structured import (3.0) – the export file comes through the admin, not over MCP', 'source_select' => 'admin: structured import (3.0)',
-        'source_preview' => $readOnly, 'source_run' => 'admin: structured import (3.0)', 'source_progress' => 'admin: structured import (3.0)',
-        'source_images' => 'admin: structured import (3.0)', 'source_delete' => 'admin: structured import (3.0)',
-        'source_fetch' => 'admin: structured import (3.0) – the API token is typed in the admin, kept in the session only, never over MCP'],
-    // 3.48: the profiles of Features (?profile=…) are only a preselection of the same form – update_settings extensions covers them
-    'settings' => $settingsParity, 'extensions' => $settingsParity, 'business' => $settingsParity, 'status' => $settingsParity, 'claude_settings' => $settingsParity,
-    'facts' => ['list' => 'list_facts', 'edit' => $readOnly, 'save' => 'save_fact', 'delete' => 'delete_fact', 'claims' => 'find_claims'],
-    'notebook' => ['list' => 'read_notebook', 'edit' => $readOnly, 'save' => 'write_notebook', 'pin' => 'write_notebook', 'delete' => 'delete_notebook_entry'],
-    // 2.17: scheduled runs – what a routine in Claude does on the site and when is the administrator's decision; Claude only gets the due runs and reports them
-    'schedules' => ['list' => $readOnly, 'edit' => $readOnly, 'history' => $readOnly, 'save' => 'admin: a schedule is the administrator\'s instruction to a routine (2.17) – Claude gets the due runs with get_due_agent_runs and reports them with report_agent_run',
-        'delete' => 'admin: a schedule is the administrator\'s instruction to a routine (2.17)', 'toggle' => 'admin: a schedule is the administrator\'s instruction to a routine (2.17)'],
-    'connectors' => ['list' => 'list_connectors', 'save' => 'admin: credentials of outside services never go through Claude', 'connect' => 'admin: an OAuth sign-in needs the administrator in the browser',
-        'callback' => 'admin: an OAuth sign-in needs the administrator in the browser', 'disconnect' => 'admin: credentials of outside services never go through Claude',
-        'properties' => 'admin: picking the Search Console property belongs to the connection, next to its credentials', 'property' => 'admin: picking the Search Console property belongs to the connection, next to its credentials',
-        'gbp_locations' => 'admin: which Business Profile location the site syncs is the administrator’s choice (2.13)', 'gbp_sync' => 'admin: the daily job does it by itself; the button is for the administrator checking the connection',
-        'sheet' => 'admin: the sheet of enquiries is created with the administrator\'s Google sign-in (2.13); Claude sees the status in list_connectors'],
-    'blueprints' => ['list' => 'get_blueprint', 'apply' => 'apply_blueprint', 'remove' => 'remove_blueprint', 'answers' => 'save_fact', 'export' => 'export_blueprint'],
-    // 2.14: whistleblowing reports are for the chosen readers only – deliberately no MCP tool reads, lists or answers them
-    'whistleblowing' => ['list' => 'admin: whistleblowing cases never go through Claude', 'settings' => 'admin: who reads whistleblowing reports is a security decision',
-        'detail' => 'admin: whistleblowing cases never go through Claude', 'reply' => 'admin: whistleblowing cases never go through Claude',
-        'status' => 'admin: whistleblowing cases never go through Claude', 'attachment' => 'admin: whistleblowing cases never go through Claude',
-        'footer_link' => 'save_menu'], // 3.20 (C22): one click adds the form to the footer menu – Claude does the same with save_menu
-    'fleet' => ['list' => 'fleet_today', 'inbox' => 'fleet_inbox', 'health' => 'fleet_health', 'workload' => 'fleet_health', 'fix' => 'fleet_health', 'sites' => 'list_sites', 'customers' => 'list_sites', 'detail' => 'get_site',
-        'customer' => 'admin: the customers and notes are the owner\'s own bookkeeping on the console (3.17)', 'customer_bulk' => 'admin: the customers and notes are the owner\'s own bookkeeping on the console (3.17)',
-        'customer_rename' => 'admin: the customers and notes are the owner\'s own bookkeeping on the console (3.17)', 'pairing_key' => 'admin: pairing a site is a security decision (2.9)', 'ring' => 'admin: the update ring decides when sites install versions',
-        'allow' => 'admin: allowing a version on the sites', 'check' => 'admin: the console checks the sites every 5 minutes on its own', 'remove' => 'admin: removing a site from the console',
-        'kit' => $readOnly, 'kit_publish' => 'admin: publishing a design kit to a whole fleet is a person\'s decision (2.16); list_sites shows the versions',
-        // 3.17: alert rules and the digest decide what leaves the console by e-mail – a person's settings; the reports are read by fleet_report
-        'alerts' => $readOnly, 'alerts_save' => 'admin: who gets e-mails from the console and how often is the owner\'s setting (3.17)', 'digest_preview' => $readOnly,
-        'reports' => 'fleet_report', 'report_view' => 'fleet_report', 'report_download' => 'fleet_report',
-        'report_build' => 'admin: making or rebuilding the fleet reports replaces stored ones – the administrator\'s choice (3.17)',
-        // 3.30: a customer's screen reads what list_sites and fleet_plan read; the console tasks are save_task / complete_task
-        'customer_detail' => 'fleet_plan', 'task' => 'save_task',
-        // 3.39: accepting a state is the operator's decision about a customer's site; fleet_today and fleet_health show it (accepted)
-        'accept' => 'admin: accepting a state is the operator\'s decision on the console (3.39); fleet_today shows it', 'unaccept' => 'admin: withdrawing an acceptance is the operator\'s decision (3.39)',
-        // 3.30: the inventory, the expiry calendar and the rollout are read by fleet_inventory and fleet_calendar; what they change is the owner's
-        'inventory' => 'fleet_inventory', 'inventory_csv' => 'fleet_inventory', 'calendar' => 'fleet_calendar', 'rollout' => 'fleet_inventory',
-        'calendar_save' => 'admin: who is reminded of the dates and when is the owner\'s setting (3.30)', 'calendar_feed' => 'admin: a secret calendar link is a person\'s own (3.30)',
-        'rollout_save' => 'admin: the delay of each ring decides when sites install versions (3.30)', 'window' => 'admin: the maintenance windows decide when sites install versions (3.30)'],
-];
-// 3.53 (B4): actions Admin\Kernel answers itself, outside a module – the command palette's search only reads (MCP search reads the same)
-$parity['kernel'] = ['palette_search' => $readOnly];
+$parity = unit_admin_parity(); // the map is in fixtures.php
 $missingParity = [];
 foreach (Kaleta\Admin\Kernel::MODULES as $moduleClass) {
     foreach ((new ReflectionClass($moduleClass))->getMethods() as $method) {
@@ -396,18 +170,8 @@ check('2.8: Scheduler::isDue', [Kaleta\Core\Scheduler::isDue(null, 300, 1000), K
 use Kaleta\Core\MonthlyReport;
 check('2.9: MonthlyReport::previousMonth – January goes to December of the previous year', [MonthlyReport::previousMonth(new DateTimeImmutable('2027-01-15 10:00:00'))->format('Y-m-d H:i'),
     MonthlyReport::previousMonth(new DateTimeImmutable('2026-03-31 23:59:59'))->format('Y-m-d')], ['2026-12-01 00:00', '2026-02-01']);
-$reportSettings = static function (array $values): Kaleta\Core\Settings {
-    $s = (new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($s, $values + ['site_name' => 'Testovací firma', 'site_language' => 'en']);
-
-    return $s;
-};
-$reportData = ['month' => '2026-09',
-    'stats' => ['visits' => 120, 'views' => 300, 'previous_visits' => 100, 'previous_views' => 0, 'pages' => [['path' => '/sluzby', 'n' => 80]], 'sources' => [['site' => 'google.com', 'n' => 40]], 'campaigns' => []],
-    'enquiries' => ['total' => 3, 'forms' => [['form' => 'Kontakt jan.novak@visitor.example', 'n' => 3]], 'pages' => [['path' => '/kontakt', 'n' => 3]], 'unanswered' => 2], 'signups' => 1,
-    'updates' => [['type' => 'update.applied', 'date' => '2026-09-10 10:00:00', 'message' => 'Version 2.8.0 was installed (from 2.7.0).']],
-    'backups' => ['created' => 20, 'failed' => 0, 'last' => '2026-09-30 03:00:00'], 'changes' => ['people' => 12, 'claude' => 7],
-    'problems' => [['group' => 'Operation', 'name' => 'Cron', 'state' => 'varovani', 'info' => 'not set up – ask admin@visitor.example']], 'decisions' => ['enquiries' => 2, 'errors' => 0]];
+$reportSettings = unit_settings(...);
+$reportData = unit_report_data();
 $withAgency = MonthlyReport::render($reportData, $reportSettings(['agency_name' => 'Studio Kaleta', 'agency_email' => 'help@studio.example', 'agency_logo' => 'media/logo.svg']), 'https://example.com/');
 $withoutAgency = MonthlyReport::render($reportData, $reportSettings([]), 'https://example.com');
 check('2.9: the report carries the agency when it is set, otherwise the site', [str_contains($withAgency['html'], 'Studio Kaleta'), str_contains($withAgency['html'], 'https://example.com/media/logo.svg'), str_contains($withAgency['text'], 'help@studio.example'),
@@ -417,17 +181,7 @@ check('2.9: the subject names the month in the site language', [$withoutAgency['
     MonthlyReport::render(['month' => '2027-01'], $reportSettings(['site_language' => 'de']), 'https://example.com')['subject']],
     ['Website report – September 2026 – Testovací firma', 'Zpráva o webu – září 2026 – Testovací firma', 'Website-Bericht – Januar 2027 – Testovací firma']);
 // 3.16: the archived monthly report – what happened to the site, scrubbed of anything personal, kept 24 months, printable on A4
-$report316 = $reportData + ['schema' => 1, 'generated_at' => '2026-10-01 03:00:00', 'version' => '3.16.0', 'update_channel' => 'stable',
-    'requests' => ['created' => 3, 'done' => [['title' => 'Change the hours – ask jana@client.example', 'status' => 'done', 'created' => '2026-09-02 10:00:00', 'done' => '2026-09-03 11:00:00']], 'done_count' => 1,
-        'open' => [['title' => 'New price list @janinka', 'status' => 'in_progress', 'created' => '2026-09-20 09:00:00', 'done' => '']], 'open_count' => 2],
-    'work' => ['areas' => ['pages' => ['people' => 4, 'claude' => 6], 'look' => ['people' => 1, 'claude' => 0]], 'pages_published' => [['title' => 'Services', 'date' => '2026-09-05 10:00:00', 'by' => 'claude']], 'pages_published_count' => 1,
-        'news_published' => [['title' => 'We moved', 'date' => '2026-09-10 08:00:00']], 'news_published_count' => 1, 'look_published' => 1],
-    'claude' => ['sessions' => 5, 'calls' => 31, 'undone' => 1, 'runs' => 4, 'run_statuses' => ['ok' => 3, 'missed' => 1],
-        'run_list' => [['name' => 'Weekly review', 'task' => 'review', 'date' => '2026-09-28 07:10:00', 'status' => 'ok', 'summary' => 'Fixed 3 descriptions; wrote to owner@client.example']]],
-    'security' => ['firewall' => ['probe' => 40, 'rate' => 2], 'sign_ins' => 12, 'failed_sign_ins' => 3, 'events' => ['security.account_suspended' => 1]],
-    'audit' => ['kinds' => ['description' => 4, 'link' => 1], 'total' => 5, 'previous' => null, 'fixed' => null, 'new' => null],
-    'bookings' => null, 'newsletter' => ['signups' => 1, 'campaigns' => [['subject' => 'September news', 'date' => '2026-09-15 09:00:00', 'sent' => 120]]],
-    'open' => ['requests' => 2, 'page_drafts' => 1, 'look_draft' => 1]];
+$report316 = unit_report_316();
 $scrubbed316 = MonthlyReport::scrub($report316);
 check('3.16: MonthlyReport::scrub – no "@" anywhere in the stored JSON (addresses and handles in titles, summaries, form names), the rest kept',
     [str_contains((string) json_encode($scrubbed316), '@'), $scrubbed316['requests']['done'][0]['title'], $scrubbed316['requests']['open'][0]['title'], $scrubbed316['work']['pages_published'][0]['title']],
@@ -510,10 +264,7 @@ check('3.16 N316-7: the firewall keeps 30 days – a report says from when its f
 // Core\ReportSummary: headline tiles, what it took to run the site (counted, never hours or money), uptime only with a console
 use Kaleta\Core\ReportSummary;
 use Kaleta\Core\ReportVisual;
-$care3261 = $report316 + ['care' => ['job_runs' => ['domain_watch' => 90, 'security' => 90], 'checks' => ['domain_watch' => 30, 'security' => 31], 'people_changes' => 12, 'offsite_copies' => 20,
-    'links_healed' => 1, 'redirects_auto' => 2, 'comments' => 4, 'spam' => 6, 'enquiries_handled' => 2, 'replies' => 3, 'attention' => ['content.review' => 2, 'backup.failed' => 1, 'whatever.else' => 9]]];
-$care3261['stats']['days'] = array_merge(array_fill(0, 29, 4), [8]);
-$care3261['stats']['pages'][] = ['path' => '/kontakt', 'n' => 40];
+$care3261 = unit_report_care_3261();
 $careOf = ReportSummary::care($care3261);
 check('3.26.1: ReportSummary::care – what the site did by itself, Claude and people, the details outside the totals, the decisions by line (unknown events ignored, System status errors counted)',
     [$careOf['automatic'], $careOf['claude'], $careOf['people'], $careOf['notes'], $careOf['attention'], $careOf['totals']],

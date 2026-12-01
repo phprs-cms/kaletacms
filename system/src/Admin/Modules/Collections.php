@@ -873,7 +873,7 @@ final class Collections extends Module
         return $db->run('UPDATE {kolekce_polozky} SET smazano = NULL WHERE idp = ? AND idk = ? AND smazano IS NOT NULL', [$idp, $idk])->rowCount() > 0;
     }
 
-    /** Items longer than 30 days in the trash are deleted permanently (with pages and news, on an admin visit), their team threads with them (3.26). */
+    /** Items longer than 30 days in the trash are deleted permanently (with pages and news, by the daily trash job of Core\Scheduler), their team threads with them (3.26). */
     public static function emptyTrash(\Kaleta\Core\Db $db): void
     {
         $before = \Kaleta\Core\Clock::at('-' . \Kaleta\Core\Retention::TRASH_DAYS . ' days');

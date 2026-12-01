@@ -149,4 +149,6 @@ return [
     'Enquiries with customers, the pipeline of deals and quotes – the daily work of a front office.' => 'Consultas con clientes, el embudo de oportunidades y presupuestos – el trabajo diario de una oficina de ventas.',
     'Choose yourself' => 'Elegir yo mismo',
     'Tick the features one by one.' => 'Marque las funciones una a una.',
+    'dom extension' => 'Extensión dom',
+    'reading and cleaning the HTML of pages, news and imports' => 'lectura y limpieza del HTML de páginas, noticias e importaciones',
 ];

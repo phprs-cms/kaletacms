@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 /* ---------- 3.9: mail services with an SMTP relay in Settings → Mail (Core\MailServices) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
+$watchClass = Kaleta\Core\DomainWatch::class;
+$watchNow = 1_800_000_000;
+$watchHttp = fn (string $url): array => $url === 'https://rdap.org/domain/example.cz' ? [200, json_encode(['events' => [['eventAction' => 'expiration', 'eventDate' => gmdate('c', $watchNow + 100 * 86400)]]])] : [404, ''];
+$watchSite = ['site_host' => 'www.example.cz', 'https' => true, 'mail_domain' => 'example.cz', 'smtp_host' => 'smtp.gmail.com', 'report_email' => 'info@example.cz'];
 use Kaleta\Core\MailServices;
 $mailCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
 $mailDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';

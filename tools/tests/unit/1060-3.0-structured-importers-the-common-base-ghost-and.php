@@ -5,7 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.0: structured importers – the common base, Ghost and Blogger (Import\…) ---------- */
 $ghostPath = dirname(__DIR__, 3) . '/tools/fixtures/ghost-export.json';
 $bloggerPath = dirname(__DIR__, 3) . '/tools/fixtures/blogger-export.xml';
-$kinds = fn (iterable $records): array => array_map(fn (object $r): string => substr(strrchr(get_class($r), '\\'), 1) . ':' . ($r instanceof Kaleta\Import\Post ? $r->type . '/' . $r->status : $r->key), iterator_to_array($records));
+$kinds = unit_import_kinds(...);
 $ghost = new Kaleta\Import\Ghost($ghostPath, 'https://old.example');
 $ghost->verify();
 $ghostRecords = iterator_to_array($ghost->read());

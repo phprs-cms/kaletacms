@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.11: the outside UX review of 3.10 ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$oauthView = new Kaleta\Core\View([KALETA_SYSTEM . '/views']);
 // UX310-1: sample content of the starter sites and templates is found – every starter home page has some, in Czech and English;
 // a rewritten text is not, a build of 3.10 with its invented review is, and placeholders in brackets always are
 $sampleHomes = [];

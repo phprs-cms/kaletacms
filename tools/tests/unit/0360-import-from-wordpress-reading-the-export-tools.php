@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /* ---------- import from WordPress: reading the export (tools/fixtures/wordpress-sample.xml), preview, safe XML ---------- */
 $wpPath = KALETA_ROOT . '/tools/fixtures/wordpress-sample.xml';
-$wpRejects = static function (callable $f): bool { try { $f(); return false; } catch (RuntimeException) { return true; } };
+$wpRejects = unit_rejects(...);
 $wp = new Kaleta\Core\WpFile($wpPath);
 check('WpSoubor: ukázkový export projde ověřením', $wpRejects(fn () => $wp->verify()), false);
 $wpHeader = $wp->header();

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.0: importers on the common base – Joomla, Drupal (Import\Fetch) and Webflow ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$kinds = unit_import_kinds(...);
 $joomla = new Kaleta\Import\Joomla(dirname(__DIR__, 3) . '/tools/fixtures/joomla-fetch.json');
 $joomlaRecords = iterator_to_array($joomla->read());
 check('3.0 Joomla: authors, categories and tags first, then the articles; the trashed one is skipped, state 0 is a draft, a future publish_up is scheduled, archived is published', $kinds($joomlaRecords),

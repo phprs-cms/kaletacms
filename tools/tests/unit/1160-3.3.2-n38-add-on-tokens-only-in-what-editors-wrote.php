@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 /* ---------- 3.3.2 (N38): add-on tokens only in what editors wrote, never in what a visitor sent ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reg = Kaleta\Extension\Registry::get();
+$n25App = new Kaleta\Core\App([]);
+$n26Cache = new ReflectionProperty(Kaleta\Core\Facts::class, 'cache');
+$n26Cache->setValue(null, [Kaleta\Core\Language::siteColumn() => []]); // no facts – the builds are filled without a database
 $reg->addToken('naive', 'echo', fn (array $a): string => (string) ($a['x'] ?? 'NAIVE')); // an add-on that prints its attribute as it is
 $n38Query = '<input type="search" name="q" value="' . e('{{ext.naive.echo x="<img src=x onerror=alert(1)>"}}') . '">';
 $n38Visitor = $n38Query . '<p>' . e('{{ext.naive.echo}}') . '</p>';

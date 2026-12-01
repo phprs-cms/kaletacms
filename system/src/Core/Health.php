@@ -24,7 +24,7 @@ final class Health
      */
     public static function extensionPurposes(): array
     {
-        return ['pdo_mysql' => t('database'), 'mbstring' => t('text with diacritics'), 'sodium' => t('encrypted secrets, CVs, reports and private files'), 'gd' => t('image processing'),
+        return ['pdo_mysql' => t('database'), 'mbstring' => t('text with diacritics'), 'sodium' => t('encrypted secrets, CVs, reports and private files'), 'dom' => t('reading and cleaning HTML'), 'gd' => t('image processing'),
             'fileinfo' => t('recognising what uploaded files contain'), 'curl' => t('notifying search engines about new content'), 'zip' => t('installing updates and packing the media backup'),
             'exif' => t('correct rotation of photos from phones'), 'intl' => t('language-aware sorting')];
     }

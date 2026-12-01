@@ -37,7 +37,7 @@ retention_apply enquiries_months=24 job_applications_months=3 # 3.50.1: a shorte
 expect "jobs: the retention of applications is saved next to the enquiries retention" "$(sq "SELECT CONCAT((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'job_applications_months'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'enquiries_months'))")" "3|24"
 # an application with a CV: an enquiry from the job's page; the hidden job name comes back as plain text only
 printf '%%PDF-1.4 test CV\n' > "$WORK/cv.pdf"
-sleep 4
+as_backdate "formular|$JOB_SOURCE|$JOB_ELEMENT" JOB_TIME JOB_SIGNATURE
 location=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -F "zdroj=$JOB_SOURCE" -F "prvek=$JOB_ELEMENT" -F zpet=/volna-mista/truhlar -F "as_cas=$JOB_TIME" -F "as_podpis=$JOB_SIGNATURE" \
   -F p0=Jan -F p1=jan@example.cz -F p2= -F "p3=@$WORK/cv.pdf" --form-string "p4=Hlásím se." -F p5=1 --form-string "p6=<b>Truhlář</b>") # --form-string: a value starting with < would be read as a file by -F
 case "$location" in *"/volna-mista/truhlar?form=$JOB_ELEMENT&result=ok#"*) echo "  ok     jobs: an application with a CV was sent";; *) echo "  CHYBA  application: $location"; ERRORS=$((ERRORS+1));; esac

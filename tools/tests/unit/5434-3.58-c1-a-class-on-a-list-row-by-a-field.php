@@ -6,6 +6,9 @@ use Kaleta\Builder\Build;
 use Kaleta\Builder\Elements\CollectionList;
 
 /* ---------- 3.58 C1: a Collection list row gets a class by a field's exact value – never the value itself ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$a5610 = unit_people_collection();
+['pdo' => $a5610Pdo, 'db' => $a5610Db, 'list' => $a5610List, 'render' => $a5610Render] = $a5610 ?? ['pdo' => null, 'db' => null, 'list' => null, 'render' => null];
 
 check('3.58 C1: "value = class" lines – the value before the last "=", only user classes (never ka-), at most 20, the rest refused', [
     CollectionList::classMap("a = cervena\nb=modra\n\nx = ka-zla\ny = Velka\nbez rovnitka\n = prazdna\nc=d = zelena"),

@@ -215,13 +215,7 @@ check('3.7 HTML5 compat: invalid names keep the tree, script data escapes, <body
 ], ['<math>x</math>y<p c="2">z</p>', '<!--<script></script>x', '<!--', '<!--<script></script>xy<!--z', false, false]);
 // 3.7 N37-3: the compat parser is linear – the scope checks read stack positions, the tree is at most 512 deep (as in Chrome),
 // formatting elements and attributes are bounded. 200 KB of each pathological shape (an 8.3 site took 11.6 s for 39 KB of <div>).
-$pathological = [
-    'unclosed div' => str_repeat('<div>', 40000), 'p in button scope' => '<p><button>' . str_repeat('<div>', 40000), 'p soup' => str_repeat('<p>x<p>y</p><p>', 13000),
-    'nested formatting' => str_repeat('<b><i><u><s><em><strong>x', 8000), 'reopened formatting' => str_repeat('<p><b>x', 28000),
-    'formatting with ids' => implode('', array_map(fn (int $i): string => '<p><b id=' . $i . '>x', range(1, 16000))),
-    'misnested a' => str_repeat('<a href=1><b>x<div>', 10000), 'many attributes' => '<p ' . implode(' ', array_map(fn (int $i): string => 'a' . $i . '=1', range(1, 30000))) . '>',
-    'unclosed li' => str_repeat('<ul><li>', 25000), 'svg' => '<svg>' . str_repeat('<g>', 30000) . str_repeat('</x>', 20000), 'table' => str_repeat('<table><tr><td>', 13000),
-];
+$pathological = unit_pathological_html();
 $slow = [];
 $deepest = 0;
 foreach ($pathological as $shape => $html) {

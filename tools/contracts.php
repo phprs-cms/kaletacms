@@ -5,7 +5,8 @@
  * builder element (and its content properties) may be added, never removed or changed outside the deprecation policy (docs/RELEASING.md). 3.49 P0:
  * tools/contracts/mcp-definitions.json holds a hash of every MCP tool definition as Tools::definitions() gives it (the
  * schema rows sit next to their handlers in Mcp/Handlers since 3.49) – a changed definition is listed until it is
- * recorded, so the reviewer reads the diff. After a deliberate addition or change, record it:
+ * recorded, so the reviewer reads the diff. 3.59 (MCP-0): tools/contracts/mcp-aliases.json holds the Czech tool names and
+ * parameter names that connections from before 1.1 still call (Mcp\Translator) – none is removed or retargeted. After a deliberate addition or change, record it:
  *
  *   php tools/contracts.php --update
  */
@@ -46,6 +47,89 @@ function kaleta_definitions_contract(): array
 
     return ['order' => array_column($definitions, 'name'), 'raw' => $hash($definitions), 'discovery' => $hash(Kaleta\Mcp\Discovery::definitions()),
         'sha256' => array_combine(array_column($definitions, 'name'), array_map($hash, $definitions))];
+}
+
+/**
+ * The Czech aliases of the MCP server (3.59, MCP-0): every Czech tool name a connection from before 1.1 may still call,
+ * with the English tool it is, and the parameter map of every tool that has one (English => Czech, Translator::TOOLS
+ * with the groups expanded). A Czech-named call runs the stored tool with Czech parameters. On an English-named call,
+ * Czech parameter names are passed through to the tool (Translator::arguments keeps unknown keys), but the server still
+ * reports them as unknown parameters, since it checks them against the English schema. So an alias, a target or a pair
+ * is never removed or changed. Tools whose names and parameters are the same in both languages have nothing to alias.
+ *
+ * @return array{tools: array<string, array{english: string, parameters: array<string, string>}>, parameters: array<string, array<string, string>>}
+ */
+function kaleta_alias_contract(): array
+{
+    $tools = (new ReflectionClassConstant(Kaleta\Mcp\Translator::class, 'TOOLS'))->getValue();
+    $parameters = new ReflectionMethod(Kaleta\Mcp\Translator::class, 'parameters');
+    $aliases = ['tools' => [], 'parameters' => []];
+    foreach ($tools as $english => [$czech]) {
+        $map = array_map(fn (array $p): string => $p[0], $parameters->invoke(null, $english));
+        ksort($map);
+        if ($czech !== $english) {
+            $aliases['tools'][$czech] = ['english' => $english, 'parameters' => $map];
+        } elseif (array_filter($map, fn (string $cs, string $en): bool => $cs !== $en, ARRAY_FILTER_USE_BOTH) !== []) {
+            $aliases['parameters'][$english] = $map;
+        }
+    }
+    ksort($aliases['tools']);
+    ksort($aliases['parameters']);
+
+    return $aliases;
+}
+
+/**
+ * How the live aliases differ from tools/contracts/mcp-aliases.json (3.59, MCP-0): a recorded alias that is gone or points
+ * at another tool, or a recorded parameter pair that is gone or changed, breaks the contract; a new alias or pair is an
+ * addition to record.
+ *
+ * @param array{tools: array<string, array{english: string, parameters: array<string, string>}>, parameters: array<string, array<string, string>>} $recorded
+ * @param array{tools: array<string, array{english: string, parameters: array<string, string>}>, parameters: array<string, array<string, string>>} $current
+ * @return array{broken: list<string>, added: list<string>}
+ */
+function kaleta_alias_diff(array $recorded, array $current): array
+{
+    $broken = $added = [];
+    $pairs = function (string $what, array $r, array $c) use (&$broken, &$added): void {
+        foreach ($r as $en => $cs) {
+            if (!array_key_exists($en, $c)) {
+                $broken[] = "$what: parameter $en ($cs) removed";
+            } elseif ($c[$en] !== $cs) {
+                $broken[] = "$what: parameter $en is no longer $cs";
+            }
+        }
+        foreach (array_diff_key($c, $r) as $en => $cs) {
+            $added[] = "$what: parameter $en ($cs)";
+        }
+    };
+    foreach ($recorded['tools'] as $czech => $r) {
+        $c = $current['tools'][$czech] ?? null;
+        if ($c === null) {
+            $broken[] = "MCP alias $czech removed";
+        } elseif ($c['english'] !== $r['english']) {
+            $broken[] = "MCP alias $czech no longer means {$r['english']}";
+        } else {
+            $pairs("MCP alias $czech", $r['parameters'], $c['parameters']);
+        }
+    }
+    foreach (array_diff_key($current['tools'], $recorded['tools']) as $czech => $c) {
+        $added[] = "MCP alias $czech ({$c['english']})";
+    }
+    foreach ($recorded['parameters'] as $tool => $r) {
+        // a tool may move to the aliased list (a Czech name of its own) – its pairs are compared there
+        $c = $current['parameters'][$tool] ?? array_column($current['tools'], 'parameters', 'english')[$tool] ?? null;
+        if ($c === null) {
+            $broken[] = "MCP $tool: Czech parameter names removed";
+        } else {
+            $pairs("MCP $tool", $r, $c);
+        }
+    }
+    foreach (array_diff_key($current['parameters'], $recorded['parameters']) as $tool => $_) {
+        $added[] = "MCP $tool: Czech parameter names";
+    }
+
+    return ['broken' => $broken, 'added' => $added];
 }
 
 /** @return list<string> design tokens: the stored names and their English names */
@@ -245,6 +329,21 @@ function kaleta_contract_diff(): array
         }
     }
 
+    // 3.59 (MCP-0): the Czech aliases – what connections from before 1.1 call
+    $aliasFile = __DIR__ . '/contracts/mcp-aliases.json';
+    if (is_file($aliasFile)) {
+        $recordedAliases = json_decode((string) file_get_contents($aliasFile), true);
+        if (is_array($recordedAliases)) {
+            $aliases = kaleta_alias_diff($recordedAliases, kaleta_alias_contract());
+            array_push($broken, ...$aliases['broken']);
+            array_push($added, ...$aliases['added']);
+        } else {
+            $broken[] = 'MCP aliases file unreadable (tools/contracts/mcp-aliases.json)';
+        }
+    } else {
+        $added[] = 'MCP aliases not recorded yet (tools/contracts/mcp-aliases.json)';
+    }
+
     return ['broken' => $broken, 'added' => $added];
 }
 
@@ -262,7 +361,8 @@ if (PHP_SAPI === 'cli' && realpath((string) ($_SERVER['argv'][0] ?? '')) === __F
         file_put_contents(__DIR__ . '/contracts/extension-api.json', $json(kaleta_extension_contract()));
         file_put_contents(__DIR__ . '/contracts/mcp-prompts.json', $json(kaleta_prompt_contract()));
         file_put_contents(__DIR__ . '/contracts/mcp-definitions.json', $json(kaleta_definitions_contract()));
-        echo 'recorded: ' . count(kaleta_mcp_contract()) . ' MCP tools, ' . count(kaleta_prompt_contract()) . ' MCP prompts, ' . count(kaleta_token_contract()) . ' design tokens, ' . count(kaleta_element_contract()) . " builder elements\n";
+        file_put_contents(__DIR__ . '/contracts/mcp-aliases.json', $json(kaleta_alias_contract()));
+        echo 'recorded: ' . count(kaleta_mcp_contract()) . ' MCP tools, ' . count(kaleta_alias_contract()['tools']) . ' Czech aliases, ' . count(kaleta_prompt_contract()) . ' MCP prompts, ' . count(kaleta_token_contract()) . ' design tokens, ' . count(kaleta_element_contract()) . " builder elements\n";
         exit(0);
     }
     $diff = kaleta_contract_diff();

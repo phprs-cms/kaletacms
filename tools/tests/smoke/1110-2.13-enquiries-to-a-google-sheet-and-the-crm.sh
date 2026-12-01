@@ -24,7 +24,7 @@ grep -q '"call":"create"' "$FAKE_LOGS-sheets.log" && grep -q '"title":"'"$(sq "S
   && echo "  ok     enquiries: the sheet is named after the site and has a header row; the call carried the OAuth token" || { echo "  CHYBA  sheet create"; cat "$FAKE_LOGS-sheets.log"; ERRORS=$((ERRORS+1)); }
 check "enquiries: Connections links the sheet" 200 "/admin.php?module=connectors" "https://docs.google.com/spreadsheets/d/sheet-test-1"
 QID0=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_connector_queue")
-sleep 4
+as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 # the visit trigger of background jobs runs at most once a minute – mark it as just run, so the form's redirect visit
 # cannot deliver the queue and only the cron call below does
 background_jobs resume
@@ -57,7 +57,7 @@ grep -q '"method":"PATCH","path":"/crm/v3/objects/contacts/501"' "$FAKE_LOGS-crm
   && echo "  ok     enquiries: a known sender – HubSpot updates the contact and notes it, Pipedrive adds the lead to the existing person" || { echo "  CHYBA  known contact"; grep 'known\|501\|person_id' "$FAKE_LOGS-crm.log" | tail -6; ERRORS=$((ERRORS+1)); }
 expect "enquiries: the known sender's deliveries went through" "$(sq "SELECT CONCAT(COUNT(*), '|', SUM(delivered_at IS NOT NULL)) FROM ka_connector_queue WHERE id > $QID1")" "4|4"
 # a job application (an enquiry from a jobs collection, 2.11) is not sent unless the administrator ticks it – and then without the CV
-[ -n "${JOB_ELEMENT:-}" ] || { curl -s -o "$WORK/job.html" "$B/volna-mista/truhlar"; JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis); sleep 4; }
+[ -n "${JOB_ELEMENT:-}" ] || { curl -s -o "$WORK/job.html" "$B/volna-mista/truhlar"; JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis); as_backdate "formular|$JOB_SOURCE|$JOB_ELEMENT" JOB_TIME JOB_SIGNATURE; }
 printf '%%PDF-1.4 test CV\n' > "$WORK/cv.pdf"
 submit_application() { sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -F "zdroj=$JOB_SOURCE" -F "prvek=$JOB_ELEMENT" -F zpet=/volna-mista/truhlar -F "as_cas=$JOB_TIME" -F "as_podpis=$JOB_SIGNATURE" \
   -F p0=Petr -F "p1=$1" -F p2= -F "p3=@$WORK/cv.pdf" --form-string "p4=Hlásím se." -F p5=1 --form-string "p6=Truhlář"; }

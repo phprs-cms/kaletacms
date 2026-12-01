@@ -1,0 +1,37 @@
+# Render comparison (3.59, TESTS-13): the gate of every clean-up release (docs/RELEASING.md). Records how the previous
+# release renders every library section and every page of the starter sites, renders this commit the same way and fails
+# on any difference (tools/render-golden.php --against). Started by hand (Actions → Render comparison → Run workflow);
+# needs no secrets – a MySQL service and the repository with its tags.
+name: Render comparison
+on:
+  workflow_dispatch:
+    inputs:
+      against:
+        description: 'The release tag to compare with (empty = the newest v* tag before this commit)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  render-golden:
+    runs-on: ubuntu-latest
+    env: { TZ: Europe/Prague } # as in kontrola.yml (INV-36)
+    services:
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: root }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with: { php-version: '8.4', extensions: 'pdo_mysql, pdo_sqlite, mbstring, gd, zip, sodium, intl, exif', coverage: none, ini-values: date.timezone=Europe/Prague }
+      - name: Renders identical to the previous release
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, AGAINST: '${{ inputs.against }}' }
+        run: |
+          set -o pipefail # a difference (exit 1) must fail the step through the tee
+          against="${AGAINST:-$(git describe --tags --abbrev=0 --match 'v*' HEAD^)}"
+          echo "Comparing $(git rev-parse --short HEAD) with $against" | tee -a "$GITHUB_STEP_SUMMARY"
+          php tools/render-golden.php --against "$against" | tee "$RUNNER_TEMP/render-golden.txt"
+          tail -1 "$RUNNER_TEMP/render-golden.txt" >> "$GITHUB_STEP_SUMMARY"

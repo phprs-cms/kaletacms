@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.31.2 (N100, N101): the second factor and a personal token need the current password; a password change revokes personal tokens by default ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
 $a3312 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Account.php');
 $a3312Case = fn (string $case): string => substr($a3312, (int) strpos($a3312, "case '" . $case . "':"), 2800); // 3.46: the start of the app asks for a proof too (N138)
 $a3312Verify = '$this->passwordRefused(\'';

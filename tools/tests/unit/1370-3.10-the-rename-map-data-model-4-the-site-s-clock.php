@@ -5,13 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.10: the rename map (data model §4), the site's clock (§6 step 1) and regional language tags (§2 step 2) ---------- */
 // the map covers every table of schema.sql exactly, and is a bijection: no English name twice, none equal to the name another
 // table has today ({news} must never mean two tables), every listed column exists and the English columns of a table are unique
-$schema310 = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-preg_match_all('/CREATE TABLE ka_(\w+) \((.*?)\n\) ENGINE/s', $schema310, $schemaTables310, PREG_SET_ORDER);
-$schemaColumns310 = [];
-foreach ($schemaTables310 as [, $table, $body]) {
-    preg_match_all('/^\s+([a-z_0-9]+)\s+[A-Z]/m', $body, $c);
-    $schemaColumns310[$table] = array_values(array_diff($c[1], ['PRIMARY', 'UNIQUE', 'KEY', 'INDEX', 'FULLTEXT', 'CONSTRAINT']));
-}
+$schemaColumns310 = unit_schema_columns();
 $names310 = Kaleta\Core\Names::map();
 $tables310 = array_keys($schemaColumns310);
 $mapped310 = array_keys($names310);

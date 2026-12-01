@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.8: size and nesting limits before any HTML is parsed (Core\HtmlLimits) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$pathological = unit_pathological_html();
 use Kaleta\Core\HtmlLimits;
 use Kaleta\Core\HtmlTooLarge;
 

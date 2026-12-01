@@ -41,7 +41,7 @@ mcp stavba_uloz "{\"id\":$GATE_PAGE,\"publikovat\":true,\"stavba\":{\"v\":1,\"de
 expect "gated: the published form keeps the file to send" "$(sq "SELECT stavba LIKE '%\"poslat_soubor\":\"/media/cenik-v2.pdf\"%' FROM ka_stranky WHERE ids = $GATE_PAGE")" "1"
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/formular.html" "$B/cenik-emailem"
 GATE_SOURCE=$(field_value zdroj); GATE_ELEMENT=$(field_value prvek); GATE_TIME=$(field_value as_cas); GATE_SIGNATURE=$(field_value as_podpis)
-sleep 4
+as_backdate "formular|$GATE_SOURCE|$GATE_ELEMENT" GATE_TIME GATE_SIGNATURE
 location=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdroj=$GATE_SOURCE" -d "prvek=$GATE_ELEMENT" -d zpet=/cenik-emailem -d "as_cas=$GATE_TIME" -d "as_podpis=$GATE_SIGNATURE" --data-urlencode p0=gate@example.cz)
 case "$location" in *result=ok*) echo "  ok     gated: the form was sent";; *) echo "  CHYBA  gated form: $location"; ERRORS=$((ERRORS+1));; esac
 expect "gated: the enquiry records which file was sent" "$(sq "SELECT data LIKE '%Soubor poslan% e-mailem%cenik-v2.pdf%' FROM ka_poptavky WHERE email = 'gate@example.cz'")" "1"

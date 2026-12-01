@@ -13,11 +13,11 @@ namespace Kaleta\Core;
  *    touches it (Backup::restore skips its statements), so it outlives every restore. It holds keyed fingerprints of erased
  *    and unsubscribed addresses (HMAC-SHA256 with the ledger's own random key – never an address), the fingerprints of the
  *    tokens and passkeys a restore already removed once, and the one-way ids of the site's signing keys.
- *  - capture() reads the sign-in state of the site right before a restore; reapply() puts it back over the restored tables:
- *    the passwords, two-step secrets, blocks and sign-in epochs of today, no token, passkey, OAuth code or outside-service
- *    connection that is gone today, every account the backup has and today's site does not stays blocked. Only for a
- *    backup of this site (its signing key is known to the ledger): a backup restored onto a new installation after losing
- *    the hosting keeps its own accounts.
+ *  - capture() reads the sign-in state of the site right before a restore; reapplyFirst() and reapplyAfter() put it back
+ *    over the restored tables: the passwords, two-step secrets, blocks and sign-in epochs of today, no token, passkey,
+ *    OAuth code or outside-service connection that is gone today, every account the backup has and today's site does not
+ *    stays blocked. Only for a backup of this site (its signing key is known to the ledger): a backup restored onto a new
+ *    installation after losing the hosting keeps its own accounts.
  *  - Erasures and unsubscribes recorded after the backup was made are reapplied (PersonalData::erase, the subscriber
  *    removed); those recorded before it are already in the backup.
  *  - Rows the backup had waiting in the mail, webhook, connector, newsletter and mailing-service queues are stopped,
@@ -566,23 +566,6 @@ final class RestoreLedger
         return $done;
     }
 
-    /**
-     * After a restore in one call (what a later request finishes, and the tests): reapplyFirst, the migrations, reapplyAfter;
-     * a part that could not be put back is an event.
-     *
-     * @param array<string, mixed> $before capture()
-     * @return array<string, int|bool|string>
-     */
-    public static function reapply(App $app, array $before, ?string $madeAt): array
-    {
-        $first = self::reapplyFirst($app, $before);
-        self::migrate($app);
-        $done = self::merge($first, self::reapplyAfter($app, $before, $madeAt));
-        self::reportFailed($app->db(), $done);
-
-        return $done;
-    }
-
     /** @param array<string, mixed> $done merge() */
     public static function reportFailed(Db $db, array $done): void
     {
@@ -684,7 +667,7 @@ final class RestoreLedger
         return t('Webhook addresses, the off-site backup target, add-ons and who may open each internal folder are as they are in the backup – check them after the restore.');
     }
 
-    /** reapply() in words, for the message after a restore. @param array<string, int|bool|string> $done */
+    /** What reapplyFirst() and reapplyAfter() did (merge()) in words, for the message after a restore. @param array<string, int|bool|string> $done */
     public static function summary(array $done): string
     {
         $text = t('Kept from today: %d tokens and %d passkeys the backup had were removed, %d accounts kept their current sign-in, %d accounts the backup had are blocked; %d erasures and %d unsubscribes applied again; %d queued deliveries from the backup stopped.',

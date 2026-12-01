@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- import from WordPress: SEO plugin data (SmartCrawl, Yoast SEO, Rank Math) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$wpItems = unit_wp_sample_items();
+$wpState = unit_wp_sample_state();
 check('WpSoubor: čte jen meta klíče SEO pluginů', [array_keys($wpItems[0]['meta']), $wpItems[3]['meta']], [['_wds_title', '_wds_metadesc', '_wds_meta-robots-noindex'], []]);
 check('WpImport náhled: SEO data po pluginech (výchozí vzor Yoastu se nepočítá)', $wpState['prehled']['seo'], [
     'SmartCrawl' => ['title' => 2, 'description' => 2, 'noindex' => 0, 'canonical' => 1],

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.3.4: OAuth for the Claude connection (N13, N14, N20, N65, N66) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
 check('3.3.4 N65: Claude\'s own hosts are claude.ai, claude.com and their subdomains, and loopback for Claude Code; look-alikes are not', array_map(Kaleta\Front\OAuth::isClaudeHost(...),
     ['claude.ai', 'mcp.claude.ai', 'CLAUDE.COM.', 'x.claude.com', 'localhost', '127.0.0.1', '[::1]', 'claude.ai.evil.example', 'evilclaude.ai', 'claude.ai-login.example', 'evil.example', '']),
     [true, true, true, true, true, true, true, false, false, false, false, false]);

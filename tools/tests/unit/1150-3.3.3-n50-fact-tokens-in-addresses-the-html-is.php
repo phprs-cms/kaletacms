@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 /* ---------- 3.3.3 (N50): fact tokens in addresses – the HTML is read tag by tag, a stray src=" hides nothing ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$n25App = new Kaleta\Core\App([]);
+$n25Html = fn (array $build): string => Kaleta\Builder\Build::html($build, new Kaleta\Builder\Context($n25App));
+$n26Cache = new ReflectionProperty(Kaleta\Core\Facts::class, 'cache');
+$n26Fact = unit_fact(...);
+$n26Fill = fn (string $html): string => Kaleta\Core\Facts::fill($html, $n25App);
+unit_seed_n26_facts();
 $n50Facts = $n26Cache->getValue()[Kaleta\Core\Language::siteColumn()];
 $n26Cache->setValue(null, [Kaleta\Core\Language::siteColumn() => $n50Facts + ['email' => $n26Fact('email', 'email', 'info@example.com'), 'path' => $n26Fact('path', 'text', 'a b'),
     'evil' => $n26Fact('evil', 'text', 'x onmouseover=alert(1)')]]);

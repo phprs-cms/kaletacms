@@ -10,7 +10,7 @@ A524_SLUG=$(sq "SELECT seo_link FROM ka_kolekce WHERE idk = ${A524_IDK:-0}")
 a524_php '$db = $app->db(); $b = Kaleta\Builder\Build::fromJson($db->value("SELECT stavba FROM {kolekce} WHERE idk = ?", ['"${A524_IDK:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { if (($n["typ"] ?? "") === "formular") { $n["obsah"]["prijemce"] = "hr-a524@example.com"; $n["obsah"]["skryta_kopie"] = "bcc1-a524@example.com, bcc2-a524@example.com"; $n["obsah"]["potvrzeni"] = ""; } if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $db->update("kolekce", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["idk" => '"${A524_IDK:-0}"']);' > /dev/null
 a524_submit() { # a524_submit <file> <file name>
   rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/a524-form.html" "$B/$A524_SLUG/joiner-a524"
-  local t s; t=$(a524_field as_cas); s=$(a524_field as_podpis); sleep 4; sq "DELETE FROM ka_kontrola_ip" > /dev/null
+  local t s; t=$(a524_field as_cas); s=$(a524_field as_podpis); as_backdate "formular|$(a524_field zdroj)|$(a524_field prvek)" t s; sq "DELETE FROM ka_kontrola_ip" > /dev/null
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -F "zdroj=$(a524_field zdroj)" -F "prvek=$(a524_field prvek)" -F "zpet=/$A524_SLUG/joiner-a524" -F "as_cas=$t" -F "as_podpis=$s" \
     -F "p0=Karel A524" -F "p1=karel-a524@example.com" -F "p2=777524000" -F "p3=@$1;filename=$2" -F "p4=Hello A524" -F "p5=1" -F "p6=Joiner A524"; }
 

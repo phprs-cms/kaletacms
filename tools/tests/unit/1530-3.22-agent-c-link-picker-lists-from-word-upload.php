@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 /* ---------- 3.22 (agent C): link picker, lists from Word, upload limits ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$builderScript = (string) file_get_contents(dirname(__DIR__, 3) . '/image/stavitel.js');
+$all310 = array_map(Kaleta\Mcp\Server::listed(...), Kaleta\Mcp\Translator::listAll(Kaleta\Mcp\Tools::definitions()));
+$essentials310 = Kaleta\Mcp\Discovery::essentials($all310, 'full');
+$json310 = fn (mixed $v): int => strlen((string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 // C14: where the upload limit is raised on this server, and a .user.ini only where PHP reads one, never over an existing
 // file, never lowering a larger limit
 $c14 = sys_get_temp_dir() . '/kaleta-c14-' . bin2hex(random_bytes(4));

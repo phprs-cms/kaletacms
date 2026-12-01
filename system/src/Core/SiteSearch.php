@@ -38,7 +38,7 @@ final class SiteSearch
 
     /**
      * Whether the scan orders the rows by the occurrences of the query words (REPLACE over the search text) before the cut
-     * to CANDIDATES – measured by tools/bench-search.php (3.53, A7). false = the number of words and the title only.
+     * to CANDIDATES – chosen by a benchmark at scale (3.53, A7). false = the number of words and the title only.
      */
     public const bool ORDER_BY_OCCURRENCES = true;
 
@@ -444,8 +444,8 @@ final class SiteSearch
      * condition per word – an ordinary word starts a word of the text (CONCAT(' ', h) LIKE '% term%', by its shortest
      * beginnings, prefixes()), a raw word is anywhere in it – and the occurrences: per word, how often its first beginning
      * starts a word of the text (at most 20; counted in bytes with REPLACE, the text is not copied), summed; '0' with
-     * $byOccurrences false (ORDER_BY_OCCURRENCES, which tools/bench-search.php turns off). A title word ("C++", B1) is a
-     * collation LIKE on $title. Never a condition on raw HTML, JSON or a "1 = 1", never on hledani IS NULL (3.54).
+     * $byOccurrences false (the default is ORDER_BY_OCCURRENCES). A title word ("C++", B1) is a collation LIKE on $title.
+     * Never a condition on raw HTML, JSON or a "1 = 1", never on hledani IS NULL (3.54).
      *
      * @param list<array{word: string, terms: list<string>, raw?: true, title?: true}> $words
      * @return array{conditions: list<array{0: string, 1: list<string>}>, occurrences: array{0: string, 1: list<string>}}
@@ -710,18 +710,6 @@ final class SiteSearch
         });
 
         return count($matched) < count($words) ? trim($intro . ' ' . plain_text((string) $row['text'])) : $intro;
-    }
-
-    /**
-     * The snippet of one result (snippets() for one).
-     *
-     * @param array<string, mixed> $result
-     * @param list<array{word: string, terms: list<string>, raw?: true, title?: true}> $words
-     * @return list<array{0: string, 1: bool}>
-     */
-    public static function resultSnippet(App $app, array $result, array $words): array
-    {
-        return self::snippets($app, [$result], $words)[0];
     }
 
     /**

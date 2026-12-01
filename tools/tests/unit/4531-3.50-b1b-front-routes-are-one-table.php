@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.50 B1b (Q14): the public addresses after the page cache are one table, Front\Kernel::ROUTES ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$b1aKernelFor = unit_front_kernel(...);
 // Rows [method, path or anchored pattern, handler] are tried top to bottom; a handler returns null for "not mine" and the next
 // row is tried, so the table keeps every fall-through of the old if chain (the routes record of 3.49 is identical, and smoke
 // 4530 replays its status and headers from tools/contracts/front-routes.txt). These checks replace reading handle() as text.

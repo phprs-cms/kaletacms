@@ -8,6 +8,11 @@ use Kaleta\Fleet\Digest;
 use Kaleta\Fleet\Report;
 
 /* ---------- 3.23.1: text sweep, honest signature hint, phone fixes (N-C4–N-C7, N-C10–N-C12, N-C15, C4, C18) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
+$day317 = unit_fleet_history_day(...);
+$view316 = new Kaleta\Core\View([KALETA_SYSTEM . '/views']);
+$care3261 = unit_report_care_3261();
 $v3231 = fn (string $view): string => (string) file_get_contents(KALETA_SYSTEM . '/views/admin/' . $view);
 $paths3231 = '(Site care → Broken links) (Statistics → Campaigns) (My account → Claude connection) (My account → My e-mail signature)';
 $all3231 = ['broken_links', 'stats'];

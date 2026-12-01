@@ -701,7 +701,7 @@ final class News extends Module
         return $this->back(t('News items permanently deleted: %d.', $deleted), '', ['status' => 'kos'], $deleted > 0 ? 'ok' : 'chyba');
     }
 
-    /** The trash empties itself: news items older than 30 days are deleted permanently (called by Admin\Kernel on entering the admin). */
+    /** The trash empties itself: news items in it longer than Retention::TRASH_DAYS are deleted permanently (the task "trash" of Core\Scheduler). */
     public static function emptyTrash(\Kaleta\Core\Db $db): int
     {
         return $db->run('DELETE FROM {novinky} WHERE smazano < ?', [\Kaleta\Core\Clock::at('-' . \Kaleta\Core\Retention::TRASH_DAYS . ' days')])->rowCount();

@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- 3.31.2 (N103): a failed automatic update is tried again – bounded, with a growing wait ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
 use Kaleta\Core\Updater as U3312;
 check('3.31.2 N103: update_attempt – a plain version is done with, "<version>|<tries>|<next>" waits for another try; anything else reads as a version', [
     U3312::attempt(''), U3312::attempt('3.31.3'), U3312::attempt('3.31.3|1|1800000000'), U3312::attempt('3.31.3|x|y')['final'], U3312::attempt('3.31.3|1')['version']],

@@ -5,12 +5,17 @@ declare(strict_types=1);
 use Kaleta\Core\ReportSummary;
 
 /* ---------- 3.17: the fleet console keeps history, alerts by rules, a weekly digest and a monthly report per customer ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$fleetNow = UNIT_FLEET_NOW;
+$fleetRow = unit_fleet_row(...);
+$fleetDay = unit_fleet_day(...);
+$reportSettings = unit_settings(...);
+$view316 = new Kaleta\Core\View([KALETA_SYSTEM . '/views']);
 use Kaleta\Fleet\AlertRules;
 use Kaleta\Fleet\Digest;
 use Kaleta\Fleet\History;
 use Kaleta\Fleet\Report;
-$day317 = fn (int $ok, int $failed, int $ms = 0, int $answered = 0, ?int $attention = null, string $reasons = '', string $version = '3.17.0'): array => ['checks_ok' => $ok, 'checks_failed' => $failed,
-    'response_ms_total' => $ms, 'response_count' => $answered, 'attention' => $attention, 'reasons' => $reasons, 'version' => $version];
+$day317 = unit_fleet_history_day(...);
 check('3.17: History::uptime – the share of answered checks (rounded down, never 100 % with a failure), the average response of the answered ones; nothing measured = null', [
     History::uptime([$day317(287, 1, 287 * 200, 287), $day317(288, 0, 288 * 300, 288)]), History::uptime([$day317(1, 2)]), History::uptime([]), History::uptime([$day317(9999, 1)])['percent']],
     [['percent' => 99.82, 'checks' => 576, 'failed' => 1, 'response_ms' => 250], ['percent' => 33.33, 'checks' => 3, 'failed' => 2, 'response_ms' => null], ['percent' => null, 'checks' => 0, 'failed' => 0, 'response_ms' => null], 99.99]);

@@ -5,6 +5,9 @@ declare(strict_types=1);
 use Kaleta\Front\NewsText;
 
 /* ---------- import from WordPress: content cleanup ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$wpItems = unit_wp_sample_items();
+$wpState = unit_wp_sample_state();
 $wpClean = Kaleta\Core\WpContent::sanitize(...);
 check('WpObsah: klasický editor – odstavce z prázdných řádků, <br> z konců řádků', $wpClean("První řádek\ndruhý řádek\n\nDruhý odstavec"), "<p>První řádek<br>\ndruhý řádek</p>\n<p>Druhý odstavec</p>");
 check('WpObsah: blokové značky se do <p> nebalí', $wpClean("Úvod\n\n<h2>Titulek</h2>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>"), "<p>Úvod</p>\n<h2>Titulek</h2>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>");

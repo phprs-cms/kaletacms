@@ -2,9 +2,9 @@
 
 Open-source CMS pro **firemní weby** (stránky, novinky, builder, kolekce, formuláře, CRM) s napojením na jazykové
 modely. Čisté PHP 8.3+ bez frameworku a Composeru (autoloader v `system/bootstrap.php`), MySQL/MariaDB přes PDO, serverové
-HTML + trocha vanilla JS. Mapa kódu, schéma, vrstvy a „jak přidat …“: **`docs/ARCHITECTURE.md`**;
-funkce: **`docs/FEATURES.md`**; testy: `tools/tests/README.md`.
-Návrh a rozhodnutí: `../kaleta-interni/NAVRH.md`; co vyšlo: `docs/CHANGELOG.md`; co bude: `docs/ROADMAP.md`.
+HTML + trocha vanilla JS. Mapa kódu a „jak přidat …“: `docs/ARCHITECTURE.md`;
+funkce: `docs/FEATURES.md`; testy: `tools/tests/README.md`.
+Návrh a rozhodnutí: `../kaleta-interni/NAVRH.md`; co bude: `docs/ROADMAP.md`.
 
 Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/ARCHITECTURE.
 
@@ -22,16 +22,17 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - **Anglicky:** identifikátory, komentáře, commity, dokumentace a zdrojové texty rozhraní. **Česky zůstává datový model** –
   starší tabulky a sloupce (`idc` = novinka, `tema`/`idt` = kategorie, `ido` = médium, `idu` = uživatel), klíče staveb (JSON)
   a design systému, CSS třídy a `data-` atributy administrace; na hranici MCP je překládá `Mcp\Translator` a `Mcp\Vocabulary`.
-  **Tabulky ani sloupce se nikdy nepřejmenovávají** (ROADMAP „Path to 4.0“); nové tabulky, sloupce a nastavení jsou anglicky.
+  **Tabulky ani sloupce se nikdy nepřejmenovávají**; nové tabulky, sloupce a nastavení jsou anglicky.
 - **Parametry adresy (query) vždy anglicky** (`preview_key`, `build`, `page`…) v odkazech, GET formulářích, `Request::get*()`,
   JS i testech; POST zůstává. Dřívější české názvy jsou aliasy v `Request::LEGACY_QUERY` – záznam se nemaže (unit test).
 - **Tabulky v kódu přes `{novinky}`** (nebo `{news}`, `Core\Names`); nová tabulka = záznam v `system/sql/names.php` (unit test).
   Některé tabulky smí jmenovat jen vyjmenované třídy (unit 2800, 3550).
 - **Změna databáze = dva zápisy:** úplné `system/sql/schema.sql` + migrace `system/sql/migrace/NNNN-popis.sql` + zvýšit
   `KALETA_DB_VERSION` v `system/bootstrap.php` (hlídá `tools/test.sh`), pak `php tools/schema-doc.php`. Datová migrace je `.php`
-  (vrací funkci `(Db, Settings)`) a má nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`. Přenositelně pro MySQL
-  i MariaDB, bez odkazu na cílovou tabulku v ON DUPLICATE KEY UPDATE; každá migrace projde `php tools/check-migrations.php`
-  a `tools/test-migrations.sh` (čistá instalace migrace nespouští).
+  (vrací funkci `(Db, Settings)`) a má nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`. Běží se starými
+  třídami (unit 5492): z `Db` a `Settings` jen metody 3.0.0, novější člen jen za `method_exists`/`defined` či
+  `KALETA_MIGRATION_AS_OLD_CODE`. Přenositelně pro MySQL i MariaDB, bez odkazu na cílovou tabulku v ON DUPLICATE KEY UPDATE;
+  každá migrace projde `php tools/check-migrations.php` a `tools/test-migrations.sh` (čistá instalace je nespouští).
 - **Nastavení:** klíč v `Settings::DEFAULTS` + řádek v `Settings::DECLARATIONS` (záložka, typ, příznaky) + `$field(...)`
   ve `views/admin/settings/<záložka>.php`; staré seznamy jen zrcadlí (unit 4541). Výchozí texty webu v `Settings::TRANSLATED_DEFAULTS`.
 - **Vrstvy kódu:** Core neodkazuje na Admin/Front/Builder/Fleet/Mcp, Mcp ne na `Admin\Modules`; pravidlo dat patří do Core
@@ -52,7 +53,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 
 - Texty přes `t('English')` (`Core\Language`): web `system/jazyky/<kód>.php`, administrace `admin-<kód>.php`, instalátor
   `install-<kód>.php`, skripty administrace `image/jazyky/admin-<kód>.js` (`T()`, `php tools/js-dictionaries.php --check|--fill`, unit 3680).
-  Úplnost hlídají unit testy. Doplňuj `tools/add-translations.py <soubor>` (stdin `English|překlad`); `admin-de-du.*` ručně.
+  Doplňuj `tools/add-translations.py <soubor>` (stdin `English|překlad`); `admin-de-du.*` ručně.
   Hodnoty formulářů nepřekládej.
 - **Slovníky se slučují `merge=union`** (`.gitattributes`): jedna položka = jeden řádek a **každá končí čárkou, i poslední** před
   `];`/`};`. Duplicitní klíč či chybějící čárku hlídá unit 3860 – pusť ho po sloučení větví.
@@ -122,7 +123,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
   přes povolovací seznam značek; `ImageDownloader` jen z domény starého webu, jen veřejné IP, připnuté spojení, limity, nikdy SVG.
   Export jen nastavení s příznakem `export` (nikdy účty, hesla, klíče); import Kalety jen do prázdného webu a každý řádek přes sanitizéry.
 - **Poptávky:** `Enquiries::visible` je podmínka každého čtení řádků poptávek (unit test). Žádosti o místo nejsou poptávky;
-  životopisy MCP nikdy nedostane. Nový druh cíle úkolů: `docs/ARCHITECTURE.md` (unit test).
+  životopisy MCP nikdy nedostane.
 - **CRM a reporty:** souhrny jsou počty, nikdy hodiny ani částky; ceny jen v `ka_prices`.
 - **Flotila:** konzole nikdy nesahá do webů, odkazy jsou obyčejné odkazy; heartbeat nese počty, data, výčty a krátké systémové texty,
   nikdy osobní údaje; konzole ohraničí každý nový klíč. Stránka opravy (`action=fix`) jen čte.
@@ -130,7 +131,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 
 ## MCP
 
-- MCP (`/mcp`) je hlavní cesta stavby webů – **co jde v administraci, musí jít i tady** (mapa `$parity` v unit testech:
+- MCP (`/mcp`) je hlavní cesta stavby webů – **co jde v administraci, musí jít i tady** (`unit_admin_parity()` v testech:
   čtení, nástroj, nebo „admin: důvod“). Vlastní PHP šablony ani kód přes MCP nikdy; žádný nástroj nesmí zapisovat mimo obsah,
   spouštět kód ani dotaz.
 - **Rozhraní je anglické** (`Mcp\Translator`, `Mcp\Vocabulary`); české názvy jsou skryté aliasy. Nový nástroj nebo parametr = záznam
@@ -145,9 +146,9 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 
 ## Testy a vydání
 
-- Po změně: `tools/test.sh` (lint, unit, instalace, web, admin, MCP; smaže `kaleta_test`), `tools/test-english.sh`,
-  `tools/test-migrations.sh`, `tools/test-browser.sh`, `php tools/contracts.php`; jen unit: `php tools/unit-tests.php [číslo|část názvu]`.
-  Část sady `ONLY=`/`START=` není brána. PHPStan úroveň 6, šablony 2.
+- Po změně: `tools/test.sh` (smaže `kaleta_test`), `tools/test-english.sh`, `tools/test-migrations.sh`,
+  `tools/test-browser.sh`, `php tools/contracts.php`; jen unit: `php tools/unit-tests.php [číslo|část názvu]`. Část sady
+  `ONLY=`/`START=` není brána.
 - **Příručka:** `docs/guide.md` a `docs/prirucka.md` mají stejné kapitoly; každý modul menu a záložka Nastavení má text (unit 4650).
 - Nové téma = nový soubor `tools/tests/unit|smoke/NNNN-tema` s dalším volným číslem, nikdy připisovat do cizího.
 - **Žádné nové kontroly zdrojového textu** (`[source-pin]`, strop v unit 2610) – testuj chování. `catch (\PDOException $e)` volá
@@ -159,4 +160,5 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - Žádné tokeny ani klíče tvaru tajemství v testech (gitleaks) – skládat za běhu. Nikdy nezastavovat MySQL.
 - Vývoj: `php -S 127.0.0.1:8095 system/dev-router.php`, DB `kaleta_dev`, `config.php` není v gitu.
 - **Vydání:** `KALETA_VERSION` v `system/bootstrap.php`, `php tools/release.php` (`docs/RELEASING.md`), záznam
-  nahoru do `docs/CHANGELOG.md`. Veřejné klíče `system/aktualizace.pub`, soukromé jen mimo repozitář.
+  nahoru do `docs/CHANGELOG.md`. Veřejné klíče `system/aktualizace.pub`, soukromé jen mimo repozitář. Co starý
+  aktualizační požadavek volá po kopii, nemizí ani nemění podpis (unit 5522).

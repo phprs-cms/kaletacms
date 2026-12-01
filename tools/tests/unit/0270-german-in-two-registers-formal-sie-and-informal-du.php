@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- German in two registers: formal (Sie) and informal (du), issue #20 ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 // A form of address is a capitalised Sie/Ihr… inside a sentence; at the start of a sentence (or after a quotation mark) it is the application or a term ("Sie handelt…").
 $addressForms = static function (string $text): int {
     $count = 0;
@@ -16,9 +18,7 @@ $addressForms = static function (string $text): int {
 
     return $count;
 };
-$scriptDictionary = static function (string $file): array {
-    return json_decode((string) preg_replace('/,\s*\}$/', '}', rtrim(preg_replace('/^[^{]*/', '', (string) file_get_contents($file), 1), " \n;)")), true) ?? [];
-};
+$scriptDictionary = unit_script_dictionary(...);
 foreach (['admin-de', 'de', 'install-de'] as $set) {
     $base = require KALETA_ROOT . '/system/jazyky/' . $set . '.php';
     $overlay = require KALETA_ROOT . '/system/jazyky/' . $set . '-du.php';
@@ -75,4 +75,4 @@ check('Deutsch du: the text copied for Claude names the form of address of the v
     str_contains($promptIn('en', 'informal'), 'informal “du”'), str_contains($promptIn('en', 'formal'), 'formal “Sie”'), str_contains($promptIn('en', null), 'German'),
     str_contains($promptIn('de', 'formal'), 'Schreiben Sie deutsche Texte'), str_contains($promptIn('de', 'formal', 'informal'), 'Schreibe deutsche Texte'),
 ], [true, true, false, true, true]);
-
+Kaleta\Core\Language::set('cs'); // the site texts every file starts with (3.59: a file runs alone or in any order)

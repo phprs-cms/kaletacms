@@ -8,6 +8,10 @@ use Kaleta\Fleet\History;
 use Kaleta\Fleet\Report;
 
 /* ---------- 3.17 security fixes (N317-1, -2, -5, -6, -7): one paired site can no longer stop the console or write into its e-mails ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$fleetNow = UNIT_FLEET_NOW;
+$all317 = AlertRules::sanitize(array_map(fn (array $k): array => ['on' => '1'], AlertRules::KINDS));
+$reportSettings = unit_settings(...);
 $hostile317 = Kaleta\Fleet\Console::clean([
     'audit' => ['link' => PHP_INT_MAX, 'title' => [1], 'menu' => -7, 'BAD KEY' => 3, 'description' => 2.0],
     'update_problem' => ['x'], 'enquiries_unanswered' => -1, 'enquiries_7_days' => PHP_INT_MAX, 'visits_7_days' => [1, 2], 'last_backup' => 1e300, 'cron_last_run' => -5,

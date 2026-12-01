@@ -4,6 +4,56 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.59.0 – safety nets before the clean-up: a render comparison, the Czech MCP names on record, every unit test on its own, updates guarded on both sides
+
+The first of the releases towards Kaleta 4.0 and its clean-up (docs/ROADMAP.md, "Path to 4.0"). It changes almost nothing for
+visitors and editors: it builds the checks that let the next releases delete and move code without changing what a site
+shows, what Claude gets over MCP or what an update does. **Database 144** – no new migration. **MCP:** no changes
+(`tools/contracts.php`: unchanged; the new alias record is a contract, not a change). **New requirement:** the PHP
+extension `dom`.
+
+1. **Render comparison as the gate of every clean-up release.** `php tools/render-golden.php --against vX.Y.Z` clones the
+   previous release, records how it renders every library section and every page, news item and collection item of the
+   starter sites, renders the current tree the same way and lists every difference; it must answer "Identical". The manual
+   workflow "Render comparison" runs it on GitHub without secrets. docs/RELEASING.md makes it a step of every clean-up
+   release, together with the byte-for-byte comparison of the recorded MCP answers (`tools/contracts/mcp-record`), now the
+   official MCP gate.
+2. **The Czech MCP names on record.** `tools/contracts/mcp-aliases.json` lists every Czech tool name that connections from
+   before 1.1 may still call, the English tool it maps to and the parameter names. `php tools/contracts.php` and the unit
+   tests report a broken contract when an alias disappears, points elsewhere or loses a parameter. No MCP answer changes.
+3. **Updates guarded on both sides.**
+   - A test pins every method the update request of an older release calls after copying the new files
+     (`Migration::apply`, `OldSettingsKeys::adopt`, `Names::physical`, `Events::record`, `Mail::send`, the after-response
+     calls of admin.php): they must keep existing with signatures the old calls fit – what the last 3.x needs to install 4.0.
+   - The 3.58.1 check now also covers `Settings` and every class an older update request has already loaded: a data
+     migration uses only the `Db` and `Settings` methods of 3.0.0 and reaches anything newer only behind a guard.
+   - `FAIL_MIGRATION=1 tools/test-update.sh` plays an update whose migration fails: the site stays on its old version with
+     identical files and database, and the administrator reads "Nothing has changed on the site."
+   - A refused update source is no longer reported as a failed rollback (it shared error code 3912; it is 3914 now), and
+     every update error code is distinct.
+4. **The PHP extension `dom` is required.** Kaleta's HTML handling has always needed it, on PHP 8.3 and 8.4 alike; the
+   installer refuses to install without it, System status lists it with its purpose, and a site on 3.57 or later without
+   it is not offered the release (older releases do not read the extension list; their HTML handling already needed
+   `dom`).
+5. **Dead code removed:** `AskClaude::lastCall`, `RestoreLedger::reapply`, `SiteSearch::resultSnippet`, `View::exists`,
+   18 admin icons nothing drew, `tools/split-tests.php` and `tools/bench-search.php`. None was in the add-on contract and
+   no update request calls one. The page frame no longer receives the unused list of menu pages, which saves one query on
+   every uncached page. Test 5540 keeps it all gone.
+6. **Every unit test file stands on its own.** About 70 files read some 90 variables an earlier file had set; the shared
+   fixtures are now named functions in `tools/tests/unit/fixtures.php` (the admin–MCP parity map is
+   `unit_admin_parity()`), a filtered run runs exactly the files it selects, and the quiet replay is gone. Test 5550 fails
+   when a file reads a variable it never sets.
+7. **Faster, steadier test runs.** The smoke test no longer sleeps before its 25 form submissions to pass the anti-spam
+   minimum; it signs the form time a minute in the past with the test site's key (about 1.5 minutes less per run; the
+   product's spam protection is unchanged). The check that migration 0089 empties an old Arabic news index no longer
+   fails at random: the background search-index job could refill the row before the test read it, so the check now holds
+   the background jobs. Arabic search was correct all along. The release workflow no longer runs the tests a second time:
+   it waits for Kontrola on the tagged commit and makes the draft only when that passed.
+8. **Roadmap.** The business features (CRM, quotes, bookings, job applications, newsletter, whistleblowing) stay built-in
+   extensions that can be switched off; none moves to add-ons. The English table renames are cancelled for good and every
+   document that still promised them is corrected. 4.0 will install only over the final 3.x release (3.61); a site on an
+   older 3.x first updates to it – 3.58.1 showed that path works from as far back as 3.12.1.
+
 ## 3.58.1 – sites on 3.12–3.39 can update again: data migrations use only what an older update request has (1 December 2026)
 
 An update runs the new version's migrations inside the update request of the release it starts from, with that release's

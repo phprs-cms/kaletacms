@@ -51,10 +51,13 @@ Všechno, co jde na GitHub a s vydáním do instalací, je **anglicky**: commit,
 i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace).
 
 
-0. Pusťte `tools/test.sh`, `tools/test-english.sh`, `tools/test-browser.sh` a `tools/test-migrations.sh` (aktualizace databáze z v1.0.0; workflow Vydání ji pouští taky).
+0. Pusťte `tools/test.sh`, `tools/test-english.sh`, `tools/test-browser.sh` a `tools/test-migrations.sh` (aktualizace databáze z v1.0.0; Kontrola ji na tagu pouští taky).
+   U úklidového vydání navíc obě brány níže (*Brány úklidového vydání*).
 1. V `system/bootstrap.php` zvyšte `KALETA_VERSION` a stejnou verzi zapište do `docs/server.json` a `integrations/claude-plugin/.claude-plugin/plugin.json`
-   (od 3.56 `tools/release.php` bez `--package` vydání se starší verzí v nich odmítne), změnu commitněte, označte tagem `vX.Y.Z` a pushněte (workflow Vydání
-   spustí testy a založí koncept vydání).
+   (od 3.56 `tools/release.php` bez `--package` vydání se starší verzí v nich odmítne), změnu commitněte, označte tagem `vX.Y.Z` a pushněte. Tag spustí
+   Kontrolu (`kontrola.yml`: kouřový test na všech PHP, `test-migrations` z v1.0.0 a `test-update` na MySQL i MariaDB, i s `FAIL_MIGRATION=1` – selhaná migrace musí aktualizaci vrátit); workflow Vydání na ni od 3.59 čeká
+   (`workflow_run`), testy znovu nepouští a koncept vydání založí, **jen když Kontrola stejného commitu tagu prošla** – jinak selže a koncept nevznikne.
+   Po opravě nového běhu Kontroly (Re-run) se koncept založí sám; ručně Actions → Vydání → Run workflow s tagem (i to jen po úspěšné Kontrole).
 2. `php tools/release.php X.Y.Z --url=https://github.com/phprs-cms/kaletacms/releases/download/vX.Y.Z/kaleta-X.Y.Z.zip --zmena="…" [--bezpecnostni]`
    Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání: `PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`
    (a třeba `FROM=v1.2.0` pro starší) – starý web ověří skutečný podpis, nainstaluje a projde administraci i web.
@@ -70,6 +73,25 @@ i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace
    a `number` (X·10000 + Y·100 + Z, podle něj se řadí), `zobrazit: true`.
 
 `--bezpecnostni` používejte jen pro skutečné bezpečnostní opravy: taková vydání se instalují sama a správci dostanou e-mail.
+
+### Brány úklidového vydání (3.59, TESTS-13)
+
+Vydání, které jen uklízí (přesun kódu, mazání mrtvého kódu, sjednocení bez změny chování – řada 3.59 až 3.61 a cesta k 4.0),
+musí dokázat, že se pro web ani pro Clauda nic nezměnilo. **Každé úklidové vydání: `render-golden` říká „Identical“ a
+bajtové porovnání `mcp-record` projde.** Úmyslná změna vykreslení nebo odpovědí MCP do úklidového vydání nepatří; když přijde
+v běžném vydání, rozdíl se popíše v changelogu.
+
+- **Vykreslení webu** – `tools/render-golden.php --against vX.Y.Z` (předchozí vydání): naklonuje tag, nainstaluje každý
+  startovací web (česky a firemní i anglicky) s každou předvolbou kolekce, vykreslí každou sekci knihovny a každou stránku,
+  novinku a položku, pak totéž s tímto stromem a vypíše každý rozdíl. Musí skončit řádkem `Identical: N renders`. Potřebuje
+  MySQL jako `tools/test.sh` (proměnné `DB_*`, databáze `kaleta_render_golden`, kterou si sám vytvoří a smaže, port 8098).
+  Totéž bez vlastní databáze: Actions → **Render comparison** → Run workflow (`.github/workflows/render-golden.yml`, prázdný
+  vstup = nejnovější tag `v*` před commitem). Záznam se do repozitáře neukládá – bere se vždy z tagu, takže úmyslná změna
+  vykreslení v běžném vydání bránu dalšího úklidu nerozbije.
+- **Odpovědi MCP** – `tools/contracts/mcp-record/` je oficiální brána MCP: celé odpovědi `tools/list` pro každou sadu nástrojů
+  a každý přístup spojení a dvě odpovědi `find_tools`, bajt po bajtu tak, jak je web posílá. Kouřový test 4360 (součást
+  `tools/test.sh`, tedy i Kontroly) je nahraje znovu na testovacím webu a porovná `cmp`. Soubory záznamu se při úklidu nemění;
+  rozdíl znamená, že úklid změnil, co klient MCP vidí.
 
 **Nejstarší podporované PHP** je `KALETA_MIN_PHP` v `system/bootstrap.php` (od 3.7 **8.3**). `tools/release.php` ho zapíše
 do manifestu jako `min_php`; web na starším PHP takové vydání nenabídne (v administraci i ve Stavu systému napíše, jaké PHP
@@ -126,7 +148,8 @@ zveřejnění = `gh release upload stable-channel dist/aktualizace-stable.json -
 použít nejde: „latest“ se každý týden posune na nové vydání, které soubor nemá.
 
 Tag `stable-channel` musí ukazovat na **první commit repozitáře**, ne na `main`: `tools/test-update.sh` i workflow berou
-předchozí vydání z `git describe --tags`, a tag na novějším commitu by ho přebil. Workflow Vydání reaguje jen na `v*`.
+předchozí vydání z `git describe --tags`, a tag na novějším commitu by ho přebil. Workflow Vydání zakládá koncept jen pro
+tag `vX.Y.Z` (po jeho úspěšné Kontrole).
 
 ### Bezpečnostní záplata stabilní řady (např. 3.8 → 3.8.1)
 
@@ -261,23 +284,28 @@ What it means for the publisher:
 
 ## Major versions: their own manifest (3.15, the bridge to 4.0)
 
-Owner's decision of 13 October 2026: an older site never jumps straight to a major version, and 3.15 is the release
-4.0 rolls back to. So every major line has **its own manifest** next to `aktualizace.json` (`Core\Updater::manifestFile`):
+Owner's decision of 13 October 2026: an older site never jumps straight to a major version. 3.15 is the first release
+that reads the next major's manifest and shows the offer; 4.0 itself installs over – and rolls back to – only the final
+3.x release, 3.61 (a major is installed only from the newest release of the site's own line, `Updater::majorBlocker`
+since 3.15, and the roadmap of 3.59 makes 3.61 the last 3.x). So every major line has **its own manifest** next to
+`aktualizace.json` (`Core\Updater::manifestFile`):
 
 | Line | Latest | Stable | Read by |
 |---|---|---|---|
 | 3.x | `aktualizace.json` | `aktualizace-stable.json` | every site; **stays on the last 3.x release for good** |
 | 4.x | `aktualizace-4.json` | `aktualizace-4-stable.json` | 3.15 and later (as "the next major"), 4.x (as its own line) |
 
-- Sites before 3.15 read only `aktualizace.json`. Because it never offers 4.x, they first get 3.15 – and 3.15 shows
-  them 4.0. **Never put a 4.x release into `aktualizace.json`**: an old site would install it like any minor.
+- Sites before 3.15 read only `aktualizace.json`. Because it never offers 4.x, they first update within 3.x – in one
+  step to the newest 3.x release (3.61 once it is out) – and that release shows them 4.0. A site on 3.15–3.60 sees the
+  4.0 offer but is told to install the newest 3.x first. **Never put a 4.x release into `aktualizace.json`**: an old
+  site would install it like any minor.
 - `tools/release.php` picks the file from the version: `X.Y.Z` with X ≥ 4 is written to `dist/aktualizace-X.json` (with
   `--channel=stable` to `dist/aktualizace-X-stable.json`). A version `X.0.0` with X ≥ 4 needs `--major` as a confirmation,
   and `--major` with a 3.x version stops – a typo cannot send a major to the regular channel or the other way round.
   Same keys, same format, signatures v1 and v2, `"kanal": "latest"`:
 
       php tools/release.php 4.0.0 --major --url=https://github.com/phprs-cms/kaletacms/releases/download/v4.0.0/kaleta-4.0.0.zip \
-          --zmena="Tables renamed to their English names" --zmena="…"
+          --zmena="Installs only over the final 3.x release" --zmena="…"
 
   Upload `dist/aktualizace-4.json` like `aktualizace.json` (the project website: a redirect to the release asset, as for
   the stable manifest). The change lines are what 3.15 shows under "read what changes" – write them for the owner.
@@ -299,7 +327,7 @@ Owner's decision of 13 October 2026: an older site never jumps straight to a maj
 - The daily check (`tools/check-channel.php`) fails when `aktualizace.json` offers a major version above 3, and checks
   `aktualizace-4.json` (signature v2 required, its own major only, `"kanal": "latest"`); 404 = not published yet.
 - **Keep re-signing `aktualizace.json` after 4.0** (freshness, 60 days): 3.15 sites warn when the update information of
-  their line gets old. Re-sign the last 3.15.x with `--package` as described under Freshness.
+  their line gets old. Re-sign the final 3.x release (3.61) with `--package` as described under Freshness.
 
 ### Update prompt (3.15)
 

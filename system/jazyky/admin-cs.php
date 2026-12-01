@@ -9362,4 +9362,5 @@ return [
     'In the text colour, underlined' => 'V barvě textu, podtržené',
     'Class of a row by a field (optional)' => 'Třída řádku podle pole (nepovinné)',
     'Value = class, one per line (at most 20); a row whose field has the value gets the class' => 'Hodnota = třída, jedna na řádek (nejvýš 20); řádek, jehož pole má tu hodnotu, dostane třídu',
+    'reading and cleaning HTML' => 'čtení a čištění HTML',
 ];

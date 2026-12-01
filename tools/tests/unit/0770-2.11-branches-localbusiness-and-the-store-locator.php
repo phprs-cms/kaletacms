@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 2.11: branches (LocalBusiness) and the Store locator element ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$presets = Kaleta\Builder\Presets::all();
 check('2.11 Hours::specification – opening hours as text to OpeningHoursSpecification; nothing from a line that does not parse or from an empty text', [
     Kaleta\Core\Hours::specification("Mo-Fr 9-17\nSa 9:00-12:00"), Kaleta\Core\Hours::specification("Mo-Fr 9-17\nby appointment"), Kaleta\Core\Hours::specification('')], [
     [['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens' => '09:00', 'closes' => '17:00'],

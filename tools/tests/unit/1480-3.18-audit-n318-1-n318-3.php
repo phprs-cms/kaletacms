@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Kaleta\Core\Migration;
 
 /* ---------- 3.18 audit (N318-1 … N318-3) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 // N318-1: a connection counts only when its account can call – not blocked, with two-factor sign-in when the site requires it
 check('3.18 N318-1 ClaudeConnection::canCall – blocked accounts never, 2FA required of everyone or of administrators narrows it', [
     Kaleta\Core\ClaudeConnection::canCall($reportSettings([])), Kaleta\Core\ClaudeConnection::canCall($reportSettings(['require_2fa' => 'vsichni'])),

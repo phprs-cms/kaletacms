@@ -23,7 +23,7 @@ A506_VISIBLE=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${A506_IDK:-0}
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n' > "$WORK/a506-cv.pdf"
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/a506-form.html" "$B/$A506_SLUG/welder-a506"
 a506_submit() { # a506_submit <back path> <name> <position field>
-  local t s; t=$(a506_field as_cas); s=$(a506_field as_podpis); sleep 4; sq "DELETE FROM ka_kontrola_ip" > /dev/null
+  local t s; t=$(a506_field as_cas); s=$(a506_field as_podpis); as_backdate "formular|$(a506_field zdroj)|$(a506_field prvek)" t s; sq "DELETE FROM ka_kontrola_ip" > /dev/null
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -F "zdroj=$(a506_field zdroj)" -F "prvek=$(a506_field prvek)" -F "zpet=$1" -F "as_cas=$t" -F "as_podpis=$s" \
     -F "p0=$2" -F "p1=jan-a506@example.com" -F "p2=777506000" -F "p3=@$WORK/a506-cv.pdf;filename=cv.pdf" -F "p4=Hello A506" -F "p5=1" -F "p6=$3"; }
 a506_submit "/$A506_SLUG/secret-a506" "Jan Hidden" "Secret opening A506" > /dev/null

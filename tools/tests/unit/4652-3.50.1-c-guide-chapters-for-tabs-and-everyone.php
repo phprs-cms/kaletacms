@@ -5,8 +5,8 @@ declare(strict_types=1);
 /* ---------- 3.50.1 C: the guide in the administration – chapters for whole tabs, chapters for everybody (CPO-l2, l3, l4, l9) ---------- */
 use Kaleta\Admin\Guide as G3501Guide;
 
-// one source for the online articles: the hand-kept list of unit 0530 ($guideArticles), never the targets compared with themselves
-$g3501Articles = $guideArticles;
+// one source for the online articles: the hand-kept list of unit_guide_articles() (fixtures.php), never the targets compared with themselves
+$g3501Articles = unit_guide_articles();
 $g3501Online = array_values(array_filter(
     [...G3501Guide::MODULES, ...G3501Guide::SETTINGS, ...G3501Guide::ACCOUNT, ...G3501Guide::BUILDER, ...array_filter(array_column(G3501Guide::CHAPTERS, 'online'))],
     fn (string $a): bool => !in_array(strtok($a, '#'), $g3501Articles, true)));

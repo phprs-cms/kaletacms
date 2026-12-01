@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 2.15: comments on drafts (Core\DraftComments, Core\Preview) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$wbSettings = unit_settings_with_key(...);
 $dc = Kaleta\Core\DraftComments::class;
 check('2.15 DraftComments::parseTarget: a page draft only, with a positive id', [$dc::parseTarget('stranka:12'), $dc::parseTarget('stranka:0'), $dc::parseTarget('stranka:12x'), $dc::parseTarget('cast:hlavicka:en'), $dc::parseTarget('popup:3'), $dc::parseTarget('')],
     [['kind' => 'stranka', 'id' => 12], null, null, null, null, null]);

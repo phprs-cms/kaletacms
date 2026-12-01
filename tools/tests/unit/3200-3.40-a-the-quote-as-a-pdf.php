@@ -107,21 +107,9 @@ if (function_exists('imagecreatetruecolor')) {
 }
 
 // the quote as a PDF: the same content as the page, in the quote's language, the header of the lines on every page, page numbers
-$u340Settings = (new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor();
-(new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($u340Settings, ['site_name' => 'Firma 340', 'site_language' => 'cs', 'logo' => '', 'german_register' => '', 'design_system' => '']);
-$u340App = new Kaleta\Core\App([]);
-(new ReflectionProperty(Kaleta\Core\App::class, 'settings'))->setValue($u340App, $u340Settings);
-$u340Lines = [];
-for ($u340I = 1; $u340I <= 40; $u340I++) {
-    $u340Lines[] = ['code' => 'LS-' . $u340I, 'name' => 'Laserová řezačka ' . $u340I, 'description' => $u340I % 2 === 1 ? 'Montáž a zaškolení obsluhy.' : '', 'quantity' => '2.000', 'unit' => 'ks',
-        'unit_price' => '12500.50', 'discount_percent' => $u340I === 2 ? '10.00' : '0.00', 'vat_rate' => '21.00', 'line_net' => '25001.00'];
-}
-$u340Snapshot = ['v' => 1, 'number' => '2026-0340', 'title' => 'Lasery pro dílnu', 'currency' => 'CZK', 'language' => '', 'vat_mode' => 'standard', 'vat_payer' => true,
-    'valid_until' => '2026-12-12', 'discount_percent' => '0.00', 'sent_at' => '2026-11-12 10:00:00',
-    'supplier' => ['name' => 'Řezání 340 s.r.o.', 'reg_no' => '12345678', 'vat_id' => 'CZ12345678', 'register' => '', 'street' => 'Údolní 12', 'city' => 'Brno', 'postcode' => '602 00', 'country' => '', 'phone' => '', 'email' => 'info@example.cz'],
-    'customer' => ['name' => 'Jiří Dvořák', 'company' => 'Dvořák a syn s.r.o.', 'address' => "Křižíkova 5\n186 00 Praha 8", 'reg_no' => '', 'vat_id' => '', 'email' => 'jiri@example.cz'],
-    'intro' => 'Posíláme nabídku podle poptávky.', 'terms' => 'Dodání do 4 týdnů.', 'footer' => 'Řezání 340 s.r.o., zapsaná u KS v Brně', 'lines' => $u340Lines,
-    'totals' => ['net' => '1000040.00', 'vat' => '210008.40', 'gross' => '1210048.40', 'rates' => [['rate' => '21.00', 'net' => '1000040.00', 'vat' => '210008.40']], 'unpriced' => 0]];
+$u340App = unit_quote340_app();
+$u340Lines = unit_quote340_lines();
+$u340Snapshot = unit_quote340_snapshot();
 $u340Sent = ['status' => 'sent', 'replaced_by' => null, 'draft' => false];
 $u340Quote = QuotePdf::render($u340App, $u340Snapshot, $u340Sent);
 $u340Q = $u340Read((string) $u340Quote);

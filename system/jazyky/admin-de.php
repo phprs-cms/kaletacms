@@ -9770,4 +9770,5 @@ return [
     'In the text colour, underlined' => 'In der Textfarbe, unterstrichen',
     'Class of a row by a field (optional)' => 'Klasse einer Zeile nach einem Feld (optional)',
     'Value = class, one per line (at most 20); a row whose field has the value gets the class' => 'Wert = Klasse, eine pro Zeile (höchstens 20); eine Zeile, deren Feld den Wert hat, bekommt die Klasse',
+    'reading and cleaning HTML' => 'Lesen und Bereinigen von HTML',
 ];

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.9: multilingual WordPress – Polylang and WPML (tools/fixtures/wordpress-polylang.xml, wordpress-wpml.xml) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$migState = unit_wp_migration_state();
+$wpRejects = unit_rejects(...);
 check('3.10 WpLanguages::code: the slug Kaleta offers (the old addresses use it), else the locale, else the language; a regional version is kept unless the site has only its language; unknown languages null', [
     Kaleta\Core\WpLanguages::code('cs', 'cs_CZ'), Kaleta\Core\WpLanguages::code('cz', 'cs_CZ'), Kaleta\Core\WpLanguages::code('en', 'en_GB'), Kaleta\Core\WpLanguages::code('pt-br'),
     Kaleta\Core\WpLanguages::code('zh-hans'), Kaleta\Core\WpLanguages::code('nb'), Kaleta\Core\WpLanguages::code('DE'), Kaleta\Core\WpLanguages::code('he', 'he_IL'), Kaleta\Core\WpLanguages::code(''),

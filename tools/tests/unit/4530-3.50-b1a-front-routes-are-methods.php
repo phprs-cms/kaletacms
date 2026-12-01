@@ -15,21 +15,7 @@ check('3.50 B1a: the route methods are private instance methods placed right aft
     array_values(array_map(fn (ReflectionMethod $method): string => $method->getName(), array_filter($b1aRoutes, fn (ReflectionMethod $method): bool => $method->getStartLine() < $b1aHandle->getEndLine()))),
     array_values(array_unique(array_map(fn (ReflectionMethod $method): string => ltrim((string) $method->getReturnType(), '?'), $b1aRoutes))),
 ], [true, [], [], ['Kaleta\Core\Response']]);
-
-/**
- * A kernel on the given settings and request, without a database and without the constructor (which reads the database):
- * enough for the routes that answer from the settings and the request alone.
- */
-$b1aKernelFor = static function (array $settings, array $query = [], array $server = []): Kaleta\Front\Kernel {
-    $app = new Kaleta\Core\App([], new Kaleta\Core\Request($query, [], $server + ['REQUEST_METHOD' => 'GET']));
-    $siteSettings = (new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($siteSettings, $settings + ['site_name' => 'Unit site']);
-    (new ReflectionProperty(Kaleta\Core\App::class, 'settings'))->setValue($app, $siteSettings);
-    $kernel = (new ReflectionClass(Kaleta\Front\Kernel::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Front\Kernel::class, 'app'))->setValue($kernel, $app);
-
-    return $kernel;
-};
+$b1aKernelFor = unit_front_kernel(...);
 $b1aCall = static fn (Kaleta\Front\Kernel $kernel, string $route, mixed ...$arguments): Kaleta\Core\Response => (new ReflectionMethod(Kaleta\Front\Kernel::class, $route))->invoke($kernel, ...$arguments);
 $b1aShape = static fn (Kaleta\Core\Response $response): array => [$response->status, $response->headers['Content-Type'] ?? '', $response->headers['Retry-After'] ?? '', $response->headers['Cache-Control'] ?? ''];
 

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.19.1: the open findings of the daily security audits ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 // N88: a rollback whose copy back fails keeps the set-aside originals and says which files did not come back (the audit's
 // harness: one target not writable stands in for a full disk or a file owned by another user)
 $n88 = sys_get_temp_dir() . '/kaleta-n88-' . bin2hex(random_bytes(4));
@@ -49,7 +51,7 @@ check('3.19.1 (N78): builder anchors skip the ids the site reserves (as texts do
     array_values(array_filter(array_map(fn (array $p): ?string => $p['kotva'] ?? null, $n78Build['deti']))), count($n78Errors),
     array_map(Kaleta\Builder\Build::isFreeAnchor(...), ['gtag', 'GTAG', 'cenik'])],
     [['cenik', 'o-nas'], 10, [false, false, true]]);
-$n78Context = new Kaleta\Builder\Context($headerApp ?? new Kaleta\Core\App([]));
+$n78Context = new Kaleta\Builder\Context(new Kaleta\Core\App([]));
 $n78Html = Kaleta\Builder\Build::html(['v' => 1, 'deti' => [['id' => 'st1', 'typ' => 'nadpis', 'znacka' => 'h2', 'obsah' => ['text' => 'Old'], 'kotva' => 'gtag'],
     ['id' => 'st2', 'typ' => 'nadpis', 'znacka' => 'h2', 'obsah' => ['text' => 'Styled'], 'kotva' => 'grecaptcha', 'styl' => ['zaklad' => ['barva' => 'primarni']]]]], $n78Context);
 check('3.19.1 (N78): a reserved anchor of a stored build is not written – a styled element keeps its style id', [

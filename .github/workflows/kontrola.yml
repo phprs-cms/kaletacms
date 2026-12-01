@@ -80,6 +80,9 @@ jobs:
       - name: Update from the previous release through the admin
         run: tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
+      - name: Update from the previous release with a failing migration rolls back
+        run: FAIL_MIGRATION=1 tools/test-update.sh
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
       - name: Update from 1.0.0 through the admin
         run: tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v1.0.0 }

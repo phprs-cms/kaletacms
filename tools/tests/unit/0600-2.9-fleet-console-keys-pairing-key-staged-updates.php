@@ -23,7 +23,7 @@ check('2.9: Fleet\Link – the pairing key carries the console address, the one-
     Kaleta\Fleet\Link::parseKey(" \n" . chunk_split($fleetKey, 40, "\n")), Kaleta\Fleet\Link::parseKey('kaleta-console:junk'), Kaleta\Fleet\Link::parseKey(str_repeat('ab', 16)),
     Kaleta\Fleet\Link::parseKey(Kaleta\Fleet\Link::makeKey('http://console.example.com', str_repeat('ab', 16), $fleetPub, 'x'))],
     [['url' => 'https://console.example.com', 'code' => str_repeat('ab', 16), 'key' => $fleetPub, 'name' => 'Agency console'], null, null, null]);
-$fleetNow = 1_800_000_000;
+$fleetNow = UNIT_FLEET_NOW;
 $fleetSite = fn (int $id, string $version, string $ring = 'normal', array $more = []): array => $more + ['id' => $id, 'version' => $version, 'ring' => $ring, 'manage_updates' => true,
     'update_allowed' => '', 'status' => 'ok', 'up' => true, 'version_since' => $fleetNow - 50 * 3600, 'update_problem' => false];
 $allowed = fn (array $site, array $sites, bool $security = false, int $firstSeen = 0): string => Kaleta\Fleet\Console::allowedVersion($site, $sites, '2.9.0', $security, $firstSeen, $fleetNow);
@@ -43,7 +43,7 @@ check('2.9: staged updates – canaries first, the rest after 48 hours without p
     $allowed($fleetSite(2, '2.8.0'), [], false, $fleetNow - 10 * 3600),
     $allowed($fleetSite(2, '2.8.0'), [], false, $fleetNow - 49 * 3600),
 ], ['', '', '2.9.0', '2.9.0', '', '', '', '', '', '2.9.0', '2.9.0', '', '2.9.0']);
-$fleetRow = fn (array $more, array $beat = []): array => $more + ['up' => 1, 'last_seen' => date('Y-m-d H:i:s', $fleetNow - 600), 'status' => 'ok', 'heartbeat' => (string) json_encode($beat + ['last_backup' => $fleetNow - 3600, 'cron_last_run' => $fleetNow - 300])];
+$fleetRow = unit_fleet_row(...);
 check('2.9: attention – what is wrong with a site, weighted', [
     Kaleta\Fleet\Console::attention($fleetRow([]), $fleetNow),
     Kaleta\Fleet\Console::attention($fleetRow(['up' => 0, 'status' => 'error']), $fleetNow)['reasons'],
@@ -84,7 +84,7 @@ check('3.16: Fleet\Heartbeat::domainWatch – dates and found/not found only, ne
     Kaleta\Fleet\Heartbeat::domainWatch(null), Kaleta\Fleet\Heartbeat::domainWatch(['checked' => 5, 'demo' => true])],
     [['checked' => 5, 'local' => false, 'certificate' => ['expires' => date('Y-m-d', 1_800_000_000), 'days' => 9, 'error' => false], 'domain' => ['expires' => null, 'days' => null, 'error' => true],
         'mail' => ['error' => false, 'spf' => true, 'dmarc' => false, 'dkim' => true, 'spf_covers_smtp' => null]], null, null]);
-$fleetDay = fn (int $days): string => date('Y-m-d', $fleetNow + $days * 86400 + 3600);
+$fleetDay = unit_fleet_day(...);
 check('3.16: attention – requests waiting over 48 h, bookings to confirm, certificate < 14 days, domain < 30 days, many failed sign-ins; enquiries without spam', [
     Kaleta\Fleet\Console::attention($fleetRow([], ['requests' => ['oldest_waiting_hours' => 49], 'bookings_pending' => 1, 'domain_watch' => ['certificate' => ['expires' => $fleetDay(10)], 'domain' => ['expires' => $fleetDay(20)]],
         'security_7_days' => ['failed_sign_ins' => 50]]), $fleetNow),

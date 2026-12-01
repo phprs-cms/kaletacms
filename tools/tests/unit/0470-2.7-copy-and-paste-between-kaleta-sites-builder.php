@@ -102,11 +102,12 @@ check('Menu::html: a link with a fragment (#…) is never aria-current, the page
     ['text' => 'Home', 'url' => '/', 'nove_okno' => false, 'deti' => []], ['text' => 'Products', 'url' => '/#produkty', 'nove_okno' => false, 'deti' => []],
     ['text' => 'Price list', 'url' => '/sluzby#cenik', 'nove_okno' => false, 'deti' => []], ['text' => 'Contact', 'url' => '#kontakt', 'nove_okno' => false, 'deti' => []],
 ], $path, '/'), 'aria-current'), ['/', '/sluzby']), [1, 0]);
-$linkedParent = Kaleta\Core\Menu::html([['text' => 'O nás', 'url' => '/o-nas', 'nove_okno' => false, 'deti' => [['text' => 'Tým', 'url' => '/tym', 'nove_okno' => false, 'deti' => []]]],
-    ['text' => 'Služby', 'url' => '', 'nove_okno' => false, 'deti' => [['text' => 'Kuchyně', 'url' => '/kuchyne', 'nove_okno' => false, 'deti' => []]]]], '/', '/');
+// in the site's Czech register, the one a visitor sees
+$linkedParent = Kaleta\Core\Language::runWith('cs', fn (): string => Kaleta\Core\Menu::html([['text' => 'O nás', 'url' => '/o-nas', 'nove_okno' => false, 'deti' => [['text' => 'Tým', 'url' => '/tym', 'nove_okno' => false, 'deti' => []]]],
+    ['text' => 'Služby', 'url' => '', 'nove_okno' => false, 'deti' => [['text' => 'Kuchyně', 'url' => '/kuchyne', 'nove_okno' => false, 'deti' => []]]]], '/', '/'));
 preg_match_all('/aria-controls="(ka-podmenu-\d+)"/', $linkedParent, $controls);
 check('3.6 Menu::html: a linked parent keeps its link and gets a toggle button; every toggle controls the id of its own list, ids unique', [
-    str_contains($submenuIds($linkedParent), '<li class="podmenu"><a href="/o-nas">O nás</a><button type="button" class="menu-rozbalit" aria-controls="ka-podmenu-N" aria-label="Submenu: O nás"></button><ul id="ka-podmenu-N">'),
+    str_contains($submenuIds($linkedParent), '<li class="podmenu"><a href="/o-nas">O nás</a><button type="button" class="menu-rozbalit" aria-controls="ka-podmenu-N" aria-label="Podmenu: O nás"></button><ul id="ka-podmenu-N">'),
     count($controls[1]), count(array_unique($controls[1])), array_map(fn (string $id): bool => str_contains($linkedParent, '<ul id="' . $id . '">'), $controls[1]),
 ], [true, 2, 2, [true, true]]);
 // 2.7: icons and descriptions of menu items, a group inside a submenu with its own items (a column of the mega menu)
@@ -152,7 +153,7 @@ check('Navigace: styl ikony, sloupce a popisu menu; popis se na telefonu skryje'
 // 3.5: "Also on tablets" – a long menu collapses behind the button up to 1023 px; the wide panel moves to 1024 px for it, other navigations unchanged
 $navTabletBuild = ['v' => 1, 'deti' => [['id' => 'nt1', 'typ' => 'navigace', 'obsah' => ['mobil_tablet' => true, 'mega' => true], 'deti' => []], ['id' => 'nt2', 'typ' => 'navigace', 'obsah' => [], 'deti' => []]]];
 [$navTabletBuild] = Kaleta\Builder\Build::sanitize($navTabletBuild);
-$navTabletContext = new Kaleta\Builder\Context($headerApp ?? new Kaleta\Core\App([]));
+$navTabletContext = new Kaleta\Builder\Context(new Kaleta\Core\App([]));
 $navTabletContext->source = 'cast:hlavicka:';
 $navTabletHtml = Kaleta\Builder\Build::html($navTabletBuild, $navTabletContext);
 preg_match('/@media \(min-width: 768px\) and \(max-width: 1023px\) \{(.*)\}$/s', $navMegaCss, $navTabletBlock);

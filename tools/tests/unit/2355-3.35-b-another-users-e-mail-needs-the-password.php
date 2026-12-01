@@ -5,6 +5,11 @@ declare(strict_types=1);
 use Kaleta\Admin\Modules\Users;
 
 /* ---------- 3.35 B2: another user's e-mail changes only with the administrator's own password (owner decision 11 Nov 2026) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
+$a3312Du = require KALETA_SYSTEM . '/jazyky/admin-de-du.php';
 check('3.35 B2: what counts as a changed e-mail – letter case and spaces do not, a removed or another address does', [
     Users::emailChanges('jana@example.com', 'jana@example.com'), Users::emailChanges('jana@example.com', ' Jana@Example.COM '),
     Users::emailChanges('jana@example.com', ''), Users::emailChanges('', 'jana@example.com'), Users::emailChanges('jana@example.com', 'jana@example.org'), Users::emailChanges('', ''),

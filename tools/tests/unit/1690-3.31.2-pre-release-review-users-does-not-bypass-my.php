@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 /* ---------- 3.31.2 (pre-release review): Users does not bypass My account; another user's password or second factor needs the administrator's password ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
+$a3312Du = require KALETA_SYSTEM . '/jazyky/admin-de-du.php';
 $s3312Users = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Users.php');
 $s3312Form = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/users/form.php');
 check('[source-pin] 3.31.2: Users ignores one\'s own e-mail, password and two-factor reset; for another account a new password or a turned-off second factor is confirmed with the administrator\'s own password before anything is written', [

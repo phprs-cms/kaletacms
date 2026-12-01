@@ -520,10 +520,10 @@ class Settings extends Module
         return [[...$unconfirmed, ...$sensitive], $confirmReason !== '' ? t($confirmReason) . ' ' . t($proofReason) : $proofReason];
     }
 
-    /** 3.35 review M3: a new site address on another host was posted without the confirmation. */
     /** 3.50 N137: the same host with another scheme or port – passkeys check the exact origin of the address. */
     public const string ORIGIN_CHANGE_CONFIRM = 'The new site address keeps the host name but changes the scheme or the port. Passkeys are checked against the exact address: if the site is not really served there, nobody can sign in with a passkey until the address is put back. Tick the confirmation under the address and save again.';
 
+    /** 3.35 review M3: a new site address on another host was posted without the confirmation. */
     public const string HOST_CHANGE_CONFIRM = 'The new site address has another host name. Passkeys work only on the host they were registered on: those of the old address stop working, and their accounts sign in with the password and the second step until they add new ones. Tick the confirmation under the address and save again.';
 
     /** 3.35 review M3: the answers when a change of how people sign in comes without a fresh proof. */
@@ -951,8 +951,6 @@ class Settings extends Module
         return $this->back('Backup deleted.', '', ['tab' => 'backups']);
     }
 
-    /** Empties the application error log. */
-    /** Lifts a temporary block of the firewall (2.8). */
     /** An exception to the opening hours (2.10, Core\Hours). */
     protected function actionHoursAdd(): Response
     {
@@ -1343,7 +1341,11 @@ class Settings extends Module
         return preg_match('/^[0-9a-f]{16}$/D', $id) === 1 ? $id : '';
     }
 
-    /** 3.19.1 (N88): "nothing has changed" only when the rollback put every file back – otherwise the message says what to do. */
+    /**
+     * 3.19.1 (N88): "nothing has changed" only when the rollback put every file back – otherwise the message says what to do.
+     * 3.59 (CORE-10): only RESTORE_FAILED says so; a refused update source (SOURCE_REFUSED, before any file is written) has its
+     * own code now and gets "nothing has changed" like every other failure.
+     */
     private static function updateFailure(\Throwable $e): string
     {
         return $e->getCode() === Updater::RESTORE_FAILED ? t('The update failed: %s', $e->getMessage()) : t('The update failed: %s Nothing has changed on the site.', t($e->getMessage()));

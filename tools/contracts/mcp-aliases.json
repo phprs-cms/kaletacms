@@ -1,0 +1,516 @@
+{
+    "tools": {
+        "hledej": {
+            "english": "search",
+            "parameters": {
+                "query": "dotaz"
+            }
+        },
+        "importuj_web": {
+            "english": "import_website",
+            "parameters": {
+                "confirm": "potvrdit",
+                "images": "obrazky",
+                "import_id": "import",
+                "keep_starter_pages": "ponechat_vzory",
+                "language": "jazyk",
+                "news": "novinky",
+                "redirects": "presmerovani",
+                "replace_starter_pages": "nahradit_vzory",
+                "url": "adresa"
+            }
+        },
+        "info_o_webu": {
+            "english": "site_info",
+            "parameters": []
+        },
+        "nacti_menu": {
+            "english": "get_menu",
+            "parameters": {
+                "language": "jazyk",
+                "location": "umisteni"
+            }
+        },
+        "nacti_novinku": {
+            "english": "get_news",
+            "parameters": {
+                "id": "id"
+            }
+        },
+        "nacti_stranku": {
+            "english": "get_page",
+            "parameters": {
+                "id": "id"
+            }
+        },
+        "nahled_odkaz": {
+            "english": "preview_link",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "comments": "komentare",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "minutes": "minut",
+                "part": "cast",
+                "popup": "popup",
+                "site": "web",
+                "variant": "varianta"
+            }
+        },
+        "nahraj_soubor": {
+            "english": "upload_file",
+            "parameters": {
+                "alt": "popis",
+                "data": "data",
+                "filename": "nazev",
+                "url": "url"
+            }
+        },
+        "obnov_verzi": {
+            "english": "restore_build_version",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "variant": "varianta",
+                "version_id": "idr"
+            }
+        },
+        "publikuj_stavbu": {
+            "english": "publish_build",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "variant": "varianta"
+            }
+        },
+        "seznam_casti": {
+            "english": "list_site_parts",
+            "parameters": []
+        },
+        "seznam_kategorii": {
+            "english": "list_categories",
+            "parameters": []
+        },
+        "seznam_kolekci": {
+            "english": "list_collections",
+            "parameters": []
+        },
+        "seznam_medii": {
+            "english": "list_media",
+            "parameters": {
+                "limit": "limit",
+                "search": "hledat"
+            }
+        },
+        "seznam_novinek": {
+            "english": "list_news",
+            "parameters": {
+                "category": "kategorie",
+                "limit": "limit",
+                "search": "hledat",
+                "status": "stav"
+            }
+        },
+        "seznam_polozek_kolekce": {
+            "english": "list_collection_items",
+            "parameters": {
+                "category": "kategorie",
+                "collection": "kolekce",
+                "field": "pole",
+                "language": "jazyk",
+                "page": "strana",
+                "search": "hledat",
+                "value": "hodnota",
+                "visible_only": "jen_zobrazene"
+            }
+        },
+        "seznam_poptavek": {
+            "english": "list_enquiries",
+            "parameters": {
+                "category": "kategorie",
+                "limit": "limit",
+                "search": "hledat",
+                "status": "stav"
+            }
+        },
+        "seznam_popupu": {
+            "english": "list_popups",
+            "parameters": []
+        },
+        "seznam_presmerovani": {
+            "english": "list_redirects",
+            "parameters": []
+        },
+        "seznam_stranek": {
+            "english": "list_pages",
+            "parameters": {
+                "search": "hledat"
+            }
+        },
+        "seznam_trid": {
+            "english": "list_classes",
+            "parameters": {
+                "name": "nazev"
+            }
+        },
+        "smaz_stranku": {
+            "english": "trash_page",
+            "parameters": {
+                "id": "id"
+            }
+        },
+        "stavba_nacti": {
+            "english": "get_build",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "texts_only": "jen_texty",
+                "variant": "varianta"
+            }
+        },
+        "stavba_schema": {
+            "english": "builder_schema",
+            "parameters": {
+                "elements": "prvky",
+                "full": "uplne"
+            }
+        },
+        "stavba_uloz": {
+            "english": "save_build",
+            "parameters": {
+                "build": "stavba",
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "publish": "publikovat",
+                "variant": "varianta"
+            }
+        },
+        "stavba_uprav": {
+            "english": "edit_build",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "operations": "operace",
+                "part": "cast",
+                "popup": "popup",
+                "publish": "publikovat",
+                "variant": "varianta"
+            }
+        },
+        "stavba_verze": {
+            "english": "list_build_versions",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "variant": "varianta"
+            }
+        },
+        "stavba_z_html": {
+            "english": "build_from_html",
+            "parameters": {
+                "collection": "kolekce",
+                "html": "html",
+                "id": "id",
+                "language": "jazyk",
+                "mode": "rezim",
+                "overwrite_classes": "prepsat_tridy",
+                "part": "cast",
+                "popup": "popup",
+                "publish": "publikovat",
+                "title": "titulek",
+                "variant": "varianta"
+            }
+        },
+        "uloz_menu": {
+            "english": "save_menu",
+            "parameters": {
+                "items": "polozky",
+                "language": "jazyk",
+                "location": "umisteni"
+            }
+        },
+        "uloz_polozku_kolekce": {
+            "english": "save_collection_item",
+            "parameters": {
+                "canonical_url": "canonical_url",
+                "categories": "kategorie",
+                "collection": "kolekce",
+                "description": "popis",
+                "id": "id",
+                "language": "jazyk",
+                "name": "nazev",
+                "noindex": "noindex",
+                "order": "poradi",
+                "publish_at": "zverejnit_od",
+                "review_by": "review_by",
+                "seo_title": "seo_titulek",
+                "share_image": "obrazek",
+                "slug": "adresa",
+                "valid_until": "valid_until",
+                "values": "data",
+                "visible": "zobrazit"
+            }
+        },
+        "uloz_popup": {
+            "english": "save_popup",
+            "parameters": {
+                "active": "aktivni",
+                "days": "dni",
+                "frequency": "cetnost",
+                "id": "id",
+                "name": "nazev",
+                "order": "poradi",
+                "review_by": "review_by",
+                "rules": "pravidla",
+                "slug": "adresa",
+                "template": "vzor",
+                "trigger": "spoustec",
+                "type": "typ",
+                "valid_until": "valid_until",
+                "value": "hodnota"
+            }
+        },
+        "uloz_presmerovani": {
+            "english": "save_redirect",
+            "parameters": {
+                "code": "typ",
+                "delete": "smazat",
+                "from": "z",
+                "to": "na"
+            }
+        },
+        "uloz_tridy": {
+            "english": "save_classes",
+            "parameters": {
+                "css": "css",
+                "delete": "smazat",
+                "replace": "nahradit"
+            }
+        },
+        "uloz_variantu": {
+            "english": "save_part_variant",
+            "parameters": {
+                "collections": "kolekce",
+                "delete": "smazat",
+                "language": "jazyk",
+                "name": "nazev",
+                "news_items": "novinky",
+                "news_list": "vypis",
+                "pages": "stranky",
+                "part": "cast",
+                "under_pages": "nadrazene",
+                "variant": "varianta"
+            }
+        },
+        "uprav_design_system": {
+            "english": "update_design_system",
+            "parameters": {
+                "design": "ds",
+                "preset": "predvolba"
+            }
+        },
+        "uprav_kolekci": {
+            "english": "update_collection",
+            "parameters": {
+                "admin_menu": "admin_menu",
+                "collection": "kolekce",
+                "fields": "pole",
+                "icon": "icon",
+                "item_pages": "detail",
+                "name": "nazev",
+                "redirect_hidden_to": "presmerovat_skryte",
+                "slug": "adresa",
+                "structured_data": "schema_org"
+            }
+        },
+        "uprav_nastaveni": {
+            "english": "update_settings",
+            "parameters": {
+                "settings": "nastaveni"
+            }
+        },
+        "uprav_novinku": {
+            "english": "update_news",
+            "parameters": {
+                "canonical_url": "canonical_url",
+                "category": "kategorie",
+                "content": "text",
+                "date": "datum",
+                "faq": "faq",
+                "id": "id",
+                "image": "obrazek",
+                "image_caption": "obrazek_popis",
+                "intro": "uvod",
+                "publish": "vydat",
+                "review_by": "review_by",
+                "seo_description": "seo_popis",
+                "seo_title": "seo_titulek",
+                "tags": "stitky",
+                "title": "titulek",
+                "valid_until": "valid_until"
+            }
+        },
+        "uprav_stranku": {
+            "english": "update_page",
+            "parameters": {
+                "canonical_url": "canonical_url",
+                "content": "text",
+                "copy_build": "kopie_stavby",
+                "description": "popis",
+                "head_code": "kod_hlavicky",
+                "id": "id",
+                "in_menu": "v_menu",
+                "language": "jazyk",
+                "noindex": "noindex",
+                "order": "poradi",
+                "parent": "nadrazena",
+                "publish_at": "zverejnit_od",
+                "review_by": "review_by",
+                "seo_title": "seo_titulek",
+                "share_image": "obrazek",
+                "slug": "adresa",
+                "title": "titulek",
+                "translation_of": "preklad_z",
+                "valid_until": "valid_until",
+                "visible": "zobrazit"
+            }
+        },
+        "vloz_sekci": {
+            "english": "insert_section",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "saved_section": "saved_section",
+                "section": "sekce",
+                "variant": "varianta"
+            }
+        },
+        "vytvor_kategorii": {
+            "english": "create_category",
+            "parameters": {
+                "description": "popis",
+                "name": "nazev"
+            }
+        },
+        "vytvor_kolekci": {
+            "english": "create_collection",
+            "parameters": {
+                "admin_menu": "admin_menu",
+                "fields": "pole",
+                "icon": "icon",
+                "item_pages": "detail",
+                "name": "nazev",
+                "preset": "preset",
+                "redirect_hidden_to": "presmerovat_skryte",
+                "slug": "adresa",
+                "structured_data": "schema_org"
+            }
+        },
+        "vytvor_novinku": {
+            "english": "create_news",
+            "parameters": {
+                "canonical_url": "canonical_url",
+                "category": "kategorie",
+                "content": "text",
+                "date": "datum",
+                "faq": "faq",
+                "image": "obrazek",
+                "image_caption": "obrazek_popis",
+                "intro": "uvod",
+                "publish": "vydat",
+                "review_by": "review_by",
+                "seo_description": "seo_popis",
+                "seo_title": "seo_titulek",
+                "tags": "stitky",
+                "title": "titulek",
+                "valid_until": "valid_until"
+            }
+        },
+        "vytvor_stranku": {
+            "english": "create_page",
+            "parameters": {
+                "canonical_url": "canonical_url",
+                "content": "text",
+                "copy_build": "kopie_stavby",
+                "description": "popis",
+                "head_code": "kod_hlavicky",
+                "in_menu": "v_menu",
+                "language": "jazyk",
+                "noindex": "noindex",
+                "order": "poradi",
+                "parent": "nadrazena",
+                "publish_at": "zverejnit_od",
+                "review_by": "review_by",
+                "seo_title": "seo_titulek",
+                "share_image": "obrazek",
+                "slug": "adresa",
+                "title": "titulek",
+                "translation_of": "preklad_z",
+                "valid_until": "valid_until",
+                "visible": "zobrazit"
+            }
+        },
+        "zahod_koncept": {
+            "english": "discard_draft",
+            "parameters": {
+                "category_template": "kategorie_sablona",
+                "collection": "kolekce",
+                "component": "komponenta",
+                "id": "id",
+                "language": "jazyk",
+                "part": "cast",
+                "popup": "popup",
+                "variant": "varianta"
+            }
+        }
+    },
+    "parameters": {
+        "save_section": {
+            "category_template": "kategorie_sablona",
+            "collection": "kolekce",
+            "component": "komponenta",
+            "element": "element",
+            "id": "id",
+            "language": "jazyk",
+            "name": "name",
+            "part": "cast",
+            "popup": "popup",
+            "variant": "varianta"
+        }
+    }
+}

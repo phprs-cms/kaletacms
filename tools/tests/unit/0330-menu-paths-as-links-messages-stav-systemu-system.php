@@ -21,5 +21,4 @@ $builderLinks = Kaleta\Admin\Modules\Pages::dataLinks(['enquiries', 'collections
 check('3.20 U11: builder data links only for allowed modules', [array_keys($builderLinks), $builderLinks['kolekce']], [['poptavky', 'kolekce', 'novaKolekce'], '/admin.php?module=collections&action=items&id=']);
 check('3.20 U11: an editor without any of the modules gets no link', Kaleta\Admin\Modules\Pages::dataLinks(['pages', 'news'], fn (string $q): string => $q), []);
 check('3.20 U13: the component link is there for whoever may open Components', Kaleta\Admin\Modules\Pages::dataLinks(['components'], fn (string $q): string => $q), ['upravKomponentu' => 'module=components&action=edit&id=']);
-Kaleta\Core\Language::set('cs', 'admin-');
-
+Kaleta\Core\Language::set('cs'); // the site texts every file starts with (3.59: a file runs alone or in any order)

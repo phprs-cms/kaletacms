@@ -11,13 +11,7 @@ check('2.14 Whistleblowing: the access code has 20 unambiguous characters in gro
     [strlen($wb::normalizeCode($wbCode)), preg_match('/^[A-Z2-9]{5}(-[A-Z2-9]{5}){3}$/', $wbCode), preg_match('/[01IOL]/', $wbCode), strlen($wb::codeHash('2026-0001', $wbCode)),
         $wb::codeHash('2026-0001', $wbCode) === $wb::codeHash('2026-0001', strtolower(str_replace('-', '', $wbCode))), $wb::codeHash('2026-0001', $wbCode) === $wb::codeHash('2026-0002', $wbCode)],
     [20, 1, 0, 64, true, false]);
-$wbSettings = static function (string $key): Kaleta\Core\Settings {
-    $s = (new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($s, ['secret_key' => $key]);
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'db'))->setValue($s, new Kaleta\Core\Db('mysql:host=127.0.0.1;dbname=none', '', '')); // never connects: the key is set
-
-    return $s;
-};
+$wbSettings = unit_settings_with_key(...);
 $wbSite = $wbSettings(str_repeat('ab', 32));
 $wbSealed = $wb::encrypt($wbSite, 'Vedoucí skladu falšuje evidenci.');
 check('2.14 Whistleblowing: encrypt/decrypt round trip; another site, a damaged value and the connectors key read nothing',

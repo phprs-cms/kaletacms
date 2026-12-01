@@ -6,6 +6,10 @@ use Kaleta\Core\Passkey as P335;
 use Kaleta\Core\SignInPolicy as SP335;
 
 /* ---------- 3.35 A: sign-in with a passkey alone (constructed WebAuthn responses, ES256 and RS256; the sign-in rules) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
 $p335Rp = 'admin.example'; $p335Origin = 'https://admin.example';
 $p335Client = static fn (string $type, string $challenge, string $origin = 'https://admin.example'): string
     => P335::b64((string) json_encode(['type' => $type, 'challenge' => $challenge, 'origin' => $origin, 'crossOrigin' => false], JSON_UNESCAPED_SLASHES));

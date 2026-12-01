@@ -31,11 +31,22 @@ outside service) waits until measurements ask for it. Each release lists what it
 `system/sql/names.php` (`Core\Names`) stays as the map of English aliases, so `{news}` and `{novinky}` both work in
 queries and add-ons may keep either; new tables and columns get English names. The 3.15 bridge in `Core\Db` (a database
 whose tables carry the English names: the marker, the retry after a missing table, the `$english` branch of
-`Migration::statements`) is removed by the next major release – no release ever renamed a database.
+`Migration::statements`) is removed by the next major release – no release ever renamed a database. Every promise that
+4.0 renames tables is withdrawn; the renaming is cancelled for good.
+
+**The business blocks stay built in (decided with the 4.0 plan, 3.59).** CRM (contacts, companies, the pipeline), quotes and
+price lists, bookings, job applications, the newsletter, whistleblowing and the other business features remain built-in
+extensions that an administrator switches on and off (`Core\Extensions::CATALOG`). Nothing of them moves into add-ons, in
+4.0 or later: their MCP tools keep their names (an add-on's tools carry the `ext_<slug>_` prefix, so a move would rename
+them), and their tables stay where they are. Add-ons (`extensions/<slug>/`, `Kaleta\Extension\Api`) are for other
+developers' features.
+
+**4.0 installs only over the final 3.x release (3.61).** A site on an older 3.x first updates to 3.61 – as any update, in
+one step from its own version – and then gets 4.0. 3.58.1 proved that path from as far back as 3.12.1.
 
 | Release | What |
 |---|---|
-| 4.0 | No date and no fixed content yet. What needs a major: removing the 3.15 bridge, export format 3 by default (format 2 still read), a unique key on `source_norm` once the reported collisions are resolved. Never installed automatically – the administrator starts it, a backup comes first. 4.x is published in `aktualizace-4.json`, which only 3.15+ reads. MCP tools, parameters and Czech aliases unchanged. |
+| 4.0 | No date and no fixed content yet. What needs a major: removing the 3.15 bridge, export format 3 by default (format 2 still read), a unique key on `source_norm` once the reported collisions are resolved. Never installed automatically – the administrator starts it, a backup comes first. 4.x is published in `aktualizace-4.json`: 3.15+ reads it and shows the offer, but installs it only from 3.61, the newest 3.x. MCP tools, parameters and Czech aliases unchanged. |
 | 4.1 | UTC instants table by table (docs/design/4.0-data-model.md §6 step 2). |
 
 No support window is promised for any 3.x release – administrators are prompted to update to the latest release so

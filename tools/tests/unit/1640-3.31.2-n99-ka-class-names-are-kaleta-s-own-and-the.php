@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- 3.31.2 (N99): "ka-" class names are Kaleta's own, and the collection list is only ever fetched from its own page ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$n25App = new Kaleta\Core\App([]);
+$n25Html = fn (array $build): string => Kaleta\Builder\Build::html($build, new Kaleta\Builder\Context($n25App));
+$frontScripts = ['image/web.js' => (string) file_get_contents(dirname(__DIR__, 3) . '/image/web.js'), 'image/vitals.js' => (string) file_get_contents(dirname(__DIR__, 3) . '/image/vitals.js')]; // the scripts 1130 read before 3.59
 // every class the public scripts look up is a "ka-" class or one the page frame writes itself; a "ka-" name is refused as a
 // user class in every path that reads Build::CLASS_PATTERN (builder, MCP, imports, shared classes, kits)
 preg_match_all('/\.(ka-[a-z0-9-]*[a-z0-9])/', $frontScripts['image/web.js'] . $frontScripts['image/vitals.js'], $n99Hooks);

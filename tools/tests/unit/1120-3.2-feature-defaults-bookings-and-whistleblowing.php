@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.2: feature defaults – Bookings and Whistleblowing are features, Statistics has one switch ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 check('[source-pin] 3.2: Bookings and Whistleblowing are features that new installations start without; a site that never saved its choice gets neither', [
     Kaleta\Core\Extensions::CATALOG['bookings'][2], Kaleta\Core\Extensions::CATALOG['whistleblowing'][2],
     array_values(array_intersect(['bookings', 'whistleblowing', 'statistika'], Kaleta\Core\Extensions::enabled($reportSettings(['extensions' => ''])))),

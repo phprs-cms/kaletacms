@@ -17,9 +17,10 @@ Both runners take the files in number order. A file whose name does not match `N
   start it with the section's one-line header as the existing files do. Do not append to someone else's file just because
   it is the last one – that is what made the old single files a merge conflict in every release.
 - **Unit file:** `<?php`, `declare(strict_types=1);`, the `use` imports it needs, then `check('label', $actual, $expected);`
-  calls. All files share one global scope (a later file may use a variable an earlier one prepared), so prefix your
-  variables (`$i333…`) as before. `php tools/unit-tests.php 1790` runs just that file (any part of a file name works, e.g.
-  `fleet`); what earlier files prepare for it (variables, the active language) is replayed first without counting.
+  calls. Every file is self-contained (3.59): never read a variable another file set. What several files need is a named
+  function in `tools/tests/unit/fixtures.php` (`unit_settings()`, `unit_report_data()`, `unit_admin_parity()` …); prefix
+  your variables (`$i333…`) as before. `php tools/unit-tests.php 1790` runs just that file (any part of a file name works,
+  e.g. `fleet`), in any order; 5550 fails when a file reads a variable it never sets.
 - **Partial smoke runs (3.45):** `ONLY=<number or part of a name>[,…]` and `START=<number or part of a name>` run part of
   `tools/test.sh` on the snapshot of the installed site (top of `tools/test.sh`, `smoke_snapshot_*` in `bootstrap.sh`); the
   sections defining a helper (`name() {` at the start of a line) or an upper-case variable a selected one uses join the run to

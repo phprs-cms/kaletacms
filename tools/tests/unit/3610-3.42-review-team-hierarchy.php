@@ -7,6 +7,8 @@ use Kaleta\Core\Inbox;
 use Kaleta\Core\Language;
 
 /* ---------- 3.42 review: the team hierarchy – what a stand-in and a manager are told, the forms of a department ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 $r342fSettings = $reportSettings([]);
 $r342fMail = fn (string $kind, string $lang = 'en'): string => Inbox::mail($r342fSettings, ['jazyk' => $lang, 'register' => ''], ['kind' => $kind, 'actor_name' => '', 'excerpt' => ''],
     ['kind' => 'quote', 'id' => 7, 'title' => 'Q-2026-0007', 'path' => ''], 'https://x/1', 'https://x/2')[0];

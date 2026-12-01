@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- 3.3.3: authentication, sessions, whistleblowing and page passwords ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$reportSettings = unit_settings(...);
 $authSource = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Auth.php');
 preg_match('/public function login\(.*?\n    }\n/s', $authSource, $loginSource);
 check('3.3.3 (N51): sign-in checks the lock and the block before the password, verifies the dummy hash for them, and answers every failure with one text', [

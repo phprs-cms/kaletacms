@@ -29,7 +29,7 @@ U4240_JH="$WORK/u4240-hana.jar"; U4240_JO="$WORK/u4240-olga.jar"; rm -f "$U4240_
 
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n%% the CV of Petra U4240 bytes-u4240\n' > "$WORK/u4240-cv.pdf"
 u4240_page() { rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/u4240-form.html" "$B/$U4240_SLUG/fitter-u4240"
-  U4240_SRC=$(u4240_field zdroj); U4240_EL=$(u4240_field prvek); U4240_TIME=$(u4240_field as_cas); U4240_SIG=$(u4240_field as_podpis); sleep 4; sq "DELETE FROM ka_kontrola_ip" > /dev/null; }
+  U4240_SRC=$(u4240_field zdroj); U4240_EL=$(u4240_field prvek); U4240_TIME=$(u4240_field as_cas); U4240_SIG=$(u4240_field as_podpis); as_backdate "formular|$U4240_SRC|$U4240_EL" U4240_TIME U4240_SIG; sq "DELETE FROM ka_kontrola_ip" > /dev/null; }
 u4240_submit() { curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -F "zdroj=$U4240_SRC" -F "prvek=$U4240_EL" -F "zpet=/$U4240_SLUG/fitter-u4240" -F "as_cas=$U4240_TIME" -F "as_podpis=$U4240_SIG" \
   -F "p0=Petra Dvorak U4240" -F "p1=petra-u4240@example.com" -F "p2=777424000" -F "p3=@$WORK/u4240-cv.pdf;filename=CV Petra.pdf" -F "p4=I fit pipes U4240" -F "p5=1" -F "p6=Fitter U4240"; }
 

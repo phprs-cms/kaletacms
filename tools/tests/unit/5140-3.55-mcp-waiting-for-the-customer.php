@@ -6,6 +6,8 @@ use Kaleta\Mcp\Catalog as C5140Catalog;
 use Kaleta\Mcp\Translator as C5140Translator;
 
 /* ---------- 3.55 MCP: waiting for the customer – list_enquiries status=waiting, update_enquiry waiting, the shape of tools/list ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$parity = unit_admin_parity();
 
 $c5140Tools = array_column(array_map(Kaleta\Mcp\Server::listed(...), C5140Translator::listAll(Kaleta\Mcp\Tools::definitions())), null, 'name');
 $c5140Update = $c5140Tools['update_enquiry']['inputSchema'] ?? [];

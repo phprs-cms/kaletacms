@@ -8,6 +8,11 @@ use Kaleta\Admin\Modules\Tags;
 use Kaleta\Core\Auth;
 
 /* ---------- 3.35 B6 (N107, N108): the publish rule in Collections and Tags ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
+$a3312Du = require KALETA_SYSTEM . '/jazyky/admin-de-du.php';
 check('3.35 B6 N107: a draft is a hidden item that is not scheduled', [
     Collections::isDraft(['zobrazit' => 0, 'zverejnit_od' => null]), Collections::isDraft(['zobrazit' => 1, 'zverejnit_od' => null]),
     Collections::isDraft(['zobrazit' => 0, 'zverejnit_od' => '2030-01-01 10:00:00']), Collections::isDraft([]),

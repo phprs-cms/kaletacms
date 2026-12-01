@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.54 A1: the customer set of a newsletter is the per-contact rule of testimonial requests – a won deal or a quote the customer accepted, each only with its feature ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$a5000App = unit_newsletter_app(...);
 use Kaleta\Core\Deals as A5010Deals;
 use Kaleta\Core\Mailing as A5010Mailing;
 use Kaleta\Core\Quotes as A5010Quotes;

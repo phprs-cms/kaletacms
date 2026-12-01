@@ -5,32 +5,8 @@ declare(strict_types=1);
 /* ---------- 3.54 A1/A2: one recipient function – the audience, its count, the campaign-name rule, strict values and the edit lock of a scheduled newsletter ---------- */
 use Kaleta\Core\Mailing as A5000Mailing;
 
-// an App over an SQLite copy of the tables (settings and the signed-in person set as the classes cache them)
-$a5000App = function (array $settings, ?array $user = ['idu' => 1, 'admin' => 2]): Kaleta\Core\App {
-    $db = new Kaleta\Core\Db('sqlite::memory:', '', '');
-    $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-    (new ReflectionProperty($db, 'pdo'))->setValue($db, $pdo);
-    $pdo->exec('CREATE TABLE ka_odberatele (ido INTEGER PRIMARY KEY, email TEXT NOT NULL, stav INTEGER NOT NULL, language TEXT NOT NULL DEFAULT \'\', contact_id INTEGER NULL)');
-    $pdo->exec('CREATE TABLE ka_restore_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, hash TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (kind, hash))');
-    $pdo->exec("INSERT INTO ka_restore_ledger (kind, hash, created_at) VALUES ('key', '" . str_repeat('ab', 32) . "', '2026-11-25 10:00:00')"); // the fingerprint key
-    $pdo->exec("CREATE TABLE ka_newsletters (id INTEGER PRIMARY KEY, subject TEXT, preheader TEXT DEFAULT '', intro TEXT DEFAULT '', news_mode TEXT DEFAULT 'none', news_count INTEGER DEFAULT 3,
-        news_ids TEXT DEFAULT '', button_label TEXT DEFAULT '', button_url TEXT DEFAULT '', language TEXT DEFAULT '', status TEXT DEFAULT 'draft', scheduled_at TEXT NULL,
-        audience TEXT NOT NULL DEFAULT 'all', audience_filter TEXT NOT NULL DEFAULT '', author INTEGER NULL, created TEXT NULL, changed TEXT NULL)");
-    $pdo->exec('CREATE TABLE ka_deals (id INTEGER PRIMARY KEY, contact_id INTEGER, stage TEXT, closed_at TEXT NULL)');
-    $pdo->exec('CREATE TABLE ka_quotes (id INTEGER PRIMARY KEY, contact_id INTEGER, status TEXT, history TEXT)');
-    $s = new Kaleta\Core\Settings($db);
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($s, $settings + ['site_language' => 'cs', 'additional_languages' => 'en,de', 'extensions' => 'newsletter,jazyky', 'pipeline_stages' => '']);
-    (new ReflectionProperty(Kaleta\Core\Settings::class, 'lazyRead'))->setValue($s, array_fill_keys((new ReflectionMethod(Kaleta\Core\Settings::class, 'keysWith'))->invoke(null, 'lazy'), true));
-    $auth = (new ReflectionClass(Kaleta\Core\Auth::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\Auth::class, 'user'))->setValue($auth, $user);
-    $app = (new ReflectionClass(Kaleta\Core\App::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty(Kaleta\Core\App::class, 'db'))->setValue($app, $db);
-    (new ReflectionProperty(Kaleta\Core\App::class, 'settings'))->setValue($app, $s);
-    (new ReflectionProperty(Kaleta\Core\App::class, 'auth'))->setValue($app, $auth);
-    Kaleta\Core\Audience::forgetCustomers();
-
-    return $app;
-};
+// an App over an SQLite copy of the tables (unit_newsletter_app in fixtures.php)
+$a5000App = unit_newsletter_app(...);
 $a5000Try = function (callable $call): string {
     try {
         $result = $call();

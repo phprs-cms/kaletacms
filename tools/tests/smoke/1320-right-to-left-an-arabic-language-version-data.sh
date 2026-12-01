@@ -116,10 +116,15 @@ expect "3.12 scale: old addresses redirect – an Arabic product, ?lang=ar, a pr
 SC3=$(get39 "/ar/$SCOL/alashrta"); contains -q 'dir="rtl"' "$WORK/response" && contains -q "href=\"/ar/$SCOL/pro-[a-z-]*fs-0" "$WORK/response" && SC3="$SC3 ok"
 curl -s -o "$WORK/response" -G "$B/ar/search" --data-urlencode "q=دعامه الركبه"; SC4=$(grep -o "href=\"/ar/$SCOL/[a-z0-9-]*\"" "$WORK/response" | sort -u | wc -l | tr -d ' ')
 # 3.12: the news index of an Arabic post made before (ة kept) is emptied by migration 0089 and filled again before a search
+# 3.59: the background jobs are held while the old index is written and the admin request runs the migration – a pass after
+# that request's answer (once a minute, so only when the section reached it a minute after the last pass) or one still
+# running from the search above filled the index again before it was read, and the check saw it filled instead of emptied
+background_jobs hold; background_jobs settle
 SC_NEWS=$(sq "SELECT idc FROM ka_novinky WHERE jazyk = 'ar' AND titulek = 'نصيحة التمرين رقم 1'")
 sq "UPDATE ka_novinky SET visible = 1, datum = '$(site_time '-1 day')', hledani = 'نصيحة التمرين رقم 1' WHERE idc = $SC_NEWS; UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0089-arabic-search-index,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
 curl -s -b "$JAR" -o /dev/null "$B/admin.php"
 SC_INDEX=$(sq "SELECT COALESCE(hledani, 'NULL') FROM ka_novinky WHERE idc = $SC_NEWS")
+background_jobs resume
 # 3.52 (B1): the index is filled by the background job search_index, no longer by every search; 3.53 (A3): the job fills
 # pages and items first – the cron runs go on until nothing waits
 fill_search_index

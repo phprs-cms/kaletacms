@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.20 pre-release review (N320-1 … N320-12) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$leadApp = new Kaleta\Core\App([]);
+$builderScript = (string) file_get_contents(dirname(__DIR__, 3) . '/image/stavitel.js');
 $n320Origin = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/EnquiryOrigin.php');
 $n320Links = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/news/links.php');
 check('[source-pin] 3.20 review (N320-1, N320-5): the footer link to the report form is stored root-relative (Core\\Menu adds the base path); "Check again" posts to, and returns to, the module the screen was opened from', [

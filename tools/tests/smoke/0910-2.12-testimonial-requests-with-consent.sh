@@ -8,7 +8,7 @@ REF_LINK=$(php -r '$t = json_decode(json_decode(file_get_contents($argv[1]), tru
 [ -n "$REF_LINK" ] && expect "testimonials: only a hash of the token is stored" "$(sq "SELECT COUNT(*) FROM ka_testimonial_requests WHERE idp = $REF_ENQUIRY AND token_hash = SHA2('${REF_LINK#_testimonial/}', 256)")" "1" || { echo "  CHYBA  request_testimonial"; head -c 400 "$WORK/response"; ERRORS=$((ERRORS+1)); }
 curl -s -D "$WORK/headers" -o "$WORK/formular.html" "$B/$REF_LINK"
 grep -q 'name="consent_words"' "$WORK/formular.html" && grep -q 'name="consent_photo"' "$WORK/formular.html" && grep -q 'noindex' "$WORK/formular.html" && echo "  ok     testimonials: the customer's page asks for the words and two separate consents" || { echo "  CHYBA  stránka pro referenci"; ERRORS=$((ERRORS+1)); }
-REF_TIME=$(field_value as_cas || true); REF_SIGNATURE=$(field_value as_podpis || true); sleep 4
+REF_TIME=$(field_value as_cas || true); REF_SIGNATURE=$(field_value as_podpis || true); as_backdate "testimonial|${REF_LINK#_testimonial/}" REF_TIME REF_SIGNATURE
 curl -s -o "$WORK/response" -X POST "$B/$REF_LINK" -d "as_cas=$REF_TIME" -d "as_podpis=$REF_SIGNATURE" --data-urlencode "text=Výborná spolupráce, vše včas." -d "name=Eva Nováková"
 grep -q 'only with your consent\|jen s vaším souhlasem' "$WORK/response" && echo "  ok     testimonials: nothing is saved without the consent" || { echo "  CHYBA  souhlas"; ERRORS=$((ERRORS+1)); }
 curl -s -o "$WORK/response" -X POST "$B/$REF_LINK" -d "as_cas=$REF_TIME" -d "as_podpis=$REF_SIGNATURE" --data-urlencode "text=Výborná spolupráce, vše <b>včas</b>." -d "name=Eva Nováková" --data-urlencode "role=ředitelka, ACME" -d consent_words=1

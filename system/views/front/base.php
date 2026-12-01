@@ -17,7 +17,6 @@
  * @var string $jazyk  language code of the displayed version of the site (cs, en…) for <html lang> and <html dir> (rtl for Arabic)
  * @var string $jazyky_html  ready-made language version switcher; empty if the site has a single language
  * @var bool $sNovinkami  the News extension is enabled (links to RSS)
- * @var list<array{titulek:string, seo_link:string, uvod:bool}> $stranky  pages "in the menu" (the home page has an empty slug) – only for older templates
  * @var list<array{text:string, url:string, nove_okno:bool, deti:list<array<string, mixed>>, novinky?:bool}> $menu  main menu (Vzhled → Menu), items may have a submenu
  * @var list<array<string, mixed>> $menu_paticka  footer menu (empty until the administrator builds it)
  * @var callable(list<array<string, mixed>>, string, string): string $menu_html  menu items as <li> (Core\Menu::html: items, page path, home page url)

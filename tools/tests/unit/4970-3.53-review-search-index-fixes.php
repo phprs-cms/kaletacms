@@ -34,7 +34,7 @@ check('3.53 review: "l\'hôtel", "d’emploi", "women\'s" search "hotel", "emplo
     $r970Rank("l'hôtel", 'fr'), $r970Rank('women\'s', 'en'), $r970Rank('d’emploi', 'fr'), array_column(SiteSearch::words('R&B e-mail', 'en'), 'word')],
     [[['word' => 'hotel', 'terms' => ['hotel']]], ['emploi', 'women', 'rock', 'roll'], ['Hôtel du Parc'], ['Women'], ['Emploi'], ['r b', 'e mail']]);
 
-// the occurrences ordering is a parameter (its default the constant tools/bench-search.php turns off)
+// the occurrences ordering is a parameter (its default is the constant ORDER_BY_OCCURRENCES)
 check('3.53 review: indexSql – without the occurrences ordering the scan orders by "0", the conditions stay', [
     SiteSearch::indexSql(SiteSearch::words('media', 'cs'), 'h', byOccurrences: false)['occurrences'],
     SiteSearch::indexSql(SiteSearch::words('media', 'cs'), 'h', byOccurrences: false)['conditions'] === SiteSearch::indexSql(SiteSearch::words('media', 'cs'), 'h')['conditions']],

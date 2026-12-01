@@ -6,6 +6,11 @@
 # PACKAGE=dist/kaleta-X.Y.Z.zip tests a real release package instead (tools/release.php; the manifest next to it), signed
 # with the publisher's key the old release already trusts – run it before uploading a release.
 # MAINTENANCE=1 updates a site that is in maintenance mode (3.31.2, N102).
+# FAIL_MIGRATION=1 (3.59, NEW-3): the package carries one more migration that fails on purpose. The update must roll back: the
+# site stays on FROM with its files and its database as they were, and the admin says "Nothing has changed on the site." (the
+# test site's admin is Czech: "Na webu se nic nezměnilo."). The database is compared whole when FROM has the working tree's
+# database version (the default FROM, the release before HEAD); from an older FROM the real migrations run first – additive,
+# as always. Not with PACKAGE, not from a FROM before 2.8 (its Updater records no update.failed).
 # MANIFEST=dist/aktualizace-stable.json takes the stable manifest instead (a patch of the stable line, docs/RELEASING.md).
 # 3.9: the manifest's signatures v1 and v2 are checked first. v2 also covers the package address the test points to its
 # own channel, so for an old release that checks v2 (3.9+) v2 is signed again with a throwaway key it trusts; v1 stays
@@ -54,6 +59,9 @@ php -r '$f = $argv[1]; $c = (string) file_get_contents($f); if (!str_contains($c
 "${MYSQL[@]}" "$DB_NAME" -e "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('aktualizace_url', 'http://127.0.0.1:9/none.json'), ('update_url', 'http://127.0.0.1:9/none.json') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)"
 # 1.x: the old admin URLs, old settings keys and the Modal element exist; from 2.0 on the update runs through the current admin
 FROM_1X=0; [ "${FROM_VERSION%%.*}" = 1 ] && FROM_1X=1
+if [ "${FAIL_MIGRATION:-0}" = 1 ] && { [ -n "${PACKAGE:-}" ] || [ "$FROM_1X" = 1 ]; }; then echo "  CHYBA  FAIL_MIGRATION=1 builds its own package and updates through the current admin (no PACKAGE, no 1.x FROM)"; exit 1; fi
+# the check reads the event update.failed (and ka_events), which an Updater before 2.8 does not record
+if [ "${FAIL_MIGRATION:-0}" = 1 ] && [[ "$(git -C "$ROOT" show "$FROM:system/src/Core/Updater.php" 2>/dev/null || true)" != *update.failed* ]]; then echo "  CHYBA  FAIL_MIGRATION=1 needs a FROM whose Updater records update.failed (2.8 or later; $FROM does not)"; exit 1; fi
 curl -s -c "$JAR" -o "$WORK/response" "$B/admin.php"; TOKEN=$(csrf)
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$TOKEN" -d user=admin --data-urlencode "password=$PASSWORD"
 check "old version: home page" /
@@ -108,6 +116,11 @@ foreach (file($channel . '/../nove-soubory.txt', FILE_IGNORE_NEW_LINES) as $s) {
     if (!preg_match($unhashed, $s)) {
         $hashes[$s] = hash('sha256', $content);
     }
+}
+// 3.59 (NEW-3): FAIL_MIGRATION=1 – one more migration, numbered after every real one, fails on purpose: an unknown column (1054
+// is not an error the migration runner takes for "already applied"), so the update request rolls the files back
+if (getenv('FAIL_MIGRATION') === '1') {
+    $zip->addFromString('system/sql/migrace/9999-deliberate-failure.sql', "-- tools/test-update.sh FAIL_MIGRATION=1: this migration fails on purpose\nSELECT kaleta_deliberate_failure FROM ka_nastaveni;\n");
 }
 // like tools/release.php: classes of the old release that the new one no longer has ride along for the update request
 $newFiles = array_flip(file($channel . '/../nove-soubory.txt', FILE_IGNORE_NEW_LINES));
@@ -269,6 +282,21 @@ for m in $(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; if (defined
 done
 echo "  ok     before the update: CRM run $CRM_RUN planted (contacts|deals: $CRM_PLANTED), $(echo $SHOWN_BEFORE | wc -w | tr -d ' ') sections answer with data"
 
+# 3.59 (NEW-3): what a rolled-back update must leave as it was – every file outside storage/ and media/, the structure and the
+# migration state of the database, the content
+if [ "${FAIL_MIGRATION:-0}" = 1 ]; then
+  site_files() { php -r '$root = $argv[1]; $h = []; foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $f) {
+    $p = substr($f->getPathname(), strlen($root) + 1); if (!preg_match("#^(storage|media)/|^config\.php$#", $p)) { $h[$p] = hash_file("sha256", $f->getPathname()); } } ksort($h);
+    foreach ($h as $p => $x) { echo $x, "  ", $p, "\n"; }' -- "$WORK/web"; }
+  db_shape() { sql "SET SESSION group_concat_max_len = 16777216; SELECT CONCAT(
+    SHA2((SELECT GROUP_CONCAT(CONCAT_WS(':', TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, IFNULL(COLUMN_DEFAULT, '~')) ORDER BY TABLE_NAME, ORDINAL_POSITION SEPARATOR '|') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()), 256), ' ',
+    SHA2((SELECT GROUP_CONCAT(CONCAT_WS(':', TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME) ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX SEPARATOR '|') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()), 256))"; }
+  db_state() { sql "SELECT CONCAT_WS(' | ', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'), (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'data_migrations'))"; }
+  db_content() { sql "CHECKSUM TABLE ka_stranky, ka_novinky, ka_kategorie, ka_presmerovani, ka_uzivatele" | awk '{ printf "%s ", $2 }'; }
+  site_files > "$WORK/files-before.txt"; SHAPE_BEFORE=$(db_shape); STATE_BEFORE=$(db_state); CONTENT_BEFORE=$(db_content)
+  EVENTS_BEFORE=$(sql "SELECT COUNT(*) FROM ka_events WHERE type = 'update.failed'")
+fi
+
 echo "== update through the admin"
 # the channel under the key of the old release (1.4.0 and older: aktualizace_url) and of the current one
 [ "$FROM_1X" = 1 ] && OLD_KEY="('aktualizace_url','http://127.0.0.1:$CHANNEL_PORT/aktualizace.json'), " || OLD_KEY=""
@@ -294,6 +322,31 @@ else
     grep -qF "$NEW_VERSION" "$WORK/response" && echo "  ok     the old release is offered $NEW_VERSION" || { echo "  CHYBA  the old release's update offer"; ERRORS=$((ERRORS+1)); }
   fi
   curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&action=update" -d "_csrf=$TOKEN" || { echo "  CHYBA  the update request got no answer; server log:"; tail -20 "$WORK/server.log"; exit 1; }
+fi
+if [ "${FAIL_MIGRATION:-0}" = 1 ]; then
+  echo "== 3.59 (NEW-3): a migration that fails rolls the update back"
+  grep -qF 'Na webu se nic nezměnilo.' "$WORK/response" && grep -qF 'kaleta_deliberate_failure' "$WORK/response" \
+    && echo "  ok     the admin names the failure and says nothing has changed on the site" \
+    || { echo "  CHYBA  the message after the failed update:"; sed 's/<[^>]*>//g' "$WORK/response" | grep -i -m3 'aktualiz'; ERRORS=$((ERRORS+1)); }
+  expect "the site stays on $FROM_VERSION" "$(sed -n "s/^const KALETA_VERSION = '\(.*\)';/\1/p" "$WORK/web/system/bootstrap.php")" "$FROM_VERSION"
+  site_files > "$WORK/files-after.txt"
+  if cmp -s "$WORK/files-before.txt" "$WORK/files-after.txt"; then echo "  ok     every file outside storage/ and media/ is byte-equal to before the update ($(wc -l < "$WORK/files-after.txt" | tr -d ' ') files)"
+  else echo "  CHYBA  files changed by the rolled-back update:"; diff "$WORK/files-before.txt" "$WORK/files-after.txt" | head -10; ERRORS=$((ERRORS+1)); fi
+  TREE_DB=$(sed -n "s/.*KALETA_DB_VERSION = \([0-9]*\).*/\1/p" "$ROOT/system/bootstrap.php")
+  if [ "${FROM_DB:-0}" = "$TREE_DB" ]; then
+    expect "the database: the same structure, migration state and content as before the update" "$(db_shape)|$(db_state)|$(db_content)" "$SHAPE_BEFORE|$STATE_BEFORE|$CONTENT_BEFORE"
+  else
+    expect "the database: the content as before the update (the structure is not compared – $FROM has database $FROM_DB, the real migrations up to $TREE_DB ran first)" "$(db_content)" "$CONTENT_BEFORE"
+  fi
+  expect "one update.failed event, no maintenance lock left" "$(( $(sql "SELECT COUNT(*) FROM ka_events WHERE type = 'update.failed'") - EVENTS_BEFORE ))|$([ -e "$WORK/web/storage/udrzba.lock" ] && echo locked || echo open)" "1|open"
+  rm -f "$WORK"/web/storage/cache/stranky/*.html
+  check "home page after the rollback" /
+  check "admin after the rollback" /admin.php
+  if [ -s "$WORK/web/storage/log/chyby.log" ]; then echo "== application error log:"; cat "$WORK/web/storage/log/chyby.log"; ERRORS=$((ERRORS+1)); fi
+  if grep -qE 'Fatal|Warning|Deprecated' "$WORK/server.log"; then echo "== server log:"; grep -E 'Fatal|Warning|Deprecated' "$WORK/server.log" | head; ERRORS=$((ERRORS+1)); fi
+  "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`"
+  echo; [ "$ERRORS" -eq 0 ] && echo "ROLLBACK OF A FAILED UPDATE FROM $FROM OK" || { echo "ERRORS: $ERRORS"; exit 1; }
+  exit 0
 fi
 if grep -qF "$NEW_VERSION" "$WORK/response"; then echo "  ok     update installed"; else
   echo "  CHYBA  update failed:"; sed 's/<[^>]*>//g' "$WORK/response" | grep -i -m3 'aktualiz'; exit 1; fi

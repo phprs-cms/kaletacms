@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 /* ---------- T1 (Q1): a PHP deprecation is logged, never thrown ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$adminCs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$adminDe = require KALETA_SYSTEM . '/jazyky/admin-de.php';
+$a3312Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';
 $t1Log = sys_get_temp_dir() . '/kaleta-t1-errors-' . getmypid() . '.log';
 @unlink($t1Log);
 Kaleta\Core\ErrorLog::$path = $t1Log;

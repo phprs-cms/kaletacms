@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-const KALETA_VERSION = '3.58.1';
+const KALETA_VERSION = '3.59.0';
 
 /** Number of the last migration in system/sql/migrace - the site uses it to tell that it must update the database after an update (checked by tools/test.sh). */
 const KALETA_DB_VERSION = 144;
@@ -25,8 +25,9 @@ const KALETA_MIN_PHP = '8.3';
  * ones it uses when the server has them (a warning). tools/release.php writes both lists into the signed update manifest
  * ("rozsireni"): a site is not offered, and never installs, a release that needs an extension its server lacks
  * (Core\Updater, Core\PhpExtensions) – as with KALETA_MIN_PHP.
+ * 3.59: dom too – the HTML parser (Dom\HTMLDocument on PHP 8.4, system/compat on 8.3, whose classes extend \DOMDocument).
  */
-const KALETA_REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'sodium'];
+const KALETA_REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'sodium', 'dom'];
 const KALETA_RECOMMENDED_EXTENSIONS = ['gd', 'fileinfo', 'curl', 'zip', 'exif', 'intl'];
 
 if (version_compare(PHP_VERSION, KALETA_MIN_PHP, '<')) {

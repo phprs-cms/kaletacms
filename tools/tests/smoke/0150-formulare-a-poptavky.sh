@@ -18,6 +18,17 @@ hook_check() { php -r '$c = json_decode(explode("\n", trim(file_get_contents($ar
 curl -s -o "$WORK/formular.html" "$B/kontakt"
 grep -q 'class="ka-formular"' "$WORK/formular.html" && grep -q 'name="as_podpis"' "$WORK/formular.html" && echo "  ok     kontakt má poptávkový formulář" || { echo "  CHYBA  formulář na kontaktu"; ERRORS=$((ERRORS+1)); }
 field_value() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/formular.html" | head -1 | sed 's/.*value="//;s/"$//'; }
+# as_backdate <purpose> <time variable> <signature variable> (3.59, TESTS-11): instead of waiting out Antispam::MIN_SECONDS with
+# sleep 4, the form's time is signed a minute in the past with the site's secret key – the same HMAC as Core\Antispam::fields,
+# the product does not change. The page's own signature must belong to <purpose> first, so a wrong purpose fails here, not later.
+as_backdate() {
+  local as_key as_out; [ -n "${!2:-}" ] || return 0 # no form on the page: the submit that follows reports it
+  as_key=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'secret_key'")
+  if as_out=$(php -r '[, $purpose, $time, $signature, $key] = $argv; if (!hash_equals(hash_hmac("sha256", "$purpose|$time", $key), $signature)) { exit(1); }
+    $time = time() - 60; echo $time, " ", hash_hmac("sha256", "$purpose|$time", $key);' -- "$1" "${!2}" "${!3:-}" "$as_key"); then
+    printf -v "$2" '%s' "${as_out% *}"; printf -v "$3" '%s' "${as_out#* }"
+  else echo "  CHYBA  as_backdate: the signature of the form is not one for \"$1\""; ERRORS=$((ERRORS+1)); fi
+}
 FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis)
 grep -q 'method="post" action="/form"' "$WORK/formular.html" && ! grep -q 'action="/formular"' "$WORK/formular.html" && echo "  ok     3.7: a form posts to the English /form" || { echo "  CHYBA  3.7: form action: $(grep -o 'action="[^"]*"' "$WORK/formular.html" | sort -u | tr '\n' ' ')"; ERRORS=$((ERRORS+1)); }
 # 3.7: submit_form posts to the English /form, the checks right below to the Czech /formular (forms on pages cached before 3.7)
@@ -28,7 +39,7 @@ case "$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdro
 check "hlášení po příliš rychlém odeslání radí počkat" 200 "/kontakt?form=$FORM_ELEMENT&result=rychle" "Počkejte prosím chvilku a odešlete ho znovu"
 grep -q 'type="text" autocomplete="name"' "$WORK/formular.html" && grep -q 'type="tel" autocomplete="tel" maxlength="30" pattern="' "$WORK/formular.html" && echo "  ok     jméno s automatickým vyplněním, telefon s kontrolou v prohlížeči" || { echo "  CHYBA  autocomplete jména nebo vzor telefonu"; ERRORS=$((ERRORS+1)); }
 grep -q 'name="as_cas" value="[0-9]*" data-cekat="4"' "$WORK/formular.html" && echo "  ok     formulář nese minimální dobu pro odložené odeslání" || { echo "  CHYBA  data-cekat u formuláře"; ERRORS=$((ERRORS+1)); }
-sleep 4
+as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 location=$(submit_form -H "Referer: $B/kontakt?utm_source=newsletter&utm_medium=email&utm_campaign=jaro" -d p0=Jana --data-urlencode p1=jana@example.cz -d p2= --data-urlencode "p3=Chci kuchyň na míru." -d p4=1)
 case "$location" in *"/kontakt?form=$FORM_ELEMENT&result=ok#"*"$FORM_ELEMENT") echo "  ok     odeslání formuláře";; *) echo "  CHYBA  odeslání formuláře: $location"; ERRORS=$((ERRORS+1));; esac
 expect "poptávka uložena" "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT CONCAT(COUNT(*), '/', MAX(email), '/', MAX(stav)) FROM ka_poptavky")" "1/jana@example.cz/0"

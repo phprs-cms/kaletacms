@@ -12,6 +12,8 @@ use Kaleta\Core\Tasks;
 use Kaleta\Mcp\Catalog;
 
 /* ---------- 3.42 B: the team hierarchy – departments, reports to, absences with a deputy, the stand-in, escalation ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 check('3.42 B: an absence – both days as dates, the end not before the start nor already past, at most a year', [
     Absences::refusal('2026-12-20', '2027-01-02', '2026-11-15'), Absences::refusal('2026-11-15', '2026-11-15', '2026-11-15'),
     Absences::refusal('2026-12-20', '2026-12-19', '2026-11-15'), Absences::refusal('2026-11-01', '2026-11-14', '2026-11-15'),

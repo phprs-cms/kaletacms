@@ -26,7 +26,7 @@ expect "3.15 N46: the report page has a CSP that keeps it on this site and no Re
 grep -q 'compliance officer' "$WORK/response" && grep -q 'noindex' "$WORK/response" && ! grep -q 'googletagmanager\|data-souhlas=\|cookies-lista\|<script src="https://\|challenges.cloudflare.com\|cf-turnstile' "$WORK/response" \
   && echo "  ok     whistleblowing: the page is not indexed and carries no tracking code, consent bar, CAPTCHA or third-party script" || { echo "  CHYBA  whistleblowing page privacy"; ERRORS=$((ERRORS+1)); }
 cp "$WORK/response" "$WORK/formular.html"; WB_TIME=$(field_value as_cas); WB_SIGNATURE=$(field_value as_podpis)
-sleep 4
+as_backdate oznameni WB_TIME WB_SIGNATURE
 WB_HTTP=$(curl -s -o "$WORK/response" -w '%{http_code}' -X POST "$B/_report" -F "as_cas=$WB_TIME" -F "as_podpis=$WB_SIGNATURE" --form-string "text=Vedoucí skladu falšuje evidenci docházky." -F name= -F contact= -F "files[]=@$WORK/cv.pdf")
 WB_NUMBER=$(grep -o 'ka-oznameni-cislo">[0-9-]*' "$WORK/response" | sed 's/.*>//'); WB_CODE=$(grep -o 'ka-oznameni-kod">[A-Z0-9-]*' "$WORK/response" | sed 's/.*>//')
 expect "whistleblowing: an anonymous report with an attachment got the first case number of the year and a code (3.3.3: no CAPTCHA answer needed)" "$WB_HTTP|$WB_NUMBER|$(printf '%s' "$WB_CODE" | tr -d '-' | wc -c | tr -d ' ')" "200|$(date +%Y)-0001|20"

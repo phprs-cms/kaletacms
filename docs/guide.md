@@ -1009,11 +1009,12 @@ and the sealed private files).
 Without a connection to the storage the manual way still works: upload `kaleta-….sql.gz.enc` over FTP into
 `storage/zalohy/` and the `media/` folder into the site's root, then restore it with the recovery key.
 
-**PHP extensions (3.57):** Kaleta needs `pdo_mysql`, `mbstring` and `sodium` (the installer refuses to install without
-them) and uses `gd`, `fileinfo`, `curl`, `zip`, `exif` and `intl` when the server has them. Every release states its own
-list in the signed update information: a release that needs an extension your server lacks is not offered – Backups and
-updates and System status name the extension to ask the hosting for – and the update checks the package's own list again
-before it writes a file. System status also says which recommended extension a new version will run without.
+**PHP extensions (3.57):** Kaleta needs `pdo_mysql`, `mbstring`, `sodium` and, from 3.59, `dom` (the installer refuses
+to install without them) and uses `gd`, `fileinfo`, `curl`, `zip`, `exif` and `intl` when the server has them. Every
+release states its own list in the signed update information: a release that needs an extension your server lacks is
+not offered – Backups and updates and System status name the extension to ask the hosting for – and the update checks
+the package's own list again before it writes a file. System status also says which recommended extension a new
+version will run without.
 
 **Import and export → Export of the whole site** creates an open package with the content and media – for moving (see
 above) or keeping your content outside Kaleta. Enquiries, subscribers and accounts are not exported.

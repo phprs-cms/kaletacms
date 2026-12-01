@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.6: WordPress menus, authors and page builders (tools/fixtures/wordpress-migration.xml) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$wpState = unit_wp_sample_state();
 $migPath = KALETA_ROOT . '/tools/fixtures/wordpress-migration.xml';
 $migHeader = (new Kaleta\Core\WpFile($migPath))->header();
 check('3.6 WpFile: nav_menu terms, author e-mails (lowercase, only to find a user) and term numbers of categories and tags',

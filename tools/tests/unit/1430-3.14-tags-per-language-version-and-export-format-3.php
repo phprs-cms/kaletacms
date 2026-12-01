@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.14: tags per language version and export format 3 (data model §3 answer 5, §4) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$schemaColumns310 = unit_schema_columns();
 check('3.14: the export writes format 2 unless asked (format 3 becomes the default in 4.0), the import reads up to format 3',
     [Kaleta\Core\SiteExport::FORMAT_VERSION, Kaleta\Core\ExportFormat::DEFAULT, Kaleta\Core\ExportFormat::NEWEST], [2, 2, 3]);
 // every row of every imported table survives format 3 and back: the English keys of a table never meet another of its

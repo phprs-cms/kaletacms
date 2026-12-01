@@ -28,7 +28,7 @@ printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >
 printf '<!DOCTYPE html><html><body><script>alert(1)</script></body></html>' > "$WORK/t334-fake.pdf"
 t334_submit() { curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -F "zdroj=$T334_SRC" -F "prvek=$T334_EL" -F "zpet=/$T334_SLUG/technician-t334" -F "as_cas=$T334_TIME" -F "as_podpis=$T334_SIG" \
   -F "p0=Ivan Novak T334" -F "p1=ivan-t334@example.com" -F "p2=777334334" -F "p4=I would like to work for you" -F "p5=1" -F "p6=Technician T334" "$@"; }
-sleep 4
+as_backdate "formular|$T334_SRC|$T334_EL" T334_TIME T334_SIG
 sq "DROP TABLE IF EXISTS ka_t334_mail; CREATE TABLE ka_t334_mail AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user');
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('smtp_port', '1'), ('smtp_encryption', 'zadne'), ('smtp_user', ''); DELETE FROM ka_kontrola_ip" > /dev/null
 T334_E0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_poptavky"); T334_C0=$(sq "SELECT COUNT(*) FROM ka_contacts"); T334_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
@@ -53,7 +53,7 @@ sq "DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_
 # a general form with the Purpose "job application": a spontaneous application, not an enquiry
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -sL -o "$WORK/formular.html" "$B/kontakt"; T334_PAGE=$(field_value zdroj | sed 's/^stranka://')
 t334_php '$b = Kaleta\Builder\Build::fromJson($app->db()->value("SELECT stavba FROM {stranky} WHERE ids = ?", ['"${T334_PAGE:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { if (($n["typ"] ?? "") === "formular") { $n["obsah"]["ucel"] = "uchazec"; } if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $app->db()->update("stranky", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["ids" => '"${T334_PAGE:-0}"']);' > /dev/null
-rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); sleep 4
+rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
 submit_form --data-urlencode "p0=Eva Spont T334" --data-urlencode p1=eva-t334@example.com -d p2=777334335 --data-urlencode "p3=Any opening for a designer?" -d p4=1 > /dev/null
 expect "3.34: a form with the Purpose \"job application\" on an ordinary page – a spontaneous application (no position), not an enquiry" \

@@ -5,6 +5,11 @@ declare(strict_types=1);
 use Kaleta\Front\QuotePdf;
 
 /* ---------- 3.40 review: the fixes of the security review of quote PDFs, quotes II and applications II ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$u340App = unit_quote340_app();
+$u340Lines = unit_quote340_lines();
+$u340Snapshot = unit_quote340_snapshot();
+$u340Sent = ['status' => 'sent', 'replaced_by' => null, 'draft' => false];
 
 // M1: no address under /application-consent/ is ever kept among the addresses not found (a mangled link still carries its token)
 check('3.40 review M1: every path under /application-consent/ is private – mangled, with a language prefix, in any case; /quote/ still is, other addresses are not', array_map(Kaleta\Core\NotFound::isPrivate(...), [

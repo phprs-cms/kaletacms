@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /* ---------- 3.13: the connection's prompts are Kaleta's skills ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$pluginParameters = unit_mcp_parameters();
+$pluginIsSetting = unit_claude_may_set(...);
 // Every prompt has a title and a description; every argument it declares is used and every {placeholder} is declared;
 // every snake_case word of its text is a tool, a parameter, a setting, a prompt or one of its terms (so a renamed or
 // invented tool name fails here); and every tool it names that an essentials connection does not list has its runner

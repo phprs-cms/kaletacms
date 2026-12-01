@@ -23,7 +23,7 @@ printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >
 printf 'MZ\220\000\003\000\000\000This program cannot be run in DOS mode' > "$WORK/u4230-setup.pdf"
 u4230_submit() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$U4230_B/form" -F "zdroj=$U4230_SRC" -F "prvek=$U4230_EL" -F "zpet=/$U4230_SLUG/welder-u4230" -F "as_cas=$U4230_TIME" -F "as_podpis=$U4230_SIG" \
   -F "p0=Jana Kovar U4230" -F "p1=jana-u4230@example.com" -F "p2=777423000" -F "p4=I weld" -F "p5=1" -F "p6=Welder U4230" "$@"; }
-sleep 4
+as_backdate "formular|$U4230_SRC|$U4230_EL" U4230_TIME U4230_SIG
 sq "DROP TABLE IF EXISTS ka_u4230_mail; CREATE TABLE ka_u4230_mail AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user');
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('smtp_port', '1'), ('smtp_encryption', 'zadne'), ('smtp_user', ''); DELETE FROM ka_kontrola_ip" > /dev/null
 U4230_A0=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_applications"); U4230_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")

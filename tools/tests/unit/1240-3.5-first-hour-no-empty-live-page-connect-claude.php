@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.5 "First hour": no empty live page, Connect Claude first, the Bookings set-up ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$schemaSql = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
 $pagesModule = Kaleta\Admin\Modules\Pages::class;
 check('3.5 UXA-02 Pages::visibility: a page with nothing to show waits hidden for its build; a visible page and hiding are unchanged', [
     $pagesModule::visibility(true, false, false), $pagesModule::visibility(true, false, true), $pagesModule::visibility(true, true, false), $pagesModule::visibility(false, false, false)],

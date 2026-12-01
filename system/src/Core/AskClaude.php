@@ -129,15 +129,6 @@ final class AskClaude
         return ClaudeConnection::reachable(ClaudeConnection::status($db, $settings));
     }
 
-    /**
-     * When a Claude connection last called the site (any person, any connection), or null – 3.18: reliable for an OAuth
-     * connection idle for more than an hour too (Core\ClaudeConnection).
-     */
-    public static function lastCall(Db $db, Settings $settings): ?string
-    {
-        return ClaudeConnection::status($db, $settings)['last_call'];
-    }
-
     /** The address of the site's MCP endpoint for the Claude connector, with the scheme and host of the request. */
     public static function mcpUrl(App $app): string
     {

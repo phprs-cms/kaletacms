@@ -5,6 +5,10 @@ declare(strict_types=1);
 use Kaleta\Core\MonthlyReport;
 
 /* ---------- 3.29.1 review N3291-1: no timing oracle for user names and e-mails – the dummy hash has this PHP's cost ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$authSource = (string) file_get_contents(dirname(__DIR__, 3) . '/system/src/Core/Auth.php'); // the text 1190 read before 3.59
+$reportSettings = unit_settings(...);
+$reportData = unit_report_data();
 $dummy3291 = (new ReflectionMethod(Kaleta\Core\Auth::class, 'dummyHash'))->invoke(null);
 $costOf3291 = static fn (string $hash): int => (int) (password_get_info($hash)['options']['cost'] ?? 0);
 $defaultCost3291 = $costOf3291(password_hash('cost-probe-3291', PASSWORD_DEFAULT));

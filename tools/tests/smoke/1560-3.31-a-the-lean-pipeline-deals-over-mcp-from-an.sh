@@ -12,7 +12,7 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posled
 T331_JANA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 't331-jana'"); T331_PETR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 't331-petr'"); T331_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 T331_TJ=$(t331_token 3 "$T331_JANA" t331-jana work); T331_TP=$(t331_token 4 "$T331_PETR" t331-petr work); T331_TA=$(t331_token 5 "$T331_ADMIN" t331-admin all)
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('contacts_backfill', '{\"enquiry\":2000000000,\"booking\":2000000000,\"subscriber\":2000000000}')" > /dev/null
-curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); sleep 4
+curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
 submit_form --data-urlencode "p0=Karel Dvořák" --data-urlencode p1=karel.t331@firma-t331.cz -d p2=777331331 --data-urlencode "p3=Secret message T331" -d p4=1 > /dev/null
 T331_E1=$(sq "SELECT MAX(idp) FROM ka_poptavky"); T331_C1=$(sq "SELECT IFNULL(contact_id, 0) FROM ka_poptavky WHERE idp = ${T331_E1:-0}")

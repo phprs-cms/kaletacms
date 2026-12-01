@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 /* ---------- 3.30 (agent X): the console's inventory, expiry calendar and update rings (Fleet\Inventory, Fleet\Calendar, Fleet\Rollout) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$c329Settings = unit_settings_over_defaults(...);
+$c329Now = 1_800_000_000;
+$c329Day = fn (int $days): string => date('Y-m-d', $c329Now + $days * 86400);
+$c329Up = ['up' => 1, 'up_status' => 200, 'last_seen' => date('Y-m-d H:i:s', $c329Now - 600)];
 $x330Now = 1_800_000_000; // Friday 15 January 2027, 08:00 UTC
 $x330Clean = fn (string $key, mixed $v): mixed => Kaleta\Fleet\Console::clean([$key => $v])[$key];
 check('3.30 Console::clean – the inventory parts: enums and versions by pattern, short names only (unique, at most 40, never the whistleblowing channel), a real day', [

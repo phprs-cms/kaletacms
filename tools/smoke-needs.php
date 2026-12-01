@@ -9,8 +9,7 @@ declare(strict_types=1);
  *
  * For every helper function a section in the run calls (a "name() {" line elsewhere, called at a command position) and every
  * upper-case shell variable it reads ($NAME, ${NAME…}) that nothing in the run assigns, the last earlier section that defines
- * it joins the run – and, in turn, what that section needs. Static and approximate, like the unit runner's closure
- * (unit_test_closure in tools/tests/unit/bootstrap.php): state an earlier section left in the database is not seen.
+ * it joins the run – and, in turn, what that section needs. Static and approximate: state an earlier section left in the database is not seen.
  * Prints one line per added section: "<file> <name>,<name>…".
  */
 if (PHP_SAPI !== 'cli' || $argc < 2) {

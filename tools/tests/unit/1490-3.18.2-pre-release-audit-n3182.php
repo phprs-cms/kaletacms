@@ -6,6 +6,8 @@ use Kaleta\Core\Migration;
 use Kaleta\Core\Files;
 
 /* ---------- 3.18.2 pre-release audit (N3182) ---------- */
+// fixtures (fixtures.php, 3.59): what this file once took from an earlier one
+$reportSettings = unit_settings(...);
 // N3182-3: a /media/ path longer than the platform's maximum made is_file() warn under open_basedir, and the error handler
 // (Core\App) turned the warning into a crash of Site audit; Files::isFile caps the length – run with open_basedir set
 if (DIRECTORY_SEPARATOR === '/' && function_exists('shell_exec')) {

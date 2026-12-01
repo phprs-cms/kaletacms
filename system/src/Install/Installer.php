@@ -157,7 +157,8 @@ final class Installer
     public static function extensionLabels(): array
     {
         return ['pdo_mysql' => [t('pdo_mysql extension'), t('connection to a MySQL / MariaDB database')], 'mbstring' => [t('mbstring extension'), t('working with accented text (UTF-8)')],
-            'sodium' => [t('sodium extension'), t('encrypting stored passwords, CVs and private files')]];
+            'sodium' => [t('sodium extension'), t('encrypting stored passwords, CVs and private files')],
+            'dom' => [t('dom extension'), t('reading and cleaning the HTML of pages, news and imports')]];
     }
 
     /**

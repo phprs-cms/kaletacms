@@ -289,7 +289,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   **Slovník builderu anglicky (od 1.6, `Mcp\Vocabulary`):** stavby, obsah prvků, styly a `builder_schema` jdou přes MCP anglicky (`type`, `content`,
   `style`, `children`, `button`, `mobile`, `primary`…), uložené stavby zůstávají české; na vstupu projde i česká podoba. Nový prvek, pole, vlastnost
   stylu nebo token = záznam ve `Vocabulary` (jinak selže unit test, který převádí všechny sekce knihovny tam a zpět).
-  **Parita:** každá akce administrace je v mapě `$parity` v `tools/unit-tests.php` – čtení, nástroj MCP, nebo „admin: důvod“.
+  **Parita:** každá akce administrace je v mapě `unit_admin_parity()` v `tools/tests/unit/fixtures.php` – čtení, nástroj MCP, nebo „admin: důvod“.
   **Sady nástrojů (3.36):** každý nástroj z `Catalog::TOOLS` patří aspoň do jedné z `ESSENTIALS`, `WORK`, `MIGRATION`, `FLEET`,
   nebo do `ON_DEMAND` (jen sada all), nikdy do `ON_DEMAND` a zároveň jinam; ESSENTIALS nové nástroje neberou. Každá sada se vejde
   do `Catalog::BUDGETS` (hlídá unit 2550), Fleet se nabízí jen se zapnutým rozšířením (`SET_NEEDS`), nová spojení začínají na essentials.

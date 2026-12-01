@@ -64,8 +64,13 @@ final class Updater
     public const int STALE = 3910;
     public const int WRONG_CHANNEL = 3911;
 
-    /** 3.41 review L4: the exception code of a source the site may not use (not https, another port, an internal address). */
-    public const int SOURCE_REFUSED = 3912;
+    /**
+     * 3.41 review L4: the exception code of a source the site may not use (not https, another port, an internal address).
+     * 3.59 (CORE-10): its own code – until 3.58 it shared 3912 with RESTORE_FAILED, so a refused package address during
+     * install() was reported as a rollback that left files behind (without "Nothing has changed on the site."). Every code
+     * here is distinct (unit 5520).
+     */
+    public const int SOURCE_REFUSED = 3914;
 
     /**
      * 3.19.1 (N88): the exception code of an update whose rollback could not put every file back – the site is a mix of

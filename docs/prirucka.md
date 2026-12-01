@@ -962,8 +962,8 @@ a zapečetěné soukromé soubory).
 Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sql.gz.enc` přes FTP do `storage/zalohy/` a složku
 `media/` do kořene webu a zálohu obnovte s obnovovacím klíčem.
 
-**Rozšíření PHP (3.57):** Kaleta potřebuje `pdo_mysql`, `mbstring` a `sodium` (bez nich instalátor instalaci odmítne)
-a používá `gd`, `fileinfo`, `curl`, `zip`, `exif` a `intl`, když je server má. Každé vydání uvádí svůj seznam
+**Rozšíření PHP (3.57):** Kaleta potřebuje `pdo_mysql`, `mbstring`, `sodium` a od 3.59 `dom` (bez nich instalátor instalaci
+odmítne) a používá `gd`, `fileinfo`, `curl`, `zip`, `exif` a `intl`, když je server má. Každé vydání uvádí svůj seznam
 v podepsané informaci o aktualizaci: vydání, které potřebuje rozšíření, jež váš server nemá, se nenabídne – Zálohy
 a aktualizace i Stav systému řeknou, o které rozšíření požádat hosting – a aktualizace před zápisem prvního souboru
 zkontroluje i seznam v samotném balíčku. Stav systému také řekne, bez kterého doporučeného rozšíření nová verze poběží.
