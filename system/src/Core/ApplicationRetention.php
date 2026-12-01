@@ -8,7 +8,7 @@ namespace Kaleta\Core;
  * How long job applications are kept (3.34, split out of Core\Applications in 3.47): the day an application goes
  * (deletionDate, expired), the warning to its responsible person (dueForWarning), the confirmation an administrator gives
  * for applications moved from Enquiries (confirmedUpTo, confirmRetention, adoptRetention, awaitingConfirmation) and the
- * daily clean-up itself (purge). Core\Applications keeps a forward for every public member.
+ * daily clean-up itself (purge).
  */
 final class ApplicationRetention
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
 
 /**
@@ -307,7 +308,7 @@ final class News extends Module
             $this->db->update('novinky', $data, ['idc' => $id]);
             if ($previous['seo_link'] !== $data['seo_link'] && $previous['visible']) {
                 // a published news item changed its slug: the old one is redirected so that links and search engines do not lose the page
-                Redirects::add($this->db, \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/' . $previous['seo_link'], (string) $previous['jazyk']),
+                RedirectStore::add($this->db, \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/' . $previous['seo_link'], (string) $previous['jazyk']),
                     \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/' . $data['seo_link'], $data['jazyk']));
             }
         } else {

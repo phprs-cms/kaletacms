@@ -729,7 +729,7 @@ final class WpImport
         $starter = !self::previewedStarters($state) ? null : StarterPages::makeRoom($this->db, $this->settings, self::oldPath((string) $p['odkaz']), $target['slug'], $language, self::isHomeLink((string) $p['odkaz']),
             array_values(array_map('intval', (array) ($state['volby']['ponechat_vzory'] ?? []))), $state['vzory'], array_values(array_map('intval', (array) ($state['volby']['nahradit_vzory'] ?? []))),
             (bool) $articleStatus['visible']); // 3.33 review M2: a hidden imported front page leaves the starter home page in place
-        // a page directly under the site root must not take a slug the system uses (Pages::slugReserved; a nested one never collides)
+        // a page directly under the site root must not take a slug the system uses (Routes::slugReserved; a nested one never collides)
         $seo = $this->freeSlug('stranky', $target['slug'], $language, '', $state, 120);
         $text = WpContent::sanitize($p['obsah'], $state['prilohy']);
         $plugin = $this->seo($p, '', 200, 300, $state);
@@ -892,7 +892,7 @@ final class WpImport
             $seo = (string) $existing['seo_link'];
             $fields = json_decode((string) $existing['pole'], true) ?: $fields;
         } else {
-            $seo = self::availableSlug($wanted, fn (string $url): bool => in_array($url, Pages::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$url])
+            $seo = self::availableSlug($wanted, fn (string $url): bool => in_array($url, Routes::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$url])
                 || $this->db->value('SELECT idk FROM {kolekce} WHERE seo_link = ?', [$url]) !== null || $this->db->value('SELECT ids FROM {stranky} WHERE seo_link = ?', [$url]) !== null);
             $name = $preset !== null ? Language::runWith(Language::defaults($this->settings), fn (): string => t((string) $preset['name'])) : WpTypes::label($type);
             // a product catalogue keeps the preset (the enquiry basket and comparison find its fields), its structured data and item template
@@ -1250,7 +1250,7 @@ final class WpImport
         $prefix = Language::splitPrefix('/' . $path);
         $language = $prefix !== null && in_array($prefix[0], Language::additional($settings), true) ? $prefix[0] : '';
         $slug = $language !== '' ? trim((string) $prefix[1], '/') : $path;
-        if ($language !== '' && $slug !== '' && !str_contains($slug, '/') && !Pages::slugReserved($slug, $db)) {
+        if ($language !== '' && $slug !== '' && !str_contains($slug, '/') && !Routes::slugReserved($slug, $db)) {
             return $db->value('SELECT 1 FROM {stranky} WHERE seo_link = ? AND jazyk = ? AND smazano IS NULL', [$slug, $language]) !== null
                 || $db->value('SELECT 1 FROM {presmerovani} WHERE z_adresy = ?', [$path]) !== null;
         }
@@ -1336,7 +1336,7 @@ final class WpImport
      */
     private function freeSlug(string $table, string $base, string $language, string $path, array &$state, int $max): string
     {
-        $reserved = fn (string $slug): bool => $table === 'stranky' && Pages::slugReserved($slug, $this->db);
+        $reserved = fn (string $slug): bool => $table === 'stranky' && Routes::slugReserved($slug, $this->db);
         $inLanguage = fn (string $slug): bool => $this->db->value('SELECT 1 FROM {' . $table . '} WHERE seo_link = ? AND jazyk = ?', [$slug, $language]) !== null;
         if (Slug::perLanguage($this->db) && !$this->globalSlugKey($table)) {
             return Slug::makeUnique($base, fn (string $slug): bool => $reserved($slug) || Slug::taken($this->db, $table, $slug, $language), $max);

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
-use Kaleta\Core\Db;
 use Kaleta\Core\RedirectRules;
+use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
 
 /**
@@ -34,34 +34,8 @@ final class Redirects extends Module
         return isset($modules['broken_links']) ? 'Addresses' : self::NAME;
     }
 
-    /**
-     * The row that blocks $from under the collation of z_adresy (N319-2) – 3.50.1: Core\RedirectStore::twin, this name stays for callers.
-     *
-     * @return array{idp: int, z_adresy: string, na_adresu: string}|null
-     */
-    public static function twin(Db $db, string $from, int $exceptIdp = 0, bool $sameForm = false): ?array
-    {
-        return \Kaleta\Core\RedirectStore::twin($db, $from, $exceptIdp, $sameForm);
-    }
-
     /** What a person saving $from by hand (the admin form, MCP save_redirect) is told when twin() finds a row (N319-2). */
     public const string TWIN = 'An old address that differs from this one only in letter case or accents is already saved: %s. Change that redirect instead – until Kaleta 4.0 the two cannot have different targets.';
-
-    /** Adds a redirect $z → $commandName (no chains, twins taken over, links healed) – 3.50.1: Core\RedirectStore::add. */
-    public static function add(Db $db, string $z, string $commandName, bool $heal = true): void
-    {
-        \Kaleta\Core\RedirectStore::add($db, $z, $commandName, $heal);
-    }
-
-    /**
-     * The row twin() found takes over the new old address (N319-2) – 3.50.1: Core\RedirectStore::takeOver.
-     *
-     * @param array{idp: int, z_adresy: string, na_adresu: string} $twin
-     */
-    public static function takeOver(Db $db, array $twin, string $from, string $to, int $code): void
-    {
-        \Kaleta\Core\RedirectStore::takeOver($db, $twin, $from, $to, $code);
-    }
 
     private const int PER_PAGE = 50;
 
@@ -129,7 +103,7 @@ final class Redirects extends Module
         }
         // N319-2: an address the database counts as one already saved (cafe for café) – that redirect is changed instead,
         // never silently retargeted; an edit cannot take another row's address in any letter case either
-        if (($twin = self::twin($this->db, $from, $idp, $idp > 0)) !== null) {
+        if (($twin = RedirectStore::twin($this->db, $from, $idp, $idp > 0)) !== null) {
             return $this->back(t(self::TWIN, '/' . $twin['z_adresy']), type: 'chyba');
         }
         if ($idp > 0) {
@@ -139,7 +113,7 @@ final class Redirects extends Module
         } elseif (RedirectRules::isPattern($from) || $code === RedirectRules::GONE) {
             RedirectRules::store($this->db, $from, $target, $code);
         } else {
-            self::add($this->db, $z, $target);
+            RedirectStore::add($this->db, $z, $target);
         }
         $this->db->run('UPDATE {presmerovani} SET typ = ?, auto_score = NULL WHERE z_adresy = ?', [$code, $from]);
         $this->db->delete('nenalezeno', ['cesta' => trim($z, '/')]);

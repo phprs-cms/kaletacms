@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Kaleta\Core\Money;
 use Kaleta\Core\Prices;
+use Kaleta\Core\QuoteIntake;
+use Kaleta\Core\QuoteLines;
+use Kaleta\Core\QuoteNumbers;
 use Kaleta\Core\Quotes;
 
 /* ---------- 3.38 A: internal prices, money in whole numbers and the core of quotes ---------- */
@@ -51,16 +54,16 @@ check('3.38 Money::totals: the whole-quote discount on each line, VAT per rate o
     0, 18333, [0], ['net' => 0, 'vat' => 0, 'gross' => 0, 'rates' => [], 'unpriced' => 0]]);
 
 // Quotes: the totals as DECIMAL texts, the numbering, the statuses, the basket of an enquiry, why it cannot be sent
-check('3.38 Quotes::computeTotals: the stored lines to DECIMAL texts per rate', Quotes::computeTotals([
+check('3.38 Quotes::computeTotals: the stored lines to DECIMAL texts per rate', QuoteLines::computeTotals([
     ['unit_price' => '100.00', 'quantity' => '2.000', 'discount_percent' => '0.00', 'vat_rate' => '21.00'],
     ['unit_price' => '19.99', 'quantity' => '3.000', 'discount_percent' => '10.00', 'vat_rate' => '12.00'],
     ['unit_price' => null, 'quantity' => '1.000', 'discount_percent' => '0.00', 'vat_rate' => '21.00']], '5', 'standard'),
     ['net' => '241.27', 'vat' => '46.05', 'gross' => '287.32', 'rates' => [['rate' => '21.00', 'net' => '190.00', 'vat' => '39.90'], ['rate' => '12.00', 'net' => '51.27', 'vat' => '6.15']], 'unpriced' => 1]);
 check('3.38 Quotes::formatNumber: the year, the padded counter and a prefix (design A-7)', [
-    Quotes::formatNumber('{YYYY}-{NNNN}', 2026, 12), Quotes::formatNumber('N{YYYY}-{NNNN}', 2026, 1), Quotes::formatNumber('Q{YY}/{NNNNNN}', 2026, 345), Quotes::formatNumber('', 2027, 3),
-    Quotes::formatNumber('{YYYY}-{NN}', 2026, 1234),
+    QuoteNumbers::formatNumber('{YYYY}-{NNNN}', 2026, 12), QuoteNumbers::formatNumber('N{YYYY}-{NNNN}', 2026, 1), QuoteNumbers::formatNumber('Q{YY}/{NNNNNN}', 2026, 345), QuoteNumbers::formatNumber('', 2027, 3),
+    QuoteNumbers::formatNumber('{YYYY}-{NN}', 2026, 1234),
 ], ['2026-0012', 'N2026-0001', 'Q26/000345', '2027-0003', '2026-1234']);
-check('3.38 Quotes::formatRefusal: a format needs the year and one counter, plain characters around, at most 21 characters', array_map(fn (string $f): bool => Quotes::formatRefusal($f) === null,
+check('3.38 Quotes::formatRefusal: a format needs the year and one counter, plain characters around, at most 21 characters', array_map(fn (string $f): bool => QuoteNumbers::formatRefusal($f) === null,
     ['{YYYY}-{NNNN}', 'N{YYYY}-{NNNN}', 'Q {YY}/{NNN}', '{NNNN}', '{YYYY}', '{YYYY}-{NNNN}-{NN}', '<b>{YYYY}{NNNN}', 'VERYLONGPREFIX{YYYY}-{NNNN}']),
     [true, true, true, false, false, false, false, false]);
 check('3.38 Quotes statuses: draft → sent only through markSent; accepted and declined go back to sent; expired is final; every status has a label', [
@@ -68,8 +71,8 @@ check('3.38 Quotes statuses: draft → sent only through markSent; accepted and 
     array_keys(Quotes::STATUS_LABELS) === Quotes::STATUSES, array_keys(Quotes::TRANSITIONS) === Quotes::STATUSES,
 ], [[], ['accepted', 'declined', 'expired'], ['sent'], ['sent'], [], true, true]);
 check('3.38 Quotes::parseBasket: the basket lines a form stores, in any site language; other text ignored', [
-    Quotes::parseBasket("3 × Lehátko Basic – Modrá (LB-1-M)\n1 × Lehátko Pro (LP-2)\nNotiz: bitte schnell"),
-    Quotes::parseBasket("2 × Massage table – Grey\n12 × Liege Komfort (LK-9)\n0 × Nic (X)\n5 x Not a basket line"),
+    QuoteIntake::parseBasket("3 × Lehátko Basic – Modrá (LB-1-M)\n1 × Lehátko Pro (LP-2)\nNotiz: bitte schnell"),
+    QuoteIntake::parseBasket("2 × Massage table – Grey\n12 × Liege Komfort (LK-9)\n0 × Nic (X)\n5 x Not a basket line"),
 ], [[['quantity' => 3, 'name' => 'Lehátko Basic', 'variant' => 'Modrá', 'code' => 'LB-1-M'], ['quantity' => 1, 'name' => 'Lehátko Pro', 'variant' => '', 'code' => 'LP-2']],
     [['quantity' => 2, 'name' => 'Massage table', 'variant' => 'Grey', 'code' => ''], ['quantity' => 12, 'name' => 'Liege Komfort', 'variant' => '', 'code' => 'LK-9']]]);
 $m338Quote = ['status' => 'draft', 'lines' => [['x' => 1]], 'totals' => ['unpriced' => 0], 'vat_mode' => 'standard',

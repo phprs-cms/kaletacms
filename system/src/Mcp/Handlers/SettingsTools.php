@@ -22,12 +22,9 @@ trait SettingsTools
     public static function settingsToolsDefinitions(): array
     {
         return [
-            'uprav_nastaveni' => ['Změní nastavení webu (správce) – hned se projeví na webu; logo a favicon jdou do konceptu vzhledu (publish_look). Klíče: nazev_webu, popis_webu, text_paticky, logo_webu, favicon a og_obrazek – obrázek pro sdílení 1200×630 (cesta media/… z nahraj_soubor nebo image/…), titulni_stranka (ID úvodní stránky), soc_facebook|instagram|x|youtube|linkedin (URL), '
-                . 'pocet_clanku, sdileni, osnova_clanku, souvisejici_auto (1/0), tmavy_rezim (vypnuto | auto = podle zařízení | tmavy = vždy tmavý), tmavy_prepinac (1/0 = přepínač vzhledu pro návštěvníky), údaje firmy firma_nazev, firma_typ, firma_ico, firma_dic, firma_rejstrik (zápis v rejstříku), firma_zastupce (kdo firmu zastupuje), firma_ulice, firma_mesto, firma_psc, firma_zeme (CZ), firma_telefon, firma_hodiny (den na řádek), firma_mapa, firma_gps; nazev_webu_en… pro jazykové verze. Bez parametru vrátí současné hodnoty.',
-                Schema::object(['nastaveni' => ['type' => 'object', 'description' => '{"klic":"hodnota"}']])],
-            'seznam_presmerovani' => ['Přesměrování starých adres (rozšíření Přesměrování) a nejčastější adresy, které skončily chybou 404.', Schema::object([])],
-            'uloz_presmerovani' => ['Přidá nebo změní přesměrování (správce): ze staré cesty na webu na novou cestu nebo https adresu. Typ 301 = natrvalo (výchozí), 302 = dočasně.',
-                Schema::object(['z' => Schema::text('stará cesta, např. /docs nebo /o-nas'), 'na' => Schema::text('nová cesta (/guide) nebo https://…'), 'typ' => Schema::number('301 nebo 302'), 'smazat' => ['type' => 'boolean', 'description' => 'true = přesměrování ze staré cesty smazat']], ['z'])],
+            'uprav_nastaveni' => ['', Schema::object(['nastaveni' => ['type' => 'object']])],
+            'seznam_presmerovani' => ['', Schema::object([])],
+            'uloz_presmerovani' => ['', Schema::object(['z' => Schema::text(), 'na' => Schema::text(), 'typ' => Schema::number(), 'smazat' => ['type' => 'boolean']], ['z'])],
             'site_audit' => ['Site audit (read-only). sample: placeholders in square brackets, sample testimonials, figures and texts still on published pages – replace them with the owner\'s real content or delete them, never with invented ones. link: links to missing pages, broken external links (list_broken_links). orphan: pages nothing links to (suggest_internal_links). description, title (duplicates), menu (items to hidden pages), build (buttons without a link, images without alt, heading outline), not_found (frequent 404s without a redirect). Each finding has its target (page / collection+item / part / component / popup / news / menu / redirect_from) and, for builds, the element id – fix it with the usual tools, then run the audit again. accessibility (EAA, WCAG 2.2 AA): design system contrast, link and button texts that do not say where they lead, images without alt, empty links, tables without header cells, frames without a title, no accessibility statement. handover: SMTP tested, off-site backups, company details, indexing, icon, tracking without consent, security contact, two-step sign-in, accounts unused for 90 days and Claude connections for 60, automatic suspension, client account, report recipient, guardrails, agency contact, Notebook, cron, SPF/DMARC, certificate and domain expiry; handover_checklist = every row with done; move (on a site with imported pages or a migration report) = where the move stands: pages imported and published, imported pages not reworked yet, sample pages left, redirects, the newest migration report (errors, lost forms, addresses on sample pages) and its rows with done. speed: pages whose real-user p75 LCP got worse by over a quarter against the previous 30 days (get_stats → web_vitals). review: pages, news, collection items and pop-ups whose review_by day has come (valid_until and review_by of create_page, update_page, create_news, update_news, save_collection_item, save_popup). job: a visible job without a closing date – search engines need validThrough and it never hides itself (valid_until of save_collection_item).',
                 Schema::object(['kind' => Schema::text('only one kind: link | orphan | menu | description | title | build | review | job | document | accessibility | not_found | speed | fact | blueprint | handover (optional)')])],
             'get_stats' => ['What is working (read-only; users with Statistics): visits, page views, devices, campaigns (utm) and the sites visitors come from, and the leads – enquiries and newsletter sign-ups – by page, first page of the visit, campaign and referring site, with conversion rates; pop-up views and conversions; most read news; real-user speed (web_vitals: p75 of LCP in ms, CLS and INP in ms per page from visitors’ browsers, rated good | needs_improvement | poor by Google’s thresholds); contact clicks (contact_clicks: calls, emails and whatsapp – clicks on phone numbers, e-mail addresses and WhatsApp links – in total and by_page, each counted once per visitor, page and day without cookies; the same numbers are in pages as calls, emails, whatsapp); search engines (search: per engine google and bing – null until the site is connected in Administration → Connections and the daily job ran – the latest 28-day snapshot of the period: day, queries and pages with clicks, impressions, ctr in per cent and the average position, and for Google the sitemaps with submitted and indexed counts); site search (site_search: terms – the queries visitors typed into the search of the site most often – and without_result – those that found nothing, each with query, language for an additional language version, searches and without_result; no signed-in users or bots, never a query with an @ or a long number – ideas for missing content). Counts only, no personal data.',
@@ -135,14 +132,14 @@ trait SettingsTools
             }
             // 3.45 review L8: a yes/no setting refuses a word it does not know instead of storing it as off
             if (is_scalar($value) && !is_bool($value) && \Kaleta\Core\Settings::claudeMaySet($key)
-                && ($key === 'stats' ? !in_array(strtolower(trim((string) $value)), [...\Kaleta\Admin\Modules\Settings::SWITCH_ON, ...\Kaleta\Admin\Modules\Settings::SWITCH_OFF], true)
-                    : \Kaleta\Admin\Modules\Settings::strictSwitchRefuses($key, (string) $value))) {
+                && ($key === 'stats' ? !in_array(strtolower(trim((string) $value)), [...\Kaleta\Core\SettingsRules::SWITCH_ON, ...\Kaleta\Core\SettingsRules::SWITCH_OFF], true)
+                    : \Kaleta\Core\SettingsRules::strictSwitchRefuses($key, (string) $value))) {
                 $errors[$key] = 'A yes/no setting takes 1 or 0 (also true/false, yes/no, on/off).';
                 continue;
             }
             if ($key === 'stats' && is_scalar($value)) {
                 // 3.2: the Statistics feature is the only switch – the old setting keeps working and switches the feature
-                $on = is_bool($value) ? $value : in_array(strtolower(trim((string) $value)), \Kaleta\Admin\Modules\Settings::SWITCH_ON, true);
+                $on = is_bool($value) ? $value : in_array(strtolower(trim((string) $value)), \Kaleta\Core\SettingsRules::SWITCH_ON, true);
                 $list = array_values(array_diff(\Kaleta\Core\Extensions::enabled($siteSettings), ['statistika']));
                 \Kaleta\Core\Extensions::save($siteSettings, $on ? [...$list, 'statistika'] : $list);
                 $stored[$key] = $on ? '1' : '0';
@@ -150,7 +147,7 @@ trait SettingsTools
             }
             // booking settings have no type in the settings form: they are checked like the Bookings settings form does
             $clean = \Kaleta\Core\Settings::claudeMaySet($key) && is_scalar($value)
-                ? (str_starts_with($key, 'booking_') ? \Kaleta\Core\Booking::settingValue($key, (string) $value) : \Kaleta\Admin\Modules\Settings::verifyValue($key, is_bool($value) ? ($value ? '1' : '0') : (string) $value))
+                ? (str_starts_with($key, 'booking_') ? \Kaleta\Core\Booking::settingValue($key, (string) $value) : \Kaleta\Core\SettingsRules::verifyValue($key, is_bool($value) ? ($value ? '1' : '0') : (string) $value))
                 : null;
             if ($clean !== null && $key === 'home_page' && (int) $clean > 0
                 && $db->value('SELECT ids FROM {stranky} WHERE ids = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $clean]) === null) {
@@ -242,10 +239,10 @@ trait SettingsTools
                     throw new \InvalidArgumentException('Nová adresa musí být cesta (/nova) nebo https://… adresa.');
                 }
                 $commandName = preg_match('#^https?://#i', $commandName) ? $commandName : trim($commandName, '/');
-                if (($twin = \Kaleta\Admin\Modules\Redirects::twin($db, $z)) !== null) { // N319-2: never retargets the other row
+                if (($twin = \Kaleta\Core\RedirectStore::twin($db, $z)) !== null) { // N319-2: never retargets the other row
                     throw new \InvalidArgumentException(sprintf(\Kaleta\Admin\Modules\Redirects::TWIN, '/' . $twin['z_adresy']) . ' Call save_redirect with "from": "/' . $twin['z_adresy'] . '".');
                 }
-                \Kaleta\Admin\Modules\Redirects::add($db, $z, $commandName);
+                \Kaleta\Core\RedirectStore::add($db, $z, $commandName);
                 $db->run('UPDATE {presmerovani} SET typ = ? WHERE z_adresy = ?', [(int) ($a['typ'] ?? 301) === 302 ? 302 : 301, $z]);
                 $db->delete('nenalezeno', ['cesta' => $z]);
             }

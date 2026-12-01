@@ -10,6 +10,6 @@ check('[source-pin] 3.34 review M1: an id cursor (applications_seal_after), no f
     str_contains($m1Store, "\$s->set('applications_seal_after', '0');"),
     str_contains($m1Store, 'public static function unsealedCount(App $app): int'),
     array_key_exists('applications_seal_after', Kaleta\Core\Settings::DEFAULTS),
-    Kaleta\Core\Applications::SEAL_BATCH >= 200,
+    Kaleta\Core\ApplicationFiles::SEAL_BATCH >= 200,
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/applications/settings.php'), 'data-applications-unsealed')],
     [true, false, true, true, true, true, true]);

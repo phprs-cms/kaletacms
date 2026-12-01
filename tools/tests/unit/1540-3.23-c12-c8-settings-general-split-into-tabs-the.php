@@ -6,6 +6,7 @@ declare(strict_types=1);
 // fixtures (fixtures.php, 3.59): what this file once took from an earlier one
 $reportSettings = unit_settings(...);
 use Kaleta\Admin\Modules\Settings as S323;
+use Kaleta\Core\SettingsRules;
 $fields323 = Kaleta\Core\Settings::fields();
 $split323 = ['general', ...S323::SPLIT_FROM_GENERAL];
 $templates323 = array_map(fn (string $tab): string => (string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/' . $tab . '.php'), array_combine($split323, $split323));
@@ -28,7 +29,7 @@ check('3.23 (C12): General, Languages, Security and Agency – each field in the
         'agency_phone', 'agency_logo', 'time_zone', 'site_language', 'german_register', 'additional_languages', 'slugs_per_language'], ...array_values(array_map(array_keys(...), array_intersect_key($fields323, array_flip($split323)))))),
     array_keys($fields323['languages']), array_keys($fields323['security']), array_keys($fields323['agency']),
     // MCP update_settings and the import validate them as before (the type is looked up in every tab)
-    [S323::verifyValue('require_2fa', 'spravci'), S323::verifyValue('agency_email', 'x'), S323::verifyValue('site_language', 'de'), S323::verifyValue('screen_mode', 'true'), S323::checkable('agency_name')],
+    [SettingsRules::verifyValue('require_2fa', 'spravci'), SettingsRules::verifyValue('agency_email', 'x'), SettingsRules::verifyValue('site_language', 'de'), SettingsRules::verifyValue('screen_mode', 'true'), SettingsRules::checkable('agency_name')],
 ], [[], [], ['site_language', 'german_register', 'additional_languages', 'slugs_per_language'], ['require_2fa', 'signin_passkey_only', 'auto_suspend'],
     ['agency_name', 'agency_url', 'agency_email', 'agency_phone', 'agency_logo'], ['spravci', null, 'de', '1', true]]);
 check('[source-pin] 3.23 (C12): the old single General form (no marker) still saves every field it showed; the split form sends the marker; old links move on', [

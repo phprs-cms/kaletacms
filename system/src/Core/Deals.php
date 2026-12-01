@@ -859,7 +859,7 @@ final class Deals
 
     /**
      * 3.54 (A1): the contacts with a won deal as an SQL subquery ("SELECT contact_id FROM {deals} WHERE …") – the predicate of
-     * hasWon(), for the customers audience of a newsletter (Core\Mailing::recipientsWhere). No stage of the kind won = nobody.
+     * hasWon(), for the customers audience of a newsletter (Core\Audience::where). No stage of the kind won = nobody.
      *
      * @return array{0: string, 1: list<string>}
      */

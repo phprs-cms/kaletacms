@@ -61,8 +61,9 @@ function unit_source_pins(string $file): array
     $tokens = array_values(array_filter(token_get_all((string) file_get_contents($file)), fn ($t): bool => !is_array($t) || !in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
     $count = count($tokens);
     $text = fn (int $from, int $to): string => implode(' ', array_map(fn ($t): string => is_array($t) ? $t[1] : $t, array_slice($tokens, $from, $to - $from)));
-    // only KALETA_SYSTEM / KALETA_ROOT reads count; 5550 freezes the five older files that read product text through dirname(__DIR__, 3)
-    $reads = '/file_get_contents \( (?:\( string \) )?(?:KALETA_SYSTEM|KALETA_ROOT \. \'\/(?:system|image|extensions|admin\.php|index\.php|install\.php))/';
+    // KALETA_SYSTEM / KALETA_ROOT reads count, and (3.60 review) a read of a class's own file through reflection
+    // (->getFileName()); 5550 freezes the five older files that read product text through dirname(__DIR__, 3)
+    $reads = '/file_get_contents \( (?:\( string \) )?(?:KALETA_SYSTEM|KALETA_ROOT \. \'\/(?:system|image|extensions|admin\.php|index\.php|install\.php)|.*-> getFileName \( \))/';
     $walks = '/\b(glob|RecursiveDirectoryIterator|RecursiveIteratorIterator|scandir|foreach|smoke_test_source)\b/';
     $searches = '/\b(str_contains|strpos|stripos|strrpos|substr_count|preg_match|preg_match_all|str_starts_with|str_ends_with) \(/';
     $sources = []; // variables holding the text of one product file

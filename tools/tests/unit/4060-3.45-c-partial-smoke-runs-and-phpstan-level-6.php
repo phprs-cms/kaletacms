@@ -102,12 +102,14 @@ check('3.45 C (step 7): the partial run is wired – selection before the loop, 
 
 /* ---------- 3.45 C (Q11, T6): PHPStan level 6 blocking, level 8 reported, templates at level 2 ---------- */
 $c345Ci = (string) file_get_contents(KALETA_ROOT . '/.github/workflows/kontrola.yml');
-$c345Level8 = substr($c345Ci, (int) strpos($c345Ci, '  phpstan-level8:'), 2000);
+// 3.60 (TESTS-5): the level-8 report is the last step of the phpstan job (no job of its own), still never failing the build
+$c345Phpstan = substr($c345Ci, (int) strpos($c345Ci, "\n  phpstan:\n"), (int) strpos($c345Ci, "\n  guards:\n") - (int) strpos($c345Ci, "\n  phpstan:\n"));
+$c345Level8 = !str_contains($c345Ci, '  phpstan-level8:') ? substr($c345Phpstan, (int) strpos($c345Phpstan, '      - name: PHPStan level 8 (report only)'), 2000) : '';
 check('3.45 C (Q11): phpstan.neon.dist is level 6, the templates have their own level-2 config, CI blocks on both and reports level 8 without failing; the views config stays out of the package', [
     (bool) preg_match('/^    level: 6$/m', (string) file_get_contents(KALETA_ROOT . '/phpstan.neon.dist')),
     (bool) preg_match('/^    level: 2$/m', (string) file_get_contents(KALETA_ROOT . '/phpstan-views.neon.dist')) && str_contains((string) file_get_contents(KALETA_ROOT . '/phpstan-views.neon.dist'), "        - system/views\n"),
     str_contains($c345Ci, 'run: php -d memory_limit=2G /tmp/phpstan.phar analyse -c phpstan.neon.dist --no-progress'),
     str_contains($c345Ci, 'run: php -d memory_limit=2G /tmp/phpstan.phar analyse -c phpstan-views.neon.dist --no-progress'),
-    str_contains($c345Level8, 'continue-on-error: true') && str_contains($c345Level8, '--level=8 --no-progress --error-format=json > /tmp/level8.json || true'),
+    str_contains($c345Level8, "        continue-on-error: true\n") && str_contains($c345Level8, "        if: \${{ !cancelled() }}\n") && str_contains($c345Level8, '--level=8 --no-progress --error-format=json > /tmp/level8.json || true'),
     str_contains((string) file_get_contents(KALETA_ROOT . '/tools/release.php'), "'phpstan-views.neon.dist'"),
 ], [true, true, true, true, true, true]);

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Kaleta\Core\Applications;
 use Kaleta\Core\Files;
 use Kaleta\Core\FileSignature;
 use Kaleta\Core\InternalFiles;
+use Kaleta\Core\ApplicationFiles;
 
 /* ---------- 3.46.2: file checks without the fileinfo extension (Files::mimeOf, Core\FileSignature) ---------- */
 
@@ -79,11 +79,11 @@ foreach ($u4230Cases as $extension => $path) {
 check('3.46.2: the signature allowlist confirms every type it knows and answers its content type', $u4230Sniffed,
     array_map(fn (string $extension): string => FileSignature::TYPES[$extension], array_combine(array_keys($u4230Cases), array_keys($u4230Cases))));
 check('3.46.2: the allowlist covers every attachment type of Media, every CV type of Applications and every type of Internal files', [
-    array_values(array_diff(Files::FILE_EXTENSIONS, array_keys(FileSignature::TYPES))), array_values(array_diff(Applications::CV_EXTENSIONS, array_keys(FileSignature::TYPES))),
+    array_values(array_diff(Files::FILE_EXTENSIONS, array_keys(FileSignature::TYPES))), array_values(array_diff(ApplicationFiles::CV_EXTENSIONS, array_keys(FileSignature::TYPES))),
     array_values(array_diff(array_keys(InternalFiles::TYPES), array_keys(FileSignature::TYPES))),
 ], [[], [], []]);
-check('3.46.2: what the allowlist answers for a CV type is what Applications accepts for it', array_values(array_filter(Applications::CV_EXTENSIONS,
-    fn (string $extension): bool => !Applications::contentFits($extension, FileSignature::TYPES[$extension]))), []);
+check('3.46.2: what the allowlist answers for a CV type is what Applications accepts for it', array_values(array_filter(ApplicationFiles::CV_EXTENSIONS,
+    fn (string $extension): bool => !ApplicationFiles::contentFits($extension, FileSignature::TYPES[$extension]))), []);
 
 // what it refuses: a program or a script whatever the name, the wrong signature, a ZIP that is no document of the kind,
 // a macro-enabled document named .docx, markup or binary bytes in a text file, an unknown extension
@@ -135,13 +135,13 @@ $u4230Tmp = $u4230File('phpA1b2C3', (string) file_get_contents($u4230Pdf));
 $u4230Exe = $u4230File('phpD4e5F6', (string) file_get_contents($u4230Refused['an .exe renamed .pdf'][0]));
 $u4230Docm = $u4230File('phpG7h8I9', (string) file_get_contents($u4230Refused['a .docm (macro-enabled content type) named .docx'][0]));
 $u4230Png = $u4230File('phpJ1k2L3', (string) file_get_contents($u4230Cases['png']));
-$u4230With = [Applications::checkUpload($u4230Tmp, 'CV Eva.pdf'), Applications::checkUpload($u4230Exe, 'cv.pdf')];
+$u4230With = [ApplicationFiles::checkUpload($u4230Tmp, 'CV Eva.pdf'), ApplicationFiles::checkUpload($u4230Exe, 'cv.pdf')];
 Files::$withoutFileinfo = true;
 try {
     $u4230Without = [
         Files::hasFileinfo(), Files::mimeOf($u4230Pdf), Files::mimeOf($u4230Tmp, 'pdf'), Files::mimeOf($u4230Tmp), Files::forbiddenContent($u4230Tmp, 'pdf'), Files::forbiddenContent($u4230Exe, 'pdf'),
-        Files::forbiddenContent($u4230Cases['svg'], 'svg'), Applications::checkUpload($u4230Tmp, 'CV Eva.pdf'), Applications::checkUpload($u4230Exe, 'cv.pdf'),
-        Applications::checkUpload($u4230Docm, 'cv.docx'), Applications::checkUpload($u4230Png, 'photo.png'), Applications::checkUpload($u4230Png, 'photo.jpg'),
+        Files::forbiddenContent($u4230Cases['svg'], 'svg'), ApplicationFiles::checkUpload($u4230Tmp, 'CV Eva.pdf'), ApplicationFiles::checkUpload($u4230Exe, 'cv.pdf'),
+        ApplicationFiles::checkUpload($u4230Docm, 'cv.docx'), ApplicationFiles::checkUpload($u4230Png, 'photo.png'), ApplicationFiles::checkUpload($u4230Png, 'photo.jpg'),
         InternalFiles::check($u4230Png, 'diagram.png'), InternalFiles::check($u4230Exe, 'manual.pdf'),
     ];
 } finally {

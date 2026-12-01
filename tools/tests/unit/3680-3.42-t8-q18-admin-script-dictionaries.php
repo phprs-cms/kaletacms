@@ -6,8 +6,7 @@ declare(strict_types=1);
 
 require_once KALETA_ROOT . '/tools/js-dictionaries.php';
 
-check('3.42 Q18: every line of image/jazyky/admin-*.js is an entry, every text a script names literally has its cs/de/es entry, no translation drops a placeholder',
-    kaleta_js_check(KALETA_ROOT), []);
+// 3.60 (TESTS-15): the check of the real dictionaries runs in 5650 with the other dictionary families; here the tool itself
 
 // the tool on a small copy: a script with a new text, a dictionary missing it, one odd line, and the PHP dictionary that has it
 $q18Root = sys_get_temp_dir() . '/kaleta-q18-' . bin2hex(random_bytes(4));

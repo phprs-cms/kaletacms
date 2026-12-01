@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /* ---------- 3.51 R0.6: the three texts of the e-mails to visitors – per language, empty = the default of the reader's language ---------- */
-use Kaleta\Admin\Modules\Settings as R793Module;
 use Kaleta\Core\Settings as R793Settings;
+use Kaleta\Core\SettingsRules;
 
 $r793Settings = function (array $values): R793Settings {
     $s = new R793Settings(new Kaleta\Core\Db('invalid-r793:', '', ''));
@@ -27,10 +27,10 @@ check('3.51 R0.6: on an English site nothing stored gives the English default, t
     $r793English->wording('mail_identity', ''), $r793English->wording('mail_identity', 'cs'), $r793Changed->storedWording('mail_identity'), $r793English->storedWording('mail_identity')],
     ['Sent by {{company}}, {{address}}. {{registration}}', 'Odesílatel: {{company}}, {{address}}. {{registration}}', 'Píše {{company}}, {{address}}', '']);
 check('3.51 R0.6: the templates – mail_identity needs {{company}} and {{address}}, mail_refuse_text {{link}}, at most 300 characters; empty is accepted; a language variant is checked alike', [
-    R793Module::verifyValue('mail_identity', 'Od {{company}}'), R793Module::verifyValue('mail_identity', '{{address}} – {{company}}'), R793Module::verifyValue('mail_identity', ''),
-    R793Module::verifyValue('mail_refuse_text', 'Write to us'), R793Module::verifyValue('mail_refuse_text', 'Here: {{link}}'), R793Module::verifyValue('mail_refuse_text_en', 'No link'),
-    R793Module::verifyValue('newsletter_reason', str_repeat('a', 301)), R793Module::verifyValue('newsletter_reason', 'Because of {{site}}.'),
-    R793Module::verifyValue('mail_identity', '{{company}} {{address}}' . str_repeat('x', 300))],
+    SettingsRules::verifyValue('mail_identity', 'Od {{company}}'), SettingsRules::verifyValue('mail_identity', '{{address}} – {{company}}'), SettingsRules::verifyValue('mail_identity', ''),
+    SettingsRules::verifyValue('mail_refuse_text', 'Write to us'), SettingsRules::verifyValue('mail_refuse_text', 'Here: {{link}}'), SettingsRules::verifyValue('mail_refuse_text_en', 'No link'),
+    SettingsRules::verifyValue('newsletter_reason', str_repeat('a', 301)), SettingsRules::verifyValue('newsletter_reason', 'Because of {{site}}.'),
+    SettingsRules::verifyValue('mail_identity', '{{company}} {{address}}' . str_repeat('x', 300))],
     [null, '{{address}} – {{company}}', '', null, 'Here: {{link}}', null, null, 'Because of {{site}}.', null]);
 check('3.51 R0.6: Claude may not change them (update_settings), in no language; they are exported and per language, on the Mail tab', [
     array_map(R793Settings::claudeMaySet(...), ['mail_identity', 'newsletter_reason', 'mail_refuse_text', 'mail_identity_en', 'mail_refuse_text_de']),

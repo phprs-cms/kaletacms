@@ -37,6 +37,7 @@
  * @var list<array{id: int, name: string, lines: int, created_by: ?int, updated_at: string}> $lineSets the saved line sets (3.40, Core\QuoteLineSets)
  */
 use Kaleta\Core\Money;
+use Kaleta\Core\QuoteLines;
 use Kaleta\Core\Quotes;
 
 $id = (int) $q['id'];
@@ -105,8 +106,8 @@ foreach ($lines as $line) {
     $n = $i + 1; ?>
 <tr id="line-<?= $n ?>" data-quote-line="<?= (int) $line['id'] ?>"<?= $unpriced ? ' data-quote-unpriced' : '' ?><?= $removed ? ' class="nabidka-odebrano"' : '' ?>>
 	<td><input type="hidden" name="line_id[]" value="<?= (int) $line['id'] ?>"><input type="hidden" name="line_item[]" value="<?= e((string) ($line['item_id'] ?? '')) ?>"><input type="hidden" name="line_variant[]" value="<?= e((string) $line['variant_code']) ?>"><input type="hidden" name="line_code[]" value="<?= e((string) $line['code']) ?>">
-		<input class="textpole" type="text" name="line_name[]" value="<?= e((string) $line['name']) ?>" maxlength="<?= Quotes::NAME_MAX ?>" aria-label="<?= e(t('Line %d: name', $n)) ?>" required>
-		<input class="textpole nabidka-popis" type="text" name="line_description[]" value="<?= e((string) $line['description']) ?>" maxlength="<?= Quotes::DESCRIPTION_MAX ?>" aria-label="<?= e(t('Line %d: description', $n)) ?>" placeholder="<?= e(t('Description (optional)')) ?>">
+		<input class="textpole" type="text" name="line_name[]" value="<?= e((string) $line['name']) ?>" maxlength="<?= QuoteLines::NAME_MAX ?>" aria-label="<?= e(t('Line %d: name', $n)) ?>" required>
+		<input class="textpole nabidka-popis" type="text" name="line_description[]" value="<?= e((string) $line['description']) ?>" maxlength="<?= QuoteLines::DESCRIPTION_MAX ?>" aria-label="<?= e(t('Line %d: description', $n)) ?>" placeholder="<?= e(t('Description (optional)')) ?>">
 		<?= (string) $line['code'] !== '' ? '<small class="napoveda">' . e((string) $line['code']) . '</small>' : '' ?></td>
 	<td data-popisek="<?= e(t('Quantity')) ?>"><input class="textpole cislo-kratke" type="text" inputmode="decimal" name="line_quantity[]" value="<?= e(Money::short((string) $line['quantity'] !== '' ? (string) $line['quantity'] : '1')) ?>" aria-label="<?= e(t('Line %d: quantity', $n)) ?>"></td>
 	<td data-popisek="<?= e(t('Unit')) ?>"><input class="textpole cislo-kratke" type="text" name="line_unit[]" value="<?= e((string) $line['unit']) ?>" maxlength="20" aria-label="<?= e(t('Line %d: unit', $n)) ?>"></td>
@@ -157,7 +158,7 @@ foreach ($lines as $line) {
 </div>
 <?php endif ?>
 <div class="zaznam-dvojice nabidka-pridat-radek nabidka-pridat-volny">
-	<div class="zaznam-pole"><label for="nabidka-volny"><?= e(t('Free line')) ?></label><input class="textpole" type="text" id="nabidka-volny" name="add_free_name" maxlength="<?= Quotes::NAME_MAX ?>" placeholder="<?= e(t('Name')) ?>"></div>
+	<div class="zaznam-pole"><label for="nabidka-volny"><?= e(t('Free line')) ?></label><input class="textpole" type="text" id="nabidka-volny" name="add_free_name" maxlength="<?= QuoteLines::NAME_MAX ?>" placeholder="<?= e(t('Name')) ?>"></div>
 	<div class="zaznam-pole"><label for="nabidka-volny-cena"><?= e(t('Unit price')) ?></label><input class="textpole cislo-kratke" type="text" inputmode="decimal" id="nabidka-volny-cena" name="add_free_price"></div>
 	<div class="zaznam-pole"><label for="nabidka-volny-mnozstvi"><?= e(t('Quantity')) ?></label><input class="textpole cislo-kratke" type="text" inputmode="decimal" id="nabidka-volny-mnozstvi" name="add_free_quantity" value="1"></div>
 </div>

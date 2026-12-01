@@ -658,8 +658,7 @@ final class Fleet extends Module
         [$rows] = $this->inventory();
         ChangeLog::write($this->app, 'fleet', 'inventory_csv', (string) count($rows));
 
-        return new Response(Inventory::csv($rows), 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="fleet-inventory-' . date('Y-m-d') . '.csv"',
-            'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
+        return Response::csv(Inventory::csv($rows), 'fleet-inventory-' . date('Y-m-d') . '.csv');
     }
 
     /**

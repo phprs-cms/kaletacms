@@ -8,7 +8,7 @@ namespace Kaleta\Core;
  * Replies to job applicants (3.34 B, split out of Core\Applications in 3.47): the three templates and the administrator's
  * own texts per language (TEMPLATES, storedTemplates, template, compose), the automatic "received" confirmation
  * (confirmReceipt – no text the visitor typed, safeName), a reply as the signed-in user (reply) and the bulk rejection
- * (rejectWithTemplate). Core\Applications keeps a forward for every public member.
+ * (rejectWithTemplate).
  */
 final class ApplicationReplies
 {

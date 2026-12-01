@@ -73,7 +73,7 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 	<ul><?php foreach ($major['zmeny'] as $change): ?><li><?= e($change) ?></li><?php endforeach ?></ul>
 <?php endif ?>
 	<p><?= e(t('A new major version is never installed automatically, not even as a security update. Download a database backup off the server first.')) ?></p>
-<?php if ($update !== null && ($majorBlocker = Kaleta\Core\Updater::majorBlocker($update)) !== null): // N315-3: the action checks it again, fresh ?>
+<?php if ($update !== null && ($majorBlocker = Kaleta\Core\Updater::majorBlocker($update, KALETA_VERSION, $app->settings(), $app->db())) !== null): // N315-3: the action checks it again, fresh; 3.60: unfinished work hides the button too ?>
 	<p class="napoveda"><?= e($majorBlocker) ?></p>
 <?php elseif (Kaleta\Core\Updater::phpTooOld($major)): ?>
 	<p class="napoveda"><?= e(t('Version %s needs PHP %s or newer; the server runs PHP %s. Ask your hosting to switch the site to a newer PHP, then the update will be offered here.', $majorVersion, Kaleta\Core\Updater::minPhp($major), PHP_VERSION)) ?></p>
@@ -180,20 +180,20 @@ if ($privateStatus !== '' && $remoteOn): [$when, $how, $waiting] = explode('|', 
 <table class="vypis">
 <thead><tr><th scope="col"><?= e(t('File')) ?></th><th scope="col"><?= e(t('Vytvořena')) ?></th><th scope="col"><?= e(t('Size')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
 <tbody>
-<?php $filesSince = $app->settings()->get(Kaleta\Core\Applications::FILES_SINCE);
+<?php $filesSince = $app->settings()->get(Kaleta\Core\ApplicationFiles::FILES_SINCE);
 // 3.46 (N156): before the restore, what it loses since the backup and what it keeps from today – review L9: seven queries for
 // the whole list; review L8: the time from the backup's first line, the promise of today's sign-in only for this site's backup
 $backupTimes = array_map(fn (array $b): ?string => Kaleta\Core\RestoreLedger::backupTime($b['soubor']), $backups);
 $previews = Kaleta\Core\RestoreLedger::previewMany($app->db(), array_values($backupTimes)); ?>
 <?php foreach (array_values($backups) as $backupIndex => $z):
 	// 3.34 second review N9: a database backup older than the first encrypted CV or the move of applications misses what only the disk holds
-	$missesCvs = Kaleta\Core\Applications::backupMissesFiles((int) $z['cas'], $filesSince);
+	$missesCvs = Kaleta\Core\ApplicationFiles::backupMissesFiles((int) $z['cas'], $filesSince);
 	$undoes = Kaleta\Core\RestoreLedger::previewText($previews[$backupIndex], Kaleta\Core\RestoreLedger::backupOrigin($app->db(), $z['soubor'])); ?>
 <tr>
 	<td><?= e($z['soubor']) ?><?php if ($missesCvs): ?> <span class="stitek" data-backup-misses-cvs title="<?= e(t('Older than the first encrypted CV of a job application on this site.')) ?>"><?= e(t('before the CVs')) ?></span><?php endif ?><?php if (Kaleta\Core\Backup::encrypted($z['soubor'])): // 3.31.1: uploaded back for a restore – it does not count as a backup made here ?> <span class="stitek" title="<?= e(t('An encrypted off-site copy uploaded back for a restore. It does not count as a backup made on this server.')) ?>"><?= e(t('uploaded copy')) ?></span><?php endif ?></td>
 	<td class="cislo"><?= e(format_date((new DateTimeImmutable())->setTimestamp((int) $z['cas']), true)) ?></td>
 	<td class="cislo"><?= format_count($z['velikost'] / 1024) ?> kB</td>
-	<td class="akce"><button class="navigace" type="submit" formaction="<?= e($module->url('download_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>"><?= e(t('Download')) ?></button> · <button class="navigace" type="submit" formaction="<?= e($module->url('restore_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-restore-undoes data-potvrdit="<?= e(t('Restore the database from this backup? Everything added to the site since it was created (pages, news, enquiries, settings) will be lost. The current state is saved to a new backup first.') . ' ' . $undoes . ($missesCvs ? ' ' . t('This backup is older than the first encrypted CV of a job application here: applications received after it are not in it and their CVs cannot be opened after the restore (the files are removed after %d days); applications moved from Enquiries after it come back as enquiries, and their CVs open from the encrypted copies while the encryption key stays the same.', Kaleta\Core\Applications::ORPHAN_DAYS) : '')) ?>"><?= e(t('Restore')) ?></button> · <button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-potvrdit="<?= e(t('Delete backup?')) ?>"><?= e(t('Delete')) ?></button></td>
+	<td class="akce"><button class="navigace" type="submit" formaction="<?= e($module->url('download_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>"><?= e(t('Download')) ?></button> · <button class="navigace" type="submit" formaction="<?= e($module->url('restore_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-restore-undoes data-potvrdit="<?= e(t('Restore the database from this backup? Everything added to the site since it was created (pages, news, enquiries, settings) will be lost. The current state is saved to a new backup first.') . ' ' . $undoes . ($missesCvs ? ' ' . t('This backup is older than the first encrypted CV of a job application here: applications received after it are not in it and their CVs cannot be opened after the restore (the files are removed after %d days); applications moved from Enquiries after it come back as enquiries, and their CVs open from the encrypted copies while the encryption key stays the same.', Kaleta\Core\ApplicationFiles::ORPHAN_DAYS) : '')) ?>"><?= e(t('Restore')) ?></button> · <button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-potvrdit="<?= e(t('Delete backup?')) ?>"><?= e(t('Delete')) ?></button></td>
 </tr>
 <?php endforeach ?>
 </tbody>

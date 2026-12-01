@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* ---------- 3.54 C: a newsletter's results line – the visits key is what the statistics store for a visit through its link; visits only with a campaign name, statistics on and data still kept ---------- */
 use Kaleta\Core\Mailing as C5035Mailing;
+use Kaleta\Core\NewsletterResults;
 use Kaleta\Core\NewsletterResults as C5035Results;
 
 // the campaign text the statistics store for a visit through a link of the e-mail (campaignUrl → Forms::campaign → Campaign::text)
@@ -44,11 +45,11 @@ foreach ([['2026-11-19', $c5035Sent, 9], ['2026-11-20', $c5035Sent, 4], ['2026-1
     $c5035On->db()->run('INSERT INTO ka_stat_kampane (den, kampan, navstevy) VALUES (?, ?, ?)', [$c5035Day, C5035Results::campaignText($c5035N), $c5035Visits]);
 }
 $c5035Untagged = ['html' => '<p>no link to the site</p>'] + $c5035Sent;
-check('3.54 C: sent, failed, skipped, unsubscribed and visits since the start day (the day before and another newsletter not counted)', C5035Mailing::results($c5035On, $c5035Sent),
+check('3.54 C: sent, failed, skipped, unsubscribed and visits since the start day (the day before and another newsletter not counted)', NewsletterResults::of($c5035On, $c5035Sent),
     ['sent' => 40, 'failed' => 1, 'skipped' => 2, 'unsubscribed' => 3, 'visits' => 5]);
 check('3.54 C: visits are unknown (null) without a campaign name, with the statistics off, before the start and after 400 days', [
-    C5035Mailing::results($c5035On, $c5035Untagged)['visits'], C5035Mailing::results($c5035App('newsletter'), $c5035Sent)['visits'],
-    C5035Mailing::results($c5035On, ['started_at' => null] + $c5035Sent)['visits'], C5035Mailing::results($c5035On, ['started_at' => '2025-10-20 09:00:00'] + $c5035Sent)['visits']],
+    NewsletterResults::of($c5035On, $c5035Untagged)['visits'], NewsletterResults::of($c5035App('newsletter'), $c5035Sent)['visits'],
+    NewsletterResults::of($c5035On, ['started_at' => null] + $c5035Sent)['visits'], NewsletterResults::of($c5035On, ['started_at' => '2025-10-20 09:00:00'] + $c5035Sent)['visits']],
     [null, null, null, null]);
 $c5035Many = C5035Results::ofMany($c5035On, [array_diff_key($c5035Sent, ['html' => true]) + ['tagged' => 1], $c5035Other, ['id' => 7, 'subject' => 'Koncept', 'started_at' => null]]);
 check('3.54 C: the list (one grouped query, the tagged flag of Mailing::all) gives each newsletter the same visits', [$c5035Many[5]['visits'], $c5035Many[6]['visits'], $c5035Many[7]['visits']], [5, 6, null]);

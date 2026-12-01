@@ -412,12 +412,12 @@ final class Heartbeat
     }
 
     /**
-     * Whether the privacy policy is published (3.29): published (a visible page named like it – Settings::privacyPolicyPage –
+     * Whether the privacy policy is published (3.29): published (a visible page named like it – SettingsRules::privacyPolicyPage –
      * or a link set for the cookie bar), hidden (the page is there, not shown) or none.
      */
     private static function privacyPage(App $app): string
     {
-        $page = \Kaleta\Admin\Modules\Settings::privacyPolicyPage($app->db(), $app->settings());
+        $page = \Kaleta\Core\SettingsRules::privacyPolicyPage($app->db(), $app->settings());
 
         return match (true) {
             ($page['visible'] ?? false) === true, Privacy::policyUrl($app->settings()) !== '' => 'published',

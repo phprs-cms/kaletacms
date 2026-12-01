@@ -27,11 +27,11 @@ final class Inbox
     /** What a notification can be about. */
     public const array KINDS = ['mention', 'assigned', 'comment', 'review_due', 'task_due',
         'fleet_expiry', // 3.30: a certificate or domain of a site in the fleet console ends soon (Fleet\Calendar, target 'fleet_site:<id>')
-        'deletion_due', // 3.34: an undecided job application the person is responsible for will be deleted within a week (Core\Applications::purge)
+        'deletion_due', // 3.34: an undecided job application the person is responsible for will be deleted within a week (Core\ApplicationRetention::purge)
         'quote_expiring', 'quote_expired', // 3.38: a sent quote the person is responsible for expires soon / has expired (Core\QuoteDelivery::run, target 'quote:<id>')
         'quote_accepted', 'quote_declined', // 3.40: the customer accepted / declined it on its page (Core\Quotes::customerDecision)
         'escalated', // 3.42: a task of someone who reports to the person is overdue (Core\Tasks::escalate)
-        'quote_prepared', // 3.42: a draft quote was prepared from a new enquiry about products (Core\Quotes::prepareDraft) – never an amount
+        'quote_prepared', // 3.42: a draft quote was prepared from a new enquiry about products (Core\QuoteIntake::prepareDraft) – never an amount
         'deputy_named', 'absence_added', // 3.47 (N166): named as deputy / an administrator recorded my absence (Core\Absences::announce) – the days only, no target
         'form_unreachable']; // 3.50.1: a published job application form can no longer be reached (Builder\ApplicationFormWatch – target "form:page:<id>" | "form:popup:<id>", opens Applications)
 

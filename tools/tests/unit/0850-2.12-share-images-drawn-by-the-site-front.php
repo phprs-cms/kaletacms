@@ -22,5 +22,5 @@ check('2.12 ShareImage::matches – the site\'s own hash passes; a tampered, mal
     Kaleta\Front\ShareImage::matches($ogHash, $ogBrief, 'key-a'), Kaleta\Front\ShareImage::matches(strrev($ogHash), $ogBrief, 'key-a'), Kaleta\Front\ShareImage::matches(substr($ogHash, 1) . '0', $ogBrief, 'key-a'),
     Kaleta\Front\ShareImage::matches('../' . $ogHash, $ogBrief, 'key-a'), Kaleta\Front\ShareImage::matches($ogHash, $ogBrief, 'key-b')], [true, false, false, false, false]);
 check('2.12 share images: on by default, exported with the site, /og reserved, the Open Graph size', [Kaleta\Core\Settings::DEFAULTS['share_image_auto'], in_array('share_image_auto', Kaleta\Core\SiteExport::SETTINGS, true),
-    in_array('og', Kaleta\Admin\Modules\Pages::RESERVED_SLUGS, true), Kaleta\Front\ShareImage::WIDTH . '×' . Kaleta\Front\ShareImage::HEIGHT], ['1', true, true, '1200×630']);
+    in_array('og', Kaleta\Core\Routes::RESERVED_SLUGS, true), Kaleta\Front\ShareImage::WIDTH . '×' . Kaleta\Front\ShareImage::HEIGHT], ['1', true, true, '1200×630']);
 

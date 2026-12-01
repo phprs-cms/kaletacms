@@ -13,8 +13,12 @@ OLD="${DB_NAME}_old"; NEW="${DB_NAME}_new"; ERRORS=0
 cleanup() { "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$OLD\`; DROP DATABASE IF EXISTS \`$NEW\`" 2>/dev/null; }
 trap cleanup EXIT
 
-echo "== migration numbers (T1, Q12)"
-php "$ROOT/tools/check-migrations.php" || ERRORS=$((ERRORS+1))
+# the migration-number guard: on CI it runs once per push in the guards job of kontrola.yml (3.60, TESTS-5), so the three
+# database jobs skip it (GitHub Actions sets CI); a local run before a release keeps it (docs/RELEASING.md, step 0)
+if [ -z "${CI:-}" ]; then
+  echo "== migration numbers (T1, Q12)"
+  php "$ROOT/tools/check-migrations.php" || ERRORS=$((ERRORS+1))
+fi
 
 echo "== database upgrade from $FROM"
 OLD_DB_VERSION=$(git -C "$ROOT" show "${FROM}:system/bootstrap.php" | sed -nE 's/^const KALETA_(VERZE_DB|DB_VERSION) = ([0-9]+);/\2/p') # renamed in 1.4
@@ -301,7 +305,7 @@ resume344() { "${MYSQL[@]}" "$OLD" -N -e "SELECT CONCAT_WS('|', (SELECT COUNT(*)
   (SELECT COUNT(*) FROM ka_events WHERE type = 'applications.move_failed' AND message LIKE '%#9346%' AND message NOT LIKE '%example.com%'), (SELECT COUNT(*) FROM ka_applications WHERE source_contact_id IS NOT NULL))"; }
 expect_sql_value "3.34 review M3 (0120): out of time after one row – one moved, the name in data_migrations_unfinished, the rest still to move" "$(resume344)" "1|9345,9346,9347|0120-applications-move|9347|9345|0|0"
 M344=$(php -r 'require $argv[1] . "/system/bootstrap.php"; $db = new Kaleta\Core\Db(sprintf("mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4", $argv[2], (int) $argv[3], $argv[6]), $argv[4], $argv[5]); $s = new Kaleta\Core\Settings($db);
-  echo Kaleta\Core\Migration::pending($s) ? "pending" : "idle", "|", Kaleta\Core\Applications::movingCondition($db, $s) !== null ? "hidden" : "shown", "|", Kaleta\Core\Applications::movingLeft($db, $s), "\n";' -- "$ROOT" "$DB_HOST" "$DB_PORT" "$DB_USER" "$DB_PASS" "$OLD" 2>&1)
+  echo Kaleta\Core\Migration::pending($s) ? "pending" : "idle", "|", Kaleta\Core\ApplicationMove::movingCondition($db, $s) !== null ? "hidden" : "shown", "|", Kaleta\Core\ApplicationMove::movingLeft($db, $s), "\n";' -- "$ROOT" "$DB_HOST" "$DB_PORT" "$DB_USER" "$DB_PASS" "$OLD" 2>&1)
 expect_sql_value "3.34 review M3 (0120): the next request runs it again; meanwhile the enquiries still to move are hidden and counted" "$M344" "pending|hidden|3"
 migrate > /dev/null
 expect_sql_value "3.34 review M3 (0120): the next request finishes – the failed row stays an enquiry (its number in the event, no address), nothing left to hide, the customer with a responsible person stays" "$(resume344)" "3|9346|||9345|1|0"

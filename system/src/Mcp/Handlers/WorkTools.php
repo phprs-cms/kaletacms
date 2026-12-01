@@ -34,8 +34,8 @@ trait WorkTools
             'list_colleagues' => ['The colleagues of the connected user (read-only): everyone with an active account on the site – name, position, work phone and e-mail as each of them entered it in My account; department, reports_to (a colleague id), and while away today absent_until and deputy (who stands in), plus departments (the org chart: id, name, parent, head). Blocked accounts are not listed; nothing else of the accounts.', Schema::object([])],
             'team_summary' => ['How much of the team\'s work happened in a period (read-only) – counts only, never hours, money or deal values: open enquiries each person handles and enquiries answered, open, overdue and done tasks, deal moves, deals won and lost, job applications handled, quotes sent and accepted – each only for a section the user may open. team = the totals; you = the user\'s own; people (administrators only) = the counts of each person.',
                 Schema::object(['period' => Schema::text('7_days | 30_days (default) | this_month | last_month | 90_days')])],
-            'hledej' => ['Najde záznamy, které smí uživatel otevřít (jen čtení) – stránky, novinky, položky kolekcí, média, poptávky, nabídky, své úkoly, zákazníky, obchody, žádosti o místo (smí-li je Claude číst) a interní soubory; každý druh jen se sekcí uživatele a za stejných podmínek jako jeho seznam. Každé slovo dotazu kdekoli, bez ohledu na pořadí a diakritiku; nejvýš 5 od druhu, přesný název a začátek názvu první.',
-                Schema::object(['dotaz' => Schema::text('hledaná slova (nejméně 2 znaky)')], ['dotaz'])],
+            'hledej' => ['',
+                Schema::object(['dotaz' => Schema::text()], ['dotaz'])],
         ];
     }
 

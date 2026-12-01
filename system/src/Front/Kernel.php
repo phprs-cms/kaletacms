@@ -148,7 +148,7 @@ final class Kernel
      * page lookup is one row at its place; whatever no row answers is the not-found page. The gates before the cache
      * (redirects, firewall, restore, demo, OAuth, maintenance, ?p=, staged media, quote) stay as code in handle().
      * A new public route = a row here and a route method below; a one-segment path before the page row is also a reserved
-     * page slug (Admin\Modules\Pages::RESERVED_SLUGS) and news slug (Core\Routes) – unit 4531 holds both.
+     * page slug (Core\Routes::RESERVED_SLUGS) and news slug (Core\Routes) – unit 4531 holds both.
      *
      * @var list<array{0: 'ANY'|'POST', 1: string, 2: string}>
      */

@@ -15,9 +15,9 @@ check('[source-pin] 3.20 (C1): the dashboard tiles count by the same conditions 
     preg_match("/'Published pages'[^\n]*'admin\.php\?module=pages'\]/", $kernel320)], [1, 1, 0]);
 check('3.20 (C11) Pages::listOrder: last edited first, pages without a date after them in the order from before; the trash by deletion', [
     $pages320::listOrder(false, 'titulek'), $pages320::listOrder(true, 'titulek')], ['zmeneno IS NULL, zmeneno DESC, jazyk, poradi, titulek', 'smazano DESC']);
-$edited320 = $pages320::edited(7);
-check('3.20 (C11) Pages::edited: the stamp of a person\'s edit – when, and who (0 = nobody → NULL)', [
-    array_keys($edited320), $edited320['zmenil'], $pages320::edited(0)['zmenil'], preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $edited320['zmeneno'])], [['zmeneno', 'zmenil'], 7, null, 1]);
+$edited320 = Kaleta\Core\Clock::edited(7);
+check('3.20 (C11) Clock::edited (Pages::edited before 3.60): the stamp of a person\'s edit – when, and who (0 = nobody → NULL)', [
+    array_keys($edited320), $edited320['zmenil'], Kaleta\Core\Clock::edited(0)['zmenil'], preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $edited320['zmeneno'])], [['zmeneno', 'zmenil'], 7, null, 1]);
 $migration107 = (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0107-page-last-editor.sql');
 check('[source-pin] 3.20 (C11): migration 0107 adds zmenil as the schema does, fills it from the history only where empty; the installer stamps zmeneno and First steps count a person\'s edit', [
     KALETA_DB_VERSION >= 107, str_contains($migration107, 'ADD COLUMN zmenil INT UNSIGNED NULL AFTER zmeneno'), str_contains($migration107, 'WHERE s.zmeneno IS NOT NULL AND s.zmenil IS NULL'),

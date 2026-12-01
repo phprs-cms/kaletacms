@@ -10,6 +10,7 @@ use Kaleta\Core\SignInPolicy;
 use Kaleta\Core\Response;
 use Kaleta\Core\Extensions;
 use Kaleta\Core\Totp;
+use Kaleta\Core\BackupCodes;
 
 /**
  * My account: own name and e-mail, password change, two-factor sign-in, the own e-mail signature (3.14, tab=signature) and
@@ -254,7 +255,7 @@ final class Account
                         $message = ['chyba', 'The code does not match. Check the time on your phone and try again.'];
                         break;
                     }
-                    [$codes, $json] = Totp::backupCodes();
+                    [$codes, $json] = BackupCodes::generate();
                     if (!$app->auth()->replaceBackupCodes((int) $user['idu'], $json, false, ['totp_tajemstvi' => \Kaleta\Core\Vault::sealSeed($app->db(), $app->settings(), $secret)])) { // 3.35 review L4: compare-and-swap
                         // 3.35 re-review N3: nothing was stored (the list kept changing) – no codes to show, nothing logged
                         $message = ['chyba', self::CODES_NOT_SAVED];
@@ -316,7 +317,7 @@ final class Account
                     if (($message = $this->freshnessRefused('Enter your current password to create new backup codes. Nothing was changed.')) !== null) {
                         break;
                     }
-                    [$codes, $json] = Totp::backupCodes();
+                    [$codes, $json] = BackupCodes::generate();
                     if (!$app->auth()->replaceBackupCodes((int) $user['idu'], $json)) { // 3.35 review L4: compare-and-swap of the stored list
                         $message = ['chyba', self::CODES_NOT_SAVED]; // 3.35 re-review N3: nothing stored, nothing shown or logged
                         break;
@@ -579,7 +580,7 @@ final class Account
         if ($name === '' && $replaced !== null) {
             $name = (string) $replaced['nazev'];
         }
-        $firstCodes = SignInPolicy::backupCodesLeft($user) === 0 ? Totp::backupCodes() : null;
+        $firstCodes = SignInPolicy::backupCodesLeft($user) === 0 ? BackupCodes::generate() : null;
         $db->transaction(function () use ($db, $app, $user, $name, $hash, $new, $replaced, &$firstCodes, $url): void {
             $db->insert('uzivatele_klice', [
                 'idu' => $user['idu'], 'nazev' => $name !== '' ? $name : t('Passkey'), 'otisk_id' => $hash, 'id_klice' => $new['id'],

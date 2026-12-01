@@ -5,6 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.50 B2c (Q9): the tab and the form type of a setting are part of its declaration; Admin\Modules\Settings::FIELDS is gone ---------- */
 use Kaleta\Admin\Modules\Settings as B2cModule;
 use Kaleta\Core\Settings as B2cSettings;
+use Kaleta\Core\SettingsRules;
 
 // the rows: a tab goes with a type, the tab is one of FORM_TABS, and fields() keeps every tab (an empty one too) in order
 $b2cBad = [];
@@ -34,8 +35,8 @@ $b2cModule = new ReflectionClass(B2cModule::class);
 check('3.50 B2c: Admin\Modules\Settings has no FIELDS, COMPANY_TYPES or CURRENCY_CHOICES any more', [
     $b2cModule->hasConstant('FIELDS'), $b2cModule->hasConstant('COMPANY_TYPES'), $b2cModule->hasConstant('CURRENCY_CHOICES')], [false, false, false]);
 check('3.50 B2c: verifyValue reads the declared types – a company type, a currency, the screen bounds, a language variant, a secret and an unknown key', [
-    B2cModule::verifyValue('company_type', 'Store'), B2cModule::verifyValue('company_type', 'Shop'), B2cModule::verifyValue('default_currency', 'CZK'), B2cModule::verifyValue('screen_seconds', '99'),
-    B2cModule::verifyValue('cookies_text_de', ' Hallo '), B2cModule::verifyValue('smtp_password', 'x'), B2cModule::verifyValue('no_such_setting', 'x')],
+    SettingsRules::verifyValue('company_type', 'Store'), SettingsRules::verifyValue('company_type', 'Shop'), SettingsRules::verifyValue('default_currency', 'CZK'), SettingsRules::verifyValue('screen_seconds', '99'),
+    SettingsRules::verifyValue('cookies_text_de', ' Hallo '), SettingsRules::verifyValue('smtp_password', 'x'), SettingsRules::verifyValue('no_such_setting', 'x')],
     ['Store', null, 'CZK', '60', 'Hallo', null, null]);
 check('3.50 B2c: fieldUrl and movedFields find a key\'s tab in the declaration', [
     B2cModule::fieldUrl('agency_logo'), B2cModule::fieldUrl('company_name'), B2cModule::fieldUrl('cookies_text_en'), B2cModule::fieldUrl('dark_mode'), B2cModule::fieldUrl('look_draft')],

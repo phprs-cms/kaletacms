@@ -30,7 +30,7 @@ foreach (MailServices::NEWSLETTER_WITHOUT_SMTP as $service => $note) {
     if (!isset(Kaleta\Core\Newsletter::SERVICES[$service], $mailCs[$note], $mailDe[$note])) { $mailProblems[] = $service . ': note'; }
 }
 check('3.9 MailServices: every provider has a valid server it is detected by, a port and STARTTLS/SSL, an https guide, a known newsletter service and translated hints; the choices list them all',
-    [$mailProblems, MailServices::CHOICES, Kaleta\Core\Settings::DEFAULTS[MailServices::SETTING], Kaleta\Admin\Modules\Settings::verifyValue(MailServices::SETTING, 'brevo'), Kaleta\Admin\Modules\Settings::verifyValue(MailServices::SETTING, 'evil')],
+    [$mailProblems, MailServices::CHOICES, Kaleta\Core\Settings::DEFAULTS[MailServices::SETTING], Kaleta\Core\SettingsRules::verifyValue(MailServices::SETTING, 'brevo'), Kaleta\Core\SettingsRules::verifyValue(MailServices::SETTING, 'evil')],
     [[], MailServices::OTHER . '|' . implode('|', array_keys(MailServices::PROVIDERS)), '', 'brevo', null]);
 check('3.9 MailServices::detect – by the server, any case and a trailing dot; Mailgun by region, SES in any region; a look-alike or another server is no provider',
     array_map(MailServices::detect(...), ['smtp-relay.brevo.com', 'SMTP-Relay.Brevo.com.', 'smtp-relay.sendinblue.com', 'smtp.mailgun.org', 'smtp.eu.mailgun.org', 'email-smtp.eu-west-1.amazonaws.com',

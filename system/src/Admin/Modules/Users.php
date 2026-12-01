@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Kernel;
 use Kaleta\Admin\Module;
+use Kaleta\Core\Assignment;
 use Kaleta\Core\Auth;
 use Kaleta\Core\Handover;
 use Kaleta\Core\Response;
@@ -580,7 +581,7 @@ final class Users extends Module
         $this->db->delete('uzivatele', ['idu' => $id]);
         \Kaleta\Core\Booking::forgetAccount($this->db, $id); // 3.49 review C4: no booking person stays linked, no absence keeps closing times
         \Kaleta\Front\OAuth::forgetRotations($this->db, $id); // its tokens go with the account (foreign key), the records too (N318-3)
-        Handover::forget();
+        Assignment::forget();
     }
 
     /**

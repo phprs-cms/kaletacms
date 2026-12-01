@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Kaleta\Core\Clock;
 use Kaleta\Core\Deals;
+use Kaleta\Core\EnquiryVisibility;
 use Kaleta\Core\TeamSummary;
 use Kaleta\Mcp\Catalog;
 
@@ -22,7 +23,7 @@ Clock::freeze(null);
 
 check('3.41 A: a section is counted only for whoever may open it – tasks always; the spam condition is the one of Enquiries (Core never names Admin)', [
     TeamSummary::sectionsFor([]), TeamSummary::sectionsFor(['enquiries' => 'x', 'pipeline' => 'x']), TeamSummary::sectionsFor(['enquiries' => 'x', 'pipeline' => 'x', 'applications' => 'x', 'quotes' => 'x', 'pages' => 'x']),
-    TeamSummary::NOT_SPAM === Kaleta\Admin\Modules\Enquiries::NOT_SPAM],
+    EnquiryVisibility::NOT_SPAM === Kaleta\Core\EnquiryVisibility::NOT_SPAM],
     [['tasks'], ['enquiries', 'tasks', 'deals'], ['enquiries', 'tasks', 'deals', 'applications', 'quotes'], true]);
 
 $a341People = [3 => ['tasks_done' => 2, 'tasks_overdue' => 1, 'deals_won' => 1], 0 => ['deals_won' => 1, 'quotes_accepted' => 4], 7 => ['tasks_done' => 1]];

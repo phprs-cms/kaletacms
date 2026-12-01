@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Kaleta\Core\Prices;
-use Kaleta\Core\Quotes;
+use Kaleta\Core\QuoteIntake;
 
 /* ---------- 3.42 C: any collection feeds the internal price list; enquiries about its items lead to a prepared quote ---------- */
 
 // the two settings: the mapping (empty) and the automatic draft (off), neither over MCP
 check('3.42 C: the mapping is empty and the automatic draft off by default; neither can be changed over MCP', [
-    Kaleta\Core\Settings::DEFAULTS[Prices::MAPPING_SETTING] ?? null, Kaleta\Core\Settings::DEFAULTS[Quotes::AUTO_DRAFT_SETTING] ?? null,
-    array_map(fn (string $k): int => (int) Kaleta\Core\Settings::claudeMaySet($k), [Prices::MAPPING_SETTING, Quotes::AUTO_DRAFT_SETTING])],
+    Kaleta\Core\Settings::DEFAULTS[Prices::MAPPING_SETTING] ?? null, Kaleta\Core\Settings::DEFAULTS[QuoteIntake::AUTO_DRAFT_SETTING] ?? null,
+    array_map(fn (string $k): int => (int) Kaleta\Core\Settings::claudeMaySet($k), [Prices::MAPPING_SETTING, QuoteIntake::AUTO_DRAFT_SETTING])],
     ['', '0', [0, 0]]);
 
 // the stored mapping: a list of {collection, code, variants}; ids once, field keys of the collection-field pattern, anything else dropped
@@ -47,9 +47,9 @@ $c342App = static function (Kaleta\Core\Settings $s): Kaleta\Core\App {
     return $app;
 };
 $c342Queued = [];
-foreach ([['extensions' => 'poptavky', Quotes::AUTO_DRAFT_SETTING => '1'], ['extensions' => 'poptavky,quotes', Quotes::AUTO_DRAFT_SETTING => '0'], ['extensions' => 'poptavky,quotes', Quotes::AUTO_DRAFT_SETTING => '1']] as $c342Values) {
-    $c342Before = Quotes::preparing();
-    Quotes::prepareLater($c342App($c342Settings($c342Values)), 12);
-    $c342Queued[] = Quotes::preparing() - $c342Before;
+foreach ([['extensions' => 'poptavky', QuoteIntake::AUTO_DRAFT_SETTING => '1'], ['extensions' => 'poptavky,quotes', QuoteIntake::AUTO_DRAFT_SETTING => '0'], ['extensions' => 'poptavky,quotes', QuoteIntake::AUTO_DRAFT_SETTING => '1']] as $c342Values) {
+    $c342Before = QuoteIntake::preparing();
+    QuoteIntake::prepareLater($c342App($c342Settings($c342Values)), 12);
+    $c342Queued[] = QuoteIntake::preparing() - $c342Before;
 }
 check('3.42 C: a new enquiry is queued for a draft only with the feature and the setting on', $c342Queued, [0, 0, 1]);

@@ -149,7 +149,7 @@ check('[source-pin] 3.24 (B): Handled by e-mails the new person only when it cha
     str_contains($enquiries324, "if (\$after !== null && \$after !== (\$before === null ? null : (int) \$before)) {"),
     str_contains($enquiries324, "Assignment::notify(\$this->app, 'enquiry', \$idp, \$after, \$this->app->auth()->id());"),
     str_contains($enquiries324, "return \\Kaleta\\Core\\Assignment::candidates(\$this->db, 'enquiry', \$assignee);"),
-    str_contains($enquiries324, "WHERE prirazeno = ? AND stav < 2 AND ' . self::NOT_SPAM"),
+    str_contains($enquiries324, "WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM"),
     str_contains($kernel324, "'Assigned to me' => isset(\$modules['enquiries']) ? [Modules\\Enquiries::countAssigned(\$db, \$this->app->auth()->id()), 'admin.php?module=enquiries&status=moje'] : null,"),
     // N324-3: the My work tile leaves out the enquiries the tiles "Assigned to me" and "New enquiries" count
     str_contains($kernel324, "MyWork::count(\$this->app, \$modules, \$this->app->auth()->id(), ['assigned', 'unassigned'])"),
@@ -873,7 +873,7 @@ check('[source-pin] 3.27: tasks nobody has – the Team tab lists them with Reas
 // 3.28 (agent A): contacts and companies – the customer memory of the site (Core\Contacts, migration 0114)
 $k328 = Kaleta\Core\Contacts::class;
 check('3.28: an address is keyed normalised (trimmed, lower case); the domain, the free-mail rule (a list and the country families) and the company domain', [
-    $k328::normalise('  Jana.Nova@Firma.CZ '), $k328::normalise('not an address'), $k328::domainOf('x@Acme.Example.com'), $k328::domainOf(''),
+    Kaleta\Core\PersonalData::normalise('  Jana.Nova@Firma.CZ '), Kaleta\Core\PersonalData::normalise('not an address'), $k328::domainOf('x@Acme.Example.com'), $k328::domainOf(''),
     array_map($k328::isFreeMail(...), ['gmail.com', 'seznam.cz', 'yahoo.co.uk', 'hotmail.de', 'outlook.cz', 'gmx.at', 'acme.cz', 'gmail.acme.cz', 'mygmail.com', '']),
     $k328::companyDomain('jan@gmail.com'), $k328::companyDomain('jan@acme.cz'), $k328::companyDomain('jan@post.cz'),
     $k328::suggestCompany(new Kaleta\Core\Db('mysql:host=127.0.0.1;dbname=none', '', ''), 'jan@gmail.com'),
@@ -890,7 +890,7 @@ $k328Src = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Contacts.php');
 check('[source-pin] 3.28: two different addresses are never merged by Kaleta – link() finds the contact by the normalised address or a record of the same address a person merged; only merge() moves another contact\'s records', [
     str_contains($k328Src, '$contact = self::findByEmail($db, $norm) ?? self::mergedInto($db, $app->settings(), $norm, $kind, $id);'),
     str_contains($k328Src, "' AS email, contact_id FROM {' . \$table . '} WHERE ' . \$column . ' = ? AND contact_id IS NOT NULL'")
-        && str_contains($k328Src, "self::normalise((string) \$r['email']) === \$norm ? self::find("),
+        && str_contains($k328Src, "PersonalData::normalise((string) \$r['email']) === \$norm ? self::find("),
     substr_count($k328Src, 'SET contact_id = ? WHERE contact_id = ?'), substr_count($k328Src, 'SET contact_id = ? WHERE ' . "' . \$key . ' = ? AND contact_id IS NULL"),
     str_contains($k328Src, "\$kind === 'subscriber' && !\$record['confirmed']"), (function () use ($k328): string { // 3.36 T3: a database it cannot reach is an error, never "no open deal"
         try {
@@ -983,10 +983,10 @@ check('[source-pin] 3.28 (N328-5): the daily clean-up of personal data also remo
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Notifications.php'), '\\Kaleta\\Admin\\Modules\\Contacts::sweepImports();'),
     (new ReflectionMethod($b328, 'sweepImports'))->isPublic()], [true, true]);
 check('3.28 (B): a CSV cell starting with = + - @ gets an apostrophe; the last-activity filter (active since / quiet before); unknown keys are no filter', [
-    $b328::csvSafe(['=HYPERLINK("x")', '+420 777', '-1', '@sum', 'Jana', '']), $b328::activityFilter('active30', '2026-11-03 10:00:00'), $b328::activityFilter('quiet365', '2026-11-03 10:00:00'),
+    Kaleta\Core\Csv::safe(['=HYPERLINK("x")', '+420 777', '-1', '@sum', 'Jana', '']), $b328::activityFilter('active30', '2026-11-03 10:00:00'), $b328::activityFilter('quiet365', '2026-11-03 10:00:00'),
     $b328::activityFilter('nonsense'), array_keys($b328::SORT_LABELS) === array_keys(Kaleta\Core\Contacts::SORTS),
-    // N328-4: an exported row imports as it was – the apostrophe of csvSafe comes off again (a phone "+420 …" is a phone)
-    $b328::importRow($b328::csvSafe(['jana@firma.cz', '-Jana-', '+420 777 123 456', "'Quoted"]), ['email' => 0, 'name' => 1, 'phone' => 2, 'company' => 3])],
+    // N328-4: an exported row imports as it was – the apostrophe of Csv::safe comes off again (a phone "+420 …" is a phone)
+    $b328::importRow(Kaleta\Core\Csv::safe(['jana@firma.cz', '-Jana-', '+420 777 123 456', "'Quoted"]), ['email' => 0, 'name' => 1, 'phone' => 2, 'company' => 3])],
     [["'=HYPERLINK(\"x\")", "'+420 777", "'-1", "'@sum", 'Jana', ''], ['active_since' => '2026-10-04 10:00:00'], ['inactive_before' => '2025-11-03 10:00:00'], [], true,
         ['email' => 'jana@firma.cz', 'name' => '-Jana-', 'phone' => '+420 777 123 456', 'company' => "'Quoted"]]);
 $b328Kinds = ['enquiry', 'reply', 'booking', 'subscription', 'comment', 'task', ...array_keys(Kaleta\Core\Contacts::ACTIVITY_KINDS)];

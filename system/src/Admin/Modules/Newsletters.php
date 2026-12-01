@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Core\Audience;
 use Kaleta\Core\Language;
 use Kaleta\Core\Mailing;
+use Kaleta\Core\NewsletterResults;
 use Kaleta\Core\RecipientCountChanged;
 use Kaleta\Core\Response;
 
@@ -227,12 +229,12 @@ final class Newsletters extends Module
         $s = $this->app->settings();
         $view = ['customersAvailable' => \Kaleta\Core\Audience::customersAvailable($s), 'recipients' => 0, 'audienceProblem' => null, 'emptyAudience' => null, 'unlinked' => 0, 'results' => null];
         if (in_array($n['status'], ['draft', 'scheduled'], true)) {
-            $view['audienceProblem'] = Mailing::audienceProblem($this->app, $n);
+            $view['audienceProblem'] = Audience::problem($this->app, $n);
             $view['recipients'] = Mailing::recipientCount($this->app, $n);
-            $view['emptyAudience'] = $view['audienceProblem'] === null && $view['recipients'] === 0 ? Mailing::emptyAudience($this->app, $n) : null;
-            $view['unlinked'] = $view['audienceProblem'] === null && ($n['audience_filter'] ?? '') === 'customers' ? Mailing::unlinkedCount($this->app, $n) : 0;
+            $view['emptyAudience'] = $view['audienceProblem'] === null && $view['recipients'] === 0 ? Audience::emptyText($this->app, $n) : null;
+            $view['unlinked'] = $view['audienceProblem'] === null && ($n['audience_filter'] ?? '') === 'customers' ? Audience::unlinked($this->app, $n) : 0;
         } else {
-            $view['results'] = Mailing::results($this->app, $n);
+            $view['results'] = NewsletterResults::of($this->app, $n);
         }
 
         return $view;

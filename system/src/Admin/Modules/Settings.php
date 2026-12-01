@@ -129,23 +129,6 @@ class Settings extends Module
         return $moved;
     }
 
-    /**
-     * The privacy policy page in the default language (3.20, C22): the one the installer made (the slug of "Privacy
-     * policy" in the site language), otherwise a page whose address says so.
-     *
-     * With whether it is published (3.20, N320-8: the installer makes it hidden – the cookie bar's link would lead to a 404 until
-     * somebody publishes it, so the hint says so).
-     *
-     * @return array{ids: int, titulek: string, seo_link: string, visible: bool}|null
-     */
-    public static function privacyPolicyPage(\Kaleta\Core\Db $db, \Kaleta\Core\Settings $settings): ?array
-    {
-        $slug = slugify(\Kaleta\Core\Language::runWith(\Kaleta\Core\Language::defaults($settings), static fn (): string => t('Privacy policy')));
-        $row = $db->one("SELECT ids, titulek, seo_link, zobrazit FROM {stranky} WHERE smazano IS NULL AND jazyk = '' AND (seo_link = ? OR seo_link LIKE '%privacy%' OR seo_link LIKE '%ochrana-osobnich%' OR seo_link LIKE '%datenschutz%' OR seo_link LIKE '%privacidad%') ORDER BY seo_link = ? DESC, ids LIMIT 1", [$slug, $slug]);
-
-        return $row === null ? null : ['ids' => (int) $row['ids'], 'titulek' => (string) $row['titulek'], 'seo_link' => (string) $row['seo_link'], 'visible' => (int) $row['zobrazit'] === 1];
-    }
-
     /** @return array<string, string> address => name of every collection, for the screen mode checkboxes */
     private function screenCollections(): array
     {
@@ -199,7 +182,7 @@ class Settings extends Module
 
         // 3.20 (C22): the privacy policy page the installer made (or one named like it) – the cookie bar link is prefilled
         // with it while the setting is empty, and the hint leads to the page instead of saying "create it"
-        $privacyPage = $tab === 'cookies' ? self::privacyPolicyPage($this->db, $this->app->settings()) : null;
+        $privacyPage = $tab === 'cookies' ? \Kaleta\Core\SettingsRules::privacyPolicyPage($this->db, $this->app->settings()) : null;
         if ($privacyPage !== null && ($values['cookies_policy_url'] ?? '') === '') {
             $values['cookies_policy_url'] = $this->request->basePath() . '/' . $privacyPage['seo_link'];
         }
@@ -262,8 +245,8 @@ class Settings extends Module
             ] : [],
             'retentionRows' => $tab === 'cookies' ? \Kaleta\Core\Retention::rows($settings) : [], // 3.48 B (U40)
             // 3.48 review: applications moved from Enquiries that wait for an administrator's confirmation – the warning and its checkbox
-            'applicationsWaiting' => $tab === 'cookies' && Extensions::isEnabled($settings, 'applications') && \Kaleta\Core\Applications::unconfirmed($this->app)['count'] > 0
-                ? ['count' => \Kaleta\Core\Applications::unconfirmed($this->app)['count'], 'awaiting' => \Kaleta\Core\Applications::awaitingConfirmation($this->app)] : null,
+            'applicationsWaiting' => $tab === 'cookies' && Extensions::isEnabled($settings, 'applications') && \Kaleta\Core\ApplicationRetention::unconfirmed($this->app)['count'] > 0
+                ? ['count' => \Kaleta\Core\ApplicationRetention::unconfirmed($this->app)['count'], 'awaiting' => \Kaleta\Core\ApplicationRetention::awaitingConfirmation($this->app)] : null,
             'sectionLinks' => $tab === 'sections' ? \Kaleta\Admin\SectionSettings::links(array_keys($this->kernel->modules())) : [], // 3.48 B (U70)
             'consents' => $tab === 'cookies' ? $this->db->all("SELECT kategorie, COUNT(*) AS pocet FROM {souhlasy} WHERE cas > ? GROUP BY kategorie ORDER BY pocet DESC", [\Kaleta\Core\Clock::at('-30 days')]) : [],
             'cookieTable' => $tab === 'cookies' ? \Kaleta\Core\Privacy::cookieTable($this->app) : [],
@@ -336,7 +319,7 @@ class Settings extends Module
                 }
                 continue;
             }
-            $clean = self::sanitize($type, $value, $this->request->postBool($key));
+            $clean = \Kaleta\Core\SettingsRules::sanitize($type, $value, $this->request->postBool($key));
             if ($key === 'signin_passkey_only' && $clean === '1' && $settings->get($key) !== '1' && !$this->canRequirePasskeys()) {
                 // 3.35: whoever requires passkeys of the site proves first that one works here for them – so the setting
                 // never starts with an administrator who could not sign in with it (it applies to an account only once
@@ -394,7 +377,7 @@ class Settings extends Module
         if (self::confirmsApplications($tab, $errors, $this->request->postBool('applications_retention_confirm'), $retention['applications_months'] ?? null, $applicationsBefore, isset($retentionPending['applications_months']))) {
             // the administrator acted on the period of applications, with the warning of what waits beside it: the applications
             // moved in from Enquiries follow it now (3.34 review H1, N8); any other save of the tab confirms nothing (3.48 review)
-            \Kaleta\Core\Applications::confirmRetention($this->app);
+            \Kaleta\Core\ApplicationRetention::confirmRetention($this->app);
         }
         if ($retentionPending !== [] && $errors !== []) {
             foreach ($retentionPending as $key => $clean) {
@@ -680,7 +663,7 @@ class Settings extends Module
             }
         }
         if (isset($proposed['applications_months'])) {
-            \Kaleta\Core\Applications::confirmRetention($this->app); // the administrator saw the period of applications on this screen
+            \Kaleta\Core\ApplicationRetention::confirmRetention($this->app); // the administrator saw the period of applications on this screen
         }
 
         return $this->back(t('The shorter retention is saved. The daily clean-up applies it to the data already stored.'), '', ['tab' => 'cookies']);
@@ -1406,8 +1389,9 @@ class Settings extends Module
         if ($version === '' || $this->request->post('precteno') !== '1') {
             return $this->back(t('Confirm that you have read what changes, then start the update again.'), '', ['tab' => 'backups'], 'chyba');
         }
-        // N315-3: a fresh check of the current line must confirm this is its newest release – fails closed
-        if (($blocker = Updater::majorBlocker((new Updater($this->app->settings()))->state(true))) !== null) {
+        // N315-3: a fresh check of the current line must confirm this is its newest release – fails closed; 3.60 (CORE-2, NEW-4):
+        // and nothing on this site may be unfinished – checked before the backup, so a refused update leaves no backup behind
+        if (($blocker = Updater::majorBlocker((new Updater($this->app->settings()))->state(true), KALETA_VERSION, $this->app->settings(), $this->app->db())) !== null) {
             return $this->back($blocker, '', ['tab' => 'backups'], 'chyba');
         }
         try {
@@ -1666,97 +1650,5 @@ class Settings extends Module
     protected function tab(string $tab): string
     {
         return isset(self::TABS[$tab]) ? $tab : 'general';
-    }
-
-    /**
-     * Does the key have a type verifyValue() checks – a field of the admin form that is neither a secret nor a list? The
-     * import of a Kaleta archive validates such settings like the form and MCP do (3.3.3, N55).
-     */
-    public static function checkable(string $key): bool
-    {
-        $type = self::fieldType($key);
-
-        return $type !== null && !str_starts_with($type, 'tajne') && !str_starts_with($type, 'seznam');
-    }
-
-    /** 3.45 review L8: the words a yes/no setting takes over MCP – on, then off; anything else is refused there (strictSwitch). */
-    public const array SWITCH_ON = ['1', 'true', 'ano', 'yes', 'on'];
-    public const array SWITCH_OFF = ['0', 'false', 'ne', 'no', 'off', ''];
-
-    /**
-     * 3.45 review L8: for a yes/no setting (type ano) a word that is neither on nor off – "enabled", "y", "ja" – which the
-     * form's checkbox handling would store as off. false for other settings and for a known word. The admin form is unchanged.
-     */
-    public static function strictSwitchRefuses(string $key, string $value): bool
-    {
-        $type = self::fieldType($key);
-
-        return $type !== null && explode(':', $type, 2)[0] === 'ano'
-            && !in_array(strtolower(trim($value)), [...self::SWITCH_ON, ...self::SWITCH_OFF], true);
-    }
-
-    /**
-     * The type of a settings field; a language variant of a per-language setting (Settings::keysWith('per_language'): site_name_de,
-     * cookies_text_de, cookies_policy_url_de – 3.9) has the type of its base. null = not a field of the admin form.
-     */
-    private static function fieldType(string $key): ?string
-    {
-        if (isset(\Kaleta\Core\Settings::DECLARATIONS[$key]['type'])) {
-            return \Kaleta\Core\Settings::DECLARATIONS[$key]['type'];
-        }
-        if (($m = \Kaleta\Core\Language::settingKey($key, \Kaleta\Core\Settings::keysWith('per_language'))) !== null) {
-            return self::fieldType($m[0]);
-        }
-
-        return null;
-    }
-
-    /**
-     * A settings value validated the same way as in the admin form (for MCP). null = unknown key or invalid value.
-     * Switches (type ano) take 1/0, true/false.
-     */
-    public static function verifyValue(string $key, string $value): ?string
-    {
-        $type = self::fieldType($key);
-        if ($type === null && ($m = \Kaleta\Core\Language::settingKey($key, ['nazev_webu', 'popis_webu'])) !== null) {
-            $type = $m[0] === 'nazev_webu' ? 'text' : 'radky';
-        }
-        if ($type === null || str_starts_with($type, 'tajne') || str_starts_with($type, 'seznam')) {
-            return null;
-        }
-
-        return self::sanitize($type, trim($value), in_array(strtolower(trim($value)), self::SWITCH_ON, true)); // 3.45: yes/on from an English MCP call
-    }
-
-    private static function sanitize(string $type, string $value, bool $checked): ?string
-    {
-        [$kind, $parameter] = explode(':', $type, 2) + [1 => ''];
-
-        return match ($kind) {
-            'ano' => $checked ? '1' : '0',
-            'text' => mb_substr((string) preg_replace('/[\x00-\x1F\x7F]/', ' ', $value), 0, 500), // one line: every control character (a form feed too, N316-4) is a space
-            'radky' => mb_substr($value, 0, 5000),
-            'kod' => mb_substr($value, 0, 20000),
-            'email' => $value === '' || filter_var($value, FILTER_VALIDATE_EMAIL) ? $value : null,
-            'emaily' => (function () use ($value): ?string {
-                $list = array_values(array_filter(preg_split('/[\s,;]+/', $value) ?: [], static fn (string $e): bool => $e !== ''));
-                if (count($list) > \Kaleta\Core\MonthlyReport::MAX_RECIPIENTS || array_filter($list, static fn (string $e): bool => filter_var($e, FILTER_VALIDATE_EMAIL) === false) !== []) {
-                    return null; // one bad address rejects the field, so the owner sees it instead of a silently dropped recipient
-                }
-
-                return implode("\n", $list);
-            })(),
-            'url' => $value === '' || (preg_match('#^https?://#i', $value) && filter_var($value, FILTER_VALIDATE_URL)) ? rtrim($value) : null,
-            'cislo' => (function () use ($value, $parameter): string {
-                [$min, $max] = array_map(intval(...), explode(':', $parameter));
-
-                return (string) max($min, min($max, (int) $value));
-            })(),
-            'vyber' => in_array($value, explode('|', $parameter), true) ? $value : null,
-            'pasmo' => in_array($value, \DateTimeZone::listIdentifiers(), true) ? $value : null,
-            'vzor' => preg_match($parameter, $value) ? $value : null,
-            'hodiny' => \Kaleta\Front\Company::parseOpeningHours($value) !== null ? mb_substr(trim($value), 0, 1000) : null,
-            default => null,
-        };
     }
 }

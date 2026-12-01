@@ -3,25 +3,7 @@
 declare(strict_types=1);
 
 /* ---------- the English dictionary covers site and admin texts ---------- */
-$missingTranslation = static function (string $dictionary, array $patterns): array {
-    // a source text is Czech (then the English dictionary has it) or English since 1.4.1 (then the Czech one has it)
-    $translations = (require dirname(__DIR__, 3) . '/system/jazyky/' . $dictionary) + (require dirname(__DIR__, 3) . '/system/jazyky/' . str_replace('en.php', 'cs.php', $dictionary));
-    $missing = [];
-    foreach ($patterns as $pattern) {
-        foreach (glob(dirname(__DIR__, 3) . '/' . $pattern) ?: [] as $file) {
-            preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/u", (string) file_get_contents($file), $m);
-            foreach ($m[1] as $k) {
-                $k = stripslashes($k);
-                if (!isset($translations[$k]) && preg_match('/[áčďéěíňóřšťúůýž]/iu', $k)) {
-                    $missing[] = basename($file) . ': ' . $k;
-                }
-            }
-        }
-    }
-
-    return array_values(array_unique($missing));
-};
-check('Slovník en.php: texty webu mají anglický překlad', $missingTranslation('en.php', ['system/views/front/*.php', 'system/src/Front/*.php', 'system/src/Builder/*.php', 'system/src/Builder/Elements/*.php']), []);
+// 3.60 (TESTS-15): the completeness of the site dictionaries is checked for every language in 5650
 check('Slovník admin-en.php: E-mail webu', isset((require dirname(__DIR__, 3) . '/system/jazyky/admin-en.php')['E-mail webu']), true);
 
 check('Stavba::kod: vnořený skript se nesloží znovu', [str_contains(Kaleta\Builder\Build::code('<scr<script>x</script>ipt>alert(1)</scr<script>y</script>ipt>'), '<script'), Kaleta\Builder\Build::code('<iframe src="https://mapy.cz/x"></iframe>')], [false, '<iframe src="https://mapy.cz/x"></iframe>']);

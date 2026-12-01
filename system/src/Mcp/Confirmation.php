@@ -141,7 +141,7 @@ final class Confirmation
             // trimmed exactly as the handler reads it: a blank `at` is "now", so its number is bound like any other "now"
             $at = is_scalar($arguments['at'] ?? null) ? trim((string) $arguments['at']) : '';
             $recipients = \Kaleta\Core\Mailing::recipientCount($app, $n);
-            $problem = \Kaleta\Core\Mailing::audienceProblem($app, $n) ?? ($recipients === 0 ? \Kaleta\Core\Mailing::emptyAudience($app, $n) : null);
+            $problem = \Kaleta\Core\Audience::problem($app, $n) ?? ($recipients === 0 ? \Kaleta\Core\Audience::emptyText($app, $n) : null);
 
             return ['summary' => ['newsletter' => $id, 'subject' => (string) $n['subject'], 'preheader' => (string) $n['preheader'],
                 'recipients' => $recipients, 'audience' => (string) ($n['audience'] ?? 'all'), 'customers_only' => ($n['audience_filter'] ?? '') === 'customers',

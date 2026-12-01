@@ -51,20 +51,26 @@ final class WpFile
      * imports untouched for KEEP_DAYS (they can hold personal data – names, e-mails of a shop's customers), and the
      * temporary files of downloads that died halfway after a day. A WordPress export (*.xml) is never deleted: the
      * administrator uploaded it on purpose, may import it again, and removes it in Import and export – only the files
-     * Kaleta wrote itself expire. Returns how many files were deleted.
+     * Kaleta wrote itself expire. 3.60: also the states of the structured importers (Import\Batch: Ghost, Blogger…) in
+     * storage/import/sources – never their exports there (<system>-<name>.<ext>). The state of a Kaleta import
+     * (kaleta-stav-) stays: it names the backup made before the site was emptied and goes with its working folder.
+     * Returns how many files were deleted.
      */
     public static function purgeOld(string $folder, int $now): int
     {
         $deleted = 0;
-        foreach (scandir($folder) ?: [] as $name) {
-            $age = match (true) {
-                preg_match('/^(polozky|web|parita|stav)-[a-f0-9]{16}(\.rows)?\.json$/D', $name) === 1 => self::KEEP_DAYS * 86400,
-                preg_match('/^((nahrani|obrazek|stahovani|polozka|web-obrazek)-[a-f0-9]{12}|stav-[a-f0-9]{16}\.json)\.tmp$/D', $name) === 1 => 86400,
-                default => null,
-            };
-            $path = $folder . '/' . $name;
-            if ($age !== null && is_file($path) && $now - (int) filemtime($path) > $age && @unlink($path)) {
-                $deleted++;
+        foreach ([$folder => '(polozky|web|parita|stav)', $folder . '/sources' => 'stav'] as $dir => $states) {
+            foreach (is_dir($dir) ? scandir($dir) ?: [] : [] as $name) {
+                $age = match (true) {
+                    preg_match('/^' . $states . '-[a-f0-9]{16}(\.rows)?\.json$/D', $name) === 1 => self::KEEP_DAYS * 86400,
+                    $dir === $folder && preg_match('/^(nahrani|obrazek|stahovani|polozka|web-obrazek)-[a-f0-9]{12}\.tmp$/D', $name) === 1,
+                    preg_match('/^stav-[a-f0-9]{16}\.json\.tmp$/D', $name) === 1 => 86400,
+                    default => null,
+                };
+                $path = $dir . '/' . $name;
+                if ($age !== null && is_file($path) && $now - (int) filemtime($path) > $age && @unlink($path)) {
+                    $deleted++;
+                }
             }
         }
 

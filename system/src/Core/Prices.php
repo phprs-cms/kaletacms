@@ -392,6 +392,7 @@ final class Prices
     /**
      * 3.44 (N163): the labels of the basket fields of the form an enquiry was sent with – from its PUBLISHED build, by the
      * enquiry's source, element and page (the site version of an item template); [] when the form or its basket is gone.
+     * Kept as the one Core door to Builder\Products (3.60): Core\QuoteIntake calls it here and stays below the Builder layer.
      *
      * @return list<string>
      */
@@ -807,14 +808,8 @@ final class Prices
     {
         $db = $app->db();
         $list = self::priceList($db, $priceListId) ?? throw new \DomainException(t('The price list does not exist.'));
-        $f = fopen('php://temp', 'w+');
-        if ($f === false) {
-            throw new \RuntimeException('php://temp');
-        }
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, self::CSV_COLUMNS, ';', '"', '');
         $rows = $db->all('SELECT p.*, i.nazev FROM {prices} p LEFT JOIN {kolekce_polozky} i ON i.idp = p.item_id WHERE p.price_list_id = ? ORDER BY p.item_id IS NULL, i.nazev, p.item_id, p.variant_code, p.code', [$list['id']]);
-        $put = fn (array $cells) => fputcsv($f, array_map(fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) === 1 ? "'" . $v : $v, $cells), ';', '"', '');
+        $out = [];
         $own = [];
         foreach ($rows as $r) {
             $isProduct = $r['item_id'] !== null;
@@ -822,7 +817,7 @@ final class Prices
             $cells = [$code, (string) $r['variant_code'], (string) $r['unit_price'], (string) $r['unit'], $r['vat_rate'] === null ? '' : Money::short((string) $r['vat_rate']), (string) $r['note'],
                 $isProduct ? (string) ($r['nazev'] ?? '') : (string) $r['label']];
             if ($isProduct) {
-                $put($cells);
+                $out[] = $cells;
             } else {
                 $own[] = $cells;
             }
@@ -832,16 +827,11 @@ final class Prices
         foreach (self::grid($db, $list['id'], ['missing' => true], 1, PHP_INT_MAX)['rows'] as $item) {
             foreach ($item['lines'] as $line) {
                 if ($line['price'] === null && !$line['gone'] && ($line['variant'] !== '' || $item['code'] !== '')) {
-                    $put([$item['code'] !== '' ? $item['code'] : $line['variant'], $line['variant'], '', '', '', '', $item['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : '')]);
+                    $out[] = [$item['code'] !== '' ? $item['code'] : $line['variant'], $line['variant'], '', '', '', '', $item['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : '')];
                 }
             }
         }
-        foreach ($own as $cells) {
-            $put($cells);
-        }
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        $csv = Csv::build(self::CSV_COLUMNS, [...$out, ...$own]);
         \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'price export', t('Internal prices exported: %s', $list['name']));
 
         return $csv;

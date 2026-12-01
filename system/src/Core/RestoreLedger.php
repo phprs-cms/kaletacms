@@ -993,7 +993,7 @@ final class RestoreLedger
      * newsletter to the list a second time.
      *
      * 3.54 (A3): and never to a wider audience. A newsletter scheduled today keeps today's audience but the backup's content;
-     * it stays scheduled only when the restored row has the same audience (Mailing::audienceKey – audience, filter and, for
+     * it stays scheduled only when the restored row has the same audience (Audience::key – audience, filter and, for
      * the audience "language", the language). Otherwise it goes back to a draft: when the audiences differ, when the
      * restored row has no audience columns (a backup before 0142 – after the migration it is the default) and today's is
      * not the default, or when today's audience is not known.
@@ -1046,7 +1046,7 @@ final class RestoreLedger
         $mine = ['audience' => $today['audience'], 'audience_filter' => $today['audience_filter'], 'language' => $today['audience_language'] ?? ''];
         $theirs = ['audience' => $restored['audience'] ?? 'all', 'audience_filter' => $restored['audience_filter'] ?? '', 'language' => $restored['language'] ?? ''];
 
-        return Mailing::audienceKey($mine) !== Mailing::audienceKey($theirs);
+        return Audience::key($mine) !== Audience::key($theirs);
     }
 
     /**

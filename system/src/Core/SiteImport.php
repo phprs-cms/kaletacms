@@ -571,7 +571,7 @@ final class SiteImport
     }
 
     /**
-     * A page slug the system uses (an English system path of 3.7 such as form or subscription, Pages::slugReserved) would
+     * A page slug the system uses (an English system path of 3.7 such as form or subscription, Routes::slugReserved) would
      * take over that address – the page gets a free one (form-2), its subpages move with it, and the result says so (N37-2).
      */
     private function freePageSlug(string $slug, string $language): string
@@ -580,7 +580,7 @@ final class SiteImport
         if (isset($this->renamedPages[$root])) {
             return $this->renamedPages[$root] . substr($slug, strlen($root)); // a subpage of a page that got a new address
         }
-        if (!Pages::slugReserved($slug, $this->db)) {
+        if (!Routes::slugReserved($slug, $this->db)) {
             return $slug;
         }
         if ($this->exportPageSlugs === null) {
@@ -593,7 +593,7 @@ final class SiteImport
                 }
             }
         }
-        $free = Slug::makeUnique($slug, fn (string $a): bool => Pages::slugReserved($a, $this->db) || isset($this->exportPageSlugs[$a])
+        $free = Slug::makeUnique($slug, fn (string $a): bool => Routes::slugReserved($a, $this->db) || isset($this->exportPageSlugs[$a])
             || Slug::taken($this->db, 'stranky', $a, $language), 120);
         $this->renamedPages[$slug] = $free;
         Pages::move($this->db, $slug, $free, false, $language); // subpages imported before it; the old address is the system's, so no redirect
@@ -1143,7 +1143,7 @@ final class SiteImport
                 'extensions' => $value === '-' ? '-' : implode(',', array_intersect(explode(',', $value), array_keys(Extensions::CATALOG))),
                 // a field of the admin form is validated like the form and MCP do (3.3.3, N55): company_map or social_*
                 // "javascript:…" from a crafted archive is dropped and the setting keeps its value
-                default => \Kaleta\Admin\Modules\Settings::checkable($key) ? \Kaleta\Admin\Modules\Settings::verifyValue($key, $value) : mb_substr($value, 0, 20_000),
+                default => SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value) : mb_substr($value, 0, 20_000),
             };
             if ($value !== null) {
                 $this->settings->set($key, $value);

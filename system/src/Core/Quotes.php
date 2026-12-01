@@ -30,8 +30,8 @@ namespace Kaleta\Core;
  *  - The change log, bells and events name the quote by its number (a draft by #id) – never an amount; quotes are never
  *    journaled for undo (AgentJournal::PERSONAL_TABLES) and never reach a report as money.
  *
- * Since 3.49 three classes carry parts of it, and every public member that moved keeps a forward here (the block at the
- * end), so callers, migrations and index.php are unchanged:
+ * Since 3.49 three classes carry parts of it, and callers name them directly (3.60: the only forward left is afterResponse(),
+ * which the index.php of 3.42–3.59 calls):
  *  - Core\QuoteLines – the totals, the discounts and one line as stored (the arithmetic 3.53 invoices call);
  *  - Core\QuoteNumbers – the number format and the counter per year;
  *  - Core\QuoteIntake – the lines of an enquiry and the draft prepared for a new enquiry about products.
@@ -62,11 +62,6 @@ final class Quotes
 
     /** The customer block: key => the longest value. */
     public const array CUSTOMER = ['name' => 150, 'company' => 150, 'address' => 500, 'reg_no' => 40, 'vat_id' => 40, 'email' => 190];
-
-    public static function isOn(Settings $settings): bool
-    {
-        return Prices::isOn($settings);
-    }
 
     /** May this account work with quotes (the feature on, an administrator or the section)? */
     public static function mayOpen(Db $db, Settings $siteSettings, int $userId): bool
@@ -721,7 +716,7 @@ final class Quotes
 
     /**
      * 3.54 (A1): every contact that accepted a quote themself – the rule of acceptedByCustomer() as a set, for the customers
-     * audience of a newsletter (Core\Mailing::recipientsWhere). The history is JSON, so the rows are read in PHP.
+     * audience of a newsletter (Core\Audience::where). The history is JSON, so the rows are read in PHP.
      *
      * @return list<int> sorted, each contact once
      */
@@ -1324,124 +1319,13 @@ final class Quotes
         return (string) json_encode(array_slice($history, -self::HISTORY_MAX), JSON_UNESCAPED_UNICODE);
     }
 
-    /* ---------- forwards (3.49): the members that moved to QuoteLines, QuoteNumbers and QuoteIntake keep their old names
-       here, so callers, migrations, index.php and the tests are unchanged ---------- */
-
-    public const int NAME_MAX = QuoteLines::NAME_MAX;
-    public const int DESCRIPTION_MAX = QuoteLines::DESCRIPTION_MAX;
-    public const int NUMBER_MAX = QuoteNumbers::NUMBER_MAX;
-    public const string NUMBER_FORMAT = QuoteNumbers::NUMBER_FORMAT;
-    public const int LOOKUPS_MAX = QuoteIntake::LOOKUPS_MAX;
-    public const int PARTS_MAX = QuoteIntake::PARTS_MAX;
-    public const string AUTO_DRAFT_SETTING = QuoteIntake::AUTO_DRAFT_SETTING;
-    public const int AUTO_DRAFT_DAILY_MAX = QuoteIntake::AUTO_DRAFT_DAILY_MAX;
-
     /**
-     * @see QuoteLines::computeTotals()
-     *
-     * @param list<array{unit_price: ?string, quantity: string, discount_percent: string, vat_rate: string}> $lines
-     * @return array{net: string, vat: string, gross: string, rates: list<array{rate: string, net: string, vat: string}>, unpriced: int}
+     * Kept until 4.1 (the one forward of 3.49 that stays): the index.php of 3.42–3.59 calls it after the response. When the
+     * cron job "updates" installs a new release inside that request, Quotes is first loaded from the NEW files after the
+     * copy, so the old call must still find it (unit 5522). New code calls QuoteIntake::afterResponse.
      */
-    public static function computeTotals(array $lines, string $discountPercent, string $vatMode): array
-    {
-        return QuoteLines::computeTotals($lines, $discountPercent, $vatMode);
-    }
-
-    /** @see QuoteLines::impliedDiscount() */
-    public static function impliedDiscount(?int $price, ?int $list): int
-    {
-        return QuoteLines::impliedDiscount($price, $list);
-    }
-
-    /** @see QuoteLines::combinedDiscount() */
-    public static function combinedDiscount(int $linePoints, int $quotePoints): int
-    {
-        return QuoteLines::combinedDiscount($linePoints, $quotePoints);
-    }
-
-    /** @see QuoteNumbers::formatRefusal() */
-    public static function formatRefusal(string $format): ?string
-    {
-        return QuoteNumbers::formatRefusal($format);
-    }
-
-    /** @see QuoteNumbers::formatNumber() */
-    public static function formatNumber(string $format, int $year, int $counter): string
-    {
-        return QuoteNumbers::formatNumber($format, $year, $counter);
-    }
-
-    /** @see QuoteNumbers::numberFormat() */
-    public static function numberFormat(Settings $s): string
-    {
-        return QuoteNumbers::numberFormat($s);
-    }
-
-    /** @see QuoteNumbers::assignNumber() */
-    public static function assignNumber(Db $db, Settings $s, ?int $revisionOf = null): string
-    {
-        return QuoteNumbers::assignNumber($db, $s, $revisionOf);
-    }
-
-    /** @see QuoteNumbers::nextNumber() */
-    public static function nextNumber(Db $db, Settings $s): string
-    {
-        return QuoteNumbers::nextNumber($db, $s);
-    }
-
-    /** @see QuoteNumbers::raiseCounter() */
-    public static function raiseCounter(Db $db, int $next): bool
-    {
-        return QuoteNumbers::raiseCounter($db, $next);
-    }
-
-    /** @see QuoteIntake::prepareLater() */
-    public static function prepareLater(App $app, int $enquiryId): void
-    {
-        QuoteIntake::prepareLater($app, $enquiryId);
-    }
-
-    /** @see QuoteIntake::afterResponse() – index.php calls it under this name */
     public static function afterResponse(App $app): void
     {
         QuoteIntake::afterResponse($app);
-    }
-
-    /** @see QuoteIntake::preparing() */
-    public static function preparing(): int
-    {
-        return QuoteIntake::preparing();
-    }
-
-    /** @see QuoteIntake::prepareDraft() */
-    public static function prepareDraft(App $app, int $enquiryId): ?int
-    {
-        return QuoteIntake::prepareDraft($app, $enquiryId);
-    }
-
-    /** @see QuoteIntake::dropPreparedDraft() */
-    public static function dropPreparedDraft(Db $db, int $enquiryId): int
-    {
-        return QuoteIntake::dropPreparedDraft($db, $enquiryId);
-    }
-
-    /**
-     * @see QuoteIntake::parseBasket()
-     *
-     * @return list<array{quantity: int, name: string, variant: string, code: string}>
-     */
-    public static function parseBasket(string $text): array
-    {
-        return QuoteIntake::parseBasket($text);
-    }
-
-    /**
-     * @see QuoteIntake::linesFromEnquiry()
-     *
-     * @return array{lines: list<array<string, mixed>>, matched: int, unmatched: int}
-     */
-    public static function linesFromEnquiry(App $app, int $enquiryId): array
-    {
-        return QuoteIntake::linesFromEnquiry($app, $enquiryId);
     }
 }

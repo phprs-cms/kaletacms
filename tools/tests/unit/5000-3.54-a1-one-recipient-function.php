@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 /* ---------- 3.54 A1/A2: one recipient function – the audience, its count, the campaign-name rule, strict values and the edit lock of a scheduled newsletter ---------- */
+use Kaleta\Core\Audience;
 use Kaleta\Core\Mailing as A5000Mailing;
 
 // an App over an SQLite copy of the tables (unit_newsletter_app in fixtures.php)
@@ -35,25 +36,25 @@ check('3.54 A1: recipientCount() – everyone confirmed (register addresses are 
     $a5000Count([]), A5000Mailing::confirmedCount($a5000Db)],
     [6, 3, 2, 1, 6, 6, 6]);
 check('3.54 A1: audienceProblem() fails closed – an unknown audience or filter and "only customers" without the pipeline or quotes are refused; recipientsWhere() then matches nobody (never a wider audience)', [
-    A5000Mailing::audienceProblem($a5000, ['audience' => 'all', 'audience_filter' => '']),
-    A5000Mailing::audienceProblem($a5000, ['audience' => 'customer']) !== null,
-    A5000Mailing::audienceProblem($a5000, ['audience' => 'all', 'audience_filter' => 'vip']) !== null,
-    A5000Mailing::audienceProblem($a5000, ['audience' => 'all', 'audience_filter' => 'customers']) !== null,
-    A5000Mailing::recipientsWhere($a5000, ['audience' => 'customer']),
+    Audience::problem($a5000, ['audience' => 'all', 'audience_filter' => '']),
+    Audience::problem($a5000, ['audience' => 'customer']) !== null,
+    Audience::problem($a5000, ['audience' => 'all', 'audience_filter' => 'vip']) !== null,
+    Audience::problem($a5000, ['audience' => 'all', 'audience_filter' => 'customers']) !== null,
+    Audience::where($a5000, ['audience' => 'customer']),
     $a5000Count(['audience' => 'Language']),
     $a5000Count(['audience' => 'all', 'audience_filter' => 'customers'])],
     [null, true, true, true, ['0 = 1', []], 0, 0]);
 check('3.54 A2: emptyAudience() – the words of the audience: nobody of this language; the count of subscribers without a contact stays out of the text', [
-    A5000Mailing::emptyAudience($a5000, ['audience' => 'language', 'language' => 'pl']),
-    A5000Mailing::unlinkedCount($a5000, ['audience' => 'all']), A5000Mailing::unlinkedCount($a5000, ['audience' => 'language', 'language' => 'en']),
-    A5000Mailing::unlinkedCount($a5000, ['audience' => 'all', 'audience_filter' => 'vip'])],
+    Audience::emptyText($a5000, ['audience' => 'language', 'language' => 'pl']),
+    Audience::unlinked($a5000, ['audience' => 'all']), Audience::unlinked($a5000, ['audience' => 'language', 'language' => 'en']),
+    Audience::unlinked($a5000, ['audience' => 'all', 'audience_filter' => 'vip'])],
     ['There are no confirmed subscribers of this newsletter\'s language yet.', 1, 0, 0]);
 
 // the campaign name (TAG_MIN = 5): the site has six confirmed of whom five are reachable, the English audience two
 check('3.54 A1: the campaign-name rule counts the newsletter\'s audience – six confirmed (five reachable) get utm_campaign, the two English subscribers do not, and without an audience every confirmed subscriber counts as before', [
-    A5000Mailing::reachableForCampaign($a5000Db, A5000Mailing::recipientsWhere($a5000, ['audience' => 'all'])),
-    A5000Mailing::reachableForCampaign($a5000Db, A5000Mailing::recipientsWhere($a5000, ['audience' => 'language', 'language' => 'en'])),
-    A5000Mailing::reachableForCampaign($a5000Db, A5000Mailing::recipientsWhere($a5000, ['audience' => 'language', 'language' => ''])),
+    A5000Mailing::reachableForCampaign($a5000Db, Audience::where($a5000, ['audience' => 'all'])),
+    A5000Mailing::reachableForCampaign($a5000Db, Audience::where($a5000, ['audience' => 'language', 'language' => 'en'])),
+    A5000Mailing::reachableForCampaign($a5000Db, Audience::where($a5000, ['audience' => 'language', 'language' => ''])),
     A5000Mailing::reachableForCampaign($a5000Db)],
     [5, 2, 2, 5]);
 
@@ -102,9 +103,9 @@ check('3.54 A2: a scheduled newsletter – a change of the audience, of the filt
     [$a5000Locked, $a5000Locked, $a5000Locked, $a5000Locked, '["Změna"]', '["Změna"]', $a5000Locked, '["Změna"]',
         '[{"id":1,"audience":"language","audience_filter":"","language":"en"},{"id":2,"audience":"all","audience_filter":"","language":"de"},{"id":3,"audience":"language","audience_filter":"customers","language":"de"}]']);
 check('3.54 A2/A3: audienceKey() – what decides the recipients: the language only for the audience "language"; a missing key is the column default', [
-    A5000Mailing::audienceKey(['audience' => 'all', 'audience_filter' => '', 'language' => 'en']) === A5000Mailing::audienceKey(['audience' => 'all', 'audience_filter' => '', 'language' => 'de']),
-    A5000Mailing::audienceKey(['audience' => 'language', 'audience_filter' => '', 'language' => 'en']) === A5000Mailing::audienceKey(['audience' => 'language', 'audience_filter' => '', 'language' => 'de']),
-    A5000Mailing::audienceKey([]) === A5000Mailing::audienceKey(['audience' => 'all', 'audience_filter' => ''])],
+    Audience::key(['audience' => 'all', 'audience_filter' => '', 'language' => 'en']) === Audience::key(['audience' => 'all', 'audience_filter' => '', 'language' => 'de']),
+    Audience::key(['audience' => 'language', 'audience_filter' => '', 'language' => 'en']) === Audience::key(['audience' => 'language', 'audience_filter' => '', 'language' => 'de']),
+    Audience::key([]) === Audience::key(['audience' => 'all', 'audience_filter' => ''])],
     [true, false, true]);
 check('3.54 A2: RecipientCountChanged carries both numbers and is a DomainException (the admin and MCP word it themselves)', [
     (new Kaleta\Core\RecipientCountChanged(42, 43))->expected, (new Kaleta\Core\RecipientCountChanged(42, 43))->actual,

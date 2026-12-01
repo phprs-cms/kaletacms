@@ -8,7 +8,7 @@ B632_PAGE=$(sq "SELECT IFNULL(MAX(ids), 0) FROM ka_stranky WHERE seo_link = 'b63
 sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $B632_PAGE; DELETE FROM ka_presmerovani WHERE na_adresu = 'b632-cenik-sluzeb'; DELETE FROM ka_nenalezeno WHERE cesta LIKE 'b632-%'" > /dev/null
 B632_AUTO=$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota)) FROM ka_nastaveni WHERE promenna IN ('redirect_auto', 'redirect_auto_threshold')")
 
-# the admin form (Redirects::actionSave → RedirectStore::twin), MCP save_redirect (Redirects::add → RedirectStore::add)
+# the admin form (Redirects::actionSave → RedirectStore::twin), MCP save_redirect (RedirectStore::add)
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=redirects"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=save" -d "_csrf=$(csrf)" -d z_adresy=/b632-admin-old -d na_adresu=/b632-cenik-sluzeb -d typ=301
 b632_mcp save_redirect '{"from":"/b632-mcp-old","to":"/b632-cenik-sluzeb"}' > /dev/null

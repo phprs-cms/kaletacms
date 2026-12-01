@@ -8,13 +8,9 @@ use Kaleta\Admin\Modules\Media;
 use Kaleta\Admin\Modules\Pages;
 use Kaleta\Core\App;
 use Kaleta\Core\Language;
-use Kaleta\Front\SiteIdentity;
-use Kaleta\Builder\SiteParts;
-use Kaleta\Builder\DesignSystem;
-use Kaleta\Builder\Library;
-use Kaleta\Builder\Collections;
-use Kaleta\Builder\Publisher;
 use Kaleta\Builder\Build;
+use Kaleta\Core\Routes;
+use Kaleta\Core\Clock;
 
 /**
  * Tools the MCP server offers to Claude. Every tool respects the permissions of the user whose token Claude signs in with:
@@ -56,40 +52,43 @@ final class Tools
     /**
      * The stored names of all tools in the order tools/list gives them (3.49 P0: the definitions sit next to their handlers,
      * Handlers\<Trait>::<trait>Definitions(); unit 4360 checks that this list and the traits hold the same names once).
+     * 3.60 (MCP-2): this is the published order – Translator::listAll keeps it, unit 5600 compares it with the record.
      */
-    private const array ORDER = [
+    public const array ORDER = [
         'info_o_webu', 'seznam_stranek', 'nacti_stranku', 'vytvor_stranku', 'uprav_stranku', 'nacti_menu', 'uloz_menu', 'stavba_schema',
         'stavba_nacti', 'stavba_uprav', 'seznam_trid', 'uloz_tridy', 'stavba_z_html', 'stavba_uloz', 'vloz_sekci', 'publikuj_stavbu', 'stavba_verze',
-        'obnov_verzi', 'zahod_koncept', 'seznam_casti', 'uloz_variantu', 'uprav_design_system', 'seznam_popupu', 'uloz_popup', 'seznam_kolekci',
+        'obnov_verzi', 'zahod_koncept', 'seznam_popupu', 'uloz_popup', 'seznam_casti', 'uloz_variantu', 'uprav_design_system', 'seznam_kolekci',
         'vytvor_kolekci', 'uprav_kolekci', 'seznam_polozek_kolekce', 'uloz_polozku_kolekce', 'seznam_novinek', 'nacti_novinku', 'vytvor_novinku',
-        'uprav_novinku', 'seznam_kategorii', 'vytvor_kategorii', 'seznam_medii', 'nahraj_soubor', 'importuj_web', 'nahled_odkaz', 'uprav_nastaveni',
-        'seznam_poptavek', 'seznam_presmerovani', 'uloz_presmerovani', 'list_trash', 'restore_from_trash', 'trash_news', 'delete_collection_item',
-        'delete_collection', 'update_category', 'delete_category', 'delete_popup', 'list_components', 'save_component', 'delete_component',
-        'save_section', 'delete_section', 'update_media', 'delete_media', 'update_enquiry', 'request_testimonial', 'reply_to_enquiry',
-        'triage_enquiries', 'find_personal_data', 'erase_personal_data', 'delete_enquiry', 'apply_part_template', 'publish_look', 'discard_look',
-        'site_audit', 'get_stats', 'list_changes', 'list_agent_sessions', 'undo_agent_session', 'list_broken_links', 'suggest_internal_links',
-        'list_draft_comments', 'resolve_draft_comment', 'ignore_not_found', 'save_redirects', 'save_collection_items', 'list_item_versions',
-        'restore_item_version', 'get_email_signature', 'list_look_versions', 'restore_look_version', 'list_newsletters', 'draft_newsletter',
-        'send_test_newsletter', 'send_newsletter', 'delete_newsletter', 'migration_report', 'read_old_page', 'layout_queue', 'list_layout_queue',
-        'import_enquiries', 'import_wordpress', 'get_health', 'list_events', 'list_facts', 'save_fact', 'delete_fact', 'find_claims', 'list_hours',
-        'save_hours_exception', 'list_bookings', 'booking_availability', 'save_booking_service', 'save_booking_staff', 'cancel_booking',
-        'confirm_booking', 'decline_booking', 'propose_booking_times', 'processing_record', 'accessibility_statement', 'get_social_drafts',
-        'update_social_draft', 'list_connectors', 'get_blueprint', 'apply_blueprint', 'remove_blueprint', 'export_blueprint',
-        'list_collection_presets', 'list_notice_log', 'list_collection_categories', 'save_collection_category', 'delete_collection_category',
-        'delete_hours_exception', 'list_sites', 'get_site', 'fleet_inbox', 'fleet_report', 'fleet_today', 'fleet_health', 'fleet_plan',
-        'fleet_inventory', 'fleet_calendar', 'list_media_without_alt', 'translation_status', 'read_notebook', 'write_notebook',
-        'delete_notebook_entry', 'list_pending_review', 'list_monthly_reports', 'get_monthly_report', 'list_requests', 'update_request',
-        'get_due_agent_runs', 'report_agent_run', 'my_work', 'assign', 'list_comments', 'add_comment', 'list_colleagues', 'team_summary',
+        'uprav_novinku', 'seznam_kategorii', 'vytvor_kategorii', 'importuj_web', 'seznam_medii', 'nahraj_soubor', 'nahled_odkaz', 'uprav_nastaveni',
+        'seznam_poptavek', 'seznam_presmerovani', 'uloz_presmerovani', 'smaz_stranku', 'list_trash', 'restore_from_trash', 'trash_news',
+        'delete_collection_item', 'delete_collection', 'update_category', 'delete_category', 'delete_popup', 'list_components', 'save_component',
+        'delete_component', 'delete_section', 'update_media', 'delete_media', 'update_enquiry', 'triage_enquiries', 'request_testimonial',
+        'reply_to_enquiry', 'find_personal_data', 'list_agent_sessions', 'undo_agent_session', 'erase_personal_data', 'delete_enquiry',
+        'save_section', 'apply_part_template', 'publish_look', 'discard_look', 'list_look_versions', 'list_item_versions', 'site_audit',
+        'list_changes', 'get_stats', 'ignore_not_found', 'save_redirects', 'save_collection_items', 'list_broken_links', 'suggest_internal_links',
+        'restore_item_version', 'get_email_signature', 'restore_look_version', 'list_newsletters', 'draft_newsletter', 'send_test_newsletter',
+        'send_newsletter', 'delete_newsletter', 'migration_report', 'read_old_page', 'layout_queue', 'list_layout_queue', 'import_enquiries',
+        'import_wordpress', 'get_health', 'list_events', 'list_facts', 'save_fact', 'delete_fact', 'find_claims', 'list_hours',
+        'list_collection_presets', 'get_blueprint', 'list_connectors', 'processing_record', 'accessibility_statement', 'get_social_drafts',
+        'read_notebook', 'write_notebook', 'delete_notebook_entry', 'update_social_draft', 'apply_blueprint', 'remove_blueprint', 'export_blueprint',
+        'list_notice_log', 'list_collection_categories', 'save_collection_category', 'delete_collection_category', 'save_hours_exception',
+        'delete_hours_exception', 'list_bookings', 'booking_availability', 'save_booking_service', 'save_booking_staff', 'cancel_booking',
+        'confirm_booking', 'decline_booking', 'propose_booking_times', 'list_sites', 'get_site', 'fleet_inbox', 'fleet_report', 'fleet_today',
+        'fleet_health', 'fleet_plan', 'fleet_inventory', 'fleet_calendar', 'list_media_without_alt', 'translation_status', 'list_requests',
+        'list_pending_review', 'list_monthly_reports', 'get_monthly_report', 'update_request', 'get_due_agent_runs', 'report_agent_run',
+        'list_draft_comments', 'resolve_draft_comment', 'my_work', 'list_colleagues', 'team_summary', 'assign', 'list_comments', 'add_comment',
         'list_tasks', 'save_task', 'complete_task', 'list_contacts', 'get_contact', 'save_contact', 'log_activity', 'merge_contacts', 'list_deals',
-        'save_deal', 'move_deal', 'pipeline_summary', 'list_applications', 'get_application', 'update_application', 'reply_to_application',
-        'list_prices', 'save_price', 'send_quote', 'list_quotes', 'get_quote', 'save_quote', 'mark_quote', 'list_internal_files',
-        'get_internal_file', 'save_internal_file', 'smaz_stranku', 'hledej', 'search_site',
+        'save_deal', 'move_deal', 'pipeline_summary', 'list_prices', 'save_price', 'send_quote', 'list_quotes', 'get_quote', 'save_quote',
+        'mark_quote', 'list_applications', 'get_application', 'update_application', 'reply_to_application', 'list_internal_files',
+        'get_internal_file', 'save_internal_file', 'search_site', 'hledej',
     ];
 
     /**
      * Definitions of all tools (Czech names of the older tools, parameter types); Translator turns them into the English
      * interface. Nothing here depends on the site, so the contract test (tools/contracts/mcp-tools.json) reads them too.
      * 3.49 P0: each trait in Mcp/Handlers holds the rows of its own tools; tools/contracts/mcp-definitions.json records them.
+     * 3.60 (MCP-3): a tool with a Translator row has no Czech description where Translator holds the English one (it never
+     * reached a client); the English-only tools carry their texts here.
      *
      * @return list<array<string, mixed>>
      */
@@ -136,9 +135,6 @@ final class Tools
         return [...array_map(fn (string $en): string => Translator::czech($en) ?? $en, array_keys(Catalog::TOOLS)),
             ...array_column(\Kaleta\Extension\Registry::get()->toolDefinitions(), 'name')];
     }
-
-    /** Site parts by their English names (MCP) => Czech types. */
-    private const array PART_NAMES = ['header' => 'hlavicka', 'footer' => 'paticka', 'news_item' => 'novinka', 'news_list' => 'vypis', 'not_found' => 'nenalezeno'];
 
     /**
      * MCP annotations of a tool, so a client knows what to confirm with the user: reads, writes, and writes that remove
@@ -189,6 +185,10 @@ final class Tools
 
         return $this->{Catalog::method($english)}($name, $a);
     }
+
+    // 3.60 (MCP-6): a helper that one trait uses lives in that trait. The ones below are shared by several traits, or wait
+    // here for unit tests that pin their text in this file and for the layer table (saveNewsItem, newsItem, page, saveBuild,
+    // checkTarget, availableCollectionSlug).
 
     /**
      * @param array<string, mixed>|null $previous
@@ -389,7 +389,7 @@ final class Tools
             // 3.33 (M3): an imported nested page whose old parent never came over keeps its directory – unless the call removes a parent
             $prefix = $parent !== null ? $parent['seo_link'] . '/' : ($parentChanged ? '' : \Kaleta\Core\ImportPath::keptPrefix($previous, $db));
             $seo = $prefix . slugify($base, max(20, 118 - strlen($prefix)));
-            if ($parent === null && $seo !== ($previous['seo_link'] ?? null) && Pages::slugReserved($seo, $db)) {
+            if ($parent === null && $seo !== ($previous['seo_link'] ?? null) && Routes::slugReserved($seo, $db)) {
                 throw new \InvalidArgumentException('Adresu „' . $seo . '“ používá systém, zvol jinou.');
             }
             if (\Kaleta\Core\Slug::taken($db, 'stranky', $seo, $language, (int) ($previous['ids'] ?? 0))) {
@@ -397,7 +397,7 @@ final class Tools
             }
             $data['seo_link'] = $seo;
         }
-        $data += Pages::edited($this->app->auth()->id()); // when and who (3.20, C11)
+        $data += Clock::edited($this->app->auth()->id()); // when and who (3.20, C11)
         if ($previous === null) {
             if (!empty($a['kopie_stavby'])) {
                 // a translation starts with a copy of the original's build (the draft, otherwise the published one) – the
@@ -473,341 +473,6 @@ final class Tools
     private static function validityOutput(array $row): array
     {
         return array_filter(['valid_until' => $row['valid_until'] ?? null, 'review_by' => $row['review_by'] ?? null], fn (mixed $v): bool => $v !== null);
-    }
-
-    /** Structured data of a collection from Claude (English or Czech keys) as stored in ka_kolekce.schema_org; null = none. */
-    private static function collectionSchema(mixed $input, array $fields): ?string
-    {
-        $input = is_array($input) ? ['typ' => $input['type'] ?? $input['typ'] ?? '', 'pole' => $input['fields'] ?? $input['pole'] ?? [], 'mena' => $input['currency'] ?? $input['mena'] ?? ''] : null;
-        $clean = \Kaleta\Builder\CollectionSchema::sanitize($input, $fields);
-        if ($input !== null && $input['typ'] !== '' && $clean === null) {
-            throw new \InvalidArgumentException('Unknown structured data type. Use one of: ' . implode(', ', array_keys(\Kaleta\Builder\CollectionSchema::TYPES)) . '.');
-        }
-
-        return $clean === null ? null : (string) json_encode($clean, JSON_UNESCAPED_UNICODE);
-    }
-
-    /** An element of a build by its id, searched through the whole tree. */
-    private function findElement(array $children, string $id): ?array
-    {
-        foreach ($children as $p) {
-            if (($p['id'] ?? null) === $id) {
-                return $p;
-            }
-            if (is_array($p['deti'] ?? null) && ($found = $this->findElement($p['deti'], $id)) !== null) {
-                return $found;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * builder_schema for the English interface: the builder vocabulary in English (Mcp\Vocabulary), the section library,
-     * saved sections, components, classes and design system tokens.
-     *
-     * @param array<string, mixed> $schema Build::schema()
-     * @param array<string, mixed> $a
-     */
-    private function englishSchema(array $schema, array $a): array
-    {
-        $db = $this->app->db();
-        $siteSettings = $this->app->settings();
-        $only = is_array($a['prvky'] ?? null) ? array_values(array_filter($a['prvky'], 'is_string')) : [];
-        $out = \Kaleta\Mcp\Vocabulary::schema($schema, $only, !empty($a['uplne']));
-        if ($only !== [] && empty($a['uplne'])) {
-            return $out;
-        }
-        $admin = fn (string $text): string => Language::runWith('en', fn (): string => t($text), 'admin-');
-        $library = Language::runWith('en', fn (): array => Library::listAll(\Kaleta\Core\Extensions::enabled($siteSettings)), 'admin-'); // names and descriptions from the English source, not from the site language
-
-        return $out + [
-            'components' => array_map(fn (array $k): array => ['id' => (string) $k['idm'], 'name' => $k['nazev'], 'properties' => $k['vlastnosti']], \Kaleta\Builder\Components::all($db))
-                + ['note' => 'Use: {"type":"component","content":{"component":"<id>","values":{"<key>":"value"}}}; an empty value = the default. Edit a component with the *_build tools and component: <id>.'],
-            'site_parts' => ['header' => 'the header of every page', 'footer' => 'the footer of every page', 'news_item' => 'the wrapper of a news item', 'news_list' => 'the wrapper of the news list',
-                'not_found' => 'the wrapper of the 404 page', 'note' => 'The elements logo, navigation, company_details and page_content belong only in site parts; a wrapper (news_item, news_list, not_found) must contain exactly one page_content element.'],
-            'library' => array_column(array_map(fn (array $k): array => ['key' => $k['klic'], 'description' => $admin($k['nazev']) . ' – ' . $admin($k['popis'])], $library), 'description', 'key'),
-            'saved_sections' => array_map(fn (array $r): array => ['id' => (int) $r['idx'], 'name' => $r['nazev']], $db->all('SELECT idx, nazev FROM {sekce} ORDER BY ' . $db->sortText('nazev') . ' LIMIT 200'))
-                + ['note' => 'Sections saved in the builder: insert_section with saved_section: <id>.'],
-            'part_templates' => array_map(fn (string $type): array => array_column(array_map(fn (array $t): array => ['key' => $t['klic'], 'text' => $admin($t['nazev']) . ' – ' . $admin($t['popis'])],
-                \Kaleta\Builder\PartTemplates::forType($type, \Kaleta\Core\Extensions::enabled($siteSettings))), 'text', 'key'), self::PART_NAMES)
-                + ['note' => 'apply_part_template puts one into the draft of the part; the look comes from the design system.'],
-            'collection_schema' => array_map(fn (array $t): array => array_keys($t[1]), \Kaleta\Builder\CollectionSchema::TYPES)
-                + ['note' => 'structured_data of create_collection / update_collection: the type and which field fills each property; name, url, description and image come from the item. An offer needs a price field and currency. FAQPage: the item name is the question, the answer field the answer. LocalBusiness (branches): geo from a location field, openingHours from a text field with one rule per line (Mo-Fr 9-17).'],
-            'site_classes' => array_column($db->all('SELECT nazev FROM {tridy} ORDER BY nazev'), 'nazev'),
-            'design_system' => DesignSystem::load($siteSettings) + ['presets' => array_map(fn (array $p): string => $admin($p[0]) . ' – ' . $admin($p[1]), DesignSystem::PRESETS),
-                'heading_fonts' => array_keys(SiteIdentity::TITLE_FONTS), 'text_fonts' => array_keys(SiteIdentity::TEXT_FONTS),
-                'dark_palette' => DesignSystem::darkColors(DesignSystem::load($siteSettings)),
-                'note' => 'Keys as update_design_system takes them (barvy = colours, pismo_titulky = heading font, zaobleni = corner radius…). barvy_tmave = dark mode colours (text, pozadi, plocha; primarni and sekundarni only when set – otherwise they are derived from the light ones so they stay readable, see dark_palette; "" returns them to automatic).'],
-            'css_tokens' => 'In <style> and custom CSS use var(--ka-barva-primarni|sekundarni|text|tlumeny|pozadi|plocha|linka|primarni-jemna|na-primarni) (primary, secondary, text, muted, background, surface, line, primary-soft, on-primary), var(--ka-mezera-2xs…3xl) for spacing, var(--ka-krok--1…5) for font size, var(--ka-zaobleni), var(--ka-stin-s|m|l), var(--ka-sirka). The same tokens also answer to English names (--ka-color-primary, --ka-space-m, --ka-step-2, --ka-radius, --ka-shadow-m…) for reading; to restyle a section, override the stored names above.',
-        ];
-    }
-
-    /** @param array<string, mixed> $n */
-    private function newsletter(array $n): array
-    {
-        $output = ['id' => (int) $n['id'], 'subject' => $n['subject'], 'status' => $n['status']];
-        foreach (['preheader', 'intro', 'news_mode', 'news_count', 'news_ids', 'button_label', 'button_url', 'language'] as $key) {
-            if (array_key_exists($key, $n)) {
-                $output[$key] = match ($key) {
-                    'news_count' => (int) $n[$key],
-                    'news_ids' => array_map('intval', array_filter(explode(',', (string) $n[$key]))),
-                    default => $n[$key],
-                };
-            }
-        }
-        // 3.54: who it goes to, and for one not started yet how many that is now (a scheduled one is counted again at its start)
-        $output += ['audience' => (string) ($n['audience'] ?? 'all'), 'customers_only' => ($n['audience_filter'] ?? '') === 'customers'];
-        if (in_array($n['status'], ['draft', 'scheduled'], true)) {
-            $output['recipients_now'] = \Kaleta\Core\Mailing::recipientCount($this->app, $n);
-        }
-        if ($n['status'] === 'scheduled') {
-            $output['scheduled_at'] = substr((string) $n['scheduled_at'], 0, 16);
-        }
-        if (in_array($n['status'], ['sending', 'sent'], true)) {
-            $output += ['recipients' => (int) $n['recipients'], 'sent' => (int) $n['sent_count'], 'failed' => (int) $n['failed_count'],
-                'started_at' => substr((string) $n['started_at'], 0, 16), 'finished_at' => $n['finished_at'] !== null ? substr((string) $n['finished_at'], 0, 16) : null];
-        }
-
-        return $output + ['admin' => $this->app->request->origin() . $this->app->url('admin.php?module=newsletters&action=edit&id=' . (int) $n['id'])];
-    }
-
-    private function popup(array $p, bool $withPreview = false): array
-    {
-        $output = ['id' => $p['idpp'], 'nazev' => $p['nazev'], 'adresa' => $p['adresa'], 'odkaz' => '#popup-' . $p['adresa'], 'typ' => $p['typ'], 'spoustec' => $p['spoustec'],
-            'hodnota' => $p['hodnota'], 'cetnost' => $p['cetnost'], 'dni' => $p['dni'], 'pravidla' => $p['pravidla'], 'aktivni' => (bool) $p['aktivni'],
-            'publikovano' => $p['stavba'] !== null, 'zmeny' => $p['stavba_koncept'] !== null && $p['stavba_koncept'] !== $p['stavba'], 'poradi' => $p['poradi'],
-            'zobrazeni' => $p['zobrazeni'], 'zavreni' => $p['zavreni'], 'konverze' => $p['konverze']] + self::validityOutput($p)
-            + ['stavitel' => $this->app->request->origin() . $this->app->url('admin.php?module=popups&action=builder&id=' . $p['idpp'])];
-        if ($withPreview) {
-            $output['nahled'] = $this->targetPreviewUrl(['druh' => 'popup', 'radek' => $p], 60);
-        }
-
-        return $output;
-    }
-
-    /** Creates a popup from a template or changes its settings; only a published one can be enabled. */
-    private function savePopup(array $a): array
-    {
-        $db = $this->app->db();
-        $popups = \Kaleta\Builder\Popups::class;
-        if (isset($a['id'])) {
-            $p = $popups::byId($db, (int) $a['id']) ?? throw new \InvalidArgumentException('Pop-up okno neexistuje. Použij nástroj seznam_popupu.');
-        } else {
-            $key = (string) ($a['vzor'] ?? 'prazdny');
-            $pattern = $popups::LIBRARY[$key] ?? throw new \InvalidArgumentException('Neznámý vzor okna. Vzory: ' . implode(', ', array_keys($popups::LIBRARY)) . '.');
-            $name = mb_substr(trim((string) ($a['nazev'] ?? '')), 0, 100) ?: t($pattern[0]);
-            $id = $db->insert('popupy', ['nazev' => $name, 'adresa' => $popups::address($db, $name), 'typ' => $pattern[2], 'spoustec' => $pattern[3], 'hodnota' => $pattern[4],
-                'pravidla' => (string) json_encode($popups::defaultRules()), 'cetnost' => 'relace', 'dni' => 7, 'aktivni' => 0,
-                'stavba_koncept' => Build::toJson($popups::libraryBuild($key, Language::defaults($this->app->settings()))), 'zmeneno' => date('Y-m-d H:i:s')]);
-            $p = (array) $popups::byId($db, $id);
-        }
-        $changes = [];
-        if (isset($a['nazev']) && trim((string) $a['nazev']) !== '') {
-            $changes['nazev'] = mb_substr(trim((string) $a['nazev']), 0, 100);
-        }
-        if (isset($a['adresa']) && trim((string) $a['adresa']) !== '') {
-            $url = slugify((string) $a['adresa'], 60);
-            if (!preg_match($popups::ADDRESS_PATTERN, $url) || $db->value('SELECT idpp FROM {popupy} WHERE adresa = ? AND idpp <> ?', [$url, $p['idpp']]) !== null) {
-                throw new \InvalidArgumentException('Tuto adresu už používá jiné okno.');
-            }
-            $changes['adresa'] = $url;
-        }
-        foreach (['typ' => $popups::TYPES, 'spoustec' => $popups::TRIGGERS, 'cetnost' => $popups::FREQUENCIES] as $field => $allowed) {
-            if (isset($a[$field])) {
-                $changes[$field] = isset($allowed[$a[$field]]) ? (string) $a[$field] : throw new \InvalidArgumentException('Neplatná hodnota „' . $field . '“. Povolené: ' . implode(', ', array_keys($allowed)) . '.');
-            }
-        }
-        if (isset($a['hodnota'])) {
-            $changes['hodnota'] = max(0, min(3600, (int) $a['hodnota']));
-        }
-        if (isset($a['dni'])) {
-            $changes['dni'] = max(1, min(365, (int) $a['dni']));
-        }
-        if (isset($a['poradi'])) {
-            $changes['poradi'] = max(-9999, min(9999, (int) $a['poradi']));
-        }
-        if (isset($a['pravidla'])) {
-            if (!is_array($a['pravidla'])) {
-                throw new \InvalidArgumentException('Parametr pravidla musí být objekt.');
-            }
-            $changes['pravidla'] = (string) json_encode($popups::sanitizeRules($a['pravidla'] + $p['pravidla']), JSON_UNESCAPED_UNICODE);
-        }
-        if (array_key_exists('aktivni', $a)) {
-            if (!empty($a['aktivni']) && $p['stavba'] === null) {
-                throw new \InvalidArgumentException('Okno nejdřív publikuj (publikuj_stavbu s parametrem popup) – teprve pak ho jde zapnout.');
-            }
-            $changes['aktivni'] = empty($a['aktivni']) ? 0 : 1;
-        }
-        $changes += self::validityDates($a);
-        // 3.50.1 review: switching off a pop-up with a published application form, rules that show it in fewer places, an
-        // earlier "true until" date or the trigger "only by clicking" need Applications
-        if ($p['aktivni'] && (($changes['aktivni'] ?? 1) === 0 || (isset($changes['spoustec']) && $changes['spoustec'] === 'klik' && $p['spoustec'] !== 'klik')
-            || \Kaleta\Core\Validity::endsEarlier($p['valid_until'] ?? null, $changes['valid_until'] ?? null)
-            || (isset($changes['pravidla']) && $popups::narrowsOnSite($db, $p['pravidla'], (array) json_decode($changes['pravidla'], true))))) {
-            \Kaleta\Builder\Publisher::guardRemoval($p['stavba'], $this->app, \Kaleta\Builder\Publisher::APPLICATION_FORM_OFF_SITE_REFUSED);
-        }
-        if ($changes !== []) {
-            $db->update('popupy', $changes + ['zmeneno' => date('Y-m-d H:i:s')], ['idpp' => $p['idpp']]);
-        }
-
-        return (array) $popups::byId($db, $p['idpp']);
-    }
-
-    /**
-     * Build target: a page (id; without id and with $create a new hidden page named from „titulek“) or a site part
-     * (cast = type, language), which only the administrator can change. A part that does not exist yet is created with a
-     * draft from the layout.
-     *
-     * @return array{druh: string, radek: array<string, mixed>, stavba: ?string, koncept: ?string, jazyk: string, revize: array{ids?: int, cast?: string}}
-     */
-    private function loadBuildTarget(array $a, bool $create = false): array
-    {
-        $auth = $this->app->auth();
-        $db = $this->app->db();
-        $siteSettings = $this->app->settings();
-        // 3.22 (C9): pop-ups, components and site parts also for a user with the Appearance area (Auth::hasAppearanceArea)
-        if (isset($a['popup']) && (int) $a['popup'] > 0) {
-            if (!$auth->hasAppearanceArea()) {
-                throw new \DomainException('Pop-up okna smí měnit jen správce webu.');
-            }
-            $row = \Kaleta\Builder\Popups::byId($db, (int) $a['popup']) ?? throw new \InvalidArgumentException('Pop-up okno neexistuje. Použij nástroj seznam_popupu.');
-
-            return ['druh' => 'popup', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, ''),
-                'revize' => ['cast' => 'popup:' . $row['idpp']]];
-        }
-        if (isset($a['komponenta']) && (int) $a['komponenta'] > 0) {
-            if (!$auth->hasAppearanceArea()) {
-                throw new \DomainException('Components can be changed only by an administrator or a user with the Appearance area.');
-            }
-            $row = \Kaleta\Builder\Components::byId($db, (int) $a['komponenta']) ?? throw new \InvalidArgumentException('The component does not exist. Use list_components.');
-
-            return ['druh' => 'komponenta', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, ''),
-                'revize' => ['cast' => 'komponenta:' . (int) $row['idm']]];
-        }
-        if (isset($a['kolekce']) && $a['kolekce'] !== '') {
-            if (!$auth->isAdmin()) {
-                throw new \DomainException('Šablonu detailu kolekce smí měnit jen správce webu.');
-            }
-            $row = \Kaleta\Builder\Collections::bySlug($db, (string) $a['kolekce']) ?? throw new \InvalidArgumentException('Kolekce neexistuje. Použij nástroj seznam_kolekci.');
-            $language = (string) ($a['jazyk'] ?? '') === Language::defaults($siteSettings) ? '' : (string) ($a['jazyk'] ?? '');
-            if ($language !== '' && !in_array($language, Language::additional($siteSettings), true)) {
-                throw new \InvalidArgumentException('Jazyková verze „' . $language . '“ není zapnutá (Rozšíření → Jazykové verze, jazyky v Nastavení).');
-            }
-            // 3.7: the category page template instead of the item template (category_template)
-            $row = !empty($a['kategorie_sablona']) ? \Kaleta\Builder\CollectionCategories::template($db, $row, $language) : \Kaleta\Builder\Collections::inLanguage($db, $row, $language);
-            if ($row['stavba'] === null && $row['stavba_koncept'] === null) {
-                // the template the builder would show until someone edits it (another language starts with a copy of the default)
-                $row['stavba_koncept'] = \Kaleta\Builder\Collections::initialTemplateDraft($db, $row);
-            }
-
-            return ['druh' => 'kolekce', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $language),
-                'revize' => ['cast' => \Kaleta\Builder\Collections::templateKey($row)]];
-        }
-        if (isset($a['cast']) && $a['cast'] !== '') {
-            if (!$auth->hasAppearanceArea()) {
-                throw new \DomainException('Části webu (záhlaví, patičku, obálky) smí měnit jen správce webu.');
-            }
-            $type = (string) $a['cast'];
-            if (!isset(SiteParts::TYPES[$type])) {
-                throw new \InvalidArgumentException('Neznámá část webu. Typy: ' . implode(', ', array_keys(SiteParts::TYPES)) . '.');
-            }
-            $language = in_array($a['jazyk'] ?? '', Language::additional($siteSettings), true) ? (string) $a['jazyk'] : '';
-            $variant = (string) ($a['varianta'] ?? '');
-            if ($variant !== '') {
-                $row = in_array($type, SiteParts::WITH_VARIANTS, true) ? SiteParts::row($db, $type, $language, $variant) : null;
-                if ($row === null) {
-                    throw new \InvalidArgumentException('Varianta neexistuje. Varianty záhlaví a patičky vypíše seznam_casti, založí uloz_variantu.');
-                }
-            } else {
-                // a part that does not exist yet: the draft the builder would start with – the row is created only on write
-                // (reading changes nothing)
-                $row = SiteParts::row($db, $type, $language) ?? ['typ' => $type, 'jazyk' => $language, 'varianta' => '', 'nazev' => '', 'stranky' => null, 'stavba' => null,
-                    'stavba_koncept' => SiteParts::initialDraft($db, $type, $language, Language::ofContent($siteSettings, $language)), 'zmeneno' => null, 'nova' => true];
-            }
-
-            return ['druh' => 'cast', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $language),
-                'revize' => ['cast' => SiteParts::versionKey($type, $language, $variant)]];
-        }
-        if (!$auth->hasModule('pages')) {
-            throw new \DomainException('Stránky smí upravovat editor nebo správce.');
-        }
-        if (!isset($a['id']) && $create) {
-            $a['id'] = $this->savePage(null, ['titulek' => (string) ($a['titulek'] ?? '')])['id'];
-        }
-        $row = $db->one('SELECT * FROM {stranky} WHERE ids = ? AND smazano IS NULL', [(int) ($a['id'] ?? 0)]) ?? throw new \InvalidArgumentException('Stránka neexistuje. Použij nástroj seznam_stranek.');
-
-        return ['druh' => 'stranka', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $row['jazyk']),
-            'revize' => ['ids' => (int) $row['ids']]];
-    }
-
-    /** The target's draft build, otherwise the published one; a text page as a build from its text. */
-    private function targetBuild(array $target): array
-    {
-        return Build::fromJson($target['koncept'] ?? $target['stavba'])
-            ?? ($target['druh'] === 'stranka' ? Build::fromText($target['radek']['titulek'], (string) $target['radek']['text']) : ['v' => Build::VERSION, 'deti' => []]);
-    }
-
-    /** @return array<string, mixed> */
-    private function describeTarget(array $target): array
-    {
-        return match ($target['druh']) {
-            'stranka' => ['id' => (int) $target['radek']['ids'], 'titulek' => $target['radek']['titulek']],
-            'kolekce' => (($target['radek']['sablona_druh'] ?? '') === 'kategorie'
-                ? ['kolekce' => $target['radek']['seo_link'], 'titulek' => 'Category page: ' . $target['radek']['nazev'], 'category_template' => true]
-                : ['kolekce' => $target['radek']['seo_link'], 'titulek' => 'Detail: ' . $target['radek']['nazev'], 'detail_zapnuty' => (bool) $target['radek']['detail']])
-                + ($target['radek']['sablona_jazyk'] !== '' ? ['jazyk' => $target['radek']['sablona_jazyk']] : []),
-            'popup' => ['popup' => $target['radek']['idpp'], 'titulek' => 'Pop-up: ' . $target['radek']['nazev'], 'aktivni' => (bool) $target['radek']['aktivni']],
-            'komponenta' => ['component' => (int) $target['radek']['idm'], 'titulek' => 'Component: ' . $target['radek']['nazev']],
-            default => ['cast' => $target['radek']['typ'], 'jazyk' => $target['radek']['jazyk'], 'titulek' => SiteParts::TYPES[$target['radek']['typ']][0]]
-                + ($target['radek']['varianta'] !== '' ? ['varianta' => $target['radek']['varianta']] : []),
-        };
-    }
-
-    /**
-     * A build tool asked to publish: only with the publishing permission (an editor or an administrator, and a connection
-     * with full access). Checked before anything is saved, so nothing half-done stays behind.
-     *
-     * @param array<string, mixed> $a
-     */
-    private function mayPublish(array $a): void
-    {
-        if (!empty($a['publikovat']) && !$this->app->auth()->canPublish()) {
-            throw new \DomainException('Publishing needs an editor or an administrator and a connection with full access. Save the build without publish – it stays a draft for the user to publish.');
-        }
-    }
-
-    private function publishTarget(array $target): void
-    {
-        $db = $this->app->db();
-        if ($target['druh'] === 'stranka') {
-            Publisher::page($this->app, (array) $db->one('SELECT * FROM {stranky} WHERE ids = ?', [$target['radek']['ids']]));
-        } elseif ($target['druh'] === 'kolekce') {
-            $collection = (array) \Kaleta\Builder\Collections::byId($db, (int) $target['radek']['idk']);
-            $row = ($target['radek']['sablona_druh'] ?? '') === 'kategorie' ? \Kaleta\Builder\CollectionCategories::template($db, $collection, $target['radek']['sablona_jazyk'])
-                : \Kaleta\Builder\Collections::inLanguage($db, $collection, $target['radek']['sablona_jazyk']);
-            // a default template nobody saved is published too (otherwise there would be nothing to publish)
-            $row['stavba_koncept'] ??= $target['koncept'];
-            Publisher::collection($this->app, $row);
-        } elseif ($target['druh'] === 'popup') {
-            Publisher::popup($this->app, (array) \Kaleta\Builder\Popups::byId($db, $target['radek']['idpp']));
-        } elseif ($target['druh'] === 'komponenta') {
-            Publisher::component($this->app, (array) \Kaleta\Builder\Components::byId($db, (int) $target['radek']['idm']));
-        } else {
-            $this->createSitePart($target['radek']);
-            Publisher::part($this->app, (array) SiteParts::row($db, $target['radek']['typ'], $target['radek']['jazyk'], (string) $target['radek']['varianta']));
-        }
-    }
-
-    /**
-     * A site part that loadBuildTarget() only offered (not in the database yet) is created with the default draft before
-     * the first write.
-     */
-    private function createSitePart(array $row): void
-    {
-        if (!empty($row['nova']) && SiteParts::row($this->app->db(), $row['typ'], $row['jazyk']) === null) {
-            $this->app->db()->insert('casti', ['typ' => $row['typ'], 'jazyk' => $row['jazyk'], 'stavba_koncept' => $row['stavba_koncept'], 'zmeneno' => date('Y-m-d H:i:s')]);
-        }
     }
 
     /** Sanitizes and saves the draft (and publishes it if asked); returns what the model needs for further work. */
@@ -946,11 +611,6 @@ final class Tools
         return $this->app->request->origin() . $this->app->url(($r['jazyk'] !== '' ? $r['jazyk'] . '/' : '') . $path);
     }
 
-    private function countElements(array $children): int
-    {
-        return array_sum(array_map(fn (array $p): int => 1 + $this->countElements($p['deti'] ?? []), $children));
-    }
-
 
     /** Media file for MCP output: URL for the build (media/…), dimensions and whether it is an image. */
     private function medium(array $o): array
@@ -1034,17 +694,12 @@ final class Tools
         if ($idk > 0 && $seo !== '' && $this->app->db()->value('SELECT 1 FROM {kolekce} WHERE idk = ? AND seo_link = ?', [$idk, $seo]) !== null) {
             return $seo; // an unchanged slug stays, also one a later release reserved (3.7)
         }
-        if ($seo === '' || in_array($seo, Pages::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->app->db())
+        if ($seo === '' || in_array($seo, Routes::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->app->db())
             || $this->app->db()->value('SELECT idk FROM {kolekce} WHERE seo_link = ? AND idk <> ?', [$seo, $idk]) !== null) {
             throw new \InvalidArgumentException('Adresu „' . $seo . '“ už používá systém nebo jiná kolekce.');
         }
 
         return $seo;
-    }
-
-    private function collection(string $seo): array
-    {
-        return Collections::bySlug($this->app->db(), $seo) ?? throw new \InvalidArgumentException('Kolekce neexistuje. Použij seznam_kolekci.');
     }
 
     /** @return array<string, mixed> news item the user has access to */
@@ -1059,20 +714,4 @@ final class Tools
         return $newsItem;
     }
 
-    private function category(string $nameOrSlug): int
-    {
-        // with slugs per language (3.9) two versions may share a slug: the default language's category wins, as before
-        $idt = $this->app->db()->value("SELECT idt FROM {kategorie} WHERE seo_link = ? OR nazev = ? ORDER BY jazyk = '' DESC, idt LIMIT 1", [$nameOrSlug, $nameOrSlug]);
-        if ($idt === null) {
-            throw new \InvalidArgumentException('Kategorie „' . $nameOrSlug . '“ neexistuje. Použij nástroj seznam_kategorii.');
-        }
-
-        return (int) $idt;
-    }
-
-    /** A free slug of a news item or category in its language version (per language only with slugs_per_language, Core\Slug). */
-    private function availableSlug(string $table, string $seo, string $language = ''): string
-    {
-        return \Kaleta\Core\Slug::makeUnique($seo, fn (string $a): bool => \Kaleta\Core\Slug::taken($this->app->db(), $table, $a, $language), $table === 'novinky' ? 160 : 120);
-    }
 }

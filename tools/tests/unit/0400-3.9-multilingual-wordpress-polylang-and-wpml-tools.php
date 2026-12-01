@@ -177,9 +177,9 @@ check('3.9 WpImport::itemLanguage: a single-language export never guesses a lang
         Kaleta\Core\WpImport::categoryKey('blog', ''), Kaleta\Core\WpImport::categoryKey('blog', 'en')],
     [['', ''], 'blog', 'blog@en']);
 check('3.9 UXM-11: the cookie bar text and policy link per language are settings with the type of their base (form, MCP, archive import)', [
-    Kaleta\Admin\Modules\Settings::checkable('cookies_text_de'), Kaleta\Admin\Modules\Settings::checkable('cookies_policy_url_en'), Kaleta\Admin\Modules\Settings::checkable('cookies_mode_de'),
-    Kaleta\Admin\Modules\Settings::verifyValue('cookies_policy_url_de', '/de/datenschutz'), Kaleta\Admin\Modules\Settings::verifyValue('cookies_policy_url_de', 'javascript:alert(1)'),
-    Kaleta\Admin\Modules\Settings::verifyValue('cookies_text_de', ' Wir verwenden Cookies. '), in_array('cookies_text', Kaleta\Core\Settings::PER_LANGUAGE, true)],
+    Kaleta\Core\SettingsRules::checkable('cookies_text_de'), Kaleta\Core\SettingsRules::checkable('cookies_policy_url_en'), Kaleta\Core\SettingsRules::checkable('cookies_mode_de'),
+    Kaleta\Core\SettingsRules::verifyValue('cookies_policy_url_de', '/de/datenschutz'), Kaleta\Core\SettingsRules::verifyValue('cookies_policy_url_de', 'javascript:alert(1)'),
+    Kaleta\Core\SettingsRules::verifyValue('cookies_text_de', ' Wir verwenden Cookies. '), in_array('cookies_text', Kaleta\Core\Settings::PER_LANGUAGE, true)],
     [true, true, false, '/de/datenschutz', null, 'Wir verwenden Cookies.', true]);
 
 $wpTmp = sys_get_temp_dir() . '/kaleta-wp-' . bin2hex(random_bytes(4));

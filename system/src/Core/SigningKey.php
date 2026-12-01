@@ -46,10 +46,10 @@ final class SigningKey
         // 3.34 second review N10: CV lists held under the key in the database while the encryption key was missing (Core\Applications,
         // 'db:') would not open after a new signing key – they are sealed again with the proper key first, and a rotation that would
         // still leave one behind is refused
-        while (Applications::heldCount($app->db()) > 0 && Applications::resealHeld($app) > 0) {
+        while (ApplicationFiles::heldCount($app->db()) > 0 && ApplicationFiles::resealHeld($app) > 0) {
             // resealed in batches until none is left or none more can be opened
         }
-        if (Applications::heldCount($app->db()) > 0) {
+        if (ApplicationFiles::heldCount($app->db()) > 0) {
             return ['status' => 'held'];
         }
         (new Antispam($app->db(), $settings))->key(); // a site that never signed anything gets its first key now

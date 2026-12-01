@@ -76,6 +76,12 @@ mcp import_wordpress "{\"file\":\"$WXR_FILE\"}" > /dev/null
 printf '\n<!-- changed after the preview -->\n' >> "$WORK/web/storage/import/$WXR_FILE"
 mcp import_wordpress "{\"import\":\"$WXR_FILE\",\"confirm\":true,\"images\":false}" > "$WORK/response"; R3=$(contains -q 'changed after the preview' "$WORK/response" && echo stopped || echo ran)
 expect "3.6 N36-2: no export from a drafts-only connection, no replaced export, a changed export stops the import" "$R1|$R2|$R3|$(ls "$WORK/web/storage/import" | grep -c '^swap')" "refused|refused|stopped|0"
+# the stopped import is never continued (the file stays changed): the administrator deletes the file in Import and export,
+# which takes its import state with it – an import left in its phase "import" keeps a new major version back (3.60, 1390)
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=transfer"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=transfer&action=delete_file" -d "_csrf=$(csrf)" -d "soubor=$WXR_FILE"
+expect "3.6 N36-2: deleting the changed export in Import and export removes the stopped import with it" \
+  "$([ -f "$WORK/web/storage/import/$WXR_FILE" ] && echo file)|$(ls "$WORK/web/storage/import" | grep -c "^stav-$(printf '%s' "$WXR_FILE" | shasum | cut -c1-16)\.json$")" "|0"
 # 3.6 N36-1: an old WordPress address the site already routes (the news list, a news item, a page of a language version) never
 # becomes a redirect – link healing would point live links at the new hidden record
 N36_NEWS=$(sq "SELECT seo_link FROM ka_novinky WHERE visible = 1 AND smazano IS NULL ORDER BY idc LIMIT 1")

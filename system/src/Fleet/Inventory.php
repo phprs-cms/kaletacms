@@ -238,24 +238,12 @@ final class Inventory
      */
     public static function csv(array $rows): string
     {
-        $f = fopen('php://temp', 'w+');
-        if ($f === false) {
-            return '';
-        }
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, [t('Site'), t('Address'), t('Customer'), t('Version'), t('Channel'), 'PHP', t('Database'), t('Web server'), t('Features'), t('Add-ons'), t('Languages'),
-            t('Ring'), t('Last report')], ';', '"', '');
         $list = static fn (mixed $v): string => is_array($v) ? implode(', ', $v) : '';
-        foreach ($rows as $r) {
-            $cells = [$r['site'], $r['url'], (string) $r['customer'], $r['version'], (string) $r['channel'], (string) $r['php'],
-                $r['db_family'] !== null ? trim(t(self::DB_LABELS[$r['db_family']]) . ' ' . ($r['db_version'] ?? '')) : '',
-                (string) $r['server'], $list($r['features']), $list($r['addons']), $list($r['languages']), $r['ring'], (string) $r['last_seen']];
-            fputcsv($f, array_map(static fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) === 1 ? "'" . $v : $v, $cells), ';', '"', '');
-        }
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        $cells = array_map(static fn (array $r): array => [$r['site'], $r['url'], (string) $r['customer'], $r['version'], (string) $r['channel'], (string) $r['php'],
+            $r['db_family'] !== null ? trim(t(self::DB_LABELS[$r['db_family']]) . ' ' . ($r['db_version'] ?? '')) : '',
+            (string) $r['server'], $list($r['features']), $list($r['addons']), $list($r['languages']), $r['ring'], (string) $r['last_seen']], $rows);
 
-        return $csv;
+        return \Kaleta\Core\Csv::build([t('Site'), t('Address'), t('Customer'), t('Version'), t('Channel'), 'PHP', t('Database'), t('Web server'), t('Features'), t('Add-ons'), t('Languages'),
+            t('Ring'), t('Last report')], $cells);
     }
 }

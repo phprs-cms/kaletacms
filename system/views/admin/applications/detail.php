@@ -26,16 +26,17 @@
  * @var string $replyTo the signed-in user's e-mail – the Reply-To of a reply
  * @var bool $hasSignature the signed-in user has an e-mail signature
  */
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\ApplicationReplies;
+use Kaleta\Core\Applications;
 
 $id = (int) $a['id'];
-$label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $status);
+$label = fn (string $status): string => t(Applications::STATUS_LABELS[$status] ?? $status);
 $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : ($status === 'rejected' ? ' stitek-chyba' : ($status === 'new' ? ' stitek-koncept' : ''));
 ?>
 <div class="zaznam-lista" data-record-bar>
 <a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All applications')) ?></a>
 <div class="zaznam-akce">
-	<span class="stitek<?= $tone((string) $a['status']) ?>" data-application-status="<?= e((string) $a['status']) ?>" data-record-state><?= e($label((string) $a['status'])) ?><?= $a['reject_reason'] !== null ? ' · ' . e(t(Store::REJECT_REASONS[$a['reject_reason']] ?? (string) $a['reject_reason'])) : '' ?></span>
+	<span class="stitek<?= $tone((string) $a['status']) ?>" data-application-status="<?= e((string) $a['status']) ?>" data-record-state><?= e($label((string) $a['status'])) ?><?= $a['reject_reason'] !== null ? ' · ' . e(t(Applications::REJECT_REASONS[$a['reject_reason']] ?? (string) $a['reject_reason'])) : '' ?></span>
 <?php if ((string) $a['email'] !== ''): ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
 <?php endif ?>
@@ -102,10 +103,10 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 <p class="tlacitka"><a class="tl" href="mailto:<?= e((string) $a['email']) ?>"><?= e(t('Reply by e-mail')) ?></a></p>
 <?php else: ?>
 <form class="uchazec-sablona" method="get" action="<?= e($app->url('admin.php')) ?>" data-reply-template>
-	<input type="hidden" name="module" value="<?= e(Store::SECTION) ?>"><input type="hidden" name="action" value="detail"><input type="hidden" name="id" value="<?= $id ?>">
+	<input type="hidden" name="module" value="<?= e(Applications::SECTION) ?>"><input type="hidden" name="action" value="detail"><input type="hidden" name="id" value="<?= $id ?>">
 	<label for="uchazec-sablona"><?= e(t('Template')) ?></label>
 	<select id="uchazec-sablona" name="template"><option value=""><?= e(t('No template')) ?></option>
-<?php foreach (Store::TEMPLATE_LABELS as $key => $templateLabel): ?>
+<?php foreach (ApplicationReplies::TEMPLATE_LABELS as $key => $templateLabel): ?>
 		<option value="<?= e($key) ?>"<?= $reply['template'] === $key ? ' selected' : '' ?>><?= e(t($templateLabel)) ?></option>
 <?php endforeach ?>
 	</select>
@@ -123,13 +124,13 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 		}) ?></span></div></div>
 	<div class="radek"><label for="uchazec-nastavit"><?= e(t('Then set the status to')) ?></label><div class="uchazec-stav">
 		<select id="uchazec-nastavit" name="status"><option value=""><?= e(t('Keep it (a new one becomes reviewed)')) ?></option>
-<?php foreach (Store::STATUSES as $status): ?>
+<?php foreach (Applications::STATUSES as $status): ?>
 			<option value="<?= e($status) ?>"<?= ($reply['template'] === 'rejection' && $status === 'rejected') || ($reply['template'] === 'interview' && $status === 'interview') ? ' selected' : '' ?>><?= e($label($status)) ?></option>
 <?php endforeach ?>
 		</select>
 		<span class="uchazec-duvod"><label for="uchazec-nastavit-duvod"><?= e(t('Reason when rejected')) ?></label>
 		<select id="uchazec-nastavit-duvod" name="reject_reason">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 			<option value="<?= e($key) ?>"><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 		</select></span></div></div>
@@ -150,13 +151,13 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 	<input type="hidden" name="was_status" value="<?= e((string) $a['status']) ?>"><input type="hidden" name="was_reject_reason" value="<?= e((string) ($a['reject_reason'] ?? '')) ?>"><input type="hidden" name="was_assignee_id" value="<?= (int) $a['assignee_id'] ?>">
 	<div class="zaznam-pole"><label for="uchazec-stav"><?= e(t('Status')) ?></label>
 	<select id="uchazec-stav" name="status">
-<?php foreach (Store::STATUSES as $status): ?>
+<?php foreach (Applications::STATUSES as $status): ?>
 		<option value="<?= e($status) ?>"<?= $status === $a['status'] ? ' selected' : '' ?>><?= e($label($status)) ?></option>
 <?php endforeach ?>
 	</select></div>
 	<div class="zaznam-pole uchazec-duvod"><label for="uchazec-duvod"><?= e(t('Reason when rejected')) ?></label>
 	<select id="uchazec-duvod" name="reject_reason">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 		<option value="<?= e($key) ?>"<?= $key === $a['reject_reason'] ? ' selected' : '' ?>><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 	</select></div>

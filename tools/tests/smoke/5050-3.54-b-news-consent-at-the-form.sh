@@ -126,6 +126,7 @@ expect "3.54 B3: the CSV of confirmed subscribers ends with the wording, the pag
   "$(head -1 "$WORK/b5050.csv" | grep -c ';"Znění souhlasu";"Stránka souhlasu";"Formulář souhlasu"')|$(grep -c "^$B5050_A;.*;\"$B5050_WORDING\";/b5050-form;\"$B5050_SOURCE · nf5050\"\$" "$WORK/b5050.csv")" "1|1"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=personal"
 curl -s -b "$JAR" -o "$WORK/b5050.json" -X POST "$B/admin.php?module=enquiries&action=personal" -d "_csrf=$(csrf)" -d "email=$B5050_A" -d provest=export
+grep -q '"consent_text"' "$WORK/b5050.json" || echo "  --     3.54 B3: the answer to the export: $(tr '\n' ' ' < "$WORK/b5050.json" | head -c 600)"
 expect "3.54 B3: the personal data export of the address carries the proof" \
   "$(php -r '$j = json_decode((string) file_get_contents($argv[1]), true); echo ($j["subscriber"]["consent_text"] ?? "none"), "|", ($j["subscriber"]["consent_source"] ?? ""), "|", ($j["subscriber"]["consent_element"] ?? "");' -- "$WORK/b5050.json")" \
   "$B5050_WORDING|$B5050_SOURCE|nf5050"

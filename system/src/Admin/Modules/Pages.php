@@ -8,6 +8,9 @@ use Kaleta\Admin\Module;
 use Kaleta\Core\Response;
 use Kaleta\Builder\Publisher;
 use Kaleta\Builder\Build;
+use Kaleta\Core\Routes;
+use Kaleta\Core\Clock;
+use Kaleta\Core\RedirectStore;
 
 /**
  * Site pages: home, About us, Services, Contact, Privacy policy… The home page is set in Nastavení → Základní (Settings → General).
@@ -25,9 +28,6 @@ final class Pages extends Module
     public const string NAME = 'Pages';
     public const string GROUP = 'Content';
     public const string ICON = 'stranky';
-
-    /** Slugs that belong to the system and a page cannot have – 3.50.1: kept in Core\Routes (Core, Builder and the importers check them). */
-    public const array RESERVED_SLUGS = \Kaleta\Core\Routes::RESERVED_SLUGS;
 
     /** Pages in the trash last this many days, then they are deleted permanently (like news). */
     public const int TRASH_DAYS = \Kaleta\Core\Retention::TRASH_DAYS; // 3.48 B: one number for every trash
@@ -71,29 +71,13 @@ final class Pages extends Module
     }
 
     /**
-     * The columns a person's edit stamps on a page (3.20, C11) – 3.50.1: Core\Clock::edited, this name stays for callers.
-     *
-     * @return array{zmeneno: string, zmenil: int|null}
-     */
-    public static function edited(int $who): array
-    {
-        return \Kaleta\Core\Clock::edited($who);
-    }
-
-    /** May a page not have the slug (3.7, N37-2) – 3.50.1: Core\Routes::slugReserved, this name stays for callers. */
-    public static function slugReserved(string $slug, ?\Kaleta\Core\Db $db): bool
-    {
-        return \Kaleta\Core\Routes::slugReserved($slug, $db);
-    }
-
-    /**
      * A free page slug made from $base (o-nas, o-nas-2…): no other page has it – one in the trash keeps its slug reserved;
      * with slugs per language (3.9, Core\Slug) only a page of the same language version counts – and it is not reserved
      * (slugReserved, in every language), unless it is the page's own stored slug. $id = the page itself (0 = a new one).
      */
     public static function freeSlug(\Kaleta\Core\Db $db, string $base, int $id = 0, string $stored = '', int $max = 120, string $language = ''): string
     {
-        return \Kaleta\Core\Slug::makeUnique($base, fn (string $a): bool => ($a !== $stored && self::slugReserved($a, $db))
+        return \Kaleta\Core\Slug::makeUnique($base, fn (string $a): bool => ($a !== $stored && Routes::slugReserved($a, $db))
             || \Kaleta\Core\Slug::taken($db, 'stranky', $a, $language, $id), $max);
     }
 
@@ -275,9 +259,9 @@ final class Pages extends Module
                 continue;
             }
             match ($action) {
-                'zobrazit' => $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + self::edited($auth->id()), ['ids' => $id]),
-                'skryt' => $this->db->update('stranky', ['zobrazit' => 0, 'show_on_publish' => 0] + self::edited($auth->id()), ['ids' => $id]),
-                'jazyk' => $this->db->update('stranky', ['jazyk' => $language, 'preklad_z' => $language === '' ? null : $page['preklad_z']] + self::edited($auth->id()), ['ids' => $id]),
+                'zobrazit' => $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + Clock::edited($auth->id()), ['ids' => $id]),
+                'skryt' => $this->db->update('stranky', ['zobrazit' => 0, 'show_on_publish' => 0] + Clock::edited($auth->id()), ['ids' => $id]),
+                'jazyk' => $this->db->update('stranky', ['jazyk' => $language, 'preklad_z' => $language === '' ? null : $page['preklad_z']] + Clock::edited($auth->id()), ['ids' => $id]),
                 self::REBUILT => \Kaleta\Core\ImportLayout::markRebuilt($this->db, $id), // 3.36: off the queue of a move, the page itself unchanged
                 default => $this->db->run('UPDATE {stranky} SET smazano = ?, zobrazit = 0, show_on_publish = 0 WHERE ids = ?', [\Kaleta\Core\Clock::now(), $id]),
             };
@@ -325,7 +309,7 @@ final class Pages extends Module
         if ($page['titulek'] !== $title || (string) $page['text'] !== $text) {
             $this->saveVersion((int) $page['ids'], $page['titulek'], (string) $page['text']); // an edit directly on the site goes to the history as in the admin
         }
-        $this->db->update('stranky', ['titulek' => $title, 'text' => $text] + self::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
+        $this->db->update('stranky', ['titulek' => $title, 'text' => $text] + Clock::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
         \Kaleta\Core\SearchIndex::page($this->db, (int) $page['ids']); // 3.53 (A4)
         \Kaleta\Core\ChangeLog::write($this->app, 'pages', 'edited directly on the site', mb_substr($title, 0, 80));
 
@@ -389,7 +373,7 @@ final class Pages extends Module
             'zobrazit' => (int) $r->postBool('zobrazit'),
             'v_menu' => (int) $r->postBool('v_menu'),
             'poradi' => max(0, min(65535, $r->postInt('poradi', 100))),
-            ...self::edited($this->app->auth()->id()), // when and who (3.20, C11)
+            ...Clock::edited($this->app->auth()->id()), // when and who (3.20, C11)
             'jazyk' => $language,
             // true until and review by (2.10, Core\Validity): empty or not a date = none
             'valid_until' => \Kaleta\Core\Validity::date($r->post('valid_until')),
@@ -448,7 +432,7 @@ final class Pages extends Module
             $data['seo_link'] = self::freeSlug($this->db, $data['seo_link'], $id, (string) $storedSlug, language: $language);
         }
         [$sameLanguage, $languageParams] = \Kaleta\Core\Slug::scope($this->db, $language);
-        if ($parent === null && $data['seo_link'] !== $storedSlug && self::slugReserved($data['seo_link'], $this->db)) {
+        if ($parent === null && $data['seo_link'] !== $storedSlug && Routes::slugReserved($data['seo_link'], $this->db)) {
             $errors['seo_link'] = 'This URL is used by the system, choose another one.';
         } elseif (($other = $this->db->one('SELECT ids, smazano FROM {stranky} WHERE seo_link = ? AND ids <> ?' . $sameLanguage, [$data['seo_link'], $id, ...$languageParams])) !== null) {
             $errors['seo_link'] = $other['smazano'] !== null ? 'A page in the trash uses this address – restore it or delete it permanently.' : 'A page with this URL already exists.';
@@ -655,12 +639,6 @@ final class Pages extends Module
         return $author === null ? null : \Kaleta\Core\DraftAttribution::label($author);
     }
 
-    /** Publishes the page draft (from MCP too). */
-    public static function publish(\Kaleta\Core\App $app, array $page): void
-    {
-        Publisher::page($app, $page);
-    }
-
     /** The page returns to the text from the editor (the build stays in the versions). */
     protected function actionBuildText(): Response
     {
@@ -671,7 +649,7 @@ final class Pages extends Module
         }
         if ($page !== null && $page['stavba'] !== null) {
             $this->db->insert('stavba_revize', ['ids' => $page['ids'], 'datum' => date('Y-m-d H:i:s'), 'kdo' => $this->app->auth()->id(), 'stavba' => $page['stavba']]);
-            $this->db->update('stranky', ['stavba' => null, 'stavba_koncept' => null] + self::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
+            $this->db->update('stranky', ['stavba' => null, 'stavba_koncept' => null] + Clock::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
         }
 
         return $this->back('The page shows the text from the editor (the build\'s content without the layout). You will find the build in versions when you open the builder.', 'edit', ['id' => (int) ($page['ids'] ?? 0)]);
@@ -705,14 +683,14 @@ final class Pages extends Module
     {
         $redirect = fn (string $path): string => \Kaleta\Core\Slug::redirectPath($db, $path, $language);
         if ($visible) {
-            Redirects::add($db, $redirect($old), $redirect($newVersion));
+            RedirectStore::add($db, $redirect($old), $redirect($newVersion));
         }
         [$sameLanguage, $languageParams] = \Kaleta\Core\Slug::scope($db, $language);
         foreach ($db->all('SELECT ids, seo_link, zobrazit FROM {stranky} WHERE seo_link LIKE ?' . $sameLanguage, [addcslashes($old, '%_\\') . '/%', ...$languageParams]) as $p) {
             $target = $newVersion . substr($p['seo_link'], strlen($old));
             $db->update('stranky', ['seo_link' => $target], ['ids' => $p['ids']]);
             if ($p['zobrazit']) {
-                Redirects::add($db, $redirect($p['seo_link']), $redirect($target));
+                RedirectStore::add($db, $redirect($p['seo_link']), $redirect($target));
             }
         }
     }
@@ -729,7 +707,7 @@ final class Pages extends Module
             return $refusal;
         }
         $this->saveVersion((int) $page['ids'], $page['titulek'], (string) $page['text']);
-        $this->db->update('stranky', ['titulek' => $version['titulek'], 'text' => $version['text']] + self::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
+        $this->db->update('stranky', ['titulek' => $version['titulek'], 'text' => $version['text']] + Clock::edited($this->app->auth()->id()), ['ids' => $page['ids']]);
         \Kaleta\Core\SearchIndex::page($this->db, (int) $page['ids']); // 3.53 (A4)
 
         return $this->back(t('Version from %s restored.', format_date($version['datum'], true)), 'edit', ['id' => (int) $page['ids']]);
@@ -769,7 +747,7 @@ final class Pages extends Module
             return $this->back(t('The page was not imported: %s', $e->localized()), '', [], 'chyba');
         }
         $record = ['titulek' => $title, 'seo_link' => self::freeSlug($this->db, $wanted), 'popis' => mb_substr((string) ($data['popis'] ?? ''), 0, 300),
-            'text' => $text, 'zobrazit' => 0, 'v_menu' => 0] + self::edited($this->app->auth()->id());
+            'text' => $text, 'zobrazit' => 0, 'v_menu' => 0] + Clock::edited($this->app->auth()->id());
         $created = ['tridy' => 0, 'komponenty' => 0];
         if (is_array($data['stavba'] ?? null)) {
             // the classes and components that came with it first: the build then points at this site's components
@@ -779,7 +757,7 @@ final class Pages extends Module
         }
         $id = $this->db->insert('stranky', $record);
         $extra = ($data['tridy'] ?? []) !== [] || ($data['komponenty'] ?? []) !== [];
-        $renamed = self::slugReserved($wanted, $this->db) ? ' ' . t('The address %s is used by the system, so the page got %s.', '/' . $wanted, '/' . $record['seo_link']) : '';
+        $renamed = Routes::slugReserved($wanted, $this->db) ? ' ' . t('The address %s is used by the system, so the page got %s.', '/' . $wanted, '/' . $record['seo_link']) : '';
 
         return $this->back(match (true) {
             $extra && !$this->app->auth()->isAdmin() => t('The page has been imported as hidden – check it and publish it.') . ' ' . t('Its classes and components were not imported – only an administrator can add them.'),
@@ -838,10 +816,10 @@ final class Pages extends Module
     {
         $page = $db->one('SELECT seo_link, jazyk FROM {stranky} WHERE ids = ?', [$ids]);
         [$slug, $language] = [(string) ($page['seo_link'] ?? ''), (string) ($page['jazyk'] ?? '')];
-        if (!self::slugReserved($slug, $db)) {
+        if (!Routes::slugReserved($slug, $db)) {
             return null;
         }
-        $free = \Kaleta\Core\Slug::makeUnique($slug . '-2', fn (string $a): bool => self::slugReserved($a, $db) || \Kaleta\Core\Slug::taken($db, 'stranky', $a, $language, $ids)
+        $free = \Kaleta\Core\Slug::makeUnique($slug . '-2', fn (string $a): bool => Routes::slugReserved($a, $db) || \Kaleta\Core\Slug::taken($db, 'stranky', $a, $language, $ids)
             || $db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$a]) !== null, 120);
         $db->update('stranky', ['seo_link' => $free], ['ids' => $ids]);
         self::move($db, $slug, $free, false, $language); // the old address belongs to the news, so it gets no redirect
@@ -912,7 +890,7 @@ final class Pages extends Module
         // 3.24: a copy of a page somebody is responsible for belongs to the person who made it (no e-mail – it is their own);
         // a copy of a page without a responsible person has none either
         $copy['owner_id'] = $page['owner_id'] !== null && $this->app->auth()->id() > 0 ? $this->app->auth()->id() : null;
-        $copy = self::edited($this->app->auth()->id()) + $copy; // when and who (3.20, C11) – the stamp replaces the original's
+        $copy = Clock::edited($this->app->auth()->id()) + $copy; // when and who (3.20, C11) – the stamp replaces the original's
         $id = $this->db->insert('stranky', $copy); // never the original's search text (Db::insert leaves it out) – the copy gets its own
         \Kaleta\Core\SearchIndex::page($this->db, $id);
 

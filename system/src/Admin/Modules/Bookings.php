@@ -7,6 +7,7 @@ namespace Kaleta\Admin\Modules;
 use Kaleta\Admin\Module;
 use Kaleta\Core\Booking;
 use Kaleta\Core\Response;
+use Kaleta\Core\Routes;
 
 /**
  * Online booking of appointments (3.0, Core\Booking): the upcoming bookings by day with filters, the detail with done /
@@ -92,7 +93,7 @@ final class Bookings extends Module
             'proposals' => $proposals, 'free' => array_slice($free, 0, 60), 'away' => $away,
             // 3.28: the customer of the booking (Customers), or "Link to a contact" for one from before 3.28
             'contactBox' => Contacts::box($this->app, $this->kernel->modules(), 'booking', (int) $b['id'], isset($b['contact_id']) ? (int) $b['contact_id'] : null,
-                $b['anonymised_at'] === null && \Kaleta\Core\Contacts::normalise((string) $b['email']) !== null)]);
+                $b['anonymised_at'] === null && \Kaleta\Core\PersonalData::normalise((string) $b['email']) !== null)]);
     }
 
     /** Accept a pending booking: it becomes confirmed and the customer gets the confirmation. */
@@ -369,7 +370,7 @@ final class Bookings extends Module
             ['znacka' => 'h1'] + \Kaleta\Builder\Build::fresh('nadpis', ['text' => e($title)]),
             \Kaleta\Builder\Build::fresh(\Kaleta\Builder\Elements\Booking::TYPE),
         ])]]);
-        $slug = \Kaleta\Core\Slug::makeUnique(slugify($title, 110), fn (string $a): bool => Pages::slugReserved($a, $this->db)
+        $slug = \Kaleta\Core\Slug::makeUnique(slugify($title, 110), fn (string $a): bool => Routes::slugReserved($a, $this->db)
             || \Kaleta\Core\Slug::taken($this->db, 'stranky', $a, '') || $this->db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$a]) !== null, 120);
         $id = $this->db->insert('stranky', ['titulek' => $title, 'seo_link' => $slug, 'text' => '', 'zobrazit' => 0, 'show_on_publish' => 1, 'v_menu' => 1,
             'stavba_koncept' => \Kaleta\Builder\Build::toJson($build), 'zmeneno' => date('Y-m-d H:i:s')]);

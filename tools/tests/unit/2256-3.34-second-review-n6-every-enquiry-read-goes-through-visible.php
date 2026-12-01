@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/* ---------- 3.34 second review N6: every read of enquiry rows goes through Enquiries::visible() or names why not ---------- */
+/* ---------- 3.34 second review N6: every read of enquiry rows goes through EnquiryVisibility::visible() or names why not ---------- */
 // Every PHP statement of system/src and system/views that SELECTs rows from ka_poptavky must carry the visibility condition
 // (visible(), visibleHere(), findVisible() or a $visible built from it) – the job enquiries migration 0120 is still moving stay
 // with the people who may open Applications, and a moved twin (N9) with nobody – or be named here with the reason. A count or
@@ -100,10 +100,10 @@ check('3.34 second review N6: every SELECT of enquiry rows carries Enquiries::vi
 // the condition itself: a moved twin for everyone, the enquiries still to move for a person without Applications; the table name or alias
 $n6Settings = new Kaleta\Core\Settings(new Kaleta\Core\Db('mysql:host=127.0.0.1;dbname=none', '', ''));
 (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '120', 'applications_move_until' => '']);
-$n6Twin = Kaleta\Admin\Modules\Enquiries::visible($n6Settings->db(), $n6Settings, true, 'p');
+$n6Twin = Kaleta\Core\EnquiryVisibility::visible($n6Settings->db(), $n6Settings, true, 'p');
 (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '118', 'applications_move_until' => '']);
 check('3.34 second review N6: visible() – a twin is an application with the enquiry\'s idp and date (by the given alias); before migration 0119 nothing to hide', [
-    $n6Twin, Kaleta\Admin\Modules\Enquiries::visible($n6Settings->db(), $n6Settings, false)],
+    $n6Twin, Kaleta\Core\EnquiryVisibility::visible($n6Settings->db(), $n6Settings, false)],
     ['NOT EXISTS (SELECT 1 FROM {applications} twin WHERE twin.source_enquiry_id = p.idp AND twin.received_at = p.datum)', '1 = 1']);
 $n6Places = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Enquiries.php');
 check('[source-pin] 3.34 second review N6: in Enquiries the detail, attachment, triage, notes, status, delete, bulk and CSV act only on what the person may see', [

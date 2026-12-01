@@ -80,7 +80,7 @@ final class InternalFiles extends Module
             return $this->back();
         }
         $folder = $this->request->postInt('folder_id');
-        $uploads = [...self::uploadsOf($this->request->file('files')), ...self::uploadsOf($this->request->file('file'))];
+        $uploads = [...$this->request->fileList('files'), ...$this->request->fileList('file')];
         if ($uploads === []) {
             return $this->back(t('Choose a file.'), '', ['folder' => $folder], 'chyba');
         }
@@ -116,33 +116,15 @@ final class InternalFiles extends Module
 
     /**
      * The uploads of one form field as a list of single files: a field with several files (files[] – PHP gives each key as a
-     * list) becomes one entry per file; a single file stays one; a missing field is none (3.47 U66). Pure.
+     * list) becomes one entry per file; a single file stays one; a missing field is none (3.47 U66). Pure. Forwarder
+     * (3.60, ADMIN-10): Request::fileList does the work.
      *
      * @param array<string, mixed>|null $field the field as in $_FILES
-     * @return list<array<string, mixed>>
+     * @return list<array{name: string, type: string, tmp_name: string, error: int, size: int}>
      */
     public static function uploadsOf(?array $field): array
     {
-        if ($field === null) {
-            return [];
-        }
-        if (!is_array($field['name'] ?? null)) {
-            return ($field['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? [] : [$field];
-        }
-        $out = [];
-        foreach (array_keys($field['name']) as $i) {
-            $one = [];
-            foreach (['name', 'type', 'tmp_name', 'error', 'size', 'full_path'] as $key) {
-                if (isset($field[$key]) && is_array($field[$key]) && array_key_exists($i, $field[$key])) {
-                    $one[$key] = $field[$key][$i];
-                }
-            }
-            if (($one['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE && !is_array($one['name'] ?? null)) {
-                $out[] = $one;
-            }
-        }
-
-        return $out;
+        return $field === null ? [] : (new \Kaleta\Core\Request([], [], [], ['field' => $field]))->fileList('field');
     }
 
     protected function actionFile(): Response

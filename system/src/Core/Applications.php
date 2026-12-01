@@ -19,8 +19,7 @@ namespace Kaleta\Core;
  * the sender) and e-mails the form's recipients the position and a link only (unless applications_notify_full). It never
  * creates a customer record, never offers a deal, never runs triage, webhooks or the "enquiry received" event.
  *
- * Since 3.47 the work around it lives in four classes, and every public member that moved keeps a forward here (the block at
- * the end), so callers and migration 0120 are unchanged:
+ * Since 3.47 the work around it lives in four classes, and callers name them directly (3.60: no forwards stay here):
  *  - Core\ApplicationFiles – the CVs: what an upload may be (checkUpload, CV_EXTENSIONS), the files sealed at rest under
  *    storage/applications (sealFile, openSealed), the sealed list of a row (attachments), the download (attachment) and
  *    the daily sealing and sweep (sealPending, sweepOrphans, resealHeld);
@@ -207,14 +206,14 @@ final class Applications
         $attachments = [];
         $forget = static function (array $done): void {
             foreach ($done as $a) {
-                $path = self::filePath($a);
+                $path = ApplicationFiles::filePath($a);
                 if ($path !== null) {
                     @unlink($path);
                 }
             }
         };
-        foreach (array_slice($files, 0, self::MAX_FILES, true) as $index => [$tmp, $extension, $original, $size]) {
-            $stored = self::sealFile($s, $tmp);
+        foreach (array_slice($files, 0, ApplicationFiles::MAX_FILES, true) as $index => [$tmp, $extension, $original, $size]) {
+            $stored = ApplicationFiles::sealFile($s, $tmp);
             if ($stored === null) {
                 // review low (c): a CV that cannot be stored fails the submission – never a silent OK without it
                 $forget($attachments);
@@ -230,7 +229,7 @@ final class Applications
                 'form' => mb_substr((string) ($content['nazev'] ?? ''), 0, 120), 'source' => mb_substr($source, 0, 40), 'element' => mb_substr((string) ($element['id'] ?? ''), 0, 16),
                 'page' => mb_substr($back, 0, 255), 'language' => Language::siteColumn(), 'name' => $people['name'], 'email' => mb_substr($email, 0, 190),
                 'email_norm' => PersonalData::normalise($email), 'phone' => $people['phone'], 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE),
-                'attachments' => self::encodeAttachments($s, $attachments), 'attachment_paths' => self::paths($attachments), 'status' => 'new', 'status_at' => $now, 'late' => $position['late'] ? 1 : 0,
+                'attachments' => ApplicationFiles::encodeAttachments($s, $attachments), 'attachment_paths' => ApplicationFiles::paths($attachments), 'status' => 'new', 'status_at' => $now, 'late' => $position['late'] ? 1 : 0,
                 'pool_consent_at' => $poolConsent && $consentText !== '' ? $now : null, 'pool_consent_text' => $poolConsent && $consentText !== '' ? mb_substr($consentText, 0, 500) : null,
                 'pool_until' => $poolConsent && $consentText !== '' ? Clock::day('+' . $poolMonths . ' months') : null,
                 'last_activity_at' => $now,
@@ -240,7 +239,7 @@ final class Applications
             throw new \RuntimeException('The application could not be stored.', 0, $e);
         }
         // N1: the uploads go only once the row lists their sealed copies (PHP removes them at the end of the request anyway)
-        foreach (array_slice($files, 0, self::MAX_FILES, true) as [$tmp]) {
+        foreach (array_slice($files, 0, ApplicationFiles::MAX_FILES, true) as [$tmp]) {
             @unlink($tmp);
         }
         if ($attachments !== [] && Vault::state($s) === 'missing') {
@@ -252,7 +251,7 @@ final class Applications
         Events::record($db, 'application.received', 'info', t('Application #%d for “%s” from the form “%s”', $id, $position['title'] !== '' ? $position['title'] : t('no position'), mb_substr((string) ($content['nazev'] ?? ''), 0, 80)),
             ['application' => $id, 'job' => $position['item'], 'form' => (string) ($element['id'] ?? ''), 'source' => $source]);
         self::notifyRecipients($app, $id, $content, $position['title'], $data, $email, $attachments);
-        self::confirmReceipt($app, $content, $id, $email); // 3.34 B: when the form sends no confirmation of its own
+        ApplicationReplies::confirmReceipt($app, $content, $id, $email); // 3.34 B: when the form sends no confirmation of its own
         TalentPool::webhook($app, $id, $position); // 3.40: the optional webhook application.received – the number and the position only
 
         return $id;
@@ -348,8 +347,8 @@ final class Applications
             'source_enquiry_id' => $int($row['source_enquiry_id']), 'late' => (int) $row['late'] === 1,
             'data' => is_array($data) ? array_values(array_filter($data, 'is_array')) : [],
             'attachments' => array_map(fn (array $a): array => ['field' => (int) ($a['field'] ?? -1), 'name' => (string) ($a['name'] ?? ''), 'size' => (int) ($a['size'] ?? 0),
-                'ext' => (string) ($a['ext'] ?? ''), 'sealed' => (bool) ($a['sealed'] ?? false)], self::attachments($s, $row['attachments'] ?? null)),
-            'attachments_locked' => self::attachmentsLocked($s, $row['attachments'] ?? null), // M5: never shown as "no attachments"
+                'ext' => (string) ($a['ext'] ?? ''), 'sealed' => (bool) ($a['sealed'] ?? false)], ApplicationFiles::attachments($s, $row['attachments'] ?? null)),
+            'attachments_locked' => ApplicationFiles::attachmentsLocked($s, $row['attachments'] ?? null), // M5: never shown as "no attachments"
             'replies' => EnquiryReply::decode($row['replies'] ?? null),
             'history' => is_array($history) ? array_values(array_filter($history, 'is_array')) : []] + $row;
     }
@@ -440,7 +439,7 @@ final class Applications
 
         return ['rows' => array_map(fn (array $r): array => ['id' => (int) $r['id'], 'job_item_id' => $r['job_item_id'] !== null ? (int) $r['job_item_id'] : null,
             'assignee_id' => $r['assignee_id'] !== null ? (int) $r['assignee_id'] : null, 'late' => (int) $r['late'] === 1,
-            'deletes_on' => self::deletionDate($r, $months), 'attachments_locked' => self::attachmentsLocked($s, $r['attachments']), 'attachments' => null] + $r, $rows), 'total' => $total, 'filter' => $filter];
+            'deletes_on' => ApplicationRetention::deletionDate($r, $months), 'attachments_locked' => ApplicationFiles::attachmentsLocked($s, $r['attachments']), 'attachments' => null] + $r, $rows), 'total' => $total, 'filter' => $filter];
     }
 
     /**
@@ -490,7 +489,7 @@ final class Applications
 
         // 3.40: with the day each one will be deleted (its own retention – the list never keeps one longer)
         return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'job_title' => (string) $r['job_title'], 'status' => (string) $r['status'], 'received_at' => (string) $r['received_at'],
-            'deletes_on' => self::deletionDate($r, $months)],
+            'deletes_on' => ApplicationRetention::deletionDate($r, $months)],
             $db->all('SELECT id, job_title, status, received_at, decided_at, last_activity_at, pool_until FROM {applications} WHERE email_norm = ? AND id <> ? ORDER BY id DESC LIMIT 10', [$emailNorm, $id]));
     }
 
@@ -817,13 +816,13 @@ final class Applications
         foreach (array_chunk($ids, 200) as $chunk) {
             $rows = [];
             foreach ($db->all('SELECT id, attachments, attachment_paths FROM {applications} WHERE id IN (' . implode(',', $chunk) . ')') as $row) {
-                $files = self::rowFiles($s, $row);
+                $files = ApplicationFiles::rowFiles($s, $row);
                 if ($files === null) {
                     $kept[] = (int) $row['id'];
                     continue;
                 }
                 foreach ($files as $file) {
-                    foreach ([$file, $file . self::ORPHAN_SUFFIX] as $one) { // F1: also a copy the sweep set aside
+                    foreach ([$file, $file . ApplicationFiles::ORPHAN_SUFFIX] as $one) { // F1: also a copy the sweep set aside
                         if (is_file($one)) {
                             @unlink($one);
                         }
@@ -856,7 +855,7 @@ final class Applications
      * Enquiries an application has a twin of (3.34 third review F4): a backup restored around the move brought the moved
      * enquiry back next to its application – the same idp as source_enquiry_id and the same date. EnquiryVisibility::visible() hides
      * it only while the application exists, so it goes for good – with its files (a CV an application still lists stays,
-     * Enquiries::deleteAttachments), the link of a deal and its notes, tasks and notifications – before the application is
+     * EnquiryFiles::delete), the link of a deal and its notes, tasks and notifications – before the application is
      * deleted, and in the daily clean-up. $ids: the twins of these applications only; null = every twin. Returns how many.
      *
      * @param list<int>|null $ids
@@ -918,334 +917,5 @@ final class Applications
                 'notes' => array_map(fn (array $n): array => ['at' => $n['at'], 'by' => $n['by'], 'text' => $n['text']], Comments::of($db, $target)),
                 'tasks' => array_map(fn (array $t): array => ['title' => $t['title'], 'due_at' => $t['due_at'], 'done_at' => $t['done_at'], 'created_at' => $t['created_at']], Tasks::forTarget($db, $target))];
         }, $rows);
-    }
-
-    /* ---------- forwards (3.47): the members that moved to ApplicationFiles, ApplicationRetention, ApplicationReplies,
-       ApplicationMove and ApplicationCounts keep their old names here, so callers, migration 0120 and the tests are unchanged ---------- */
-
-    public const array CV_EXTENSIONS = ApplicationFiles::CV_EXTENSIONS;
-    public const array CONTENT_TYPES = ApplicationFiles::CONTENT_TYPES;
-    public const int MAX_FILES = ApplicationFiles::MAX_FILES;
-    public const string FOLDER = ApplicationFiles::FOLDER;
-    public const string OLD_FOLDER = ApplicationFiles::OLD_FOLDER;
-    public const int SEAL_BATCH = ApplicationFiles::SEAL_BATCH;
-    public const string FILE_MAGIC = ApplicationFiles::FILE_MAGIC;
-    public const int ORPHAN_DAYS = ApplicationFiles::ORPHAN_DAYS;
-    public const string ORPHAN_SUFFIX = ApplicationFiles::ORPHAN_SUFFIX;
-    public const string FILES_SINCE = ApplicationFiles::FILES_SINCE;
-    public const string DB_SEALED = ApplicationFiles::DB_SEALED;
-    public const int WARN_DAYS = ApplicationRetention::WARN_DAYS;
-    public const string RETENTION_CONFIRMED = ApplicationRetention::RETENTION_CONFIRMED;
-    public const int UNCONFIRMED_DAYS = ApplicationRetention::UNCONFIRMED_DAYS;
-    public const array TEMPLATES = ApplicationReplies::TEMPLATES;
-    public const array TEMPLATE_LABELS = ApplicationReplies::TEMPLATE_LABELS;
-    public const int TEMPLATE_MAX = ApplicationReplies::TEMPLATE_MAX;
-    public const int SAFE_NAME_MAX = ApplicationReplies::SAFE_NAME_MAX;
-    public const int BULK_MAX = ApplicationReplies::BULK_MAX;
-
-    /** @see ApplicationFiles::checkUpload() */
-    public static function checkUpload(string $tmpPath, string $originalName): ?string
-    {
-        return ApplicationFiles::checkUpload($tmpPath, $originalName);
-    }
-
-    /** @see ApplicationFiles::contentFits() */
-    public static function contentFits(string $extension, string $type): bool
-    {
-        return ApplicationFiles::contentFits($extension, $type);
-    }
-
-    /** @see ApplicationFiles::sealFile() */
-    public static function sealFile(Settings $s, string $source, ?string $target = null): ?array
-    {
-        return ApplicationFiles::sealFile($s, $source, $target);
-    }
-
-    /** @see ApplicationFiles::writeSealed() */
-    public static function writeSealed(Settings $s, string $plain, string $path): ?string
-    {
-        return ApplicationFiles::writeSealed($s, $plain, $path);
-    }
-
-    /** @see ApplicationFiles::markFilesSince() */
-    public static function markFilesSince(Settings $s): void
-    {
-        ApplicationFiles::markFilesSince($s);
-    }
-
-    /** @see ApplicationFiles::backupMissesFiles() */
-    public static function backupMissesFiles(int $backupTime, string $filesSince): bool
-    {
-        return ApplicationFiles::backupMissesFiles($backupTime, $filesSince);
-    }
-
-    /** @see ApplicationFiles::headerKey() */
-    public static function headerKey(Settings $s, string $file): ?string
-    {
-        return ApplicationFiles::headerKey($s, $file);
-    }
-
-    /** @see ApplicationFiles::openSealed() */
-    public static function openSealed(Settings $s, string $file, ?string $key): ?string
-    {
-        return ApplicationFiles::openSealed($s, $file, $key);
-    }
-
-    /** @see ApplicationFiles::sealedTarget() */
-    public static function sealedTarget(string $oldPath): string
-    {
-        return ApplicationFiles::sealedTarget($oldPath);
-    }
-
-    /** @see ApplicationFiles::filePath() */
-    public static function filePath(array $attachment): ?string
-    {
-        return ApplicationFiles::filePath($attachment);
-    }
-
-    /** @see ApplicationFiles::paths() */
-    public static function paths(array $list): ?string
-    {
-        return ApplicationFiles::paths($list);
-    }
-
-    /** @see ApplicationFiles::pathFiles() */
-    public static function pathFiles(mixed $paths): array
-    {
-        return ApplicationFiles::pathFiles($paths);
-    }
-
-    /** @see ApplicationFiles::attachmentInfo() */
-    public static function attachmentInfo(App $app, int $id, int $index): ?array
-    {
-        return ApplicationFiles::attachmentInfo($app, $id, $index);
-    }
-
-    /** @see ApplicationFiles::attachment() */
-    public static function attachment(App $app, int $id, int $index): ?array
-    {
-        return ApplicationFiles::attachment($app, $id, $index);
-    }
-
-    /** @see ApplicationFiles::attachments() */
-    public static function attachments(Settings $s, mixed $stored): array
-    {
-        return ApplicationFiles::attachments($s, $stored);
-    }
-
-    /** @see ApplicationFiles::attachmentsLocked() */
-    public static function attachmentsLocked(Settings $s, mixed $stored): bool
-    {
-        return ApplicationFiles::attachmentsLocked($s, $stored);
-    }
-
-    /** @see ApplicationFiles::encodeAttachments() */
-    public static function encodeAttachments(Settings $s, array $list): ?string
-    {
-        return ApplicationFiles::encodeAttachments($s, $list);
-    }
-
-    /** @see ApplicationFiles::lockedCount() */
-    public static function lockedCount(App $app): int
-    {
-        return ApplicationFiles::lockedCount($app);
-    }
-
-    /** @see ApplicationFiles::lockFiles() */
-    public static function lockFiles(Db $db, int $wait): bool
-    {
-        return ApplicationFiles::lockFiles($db, $wait);
-    }
-
-    /** @see ApplicationFiles::unlockFiles() */
-    public static function unlockFiles(Db $db): void
-    {
-        ApplicationFiles::unlockFiles($db);
-    }
-
-    /** @see ApplicationFiles::sealPending() */
-    public static function sealPending(App $app, int $limit = self::SEAL_BATCH): int
-    {
-        return ApplicationFiles::sealPending($app, $limit);
-    }
-
-    /** @see ApplicationFiles::sealEntry() */
-    public static function sealEntry(App $app, int $id, int $index, int $steps = 4): string
-    {
-        return ApplicationFiles::sealEntry($app, $id, $index, $steps);
-    }
-
-    /** @see ApplicationFiles::sweepOrphans() */
-    public static function sweepOrphans(App $app): int
-    {
-        return ApplicationFiles::sweepOrphans($app);
-    }
-
-    /** @see ApplicationFiles::resealHeld() */
-    public static function resealHeld(App $app): int
-    {
-        return ApplicationFiles::resealHeld($app);
-    }
-
-    /** @see ApplicationFiles::heldCount() */
-    public static function heldCount(Db $db): int
-    {
-        return ApplicationFiles::heldCount($db);
-    }
-
-    /** @see ApplicationFiles::unsealedCount() */
-    public static function unsealedCount(App $app): int
-    {
-        return ApplicationFiles::unsealedCount($app);
-    }
-
-    /** @see ApplicationRetention::confirmedUpTo() */
-    public static function confirmedUpTo(Settings $s): int
-    {
-        return ApplicationRetention::confirmedUpTo($s);
-    }
-
-    /** @see ApplicationRetention::confirmRetention() */
-    public static function confirmRetention(App $app): void
-    {
-        ApplicationRetention::confirmRetention($app);
-    }
-
-    /** @see ApplicationRetention::unconfirmed() */
-    public static function unconfirmed(App $app): array
-    {
-        return ApplicationRetention::unconfirmed($app);
-    }
-
-    /** @see ApplicationRetention::startingRetention() */
-    public static function startingRetention(int $jobMonths, int $enquiryMonths): int
-    {
-        return ApplicationRetention::startingRetention($jobMonths, $enquiryMonths);
-    }
-
-    /** @see ApplicationRetention::adoptRetention() */
-    public static function adoptRetention(Db $db, Settings $s, array $movedIds = []): void
-    {
-        ApplicationRetention::adoptRetention($db, $s, $movedIds);
-    }
-
-    /** @see ApplicationRetention::awaitingConfirmation() */
-    public static function awaitingConfirmation(App $app): ?array
-    {
-        return ApplicationRetention::awaitingConfirmation($app);
-    }
-
-    /** @see ApplicationRetention::deletionDate() */
-    public static function deletionDate(array $row, int $months): ?string
-    {
-        return ApplicationRetention::deletionDate($row, $months);
-    }
-
-    /** @see ApplicationRetention::expired() */
-    public static function expired(array $rows, int $months, string $today): array
-    {
-        return ApplicationRetention::expired($rows, $months, $today);
-    }
-
-    /** @see ApplicationRetention::dueForWarning() */
-    public static function dueForWarning(array $rows, int $months, string $today, array $warned, bool $hired = false): array
-    {
-        return ApplicationRetention::dueForWarning($rows, $months, $today, $warned, $hired);
-    }
-
-    /** @see ApplicationRetention::purge() */
-    public static function purge(App $app): int
-    {
-        return ApplicationRetention::purge($app);
-    }
-
-    /** @see ApplicationReplies::storedTemplates() */
-    public static function storedTemplates(string $json): array
-    {
-        return ApplicationReplies::storedTemplates($json);
-    }
-
-    /** @see ApplicationReplies::template() */
-    public static function template(Settings $s, string $key, string $language): array
-    {
-        return ApplicationReplies::template($s, $key, $language);
-    }
-
-    /** @see ApplicationReplies::fill() */
-    public static function fill(string $text, array $vars): string
-    {
-        return ApplicationReplies::fill($text, $vars);
-    }
-
-    /** @see ApplicationReplies::languageOf() */
-    public static function languageOf(Settings $s, array $application): string
-    {
-        return ApplicationReplies::languageOf($s, $application);
-    }
-
-    /** @see ApplicationReplies::compose() */
-    public static function compose(Settings $s, array $application, string $key, bool $automatic = false): array
-    {
-        return ApplicationReplies::compose($s, $application, $key, $automatic);
-    }
-
-    /** @see ApplicationReplies::safeName() */
-    public static function safeName(string $name): string
-    {
-        return ApplicationReplies::safeName($name);
-    }
-
-    /** @see ApplicationReplies::confirmReceipt() */
-    public static function confirmReceipt(App $app, array $content, int $id, string $email): bool
-    {
-        return ApplicationReplies::confirmReceipt($app, $content, $id, $email);
-    }
-
-    /** @see ApplicationReplies::reply() */
-    public static function reply(App $app, int $id, string $subject, string $text, ?string $setStatus, string $reason, string $via = 'admin'): array
-    {
-        return ApplicationReplies::reply($app, $id, $subject, $text, $setStatus, $reason, $via);
-    }
-
-    /** @see ApplicationReplies::rejectWithTemplate() */
-    public static function rejectWithTemplate(App $app, array $ids, string $reason, string $via = 'admin'): array
-    {
-        return ApplicationReplies::rejectWithTemplate($app, $ids, $reason, $via);
-    }
-
-    /** @see ApplicationMove::movingCondition() */
-    public static function movingCondition(Db $db, Settings $s, string $table = '{poptavky}'): ?string
-    {
-        return ApplicationMove::movingCondition($db, $s, $table);
-    }
-
-    /** @see ApplicationMove::movingLeft() */
-    public static function movingLeft(Db $db, Settings $s): int
-    {
-        return ApplicationMove::movingLeft($db, $s);
-    }
-
-    /** @see ApplicationCounts::monthCounts() */
-    public static function monthCounts(Db $db, string $from, string $to): ?array
-    {
-        return ApplicationCounts::monthCounts($db, $from, $to);
-    }
-
-    /** @see ApplicationCounts::countingChanged() */
-    public static function countingChanged(Db $db, string $from, string $to): ?string
-    {
-        return ApplicationCounts::countingChanged($db, $from, $to);
-    }
-
-    /** @see ApplicationCounts::movesIn() */
-    public static function movesIn(string $history, string $from, string $to): array
-    {
-        return ApplicationCounts::movesIn($history, $from, $to);
-    }
-
-    /** @see ApplicationFiles::rowFiles() */
-    public static function rowFiles(Settings $s, array $row): ?array
-    {
-        return ApplicationFiles::rowFiles($s, $row);
     }
 }

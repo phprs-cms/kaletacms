@@ -64,7 +64,7 @@ $b1bEarlyWords = array_values(array_unique(array_filter(array_map(fn (string $pa
     fn (string $word): bool => $word !== '' && !str_contains($word, '/') && !str_contains($word, '.') && !str_starts_with($word, '_'))));
 check('3.50 B1b: every one-segment path above the page row is a reserved page slug and no news slug', [
     count($b1bEarlyWords) >= 10,
-    array_values(array_diff($b1bEarlyWords, Kaleta\Admin\Modules\Pages::RESERVED_SLUGS)),
+    array_values(array_diff($b1bEarlyWords, Kaleta\Core\Routes::RESERVED_SLUGS)),
     array_values(array_filter($b1bEarlyWords, fn (string $word): bool => $word !== 'novinky' && Kaleta\Core\Routes::systemSlugError($word) === null)),
 ], [true, [], []]);
 

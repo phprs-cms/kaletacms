@@ -512,9 +512,126 @@ final class Updater
      * newest release must be confirmed – a failing, refused or stale source says nothing, and a newer release of the line
      * counts even when it needs a newer PHP.
      *
+     * 3.60 (CORE-2, SCHEMA-3, NEW-4): given the site's Settings, also while work of this site is unfinished (unfinishedWork()).
+     *
      * @param array{nastaveno: bool, nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, vyzaduje_rozsireni?: ?array{verze: string, rozsireni: list<string>, bezpecnostni: bool}, chyba: ?string, stale: bool, refused: bool} $state
      */
-    public static function majorBlocker(array $state, string $current = KALETA_VERSION): ?string
+    public static function majorBlocker(array $state, string $current = KALETA_VERSION, ?Settings $settings = null, ?Db $db = null): ?string
+    {
+        $release = self::releaseBlocker($state, $current);
+        if ($release !== null || $settings === null) {
+            return $release;
+        }
+        $unfinished = self::unfinishedWork($settings, $db);
+
+        return $unfinished === [] ? null : implode(' ', $unfinished);
+    }
+
+    /**
+     * 3.60 (CORE-2 3.x half, SCHEMA-3 conditions, NEW-4): what this site has not finished yet and a new major version must not
+     * inherit half-done – the database behind the files or data migrations still running, the check of imported content, job
+     * enquiries still moving (migration 0120), private files of before 3.46 still to seal, any import in progress, a restore
+     * running, saved dates still being converted to a new time zone, a newsletter in the middle of sending. One translated sentence per reason, empty when nothing is left. This is
+     * what the last 3.x release runs when 4.0 is offered, so it never throws: a check that fails is itself a reason (fails
+     * closed). Minor 3.x updates never ask it. $root only for tests (storage/import and storage/zalohy under it).
+     *
+     * @return list<string>
+     */
+    public static function unfinishedWork(Settings $settings, ?Db $db = null, string $root = KALETA_ROOT): array
+    {
+        $reasons = [];
+        $failed = static function (\Throwable $e) use (&$reasons): void {
+            $reasons[] = t('Kaleta could not check that no work is left unfinished on this site (%s), and a new major version is installed only when nothing is half-done. Try again in a moment.', $e->getMessage());
+        };
+        $databaseReady = false;
+        try {
+            if ($settings->get('data_migrations_unfinished') !== '') {
+                $reasons[] = t('Data migrations of this site have not finished yet – they go on with the next requests. Open the administration or wait for cron, then try again.');
+            } elseif (Migration::pending($settings, Migration::latest())) {
+                $reasons[] = t('The database of this site is not up to date with version %s yet. Open the administration once so the migrations finish, then try again.', KALETA_VERSION);
+            } else {
+                $databaseReady = true;
+            }
+            $recheck = ImportRecheck::state($settings);
+            if ($recheck !== null && !$recheck['done']) {
+                $reasons[] = t('The check of imported content with today\'s rules has not finished yet. Open the administration or wait for cron, then try again.');
+            }
+            $until = $settings->get('applications_move_until');
+            if (ctype_digit($until) && (int) $until > 0) {
+                $reasons[] = t('Job applications are still being moved out of Enquiries. Open the administration or wait for cron, then try again.');
+            }
+            if ($settings->get(SealedFiles::UNSEALED) !== '' || $settings->get(SealedFiles::SEALING) !== '') {
+                $reasons[] = t('Private files from before version 3.46 are still being sealed. Open the administration or wait for cron, then try again.');
+            }
+        } catch (\Throwable $e) {
+            $failed($e);
+        }
+        try {
+            if (self::importRunning($root . substr(WpFile::FOLDER, strlen(KALETA_ROOT)), time())) {
+                $reasons[] = t('An import into this site has not finished. Finish or cancel it in Import and export, then try again – an import left untouched for %d days no longer holds the update back.', WpFile::KEEP_DAYS);
+            }
+            if (RestoreLedger::$busy || is_file($root . substr(RestoreLedger::STATE_FILE, strlen(KALETA_ROOT)))) {
+                $reasons[] = t('A restore from a backup has not finished yet. Wait until it is over (or open the administration so it finishes), then try again.');
+            }
+        } catch (\Throwable $e) {
+            $failed($e);
+        }
+        if ($databaseReady) { // a database behind the files is reason enough – its tables may not be there yet
+            try {
+                if (TimeZoneConversion::running($db ?? $settings->db()) !== null) {
+                    $reasons[] = t('Saved dates are still being converted to the new time zone. Wait until it is over (cron or the administration), then try again.');
+                }
+            } catch (\Throwable $e) {
+                $failed($e);
+            }
+            try {
+                $sending = (int) ($db ?? $settings->db())->value("SELECT COUNT(*) FROM {newsletters} n WHERE n.status IN ('sending', 'paused')
+                    AND EXISTS (SELECT 1 FROM {newsletter_queue} q WHERE q.newsletter_id = n.id AND q.next_attempt IS NOT NULL)");
+                if ($sending > 0) {
+                    $reasons[] = t('A newsletter is in the middle of sending (%d). Wait until cron sends the rest, or cancel it in Newsletters, then try again.', $sending);
+                }
+            } catch (\Throwable $e) {
+                $failed($e);
+            }
+        }
+
+        return $reasons;
+    }
+
+    /**
+     * The phases of an import state that write nothing yet or are over (WpImport, WebImport, SiteImport and Import\Batch –
+     * 'hledani' is the website crawl, 'stahovani' the fetch from a system's API).
+     */
+    private const array IMPORT_IDLE = ['analyza', 'hledani', 'stahovani', 'priprava', 'nahled', 'hotovo', 'obrazky-hotovo'];
+
+    /**
+     * NEW-4: is any import in progress – a state file whose phase writes to the site? WordPress, website and Kaleta imports
+     * keep it in storage/import (stav-, web-, kaleta-stav-), the structured importers of Import\Batch (Ghost, Blogger, Drupal,
+     * Joomla, Webflow…) in storage/import/sources (stav-). A state that does not read as one cannot be continued and does not
+     * count; one in an unknown phase does. A state untouched for WpFile::KEEP_DAYS is abandoned and does not count either: every
+     * batch rewrites it, the daily clean-up (WpFile::purgeOld) deletes most of them after that time, and the Kaleta import's
+     * state, which it keeps, would otherwise hold the new major version back for ever.
+     */
+    private static function importRunning(string $folder, int $now): bool
+    {
+        foreach ([...(glob($folder . '/*.json') ?: []), ...(glob($folder . '/sources/*.json') ?: [])] as $file) {
+            if (preg_match('/^(stav|web|kaleta-stav)-[a-f0-9]{16}\.json$/D', basename($file)) !== 1) {
+                continue; // the rows of an item import, a migration report (it changes nothing), an export…
+            }
+            if ($now - (int) @filemtime($file) > WpFile::KEEP_DAYS * 86400) {
+                continue; // abandoned (the same age purgeOld deletes it at)
+            }
+            $state = json_decode((string) @file_get_contents($file), true);
+            if (is_array($state) && !in_array((string) ($state['faze'] ?? ''), self::IMPORT_IDLE, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The release part of majorBlocker() (N315-3). */
+    private static function releaseBlocker(array $state, string $current): ?string
     {
         return match (true) {
             $state['nova'] !== null => t('Install version %s first – a new major version is installed only from the newest release of the current one.', (string) $state['nova']['verze']),
@@ -678,6 +795,10 @@ final class Updater
         if ($this->major && $expectedVersion === null) {
             throw new \LogicException('A major version is installed only for the version the administrator chose.');
         }
+        // 3.60 (CORE-2, NEW-4): a new major version never inherits unfinished work – whoever starts it, before the source is even asked
+        if ($this->major && ($unfinished = self::unfinishedWork($this->settings, $db)) !== []) {
+            throw new \RuntimeException(implode(' ', $unfinished));
+        }
         $m = $this->manifest();
         if ($this->effectiveChannel() === 'stable' && ($m['kanal'] ?? null) !== 'stable') {
             throw new \RuntimeException(self::notStableMessage());
@@ -761,15 +882,9 @@ final class Updater
                     $target = $this->root . '/' . $relativePath;
                     if ($relativePath === '.htaccess' && is_file($target) && isset($releaseHashes['.htaccess']) && !hash_equals($releaseHashes['.htaccess'], (string) hash_file('sha256', $target))) {
                         // 3.41 (N118): own rules outside an unchanged "# BEGIN Kaleta … # END Kaleta" block stay, the block is replaced
-                        $merged = self::mergeHtaccess((string) file_get_contents($target), (string) file_get_contents($workDir . '/' . $relativePath));
-                        if ($merged === null) {
-                            // custom edits inside Kaleta's rules (or a file from before 3.41) are not overwritten – the new version
-                            // is placed next to it for comparison; System status lists the lines to carry over
-                            copy($workDir . '/' . $relativePath, $target . '.kaleta-nova');
+                        if ($this->htaccessKept($workDir . '/' . $relativePath, $setAside, $written)) {
                             continue;
                         }
-                        file_put_contents($workDir . '/' . $relativePath, $merged);
-                        @unlink($target . '.kaleta-nova'); // an older copy waiting to be carried over is in place now
                     }
                     if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true)) {
                         throw new \RuntimeException(t('Cannot create the folder %s.', dirname($relativePath)));
@@ -852,6 +967,53 @@ final class Updater
         }
 
         return (string) $m['verze'];
+    }
+
+    /**
+     * 3.41 (N118): the site's own .htaccess. Own rules outside an unchanged "# BEGIN Kaleta … # END Kaleta" block stay and the
+     * block is replaced ($new, the package's file, gets the merged text); custom edits inside Kaleta's rules (or a file from
+     * before 3.41) are not overwritten – the new version is placed next to it as .htaccess.kaleta-nova for comparison, and
+     * System status lists the lines to carry over. 3.60: that file is set aside like every other one the update writes or
+     * removes, so a rollback deletes the copy this update made and puts back one that waited there before.
+     *
+     * @param list<string> $written
+     * @return bool true when the site's .htaccess stays as it is
+     */
+    private function htaccessKept(string $new, string $setAside, array &$written): bool
+    {
+        $target = $this->root . '/.htaccess';
+        $merged = self::mergeHtaccess((string) file_get_contents($target), (string) file_get_contents($new));
+        if ($merged === null) {
+            $this->setAside('.htaccess.kaleta-nova', $setAside, $written);
+            copy($new, $target . '.kaleta-nova');
+
+            return true;
+        }
+        file_put_contents($new, $merged);
+        if (is_file($target . '.kaleta-nova')) { // an older copy waiting to be carried over is in place now
+            $this->setAside('.htaccess.kaleta-nova', $setAside, $written);
+            @unlink($target . '.kaleta-nova');
+        }
+
+        return false;
+    }
+
+    /**
+     * Before the update writes (or removes) a file next to the package's own (3.60, .htaccess.kaleta-nova): the file as it is
+     * goes to the set-aside folder and the path onto the list the rollback (restore()) goes through – a file that was not
+     * there is removed again. The loop in install() does the same for the package's files.
+     *
+     * @param list<string> $written
+     */
+    private function setAside(string $relativePath, string $setAside, array &$written): void
+    {
+        $target = $this->root . '/' . $relativePath;
+        if (is_file($target)) {
+            if (!is_dir(dirname($setAside . '/' . $relativePath)) && !mkdir(dirname($setAside . '/' . $relativePath), 0775, true) || !copy($target, $setAside . '/' . $relativePath)) {
+                throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
+            }
+        }
+        $written[] = $relativePath;
     }
 
     /**

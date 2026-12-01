@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Kaleta\Core\ApplicationFiles;
 use Kaleta\Core\Applications;
 use Kaleta\Core\InternalFiles;
 use Kaleta\Core\RemoteBackup;
@@ -22,16 +23,16 @@ mkdir($c346Dir . '/2026', 0777, true);
 $c346Plain = 'Contract with Acme – ' . bin2hex(random_bytes(8));
 $c346Key = SealedFiles::write($c346Settings, 'internal_files', $c346Plain, $c346Dir . '/2026/a.bin');
 $c346Raw = (string) file_get_contents($c346Dir . '/2026/a.bin');
-$c346Cv = Applications::sealFile($c346Settings, (string) (function () use ($c346Dir): string { file_put_contents($c346Dir . '/cv.txt', 'CV text'); return $c346Dir . '/cv.txt'; })());
+$c346Cv = ApplicationFiles::sealFile($c346Settings, (string) (function () use ($c346Dir): string { file_put_contents($c346Dir . '/cv.txt', 'CV text'); return $c346Dir . '/cv.txt'; })());
 check('3.46 C: SealedFiles is the CV format (KCV1, the wrapped key, secretbox) – a file opens with its own key or its header, not with another purpose; a CV of Applications opens through it', [
     $c346Key !== null && strlen((string) base64_decode($c346Key, true)) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES, str_starts_with($c346Raw, SealedFiles::MAGIC), str_contains($c346Raw, $c346Plain),
     SealedFiles::open($c346Settings, 'internal_files', $c346Dir . '/2026/a.bin', $c346Key), SealedFiles::open($c346Settings, 'internal_files', $c346Dir . '/2026/a.bin', null),
-    SealedFiles::open($c346Settings, 'whistleblowing', $c346Dir . '/2026/a.bin', null), Applications::FILE_MAGIC === SealedFiles::MAGIC,
-    $c346Cv !== null ? SealedFiles::open($c346Settings, Applications::SECTION, Applications::FOLDER . '/' . $c346Cv['path'], null) : null,
+    SealedFiles::open($c346Settings, 'whistleblowing', $c346Dir . '/2026/a.bin', null), ApplicationFiles::FILE_MAGIC === SealedFiles::MAGIC,
+    $c346Cv !== null ? SealedFiles::open($c346Settings, Applications::SECTION, ApplicationFiles::FOLDER . '/' . $c346Cv['path'], null) : null,
     SealedFiles::isSealed($c346Settings, 'internal_files', $c346Dir . '/2026/a.bin'), glob($c346Dir . '/2026/*.part') ?: []],
     [true, true, false, $c346Plain, $c346Plain, null, true, 'CV text', true, []]);
 if ($c346Cv !== null) {
-    @unlink(Applications::FOLDER . '/' . $c346Cv['path']);
+    @unlink(ApplicationFiles::FOLDER . '/' . $c346Cv['path']);
 }
 
 // sealInPlace: crash-safe, never twice, the plain file replaced only after the sealed copy opened to the same content

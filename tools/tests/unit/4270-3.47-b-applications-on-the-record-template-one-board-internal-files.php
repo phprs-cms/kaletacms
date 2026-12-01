@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Kaleta\Admin\Modules\Applications as ApplicationsModule;
 use Kaleta\Admin\Modules\InternalFiles as InternalFilesModule;
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\Applications;
 use Kaleta\Core\Language;
 
 /* ---------- 3.47 B: the application on the record template (U64), one board script and "All positions" (U65), Internal files (U66) ---------- */
@@ -70,7 +70,7 @@ check('3.47 U64: the section strip is "Applications sections" and has no "Move b
 
 $b347List = Language::runWith('en', fn (): string => $b347View->render('admin/applications/list', ['app' => $b347App, 'module' => $b347Module, 'csrf' => '',
     'result' => ['rows' => [['id' => 41, 'name' => 'Eva', 'email' => 'eva@example.com', 'received_at' => '2026-11-10 09:00:00', 'job_title' => 'Welder', 'late' => false, 'status' => 'new',
-        'assignee_id' => null, 'deletes_on' => null]], 'total' => 1, 'filter' => Store::filter(['status' => 'open'])],
+        'assignee_id' => null, 'deletes_on' => null]], 'total' => 1, 'filter' => Applications::filter(['status' => 'open'])],
     'page' => 1, 'pages' => 1, 'counts' => array_fill_keys(array_keys(ApplicationsModule::TABS), 1) + ['all' => 1], 'jobs' => [], 'people' => [7 => 'Hana'], 'names' => [], 'me' => 7,
     'nobody' => false, 'admin' => true, 'moving' => 0, 'awaiting' => null]), 'admin-');
 check('3.47 U64: the list – the status tabs are "Status" and a select on a phone, the bulk form follows the table (hidden by CSS until a row is ticked), the buttons say what they do', [
@@ -82,13 +82,13 @@ check('3.47 U64: the list – the status tabs are "Status" and a select on a pho
 
 // U65: the board – "All positions", the hooks of the shared script
 check('3.47 U65: the board\'s position condition – "all" has none, "none" the spontaneous ones, a number its position; anything else is no board (filter() stays the list\'s and MCP\'s)', [
-    Store::boardPosition('all'), Store::boardPosition('none'), Store::boardPosition('12'), Store::boardPosition('0'), Store::boardPosition('x'), Store::filter(['job' => 'all'])['job']],
+    Applications::boardPosition('all'), Applications::boardPosition('none'), Applications::boardPosition('12'), Applications::boardPosition('0'), Applications::boardPosition('x'), Applications::filter(['job' => 'all'])['job']],
     ['', 'job_item_id IS NULL AND', 'job_item_id = 12 AND', null, null, '']);
 $b347Board = Language::runWith('en', fn (): string => $b347View->render('admin/applications/board', ['app' => $b347App, 'module' => $b347Module, 'csrf' => '',
     'jobs' => [['job_item_id' => 3, 'job_title' => 'Welder', 'open' => 1, 'all' => 1], ['job_item_id' => 4, 'job_title' => 'Painter', 'open' => 1, 'all' => 1]], 'job' => 'all', 'title' => 'All positions',
     'board' => ['columns' => ['new' => [['id' => 1, 'name' => 'Eva', 'email' => '', 'job_title' => 'Welder', 'received_at' => '2026-11-10 09:00:00', 'assignee_id' => null, 'waiting' => false, 'late' => false, 'pool_until' => null, 'reject_reason' => null]],
         'interview' => [['id' => 2, 'name' => 'Ota', 'email' => '', 'job_title' => 'Painter', 'received_at' => '2026-11-10 09:00:00', 'assignee_id' => null, 'waiting' => false, 'late' => false, 'pool_until' => null, 'reject_reason' => null]]]
-        + array_fill_keys(Store::STATUSES, []), 'more' => array_fill_keys(Store::STATUSES, 0)], 'names' => [], 'admin' => false]), 'admin-');
+        + array_fill_keys(Applications::STATUSES, []), 'more' => array_fill_keys(Applications::STATUSES, 0)], 'names' => [], 'admin' => false]), 'admin-');
 check('3.47 U65: on "All positions" each card names its position; the columns carry label, count, cards and the empty line (hidden when not empty), Rejected needs a reason, one live region', [
     str_contains($b347Board, '<option value="all" selected>All positions</option>'), substr_count($b347Board, 'data-board-position'), str_contains($b347Board, '>Painter</bdi></p>') || str_contains($b347Board, '>Painter</p>'),
     substr_count($b347Board, 'data-board-label'), substr_count($b347Board, 'data-board-count'), substr_count($b347Board, 'data-board-cards'), substr_count($b347Board, 'data-board-empty hidden'),

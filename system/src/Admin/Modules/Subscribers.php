@@ -129,22 +129,16 @@ final class Subscribers extends Module
     /** Confirmed subscribers to CSV (UTF-8 with BOM, semicolon) with an unsubscribe link. */
     protected function actionCsv(): Response
     {
-        $f = fopen('php://temp', 'w+');
-        fwrite($f, "\xEF\xBB\xBF");
-        // 3.54: the proof of consent at the end – the wording, the page and the form or element it was given on
-        fputcsv($f, [t('Email'), t('Subscribed'), t('Confirmed'), t('Unsubscribe link'), t('Language'), t('Consent wording'), t('Consent page'), t('Consent form')], ';', '"', '');
+        $rows = [];
         foreach ($this->db->all('SELECT * FROM {odberatele} WHERE stav = 1 ORDER BY ido') as $o) {
-            $row = array_map(fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v,
-                [(string) $o['email'], (string) $o['datum'], (string) $o['potvrzeno'], \Kaleta\Front\Subscription::unsubscribeLink($this->app, (string) $o['token']),
-                    (string) $o['language'] !== '' ? (string) $o['language'] : \Kaleta\Core\Language::defaults($this->app->settings()), // 3.51
-                    (string) $o['consent_text'], (string) $o['zdroj'], self::consentForm($o)]);
-            fputcsv($f, $row, ';', '"', '');
+            $rows[] = [(string) $o['email'], (string) $o['datum'], (string) $o['potvrzeno'], \Kaleta\Front\Subscription::unsubscribeLink($this->app, (string) $o['token']),
+                (string) $o['language'] !== '' ? (string) $o['language'] : \Kaleta\Core\Language::defaults($this->app->settings()), // 3.51
+                (string) $o['consent_text'], (string) $o['zdroj'], self::consentForm($o)];
         }
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        // 3.54: the proof of consent at the end – the wording, the page and the form or element it was given on
+        $csv = \Kaleta\Core\Csv::build([t('Email'), t('Subscribed'), t('Confirmed'), t('Unsubscribe link'), t('Language'), t('Consent wording'), t('Consent page'), t('Consent form')], $rows);
         \Kaleta\Core\ChangeLog::write($this->app, 'subscribers', 'export CSV', '');
 
-        return new Response($csv, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="odberatele-' . date('Y-m-d') . '.csv"']);
+        return Response::csv($csv, 'odberatele-' . date('Y-m-d') . '.csv');
     }
 }

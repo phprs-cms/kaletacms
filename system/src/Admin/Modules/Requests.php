@@ -64,7 +64,7 @@ final class Requests extends Module
             return $fromDashboard ? $this->toDashboard($message, 'chyba') : $this->back($message, 'new', [], 'chyba');
         }
         $files = [];
-        foreach (Media::uploadedFiles('prilohy', Inbox::MAX_ATTACHMENTS) as $file) {
+        foreach (array_slice($this->request->fileList('prilohy'), 0, Inbox::MAX_ATTACHMENTS) as $file) {
             $stored = Inbox::storeFile($this->app->settings(), $file);
             if (is_string($stored)) {
                 foreach ($files as $done) {

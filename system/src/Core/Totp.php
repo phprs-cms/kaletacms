@@ -63,16 +63,6 @@ final class Totp
         return 'otpauth://totp/' . rawurlencode($siteSettings . ':' . $account) . '?secret=' . $secret . '&issuer=' . rawurlencode($siteSettings) . '&digits=6&period=30';
     }
 
-    /**
-     * New backup codes (3.35 review L4: Core\BackupCodes – 64 random bits each, stored under a salt of the list).
-     *
-     * @return array{0: list<string>, 1: string} the codes to show once, what is stored
-     */
-    public static function backupCodes(): array
-    {
-        return BackupCodes::generate();
-    }
-
     private static function base32(string $text): string
     {
         $bits = '';

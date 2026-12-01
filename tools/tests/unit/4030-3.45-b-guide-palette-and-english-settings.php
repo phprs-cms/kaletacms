@@ -80,7 +80,7 @@ check('3.45 B (U70): the quick actions of 3.34–3.42 follow the sections and th
 $b345Valid = [];
 foreach (Translator::SETTING_VALUES as $b345Key => $b345Map) {
     foreach ($b345Map as $b345English => $b345Czech) {
-        if (Kaleta\Admin\Modules\Settings::verifyValue($b345Key, $b345Czech) !== $b345Czech || Kaleta\Admin\Modules\Settings::verifyValue($b345Key, $b345English) !== null) {
+        if (Kaleta\Core\SettingsRules::verifyValue($b345Key, $b345Czech) !== $b345Czech || Kaleta\Core\SettingsRules::verifyValue($b345Key, $b345English) !== null) {
             $b345Valid[] = $b345Key . '=' . $b345English;
         }
     }
@@ -92,7 +92,7 @@ check('3.45 B: update_settings takes dark, allow, without, built_in… (and DARK
     Translator::settingValue('dark_mode', true), $b345Valid,
 ], ['tmavy', 'vypnuto', 'auto', 'tmavy', 'zakazat', 's', 'html', 'vestavena', 'zadna', 'dark', true, []]);
 check('3.45 B: a yes/no setting takes yes and on besides 1, true and ano; no and anything else is 0', [
-    Kaleta\Admin\Modules\Settings::verifyValue('share_buttons', 'yes'), Kaleta\Admin\Modules\Settings::verifyValue('share_buttons', 'On'),
-    Kaleta\Admin\Modules\Settings::verifyValue('share_buttons', 'ano'), Kaleta\Admin\Modules\Settings::verifyValue('share_buttons', 'no'),
-    Kaleta\Admin\Modules\Settings::verifyValue('share_buttons', 'maybe'),
+    Kaleta\Core\SettingsRules::verifyValue('share_buttons', 'yes'), Kaleta\Core\SettingsRules::verifyValue('share_buttons', 'On'),
+    Kaleta\Core\SettingsRules::verifyValue('share_buttons', 'ano'), Kaleta\Core\SettingsRules::verifyValue('share_buttons', 'no'),
+    Kaleta\Core\SettingsRules::verifyValue('share_buttons', 'maybe'),
 ], ['1', '1', '1', '0', '0']);

@@ -14,7 +14,7 @@ $app->applyTimezone();
 $db = $app->db();
 $questions = fn (): int => (int) ($db->one("SHOW SESSION STATUS LIKE 'Questions'")['Value'] ?? 0);
 $before = $questions();
-$found = Kaleta\Core\Quotes::linesFromEnquiry($app, (int) $argv[1]);
+$found = Kaleta\Core\QuoteIntake::linesFromEnquiry($app, (int) $argv[1]);
 $used = $questions() - $before - 1;
 echo implode(',', array_map(fn (array $l): string => (string) ($l['item_id'] ?? '-'), $found['lines'])), '|', $found['matched'], '|', $used < 40 ? 'few queries' : 'queries: ' . $used;
 PHP
@@ -35,8 +35,8 @@ $app->settings()->set('quote_auto_draft', '1');
 $enquiry = fn (): int => $db->insert('poptavky', ['datum' => date('Y-m-d H:i:s'), 'formular' => 'Poptávka 342s', 'email' => 's342@example.cz', 'stav' => 0, 'prirazeno' => $me,
     'data' => json_encode([['Kód', 'LH-L2']])]);
 [$a, $b, $c] = [$enquiry(), $enquiry(), $enquiry()];
-$qa = Quotes::prepareDraft($app, $a);
-$qb = Quotes::prepareDraft($app, $b);
+$qa = Kaleta\Core\QuoteIntake::prepareDraft($app, $a);
+$qb = Kaleta\Core\QuoteIntake::prepareDraft($app, $b);
 $db->run('UPDATE {quotes} SET updated_at = DATE_ADD(updated_at, INTERVAL 1 MINUTE) WHERE id = ?', [$qb]); // somebody saved it since
 $qc = Quotes::save($app, null, ['enquiry_id' => $c], $me)['id'];
 $bells = fn (int $q): int => (int) $db->value('SELECT COUNT(*) FROM {notifications} WHERE target = ?', ['quote:' . $q]);

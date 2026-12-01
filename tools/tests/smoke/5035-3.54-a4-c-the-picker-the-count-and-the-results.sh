@@ -54,7 +54,7 @@ sq "UPDATE ka_newsletters SET status = 'sent', started_at = '$(site_time '-2 day
     html = CONCAT('<a href=\"https://example.cz/?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=', SUBSTRING_INDEX('$S5035_TAG', ' / ', -1), '\">x</a>') WHERE id = $S5035_ID;
   DELETE FROM ka_stat_kampane WHERE kampan = '$S5035_TAG';
   INSERT INTO ka_stat_kampane (den, kampan, navstevy) VALUES (DATE('$(site_time '-3 days')'), '$S5035_TAG', 7), (DATE('$(site_time '-2 days')'), '$S5035_TAG', 3), (DATE('$(site_time)'), '$S5035_TAG', 2)" > /dev/null
-s5035_results() { s354_php '$n = (array) Mailing::byId($db, (int) $argv[1]); $r = Mailing::results($app, $n); $all = Kaleta\Core\NewsletterResults::ofMany($app, Mailing::all($db))[(int) $argv[1]] ?? [];
+s5035_results() { s354_php '$n = (array) Mailing::byId($db, (int) $argv[1]); $r = Kaleta\Core\NewsletterResults::of($app, $n); $all = Kaleta\Core\NewsletterResults::ofMany($app, Mailing::all($db))[(int) $argv[1]] ?? [];
   echo implode("/", array_map(fn ($v) => $v ?? "null", $r)), $r === $all ? "" : " (the list differs: " . json_encode($all) . ")";' "$S5035_ID"; }
 S5035_TAGGED=$(s5035_results)
 s5035_page "edit&id=$S5035_ID"

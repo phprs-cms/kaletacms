@@ -28,9 +28,20 @@ contains -F 'id="major-update"' "$WORK/response" && ! contains -F 'action=update
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update_major" -d "_csrf=$TOKEN" -d verze=4.0.0 -d precteno=1
 [ ! -f "$WORK/web/image/test-aktualizace4.txt" ] && contains -F 'Kaleta nemohla ověřit, že na webu běží nejnovější vydání 3.x' "$WORK/response" \
   && echo "  ok     3.15 (N315-3): a POST refuses the major update while the line's source fails" || { echo "  CHYBA  3.15 (N315-3): the major update ran without a confirmed newest 3.x"; ERRORS=$((ERRORS+1)); }
+# F (3.60, CORE-2/NEW-4): the newest 3.x, but an import in progress (a WordPress import in its phase "import") – Kaleta 4.0.0 is
+# shown with the reason and cannot be started, also by a POST; the administrator finishes or cancels it, and the button is back
+major_source velka2
+mkdir -p "$WORK/web/storage/import"; printf '{"soubor":"g360.xml","faze":"import","pozice":0,"celkem":3}' > "$WORK/web/storage/import/stav-0000000000001390.json"
+backups_page
+contains -F 'id="major-update"' "$WORK/response" && ! contains -F 'action=update_major' "$WORK/response" && contains -F 'Import do tohoto webu neskončil' "$WORK/response" \
+  && echo "  ok     3.60: with an import in progress, Kaleta 4.0.0 is shown with the reason and cannot be started" || { echo "  CHYBA  3.60: the major update offered while an import is in progress"; ERRORS=$((ERRORS+1)); }
+curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update_major" -d "_csrf=$TOKEN" -d verze=4.0.0 -d precteno=1
+[ ! -f "$WORK/web/image/test-aktualizace4.txt" ] && contains -F 'Import do tohoto webu neskončil' "$WORK/response" \
+  && echo "  ok     3.60: a POST refuses the major update while an import is in progress" || { echo "  CHYBA  3.60: the major update ran during an import"; ERRORS=$((ERRORS+1)); }
+rm -f "$WORK/web/storage/import/stav-0000000000001390.json"
 # D: the site runs the newest 3.x – the administrator installs 4.0.0: only with the confirmation, and only after a fresh backup
-major_source velka2; backups_page
-contains -F 'action=update_major' "$WORK/response" && contains -F 'name="precteno"' "$WORK/response" && echo "  ok     3.15: on the newest 3.x the major update can be started (with a confirmation)" || { echo "  CHYBA  3.15: no major update button"; ERRORS=$((ERRORS+1)); }
+backups_page
+contains -F 'action=update_major' "$WORK/response" && contains -F 'name="precteno"' "$WORK/response" && echo "  ok     3.15: on the newest 3.x the major update can be started (with a confirmation)" || { echo "  CHYBA  3.15: no major update button"; { grep -o '<p class="napoveda">[^<]*' "$WORK/response" || true; } | head -3; ERRORS=$((ERRORS+1)); }
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update_major" -d "_csrf=$TOKEN" -d verze=4.0.0
 [ ! -f "$WORK/web/image/test-aktualizace4.txt" ] && contains -F 'Potvrďte, že jste si přečetli' "$WORK/response" && echo "  ok     3.15: without the confirmation nothing installs" || { echo "  CHYBA  3.15: the major update ran without the confirmation"; ERRORS=$((ERRORS+1)); }
 sleep 1; touch "$WORK/before-major"
@@ -48,6 +59,8 @@ contains -F "$(basename "${MAJOR_BACKUP:-none}")" "$WORK/response" && echo "  ok
 sed -i.bak "s/const KALETA_VERSION = '4.0.0';/const KALETA_VERSION = '3.99.9';/" "$WORK/web/system/bootstrap.php" && rm -f "$WORK/web/system/bootstrap.php.bak"
 sq "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_cache', 'update_major_cache', 'update_attempt')" > /dev/null
 sq "UPDATE ka_nastaveni SET hodnota = '$SITE_URL_BEFORE' WHERE promenna = 'site_url'" > /dev/null; kill "$PROBE_PID" 2>/dev/null || true
-"${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_url', 'update_cache')"
+# the source goes back to the pin of the install (0040: a port nothing listens on) – an empty update_url is the real
+# kaletacms.com, which every later page view would ask after the 12 hours (1 hour after a failure) of its cache
+"${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_nastaveni SET hodnota = 'http://127.0.0.1:1/aktualizace.json' WHERE promenna = 'update_url'; UPDATE ka_nastaveni SET hodnota = '' WHERE promenna = 'update_cache'"
 kill "$CHANNEL_PID" 2>/dev/null || true
 

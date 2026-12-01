@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
 use Kaleta\Core\Db;
+use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
 use Kaleta\Core\Slug;
 
@@ -86,7 +87,7 @@ final class Tags extends Module
             $this->db->run('INSERT IGNORE INTO {novinky_stitky} (idc, ids) SELECT idc, ? FROM {novinky_stitky} WHERE ids = ?', [$target['ids'], $tag['ids']]);
             $this->db->delete('novinky_stitky', ['ids' => $tag['ids']]);
             $this->db->delete('stitky', ['ids' => $tag['ids']]);
-            Redirects::add($this->db, Slug::redirectPath($this->db, 'novinky/stitek/' . $tag['seo_link'], (string) $tag['jazyk']),
+            RedirectStore::add($this->db, Slug::redirectPath($this->db, 'novinky/stitek/' . $tag['seo_link'], (string) $tag['jazyk']),
                 Slug::redirectPath($this->db, 'novinky/stitek/' . $target['seo_link'], (string) $target['jazyk']));
 
             return $this->back(t('Tag “%s” has been merged into “%s”.', $tag['nazev'], $target['nazev']));

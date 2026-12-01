@@ -127,23 +127,23 @@ C340_W=$(c340_app "'Walt C340', 'walt-c340@example.com', 'walt-c340@example.com'
 C340_H=$(c340_app "'Hank C340', 'hank-c340@example.com', 'hank-c340@example.com', '', '[]', 'hired', '$(site_time '-6 months +3 days')', '$(site_time '-6 months +3 days')'")
 C340_R=$(c340_app "'Rex C340', 'rex-c340@example.com', 'rex-c340@example.com', '', '[]', 'rejected', '$(site_time '-6 months +3 days')', '$(site_time '-6 months +3 days')'")
 sq "UPDATE ka_applications SET assignee_id = $C340_ADMIN WHERE id IN ($C340_W, $C340_H, $C340_R); UPDATE ka_applications SET decided_at = status_at WHERE id IN ($C340_H, $C340_R)" > /dev/null
-c340_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: the undecided and the hired one are announced (the day remembered), the rejected one is not" \
   "$(sq "SELECT GROUP_CONCAT(target ORDER BY target) FROM ka_notifications WHERE kind = 'deletion_due' AND target IN ('application:$C340_W', 'application:$C340_H', 'application:$C340_R')")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id IN ($C340_W, $C340_H) AND deletion_warned_on IS NOT NULL")" \
   "$(printf '%s\n' "application:$C340_H" "application:$C340_W" | sort | paste -sd, -)|2"
 sq "DELETE FROM ka_notifications WHERE target IN ('application:$C340_W', 'application:$C340_H')" > /dev/null
-c340_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: a dismissed bell entry does not come back for the same day" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target IN ('application:$C340_W', 'application:$C340_H')")" "0"
-# the expected day comes from Applications::deletionDate: "-6 months +5 days" and back is not always today + 5 days (months differ in length)
+# the expected day comes from ApplicationRetention::deletionDate: "-6 months +5 days" and back is not always today + 5 days (months differ in length)
 sq "UPDATE ka_applications SET last_activity_at = '$(site_time '-6 months +5 days')' WHERE id = $C340_W" > /dev/null
-c340_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: the deletion moved and came close again – announced again for the new day" \
-  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(c340_php 'echo Kaleta\Core\Applications::deletionDate(["last_activity_at" => "'"$(sq "SELECT last_activity_at FROM ka_applications WHERE id = $C340_W")"'"], 6);')' FROM ka_applications WHERE id = $C340_W")" "1|1"
+  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(c340_php 'echo Kaleta\Core\ApplicationRetention::deletionDate(["last_activity_at" => "'"$(sq "SELECT last_activity_at FROM ka_applications WHERE id = $C340_W")"'"], 6);')' FROM ka_applications WHERE id = $C340_W")" "1|1"
 
 # the monthly report keeps the counts after the applications are gone
 c340_php 'Kaleta\Core\Applications::delete($app, ['"$C340_A, $C340_B, $C340_C, $C340_D, $C340_E, $C340_P, $C340_W, $C340_H, $C340_R"'], false);' > /dev/null
 expect "3.40 monthly report: recruitment counts come from the counts – the interview stays after the deletion, no person" \
-  "$(c340_php '$c = Kaleta\Core\Applications::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : (($c["interview"] >= 1 ? "kept" : "lost") . "|" . (str_contains(json_encode($c), "@") || str_contains(json_encode($c), "Anna") ? "leak" : "ok"));')" "kept|ok"
+  "$(c340_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : (($c["interview"] >= 1 ? "kept" : "lost") . "|" . (str_contains(json_encode($c), "@") || str_contains(json_encode($c), "Anna") ? "leak" : "ok"));')" "kept|ok"
 kill "$SMTP_PID" 2>/dev/null || true
 sq "DELETE FROM ka_application_counts WHERE job_item_id = 9340;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'applications_months', 'applications_pool_months', 'applications_claude'); INSERT INTO ka_nastaveni SELECT * FROM ka_c340_saved; DROP TABLE ka_c340_saved;

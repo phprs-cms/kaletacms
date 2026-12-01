@@ -90,16 +90,10 @@ final class Contacts
 
     /* ---------- addresses and companies by domain ---------- */
 
-    /** The address as a contact is keyed by (PersonalData::normalise): trimmed, lower case; null when it is not an e-mail address. */
-    public static function normalise(string $email): ?string
-    {
-        return PersonalData::normalise($email);
-    }
-
     /** The domain of an address, lower case ('' for none). Pure. */
     public static function domainOf(string $email): string
     {
-        $norm = self::normalise($email);
+        $norm = PersonalData::normalise($email);
 
         return $norm !== null ? substr($norm, (int) strrpos($norm, '@') + 1) : '';
     }
@@ -182,7 +176,7 @@ final class Contacts
      */
     public static function findByEmail(Db $db, string $email): ?array
     {
-        $norm = self::normalise($email);
+        $norm = PersonalData::normalise($email);
         if ($norm === null) {
             return null;
         }
@@ -521,7 +515,7 @@ final class Contacts
         if ($record['contact_id'] !== null) {
             return $record['contact_id'];
         }
-        $norm = self::normalise($record['email']);
+        $norm = PersonalData::normalise($record['email']);
         if ($norm === null || ($kind === 'subscriber' && !$record['confirmed'])) {
             return null;
         }
@@ -750,7 +744,7 @@ final class Contacts
             self::touch($db, $a['id'], $b['last_activity_at'], $b['first_seen_at']);
             $what = $b['email'] !== '' ? $b['email'] : ($b['name'] !== '' ? $b['name'] : '#' . $b['id']);
             $note = self::insertActivity($db, $a['id'], 'note', t('Merged with the contact #%d (%s).', $b['id'], $what), $user, Clock::now());
-            if (($merged = self::normalise((string) $b['email'])) !== null) {
+            if (($merged = PersonalData::normalise((string) $b['email'])) !== null) {
                 // 3.35 review L5: the stable marker of a merge note – a personal-data request finds it in any language
                 $db->run('UPDATE {contact_activities} SET merged_email = ? WHERE id = ?', [$merged, $note]);
             }
@@ -1319,7 +1313,7 @@ final class Contacts
     {
         $ids = [];
         try {
-            $norm = self::normalise($email);
+            $norm = PersonalData::normalise($email);
             if ($norm !== null) {
                 $ids = array_map('intval', array_column($db->all('SELECT id FROM {contacts} WHERE email_norm = ?', [$norm]), 'id'));
                 // 3.35 review L5: a merge note since then carries the merged address as its marker (merged_email); the older
@@ -1481,7 +1475,7 @@ final class Contacts
                 continue;
             }
             foreach ($rows as $r) {
-                $contact = self::normalise((string) $r['email']) === $norm ? self::find($db, (int) $r['contact_id']) : null;
+                $contact = PersonalData::normalise((string) $r['email']) === $norm ? self::find($db, (int) $r['contact_id']) : null;
                 if ($contact !== null && $contact['anonymised_at'] === null) {
                     return $contact;
                 }
@@ -1552,7 +1546,7 @@ final class Contacts
         $data = [];
         if ($new || array_key_exists('email', $fields)) {
             $raw = is_scalar($fields['email'] ?? null) ? trim((string) $fields['email']) : '';
-            $norm = $raw !== '' ? self::normalise($raw) : null;
+            $norm = $raw !== '' ? PersonalData::normalise($raw) : null;
             if ($raw !== '' && $norm === null) {
                 throw new \DomainException(t('“%s” is not an e-mail address.', mb_substr($raw, 0, 100)));
             }

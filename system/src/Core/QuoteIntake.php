@@ -8,7 +8,7 @@ namespace Kaleta\Core;
  * 3.49 (from Core\Quotes): a quote from an enquiry – the lines a new quote of an enquiry starts with (its basket, the
  * product page it was sent from, the products its fields name), the draft Kaleta prepares for a new enquiry about products
  * after the response (quote_auto_draft, at most AUTO_DRAFT_DAILY_MAX a day) and the draft that goes with an enquiry sorted
- * out as spam. Core\Quotes keeps forwards under the old names (index.php calls Quotes::afterResponse).
+ * out as spam. index.php calls afterResponse() after the response (the index.php of 3.42–3.59 through Quotes::afterResponse).
  */
 final class QuoteIntake
 {

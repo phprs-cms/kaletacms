@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Core\EnquiryFiles;
+use Kaleta\Core\EnquiryVisibility;
 use Kaleta\Core\Response;
 
 /**
@@ -28,9 +30,6 @@ final class Enquiries extends Module
     /** The text columns a search of enquiries looks in, besides the form data (3.52, A2) – the admin list and MCP list_enquiries. */
     public const array SEARCH_COLUMNS = ['email', 'formular', 'poznamka', 'tema', 'stranka'];
 
-    /** The list leaves spam out unless asked for (2.12) – 3.50.1: kept in Core\EnquiryVisibility, this name stays as an alias. */
-    public const string NOT_SPAM = \Kaleta\Core\EnquiryVisibility::NOT_SPAM;
-
     /** 3.15: new enquiries (not opened yet), as on the Dashboard – spam does not count, as the list does not show it. */
     public static function badge(\Kaleta\Core\App $app): int
     {
@@ -40,25 +39,13 @@ final class Enquiries extends Module
     /** New enquiries as the list shows them (spam left out): the menu badge and the Dashboard. */
     public static function countNew(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null): int
     {
-        return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0 AND ' . self::NOT_SPAM . self::stillMoving($db, $settings));
-    }
-
-    /** 3.49: moved to Core\EnquiryVisibility::stillMoving() – this name stays for the admin and the tests. */
-    public static function stillMoving(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null): string
-    {
-        return \Kaleta\Core\EnquiryVisibility::stillMoving($db, $settings);
-    }
-
-    /** 3.49: moved to Core\EnquiryVisibility::visible() (the one condition of every enquiry read, N6) – this name stays for the admin, MCP and the tests. */
-    public static function visible(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings, bool $withApplications, string $table = '{poptavky}'): string
-    {
-        return \Kaleta\Core\EnquiryVisibility::visible($db, $settings, $withApplications, $table);
+        return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
     }
 
     /** visible() for the signed-in person: the job enquiries still moving only when they may open Applications. */
     private function visibleHere(): string
     {
-        return self::visible($this->db, $this->app->settings(), isset($this->kernel->modules()[\Kaleta\Core\Applications::SECTION]));
+        return EnquiryVisibility::visible($this->db, $this->app->settings(), isset($this->kernel->modules()[\Kaleta\Core\Applications::SECTION]));
     }
 
     /** One enquiry the signed-in person may see and act on (visibleHere()), with the columns asked for; null otherwise. */
@@ -70,7 +57,7 @@ final class Enquiries extends Module
     /** 3.24: open enquiries (new or read) handled by the user, spam left out – the "Assigned to me" tile on the Dashboard. */
     public static function countAssigned(\Kaleta\Core\Db $db, int $userId): int
     {
-        return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . self::NOT_SPAM, [$userId]) : 0;
+        return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM, [$userId]) : 0;
     }
 
     protected function actionList(): Response
@@ -95,7 +82,7 @@ final class Enquiries extends Module
             $params[] = $kind;
         } else {
             $kind = '';
-            $conditions[] = self::NOT_SPAM;
+            $conditions[] = EnquiryVisibility::NOT_SPAM;
         }
         $search = mb_substr(trim($this->request->get('search')), 0, 100);
         if ($search !== '') {
@@ -116,7 +103,7 @@ final class Enquiries extends Module
             'enquiries' => $rows,
             'deals' => $deals, 'stages' => $deals !== [] ? \Kaleta\Core\Deals::stages($this->app->settings()) : [],
             'total' => $total,
-            'waiting' => (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryWaiting::OPEN . ' AND ' . self::NOT_SPAM . ' AND ' . $this->visibleHere()), // 3.55: the tab's count
+            'waiting' => (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryWaiting::OPEN . ' AND ' . EnquiryVisibility::NOT_SPAM . ' AND ' . $this->visibleHere()), // 3.55: the tab's count
             'filter' => $filter, 'kind' => $kind, 'spam' => (int) $this->db->value("SELECT COUNT(*) FROM {poptavky} WHERE kategorie = 'spam' AND " . $this->visibleHere()), 'search' => $search, 'pageNumber' => $pageNumber, 'perPage' => self::PER_PAGE,
             'users' => $this->db->pairs("SELECT idu, IF(jmeno = '', user, jmeno) FROM {uzivatele} WHERE blokovat = 0 ORDER BY " . $this->db->sortText("IF(jmeno = '', user, jmeno)")),
             'months' => $this->app->settings()->int('enquiries_months'),
@@ -164,7 +151,7 @@ final class Enquiries extends Module
             'tasks' => $this->taskPanel(\Kaleta\Core\Comments::enquiry((int) $p['idp']), ['idp' => (int) $p['idp']], ['follow_up' => true, 'replied' => $this->takeFollowUp((int) $p['idp'])]),
             // 3.28: the customer of the enquiry (Customers), or "Link to a contact" for one from before 3.28
             'contactBox' => Contacts::box($this->app, $this->kernel->modules(), 'enquiry', (int) $p['idp'], isset($p['contact_id']) ? (int) $p['contact_id'] : null,
-                ($p['anonymizovano'] ?? null) === null && \Kaleta\Core\Contacts::normalise((string) $p['email']) !== null),
+                ($p['anonymizovano'] ?? null) === null && \Kaleta\Core\PersonalData::normalise((string) $p['email']) !== null),
             // 3.31: the deal the enquiry became, or "Create deal" (for whoever may open the Pipeline)
             'dealBox' => Pipeline::enquiryBox($this->app, $this->kernel->modules(), (int) $p['idp']),
             // 3.38 B: its quotes and "New quote" from the basket (for whoever may open Quotes)
@@ -528,7 +515,7 @@ final class Enquiries extends Module
         // 3.34 second review N9: a CV sealed for Applications and then restored as an enquiry (a backup older than the move) opens
         // from its encrypted copy – the key of its header
         $content = $path !== null && is_file($path) ? (string) file_get_contents($path)
-            : ($path !== null ? \Kaleta\Core\Applications::openSealed($this->app->settings(), \Kaleta\Core\Applications::FOLDER . '/' . \Kaleta\Core\Applications::sealedTarget((string) $item[2]), null) : null);
+            : ($path !== null ? \Kaleta\Core\ApplicationFiles::openSealed($this->app->settings(), \Kaleta\Core\ApplicationFiles::FOLDER . '/' . \Kaleta\Core\ApplicationFiles::sealedTarget((string) $item[2]), null) : null);
         if ($path === null || $content === null) {
             return $this->error('The attachment no longer exists.', 404);
         }
@@ -553,7 +540,7 @@ final class Enquiries extends Module
         }
         $v = implode(',', $ids);
         if ($this->request->post('provest') === 'smazat') {
-            self::deleteAttachments($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp IN (' . $v . ')'), $this->db);
+            EnquiryFiles::delete($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp IN (' . $v . ')'), $this->db);
             \Kaleta\Core\Deals::forgetEnquiries($this->db, $ids); // N331-2: a deal from one stays, without the link and (3.32) the person's words – before the rows go
             $this->db->run('DELETE FROM {poptavky} WHERE idp IN (' . $v . ')');
             \Kaleta\Core\Comments::forgetEnquiries($this->db, $ids);
@@ -564,16 +551,6 @@ final class Enquiries extends Module
         $this->db->run('UPDATE {poptavky} SET stav = 2, waiting_since = NULL WHERE idp IN (' . $v . ')'); // 3.55: a resolved enquiry does not wait
 
         return $this->back(t('Enquiries resolved: %d.', count($ids)));
-    }
-
-    /**
-     * The files of enquiries that go (3.34 second review N9) – 3.50.1: Core\EnquiryFiles::delete, this name stays for callers.
-     *
-     * @param list<array<string, mixed>> $rows each with data (and idp)
-     */
-    public static function deleteAttachments(array $rows, \Kaleta\Core\Db $db): void
-    {
-        \Kaleta\Core\EnquiryFiles::delete($rows, $db);
     }
 
     protected function actionStatus(): Response
@@ -644,7 +621,7 @@ final class Enquiries extends Module
     protected function actionDelete(): Response
     {
         if ($this->request->isPost() && $this->findVisible($this->request->postInt('idp'), 'idp') !== null) {
-            self::deleteAttachments($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp = ?', [$this->request->postInt('idp')]), $this->db);
+            EnquiryFiles::delete($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp = ?', [$this->request->postInt('idp')]), $this->db);
             \Kaleta\Core\Deals::forgetEnquiries($this->db, [$this->request->postInt('idp')]); // N331-2: a deal from it stays, without the link and (3.32) the person's words – before the row goes
             $this->db->delete('poptavky', ['idp' => $this->request->postInt('idp')]);
             \Kaleta\Core\Comments::forgetEnquiries($this->db, [$this->request->postInt('idp')]);
@@ -732,22 +709,15 @@ final class Enquiries extends Module
     /** All enquiries to CSV (UTF-8 with BOM, semicolon – opens directly in Excel). */
     protected function actionCsv(): Response
     {
-        $f = fopen('php://temp', 'w+');
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, [t('Number'), t('Date'), t('Form'), t('Status'), t('Email'), t('Page'), t('Campaign'), t('Content')], ';', '"', '');
+        $rows = [];
         foreach ($this->db->all('SELECT * FROM {poptavky} WHERE ' . $this->visibleHere() . ' ORDER BY idp') as $p) {
             $content = implode("\n", array_map(fn (array $d): string => $d[0] . ': ' . $d[1], json_decode((string) $p['data'], true) ?: []));
-            // a cell starting with = + - @ would run as a formula in a spreadsheet
-            $row = array_map(fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v,
-                [(string) $p['idp'], (string) $p['datum'], (string) $p['formular'], t(self::STATUSES[(int) $p['stav']] ?? ''), (string) $p['email'], (string) $p['stranka'], \Kaleta\Front\Forms::campaignText((string) ($p['kampan'] ?? '')), $content]);
-            fputcsv($f, $row, ';', '"', '');
+            $rows[] = [(string) $p['idp'], (string) $p['datum'], (string) $p['formular'], t(self::STATUSES[(int) $p['stav']] ?? ''), (string) $p['email'], (string) $p['stranka'], \Kaleta\Front\Forms::campaignText((string) ($p['kampan'] ?? '')), $content];
         }
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        $csv = \Kaleta\Core\Csv::build([t('Number'), t('Date'), t('Form'), t('Status'), t('Email'), t('Page'), t('Campaign'), t('Content')], $rows);
         \Kaleta\Core\ChangeLog::write($this->app, 'enquiries', 'export CSV', '');
 
-        return new Response($csv, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="poptavky-' . date('Y-m-d') . '.csv"']);
+        return Response::csv($csv, 'poptavky-' . date('Y-m-d') . '.csv');
     }
 
     /**
@@ -766,7 +736,7 @@ final class Enquiries extends Module
         $before = \Kaleta\Core\Clock::monthsAgo($months);
         $anonymise = $siteSettings->get('enquiries_expiry') === 'anonymise';
         // N6: never a job enquiry migration 0120 is still to move (it becomes an application with its own retention), never a moved twin
-        $visible = ' AND ' . self::visible($db, $siteSettings, false);
+        $visible = ' AND ' . EnquiryVisibility::visible($db, $siteSettings, false);
         $expired = array_map('intval', array_column($db->all('SELECT idp FROM {poptavky} WHERE datum < ?' . ($anonymise ? ' AND anonymizovano IS NULL' : '') . $visible, [$before]), 'idp'));
         $held = \Kaleta\Core\Contacts::heldByDeals($db, $expired, $months);
         $keep = ($held !== [] ? ' AND idp NOT IN (' . implode(',', $held) . ')' : '') . $visible;
@@ -777,7 +747,7 @@ final class Enquiries extends Module
 
             return;
         }
-        self::deleteAttachments($db->all('SELECT idp, data FROM {poptavky} WHERE datum < ?' . $keep, [$before]), $db);
+        EnquiryFiles::delete($db->all('SELECT idp, data FROM {poptavky} WHERE datum < ?' . $keep, [$before]), $db);
         \Kaleta\Core\Deals::forgetEnquiries($db, $expired); // 3.31: a deal from it stays, without the link and (3.32) the person's words – before the rows go
         $db->run('DELETE FROM {poptavky} WHERE datum < ?' . $keep, [$before]);
         \Kaleta\Core\Comments::forgetEnquiries($db, $expired); // 3.25: the notes go with their enquiry

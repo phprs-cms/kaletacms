@@ -7,7 +7,7 @@ declare(strict_types=1);
 $reportSettings = unit_settings(...);
 check('[source-pin] 3.3.2 (N27): Claude cannot set GTM or Matomo (script chosen by their owner); GA4 and Plausible load from a fixed host and stay; the tool says why',
     [array_map(fn (string $key): int => (int) Kaleta\Core\Settings::claudeMaySet($key), ['gtm_id', 'matomo_url', 'matomo_id', 'ga4_id', 'plausible_domain']),
-        str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/SettingsTools.php'), "['gtm_id', 'matomo_url', 'matomo_id']"), Kaleta\Admin\Modules\Settings::verifyValue('gtm_id', 'GTM-<x>')],
+        str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/SettingsTools.php'), "['gtm_id', 'matomo_url', 'matomo_id']"), Kaleta\Core\SettingsRules::verifyValue('gtm_id', 'GTM-<x>')],
     [[0, 0, 0, 1, 1], true, null]);
 check('3.3.2 (N29): visitors\' personal data are never journaled for undo; content still is', array_map(Kaleta\Core\AgentJournal::journaled(...),
     ['poptavky', 'testimonial_requests', 'bookings', 'odberatele', 'posta', 'stranky', 'nastaveni']), [false, false, false, false, false, true, true]);
@@ -25,7 +25,7 @@ check('3.3.2 (N24): the demo saves only allow-listed settings – never script h
     [['site_name', 'text'], ['company_city', 'text'], ['ga4_id', 'vzor'], ['matomo_url', 'url'], ['gtm_id', 'vzor'], ['head_code', 'kod'], ['captcha_secret', 'tajne'], ['cookies_policy_url', 'text'], ['maintenance', 'ano'], ['update_url', 'url'], ['site_email', 'email']]),
     [false, false, false, true, true, true, true, true, true, true, true]);
 check('3.3.2 (N17): the privacy policy link is a path or https on saving, and a path or http(s) when printed – never javascript:, data: or //host', [
-    array_map(fn (string $v): ?string => Kaleta\Admin\Modules\Settings::verifyValue('cookies_policy_url', $v), ['/privacy-policy', 'https://example.com/p', '', 'javascript:alert(1)', '//evil.example', 'http://example.com/p', 'data:text/html,x']),
+    array_map(fn (string $v): ?string => Kaleta\Core\SettingsRules::verifyValue('cookies_policy_url', $v), ['/privacy-policy', 'https://example.com/p', '', 'javascript:alert(1)', '//evil.example', 'http://example.com/p', 'data:text/html,x']),
     array_map(fn (string $v): string => Kaleta\Core\Privacy::policyUrl($reportSettings(['cookies_policy_url' => $v])), ['/zasady', 'http://old.example/p', 'javascript:alert(1)', 'JaVaScRiPt:x', '//evil.example', '/\\evil', ' /x '])],
     [['/privacy-policy', 'https://example.com/p', '', null, null, null, null], ['/zasady', 'http://old.example/p', '', '', '', '', '/x']]);
 check('3.3.2 (N31): an empty other build target does not hide the page from the protected-pages guardrail; update_page and trash_page have no other target', [

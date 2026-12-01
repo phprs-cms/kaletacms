@@ -4,6 +4,49 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.60.0 – mechanical clean-up: 123 forwarders gone, MCP tables slimmed, settings rules in Core, one CSV export, and a 4.0 offer that waits for unfinished work
+
+The second release towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). It moves and deletes code without changing what a
+site shows or what Claude gets over MCP: the render comparison against 3.59.0 and the recorded MCP answers are the
+gates. **Database 144** – no new migration. **MCP:** no changes for clients
+(`mcp-tools.json`, `mcp-aliases.json` and `mcp-prompts.json` unchanged; only the internal record of the Czech
+definitions, `mcp-definitions.json`, is recorded again).
+
+1. **A 4.0 offer waits for unfinished work.** `Updater::majorBlocker` and the install of a major version refuse while
+   anything on the site is half-done: the database behind the files, data migrations still running, the check of
+   imported content, job applications still moving, private files from before 3.46 still being sealed, any import in
+   progress (WordPress, website, Kaleta, and the Ghost, Blogger and other importers – an import untouched for 14 days
+   is abandoned and no longer counts, and the daily clean-up now deletes the abandoned states of the Ghost, Blogger and
+   other importers too, never their exports), a running restore, saved dates
+   still being converted to a new time zone, or a newsletter still sending (or paused with recipients left). Each
+   reason is one sentence saying what to finish; Settings → Backups shows it and hides the button, and no backup is
+   made for a refused major update. A check that cannot run counts as a reason, never as an error. Regular
+   3.x updates are not affected.
+2. **A rolled-back update leaves no `.htaccess.kaleta-nova`.** The copy placed next to a customised `.htaccess` and an
+   older waiting copy go through the set-aside folder like every other file; a rollback deletes the one this update
+   made and puts back the one that was there.
+3. **123 forwarders removed.** Callers now call the class that does the work: 89 one-line static methods and 34 alias
+   constants are gone (Applications 51 + 19, Quotes 15 + 8, Mailing 6 + 2, the 3.49–3.50.1 forwarders on the Pages,
+   Enquiries and Redirects admin modules, and a few more). A wrapper stays only where it adds meaning, is called by an
+   older update request, or is part of the add-on contract: `Quotes::afterResponse` stays until 4.1, because the
+   index.php of 3.42–3.59 calls it after the response – also when the cron job "updates" has just installed the new
+   files in that request (a test now pins what index.php calls after the response, like admin.php).
+4. **MCP tables slimmed.** `Tools::ORDER` is the published order; 137 rows of `Translator::TOOLS` that only repeated a
+   name are gone (a row now exists only for a Czech alias or a parameter map); about 31 kB of Czech tool and parameter
+   descriptions that were never sent are removed; the self-mapping settings table is gone and the site parts have one
+   map; 16 helpers moved from `Tools.php` into the one handler that uses them. Test 5600 rebuilds the 19 recorded MCP
+   answers from the server code without a database and compares them byte for byte.
+5. **Settings rules in Core.** Value checks (`verifyValue`, `checkable`, `sanitize`, the switch values, the privacy
+   policy page) are in `Core\SettingsRules`, so MCP, the importers and the fleet console no longer reach into an admin
+   module; the opening-hours parser moved to `Core\Hours`.
+6. **One CSV export.** `Core\Csv::build` and `Response::csv` replace six hand-written exports (enquiries, subscribers,
+   customers, notice log, prices, fleet inventory); every export now sends `no-store` and `nosniff`. Uploaded file
+   lists are read by one helper, `Request::fileList`.
+7. **Tests and CI:** 8 test jobs instead of 13 (smoke on PHP 8.3, 8.4 and 8.5; English, demo, browser and Lighthouse
+   on 8.4; browser also on 8.3), PHPStan level 8 folded into the PHPStan job, one migration-guard run on CI (a local
+   `tools/test-migrations.sh` still runs it before a release), and one data-driven dictionary-completeness check over
+   every language instead of six files.
+
 ## 3.59.0 – safety nets before the clean-up: a render comparison, the Czech MCP names on record, every unit test on its own, updates guarded on both sides (1 December 2026)
 
 The first of the releases towards Kaleta 4.0 and its clean-up (docs/ROADMAP.md, "Path to 4.0"). It changes almost nothing for

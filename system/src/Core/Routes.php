@@ -45,8 +45,8 @@ final class Routes
     ];
 
     /**
-     * Slugs that belong to the system and a page cannot have (Admin\Modules\Pages::RESERVED_SLUGS before 3.50.1, which
-     * stays as an alias). The word list of slugReserved().
+     * Slugs that belong to the system and a page cannot have (Admin\Modules\Pages::RESERVED_SLUGS before 3.50.1;
+     * the alias went in 3.60). The word list of slugReserved().
      */
     public const array RESERVED_SLUGS = ['novinky', 'hledani', 'news', 'search', 'mcp', 'api', 'admin', 'install', 'media', 'image', 'layout', 'system', 'storage', 'tools', 'docs', 'dist', 'rss', 'sitemap', 'robots', 'llms', 'feed', 'stav', 'ulohy', 'souhlas', 'formular', 'popup', 'vitals', 'hit', 'konverze', 'download', 'screen', 'og', '_report',
         // 3.7: the subscription endpoint and the English system paths (SYSTEM_PATHS); a page that has one of them
@@ -221,7 +221,7 @@ final class Routes
      * the page import, a restore from the trash, the site import, the WordPress and web importers, a copy (3.7, N37-2).
      * A subpage (parent/slug) never collides. A page that holds a word from before 3.7 keeps it only while its slug stays
      * as stored (the callers let an unchanged slug through, heldSystemPaths); a restored or imported one does not.
-     * Admin\Modules\Pages::slugReserved before 3.50.1 (that name forwards here).
+     * Admin\Modules\Pages::slugReserved before 3.50.1 (the forward went in 3.60).
      */
     public static function slugReserved(string $slug, ?Db $db): bool
     {

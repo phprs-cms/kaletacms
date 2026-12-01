@@ -9,7 +9,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 
 - `Front\Kernel`: `/` = úvodní stránka (nastavení `home_page`, v jazykové verzi její protějšek `preklad_z`), bez ní výpis novinek;
   úvodní stránka na své vlastní adrese přesměruje 301 na `/`. Novinky na `/novinky`, `/novinky/<seo>` (+ `.md`), `/novinky/kategorie/<seo>`,
-  `/novinky/stitek/<seo>`. Stránky na `/<seo>` – vyhrazené adresy `Core\Routes::RESERVED_SLUGS` (alias `Modules\Pages::RESERVED_SLUGS`). Za cache stránek jsou veřejné adresy
+  `/novinky/stitek/<seo>`. Stránky na `/<seo>` – vyhrazené adresy `Core\Routes::RESERVED_SLUGS`. Za cache stránek jsou veřejné adresy
   řádky tabulky `Front\Kernel::ROUTES` (3.50: metoda, cesta nebo vzor, obsluha; `null` = „není moje“, pořadí drží unit 4531); brány před
   cache (přesměrování, firewall, údržba …) zůstávají kódem v `handle()`.
 - **Themeless (od 1.6):** rámec stránky je `system/views/front/base.php` + `image/sablona.css`, pohledy `system/views/front/` nejdou přepsat
@@ -74,7 +74,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   jen anglicky (v `Translator::TOOLS` se stejným jménem na obou stranách). Testy: `tools/fake-smtp.php` v `tools/test.sh`.
   **Komu půjde (3.54, `Core\Audience`):** `ka_newsletters.audience` (all | language) a `audience_filter` ('' | customers – vyhraný obchod
   nebo nabídka přijatá zákazníkem, přes `contact_id`, jen se zapnutým obchodem nebo nabídkami); každý počet, stráž, pravidlo názvu kampaně
-  i fronta jdou přes `Mailing::recipientsWhere`, neznámá hodnota se odmítne (nikdy „všem“). Nový newsletter vždy začíná „všem potvrzeným“.
+  i fronta jdou přes `Audience::where`, neznámá hodnota se odmítne (nikdy „všem“). Nový newsletter vždy začíná „všem potvrzeným“.
   Stránka newsletteru ukáže počet teď a odešle ho jako `expected`; `send(…, $expected)` ho porovná před vykreslením i v transakci startu
   (`RecipientCountChanged` – nic neodejde, správce potvrdí nový počet). Naplánovaný má komu zamčené, při startu se počítá znovu (prázdný nebo
   nepovolený → zpět do konceptů s důvodem v historii změn a e-mailem autorovi); obnova zálohy ho vrátí do konceptů, když by komu rozšířila
@@ -84,7 +84,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   **Výsledky (`Core\NewsletterResults`):** odhlášení přes odkaz newsletteru (`unsubscribed_count`, odkaz nese `&newsletter=<id>`) a návštěvy
   z něj (`stat_kampane` podle `Mailing::campaignName`; null bez názvu kampaně, bez statistiky nebo po 400 dnech).
 - **Firma** (`Front\Company`, Nastavení → Firma, klíče `firma_*`): prvek `udaje` (Údaje firmy) je vypisuje na webu, `Seo` z nich skládá
-  Organization/LocalBusiness (`@id` …#firma) s adresou, otevírací dobou a geo. Otevírací doba se píše lidsky po řádcích, `Company::parseOpeningHours()` ji rozebere.
+  Organization/LocalBusiness (`@id` …#firma) s adresou, otevírací dobou a geo. Otevírací doba se píše lidsky po řádcích, `Core\Hours::parseOpeningHours()` ji rozebere.
 - **Kolekce** (`Builder\Collections`, tabulky `ka_kolekce` + `ka_kolekce_polozky`, admin `Modules\Collections`, MCP `seznam_kolekci`, `vytvor_kolekci`,
   `uloz_polozku_kolekce`): prvek `kolekce` (Výpis kolekce) zopakuje svůj vnitřek pro každou položku a `{{pole}}` v obsahu nahradí přes `Collections::fill()`
   podle typu cílového pole (text se escapuje až prvkem, inline/html hned, odkaz se znovu ověří). Prvky uvnitř výpisu dostávají styl přes třídu `s-<id>`,
@@ -230,7 +230,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   poptávek hned smazala, přijaté a se souhlasem pro budoucí místa jen po zaškrtnutí – `backReason`, potvrzení s počty předem). Migrace 0120
   běží po dávkách (řádek = vlastní transakce, nejvýš `Migration::$seconds` – 15 s z cronu a administrace, 2 s při návštěvě webu, zbytek další požadavky přes `data_migrations_unfinished` v `Core\Migration`;
   starý kód aktualizace jen zapíše stav a nic nepřesune – `applications_move_deferred`, ani během kontroly aktualizace – `update_probe` starší 10 minut se nebere); dosud nepřesunuté
-  skryje lidem bez sekce, retencím i asistentovi `Enquiries::visible` – jediná podmínka každého čtení řádků poptávek (i dvojčete žádosti
+  skryje lidem bez sekce, retencím i asistentovi `EnquiryVisibility::visible` – jediná podmínka každého čtení řádků poptávek (i dvojčete žádosti
   po obnově zálohy – smaže ho `Applications::forgetTwins` se žádostí i v denním úklidu; unit test hlídá každý dotaz); zákazníka jen z žádostí maže podle dat (`source_contact_id`) po dávkách, kontrolou je
   sám DELETE v transakci (záznam, jehož jiná poptávka už prošla retencí, se smaže).
   MCP `list_applications`, `get_application`, `update_application`, `reply_to_application` (mimo ESSENTIALS) jen pro uživatele se sekcí
@@ -281,7 +281,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   stránky (i builder: `stavba_schema` – stručný přehled `Build::overview`, `stavba_z_html`, `stavba_nacti` – `Build::compact`, `stavba_uloz`, `stavba_uprav` –
   dílčí operace `Builder\Edits`, `vloz_sekci`, `publikuj_stavbu`, `nahled_odkaz`), třídy (`seznam_trid`, `uloz_tridy`), design systém, média
   (`nahraj_soubor` přes `Images::saveFile` / `Files::saveFile` / `Gallery::saveSvgContent`), nastavení (`uprav_nastaveni` – jen klíče s příznakem `mcp` v `Settings::DECLARATIONS`,
-  validace `Settings::verifyValue`), přesměrování, koš stránek, novinky a kategorie. Vlastní PHP šablony přes MCP nevznikají ani se nemění (od 1.1). Výstup je kompaktní JSON bez výchozích hodnot.
+  validace `Core\SettingsRules::verifyValue`), přesměrování, koš stránek, novinky a kategorie. Vlastní PHP šablony přes MCP nevznikají ani se nemění (od 1.1). Výstup je kompaktní JSON bez výchozích hodnot.
   **Rozhraní je anglické** (od 1.1, `Mcp\Translator`): tools/list, parametry, klíče výsledků, stavy, hlášení a pokyny serveru anglicky (`create_page`,
   `build_from_html`, `save_build`…); `Tools` dál implementuje nástroje česky a `Translator` překládá vstup i výstup. České názvy jsou skryté aliasy
   a chovají se jako dřív – existující napojení se nerozbijí. Datový model builderu (JSON stavby, `stavba_schema`, klíče design systému) se nepřekládá.
@@ -473,13 +473,13 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Admin/Front/Builder/Fleet/Mcp, Mcp ne na `Admin\Modules`; zmrazený seznam výjimek jen ubývá.
 - **Kolekce v ceníku a připravené nabídky** (3.42): libovolná kolekce v ceníku (`quote_price_collections`, `Prices::mapping` – pole kódu,
   jinak adresa položky; pole variant), předvolba Produkty vždy. `linesFromEnquiry` bere i položku stránky poptávky a hodnoty polí
-  jmenující produkt. `quote_auto_draft` (výchozí vypnuto) = koncept po odpovědi (`Quotes::afterResponse`), jeden na poptávku, zvonek
+  jmenující produkt. `quote_auto_draft` (výchozí vypnuto) = koncept po odpovědi (`QuoteIntake::afterResponse`), jeden na poptávku, zvonek
   `quote_prepared` bez částky.
 - **Košík pro kolekce v ceníku a nabídky v Moje práce** (3.44): `Products::fields($kolekce, $db)` a `basketLines()` berou i kolekci
   napojenou na ceník (`Prices::mappedFields`, čteno jednou za požadavek) – „Přidat do poptávky“ v její šabloně položky, množství
   v košíku, bez Porovnat (žádné parametry); adresa položky bez kódu je její kód. Řádky košíku jen z pole košíku formuláře
   (`Products::basketLabels` z publikované stavby; poptávka bez formuláře webu se čte jako dřív, N163). Nejvýš
-  `Quotes::AUTO_DRAFT_DAILY_MAX` připravených konceptů denně, první odmítnutí = jedna událost `quote.auto_draft_limit` (N168 a);
+  `QuoteIntake::AUTO_DRAFT_DAILY_MAX` připravených konceptů denně, první odmítnutí = jedna událost `quote.auto_draft_limit` (N168 a);
   změna adresy položky s cenou, jejíž adresa je kódem, varuje v administraci i v `save_collection_item` (`price_warning`, N168 b).
   Moje práce a MCP `my_work`: `quotes_drafts` (moje a připravené bez odpovědné osoby), `quotes_waiting` (odeslané týden bez
   rozhodnutí), `quotes_expiring` (platnost do 7 dní) – číslo a titulek, nikdy částka (`Quotes::forMyWork`). Obchody: filtr
@@ -497,7 +497,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   a cen jsou na vyžádání; `mark_quote` bere `decline_reason` (`reason` je ochranný argument serveru). `send_quote` odmítne adresu, kterou zapsalo
   spojení Clauda (`ka_contacts.email_by_agent_at`, migrace 0124) nebo importovaná poptávka; odkaz na nabídku je náhodný a znovu se ukáže
   jen v relaci, která ho vytvořila. **3.44:** cena od Clauda pod ceníkem je sleva pod stejným stropem `quote_max_discount`
-  (`Quotes::impliedDiscount`), nižší sazbu DPH ani nabídku bez DPH od plátce Claude nenastaví; spojení jen na koncepty mění jen koncepty
+  (`QuoteLines::impliedDiscount`), nižší sazbu DPH ani nabídku bez DPH od plátce Claude nenastaví; spojení jen na koncepty mění jen koncepty
   svého uživatele; změnu e-mailu zákazníka zapíše historie (`customer_email`, `via` mcp) a dialog Odeslat varuje (`Quotes::emailByClaude`);
   e-mail nabídky i obnovy souhlasu v Přihláškách nese `expires`, stažení odkazu, smazání a anonymizace vyprázdní čekající kopii (`Mail::withdraw`).
 - **Stránky záznamů (3.37):** poptávka, obchod a zákazník mají jednu šablonu (lišta `.zaznam-lista`: zpět, stav, jedna hlavní

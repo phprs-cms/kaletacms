@@ -53,7 +53,7 @@ check('3.41 review L4: Updater::refusal names the port, the unresolved name or t
 
 // L6 (N115): every new list is the 3.35 format – 64-bit codes, HMAC-SHA256 under the list's own salt, never a plain sha256;
 // only a list made before 3.35 still compares plain sha256, until it is replaced
-[$r341Codes, $r341Stored] = Kaleta\Core\Totp::backupCodes();
+[$r341Codes, $r341Stored] = Kaleta\Core\BackupCodes::generate();
 $r341List = json_decode($r341Stored, true);
 check('3.41 review L6: a new backup-code list is v2 with a salt and no plain sha256 of any code; a legacy list still verifies', [
     $r341List['v'] ?? null, strlen((string) ($r341List['salt'] ?? '')), count($r341Codes), preg_match('/^[0-9a-f]{4}(-[0-9a-f]{4}){3}$/', $r341Codes[0]),

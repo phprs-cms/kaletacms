@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Kaleta\Core\InternalFiles;
+use Kaleta\Core\QuoteLines;
 use Kaleta\Core\Quotes;
 use Kaleta\Mcp\Catalog;
 use Kaleta\Mcp\Confirmation;
@@ -62,9 +63,9 @@ check('3.44 C: an English tool keeps the marker of its result as it is (Translat
 
 // N143: a price below the list price counts as Claude's discount; a VAT payer's quote without VAT is a person's decision
 check('3.44 C N143: the discount a price below the list amounts to – basis points rounded up, 0 at or above the list or without one', [
-    Quotes::impliedDiscount(100, 1000000), Quotes::impliedDiscount(799900, 1000000), Quotes::impliedDiscount(800000, 1000000), Quotes::impliedDiscount(1000000, 1000000),
-    Quotes::impliedDiscount(1200000, 1000000), Quotes::impliedDiscount(500, null), Quotes::impliedDiscount(null, 1000), Quotes::impliedDiscount(0, 1000), Quotes::impliedDiscount(5, 0),
-    Quotes::combinedDiscount(Quotes::impliedDiscount(900000, 1000000), 1100)],
+    QuoteLines::impliedDiscount(100, 1000000), QuoteLines::impliedDiscount(799900, 1000000), QuoteLines::impliedDiscount(800000, 1000000), QuoteLines::impliedDiscount(1000000, 1000000),
+    QuoteLines::impliedDiscount(1200000, 1000000), QuoteLines::impliedDiscount(500, null), QuoteLines::impliedDiscount(null, 1000), QuoteLines::impliedDiscount(0, 1000), QuoteLines::impliedDiscount(5, 0),
+    QuoteLines::combinedDiscount(QuoteLines::impliedDiscount(900000, 1000000), 1100)],
     [9999, 2001, 2000, 0, 0, 0, 0, 10000, 0, 1990]);
 
 // N146: who last wrote the customer's e-mail – the newest entry of the history decides

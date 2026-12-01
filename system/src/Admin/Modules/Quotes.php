@@ -16,8 +16,11 @@ use Kaleta\Core\Language;
 use Kaleta\Core\Money;
 use Kaleta\Core\Prices;
 use Kaleta\Core\QuoteLineSets;
-use Kaleta\Core\Quotes as Store;
 use Kaleta\Core\Response;
+use Kaleta\Core\EnquiryVisibility;
+use Kaleta\Core\QuoteLines;
+use Kaleta\Core\QuoteIntake;
+use Kaleta\Core\QuoteNumbers;
 
 /**
  * Quotes and internal prices (3.38, Core\Prices and Core\Quotes) in the Workspace group, for the people an administrator
@@ -69,7 +72,7 @@ final class Quotes extends Module
      * The name of a quote on its screens (3.44, U59): a numbered one is "<number> – <title>"; a draft has no number yet, so it is
      * "Draft quote – <title, or the customer's company or name>" instead of "#12" (the list and MCP keep Quotes::label).
      *
-     * @param array<string, mixed> $quote Store::get
+     * @param array<string, mixed> $quote Core\Quotes::get
      */
     public static function heading(array $quote): string
     {
@@ -159,7 +162,7 @@ final class Quotes extends Module
             '' => 0,
             default => (int) $filter['owner'],
         };
-        $result = Store::list($this->db, ['owner' => $owner] + $filter, max(1, $this->request->getInt('page', 1)), self::PAGE);
+        $result = \Kaleta\Core\Quotes::list($this->db, ['owner' => $owner] + $filter, max(1, $this->request->getInt('page', 1)), self::PAGE);
         $steps = $this->app->auth()->isAdmin() && !$this->app->settings()->bool(self::STEPS_HIDDEN) ? self::setupChecklist(self::setupFacts($this->app)) : null; // 3.45 (CPO 3)
         if ($steps === []) {
             $this->app->settings()->set(self::STEPS_HIDDEN, '1'); // 3.45 review L7: complete – remembered, the facts stop being read
@@ -172,7 +175,7 @@ final class Quotes extends Module
     }
 
     /**
-     * The filter of the list from the query: status (Store::LIST_STATUSES, all by default), owner '' (anyone) | mine | none
+     * The filter of the list from the query: status (Core\Quotes::LIST_STATUSES, all by default), owner '' (anyone) | mine | none
      * | a user id, a word (at most 100 characters), the record of a box (enquiry, deal, contact, company ids). Anything else
      * falls back to the default. Pure.
      *
@@ -184,14 +187,14 @@ final class Quotes extends Module
         $owner = trim($q['owner'] ?? '');
         $id = fn (string $key): int => ctype_digit(trim($q[$key] ?? '')) ? (int) trim($q[$key]) : 0;
 
-        return ['status' => in_array($q['status'] ?? '', Store::LIST_STATUSES, true) ? $q['status'] : 'all',
+        return ['status' => in_array($q['status'] ?? '', \Kaleta\Core\Quotes::LIST_STATUSES, true) ? $q['status'] : 'all',
             'owner' => in_array($owner, ['mine', 'none'], true) || (ctype_digit($owner) && (int) $owner > 0) ? $owner : '',
             'search' => mb_substr(trim($q['search'] ?? ''), 0, 100), 'enquiry' => $id('enquiry'), 'deal' => $id('deal'), 'contact' => $id('contact'), 'company' => $id('company')];
     }
 
     /**
      * A new draft (POST – "New quote" on the list, "New quote" in the box of an enquiry, a deal, a customer or a
-     * company): Store::save fills the customer, the open deal and the enquiry's basket lines (linesFromEnquiry) and checks
+     * company): Core\Quotes::save fills the customer, the open deal and the enquiry's basket lines (linesFromEnquiry) and checks
      * the sections (an enquiry needs Enquiries, a customer Customers, a deal the Pipeline); then the editor opens.
      */
     protected function actionCreate(): Response
@@ -206,7 +209,7 @@ final class Quotes extends Module
             }
         }
         try {
-            $saved = Store::save($this->app, null, $fields, $this->app->auth()->id());
+            $saved = \Kaleta\Core\Quotes::save($this->app, null, $fields, $this->app->auth()->id());
         } catch (\DomainException $e) {
             $this->app->session->flash('chyba', $e->getMessage());
 
@@ -222,7 +225,7 @@ final class Quotes extends Module
     /** The editor of a draft (a sent quote opens its detail). */
     protected function actionEdit(): Response
     {
-        $quote = Store::get($this->db, $this->request->getInt('id'));
+        $quote = \Kaleta\Core\Quotes::get($this->db, $this->request->getInt('id'));
         if ($quote === null) {
             return $this->error('The quote does not exist.', 404);
         }
@@ -243,7 +246,7 @@ final class Quotes extends Module
      */
     protected function actionSave(): Response
     {
-        $quote = Store::get($this->db, $this->request->postInt('id'));
+        $quote = \Kaleta\Core\Quotes::get($this->db, $this->request->postInt('id'));
         if (!$this->request->isPost() || $quote === null) {
             return $quote === null && $this->request->isPost() ? $this->error('The quote does not exist.', 404) : $this->back();
         }
@@ -258,7 +261,7 @@ final class Quotes extends Module
             // 3.40: a saved line set goes after the saved lines, priced from the quote's list (and currency) as it is after the save
             $set = $next === 'line_set' ? (QuoteLineSets::find($this->db, $this->request->postInt('line_set')) ?? throw new \DomainException(t('Choose a line set to insert.'))) : null;
             $saved = $this->db->transaction(function () use ($quote, $fields, $me, $set): array {
-                $saved = Store::save($this->app, $quote['id'], $fields, $me);
+                $saved = \Kaleta\Core\Quotes::save($this->app, $quote['id'], $fields, $me);
                 if ($set !== null) { // one transaction: a set that does not fit (Quotes::MAX_LINES) leaves the draft as it was
                     $saved['warnings'] = [...$saved['warnings'], ...QuoteLineSets::insert($this->app, $quote['id'], $set['id'], $me)['warnings']];
                 }
@@ -273,15 +276,15 @@ final class Quotes extends Module
                 $this->app->session->flash('ok', t($set['replaced'] ? 'The line set “%s” now holds these lines.' : 'The lines were saved as the line set “%s”.', $setName));
             }
             if ($next === 'finalise') {
-                $done = Store::finalise($this->app, $quote['id'], $me);
-                if ($dealValue && $done['deal_id'] !== null && isset($this->kernel->modules()[Pipeline::IDENT]) && Store::setDealValue($this->app, $quote['id'], $me)) {
+                $done = \Kaleta\Core\Quotes::finalise($this->app, $quote['id'], $me);
+                if ($dealValue && $done['deal_id'] !== null && isset($this->kernel->modules()[Pipeline::IDENT]) && \Kaleta\Core\Quotes::setDealValue($this->app, $quote['id'], $me)) {
                     $warnings[] = t('The value of the deal is now the net total of the quote.');
                 }
                 $this->app->session->flash('ok', t('Quote %s is finalised – hand it over or print it.', (string) $done['number']));
             }
         } catch (\DomainException $e) {
             $this->app->session->flash('chyba', $e->getMessage());
-            $fresh = Store::get($this->db, $quote['id']) ?? $quote;
+            $fresh = \Kaleta\Core\Quotes::get($this->db, $quote['id']) ?? $quote;
             if ($fresh['status'] !== 'draft') {
                 return Response::redirect($this->url('detail', ['id' => $quote['id']]));
             }
@@ -296,7 +299,7 @@ final class Quotes extends Module
             'finalise' => Response::redirect($this->url('detail', ['id' => $quote['id']])),
             'preview' => Response::redirect($this->url('preview', ['id' => $quote['id']])), // the customer's document (part C, Admin\QuoteSending)
             // the send dialog and the e-mail are the next part's (action send); the box "set the deal value" travels along
-            'send' => Response::redirect($this->url('send', ['id' => $quote['id']] + ((Store::get($this->db, $quote['id'])['deal_id'] ?? null) !== null ? ['deal_value' => $dealValue ? 1 : 0] : []))),
+            'send' => Response::redirect($this->url('send', ['id' => $quote['id']] + ((\Kaleta\Core\Quotes::get($this->db, $quote['id'])['deal_id'] ?? null) !== null ? ['deal_value' => $dealValue ? 1 : 0] : []))),
             'save_set' => Response::redirect($this->url('edit', ['id' => $quote['id']]) . '#line-sets'),
             default => in_array($next, ['add', 'line_set'], true) || $this->request->post('line_move') !== '' || $this->request->post('line_drop') !== ''
                 ? Response::redirect($this->url('edit', ['id' => $quote['id']]) . $this->lineAnchor($quote['id'], $next)) : $this->back('The quote was saved.', 'edit', ['id' => $quote['id']]),
@@ -311,7 +314,7 @@ final class Quotes extends Module
      */
     protected function actionDetail(): Response
     {
-        $quote = Store::get($this->db, $this->request->getInt('id'));
+        $quote = \Kaleta\Core\Quotes::get($this->db, $this->request->getInt('id'));
         if ($quote === null) {
             return $this->error('The quote does not exist.', 404);
         }
@@ -320,7 +323,7 @@ final class Quotes extends Module
         $stages = Deals::stages($this->app->settings());
         $enquiry = null;
         if ($quote['enquiry_id'] !== null && isset($modules['enquiries'])) {
-            $enquiry = $this->db->one('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano FROM {poptavky} WHERE idp = ? AND ' . Enquiries::visible($this->db, $this->app->settings(), false), [$quote['enquiry_id']]);
+            $enquiry = $this->db->one('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano FROM {poptavky} WHERE idp = ? AND ' . EnquiryVisibility::visible($this->db, $this->app->settings(), false), [$quote['enquiry_id']]);
         }
         $people = array_values(array_filter([$quote['owner_id'], $quote['created_by'], $quote['sent_by'], $quote['decided_by'], ...array_map(fn (array $h): ?int => isset($h['by']) ? (int) $h['by'] : null, $quote['history'])]));
         $list = Prices::priceList($this->db, $quote['price_list_id']);
@@ -332,14 +335,14 @@ final class Quotes extends Module
             'names' => Assignment::labels($this->db, $people), 'listName' => $list !== null ? $list['name'] : '',
             'canContacts' => isset($modules[Customers::SECTION]), 'canDelete' => $this->app->auth()->isAdmin() || ($quote['number'] === null && $quote['created_by'] === $this->app->auth()->id()),
             'revisions' => array_map(fn (array $r): array => $r + ['url' => $this->url('detail', ['id' => $r['id']])], $this->revisions($quote)),
-            'refusal' => $quote['status'] === 'draft' ? Store::sendRefusal($quote, false) : null,
+            'refusal' => $quote['status'] === 'draft' ? \Kaleta\Core\Quotes::sendRefusal($quote, false) : null,
             // 3.40: the tasks of the quote (follow-ups), "first opened on" while it is recorded, the customer's own decision
             'tasks' => $this->taskPanel('quote:' . $quote['id'], ['id' => $quote['id']]), 'tracking' => $this->app->settings()->bool('quote_track_opened'),
-            'followUpDays' => Store::FOLLOW_UP_DAYS,
+            'followUpDays' => \Kaleta\Core\Quotes::FOLLOW_UP_DAYS,
             'fileBox' => $quote['anonymised_at'] === null ? InternalFiles::box($this->app, $modules, 'quote', (int) $quote['id']) : null]); // 3.49 B (review C1: not for an anonymised quote)
     }
 
-    /** Mark accepted, declined (with a reason), back to sent, or expired – Store::setStatus; nothing moves the deal by itself. */
+    /** Mark accepted, declined (with a reason), back to sent, or expired – Core\Quotes::setStatus; nothing moves the deal by itself. */
     protected function actionStatus(): Response
     {
         $id = $this->request->postInt('id');
@@ -348,7 +351,7 @@ final class Quotes extends Module
         }
         $status = $this->request->post('status');
         try {
-            $changed = Store::setStatus($this->app, $id, $status, $this->app->auth()->id(), $this->request->post('reason') !== '' ? $this->request->post('reason') : null);
+            $changed = \Kaleta\Core\Quotes::setStatus($this->app, $id, $status, $this->app->auth()->id(), $this->request->post('reason') !== '' ? $this->request->post('reason') : null);
         } catch (\DomainException $e) {
             return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
@@ -356,7 +359,7 @@ final class Quotes extends Module
             return $this->back('', 'detail', ['id' => $id]);
         }
 
-        return $this->back(t('The quote is now %s.', mb_strtolower(t(Store::STATUS_LABELS[$status] ?? $status))), 'detail', ['id' => $id]);
+        return $this->back(t('The quote is now %s.', mb_strtolower(t(\Kaleta\Core\Quotes::STATUS_LABELS[$status] ?? $status))), 'detail', ['id' => $id]);
     }
 
     /** Revise a numbered quote: a new draft with the same lines (its number gets /2 when sent; the original expires then). */
@@ -367,7 +370,7 @@ final class Quotes extends Module
             return $this->back('', 'detail', ['id' => $id]);
         }
         try {
-            $new = Store::revise($this->app, $id, $this->app->auth()->id());
+            $new = \Kaleta\Core\Quotes::revise($this->app, $id, $this->app->auth()->id());
         } catch (\DomainException $e) {
             return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
@@ -378,12 +381,12 @@ final class Quotes extends Module
     /**
      * 3.55 B: "Duplicate as a new quote" (any status, a draft too). GET: a small page with the source in one line and the
      * customer pickers preselected with the source's customer (without Customers no pickers – the copy keeps the block as
-     * text); POST: Store::duplicate, then the editor of the new draft with the warnings as a flash.
+     * text); POST: Core\Quotes::duplicate, then the editor of the new draft with the warnings as a flash.
      */
     protected function actionDuplicate(): Response
     {
         $isPost = $this->request->isPost();
-        $quote = Store::get($this->db, $isPost ? $this->request->postInt('id') : $this->request->getInt('id'));
+        $quote = \Kaleta\Core\Quotes::get($this->db, $isPost ? $this->request->postInt('id') : $this->request->getInt('id'));
         if ($quote === null) {
             return $this->error('The quote does not exist.', 404);
         }
@@ -396,11 +399,11 @@ final class Quotes extends Module
         $contact = $canContacts ? $this->request->postInt('contact_id') : (int) $quote['contact_id'];
         $company = $canContacts ? $this->request->postInt('company_id') : (int) $quote['company_id'];
         try {
-            $saved = Store::duplicate($this->app, (int) $quote['id'], $contact, $company, $this->app->auth()->id());
+            $saved = \Kaleta\Core\Quotes::duplicate($this->app, (int) $quote['id'], $contact, $company, $this->app->auth()->id());
         } catch (\DomainException $e) {
             return $this->back($e->getMessage(), 'duplicate', ['id' => $quote['id']], 'chyba');
         }
-        $this->app->session->flash('ok', t('A new draft made as a copy of %s.', Store::label($quote['number'], (int) $quote['id'])));
+        $this->app->session->flash('ok', t('A new draft made as a copy of %s.', \Kaleta\Core\Quotes::label($quote['number'], (int) $quote['id'])));
         if ($saved['warnings'] !== []) {
             $this->app->session->flash('info', implode(' ', $saved['warnings']));
         }
@@ -408,7 +411,7 @@ final class Quotes extends Module
         return Response::redirect($this->url('edit', ['id' => $saved['id']]));
     }
 
-    /** Delete: a draft by its author or an administrator, a numbered quote by an administrator only (Store::delete). */
+    /** Delete: a draft by its author or an administrator, a numbered quote by an administrator only (Core\Quotes::delete). */
     protected function actionDelete(): Response
     {
         $id = $this->request->postInt('id');
@@ -416,7 +419,7 @@ final class Quotes extends Module
             return $this->back('', 'detail', ['id' => $id]);
         }
         try {
-            Store::delete($this->app, $id, $this->app->auth()->id(), $this->app->auth()->isAdmin());
+            \Kaleta\Core\Quotes::delete($this->app, $id, $this->app->auth()->id(), $this->app->auth()->isAdmin());
         } catch (\DomainException $e) {
             return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
@@ -430,7 +433,7 @@ final class Quotes extends Module
      */
     protected function actionTotals(): Response
     {
-        $quote = Store::get($this->db, $this->request->postInt('id'));
+        $quote = \Kaleta\Core\Quotes::get($this->db, $this->request->postInt('id'));
         if (!$this->request->isPost() || $quote === null) {
             return Response::json(['error' => t('The quote does not exist.')], 404);
         }
@@ -446,7 +449,7 @@ final class Quotes extends Module
                     'discount_percent' => Money::percentText(Money::percent($line['discount_percent'])),
                     'vat_rate' => Money::percentText(Money::percent($line['vat_rate'] !== '' ? $line['vat_rate'] : (Prices::defaultVatRate($this->app->settings()) ?? '0')))];
             }
-            $totals = Store::computeTotals(array_values(array_filter($lines)), Money::percentText(Money::percent($this->request->post('discount_percent'))), $this->request->post('vat_mode'));
+            $totals = QuoteLines::computeTotals(array_values(array_filter($lines)), Money::percentText(Money::percent($this->request->post('discount_percent'))), $this->request->post('vat_mode'));
         } catch (\DomainException $e) {
             return Response::json(['error' => $e->getMessage()]);
         }
@@ -554,8 +557,7 @@ final class Quotes extends Module
         $list = Prices::priceList($this->db, $this->request->getInt('list')) ?? Prices::defaultList($this->db, $this->app->settings());
         $csv = Prices::exportCsv($this->app, $list['id']);
 
-        return new Response($csv, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
-            'Content-Disposition' => 'attachment; filename="internal-prices-' . strtolower($list['currency']) . '-' . $list['id'] . '-' . date('Y-m-d') . '.csv"']);
+        return Response::csv($csv, 'internal-prices-' . strtolower($list['currency']) . '-' . $list['id'] . '-' . date('Y-m-d') . '.csv');
     }
 
     /** An uploaded CSV, checked into a preview kept in the session until it is written or discarded. */
@@ -673,9 +675,9 @@ final class Quotes extends Module
         }
         $s = $this->app->settings();
         $keys = ['quote_number_format', 'quote_valid_days', 'quote_vat_payer', 'quote_vat_rate', 'quote_vat_rates', 'quote_max_discount', 'quote_link_days', 'quotes_months', 'quote_set_deal_value',
-            'quote_customer_decision', 'quote_track_opened', 'quote_attach_pdf', Store::AUTO_DRAFT_SETTING]; // 3.40, 3.42
+            'quote_customer_decision', 'quote_track_opened', 'quote_attach_pdf', QuoteIntake::AUTO_DRAFT_SETTING]; // 3.40, 3.42
 
-        return $this->view('settings', 'Quotes', ['values' => array_combine($keys, array_map(fn (string $k): string => $s->get($k), $keys)), 'next' => Store::nextNumber($this->db, $s),
+        return $this->view('settings', 'Quotes', ['values' => array_combine($keys, array_map(fn (string $k): string => $s->get($k), $keys)), 'next' => QuoteNumbers::nextNumber($this->db, $s),
             'people' => array_map(fn (array $u): string => (string) ($u['jmeno'] ?: $u['user']), $this->db->all('SELECT DISTINCT u.jmeno, u.user FROM {uzivatele} u JOIN {uzivatele_prava} p ON p.fk_id_user = u.idu'
                 . ' WHERE p.ident_modulu = ? AND u.admin <> ? AND u.blokovat = 0 ORDER BY u.jmeno', [Prices::SECTION, Auth::ADMIN]))]);
     }
@@ -750,7 +752,7 @@ final class Quotes extends Module
         }
         $s = $this->app->settings();
         $format = trim($this->request->post('quote_number_format'));
-        $refusal = Store::formatRefusal($format !== '' ? $format : Store::NUMBER_FORMAT);
+        $refusal = QuoteNumbers::formatRefusal($format !== '' ? $format : QuoteNumbers::NUMBER_FORMAT);
         if ($refusal !== null) {
             return $this->back($refusal, 'settings', [], 'chyba');
         }
@@ -775,22 +777,22 @@ final class Quotes extends Module
                 return $this->back($e->getMessage(), 'settings', [], 'chyba');
             }
         }
-        $s->set('quote_number_format', $format !== '' ? $format : Store::NUMBER_FORMAT);
+        $s->set('quote_number_format', $format !== '' ? $format : QuoteNumbers::NUMBER_FORMAT);
         $s->set('quote_vat_rates', implode(',', array_unique($rates)));
         $s->set('quote_vat_payer', $this->request->postBool('quote_vat_payer') ? '1' : '0');
         if (!$this->request->postBool('quote_vat_payer')) {
-            Store::withoutVat($this->db); // 3.38 review L8: the drafts follow – gross = net, as their document shows
+            \Kaleta\Core\Quotes::withoutVat($this->db); // 3.38 review L8: the drafts follow – gross = net, as their document shows
         }
         $s->set('quote_set_deal_value', $this->request->postBool('quote_set_deal_value') ? '1' : '0');
         // 3.40 (design A-12, both off by default): the customer's Accept / Decline on the quote page; "first opened on" –
         // switching it off forgets the times recorded so far
         $s->set('quote_customer_decision', $this->request->postBool('quote_customer_decision') ? '1' : '0');
         if (!$this->request->postBool('quote_track_opened') && $s->bool('quote_track_opened')) {
-            Store::forgetOpened($this->db);
+            \Kaleta\Core\Quotes::forgetOpened($this->db);
         }
         $s->set('quote_track_opened', $this->request->postBool('quote_track_opened') ? '1' : '0');
         $s->set('quote_attach_pdf', $this->request->postBool('quote_attach_pdf') ? '1' : '0'); // 3.40
-        $s->set(Store::AUTO_DRAFT_SETTING, $this->request->postBool(Store::AUTO_DRAFT_SETTING) ? '1' : '0'); // 3.42
+        $s->set(QuoteIntake::AUTO_DRAFT_SETTING, $this->request->postBool(QuoteIntake::AUTO_DRAFT_SETTING) ? '1' : '0'); // 3.42
         $s->set('quote_valid_days', (string) max(1, min(365, $this->request->postInt('quote_valid_days', 30))));
         $s->set('quote_link_days', (string) max(1, min(365, $this->request->postInt('quote_link_days', 30))));
         $held = [];
@@ -803,8 +805,8 @@ final class Quotes extends Module
         $message = 'The settings of quotes were saved.';
         if ($next > 0) {
             $s->set('quote_next_number', (string) $next);
-            if (!Store::raiseCounter($this->db, $next)) {
-                $message = t('The settings of quotes were saved. The next number stays %s – a series only goes up.', Store::nextNumber($this->db, $s));
+            if (!QuoteNumbers::raiseCounter($this->db, $next)) {
+                $message = t('The settings of quotes were saved. The next number stays %s – a series only goes up.', QuoteNumbers::nextNumber($this->db, $s));
             }
         }
         ChangeLog::write($this->app, Prices::SECTION, 'settings', '');
@@ -827,7 +829,7 @@ final class Quotes extends Module
      * lists, the VAT rates, the products of the price list for "Add product" (code or #item, name and internal price), the
      * own rows, the responsible people, the customers, companies and open deals the person may choose, the languages.
      *
-     * @param array<string, mixed> $quote Store::get
+     * @param array<string, mixed> $quote Core\Quotes::get
      * @param array<string, string> $draft
      * @param list<array<string, mixed>>|null $lines
      */
@@ -959,7 +961,7 @@ final class Quotes extends Module
      */
     private function lineAnchor(int $quoteId, string $next): string
     {
-        $count = count(Store::get($this->db, $quoteId)['lines'] ?? []);
+        $count = count(\Kaleta\Core\Quotes::get($this->db, $quoteId)['lines'] ?? []);
         $kept = count(array_filter($this->postedLines(), fn (array $l): bool => !$l['remove'] && ($l['name'] !== '' || $l['item_id'] !== '' || $l['code'] !== '')));
         if (preg_match('/^(\d{1,4}):(up|down)$/', $this->request->post('line_move'), $m) === 1) {
             $at = $m[2] === 'up' ? (int) $m[1] : (int) $m[1] + 2;
@@ -985,11 +987,11 @@ final class Quotes extends Module
     }
 
     /**
-     * The fields of Store::save from the editor: the customer block is sent unless a contact or company was newly chosen
+     * The fields of Core\Quotes::save from the editor: the customer block is sent unless a contact or company was newly chosen
      * (then it is filled from them); the price list only while the quote has no lines (one quote, one currency); the lines
      * without the removed and empty ones, plus a product (its code or #item), an own row or a free line added below.
      *
-     * @param array<string, mixed> $quote Store::get
+     * @param array<string, mixed> $quote Core\Quotes::get
      * @return array<string, mixed>
      * @throws \DomainException
      */
@@ -1020,7 +1022,7 @@ final class Quotes extends Module
         }
         if (!$chosen) {
             $fields['customer'] = [];
-            foreach (array_keys(Store::CUSTOMER) as $key) {
+            foreach (array_keys(\Kaleta\Core\Quotes::CUSTOMER) as $key) {
                 $fields['customer'][$key] = $r->post('customer_' . $key);
             }
         }
@@ -1091,7 +1093,7 @@ final class Quotes extends Module
     /**
      * The other quotes of the same series: the original of a revision and its revisions (number, status, link).
      *
-     * @param array<string, mixed> $quote Store::get
+     * @param array<string, mixed> $quote Core\Quotes::get
      * @return list<array{id: int, label: string, status: string}>
      */
     private function revisions(array $quote): array
@@ -1099,7 +1101,7 @@ final class Quotes extends Module
         $root = $quote['revision_of'] ?? $quote['id'];
         $out = [];
         foreach ($this->db->all('SELECT id, number, status FROM {quotes} WHERE (id = ? OR revision_of = ?) AND id <> ? ORDER BY id', [$root, $root, $quote['id']]) as $r) {
-            $out[] = ['id' => (int) $r['id'], 'label' => Store::label($r['number'], (int) $r['id']), 'status' => (string) $r['status']];
+            $out[] = ['id' => (int) $r['id'], 'label' => \Kaleta\Core\Quotes::label($r['number'], (int) $r['id']), 'status' => (string) $r['status']];
         }
 
         return $out;
@@ -1120,17 +1122,17 @@ final class Quotes extends Module
         if (!isset($modules[self::IDENT]) || $id <= 0) {
             return null;
         }
-        $quotes = Store::of($app->db(), $kind, $id, self::BOX + 1);
+        $quotes = \Kaleta\Core\Quotes::of($app->db(), $kind, $id, self::BOX + 1);
 
         $priceList = null;
         if (in_array($kind, ['contact', 'company'], true) && isset($modules[Customers::SECTION])) {
-            // 3.40: the price list a new quote for this customer takes (Store::customerList), chosen here
-            $current = Store::customerListId($app->db(), $kind, $id);
+            // 3.40: the price list a new quote for this customer takes (Core\Quotes::customerList), chosen here
+            $current = \Kaleta\Core\Quotes::customerListId($app->db(), $kind, $id);
             $priceList = ['current' => $current, 'lists' => array_values(array_filter(Prices::lists($app->db(), true), fn (array $l): bool => $l['archived_at'] === null || $l['id'] === $current)),
                 'default' => Prices::defaultList($app->db(), $app->settings())['name'], 'action' => $app->url('admin.php?module=' . self::IDENT . '&action=customer_list')];
         }
 
-        return ['kind' => $kind, 'id' => $id, 'quotes' => array_map(fn (array $q): array => $q + ['url' => $app->url(Store::adminPath($q['id']))], array_slice($quotes, 0, self::BOX)),
+        return ['kind' => $kind, 'id' => $id, 'quotes' => array_map(fn (array $q): array => $q + ['url' => $app->url(\Kaleta\Core\Quotes::adminPath($q['id']))], array_slice($quotes, 0, self::BOX)),
             'more' => count($quotes) > self::BOX, 'createUrl' => $app->url('admin.php?module=' . self::IDENT . '&action=create'),
             'allUrl' => $app->url('admin.php?module=' . self::IDENT . '&' . $kind . '=' . $id), 'priceList' => $priceList];
     }

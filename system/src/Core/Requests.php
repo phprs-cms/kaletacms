@@ -189,7 +189,7 @@ final class Requests
      * the extension and never be HTML, PHP, a script or a program, an SVG is cleaned). Returns the entry for create(), or
      * the English reason it was refused.
      *
-     * @param array<string, mixed> $upload one entry of Admin\Modules\Media::uploadedFiles() (name, tmp_name, error, size)
+     * @param array<string, mixed> $upload one entry of Request::fileList() (name, tmp_name, error, size)
      * @return array<string, mixed>|string
      */
     public static function storeFile(Settings $s, array $upload): array|string

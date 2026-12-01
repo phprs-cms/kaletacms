@@ -19,9 +19,9 @@
  * @var array<int, string> $names the responsible people of the cards
  * @var bool $admin
  */
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\Applications;
 
-$label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $status);
+$label = fn (string $status): string => t(Applications::STATUS_LABELS[$status] ?? $status);
 ?>
 <?= $app->view->render('admin/applications/tabs', ['module' => $module, 'current' => 'board', 'admin' => $admin]) ?>
 <?php if ($jobs === []): ?>
@@ -29,7 +29,7 @@ $label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $stat
     'text' => t('Applications come from the forms on your job pages and from forms whose Purpose is “Job application”. They never become customers or deals.')]) ?>
 <?php else: ?>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="zakaznici-filtr" data-applications-board-job>
-	<input type="hidden" name="module" value="<?= e(Store::SECTION) ?>"><input type="hidden" name="action" value="board">
+	<input type="hidden" name="module" value="<?= e(Applications::SECTION) ?>"><input type="hidden" name="action" value="board">
 	<label><span><?= e(t('Position')) ?></span> <select name="job">
 		<option value="all"<?= $job === 'all' ? ' selected' : '' ?>><?= e(t('All positions')) ?></option>
 <?php foreach ($jobs as $j): $value = $j['job_item_id'] !== null ? (string) $j['job_item_id'] : 'none'; ?>
@@ -40,14 +40,14 @@ $label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $stat
 	<a class="navigace" href="<?= e($module->url('', ['status' => 'open'] + ($job !== 'all' ? ['job' => $job] : []))) ?>"><?= e(t('Open the list')) ?></a>
 </form>
 <h2 class="navod-skryte"><?= bdi($title) ?></h2>
-<details class="obchody-navod"><summary><?= e(t('How to move an application')) ?></summary><p class="napoveda" id="uchazeci-navod"><?= e(t('Drag a card to another column, or choose its status and press Move – with a mouse they are behind ⋯ on the card. With the keyboard: focus the handle of a card, press Space, choose the column with the arrow keys and press Space again; Esc cancels. Rejected asks for the reason. Hired and Rejected show the applications decided in the last %d days; the list has all of them.', Store::BOARD_DECIDED_DAYS)) ?></p></details>
+<details class="obchody-navod"><summary><?= e(t('How to move an application')) ?></summary><p class="napoveda" id="uchazeci-navod"><?= e(t('Drag a card to another column, or choose its status and press Move – with a mouse they are behind ⋯ on the card. With the keyboard: focus the handle of a card, press Space, choose the column with the arrow keys and press Space again; Esc cancels. Rejected asks for the reason. Hired and Rejected show the applications decided in the last %d days; the list has all of them.', Applications::BOARD_DECIDED_DAYS)) ?></p></details>
 <div class="obchody-tabule" data-applications-board>
-<?php foreach (Store::STATUSES as $status): $cards = $board['columns'][$status]; ?>
+<?php foreach (Applications::STATUSES as $status): $cards = $board['columns'][$status]; ?>
 	<section class="obchody-sloupec<?= $status === 'hired' ? ' obchody-won' : ($status === 'rejected' ? ' obchody-lost' : '') ?>" data-board-status="<?= e($status) ?>"<?= $status === 'rejected' ? ' data-board-needs-reason' : '' ?> aria-labelledby="stav-<?= e($status) ?>">
 		<header class="obchody-hlava">
 			<h2 id="stav-<?= e($status) ?>"><span data-board-label><?= e($label($status)) ?></span> <span class="obchody-pocet" data-board-count<?= $board['more'][$status] > 0 ? ' data-board-more="' . (int) $board['more'][$status] . '"' : '' ?>><?= format_count(count($cards) + $board['more'][$status]) ?></span></h2>
-<?php if (in_array($status, Store::DECIDED, true)): ?>
-			<p class="obchody-soucty"><?= e(t('decided in the last %d days', Store::BOARD_DECIDED_DAYS)) ?></p>
+<?php if (in_array($status, Applications::DECIDED, true)): ?>
+			<p class="obchody-soucty"><?= e(t('decided in the last %d days', Applications::BOARD_DECIDED_DAYS)) ?></p>
 <?php endif ?>
 		</header>
 		<ol class="obchody-karty" data-board-cards>
@@ -68,7 +68,7 @@ $label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $stat
 					<span class="stitek" title="<?= e(t('Kept for future openings')) ?>"><?= e(t('pool')) ?></span>
 <?php endif ?>
 <?php if ($c['reject_reason'] !== null): ?>
-					<span data-board-reason><?= e(t(Store::REJECT_REASONS[$c['reject_reason']] ?? (string) $c['reject_reason'])) ?></span>
+					<span data-board-reason><?= e(t(Applications::REJECT_REASONS[$c['reject_reason']] ?? (string) $c['reject_reason'])) ?></span>
 <?php endif ?>
 <?php if ($initials !== ''): ?>
 					<span class="obchod-osoba" title="<?= e($owner) ?>"><span aria-hidden="true"><?= e($initials) ?></span><span class="navod-skryte"><?= e(t('Responsible person: %s', $owner)) ?></span></span>
@@ -78,14 +78,14 @@ $label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $stat
 					<?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="return" value="board"><input type="hidden" name="job" value="<?= e($job) ?>">
 					<label class="navod-skryte" for="stav-<?= $id ?>"><?= e(t('Status of application #%s', (string) $id)) ?></label>
 					<select id="stav-<?= $id ?>" name="status" aria-describedby="uchazeci-navod">
-<?php foreach (Store::STATUSES as $option): ?>
+<?php foreach (Applications::STATUSES as $option): ?>
 						<option value="<?= e($option) ?>"<?= $option === $status ? ' selected data-current' : '' ?>><?= e($label($option)) ?></option>
 <?php endforeach ?>
 					</select>
 					<span class="uchazec-duvod">
 						<label class="navod-skryte" for="duvod-<?= $id ?>"><?= e(t('Reason when rejected')) ?></label>
 						<select id="duvod-<?= $id ?>" name="reject_reason">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 							<option value="<?= e($key) ?>"<?= $key === $c['reject_reason'] ? ' selected' : '' ?>><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 						</select>
@@ -109,7 +109,7 @@ $label = fn (string $status): string => t(Store::STATUS_LABELS[$status] ?? $stat
 	<p id="uchazeci-duvod-nadpis" data-board-pop-title><?= e(t('Reason when rejected')) ?></p>
 	<label for="uchazeci-duvod-vyber"><?= e(t('Reason when rejected')) ?></label>
 	<select id="uchazeci-duvod-vyber">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 		<option value="<?= e($key) ?>"><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 	</select>

@@ -13,7 +13,7 @@ mcp save_redirects '{"redirects":[{"from":"/café-n319","to":"/kontakt-39","code
 expect "3.19 (N319-2) MCP save_redirects: the accent twin is refused and the saved one named" "$(mcp_value refused)|$(mcp_value results 0 existing)|$(sq "SELECT na_adresu FROM ka_presmerovani WHERE z_adresy = 'cafe-n319'")" "1|/cafe-n319|o-nas-39"
 # an automatic writer (a changed slug, an import) has nobody to ask: the new address wins, the row it took over is an event
 EVENTS319=$(sq "SELECT COALESCE(MAX(id), 0) FROM ka_events")
-(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); Kaleta\Admin\Modules\Redirects::add($app->db(), "café-n319", "kontakt-39", false);')
+(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); Kaleta\Core\RedirectStore::add($app->db(), "café-n319", "kontakt-39", false);')
 expect "3.19 (N319-2) automatic writer: café-n319 takes the row over with its exact form, recorded with what it replaced" \
   "$(sq "SELECT GROUP_CONCAT(CONCAT(z_adresy, '>', na_adresu, '>', source_norm)) FROM ka_presmerovani WHERE z_adresy = 'cafe-n319'")|$(sq "SELECT CONCAT(severity, '|', JSON_UNQUOTE(JSON_EXTRACT(data, '\$.replaced')), '|', JSON_UNQUOTE(JSON_EXTRACT(data, '\$.replaced_to'))) FROM ka_events WHERE id > $EVENTS319 AND type = 'redirect.replaced'")" \
   "café-n319>kontakt-39>café-n319|warning|/cafe-n319|/o-nas-39"

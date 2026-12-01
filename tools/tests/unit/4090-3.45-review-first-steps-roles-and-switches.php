@@ -30,7 +30,7 @@ check('3.45 review L4/L5: the reserved level names; Auth::TYPES[0] is "team memb
 
 // L8: over MCP a yes/no setting takes 1/0, true/false, ano/ne, yes/no, on/off (and empty) and refuses any other word; the
 // form's verifyValue is unchanged (an unknown word is off there, as the checkbox sends nothing)
-$r345S = Kaleta\Admin\Modules\Settings::class;
+$r345S = Kaleta\Core\SettingsRules::class;
 check('3.45 review L8: strictSwitchRefuses – unknown words of a yes/no setting only; verifyValue as before', [
     array_map(fn (string $v): bool => $r345S::strictSwitchRefuses('share_buttons', $v), ['enabled', 'y', 'ja', 'si', 'yes', 'NO', ' on ', 'off', '1', '0', 'true', 'false', 'ano', 'ne', '']),
     $r345S::strictSwitchRefuses('site_name', 'enabled'), $r345S::strictSwitchRefuses('nonexistent', 'enabled'),

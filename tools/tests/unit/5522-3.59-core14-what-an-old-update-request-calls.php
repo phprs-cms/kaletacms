@@ -5,8 +5,12 @@
  * (the autoloader reads them from disk). So whatever the old request calls after the copy, on a class it may not have loaded
  * before, must still exist in the new release with a signature the old call fits: Migration::apply (the background job of a
  * visitor's request never loaded Migration), OldSettingsKeys::adopt and Names::physical (called by the old Migration),
- * Events::record, Mail::send, and what admin.php calls after the response (Webhook/Mail/Contacts::afterResponse,
- * Notifications::afterAdminResponse, TestSeams::headers, MediaStaging::promotePublished).
+ * Events::record, Mail::send, what admin.php calls after the response (Webhook/Mail/Contacts::afterResponse,
+ * Notifications::afterAdminResponse, TestSeams::headers, MediaStaging::promotePublished) and what index.php calls after the
+ * response (3.60 review): the cron route runs the job "updates" inside Front\Kernel::handle(), so on a site with automatic
+ * updates the old index.php reaches its after-response lines with the new files already on disk – Webhook/Contacts/Mail::
+ * afterResponse, Notifications::runInBackground, Updater::runInBackground and, in the index.php of 3.42–3.59,
+ * Quotes::afterResponse (kept as a forward to QuoteIntake until 4.1).
  *
  * The list below is the contract the LAST 3.x release relies on when it installs 4.0: 4.0 must keep these methods (and ship
  * their class files) until 4.1. The second check reads the calls from the code itself, so a new call after the copy has to be
@@ -36,6 +40,12 @@ $u5522Pinned = [
     'Kaleta\Core\Mail::afterResponse' => ['Kaleta\Core\App'],
     'Kaleta\Core\Contacts::afterResponse' => ['Kaleta\Core\App'],
     'Kaleta\Core\Notifications::afterAdminResponse' => ['Kaleta\Core\App'],
+    // index.php after Front\Kernel::handle() – the cron request whose job "updates" installed (Webhook/Mail/Contacts above);
+    // Quotes::afterResponse is the call of the index.php of 3.42–3.59, QuoteIntake::afterResponse the one of 3.60 on
+    'Kaleta\Core\Quotes::afterResponse' => ['Kaleta\Core\App'],
+    'Kaleta\Core\QuoteIntake::afterResponse' => ['Kaleta\Core\App'],
+    'Kaleta\Core\Notifications::runInBackground' => ['Kaleta\Core\App'],
+    'Kaleta\Core\Updater::runInBackground' => ['Kaleta\Core\App'],
 ];
 
 $u5522Broken = [];
@@ -83,7 +93,11 @@ $u5522Sources = [
         $u5522Body(Kaleta\Core\Migration::class, 'apply'),
         $u5522Body(Kaleta\Core\Migration::class, 'statements'),
     ],
-    '' => [(string) substr((string) file_get_contents($u5522Root . '/admin.php'), (int) strpos((string) file_get_contents($u5522Root . '/admin.php'), '->handle();'))],
+    '' => array_map(static function (string $entry) use ($u5522Root): string {
+        $code = (string) file_get_contents($u5522Root . '/' . $entry);
+
+        return (string) substr($code, (int) strpos($code, '->handle()'));
+    }, ['admin.php', 'index.php']),
 ];
 $u5522Loaded = ['Kaleta\Core\Updater', 'Kaleta\Core\Migration', 'Kaleta\Core\Settings', 'Kaleta\Core\Db', 'Kaleta\Core\Language'];
 $u5522Found = [];
@@ -103,9 +117,10 @@ $u5522Found = array_values(array_unique($u5522Found));
 sort($u5522Found);
 check('3.59 CORE-14: the code after the copy calls only the pinned methods (a new call there joins the list above and is kept)',
     array_values(array_diff($u5522Found, array_keys($u5522Pinned))), []);
-check('3.59 CORE-14: the reader of the code finds the calls it should (Migration::apply, Events::record, OldSettingsKeys::adopt, Mail::send, the after-response calls)',
+check('3.59 CORE-14: the reader of the code finds the calls it should (Migration::apply, Events::record, OldSettingsKeys::adopt, Mail::send, the after-response calls of admin.php and index.php)',
     array_values(array_diff(['Kaleta\Core\Events::record', 'Kaleta\Core\OldSettingsKeys::adopt', 'Kaleta\Core\Mail::send', 'Kaleta\Core\Webhook::afterResponse',
-        'Kaleta\Core\Notifications::afterAdminResponse', 'Kaleta\Core\Names::physical'], $u5522Found)), []);
+        'Kaleta\Core\Notifications::afterAdminResponse', 'Kaleta\Core\Names::physical', 'Kaleta\Core\QuoteIntake::afterResponse',
+        'Kaleta\Core\Notifications::runInBackground'], $u5522Found)), []);
 
 // the old Migration::apply calls each data migration as (require $file)($db, $settings)
 $u5522Shapes = [];

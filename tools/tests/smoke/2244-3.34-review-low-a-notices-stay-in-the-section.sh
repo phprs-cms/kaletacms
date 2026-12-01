@@ -9,10 +9,10 @@ expect "3.34 review low (a): the move by form clears a responsible person withou
   "$(sq "SELECT IFNULL(assignee_id, 'nobody') FROM ka_applications WHERE id = $LA_A")|$(sq "SELECT GROUP_CONCAT(user_id = $LA_ADMIN) FROM ka_notifications WHERE target = 'application:$LA_A'")" "nobody|1"
 # deletion_due goes only to someone who may open Applications
 sq "UPDATE ka_applications SET assignee_id = $LA_OLGA, source_enquiry_id = NULL, last_activity_at = '$(site_time '-6 months +3 days')' WHERE id = $LA_A; DELETE FROM ka_notifications WHERE target = 'application:$LA_A'; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_months', '6')" > /dev/null
-t334_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+t334_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.34 review low (a): no deletion_due for a responsible person without Applications" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE target = 'application:$LA_A' AND kind = 'deletion_due'")" "0"
 sq "UPDATE ka_applications SET assignee_id = $LA_ADMIN WHERE id = $LA_A" > /dev/null
-t334_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+t334_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.34 review low (a): an administrator gets it" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE target = 'application:$LA_A' AND kind = 'deletion_due' AND user_id = $LA_ADMIN")" "1"
 t334_php 'Kaleta\Core\Applications::delete($app, ['"$LA_A"'], false);' > /dev/null
 r334_off

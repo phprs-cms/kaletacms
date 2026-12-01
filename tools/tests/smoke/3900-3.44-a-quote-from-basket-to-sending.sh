@@ -39,7 +39,7 @@ sq "INSERT INTO ka_poptavky (datum, formular, email, stav, data) VALUES ('$A344_
 A344_MANUAL=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE email = 'rucni344@example.cz'"); A344_MANUAL="${A344_MANUAL:-0}"
 expect "3.44 (N163): a basket line in a field of an enquiry without a site form still becomes a quote line" \
   "$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
-    echo implode(",", array_map(fn (array $l): string => ($l["item_id"] ?? "-") . "x" . $l["quantity"], Kaleta\Core\Quotes::linesFromEnquiry($app, (int) $argv[1])["lines"]));' -- "$A344_MANUAL")" "${A344_G3}x5"
+    echo implode(",", array_map(fn (array $l): string => ($l["item_id"] ?? "-") . "x" . $l["quantity"], Kaleta\Core\QuoteIntake::linesFromEnquiry($app, (int) $argv[1])["lines"]));' -- "$A344_MANUAL")" "${A344_G3}x5"
 # what a visitor cannot put into the basket: an unknown item, a collection neither products nor mapped, a quantity of 0
 A344_OTHER=$(sq "SELECT k.seo_link FROM ka_kolekce k JOIN ka_kolekce_polozky p ON p.idk = k.idk WHERE k.preset = '' AND k.idk <> $A344_IDK AND p.zobrazit = 1 AND p.smazano IS NULL LIMIT 1")
 A344_OTHER_ITEM=$(sq "SELECT p.seo_link FROM ka_kolekce k JOIN ka_kolekce_polozky p ON p.idk = k.idk WHERE k.seo_link = '$A344_OTHER' AND p.zobrazit = 1 AND p.smazano IS NULL LIMIT 1")
@@ -60,7 +60,7 @@ for a344_tool in 'list_collection_items {"collection":"produkty-342"}' 'get_buil
 done
 expect "3.44: the basket on a mapped collection puts no internal price on any page, JSON-LD, .md, llms.txt, search or item tool" "${A344_LEAKS:-none}" "none"
 
-# N168 (a): at most Quotes::AUTO_DRAFT_DAILY_MAX prepared drafts a day; the first refusal leaves one warning event
+# N168 (a): at most QuoteIntake::AUTO_DRAFT_DAILY_MAX prepared drafts a day; the first refusal leaves one warning event
 cat > "$WORK/a344-cap.php" <<'PHP'
 <?php
 require 'system/bootstrap.php';
@@ -70,14 +70,14 @@ use Kaleta\Core\Quotes;
 $db = $app->db();
 $now = date('Y-m-d H:i:s');
 // 3.44 review L4: the day's count is the marker quote_auto_drafts_day (discarded drafts count too)
-$app->settings()->set('quote_auto_drafts_day', Kaleta\Core\Clock::today() . '|' . Quotes::AUTO_DRAFT_DAILY_MAX);
+$app->settings()->set('quote_auto_drafts_day', Kaleta\Core\Clock::today() . '|' . Kaleta\Core\QuoteIntake::AUTO_DRAFT_DAILY_MAX);
 $enquiry = fn (): int => $db->insert('poptavky', ['datum' => $now, 'formular' => 'Poptávka 344 strop', 'email' => 'strop344@example.cz', 'stav' => 0, 'data' => json_encode([['Kód', 'LH-L2']])]);
 $events = fn (): int => (int) $db->value("SELECT COUNT(*) FROM {events} WHERE type = 'quote.auto_draft_limit' AND created_at >= ?", [date('Y-m-d') . ' 00:00:00']);
-$out = [Quotes::prepareDraft($app, $enquiry()) === null ? 'over:none' : 'over:draft', 'events:' . $events()];
-$out[] = Quotes::prepareDraft($app, $enquiry()) === null ? 'again:none' : 'again:draft';
+$out = [Kaleta\Core\QuoteIntake::prepareDraft($app, $enquiry()) === null ? 'over:none' : 'over:draft', 'events:' . $events()];
+$out[] = Kaleta\Core\QuoteIntake::prepareDraft($app, $enquiry()) === null ? 'again:none' : 'again:draft';
 $out[] = 'events:' . $events();
-$app->settings()->set('quote_auto_drafts_day', Kaleta\Core\Clock::today() . '|' . (Quotes::AUTO_DRAFT_DAILY_MAX - 1));
-$out[] = Quotes::prepareDraft($app, $enquiry()) === null ? 'under:none' : 'under:draft';
+$app->settings()->set('quote_auto_drafts_day', Kaleta\Core\Clock::today() . '|' . (Kaleta\Core\QuoteIntake::AUTO_DRAFT_DAILY_MAX - 1));
+$out[] = Kaleta\Core\QuoteIntake::prepareDraft($app, $enquiry()) === null ? 'under:none' : 'under:draft';
 $db->run("DELETE FROM {quote_lines} WHERE quote_id IN (SELECT id FROM {quotes} WHERE enquiry_id IN (SELECT idp FROM {poptavky} WHERE email = 'strop344@example.cz'))");
 $db->run("DELETE FROM {quotes} WHERE enquiry_id IN (SELECT idp FROM {poptavky} WHERE email = 'strop344@example.cz')");
 $app->settings()->set('quote_auto_drafts_day', '');

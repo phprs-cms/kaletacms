@@ -229,7 +229,7 @@ final class Media extends Module
         $uploaded = [];
         $errors = [];
         $imageCount = 0;
-        foreach (self::uploadedFiles() as $file) {
+        foreach (array_slice($this->request->fileList('soubory'), 0, 30) as $file) {
             try {
                 $data = self::store($this->app, $file, $section);
                 $imageCount += $data['nahl_poloha'] !== '' ? 1 : 0;
@@ -281,7 +281,7 @@ final class Media extends Module
      * the attachments of a request to Claude, 2.15): an image resized with variants, an SVG cleaned, an attachment (PDF,
      * documents…) as it is. Returns the media row with its new id.
      *
-     * @param array<string, mixed> $file item of $_FILES (uploadedFiles)
+     * @param array<string, mixed> $file one upload of Request::fileList
      * @return array<string, mixed>
      * @throws \RuntimeException with the reason (an admin text to translate with t())
      */
@@ -626,26 +626,13 @@ final class Media extends Module
     }
 
     /**
-     * A file input of $_FILES (multiple too) converted to a list of individual files, at most $max of them.
+     * A file input of $_FILES (multiple too) converted to a list of individual files, at most $max of them. Forwarder
+     * (3.60, ADMIN-10): Request::fileList does the work; the module itself reads its own request.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{name: string, type: string, tmp_name: string, error: int, size: int}>
      */
     public static function uploadedFiles(string $field = 'soubory', int $max = 30): array
     {
-        $f = $_FILES[$field] ?? null;
-        if (!is_array($f)) {
-            return [];
-        }
-        if (!is_array($f['name'])) {
-            return $f['error'] === UPLOAD_ERR_NO_FILE ? [] : [$f];
-        }
-        $files = [];
-        foreach (array_keys($f['name']) as $i) {
-            if ($f['error'][$i] !== UPLOAD_ERR_NO_FILE) {
-                $files[] = ['name' => $f['name'][$i], 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
-            }
-        }
-
-        return array_slice($files, 0, $max);
+        return array_slice(\Kaleta\Core\Request::fromGlobals()->fileList($field), 0, $max);
     }
 }

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Kaleta\Core\ApplicationCounts;
+use Kaleta\Core\ApplicationReplies;
+use Kaleta\Core\ApplicationRetention;
 use Kaleta\Core\Applications;
 use Kaleta\Core\TalentPool;
 
@@ -43,9 +45,9 @@ $c340Rows = [
 ];
 $c340Ids = fn (array $due): array => array_column($due, 'id');
 check('3.40 reminder: once per deletion day – the same day stays quiet, a moved day is announced again, a 3.34 bell entry (true) never again; hired ones with $hired, rejected never', [
-    $c340Ids(Applications::dueForWarning($c340Rows, 6, '2026-11-11', [])), $c340Ids(Applications::dueForWarning($c340Rows, 6, '2026-11-11', [], true)),
-    $c340Ids(Applications::dueForWarning($c340Rows, 6, '2026-11-11', [1 => '2026-11-15', 2 => '2026-11-15'], true)),
-    $c340Ids(Applications::dueForWarning($c340Rows, 6, '2026-11-11', [1 => '2026-11-13', 2 => true], true))],
+    $c340Ids(ApplicationRetention::dueForWarning($c340Rows, 6, '2026-11-11', [])), $c340Ids(ApplicationRetention::dueForWarning($c340Rows, 6, '2026-11-11', [], true)),
+    $c340Ids(ApplicationRetention::dueForWarning($c340Rows, 6, '2026-11-11', [1 => '2026-11-15', 2 => '2026-11-15'], true)),
+    $c340Ids(ApplicationRetention::dueForWarning($c340Rows, 6, '2026-11-11', [1 => '2026-11-13', 2 => true], true))],
     [[1], [1, 2], [], [1]]);
 
 // the renewal e-mail and its page speak every visitor language (cs/de/es and the others); the German informal overlay has its own
@@ -67,5 +69,5 @@ foreach (['cs', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'sk', 'hu', 'zh', 'zh-hant',
 }
 check('3.40: the texts of the renewal e-mail and its page are in every visitor dictionary, with their placeholders', $c340Missing, []);
 check('3.40: the counts table is in the English name map; the statistics, board and talent pool are plain reads of the section', [
-    Kaleta\Core\Names::table('application_counts'), Applications::BOARD_DECIDED_DAYS, Applications::BULK_MAX],
+    Kaleta\Core\Names::table('application_counts'), Applications::BOARD_DECIDED_DAYS, ApplicationReplies::BULK_MAX],
     ['application_counts', 30, 100]);

@@ -33,12 +33,6 @@ final class Company
         'EducationalOrganization' => 'school and courses',
     ];
 
-    /** Days of the week: abbreviations (Czech and English) → schema.org. */
-    private const array DAYS = [
-        'po' => 'Monday', 'ut' => 'Tuesday', 'st' => 'Wednesday', 'ct' => 'Thursday', 'pa' => 'Friday', 'so' => 'Saturday', 'ne' => 'Sunday',
-        'mo' => 'Monday', 'tu' => 'Tuesday', 'we' => 'Wednesday', 'th' => 'Thursday', 'fr' => 'Friday', 'sa' => 'Saturday', 'su' => 'Sunday',
-    ];
-
     /** Address in lines (street; postcode and city; country, only when it is not Czech) – Core\SenderIdentity since 3.51. @return list<string> */
     public static function address(Settings $s): array
     {
@@ -49,44 +43,6 @@ final class Company
     public static function openingHoursLines(Settings $s): array
     {
         return array_values(array_filter(array_map('trim', preg_split('/\R/u', $s->get('company_hours')) ?: []), fn (string $r): bool => $r !== ''));
-    }
-
-    /**
-     * Parses opening hours for schema.org. An unknown line = null (Settings rejects it with a message).
-     *
-     * @return list<array{dny: list<string>, od: string, do: string}>|null
-     */
-    public static function parseOpeningHours(string $text): ?array
-    {
-        $result = [];
-        foreach (array_filter(array_map('trim', preg_split('/\R/u', $text) ?: [])) as $row) {
-            $r = mb_strtolower(remove_diacritics(str_replace(['–', '—', '−'], '-', $row)));
-            if (!preg_match('/^([a-z]{2})[a-z.]*\s*(?:-\s*([a-z]{2})[a-z.]*)?\s*:?\s+(.+)$/', $r, $m) || !isset(self::DAYS[$m[1]]) || ($m[2] !== '' && !isset(self::DAYS[$m[2]]))) {
-                return null;
-            }
-            $days = self::dayRange($m[1], $m[2]);
-            if (preg_match('/^(zavreno|closed|-)$/', trim($m[3]))) {
-                continue;
-            }
-            foreach (preg_split('/\s*[,;]\s*/', trim($m[3])) ?: [] as $segment) {
-                if (!preg_match('/^(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?$/', $segment, $c) || (int) $c[1] > 24 || (int) $c[3] > 24) {
-                    return null;
-                }
-                $result[] = ['dny' => $days, 'od' => sprintf('%02d:%s', $c[1], $c[2] !== '' ? $c[2] : '00'), 'do' => sprintf('%02d:%s', $c[3], ($c[4] ?? '') !== '' ? $c[4] : '00')];
-            }
-        }
-
-        return $result;
-    }
-
-    /** @return list<string> */
-    private static function dayRange(string $from, string $to): array
-    {
-        $order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        $a = array_search(self::DAYS[$from], $order, true);
-        $b = $to === '' ? $a : array_search(self::DAYS[$to], $order, true);
-
-        return $b >= $a ? array_slice($order, (int) $a, (int) $b - (int) $a + 1) : array_merge(array_slice($order, (int) $a), array_slice($order, 0, (int) $b + 1));
     }
 
     /**

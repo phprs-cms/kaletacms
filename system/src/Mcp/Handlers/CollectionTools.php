@@ -26,36 +26,36 @@ trait CollectionTools
     public static function collectionToolsDefinitions(): array
     {
         return [
-            'seznam_kolekci' => ['Kolekce webu (reference, tým, produkty…) s poli a počty položek. Na web je dostane prvek „kolekce“ (Výpis kolekce) ve stavbě; uvnitř se {{klic}} nahradí hodnotou položky ({{nazev}}, {{url}} = detail, {{datum}}, {{obrazek}} = obrázek stránky položky, jinak její první obrázkové pole, a vlastní pole).', Schema::object([])],
-            'vytvor_kolekci' => ['Založí kolekci (správce). Pole: seznam {popisek, typ}; typ = ' . implode(' | ', array_keys(Collections::FIELD_TYPES)) . '. Klíč pole vznikne z popisku.',
-                Schema::object(['nazev' => Schema::text('Název, např. Reference'), 'adresa' => Schema::text('Adresa kolekce v URL (nepovinné, jinak z názvu), např. guide'),
-                    'pole' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => '[{"popisek":"Citát","typ":"radky"},{"popisek":"Logo","typ":"obrazek"}]'],
-                    'detail' => ['type' => 'boolean', 'description' => 'true = každá položka má vlastní stránku /<kolekce>/<položka>'],
-                    'admin_menu' => ['type' => 'boolean', 'description' => 'Vlastní položka v levém menu administrace – přímý odkaz na položky kolekce (3.18.3; výchozí true)'],
-                    'icon' => Schema::text('Ikona v menu administrace a v seznamu kolekcí (3.19; nepovinné): klíč vestavěné sady ikon (Builder\\Icons), prázdná = ikona seznamu'), 'schema_org' => ['type' => 'object', 'description' => 'Structured data of item pages (1.9): {"type":"Service|Person|Product|Event|FAQPage|LocalBusiness","fields":{"price":"price_field_key",…},"currency":"EUR"}; properties per type in builder_schema collection_schema; {} or {"type":""} = none']], ['nazev'])],
-            'uprav_kolekci' => ['Změní název, adresu, stránky položek nebo pole kolekce (správce). Pole = celý nový seznam; u stávajících pošli i "klic" (hodnoty položek zůstanou), pole bez klíče je nové, vynechané pole zmizí z formuláře.',
-                Schema::object(['kolekce' => Schema::text('současná adresa (seo_link) kolekce'), 'nazev' => Schema::text('nový název (nepovinné)'), 'adresa' => Schema::text('nová adresa v URL (nepovinné)'),
-                    'detail' => ['type' => 'boolean', 'description' => 'stránky položek zapnuté / vypnuté (nepovinné)'],
-                    'admin_menu' => ['type' => 'boolean', 'description' => 'vlastní položka v levém menu administrace zapnutá / vypnutá (3.18.3; nepovinné)'],
-                    'icon' => Schema::text('ikona v menu administrace (3.19; nepovinné); prázdná = ikona seznamu'),
-                    'pole' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => '[{"klic":"citat","popisek":"Citát","typ":"radky"},{"popisek":"Nové pole","typ":"text"}] (nepovinné)'], 'schema_org' => ['type' => 'object', 'description' => 'Structured data of item pages (1.9): {"type":"Service|Person|Product|Event|FAQPage|LocalBusiness","fields":{"price":"price_field_key",…},"currency":"EUR"}; properties per type in builder_schema collection_schema; {} or {"type":""} = none']], ['kolekce'])],
-            'seznam_polozek_kolekce' => ['Položky kolekce včetně hodnot polí, po 50 na stránku (celkem vrací počet). Filtr: hledaný text v názvu a hodnotách, pole=hodnota, jazyk, jen zobrazené. In a document library (preset documents) every item also carries downloads {last_30_days, total} and latest_url – the stable address of its current file.', Schema::object([
-                'kolekce' => Schema::text('adresa (seo_link) kolekce'), 'hledat' => Schema::text('text v názvu nebo hodnotách polí (nepovinné)'),
-                'pole' => Schema::text('klíč pole pro přesnou shodu (nepovinné)'), 'hodnota' => Schema::text('hodnota pole pro přesnou shodu'),
-                'jazyk' => Schema::text('jazyková verze (prázdné = výchozí; nepovinné)'), 'jen_zobrazene' => ['type' => 'boolean', 'description' => 'jen položky zobrazené na webu'],
-                'strana' => Schema::number('stránka od 1'), 'kategorie' => Schema::text('only items in the category with this slug, its subcategories included (optional)'),
+            'seznam_kolekci' => ['', Schema::object([])],
+            'vytvor_kolekci' => ['',
+                Schema::object(['nazev' => Schema::text(), 'adresa' => Schema::text(),
+                    'pole' => ['type' => 'array', 'items' => ['type' => 'object']],
+                    'detail' => ['type' => 'boolean'],
+                    'admin_menu' => ['type' => 'boolean'],
+                    'icon' => Schema::text(), 'schema_org' => ['type' => 'object']], ['nazev'])],
+            'uprav_kolekci' => ['',
+                Schema::object(['kolekce' => Schema::text(), 'nazev' => Schema::text(), 'adresa' => Schema::text(),
+                    'detail' => ['type' => 'boolean'],
+                    'admin_menu' => ['type' => 'boolean'],
+                    'icon' => Schema::text(),
+                    'pole' => ['type' => 'array', 'items' => ['type' => 'object']], 'schema_org' => ['type' => 'object']], ['kolekce'])],
+            'seznam_polozek_kolekce' => ['', Schema::object([
+                'kolekce' => Schema::text(), 'hledat' => Schema::text(),
+                'pole' => Schema::text(), 'hodnota' => Schema::text(),
+                'jazyk' => Schema::text(), 'jen_zobrazene' => ['type' => 'boolean'],
+                'strana' => Schema::number(), 'kategorie' => Schema::text(),
             ], ['kolekce'])],
-            'uloz_polozku_kolekce' => ['Přidá položku do kolekce, nebo změní existující (s id). Bez "zobrazit": true zůstane skrytá.',
-                Schema::object(['kolekce' => Schema::text('adresa (seo_link) kolekce'), 'id' => Schema::number('ID položky – jen při úpravě'), 'nazev' => Schema::text('Název položky (u nové povinný, při úpravě jen když se mění)'),
-                    'adresa' => Schema::text('Adresa položky v URL (nepovinné, jinak z názvu), např. install'), 'jazyk' => Schema::text('jazyková verze položky u vícejazyčného webu (prázdné = výchozí); překlad má stejnou adresu jako originál – přepínač jazyků a hreflang je propojí'),
-                    'data' => ['type' => 'object', 'description' => 'Hodnoty polí podle klíčů ze seznam_kolekci, např. {"citat":"…","logo":"media/…"}'],
-                    'poradi' => Schema::number('Pořadí, menší = dřív'), 'zobrazit' => ['type' => 'boolean', 'description' => 'true = položka je na webu (jen na pokyn uživatele)'],
-                    'seo_titulek' => Schema::text('Title for search engines (optional, otherwise the name)'), 'popis' => Schema::text('Description for search engines, up to 160 characters (optional, otherwise from the first longer text field)'),
-                    'obrazek' => Schema::text('Image for sharing on social networks (path from Media; optional, otherwise the first image field)'),
-                    'noindex' => ['type' => 'boolean', 'description' => 'true = keep the item page out of search engines, the sitemap, llms.txt and site search'], 'canonical_url' => Schema::text('Canonical URL: https://… or /path on the site; empty = this page'),
-                    'zverejnit_od' => Schema::text('Scheduled publishing of a hidden item YYYY-MM-DD HH:MM (only when the user explicitly asks; empty = cancel)'),
-                    'valid_until' => Schema::text('True until YYYY-MM-DD: after this day it hides itself; empty string = always (optional)'), 'review_by' => Schema::text('Review by YYYY-MM-DD: on this day the site audit and the event content.review ask the user to check it; empty string = none (optional)'),
-                    'kategorie' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Category slugs of the collection (list_collection_categories) – the whole new list; [] = none; leave it out to keep them']], ['kolekce'])],
+            'uloz_polozku_kolekce' => ['',
+                Schema::object(['kolekce' => Schema::text(), 'id' => Schema::number(), 'nazev' => Schema::text(),
+                    'adresa' => Schema::text(), 'jazyk' => Schema::text(),
+                    'data' => ['type' => 'object'],
+                    'poradi' => Schema::number(), 'zobrazit' => ['type' => 'boolean'],
+                    'seo_titulek' => Schema::text(), 'popis' => Schema::text(),
+                    'obrazek' => Schema::text(),
+                    'noindex' => ['type' => 'boolean'], 'canonical_url' => Schema::text(),
+                    'zverejnit_od' => Schema::text(),
+                    'valid_until' => Schema::text(), 'review_by' => Schema::text(),
+                    'kategorie' => ['type' => 'array', 'items' => ['type' => 'string']]], ['kolekce'])],
             'delete_collection_item' => ['Moves a collection item to the trash (only when the user explicitly asks). It disappears from the site and can be restored for 30 days.',
                 Schema::object(['collection' => Schema::text('collection slug'), 'id' => Schema::number('item ID')], ['collection', 'id'])],
             'delete_collection' => ['Deletes a whole collection with all its items and its item template, for good (administrators; only when the user explicitly asks for this collection). Lists and pages that show it become empty.',
@@ -788,5 +788,22 @@ trait CollectionTools
     private function toolRestoreItemVersion(string $name, array $a): mixed
     {
         return $this->toolListItemVersions($name, $a);
+    }
+
+    /** Structured data of a collection from Claude (English or Czech keys) as stored in ka_kolekce.schema_org; null = none. */
+    private static function collectionSchema(mixed $input, array $fields): ?string
+    {
+        $input = is_array($input) ? ['typ' => $input['type'] ?? $input['typ'] ?? '', 'pole' => $input['fields'] ?? $input['pole'] ?? [], 'mena' => $input['currency'] ?? $input['mena'] ?? ''] : null;
+        $clean = \Kaleta\Builder\CollectionSchema::sanitize($input, $fields);
+        if ($input !== null && $input['typ'] !== '' && $clean === null) {
+            throw new \InvalidArgumentException('Unknown structured data type. Use one of: ' . implode(', ', array_keys(\Kaleta\Builder\CollectionSchema::TYPES)) . '.');
+        }
+
+        return $clean === null ? null : (string) json_encode($clean, JSON_UNESCAPED_UNICODE);
+    }
+
+    private function collection(string $seo): array
+    {
+        return Collections::bySlug($this->app->db(), $seo) ?? throw new \InvalidArgumentException('Kolekce neexistuje. Použij seznam_kolekci.');
     }
 }

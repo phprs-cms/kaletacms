@@ -13,6 +13,8 @@ use Kaleta\Builder\Collections as KolekceObsahu;
 use Kaleta\Builder\ItemImport;
 use Kaleta\Builder\CollectionCategories as CategoryTree;
 use Kaleta\Builder\Publisher;
+use Kaleta\Core\Routes;
+use Kaleta\Core\Clock;
 
 /**
  * Collections – custom content types (references, team, products, branches…). The field definition and the item template
@@ -130,7 +132,7 @@ final class Collections extends Module
         }
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 110);
         // an unchanged slug stays, also one a later release reserved (3.7)
-        if ($seo !== ($previous['seo_link'] ?? null) && (in_array($seo, Pages::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->db))
+        if ($seo !== ($previous['seo_link'] ?? null) && (in_array($seo, Routes::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->db))
             || $this->db->value('SELECT idk FROM {kolekce} WHERE seo_link = ? AND idk <> ?', [$seo, $id]) !== null) {
             return $this->back(t('The address “%s” is already used by the system or another collection.', $seo), $id > 0 ? 'edit' : 'new', $id > 0 ? ['id' => $id] : [], 'chyba');
         }
@@ -285,7 +287,7 @@ final class Collections extends Module
         }
         if (!$page['visible']) {
             // 3.20 (N320-4): stamped like every edit in Pages (when and who), logged as one page shown
-            $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + Pages::edited($auth->id()), ['ids' => $page['id']]);
+            $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + Clock::edited($auth->id()), ['ids' => $page['id']]);
             \Kaleta\Core\ChangeLog::write($this->app, 'pages', 'shown', mb_substr($page['title'], 0, 80));
             \Kaleta\Core\PageCache::clear();
         }
@@ -802,7 +804,7 @@ final class Collections extends Module
         }
         \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'notice log CSV', $k['seo_link']);
 
-        return new Response(Notices::csv($this->db, $k), 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="' . $k['seo_link'] . '-log-' . date('Y-m-d') . '.csv"']);
+        return Response::csv(Notices::csv($this->db, $k), $k['seo_link'] . '-log-' . date('Y-m-d') . '.csv');
     }
 
     /** Back from the trash – hidden, so it does not appear on the site before it is checked. */

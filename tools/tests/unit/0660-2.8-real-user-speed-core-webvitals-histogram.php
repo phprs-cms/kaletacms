@@ -22,5 +22,5 @@ check('2.8: WebVitals::isRegression – more than 25 % worse with at least 30 me
     [true, false, true, false, false, false, false]);
 check('[source-pin] 2.8: the beacon script looks for nothing but its own endpoint and sends with sendBeacon', [str_contains((string) file_get_contents(KALETA_ROOT . '/image/vitals.js'), "getAttribute('data-vitals')"),
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/vitals.js'), 'navigator.sendBeacon('), preg_match('/document\.cookie|localStorage|sessionStorage/', (string) file_get_contents(KALETA_ROOT . '/image/vitals.js'))], [true, true, 0]);
-check('2.8: /vitals is a reserved address', in_array('vitals', Kaleta\Admin\Modules\Pages::RESERVED_SLUGS, true), true);
+check('2.8: /vitals is a reserved address', in_array('vitals', Kaleta\Core\Routes::RESERVED_SLUGS, true), true);
 

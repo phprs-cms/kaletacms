@@ -30,11 +30,6 @@ final class Mailing
 
     public const array NEWS_MODES = ['latest' => 'The latest news', 'chosen' => 'Chosen news items', 'none' => 'No news'];
 
-    /** 3.54 (A1): who a newsletter goes to, and the filter on top (Core\Audience). */
-    public const array AUDIENCES = Audience::AUDIENCES;
-
-    public const array AUDIENCE_FILTERS = Audience::FILTERS;
-
     /** Cron must have called /tasks (/ulohy) within this many minutes, otherwise a newsletter would stall half-way. */
     public const int CRON_MINUTES = 30;
 
@@ -143,7 +138,7 @@ final class Mailing
         }
 
         $audience = $value('audience', 'all');
-        if (!isset(self::AUDIENCES[$audience])) {
+        if (!isset(Audience::AUDIENCES[$audience])) {
             throw new \InvalidArgumentException('audience must be all or language.'); // never a wider default for a typo
         }
 
@@ -181,7 +176,7 @@ final class Mailing
             }
             $data = self::sanitize($app, $input, $n);
             // 3.54 (A2): who a scheduled newsletter goes to was confirmed when it was scheduled – it never changes behind that yes
-            if ($n['status'] === 'scheduled' && self::audienceKey($data) !== self::audienceKey($n)) {
+            if ($n['status'] === 'scheduled' && Audience::key($data) !== Audience::key($n)) {
                 throw new \DomainException('The audience of a scheduled newsletter cannot change – unschedule it first.');
             }
             $db->update('newsletters', $data + ['changed' => date('Y-m-d H:i:s')], ['id' => $id]);
@@ -269,47 +264,12 @@ final class Mailing
         return (int) $db->value('SELECT COUNT(*) FROM {odberatele} WHERE stav = 1');
     }
 
-    /** 3.54 (A1): why this newsletter's audience cannot be sent to, or null – fails closed, never wider (Audience::problem). */
-    public static function audienceProblem(App $app, array $n): ?string
-    {
-        return Audience::problem($app, $n);
-    }
-
-    /**
-     * 3.54 (A1): the one definition of a newsletter's recipients – a WHERE over "{odberatele} o" for the count shown, the
-     * send guard, the campaign-name rule and the queue (Audience::where).
-     *
-     * @return array{0: string, 1: list<mixed>}
-     */
-    public static function recipientsWhere(App $app, array $n): array
-    {
-        return Audience::where($app, $n);
-    }
-
     /** 3.54 (A1): how many subscribers the newsletter goes to now – the number shown, confirmed and compared at the start. */
     public static function recipientCount(App $app, array $n): int
     {
         [$where, $params] = Audience::where($app, $n);
 
         return (int) $app->db()->value('SELECT COUNT(*) FROM {odberatele} o WHERE ' . $where, $params);
-    }
-
-    /** 3.54: the confirmed subscribers of the audience not linked to a customer record yet (Audience::unlinked). */
-    public static function unlinkedCount(App $app, array $n): int
-    {
-        return Audience::unlinked($app, $n);
-    }
-
-    /** 3.54 (A2): why the audience is empty, in its own words – the administration and MCP show it (Audience::emptyText). */
-    public static function emptyAudience(App $app, array $n): string
-    {
-        return Audience::emptyText($app, $n);
-    }
-
-    /** 3.54: what decides who a newsletter goes to – locked while scheduled, compared by a restore (Audience::key). */
-    public static function audienceKey(array $n): string
-    {
-        return Audience::key($n);
     }
 
     /**
@@ -335,7 +295,7 @@ final class Mailing
     /** 3.54: reachableForCampaign() for this newsletter's audience – three customers on a list of 500 get no campaign name. */
     private static function tagRecipients(App $app, array $n): int
     {
-        return self::reachableForCampaign($app->db(), self::recipientsWhere($app, $n));
+        return self::reachableForCampaign($app->db(), Audience::where($app, $n));
     }
 
     /**
@@ -359,13 +319,13 @@ final class Mailing
         if ($problem !== null) {
             throw new \DomainException($problem);
         }
-        $refused = self::audienceProblem($app, $n);
+        $refused = Audience::problem($app, $n);
         if ($refused !== null) {
             throw new \DomainException($refused);
         }
         $count = self::recipientCount($app, $n);
         if ($count === 0) {
-            throw new \DomainException(self::emptyAudience($app, $n));
+            throw new \DomainException(Audience::emptyText($app, $n));
         }
         if (self::newsItems($app, $n) === [] && $n['news_mode'] !== 'none') {
             throw new \DomainException('The newsletter has no news items to send – publish a news item or choose No news.');
@@ -479,7 +439,7 @@ final class Mailing
         $db = $app->db();
         $n['tag_recipients'] = self::tagRecipients($app, $n); // 3.51 (B7): the campaign name depends on the number, taken before the render
         [$html, $text] = self::render($app, $n);
-        [$where, $params] = self::recipientsWhere($app, $n);
+        [$where, $params] = Audience::where($app, $n);
         $started = $db->transaction(function (Db $db) use ($app, $n, $html, $text, $where, $params, $expected): bool {
             // only one caller starts it (cron and an admin click may meet)
             if ($db->run("UPDATE {newsletters} SET status = 'sending', started_at = ?, html = ?, text = ? WHERE id = ? AND status IN ('draft', 'scheduled')", [Clock::now(), $html, $text, $n['id']])->rowCount() === 0) {
@@ -496,7 +456,7 @@ final class Mailing
                 throw new RecipientCountChanged($expected, $count);
             }
             if ($count === 0) {
-                throw new \DomainException(self::emptyAudience($app, $n));
+                throw new \DomainException(Audience::emptyText($app, $n));
             }
             $db->update('newsletters', ['recipients' => $count], ['id' => $n['id']]);
 
@@ -527,7 +487,7 @@ final class Mailing
                 continue;
             }
             // 3.54 (A2): the audience is counted again at the start – refused or empty, it goes back to the drafts, never "sent" to nobody
-            if (self::audienceProblem($app, $n) !== null) {
+            if (Audience::problem($app, $n) !== null) {
                 self::backToDraft($app, $n, 'audience');
                 continue;
             }
@@ -953,18 +913,6 @@ final class Mailing
     public static function campaignName(string $subject, int $id): string
     {
         return slugify($subject, 60) . ($id > 0 ? '-n' . $id : '');
-    }
-
-    /**
-     * 3.54 (C): what the newsletter did – sent, failed, skipped, unsubscribed through its links and visits from it (null
-     * when they cannot be known). Core\NewsletterResults.
-     *
-     * @param array<string, mixed> $n
-     * @return array{sent: int, failed: int, skipped: int, unsubscribed: int, visits: ?int}
-     */
-    public static function results(App $app, array $n): array
-    {
-        return NewsletterResults::of($app, $n);
     }
 
     /** Absolute URL of an image from Media; the 1200 px variant when there is one (e-mail is 600 px wide, sharp on retina). */

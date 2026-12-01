@@ -48,13 +48,13 @@ final class Form extends Element
 
     /**
      * The file types a file field offers (its accept attribute): a job application form only the CV types the server keeps
-     * (Core\Applications::CV_EXTENSIONS), any other form the attachment types (Front\Forms checks the same lists). Pure.
+     * (Core\ApplicationFiles::CV_EXTENSIONS), any other form the attachment types (Front\Forms checks the same lists). Pure.
      *
      * @return list<string>
      */
     public static function fileExtensions(bool $application): array
     {
-        return $application ? \Kaleta\Core\Applications::CV_EXTENSIONS : self::ATTACHMENT_EXTENSIONS;
+        return $application ? \Kaleta\Core\ApplicationFiles::CV_EXTENSIONS : self::ATTACHMENT_EXTENSIONS;
     }
 
     /**
@@ -250,7 +250,7 @@ final class Form extends Element
             'captcha' => t('Please confirm that you are not a robot and send the form again.'),
             'plno' => t('This event is fully booked.'),
             'uzavreno' => t('Registration is closed.'),
-            'soubory' => t('Please attach at most %d files.', \Kaleta\Core\Applications::MAX_FILES), // 3.34 review low (c): an application form
+            'soubory' => t('Please attach at most %d files.', \Kaleta\Core\ApplicationFiles::MAX_FILES), // 3.34 review low (c): an application form
             'ulozeni' => t('Your CV could not be stored, so nothing was sent. Please try again later.'),
             // 3.47: the body was over post_max_size – the numbers come from the published form and the server, never from the address
             'size' => t('The files are too large, so nothing was sent. One file can have up to %d MB, all files together up to %d MB.',

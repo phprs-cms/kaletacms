@@ -51,7 +51,9 @@ check('behaviour', Kaleta\Core\Db::quoteName('a'), '`a`');
 check('a test file is no product', str_contains((string) file_get_contents(KALETA_ROOT . '/tools/test.sh'), 'x'), true);
 $a = 'a plain text';
 check('the variable no longer holds a source', str_contains($a, 'plain'), true);
+$b = (string) file_get_contents((string) (new ReflectionClass(Kaleta\Core\Db::class))->getFileName());
+check('pin through reflection', str_contains($b, 'x'), true);
 PHP);
-check('3.36 T3 (Q6): the pin finder sees a search in a product file directly, through a variable and through a part of it – and not a rule over the tree, a behaviour, a test file or a reused variable',
-    array_map(fn (array $p): string => $p['line'] . ($p['tagged'] ? ' tagged' : ''), unit_source_pins($t3pProbe)), ['4', '5', '6 tagged']);
+check('3.36 T3 (Q6): the pin finder sees a search in a product file directly, through a variable, through a part of it and (3.60) through a class\'s file read by reflection – and not a rule over the tree, a behaviour, a test file or a reused variable',
+    array_map(fn (array $p): string => $p['line'] . ($p['tagged'] ? ' tagged' : ''), unit_source_pins($t3pProbe)), ['4', '5', '6 tagged', '13']);
 unlink($t3pProbe);

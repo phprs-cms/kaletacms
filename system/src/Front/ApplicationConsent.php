@@ -6,7 +6,7 @@ namespace Kaleta\Front;
 
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
-use Kaleta\Core\Applications;
+use Kaleta\Core\ApplicationReplies;
 use Kaleta\Core\Language;
 use Kaleta\Core\TalentPool;
 
@@ -42,7 +42,7 @@ final class ApplicationConsent
             return $invalid;
         }
 
-        return Language::runWith(Applications::languageOf($app->settings(), $row), function () use ($app, $r, $row, $token): array {
+        return Language::runWith(ApplicationReplies::languageOf($app->settings(), $row), function () use ($app, $r, $row, $token): array {
             $company = $app->settings()->get('company_name') !== '' ? $app->settings()->get('company_name') : $app->settings()->get('site_name');
             if ($r->isPost()) {
                 if ($r->post('choice') === 'delete') {

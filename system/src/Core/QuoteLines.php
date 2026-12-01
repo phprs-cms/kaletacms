@@ -8,7 +8,7 @@ namespace Kaleta\Core;
  * 3.49 (from Core\Quotes): the arithmetic and the line input of a quote – the totals (Core\Money, integer minor units, VAT
  * per rate), the discounts (a line's, the whole quote's, a price below the list), and one line as stored from what a person
  * or Claude gave (the product, its list price, the caps of quote_max_discount). It knows nothing of the customer or the
- * status, so 3.53 invoices can call it. Core\Quotes keeps forwards under the old names.
+ * status, so 3.53 invoices can call it.
  */
 final class QuoteLines
 {

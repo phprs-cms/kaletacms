@@ -23,19 +23,17 @@ trait MediaTools
     public static function mediaToolsDefinitions(): array
     {
         return [
-            'seznam_medii' => ['Naposledy nahrané obrázky a soubory s adresami a rozměry.', Schema::object(['limit' => Schema::number('1-50, výchozí 20'), 'hledat' => Schema::text('slova v názvu, popisku nebo cestě (nepovinné)')])],
-            'nahraj_soubor' => ['Nahraje soubor do Médií: obrázek (JPG, PNG, WebP, GIF – zmenší se a dostane WebP/AVIF varianty), SVG (vyčistí se), písmo WOFF2 pro design system nebo přílohu (PDF…). '
-                . 'Zadej url veřejného souboru (https – obrázek, písmo, PDF; u větších souborů vždy url), nebo data v base64 (nejvýš ' . (self::MAX_UPLOAD >> 20) . ' MB). Vrátí adresu pro prvek obrázek, obrazek_pozadi nebo vlastni_pisma.',
-                Schema::object(['nazev' => Schema::text('název souboru s příponou, např. tym-praha.jpg'), 'data' => Schema::text('obsah souboru v base64'), 'url' => Schema::text('https adresa souboru ke stažení (místo data; jen plný přístup)'),
-                    'popis' => Schema::text('popis obrázku pro nevidomé (alt); jinak z názvu')], ['nazev'])],
-            'importuj_web' => ['Import webu z jiné platformy podle adresy (správce): stránky se najdou v sitemapě nebo po odkazech, stanou se z nich skryté stránky v builderu (články jako novinky), obrázky jdou do Médií a staré adresy se přesměrují. '
-                . 'Jedno volání = jedna dávka (asi 15 s). Začni s adresa, pak volej znovu s import (id) – nejdřív se hledají stránky; ve fázi nahled ukaž uživateli, co se našlo, a teprve na jeho pokyn pošli potvrdit: true. Pokračuj, dokud faze není hotovo.',
-                Schema::object(['adresa' => Schema::text('adresa webu, např. https://www.example.com (jen pro nový import)'), 'import' => Schema::text('id rozběhnutého importu (z předchozího volání)'),
-                    'potvrdit' => ['type' => 'boolean', 'description' => 'true = importovat nalezené stránky (jen ve fázi nahled, na pokyn uživatele)'], 'jazyk' => Schema::text('jazyková verze webu (kód, např. de; jinak hlavní jazyk)'),
-                    'obrazky' => ['type' => 'boolean', 'description' => 'stáhnout obrázky do Médií (výchozí true)'], 'presmerovani' => ['type' => 'boolean', 'description' => 'přesměrovat staré adresy (výchozí true)'],
-                    'novinky' => ['type' => 'boolean', 'description' => 'články jako novinky (výchozí true)'],
-                    'ponechat_vzory' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'staré adresy, jejichž ukázková stránka webu zůstane (ve fázi nahled; ["*"] = všechny)'],
-                    'nahradit_vzory' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'staré adresy, jejichž ukázkovou stránku s why "legacy" (poznanou jen podle titulků instalace před 3.33) import přece nahradí (ve fázi nahled; každá adresa jmenovitě)']])],
+            'seznam_medii' => ['', Schema::object(['limit' => Schema::number(), 'hledat' => Schema::text()])],
+            'nahraj_soubor' => ['',
+                Schema::object(['nazev' => Schema::text(), 'data' => Schema::text(), 'url' => Schema::text(),
+                    'popis' => Schema::text()], ['nazev'])],
+            'importuj_web' => ['',
+                Schema::object(['adresa' => Schema::text(), 'import' => Schema::text(),
+                    'potvrdit' => ['type' => 'boolean'], 'jazyk' => Schema::text(),
+                    'obrazky' => ['type' => 'boolean'], 'presmerovani' => ['type' => 'boolean'],
+                    'novinky' => ['type' => 'boolean'],
+                    'ponechat_vzory' => ['type' => 'array', 'items' => ['type' => 'string']],
+                    'nahradit_vzory' => ['type' => 'array', 'items' => ['type' => 'string']]])],
             'update_media' => ['Changes a Media file: alt (screen-reader text, also its name), caption, author, image focal point. Owner or administrator only.',
                 Schema::object(['id' => Schema::number('file ID from list_media'), 'alt' => Schema::text('alternative text'), 'caption' => Schema::text('caption below the image'), 'author' => Schema::text('photo author'),
                     'focal_point' => Schema::text('"x% y%" (0-100), "" = centre')], ['id'])],

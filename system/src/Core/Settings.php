@@ -38,11 +38,11 @@ final class Settings
         'triage_assistant' => '0',      // new enquiries are sorted by the AI assistant (2.12, Core\Triage) – off: the text goes to the AI provider
         'job_applications_months' => '0', // applications to job openings (enquiries from a Job openings item page, Core\Jobs) are deleted after this many months; 0 = like other enquiries
         'applications_months' => '6',   // 3.34 (Core\Applications): a decided application is deleted this many months after the decision, an undecided one after this long without activity; 0 = keep. Migration 0120 (and the first move by form) starts it at job_applications_months when set, otherwise at enquiries_months – an update never shortens the retention (3.34 review H1)
-        'applications_retention_confirmed' => '', // 3.34 review H1, second review N8: the highest application id an administrator confirmed by saving Applications → Settings; moved ones above it are never deleted (Core\Applications::confirmedUpTo)
+        'applications_retention_confirmed' => '', // 3.34 review H1, second review N8: the highest application id an administrator confirmed by saving Applications → Settings; moved ones above it are never deleted (Core\ApplicationRetention::confirmedUpTo)
         'applications_pool_months' => '12', // 3.34: how long the consent for future openings keeps an application (pool_until)
         'applications_notify_full' => '0', // 3.34: the e-mail about a new application carries the fields (otherwise the position and a link only)
         'applications_claude' => '1',   // 3.34: Claude may read applications through the connection of a user with the section (never the CVs)
-        'application_templates' => '',  // 3.34 B: the reply templates rewritten per language – JSON {code: {received|interview|rejection: {subject, text}}}; '' = the built-in ones (Core\Applications::TEMPLATES)
+        'application_templates' => '',  // 3.34 B: the reply templates rewritten per language – JSON {code: {received|interview|rejection: {subject, text}}}; '' = the built-in ones (Core\ApplicationReplies::TEMPLATES)
         // 3.38 (Core\Prices, Core\Quotes): quotes and internal prices – none of them readable or writable over MCP update_settings
         'quote_number_format' => '{YYYY}-{NNNN}', // the number of a quote: {YYYY} or {YY}, {NNNN} (as many N as digits), a prefix in front (N{YYYY}-{NNNN})
         'quote_next_number' => '',      // the next number to continue an existing series this year (saving it only raises the counter)
@@ -61,7 +61,7 @@ final class Settings
         'quote_track_opened' => '0',    // 3.40: record when the customer's link is first opened – the time only (a mild form of tracking, off by default)
         'quote_attach_pdf' => '1',      // 3.40: sending attaches the quote as a PDF (the default of the box in the send dialog)
         'quote_price_collections' => '', // 3.42: further collections whose items are products of the price list – JSON [{collection, code, variants}] (Core\Prices::mapping)
-        'quote_auto_draft' => '0',      // 3.42: a new enquiry about products gets a draft quote by itself (Core\Quotes::prepareDraft; never sent)
+        'quote_auto_draft' => '0',      // 3.42: a new enquiry about products gets a draft quote by itself (Core\QuoteIntake::prepareDraft; never sent)
         'contacts_months' => '24',      // 3.28 (Core\Contacts): a contact with no activity for this many months is anonymised by the clean-up; 0 = keep. Migration 0114 starts it at enquiries_months
         'whistleblowing_enabled' => '0',  // the whistleblowing channel at /_report (2.14, Core\Whistleblowing)
         'whistleblowing_readers' => '',   // ids of the users who may open reports (comma-separated); nobody else sees their content
@@ -129,8 +129,8 @@ final class Settings
         'llms_txt' => '1',
         'data_migrations' => '',       // PHP data migrations that have run, by name (Core\Migration, 2.2)
         'data_migrations_unfinished' => '', // 3.34 review M3: data migrations that ran out of time and go on with the next request, by name (Core\Migration)
-        'applications_seal_after' => '0', // 3.34 review M1: the id cursor of Core\Applications::sealPending (the moved CVs are sealed in daily batches)
-        'applications_move_until' => '', // 3.34 review M3: migration 0120 moves the job enquiries up to this id; '' = not moving (Core\Applications::movingCondition)
+        'applications_seal_after' => '0', // 3.34 review M1: the id cursor of Core\ApplicationFiles::sealPending (the moved CVs are sealed in daily batches)
+        'applications_move_until' => '', // 3.34 review M3: migration 0120 moves the job enquiries up to this id; '' = not moving (Core\ApplicationMove::movingCondition)
         'applications_move_deferred' => '', // 3.34 second review N5: '1' = an older release's update request wrote the state of migration 0120, the 3.34 code moves
         'applications_probe_seen' => '', // 3.34 third review F3: sha256 of an update probe without update_probe_at (an older release's updater)|unix time 0120 first saw it
         'private_files_probe_seen' => '', // 3.46: the same for migration 0134 (sealing the private files waits while an update checks itself)
@@ -276,7 +276,7 @@ final class Settings
         'smtp_provider' => '',         // 3.9: the mail service chosen in Settings → Mail (Core\MailServices); '' = derived from smtp_host
         'notification_check' => '0',   // when the check for newly published news items last ran
         'tasks_last_run' => '0',       // when cron last called /tasks (/ulohy) (newsletters are sent only while cron runs)
-        'quote_auto_drafts_day' => '',  // 3.44 review L4: "<date>|<count>" – the drafts Kaleta prepared that day, discarded ones too (Core\Quotes::prepareDraft)
+        'quote_auto_drafts_day' => '',  // 3.44 review L4: "<date>|<count>" – the drafts Kaleta prepared that day, discarded ones too (Core\QuoteIntake::prepareDraft)
         'newsletter_hourly_limit' => '300', // newsletters: at most this many e-mails per hour (the SMTP relay's limit)
         // 3.51 default wording, pending legal review – plan/texty-pravnik-351.md. Per language; an empty field = the translated
         // default of the reader's language (Settings::wording). Never set by Claude.

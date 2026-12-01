@@ -161,7 +161,7 @@ trait NewsletterTools
                 'cancel_on' => substr((string) \Kaleta\Core\Mailing::cancelOn($n), 0, 16)];
         }
         if (in_array($status, ['sending', 'paused', 'sent', 'cancelled'], true)) {
-            $results ??= \Kaleta\Core\Mailing::results($this->app, $n);
+            $results ??= \Kaleta\Core\NewsletterResults::of($this->app, $n);
             $output['results'] = ['unsubscribed' => $results['unsubscribed'], 'visits' => $results['visits']];
         }
 
@@ -183,5 +183,34 @@ trait NewsletterTools
         $mailing::delete($this->app, (int) $n['id']);
 
         return ['deleted' => (int) $n['id']];
+    }
+
+    /** @param array<string, mixed> $n */
+    private function newsletter(array $n): array
+    {
+        $output = ['id' => (int) $n['id'], 'subject' => $n['subject'], 'status' => $n['status']];
+        foreach (['preheader', 'intro', 'news_mode', 'news_count', 'news_ids', 'button_label', 'button_url', 'language'] as $key) {
+            if (array_key_exists($key, $n)) {
+                $output[$key] = match ($key) {
+                    'news_count' => (int) $n[$key],
+                    'news_ids' => array_map('intval', array_filter(explode(',', (string) $n[$key]))),
+                    default => $n[$key],
+                };
+            }
+        }
+        // 3.54: who it goes to, and for one not started yet how many that is now (a scheduled one is counted again at its start)
+        $output += ['audience' => (string) ($n['audience'] ?? 'all'), 'customers_only' => ($n['audience_filter'] ?? '') === 'customers'];
+        if (in_array($n['status'], ['draft', 'scheduled'], true)) {
+            $output['recipients_now'] = \Kaleta\Core\Mailing::recipientCount($this->app, $n);
+        }
+        if ($n['status'] === 'scheduled') {
+            $output['scheduled_at'] = substr((string) $n['scheduled_at'], 0, 16);
+        }
+        if (in_array($n['status'], ['sending', 'sent'], true)) {
+            $output += ['recipients' => (int) $n['recipients'], 'sent' => (int) $n['sent_count'], 'failed' => (int) $n['failed_count'],
+                'started_at' => substr((string) $n['started_at'], 0, 16), 'finished_at' => $n['finished_at'] !== null ? substr((string) $n['finished_at'], 0, 16) : null];
+        }
+
+        return $output + ['admin' => $this->app->request->origin() . $this->app->url('admin.php?module=newsletters&action=edit&id=' . (int) $n['id'])];
     }
 }

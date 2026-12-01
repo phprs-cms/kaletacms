@@ -21,7 +21,7 @@ namespace Kaleta\Core;
  */
 final class SealedFiles
 {
-    /** The first bytes of a sealed file (the format of 3.34, Applications::FILE_MAGIC). */
+    /** The first bytes of a sealed file (the format of 3.34, ApplicationFiles::FILE_MAGIC). */
     public const string MAGIC = 'KCV1';
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kaleta\Mcp\Handlers;
 
+use Kaleta\Core\ApplicationReplies;
+use Kaleta\Core\ApplicationRetention;
 use Kaleta\Core\Applications;
 use Kaleta\Core\Comments;
 use Kaleta\Core\Handover;
@@ -43,8 +45,8 @@ trait ApplicationTools
             'update_application' => ['Changes a job application: status (new | reviewed | interview | offer | hired | rejected – hired and rejected decide it, rejected with reject_reason ' . implode(' | ', array_keys(\Kaleta\Core\Applications::REJECT_REASONS)) . '), the responsible person (someone who may open Applications), and add_note (an internal note as the connected user). A drafts-only connection only adds a note. Deleting stays in the administration. NOT UNDOABLE: never in the undo journal.',
                 Schema::object(['id' => Schema::number('application id'), 'status' => Schema::text('the new status'), 'reject_reason' => Schema::text('with status rejected: the reason'),
                     'assignee' => Schema::text('a user id, e-mail or "me"; "none" = nobody'), 'add_note' => Schema::text('an internal note, the applicant never sees it')], ['id'])],
-            'reply_to_application' => ['SENDS A REAL E-MAIL to a job applicant (users who may open Applications, a connection with full access): the text – yours, or a template (' . implode(' | ', array_keys(\Kaleta\Core\Applications::TEMPLATES)) . ') in the applicant\'s language filled with their name, the position and the company – goes from the site\'s address to the application\'s own e-mail only, Reply-To = the connected user, with their signature; kept on the application. set_status moves it with the reply (rejected with reject_reason); without it a new one becomes reviewed. It cannot be taken back – a rejection especially: call it only when the user read this exact text and explicitly asked to send it now, and pass confirm=true.',
-                Schema::object(['id' => Schema::number('application id'), 'template' => Schema::text(implode(' | ', array_keys(\Kaleta\Core\Applications::TEMPLATES)) . ' – used when text is empty'), 'text' => Schema::text('the reply exactly as the user approved it'),
+            'reply_to_application' => ['SENDS A REAL E-MAIL to a job applicant (users who may open Applications, a connection with full access): the text – yours, or a template (' . implode(' | ', array_keys(\Kaleta\Core\ApplicationReplies::TEMPLATES)) . ') in the applicant\'s language filled with their name, the position and the company – goes from the site\'s address to the application\'s own e-mail only, Reply-To = the connected user, with their signature; kept on the application. set_status moves it with the reply (rejected with reject_reason); without it a new one becomes reviewed. It cannot be taken back – a rejection especially: call it only when the user read this exact text and explicitly asked to send it now, and pass confirm=true.',
+                Schema::object(['id' => Schema::number('application id'), 'template' => Schema::text(implode(' | ', array_keys(\Kaleta\Core\ApplicationReplies::TEMPLATES)) . ' – used when text is empty'), 'text' => Schema::text('the reply exactly as the user approved it'),
                     'subject' => Schema::text('subject (default: the template\'s)'), 'set_status' => Schema::text('the status after the reply'), 'reject_reason' => Schema::text('with set_status rejected: the reason'),
                     'confirm' => ['type' => 'boolean', 'description' => 'true = the user explicitly asked to send this e-mail now']], ['id', 'confirm'])],
         ];
@@ -89,7 +91,7 @@ trait ApplicationTools
         $application = Applications::get($this->app, (int) ($a['id'] ?? 0)) ?? throw new \InvalidArgumentException('The application does not exist. Use list_applications.');
         $db = $this->app->db();
         $target = Applications::target($application['id']);
-        $deletes = Applications::deletionDate($application, $this->app->settings()->int('applications_months'));
+        $deletes = ApplicationRetention::deletionDate($application, $this->app->settings()->int('applications_months'));
         $others = Applications::others($db, $application['id'], is_string($application['email_norm'] ?? null) ? $application['email_norm'] : null, $this->app->settings()->int('applications_months'));
 
         return ['id' => $application['id'], 'received_at' => substr((string) $application['received_at'], 0, 16), 'form' => (string) $application['form'],
@@ -183,18 +185,18 @@ trait ApplicationTools
         $id = (int) ($a['id'] ?? 0);
         $application = $this->app->db()->one('SELECT id, name, job_title, language FROM {applications} WHERE id = ?', [$id]) ?? throw new \InvalidArgumentException('The application does not exist. Use list_applications.');
         $template = is_string($a['template'] ?? null) ? trim($a['template']) : '';
-        if ($template !== '' && !isset(Applications::TEMPLATES[$template])) {
-            throw new \InvalidArgumentException('template must be ' . implode(' | ', array_keys(Applications::TEMPLATES)) . '.');
+        if ($template !== '' && !isset(ApplicationReplies::TEMPLATES[$template])) {
+            throw new \InvalidArgumentException('template must be ' . implode(' | ', array_keys(ApplicationReplies::TEMPLATES)) . '.');
         }
         // 3.50 N129: the template is filled like an automatic e-mail – a "name" that carries text (a link, a sentence) is left out
-        $composed = $template !== '' ? Applications::compose($this->app->settings(), $application, $template, true) : ['subject' => '', 'text' => ''];
+        $composed = $template !== '' ? ApplicationReplies::compose($this->app->settings(), $application, $template, true) : ['subject' => '', 'text' => ''];
         $text = is_string($a['text'] ?? null) && trim($a['text']) !== '' ? $a['text'] : $composed['text'];
         $subject = is_string($a['subject'] ?? null) && trim($a['subject']) !== '' ? $a['subject'] : $composed['subject'];
         if (trim($text) === '') {
-            throw new \InvalidArgumentException('Give text, or a template (' . implode(' | ', array_keys(Applications::TEMPLATES)) . ').');
+            throw new \InvalidArgumentException('Give text, or a template (' . implode(' | ', array_keys(ApplicationReplies::TEMPLATES)) . ').');
         }
         $status = is_string($a['set_status'] ?? null) && trim($a['set_status']) !== '' ? strtolower(trim($a['set_status'])) : null;
-        $result = Language::runWith('en', fn (): array => Applications::reply($this->app, $id, $subject, $text, $status, is_string($a['reject_reason'] ?? null) ? $a['reject_reason'] : '', 'mcp'), 'admin-');
+        $result = Language::runWith('en', fn (): array => ApplicationReplies::reply($this->app, $id, $subject, $text, $status, is_string($a['reject_reason'] ?? null) ? $a['reject_reason'] : '', 'mcp'), 'admin-');
 
         return ['id' => $id] + $result + ['text_sent' => $text, 'next' => $result['status'] === 'sent'
             ? 'Tell the user the reply went out. It is in the application\'s history in the administration.'

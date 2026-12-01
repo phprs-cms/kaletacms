@@ -427,7 +427,7 @@ final class Privacy
             ]];
         }
         $quoteCount = QuoteDelivery::withCustomer($db);
-        if (Quotes::isOn($s) || $quoteCount > 0) {
+        if (Prices::isOn($s) || $quoteCount > 0) {
             // 3.38: quotes (Core\Quotes, Core\QuoteDelivery) – counts only, never money
             $quoteMonths = Retention::effective($s, 'quotes');
             $sections[] = ['heading' => t('Quotes'), 'lines' => [

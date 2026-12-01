@@ -24,12 +24,6 @@ final class Handover
         'application' => ['applications', 'applications', 'applications', 'id', 'assignee_id'], // 3.34 B: a job application (Core\Applications) – given only explicitly
     ];
 
-    /** Forgets the names read in this request (after an account was renamed, blocked or deleted – Assignment::forget). */
-    public static function forget(): void
-    {
-        Assignment::forget();
-    }
-
     /**
      * The person as a tool result shows them: {id, name}; null when nobody is set. A removed account keeps its id with
      * the name "(former user)" (a blocked one "Jana (former user)" – Assignment::label, in English at the MCP boundary),
@@ -290,7 +284,7 @@ final class Handover
             return Applications::isOn($siteSettings); // 3.34: the section of a feature that is not one of KINDS
         }
         if ($section === Quotes::SECTION) {
-            return Quotes::isOn($siteSettings); // 3.40: quotes (follow-up tasks) only while the feature is on
+            return Prices::isOn($siteSettings); // 3.40: quotes (follow-up tasks) only while the feature is on
         }
         if ($section === Contacts::SECTION || $section === Deals::SECTION) {
             return Extensions::isEnabled($siteSettings, $section === Deals::SECTION ? 'pipeline' : 'customers'); // 3.48: features of their own

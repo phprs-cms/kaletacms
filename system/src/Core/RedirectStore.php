@@ -6,8 +6,8 @@ namespace Kaleta\Core;
 
 /**
  * 3.50.1: how a redirect row is written – the one path of a changed slug, the importers, the daily matcher, the CSV import,
- * the admin form and MCP. It lived in Admin\Modules\Redirects (twin, add, takeOver), which forwards here under the same
- * names and signatures; Core calls it here, so Core never names the admin module for it (docs/design/code-layers.md).
+ * the admin form and MCP. It lived in Admin\Modules\Redirects (twin, add, takeOver; the forwards went in 3.60);
+ * Core calls it here, so Core never names the admin module for it (docs/design/code-layers.md).
  */
 final class RedirectStore
 {

@@ -251,20 +251,10 @@ final class Notices
     /** The whole log of a board as CSV (UTF-8 with BOM, semicolon – opens directly in Excel), like the enquiries export. */
     public static function csv(Db $db, array $collection): string
     {
-        $f = fopen('php://temp', 'w+');
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, [t('Number'), t('Date'), t('Notice'), t('Název'), t('Action'), t('By'), t('Changes')], ';', '"', '');
-        foreach (self::entries($db, (int) $collection['idk']) as $r) {
-            // a cell starting with = + - @ would run as a formula in a spreadsheet
-            $row = array_map(fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v,
-                [(string) $r['id'], (string) $r['at'], (string) $r['idp'], (string) ($r['nazev'] ?? ''), (string) $r['action'], (string) $r['by'], self::changesText($r['fields'])]);
-            fputcsv($f, $row, ';', '"', '');
-        }
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        $rows = array_map(fn (array $r): array => [(string) $r['id'], (string) $r['at'], (string) $r['idp'], (string) ($r['nazev'] ?? ''), (string) $r['action'], (string) $r['by'], self::changesText($r['fields'])],
+            self::entries($db, (int) $collection['idk']));
 
-        return $csv;
+        return Csv::build([t('Number'), t('Date'), t('Notice'), t('Název'), t('Action'), t('By'), t('Changes')], $rows);
     }
 
     /* ---------- the hourly job ---------- */

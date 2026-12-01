@@ -59,7 +59,7 @@ expect "3.42 MCP: list_prices lists the mapped collection's items with their cod
     echo ($p[(int) $argv[2]]["code"] ?? "-"), "|", ($p[(int) $argv[2]]["unit_price"] ?? "-"), "|", ($p[(int) $argv[3]]["code"] ?? "-"), "|", ($c[(int) $argv[4]]["source"] ?? "-"), "|", ($j["without_price"] ?? "-");' -- "$WORK/c342.json" "$C342_X1" "$C342_G3" "$C342_IDK")" \
   "RV-X1|$C342_CANARY|gel-g3|mapped|1"
 
-# enquiries → a prepared quote (Core\Quotes::linesFromEnquiry): (a) sent from the item's own page, (b) a field naming items
+# enquiries → a prepared quote (Core\QuoteIntake::linesFromEnquiry): (a) sent from the item's own page, (b) a field naming items
 C342_NOW=$(site_time)
 sq "INSERT INTO ka_contacts (email, email_norm, name, source, owner_id, created_at, updated_at) VALUES ('nakup342@example.cz', 'nakup342@example.cz', 'Nora Nákup', 'manual', NULL, '$C342_NOW', '$C342_NOW')" > /dev/null
 C342_CONTACT=$(sq "SELECT id FROM ka_contacts WHERE email = 'nakup342@example.cz'"); C342_CONTACT="${C342_CONTACT:-0}"
@@ -117,16 +117,16 @@ $db = $app->db();
 [$withDraft, $idk] = [(int) $argv[1], (int) $argv[2]];
 $now = date('Y-m-d H:i:s');
 $enquiry = fn (array $row): int => $db->insert('poptavky', $row + ['datum' => $now, 'formular' => 'Poptávka 342d', 'email' => 'd342@example.cz', 'stav' => 0]);
-$out = [Quotes::prepareDraft($app, $withDraft) === null ? 'again:none' : 'again:twice', (int) $db->value('SELECT COUNT(*) FROM {quotes} WHERE enquiry_id = ?', [$withDraft])];
+$out = [Kaleta\Core\QuoteIntake::prepareDraft($app, $withDraft) === null ? 'again:none' : 'again:twice', (int) $db->value('SELECT COUNT(*) FROM {quotes} WHERE enquiry_id = ?', [$withDraft])];
 $spam = $enquiry(['kategorie' => 'spam', 'data' => json_encode([['Kód', 'LH-L2']])]);
 $nothing = $enquiry(['data' => json_encode([['Zpráva', 'Dobrý den, máte katalog?']])]);
 $page = $enquiry(['zdroj' => 'kolekce:' . $idk, 'stranka' => '/en/produkty-342/gel-g3?utm_source=x', 'data' => '[]']);
-$out[] = Quotes::prepareDraft($app, $spam) === null ? 'spam:none' : 'spam:draft';
-$out[] = Quotes::prepareDraft($app, $nothing) === null ? 'unmatched:none' : 'unmatched:draft';
+$out[] = Kaleta\Core\QuoteIntake::prepareDraft($app, $spam) === null ? 'spam:none' : 'spam:draft';
+$out[] = Kaleta\Core\QuoteIntake::prepareDraft($app, $nothing) === null ? 'unmatched:none' : 'unmatched:draft';
 $app->settings()->set('quote_auto_draft', '0');
-$out[] = Quotes::prepareDraft($app, $page) === null ? 'off:none' : 'off:draft';
+$out[] = Kaleta\Core\QuoteIntake::prepareDraft($app, $page) === null ? 'off:none' : 'off:draft';
 $app->settings()->set('quote_auto_draft', '1');
-$id = Quotes::prepareDraft($app, $page);
+$id = Kaleta\Core\QuoteIntake::prepareDraft($app, $page);
 $out[] = $id === null ? 'page:none' : 'page:' . implode(',', array_map(fn (array $l): string => $l['code'] . '=' . ($l['unit_price'] ?? '-'), Quotes::get($db, $id)['lines'])) . ':' . (Quotes::get($db, $id)['owner_id'] ?? 'nobody');
 echo implode('|', $out);
 PHP

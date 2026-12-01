@@ -25,8 +25,12 @@ for _ in 1 2 3; do
 done
 R594_LAST=$(a350_batch "$A350_ID")
 R594_PAGE=$(sq "SELECT ids FROM ka_stranky WHERE titulek = 'Heavy' ORDER BY ids DESC LIMIT 1")
+R594_GOT="$R594_AFTER$R594_LAST|$(a350_state vysledek obrazky)|$(a350_state chyby | grep -c 'stopped the import twice')|$(sq "SELECT ROUND((LENGTH(text) - LENGTH(REPLACE(text, 'src=\"media/', ''))) / LENGTH('src=\"media/')) FROM ka_stranky WHERE ids = ${R594_PAGE:-0}")|$(a350_state stranka)"
 expect "3.50 review: each killed batch mapped two more images and left one attempt; the next batch finished the page with all eight images, without \"stopped the import twice\"" \
-  "$R594_AFTER$R594_LAST|$(a350_state vysledek obrazky)|$(a350_state chyby | grep -c 'stopped the import twice')|$(sq "SELECT ROUND((LENGTH(text) - LENGTH(REPLACE(text, 'src=\"media/', ''))) / LENGTH('src=\"media/')) FROM ka_stranky WHERE ids = ${R594_PAGE:-0}")|$(a350_state stranka)" \
-  "1:more|1:more|1:more|hotovo:2|8|0|8|"
+  "$R594_GOT" "1:more|1:more|1:more|hotovo:2|8|0|8|"
+if [ "$R594_GOT" != "1:more|1:more|1:more|hotovo:2|8|0|8|" ]; then # what to look at when it fails: which image was mapped to nothing, what the fake site served
+  echo "  --     3.50 review: the images mapped (key=media, 0 = failed): $(sq "SELECT GROUP_CONCAT(CONCAT(LEFT(cizi_id, 8), '=', nase_id) SEPARATOR ' ') FROM ka_import_mapa WHERE zdroj LIKE 'web:%' AND typ = 'obrazek'")"
+  echo "  --     3.50 review: the fake site served $(grep -c heavyimg "$A350_LOG" || true) images: $(grep heavyimg "$A350_LOG" | tr '\n' ' ' | head -c 600); the import's errors: $(a350_state chyby | head -c 400)"
+fi
 sq "DELETE m FROM ka_import_mapa m JOIN ka_stranky s ON s.ids = m.nase_id WHERE m.typ = 'stranka' AND s.ids = ${R594_PAGE:-0}; DELETE FROM ka_stranky WHERE ids = ${R594_PAGE:-0}; DELETE FROM ka_api_tokeny WHERE nazev = 'r594 full'" > /dev/null
 kill "$A350_PID" 2>/dev/null || true; wait "$A350_PID" 2>/dev/null || true; A350_PID=

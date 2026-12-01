@@ -18,7 +18,7 @@ namespace Kaleta\Core;
  *  - webhook(): the optional webhook application.received (setting webhook_applications, https only) – the number and the
  *    position only, never the applicant (B5, B-10).
  *
- * When the consent lapses without a renewal, the retention deletes the application (Applications::deletionDate – the
+ * When the consent lapses without a renewal, the retention deletes the application (ApplicationRetention::deletionDate – the
  * consent only ever keeps it longer). Nothing here names the applicant in a log, an event or the mail log.
  */
 final class TalentPool
@@ -131,7 +131,7 @@ final class TalentPool
 
     /**
      * The renewal e-mail of one application, in its language: the position, until when it is kept, a link to keep it for
-     * another applications_pool_months and a link to delete it now. The name only when Applications::safeName() lets it
+     * another applications_pool_months and a link to delete it now. The name only when ApplicationReplies::safeName() lets it
      * through (an automatic e-mail carries no text a visitor typed).
      *
      * @param array<string, mixed> $row name, job_title, language, pool_until
@@ -140,13 +140,13 @@ final class TalentPool
     public static function compose(App $app, array $row, string $token): array
     {
         $s = $app->settings();
-        $language = Applications::languageOf($s, $row);
+        $language = ApplicationReplies::languageOf($s, $row);
         $link = self::link($app, $token, $language);
         $months = Retention::effective($s, 'talent_pool'); // 3.48 B
         $company = $s->get('company_name') !== '' ? $s->get('company_name') : $s->get('site_name');
 
         return Language::runWith($language, function () use ($row, $link, $months, $company): array {
-            $name = Applications::safeName((string) ($row['name'] ?? ''));
+            $name = ApplicationReplies::safeName((string) ($row['name'] ?? ''));
             $position = (string) ($row['job_title'] ?? '') !== '' ? (string) $row['job_title'] : t('a position with us');
             $until = format_date(substr((string) $row['pool_until'], 0, 10));
             $keep = $link . '?choice=keep';

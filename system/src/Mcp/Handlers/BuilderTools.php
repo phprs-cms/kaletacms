@@ -14,6 +14,7 @@ use Kaleta\Builder\Publisher;
 use Kaleta\Builder\Build;
 use Kaleta\Builder\HtmlConverter;
 use Kaleta\Mcp\Schema;
+use Kaleta\Mcp\Translator;
 
 /**
  * MCP tools: builder (one method per tool, see Mcp\Catalog). Part of Mcp\Tools.
@@ -30,56 +31,51 @@ trait BuilderTools
      */
     public static function builderToolsDefinitions(): array
     {
-        $target = ['id' => Schema::number('ID stránky'), 'cast' => Schema::text('Místo stránky část webu (jen správce): ' . implode(' | ', array_keys(SiteParts::TYPES)) . ' – záhlaví, patička, obálky detailu novinky, výpisu a 404'),
-            'jazyk' => Schema::text('Jazyk části webu nebo šablony detailu kolekce u vícejazyčného webu (prázdné = výchozí)'),
-            'varianta' => Schema::text('Varianta záhlaví nebo patičky (klíč ze seznam_casti; prázdné = výchozí podoba)'),
-            'kolekce' => Schema::text('Místo stránky šablona detailu položek kolekce (adresa kolekce z seznam_kolekci, jen správce); s „jazyk“ šablona té jazykové verze'),
-            'kategorie_sablona' => ['type' => 'boolean', 'description' => 'With collection: the category page template instead of the item template (3.7)'],
-            'popup' => Schema::number('Místo stránky obsah pop-up okna (ID ze seznam_popupu, jen správce)'),
-            'komponenta' => Schema::number('Místo stránky stavba komponenty (ID z list_components, jen správce) – změna se projeví všude, kde je použitá')];
+        $target = ['id' => Schema::number(), 'cast' => Schema::text(),
+            'jazyk' => Schema::text(),
+            'varianta' => Schema::text(),
+            'kolekce' => Schema::text(),
+            'kategorie_sablona' => ['type' => 'boolean'],
+            'popup' => Schema::number(),
+            'komponenta' => Schema::number()];
         return [
-            'stavba_schema' => ['Jak se skládá stránka v builderu: typy prvků a jejich pole, vlastnosti stylu, tokeny design systému (barvy, mezery, písmo), hotové sekce knihovny a sdílené třídy webu. Načti před prvním použitím nástrojů stavba_*. Vrací stručný přehled (prvek na řádek); úplné definice vybraných prvků přes parametr prvky.',
-                Schema::object(['prvky' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'typy prvků, pro které chceš úplnou definici (popisky polí, výchozí děti), např. ["formular","karusel"]'],
-                    'uplne' => ['type' => 'boolean', 'description' => 'true = celé schéma se všemi popisky (velké)']])],
-            'stavba_nacti' => ['Stavba stránky nebo části webu (strom prvků s id) – rozpracovaný koncept, jinak publikovaná verze. Vynechává výchozí hodnoty. Stránka bez stavby vrátí stavbu z jejího textu. '
-                . 'S jen_texty jen texty a odkazy prvků podle id (pro překlad: vrať je operacemi „uprav“ ve stavba_uprav).',
-                Schema::object($target + ['jen_texty' => ['type' => 'boolean', 'description' => 'true = místo stavby seznam texty: [{id, typ, obsah: jen textové vlastnosti a odkazy, atributy}]']])],
-            'stavba_uprav' => ['Dílčí úpravy konceptu podle id prvků (id ze stavba_nacti) – oprava textu, odkazu nebo stylu bez posílání celé stavby. Operace: '
-                . '{"op":"uprav","id":"…","obsah":{…},"styl":{"mobil":{"mezera":"s"}},"tridy":[…]} (obsah a styl se slučují, null hodnotu odebere) | {"op":"nahrad","id":"…","prvek":{…}} | {"op":"smaz","id":"…"} | '
-                . '{"op":"vloz","prvky":[…],"do":"id rodiče nebo null = kořen","pozice":0 | "za":"id" | "pred":"id"} | {"op":"presun","id":"…","do":…,"za":…}.',
-                Schema::object($target + ['operace' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => 'seznam operací, provedou se postupně'],
-                    'publikovat' => ['type' => 'boolean', 'description' => 'true = publikovat (jen na výslovný pokyn uživatele)']], ['operace'])],
-            'stavba_z_html' => ['DOPORUČENÁ CESTA pro novou stránku nebo sekce: napiš sémantické HTML (section/header, h1–h3, p, ul, a, img, figure, blockquote, details) a vzhled do bloku <style> jako pravidla jedné třídy (.karta { … }, .karta:hover { … }) s tokeny var(--ka-…); '
-                . 'breakpointy od desktopu dolů: @media (max-width: 1023px) = tablet, @media (max-width: 767px) = mobil. Prvek s třídou z <style> nedostane výchozí styl – rozložení (display:grid, gap) patří do třídy. Převede se na stavbu a třídy; vrátí hlášení, co převést nešlo. Uloží se jako koncept.',
-                Schema::object(['html' => Schema::text('HTML obsahu (bez <html>/<head>); <style> smí být uvnitř. Záhlaví a patičku skládej z prvků logo, navigace a udaje přes stavba_uloz – HTML je nepřevede.'), 'id' => Schema::number('ID stránky; bez něj (a bez cast) vznikne nová skrytá stránka s názvem z parametru titulek'), 'cast' => $target['cast'], 'jazyk' => $target['jazyk'], 'varianta' => $target['varianta'], 'kolekce' => $target['kolekce'], 'popup' => $target['popup'], 'titulek' => Schema::text('Název nové stránky (když není id)'),
-                    'rezim' => Schema::text('nahradit (výchozí) = celá stavba z HTML | pridat = sekce na konec stávající stavby'), 'prepsat_tridy' => ['type' => 'boolean', 'description' => 'true = třídy, které už na webu jsou, se přepíšou stylem z <style>; jinak zůstanou'],
-                    'publikovat' => ['type' => 'boolean', 'description' => 'true = hned publikovat (jen na výslovný pokyn uživatele); jinak koncept k náhledu']], ['html'])],
-            'stavba_uloz' => ['Uloží celou stavbu stránky (strom z stavba_nacti s úpravami) jako koncept. Pro drobné úpravy obsahu a stylu jednotlivých prvků. Vrátí vyčištěnou stavbu, chyby a kontrolu před publikováním.',
-                Schema::object($target + ['stavba' => ['type' => 'object', 'description' => '{"v":1,"deti":[…]} podle stavba_schema'], 'publikovat' => ['type' => 'boolean', 'description' => 'true = publikovat (jen na výslovný pokyn uživatele)']], ['stavba'])],
-            'vloz_sekci' => ['Vloží hotovou sekci z knihovny (úvod, výhody, služby, čísla, reference, faq, výzva, novinky, kontakt) na konec konceptu stránky nebo části webu.', Schema::object($target + ['sekce' => Schema::text('klíč sekce ze stavba_schema → knihovna'), 'saved_section' => Schema::number('místo sekce z knihovny sekce uložená v builderu (ID ze stavba_schema → saved_sections)')])],
-            'publikuj_stavbu' => ['Publikuje koncept stavby stránky nebo části webu (jen na výslovný pokyn uživatele). Předchozí verze zůstane v historii.', Schema::object($target)],
-            'stavba_verze' => ['Publikované verze stavby stránky nebo části webu (posledních 20): idr, kdy, kdo. Starší verzi načte do konceptu obnov_verzi.', Schema::object($target)],
-            'obnov_verzi' => ['Načte starší publikovanou verzi (idr ze stavba_verze) do konceptu – na webu se ukáže až po publikování.', Schema::object($target + ['idr' => Schema::number('ID verze ze stavba_verze')], ['idr'])],
-            'zahod_koncept' => ['Zahodí rozpracovaný koncept stavby – vrátí se publikovaná podoba (jen na výslovný pokyn uživatele; nejde vrátit).', Schema::object($target)],
-            'seznam_casti' => ['Části webu z builderu (záhlaví, patička, obálky novinky, výpisu a 404) a varianty záhlaví a patičky: klíč, název, stránky, na kterých platí, a stav (správce).', Schema::object([])],
-            'uloz_variantu' => ['Založí nebo změní variantu záhlaví či patičky pro vybrané stránky (správce) – např. záhlaví bez menu pro kampaňovou stránku. Nová začíná kopií výchozí podoby jako koncept; '
-                . 'pak ji uprav stavba_* s parametrem varianta a publikuj. smazat = true variantu odstraní (vybrané stránky dostanou výchozí podobu).',
-                Schema::object(['cast' => Schema::text('hlavicka | paticka'), 'jazyk' => $target['jazyk'], 'varianta' => Schema::text('klíč existující varianty – jen při úpravě nebo smazání'), 'nazev' => Schema::text('název varianty, např. Kampaň bez menu'),
-                    'stranky' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'ID stránek, na kterých varianta platí'],
-                    'novinky' => ['type' => 'boolean', 'description' => 'true = i na stránkách novinek'], 'vypis' => ['type' => 'boolean', 'description' => 'true = i na výpisu novinek, kategoriích, štítcích a hledání'],
-                    'kolekce' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'adresy kolekcí, na jejichž stránkách položek varianta platí'],
-                    'nadrazene' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'ID nadřazených stránek – varianta platí na všech stránkách pod nimi'],
-                    'smazat' => ['type' => 'boolean', 'description' => 'true = variantu smazat (jen na výslovný pokyn uživatele)']], ['cast'])],
-            'nahled_odkaz' => ['Podepsaný odkaz na náhled konceptu stránky nebo části webu – otevře ho kdokoli i bez přihlášení (uživatel, kolega, prohlížeč), platí jen pro tenhle cíl a jen omezenou dobu. Vyhledávače ho neindexují.',
-                Schema::object($target + ['minut' => Schema::number('platnost v minutách, výchozí 60, nejvýš ' . \Kaleta\Core\Preview::MAX_MINUTES), 'web' => ['type' => 'boolean', 'description' => 'true = celý web se všemi koncepty a konceptem vzhledu'],
-                    'komentare' => ['type' => 'boolean', 'description' => 'true = kdo odkaz otevře, může kliknout na prvek a napsat komentář se svým jménem (jen koncept stránky)']])],
+            'stavba_schema' => ['',
+                Schema::object(['prvky' => ['type' => 'array', 'items' => ['type' => 'string']],
+                    'uplne' => ['type' => 'boolean']])],
+            'stavba_nacti' => ['',
+                Schema::object($target + ['jen_texty' => ['type' => 'boolean']])],
+            'stavba_uprav' => ['',
+                Schema::object($target + ['operace' => ['type' => 'array', 'items' => ['type' => 'object']],
+                    'publikovat' => ['type' => 'boolean']], ['operace'])],
+            'stavba_z_html' => ['',
+                Schema::object(['html' => Schema::text(), 'id' => Schema::number(), 'cast' => $target['cast'], 'jazyk' => $target['jazyk'], 'varianta' => $target['varianta'], 'kolekce' => $target['kolekce'], 'popup' => $target['popup'], 'titulek' => Schema::text(),
+                    'rezim' => Schema::text(), 'prepsat_tridy' => ['type' => 'boolean'],
+                    'publikovat' => ['type' => 'boolean']], ['html'])],
+            'stavba_uloz' => ['',
+                Schema::object($target + ['stavba' => ['type' => 'object'], 'publikovat' => ['type' => 'boolean']], ['stavba'])],
+            'vloz_sekci' => ['', Schema::object($target + ['sekce' => Schema::text(), 'saved_section' => Schema::number()])],
+            'publikuj_stavbu' => ['', Schema::object($target)],
+            'stavba_verze' => ['', Schema::object($target)],
+            'obnov_verzi' => ['', Schema::object($target + ['idr' => Schema::number()], ['idr'])],
+            'zahod_koncept' => ['', Schema::object($target)],
+            'seznam_casti' => ['', Schema::object([])],
+            'uloz_variantu' => ['',
+                Schema::object(['cast' => Schema::text(), 'jazyk' => $target['jazyk'], 'varianta' => Schema::text(), 'nazev' => Schema::text(),
+                    'stranky' => ['type' => 'array', 'items' => ['type' => 'integer']],
+                    'novinky' => ['type' => 'boolean'], 'vypis' => ['type' => 'boolean'],
+                    'kolekce' => ['type' => 'array', 'items' => ['type' => 'string']],
+                    'nadrazene' => ['type' => 'array', 'items' => ['type' => 'integer']],
+                    'smazat' => ['type' => 'boolean']], ['cast'])],
+            'nahled_odkaz' => ['',
+                Schema::object($target + ['minut' => Schema::number(), 'web' => ['type' => 'boolean'],
+                    'komentare' => ['type' => 'boolean']])],
             'list_components' => ['Components of the site: a reusable block with properties (name, button text…) placed on pages with the komponenta element. Edit the build with the *_build tools and the component parameter.', Schema::object([])],
             'save_component' => ['Creates a component (without id – it starts with an empty section) or renames it and changes its properties (administrators). Properties: [{"klic":"title","popisek":"Title","typ":"text","vychozi":"…"}].',
                 Schema::object(['id' => Schema::number('component ID – only when changing it'), 'name' => Schema::text('component name'),
                     'properties' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => 'the whole list of properties: klic, popisek, typ (text | radky | obrazek | odkaz), vychozi']])],
             'delete_component' => ['Deletes a component for good (administrators; only when the user explicitly asks). Places where it is used become empty.', Schema::object(['id' => Schema::number('component ID')], ['id'])],
             'save_section' => ['Saves an element of a build (usually a section) as a reusable section – it then appears under saved sections in the builder and in builder_schema.',
-                Schema::object($target + ['element' => Schema::text('element id from get_build'), 'name' => Schema::text('name of the saved section')], ['element', 'name'])],
+                Schema::object($target + ['element' => Schema::text(), 'name' => Schema::text()], ['element', 'name'])],
             'delete_section' => ['Deletes a saved section (administrators; only when the user explicitly asks). Pages where it was inserted keep their copy.', Schema::object(['id' => Schema::number('saved section ID')], ['id'])],
             'apply_part_template' => ['Puts a ready-made template into the draft of a site part (administrators): a clean skeleton of the header, the footer or a wrapper whose look comes from the design system. The published version stays until publish_build with the part. Templates are in builder_schema → part_templates.',
                 Schema::object(['part' => Schema::text('header | footer | news_item | news_list | not_found'), 'template' => Schema::text('template key from builder_schema → part_templates'),
@@ -436,7 +432,7 @@ trait BuilderTools
         };
 
         $need($auth->hasAppearanceArea(), 'Site parts can be changed only by an administrator or a user with the Appearance area.'); // 3.22 (C9): a template goes to the draft
-        $type = self::PART_NAMES[(string) ($a['part'] ?? '')] ?? (string) ($a['part'] ?? '');
+        $type = Translator::SITE_PARTS[(string) ($a['part'] ?? '')] ?? (string) ($a['part'] ?? '');
         if (!isset(SiteParts::TYPES[$type])) {
             throw new \InvalidArgumentException('part must be header, footer, news_item, news_list or not_found.');
         }
@@ -510,5 +506,222 @@ trait BuilderTools
         $comment = DraftComments::find($this->app->db(), $id);
 
         return ['id' => $id, 'resolved' => true, 'page_id' => $comment['page_id'] ?? null, 'open_on_this_page' => $comment !== null && $comment['page_id'] !== null ? count(DraftComments::list($this->app->db(), (string) $comment['target'])) : null];
+    }
+
+    /**
+     * builder_schema for the English interface: the builder vocabulary in English (Mcp\Vocabulary), the section library,
+     * saved sections, components, classes and design system tokens.
+     *
+     * @param array<string, mixed> $schema Build::schema()
+     * @param array<string, mixed> $a
+     */
+    private function englishSchema(array $schema, array $a): array
+    {
+        $db = $this->app->db();
+        $siteSettings = $this->app->settings();
+        $only = is_array($a['prvky'] ?? null) ? array_values(array_filter($a['prvky'], 'is_string')) : [];
+        $out = \Kaleta\Mcp\Vocabulary::schema($schema, $only, !empty($a['uplne']));
+        if ($only !== [] && empty($a['uplne'])) {
+            return $out;
+        }
+        $admin = fn (string $text): string => Language::runWith('en', fn (): string => t($text), 'admin-');
+        $library = Language::runWith('en', fn (): array => Library::listAll(\Kaleta\Core\Extensions::enabled($siteSettings)), 'admin-'); // names and descriptions from the English source, not from the site language
+
+        return $out + [
+            'components' => array_map(fn (array $k): array => ['id' => (string) $k['idm'], 'name' => $k['nazev'], 'properties' => $k['vlastnosti']], \Kaleta\Builder\Components::all($db))
+                + ['note' => 'Use: {"type":"component","content":{"component":"<id>","values":{"<key>":"value"}}}; an empty value = the default. Edit a component with the *_build tools and component: <id>.'],
+            'site_parts' => ['header' => 'the header of every page', 'footer' => 'the footer of every page', 'news_item' => 'the wrapper of a news item', 'news_list' => 'the wrapper of the news list',
+                'not_found' => 'the wrapper of the 404 page', 'note' => 'The elements logo, navigation, company_details and page_content belong only in site parts; a wrapper (news_item, news_list, not_found) must contain exactly one page_content element.'],
+            'library' => array_column(array_map(fn (array $k): array => ['key' => $k['klic'], 'description' => $admin($k['nazev']) . ' – ' . $admin($k['popis'])], $library), 'description', 'key'),
+            'saved_sections' => array_map(fn (array $r): array => ['id' => (int) $r['idx'], 'name' => $r['nazev']], $db->all('SELECT idx, nazev FROM {sekce} ORDER BY ' . $db->sortText('nazev') . ' LIMIT 200'))
+                + ['note' => 'Sections saved in the builder: insert_section with saved_section: <id>.'],
+            'part_templates' => array_map(fn (string $type): array => array_column(array_map(fn (array $t): array => ['key' => $t['klic'], 'text' => $admin($t['nazev']) . ' – ' . $admin($t['popis'])],
+                \Kaleta\Builder\PartTemplates::forType($type, \Kaleta\Core\Extensions::enabled($siteSettings))), 'text', 'key'), Translator::SITE_PARTS)
+                + ['note' => 'apply_part_template puts one into the draft of the part; the look comes from the design system.'],
+            'collection_schema' => array_map(fn (array $t): array => array_keys($t[1]), \Kaleta\Builder\CollectionSchema::TYPES)
+                + ['note' => 'structured_data of create_collection / update_collection: the type and which field fills each property; name, url, description and image come from the item. An offer needs a price field and currency. FAQPage: the item name is the question, the answer field the answer. LocalBusiness (branches): geo from a location field, openingHours from a text field with one rule per line (Mo-Fr 9-17).'],
+            'site_classes' => array_column($db->all('SELECT nazev FROM {tridy} ORDER BY nazev'), 'nazev'),
+            'design_system' => DesignSystem::load($siteSettings) + ['presets' => array_map(fn (array $p): string => $admin($p[0]) . ' – ' . $admin($p[1]), DesignSystem::PRESETS),
+                'heading_fonts' => array_keys(SiteIdentity::TITLE_FONTS), 'text_fonts' => array_keys(SiteIdentity::TEXT_FONTS),
+                'dark_palette' => DesignSystem::darkColors(DesignSystem::load($siteSettings)),
+                'note' => 'Keys as update_design_system takes them (barvy = colours, pismo_titulky = heading font, zaobleni = corner radius…). barvy_tmave = dark mode colours (text, pozadi, plocha; primarni and sekundarni only when set – otherwise they are derived from the light ones so they stay readable, see dark_palette; "" returns them to automatic).'],
+            'css_tokens' => 'In <style> and custom CSS use var(--ka-barva-primarni|sekundarni|text|tlumeny|pozadi|plocha|linka|primarni-jemna|na-primarni) (primary, secondary, text, muted, background, surface, line, primary-soft, on-primary), var(--ka-mezera-2xs…3xl) for spacing, var(--ka-krok--1…5) for font size, var(--ka-zaobleni), var(--ka-stin-s|m|l), var(--ka-sirka). The same tokens also answer to English names (--ka-color-primary, --ka-space-m, --ka-step-2, --ka-radius, --ka-shadow-m…) for reading; to restyle a section, override the stored names above.',
+        ];
+    }
+
+    /** An element of a build by its id, searched through the whole tree. */
+    private function findElement(array $children, string $id): ?array
+    {
+        foreach ($children as $p) {
+            if (($p['id'] ?? null) === $id) {
+                return $p;
+            }
+            if (is_array($p['deti'] ?? null) && ($found = $this->findElement($p['deti'], $id)) !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Build target: a page (id; without id and with $create a new hidden page named from „titulek“) or a site part
+     * (cast = type, language), which only the administrator can change. A part that does not exist yet is created with a
+     * draft from the layout.
+     *
+     * @return array{druh: string, radek: array<string, mixed>, stavba: ?string, koncept: ?string, jazyk: string, revize: array{ids?: int, cast?: string}}
+     */
+    private function loadBuildTarget(array $a, bool $create = false): array
+    {
+        $auth = $this->app->auth();
+        $db = $this->app->db();
+        $siteSettings = $this->app->settings();
+        // 3.22 (C9): pop-ups, components and site parts also for a user with the Appearance area (Auth::hasAppearanceArea)
+        if (isset($a['popup']) && (int) $a['popup'] > 0) {
+            if (!$auth->hasAppearanceArea()) {
+                throw new \DomainException('Pop-up okna smí měnit jen správce webu.');
+            }
+            $row = \Kaleta\Builder\Popups::byId($db, (int) $a['popup']) ?? throw new \InvalidArgumentException('Pop-up okno neexistuje. Použij nástroj seznam_popupu.');
+
+            return ['druh' => 'popup', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, ''),
+                'revize' => ['cast' => 'popup:' . $row['idpp']]];
+        }
+        if (isset($a['komponenta']) && (int) $a['komponenta'] > 0) {
+            if (!$auth->hasAppearanceArea()) {
+                throw new \DomainException('Components can be changed only by an administrator or a user with the Appearance area.');
+            }
+            $row = \Kaleta\Builder\Components::byId($db, (int) $a['komponenta']) ?? throw new \InvalidArgumentException('The component does not exist. Use list_components.');
+
+            return ['druh' => 'komponenta', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, ''),
+                'revize' => ['cast' => 'komponenta:' . (int) $row['idm']]];
+        }
+        if (isset($a['kolekce']) && $a['kolekce'] !== '') {
+            if (!$auth->isAdmin()) {
+                throw new \DomainException('Šablonu detailu kolekce smí měnit jen správce webu.');
+            }
+            $row = \Kaleta\Builder\Collections::bySlug($db, (string) $a['kolekce']) ?? throw new \InvalidArgumentException('Kolekce neexistuje. Použij nástroj seznam_kolekci.');
+            $language = (string) ($a['jazyk'] ?? '') === Language::defaults($siteSettings) ? '' : (string) ($a['jazyk'] ?? '');
+            if ($language !== '' && !in_array($language, Language::additional($siteSettings), true)) {
+                throw new \InvalidArgumentException('Jazyková verze „' . $language . '“ není zapnutá (Rozšíření → Jazykové verze, jazyky v Nastavení).');
+            }
+            // 3.7: the category page template instead of the item template (category_template)
+            $row = !empty($a['kategorie_sablona']) ? \Kaleta\Builder\CollectionCategories::template($db, $row, $language) : \Kaleta\Builder\Collections::inLanguage($db, $row, $language);
+            if ($row['stavba'] === null && $row['stavba_koncept'] === null) {
+                // the template the builder would show until someone edits it (another language starts with a copy of the default)
+                $row['stavba_koncept'] = \Kaleta\Builder\Collections::initialTemplateDraft($db, $row);
+            }
+
+            return ['druh' => 'kolekce', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $language),
+                'revize' => ['cast' => \Kaleta\Builder\Collections::templateKey($row)]];
+        }
+        if (isset($a['cast']) && $a['cast'] !== '') {
+            if (!$auth->hasAppearanceArea()) {
+                throw new \DomainException('Části webu (záhlaví, patičku, obálky) smí měnit jen správce webu.');
+            }
+            $type = (string) $a['cast'];
+            if (!isset(SiteParts::TYPES[$type])) {
+                throw new \InvalidArgumentException('Neznámá část webu. Typy: ' . implode(', ', array_keys(SiteParts::TYPES)) . '.');
+            }
+            $language = in_array($a['jazyk'] ?? '', Language::additional($siteSettings), true) ? (string) $a['jazyk'] : '';
+            $variant = (string) ($a['varianta'] ?? '');
+            if ($variant !== '') {
+                $row = in_array($type, SiteParts::WITH_VARIANTS, true) ? SiteParts::row($db, $type, $language, $variant) : null;
+                if ($row === null) {
+                    throw new \InvalidArgumentException('Varianta neexistuje. Varianty záhlaví a patičky vypíše seznam_casti, založí uloz_variantu.');
+                }
+            } else {
+                // a part that does not exist yet: the draft the builder would start with – the row is created only on write
+                // (reading changes nothing)
+                $row = SiteParts::row($db, $type, $language) ?? ['typ' => $type, 'jazyk' => $language, 'varianta' => '', 'nazev' => '', 'stranky' => null, 'stavba' => null,
+                    'stavba_koncept' => SiteParts::initialDraft($db, $type, $language, Language::ofContent($siteSettings, $language)), 'zmeneno' => null, 'nova' => true];
+            }
+
+            return ['druh' => 'cast', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $language),
+                'revize' => ['cast' => SiteParts::versionKey($type, $language, $variant)]];
+        }
+        if (!$auth->hasModule('pages')) {
+            throw new \DomainException('Stránky smí upravovat editor nebo správce.');
+        }
+        if (!isset($a['id']) && $create) {
+            $a['id'] = $this->savePage(null, ['titulek' => (string) ($a['titulek'] ?? '')])['id'];
+        }
+        $row = $db->one('SELECT * FROM {stranky} WHERE ids = ? AND smazano IS NULL', [(int) ($a['id'] ?? 0)]) ?? throw new \InvalidArgumentException('Stránka neexistuje. Použij nástroj seznam_stranek.');
+
+        return ['druh' => 'stranka', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $row['jazyk']),
+            'revize' => ['ids' => (int) $row['ids']]];
+    }
+
+    /** The target's draft build, otherwise the published one; a text page as a build from its text. */
+    private function targetBuild(array $target): array
+    {
+        return Build::fromJson($target['koncept'] ?? $target['stavba'])
+            ?? ($target['druh'] === 'stranka' ? Build::fromText($target['radek']['titulek'], (string) $target['radek']['text']) : ['v' => Build::VERSION, 'deti' => []]);
+    }
+
+    /** @return array<string, mixed> */
+    private function describeTarget(array $target): array
+    {
+        return match ($target['druh']) {
+            'stranka' => ['id' => (int) $target['radek']['ids'], 'titulek' => $target['radek']['titulek']],
+            'kolekce' => (($target['radek']['sablona_druh'] ?? '') === 'kategorie'
+                ? ['kolekce' => $target['radek']['seo_link'], 'titulek' => 'Category page: ' . $target['radek']['nazev'], 'category_template' => true]
+                : ['kolekce' => $target['radek']['seo_link'], 'titulek' => 'Detail: ' . $target['radek']['nazev'], 'detail_zapnuty' => (bool) $target['radek']['detail']])
+                + ($target['radek']['sablona_jazyk'] !== '' ? ['jazyk' => $target['radek']['sablona_jazyk']] : []),
+            'popup' => ['popup' => $target['radek']['idpp'], 'titulek' => 'Pop-up: ' . $target['radek']['nazev'], 'aktivni' => (bool) $target['radek']['aktivni']],
+            'komponenta' => ['component' => (int) $target['radek']['idm'], 'titulek' => 'Component: ' . $target['radek']['nazev']],
+            default => ['cast' => $target['radek']['typ'], 'jazyk' => $target['radek']['jazyk'], 'titulek' => SiteParts::TYPES[$target['radek']['typ']][0]]
+                + ($target['radek']['varianta'] !== '' ? ['varianta' => $target['radek']['varianta']] : []),
+        };
+    }
+
+    /**
+     * A build tool asked to publish: only with the publishing permission (an editor or an administrator, and a connection
+     * with full access). Checked before anything is saved, so nothing half-done stays behind.
+     *
+     * @param array<string, mixed> $a
+     */
+    private function mayPublish(array $a): void
+    {
+        if (!empty($a['publikovat']) && !$this->app->auth()->canPublish()) {
+            throw new \DomainException('Publishing needs an editor or an administrator and a connection with full access. Save the build without publish – it stays a draft for the user to publish.');
+        }
+    }
+
+    private function publishTarget(array $target): void
+    {
+        $db = $this->app->db();
+        if ($target['druh'] === 'stranka') {
+            Publisher::page($this->app, (array) $db->one('SELECT * FROM {stranky} WHERE ids = ?', [$target['radek']['ids']]));
+        } elseif ($target['druh'] === 'kolekce') {
+            $collection = (array) \Kaleta\Builder\Collections::byId($db, (int) $target['radek']['idk']);
+            $row = ($target['radek']['sablona_druh'] ?? '') === 'kategorie' ? \Kaleta\Builder\CollectionCategories::template($db, $collection, $target['radek']['sablona_jazyk'])
+                : \Kaleta\Builder\Collections::inLanguage($db, $collection, $target['radek']['sablona_jazyk']);
+            // a default template nobody saved is published too (otherwise there would be nothing to publish)
+            $row['stavba_koncept'] ??= $target['koncept'];
+            Publisher::collection($this->app, $row);
+        } elseif ($target['druh'] === 'popup') {
+            Publisher::popup($this->app, (array) \Kaleta\Builder\Popups::byId($db, $target['radek']['idpp']));
+        } elseif ($target['druh'] === 'komponenta') {
+            Publisher::component($this->app, (array) \Kaleta\Builder\Components::byId($db, (int) $target['radek']['idm']));
+        } else {
+            $this->createSitePart($target['radek']);
+            Publisher::part($this->app, (array) SiteParts::row($db, $target['radek']['typ'], $target['radek']['jazyk'], (string) $target['radek']['varianta']));
+        }
+    }
+
+    /**
+     * A site part that loadBuildTarget() only offered (not in the database yet) is created with the default draft before
+     * the first write.
+     */
+    private function createSitePart(array $row): void
+    {
+        if (!empty($row['nova']) && SiteParts::row($this->app->db(), $row['typ'], $row['jazyk']) === null) {
+            $this->app->db()->insert('casti', ['typ' => $row['typ'], 'jazyk' => $row['jazyk'], 'stavba_koncept' => $row['stavba_koncept'], 'zmeneno' => date('Y-m-d H:i:s')]);
+        }
+    }
+
+    private function countElements(array $children): int
+    {
+        return array_sum(array_map(fn (array $p): int => 1 + $this->countElements($p['deti'] ?? []), $children));
     }
 }

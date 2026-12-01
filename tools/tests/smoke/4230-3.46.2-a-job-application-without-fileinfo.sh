@@ -38,7 +38,7 @@ expect "3.46.2: without fileinfo the application with a PDF CV is stored with it
 kill "$U4230_PID" 2> /dev/null || true; wait "$U4230_PID" 2> /dev/null || true
 
 # a check that throws (whatever the reason): one error event and one log line naming the form, never the sender; the visitor
-# gets the result "ulozeni" (Front\Forms::process catches it around Applications::checkUpload)
+# gets the result "ulozeni" (Front\Forms::process catches it around ApplicationFiles::checkUpload)
 U4230_LOG=$(grep -c 'The file check of form u4230form failed' "$WORK/web/storage/log/chyby.log" 2> /dev/null || true)
 u4230_php 'Kaleta\Front\Forms::fileCheckFailed($app, new Error("Class \"finfo\" not found"), "u4230form");' > /dev/null
 expect "3.46.2: a file check that throws is recorded – an error event with the form and the error class, one error log line" \

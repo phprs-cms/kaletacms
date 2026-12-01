@@ -11,8 +11,8 @@ permissions:
 jobs:
   test:
     # 3.43 B (Q12, step 2): every suite is its own job – a flaky suite re-runs alone and the suites run side by side. Each job
-    # starts from a clean runner with its own MySQL; what used to run in one job per PHP version still runs on the same versions:
-    # smoke, English, demo and browser on 8.3/8.4/8.5, Lighthouse on 8.4. The step prints its time (and writes it to the summary).
+    # starts from a clean runner with its own MySQL. 3.60 (TESTS-5): smoke on every supported PHP (8.3/8.4/8.5); English, demo,
+    # browser and Lighthouse on 8.4, plus browser on 8.3 while 8.3 is supported. The step prints its time (and writes it to the summary).
     name: ${{ matrix.suite }} (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     # the PHP side runs in a zone with summer time while the MySQL service stays in UTC: a test (or code) that mixes
@@ -23,13 +23,19 @@ jobs:
       matrix:
         # smoke = tools/test.sh (clean install and a pass through the pages), english = no Czech in the English admin,
         # demo = demo mode, snapshot and the hourly reset, browser = admin, builder, editors and the public site in Chrome
-        suite: [smoke, english, demo, browser]
+        suite: [smoke]
         php: ['8.3', '8.4', '8.5'] # 8.3 = KALETA_MIN_PHP, the oldest supported (3.7): it runs the HTML5 DOM from system/compat
         include:
           # setup-php turns on opcache.jit = 1235 (per function on hot counters): on 8.3 that mode crashes PHP on builder pages after a
-          # while – an engine bug of 8.3 that Health::riskyJit() reports on a site. 8.3 runs with PHP's default tracing JIT instead.
+          # while – an engine bug of 8.3 that Health::riskyJit() reports on a site. 8.3 runs with PHP's default tracing JIT instead
+          # (this entry extends smoke on 8.3; an added combination below carries its own jit, include entries do not stack).
           - { php: '8.3', jit: tracing }
-          # the output budget (Lighthouse on every starter site) on 8.4 only, as before the split
+          - { suite: english, php: '8.4' }
+          - { suite: demo, php: '8.4' }
+          - { suite: browser, php: '8.4' }
+          # the browser suite also on the oldest supported PHP – drop this entry when KALETA_MIN_PHP moves past 8.3
+          - { suite: browser, php: '8.3', jit: tracing }
+          # the output budget (Lighthouse on every starter site)
           - { suite: lighthouse, php: '8.4' }
     services:
       mysql:
@@ -88,7 +94,8 @@ jobs:
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v1.0.0 }
   phpstan:
     # static analysis (phpstan.neon.dist): level 6 against PHP 8.3, the oldest supported (3.7); the findings of 2.1.0 in phpstan-baseline.neon – new code adds none.
-    # 3.45 (Q11, T6): the templates too (phpstan-views.neon.dist, level 2); the count at level 8 is reported by phpstan-level8 below, not blocking
+    # 3.45 (Q11, T6): the templates too (phpstan-views.neon.dist, level 2); the count at level 8 is reported by the last step, not blocking
+    # (3.60, TESTS-5: it was a job of its own, phpstan-level8; now it reuses the download of this job)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,7 +103,7 @@ jobs:
         with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, gd, zip, sodium, intl, exif', coverage: none }
       - name: Download PHPStan
         # T1 (Q12): the download is checked against the digest of the release asset (GitHub's sha256 of 2.1.30) – to update,
-        # change the version and the digest together here and in phpstan-level8 (gh api repos/phpstan/phpstan/releases/tags/<version>, assets[].digest)
+        # change the version and the digest together (gh api repos/phpstan/phpstan/releases/tags/<version>, assets[].digest)
         run: |
           curl -sSL -o /tmp/phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.30/phpstan.phar
           echo "9b75057f287c127c257ae0cdfce36b82b5fe75f40114de9ed8f2e6a0b03e8100  /tmp/phpstan.phar" | sha256sum -c -
@@ -104,18 +111,12 @@ jobs:
         run: php -d memory_limit=2G /tmp/phpstan.phar analyse -c phpstan.neon.dist --no-progress
       - name: PHPStan – templates (level 2)
         run: php -d memory_limit=2G /tmp/phpstan.phar analyse -c phpstan-views.neon.dist --no-progress
-  phpstan-level8:
-    # 3.45 (Q11, T6): how far the code is from level 8 – a number in the job summary, never a red build (the job always passes)
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, gd, zip, sodium, intl, exif', coverage: none }
       - name: PHPStan level 8 (report only)
+        # how far the code is from level 8 – a number in the job summary, never a red build: the step runs even after a failed
+        # gate above, its own result never fails the job (continue-on-error, and the analysis itself ends in || true)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: |
-          curl -sSL -o /tmp/phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.30/phpstan.phar
-          echo "9b75057f287c127c257ae0cdfce36b82b5fe75f40114de9ed8f2e6a0b03e8100  /tmp/phpstan.phar" | sha256sum -c -
           php -d memory_limit=2G /tmp/phpstan.phar analyse -c phpstan.neon.dist --level=8 --no-progress --error-format=json > /tmp/level8.json || true
           php -r '$r = json_decode((string) file_get_contents("/tmp/level8.json"), true); $by = [];
             foreach ($r["files"] ?? [] as $f) { foreach ($f["messages"] as $m) { $by[$m["identifier"] ?? "other"] = ($by[$m["identifier"] ?? "other"] ?? 0) + 1; } }
@@ -123,7 +124,8 @@ jobs:
             echo "PHPStan level 8 (same rules as the level 6 gate): " . (is_array($r) ? ($r["totals"]["file_errors"] ?? "?") . " findings – " . implode(", ", array_slice(explode(", ", $top), 0, 8)) : "no result") . PHP_EOL;' | tee -a "$GITHUB_STEP_SUMMARY"
   guards:
     # T1 (Q12): cheap checks that need no database – every JavaScript file parses, and no migration number is duplicated or
-    # merged below one the previous release shipped (tools/check-migrations.php compares with the newest v* tag)
+    # merged below one the previous release shipped (tools/check-migrations.php compares with the newest v* tag). The only CI run of
+    # the guard (3.60, TESTS-5: tools/test-migrations.sh no longer runs it a second time in each database job)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

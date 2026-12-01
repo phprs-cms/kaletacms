@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Kaleta\Core;
 
-use Kaleta\Front\Company;
-
 /**
  * Opening hours with exceptions (2.10). The week stays in Business details (company_hours, as people write it); the
  * exceptions – holidays, a closed day, shorter hours – are dated rows in ka_hours_exceptions. From both the site knows
@@ -23,6 +21,12 @@ final class Hours
 {
     public const array DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+    /** Days of the week as people write them in Business details: abbreviations (Czech and English) → schema.org. */
+    private const array DAY_ABBREVIATIONS = [
+        'po' => 'Monday', 'ut' => 'Tuesday', 'st' => 'Wednesday', 'ct' => 'Thursday', 'pa' => 'Friday', 'so' => 'Saturday', 'ne' => 'Sunday',
+        'mo' => 'Monday', 'tu' => 'Tuesday', 'we' => 'Wednesday', 'th' => 'Thursday', 'fr' => 'Friday', 'sa' => 'Saturday', 'su' => 'Sunday',
+    ];
+
     /** A range of hours: 9:00-12:00 (also 9-12, 9.00–12.00). */
     private const string RANGE = '/^(\d{1,2})(?:[:.](\d{2}))?\s*[-–—]\s*(\d{1,2})(?:[:.](\d{2}))?$/u';
 
@@ -34,7 +38,7 @@ final class Hours
     public static function week(Settings $s): array
     {
         $week = array_fill_keys(self::DAYS, []);
-        foreach (Company::parseOpeningHours($s->get('company_hours')) ?? [] as $row) {
+        foreach (self::parseOpeningHours($s->get('company_hours')) ?? [] as $row) {
             foreach ($row['dny'] as $day) {
                 $week[$day][] = [$row['od'], $row['do']];
             }
@@ -265,14 +269,53 @@ final class Hours
     /**
      * Opening hours written as text – one rule per line, as in Business details ("Mo-Fr 9-17") – for schema.org:
      * OpeningHoursSpecification rows with the days, opens and closes. [] when the text is empty or a line does not parse
-     * (Company::parseOpeningHours): rather no hours than wrong ones. Shared by the company and a branch (2.11).
+     * (parseOpeningHours): rather no hours than wrong ones. Shared by the company and a branch (2.11).
      *
      * @return list<array<string, mixed>>
      */
     public static function specification(string $text): array
     {
         return array_map(fn (array $h): array => ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => $h['dny'], 'opens' => $h['od'], 'closes' => $h['do']],
-            Company::parseOpeningHours($text) ?? []);
+            self::parseOpeningHours($text) ?? []);
+    }
+
+    /**
+     * Parses opening hours as written in Business details, one rule per line („Po–Pá 8:00–17:00“, „Út 8-12, 13-17“,
+     * „Ne zavřeno“). An unknown line = null (Settings rejects it with a message). Moved here from Front\Company in 3.60.
+     *
+     * @return list<array{dny: list<string>, od: string, do: string}>|null
+     */
+    public static function parseOpeningHours(string $text): ?array
+    {
+        $result = [];
+        foreach (array_filter(array_map('trim', preg_split('/\R/u', $text) ?: [])) as $row) {
+            $r = mb_strtolower(remove_diacritics(str_replace(['–', '—', '−'], '-', $row)));
+            if (!preg_match('/^([a-z]{2})[a-z.]*\s*(?:-\s*([a-z]{2})[a-z.]*)?\s*:?\s+(.+)$/', $r, $m) || !isset(self::DAY_ABBREVIATIONS[$m[1]]) || ($m[2] !== '' && !isset(self::DAY_ABBREVIATIONS[$m[2]]))) {
+                return null;
+            }
+            $days = self::dayRange($m[1], $m[2]);
+            if (preg_match('/^(zavreno|closed|-)$/', trim($m[3]))) {
+                continue;
+            }
+            foreach (preg_split('/\s*[,;]\s*/', trim($m[3])) ?: [] as $segment) {
+                if (!preg_match('/^(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?$/', $segment, $c) || (int) $c[1] > 24 || (int) $c[3] > 24) {
+                    return null;
+                }
+                $result[] = ['dny' => $days, 'od' => sprintf('%02d:%s', $c[1], $c[2] !== '' ? $c[2] : '00'), 'do' => sprintf('%02d:%s', $c[3], ($c[4] ?? '') !== '' ? $c[4] : '00')];
+            }
+        }
+
+        return $result;
+    }
+
+    /** @return list<string> the days from one abbreviation to another (a range may wrap past Sunday) */
+    private static function dayRange(string $from, string $to): array
+    {
+        $order = self::DAYS;
+        $a = array_search(self::DAY_ABBREVIATIONS[$from], $order, true);
+        $b = $to === '' ? $a : array_search(self::DAY_ABBREVIATIONS[$to], $order, true);
+
+        return $b >= $a ? array_slice($order, (int) $a, (int) $b - (int) $a + 1) : array_merge(array_slice($order, (int) $a), array_slice($order, 0, (int) $b + 1));
     }
 
     /**

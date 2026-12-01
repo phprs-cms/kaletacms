@@ -14,6 +14,7 @@ use Kaleta\Core\Comments;
 use Kaleta\Core\Contacts as Customers;
 use Kaleta\Core\Response;
 use Kaleta\Core\Tasks;
+use Kaleta\Core\PersonalData;
 
 /**
  * Customers (3.28, Core\Contacts): the contacts and companies of the site – one record per customer across every enquiry,
@@ -569,42 +570,27 @@ final class Contacts extends Module
         if (!$this->app->auth()->isAdmin()) {
             return $this->error('Only an administrator can export or import customers.', 403);
         }
-        $f = fopen('php://temp', 'w+');
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, [t('Number'), t('Full name'), t('Email'), t('Phone'), t('Company'), t('Responsible person'), t('Language'), t('Source'), t('First contact'),
-            t('Last activity'), t('Enquiries'), t('Bookings'), t('Subscribed')], ';', '"', '');
-        $last = 0;
-        do {
-            $rows = $this->db->all('SELECT c.*, co.name AS company_name FROM {contacts} c LEFT JOIN {companies} co ON co.id = c.company_id WHERE c.anonymised_at IS NULL AND c.id > ? ORDER BY c.id LIMIT 500', [$last]);
-            $counts = Customers::linkCounts($this->db, array_map('intval', array_column($rows, 'id')));
-            $owners = Assignment::labels($this->db, array_values(array_filter(array_map(fn (array $r): int => (int) $r['owner_id'], $rows))));
-            foreach ($rows as $r) {
-                $last = (int) $r['id'];
-                $n = $counts[$last] ?? ['enquiries' => 0, 'bookings' => 0, 'subscribed' => false];
-                fputcsv($f, self::csvSafe([(string) $last, (string) $r['name'], (string) $r['email'], (string) $r['phone'], (string) ($r['company_name'] ?? ''),
-                    $r['owner_id'] !== null ? ($owners[(int) $r['owner_id']] ?? '') : '', (string) $r['language'], (string) $r['source'], (string) ($r['first_seen_at'] ?? ''),
-                    (string) ($r['last_activity_at'] ?? ''), (string) $n['enquiries'], (string) $n['bookings'], $n['subscribed'] ? t('yes') : '']), ';', '"', '');
-            }
-        } while (count($rows) === 500);
-        rewind($f);
-        $csv = (string) stream_get_contents($f);
-        fclose($f);
+        // batches of 500, streamed into the file by a generator
+        $batches = function (): \Generator {
+            $last = 0;
+            do {
+                $rows = $this->db->all('SELECT c.*, co.name AS company_name FROM {contacts} c LEFT JOIN {companies} co ON co.id = c.company_id WHERE c.anonymised_at IS NULL AND c.id > ? ORDER BY c.id LIMIT 500', [$last]);
+                $counts = Customers::linkCounts($this->db, array_map('intval', array_column($rows, 'id')));
+                $owners = Assignment::labels($this->db, array_values(array_filter(array_map(fn (array $r): int => (int) $r['owner_id'], $rows))));
+                foreach ($rows as $r) {
+                    $last = (int) $r['id'];
+                    $n = $counts[$last] ?? ['enquiries' => 0, 'bookings' => 0, 'subscribed' => false];
+                    yield [(string) $last, (string) $r['name'], (string) $r['email'], (string) $r['phone'], (string) ($r['company_name'] ?? ''),
+                        $r['owner_id'] !== null ? ($owners[(int) $r['owner_id']] ?? '') : '', (string) $r['language'], (string) $r['source'], (string) ($r['first_seen_at'] ?? ''),
+                        (string) ($r['last_activity_at'] ?? ''), (string) $n['enquiries'], (string) $n['bookings'], $n['subscribed'] ? t('yes') : ''];
+                }
+            } while (count($rows) === 500);
+        };
+        $csv = \Kaleta\Core\Csv::build([t('Number'), t('Full name'), t('Email'), t('Phone'), t('Company'), t('Responsible person'), t('Language'), t('Source'), t('First contact'),
+            t('Last activity'), t('Enquiries'), t('Bookings'), t('Subscribed')], $batches());
         ChangeLog::write($this->app, self::IDENT, 'export CSV', '');
 
-        return new Response($csv, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="customers-' . date('Y-m-d') . '.csv"',
-            'Cache-Control' => 'no-store, private']);
-    }
-
-    /**
-     * Cells of a CSV row: a cell starting with = + - @ (or a tab or a carriage return) would run as a formula in a
-     * spreadsheet – it gets an apostrophe. Pure.
-     *
-     * @param list<string> $cells
-     * @return list<string>
-     */
-    public static function csvSafe(array $cells): array
-    {
-        return array_map(fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) === 1 ? "'" . $v : $v, $cells);
+        return Response::csv($csv, 'customers-' . date('Y-m-d') . '.csv');
     }
 
     /** The import: the upload form, or the preview of an uploaded file (?file=) with what saving would do. */
@@ -709,7 +695,7 @@ final class Contacts extends Module
 
     /**
      * One row of the file as the import's fields (trimmed, single line). The apostrophe our export puts before a cell starting
-     * with = + - @ (csvSafe) is taken off again, so an exported file imports as it was – "'+420 …" is a phone (N328-4). Pure.
+     * with = + - @ (Core\Csv::safe) is taken off again, so an exported file imports as it was – "'+420 …" is a phone (N328-4). Pure.
      *
      * @param list<string> $cells
      * @param array<string, int> $columns
@@ -739,7 +725,7 @@ final class Contacts extends Module
         $out = ['rows' => [], 'new' => 0, 'update' => 0, 'skip' => 0];
         $seen = [];
         foreach ($rows as $row) {
-            $norm = Customers::normalise($row['email']);
+            $norm = PersonalData::normalise($row['email']);
             $entry = $row + ['norm' => $norm, 'action' => 'skip', 'reason' => '', 'contact' => null, 'changes' => []];
             if ($norm === null) {
                 $entry['reason'] = $row['email'] === '' ? 'no e-mail address' : 'not an e-mail address';

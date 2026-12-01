@@ -13,7 +13,7 @@
  * @var int $months applications_pool_months
  * @var bool $admin
  */
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\Applications;
 use Kaleta\Core\TalentPool;
 ?>
 <?= $app->view->render('admin/applications/tabs', ['module' => $module, 'current' => 'pool', 'admin' => $admin]) ?>
@@ -33,7 +33,7 @@ use Kaleta\Core\TalentPool;
 	<td><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>">#<?= (int) $r['id'] ?></a></td>
 	<td data-popisek="<?= e(t('Name')) ?>"><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : (string) $r['email']) ?></a></td>
 	<td data-popisek="<?= e(t('Position')) ?>"><?= (string) $r['job_title'] !== '' ? bdi((string) $r['job_title']) : '<span class="napoveda">' . e(t('No position')) . '</span>' ?></td>
-	<td data-popisek="<?= e(t('Status')) ?>"><?= e(t(Store::STATUS_LABELS[(string) $r['status']] ?? (string) $r['status'])) ?></td>
+	<td data-popisek="<?= e(t('Status')) ?>"><?= e(t(Applications::STATUS_LABELS[(string) $r['status']] ?? (string) $r['status'])) ?></td>
 	<td data-popisek="<?= e(t('Consent given')) ?>"><?= $r['pool_consent_at'] !== null ? e(format_date((string) $r['pool_consent_at'])) : '' ?></td>
 	<td data-popisek="<?= e(t('Kept until')) ?>"><?= e(format_date((string) $r['pool_until'])) ?></td>
 	<td data-popisek="<?= e(t('Renewal e-mail')) ?>"><?= $r['renewal_sent'] ? e(t('sent %s', format_date((string) $r['pool_renewal_sent_at']))) : '<span class="napoveda">' . e(t('not yet')) . '</span>' ?></td>

@@ -62,20 +62,24 @@ expect "3.38 MCP: a drafts-only connection cannot save a price" "$(grep -c '"isE
 
 # never public (design A4): the canary price in no page, list, comparison, sitemap, search, feed, llms.txt, export, blueprint,
 # report, heartbeat, change log or MCP tool other than the two price tools
+# a canary counts only as a number of its own: the builder's element ids (7 hex characters) and the random suffix of media file
+# names are hex, and "98765" or "99000" inside one of them is no price (the full run of 3.60 once found one in the site export)
+q338_leak() { grep -qiE '(^|[^0-9a-f])(98765|99000)([^0-9a-f]|$)' "$1"; }
 Q338_LEAKS=""
 for q338_path in "/stroje-338/laser-338" "/stroje-338" "/stroje-338/_compare?i=laser-338,nadrz-338" "/sitemap.xml" "/llms.txt" "/hledani?q=Laser" "/feed.json" "/robots.txt"; do
-  curl -s -o "$WORK/q338-page" "$B$q338_path"; grep -q "98765\|99000" "$WORK/q338-page" && Q338_LEAKS="$Q338_LEAKS $q338_path"
+  curl -s -o "$WORK/q338-page" "$B$q338_path"; q338_leak "$WORK/q338-page" && Q338_LEAKS="$Q338_LEAKS $q338_path"
 done
 for q338_tool in 'list_collection_items {"collection":"stroje-338"}' 'list_item_versions {"item":'"$Q338_LASER"'}' 'list_changes {}' 'get_stats {}' 'site_info {}' 'list_collections {}'; do
-  mcp ${q338_tool%% *} "${q338_tool#* }" > "$WORK/q338-page"; grep -q "98765\|99000" "$WORK/q338-page" && Q338_LEAKS="$Q338_LEAKS mcp:${q338_tool%% *}"
+  mcp ${q338_tool%% *} "${q338_tool#* }" > "$WORK/q338-page"; q338_leak "$WORK/q338-page" && Q338_LEAKS="$Q338_LEAKS mcp:${q338_tool%% *}"
 done
 (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
+  $leak = fn (string $s, bool $both = true): bool => preg_match($both ? "/(?<![0-9a-f])(98765|99000)(?![0-9a-f])/i" : "/(?<![0-9a-f])98765(?![0-9a-f])/i", $s) === 1;
   $e = Kaleta\Core\SiteExport::create($app->db(), $app->settings()); $f = Kaleta\Core\Backup::FOLDER . "/" . basename($e["soubor"]);
   if (str_ends_with($f, ".zip")) { $z = new ZipArchive(); $z->open($f); $j = (string) $z->getFromName("obsah.json"); $z->close(); } else { $j = (string) file_get_contents($f); }
-  @unlink($f); echo str_contains($j, "98765") || str_contains($j, "99000") ? "export " : "";
-  $b = json_encode(Kaleta\Core\Blueprint::export($app, "q338", "Q338")); echo str_contains((string) $b, "98765") ? "blueprint " : "";
-  $r = json_encode(Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable("first day of this month"))); echo str_contains((string) $r, "98765") || str_contains((string) $r, "99000") ? "report " : "";
-  $h = json_encode(Kaleta\Fleet\Heartbeat::build($app)); echo str_contains((string) $h, "98765") ? "heartbeat " : "";
+  @unlink($f); echo $leak($j) ? "export " : "";
+  $b = json_encode(Kaleta\Core\Blueprint::export($app, "q338", "Q338")); echo $leak((string) $b, false) ? "blueprint " : "";
+  $r = json_encode(Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable("first day of this month"))); echo $leak((string) $r) ? "report " : "";
+  $h = json_encode(Kaleta\Fleet\Heartbeat::build($app)); echo $leak((string) $h, false) ? "heartbeat " : "";
   echo str_contains((string) $h, "\"quotes\"") ? "" : "heartbeat-without-the-feature ";' > "$WORK/q338-page" 2>&1) || true
 Q338_LEAKS="$Q338_LEAKS$(tr -d '\n' < "$WORK/q338-page")"
 expect "3.38 A4: the internal price is in no public response, export, blueprint, report, heartbeat (it names only the feature) or other MCP tool" "${Q338_LEAKS// /}" ""
@@ -163,7 +167,7 @@ Quotes::setStatus($app, $q['id'], 'sent', $admin);
 $second = Quotes::save($app, null, ['contact_id' => $contact, 'lines' => [['code' => 'MONT338', 'quantity' => '2']]], $admin)['id'];
 $check('an own row by its code; the next number follows', [Quotes::get($db, $second)['lines'][0]['name'], Quotes::get($db, $second)['lines'][0]['unit_price'], Quotes::finalise($app, $second, $admin)['number']],
     ['Montáž na místě', '1500.00', $year . '-0002']);
-$check('a series continues: raiseCounter only goes up', [Quotes::raiseCounter($db, 50), Quotes::raiseCounter($db, 10), Quotes::nextNumber($db, $app->settings())], [true, false, $year . '-0050']);
+$check('a series continues: raiseCounter only goes up', [Kaleta\Core\QuoteNumbers::raiseCounter($db, 50), Kaleta\Core\QuoteNumbers::raiseCounter($db, 10), Kaleta\Core\QuoteNumbers::nextNumber($db, $app->settings())], [true, false, $year . '-0050']);
 $revision = Quotes::revise($app, $q['id'], $admin);
 $rev = Quotes::markSent($app, $revision, $admin, null);
 $check('a revision gets the number /2 when sent and the original expires as replaced', [$rev['number'], $rev['revision_of'], Quotes::get($db, $q['id'])['status'], end(Quotes::get($db, $q['id'])['history'])['action'] ?? null],

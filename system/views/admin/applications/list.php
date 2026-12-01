@@ -5,7 +5,7 @@
  * it will be deleted; paging. A card per application on a phone. Administrators are told when nobody else has the section.
  * 3.34 B: the tab Waiting (new, no reply for more than a week) and the selected rows at once – a status (rejected with its
  * reason), a responsible person, Delete for administrators. 3.40: Reject and send the rejection template to each selected
- * applicant (Core\Applications::reply – in their language, with the sender's signature, on each one's history). 3.47 (U64):
+ * applicant (Core\ApplicationReplies::reply – in their language, with the sender's signature, on each one's history). 3.47 (U64):
  * the status tabs are a select on a phone, the bar of the selected rows shows only once a row is ticked (CSS :has()), and
  * its buttons say what they do.
  *
@@ -26,8 +26,7 @@
  * @var int $moving job enquiries migration 0120 has still to move (3.34 review M3)
  * @var array{count: int, before: string, months: int}|null $awaiting moved applications past the retention, kept until an administrator saves the settings (3.34 review H1)
  */
-use Kaleta\Admin\Modules\Applications;
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\Applications;
 
 $filter = $result['filter'];
 $query = array_filter(['status' => $filter['status'], 'job' => $filter['job'], 'assignee' => $filter['assignee'], 'pool' => $filter['pool'] ? '1' : '', 'search' => $filter['search']], fn (string $v): bool => $v !== '');
@@ -45,28 +44,28 @@ $filtered = $filter['job'] !== '' || $filter['assignee'] !== '' || $filter['pool
 <p class="hlaska hlaska-varovani" data-applications-retention-pending><?= e(t('%s application(s) moved from Enquiries have had no activity since before %s – past the retention of %d months. Nothing moved is deleted until an administrator saves the settings of Applications; then the daily clean-up deletes them with their CVs.', format_count($awaiting['count']), format_date($awaiting['before']), $awaiting['months'])) ?><?php if ($admin): ?> <a href="<?= e($module->url('settings')) ?>"><?= e(t('Settings')) ?></a><?php endif ?></p>
 <?php endif ?>
 <nav class="zalozky" aria-label="<?= e(t('Status')) ?>" data-applications-tabs>
-<?php foreach (Applications::TABS as $status => $label): $n = $status === '' ? $counts['all'] : $counts[$status] ?? 0; ?>
+<?php foreach (Kaleta\Admin\Modules\Applications::TABS as $status => $label): $n = $status === '' ? $counts['all'] : $counts[$status] ?? 0; ?>
 	<a href="<?= e($module->url('', ['status' => $status] + array_diff_key($query, ['status' => 1]))) ?>"<?= $filter['status'] === $status ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t($label)) ?> <small><?= format_count($n) ?></small></a>
 <?php endforeach ?>
 </nav>
 <?php /* 3.47 (U64): on a phone the nine status tabs are one select (image/admin.css .zalozky-vyber) */ ?>
-<form class="zalozky-vyber" method="get" action="<?= e($app->url('admin.php')) ?>"><input type="hidden" name="module" value="<?= e(Store::SECTION) ?>">
+<form class="zalozky-vyber" method="get" action="<?= e($app->url('admin.php')) ?>"><input type="hidden" name="module" value="<?= e(Applications::SECTION) ?>">
 <?php foreach (array_diff_key($query, ['status' => 1]) as $name => $value): ?>
 	<input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>">
 <?php endforeach ?>
 	<label for="uchazeci-stav-vyber"><?= e(t('Status')) ?></label>
 	<select id="uchazeci-stav-vyber" name="status" data-odeslat-pri-zmene>
-<?php foreach (Applications::TABS as $status => $label): $n = $status === '' ? $counts['all'] : $counts[$status] ?? 0; ?>
+<?php foreach (Kaleta\Admin\Modules\Applications::TABS as $status => $label): $n = $status === '' ? $counts['all'] : $counts[$status] ?? 0; ?>
 		<option value="<?= e($status) ?>"<?= $filter['status'] === $status ? ' selected' : '' ?>><?= e(t($label)) ?> (<?= format_count($n) ?>)</option>
 <?php endforeach ?>
 	</select>
 	<noscript><button class="navigace" type="submit"><?= e(t('Show')) ?></button></noscript>
 </form>
 <?php if ($counts['waiting'] > 0 && $filter['status'] !== 'waiting'): ?>
-<p class="napoveda" data-applications-waiting><a href="<?= e($module->url('', ['status' => 'waiting'])) ?>"><?= e(t('Waiting more than %d days without a reply: %s', Store::WAITING_DAYS, format_count($counts['waiting']))) ?></a></p>
+<p class="napoveda" data-applications-waiting><a href="<?= e($module->url('', ['status' => 'waiting'])) ?>"><?= e(t('Waiting more than %d days without a reply: %s', Applications::WAITING_DAYS, format_count($counts['waiting']))) ?></a></p>
 <?php endif ?>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="zakaznici-filtr" data-applications-filter>
-	<input type="hidden" name="module" value="<?= e(Store::SECTION) ?>"><input type="hidden" name="status" value="<?= e($filter['status']) ?>">
+	<input type="hidden" name="module" value="<?= e(Applications::SECTION) ?>"><input type="hidden" name="status" value="<?= e($filter['status']) ?>">
 	<label class="zakaznici-hledat"><span><?= e(t('Search')) ?></span> <input class="textpole" type="search" name="search" value="<?= e($filter['search']) ?>" placeholder="<?= e(t('Name, e-mail or text')) ?>"></label>
 	<label><span><?= e(t('Position')) ?></span> <select name="job">
 		<option value=""><?= e(t('Any')) ?></option>
@@ -104,7 +103,7 @@ $filtered = $filter['job'] !== '' || $filter['assignee'] !== '' || $filter['pool
 	<td data-popisek="<?= e(t('Received')) ?>"><?= e(format_date((string) $r['received_at'])) ?></td>
 	<td data-popisek="<?= e(t('Name')) ?>"><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>"><bdi><?= mark_words((string) $r['name'] !== '' ? (string) $r['name'] : (string) $r['email'], $filter['search']) ?></bdi></a><?= ($snippets[(int) $r['id']] ?? '') !== '' && search_marks($snippets[(int) $r['id']], $filter['search']) !== [] ? '<br><small data-application-snippet><bdi>' . mark_snippet($snippets[(int) $r['id']], $filter['search']) . '</bdi></small>' : '' ?></td>
 	<td data-popisek="<?= e(t('Position')) ?>"><?= (string) $r['job_title'] !== '' ? '<bdi>' . mark_words((string) $r['job_title'], $filter['search']) . '</bdi>' : '<span class="napoveda">' . e(t('No position')) . '</span>' ?><?= !empty($r['attachments_locked']) ? ' <span class="stitek stitek-chyba" data-application-locked>' . e(t('CVs cannot be opened – encryption key')) . '</span>' : '' ?><?= $r['late'] ? ' <span class="stitek">' . e(t('after the closing date')) . '</span>' : '' ?></td>
-	<td data-popisek="<?= e(t('Status')) ?>"><span class="stitek<?= $r['status'] === 'hired' ? ' stitek-vydano' : ($r['status'] === 'rejected' ? ' stitek-chyba' : ($r['status'] === 'new' ? ' stitek-koncept' : '')) ?>"><?= e(t(Store::STATUS_LABELS[$r['status']] ?? (string) $r['status'])) ?></span></td>
+	<td data-popisek="<?= e(t('Status')) ?>"><span class="stitek<?= $r['status'] === 'hired' ? ' stitek-vydano' : ($r['status'] === 'rejected' ? ' stitek-chyba' : ($r['status'] === 'new' ? ' stitek-koncept' : '')) ?>"><?= e(t(Applications::STATUS_LABELS[$r['status']] ?? (string) $r['status'])) ?></span></td>
 	<td data-popisek="<?= e(t('Responsible person')) ?>"><?= $r['assignee_id'] !== null ? e($names[$r['assignee_id']] ?? '') : '' ?></td>
 	<td data-popisek="<?= e(t('Will be deleted')) ?>"><?= $r['deletes_on'] !== null ? e(format_date($r['deletes_on'])) : '' ?></td>
 </tr>
@@ -118,13 +117,13 @@ $filtered = $filter['job'] !== '' || $filter['assignee'] !== '' || $filter['pool
 	<span class="uchazeci-hromadne-krok">
 		<label for="hromadne-stav"><?= e(t('Status')) ?></label>
 		<select id="hromadne-stav" name="status">
-<?php foreach (Store::STATUSES as $status): ?>
-			<option value="<?= e($status) ?>"><?= e(t(Store::STATUS_LABELS[$status])) ?></option>
+<?php foreach (Applications::STATUSES as $status): ?>
+			<option value="<?= e($status) ?>"><?= e(t(Applications::STATUS_LABELS[$status])) ?></option>
 <?php endforeach ?>
 		</select>
 		<label for="hromadne-duvod"><?= e(t('Reason when rejected')) ?></label>
 		<select id="hromadne-duvod" name="reject_reason">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 			<option value="<?= e($key) ?>"><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 		</select>
@@ -142,7 +141,7 @@ $filtered = $filter['job'] !== '' || $filter['assignee'] !== '' || $filter['pool
 	<span class="uchazeci-hromadne-krok" data-bulk-reject-reply>
 		<label for="hromadne-odmitnuti"><?= e(t('Reason when rejected')) ?></label>
 		<select id="hromadne-odmitnuti" name="reply_reason">
-<?php foreach (Store::REJECT_REASONS as $key => $reason): ?>
+<?php foreach (Applications::REJECT_REASONS as $key => $reason): ?>
 			<option value="<?= e($key) ?>"><?= e(t($reason)) ?></option>
 <?php endforeach ?>
 		</select>

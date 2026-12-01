@@ -39,10 +39,10 @@ check('[source-pin] 3.3.3 N52: no curl caller builds its own CURLOPT_RESOLVE ent
 
 // N55: a Kaleta archive brings settings through the same validation as the admin form and MCP
 check('[source-pin] 3.3.3 N55: imported company_map and social_* must be web addresses; texts and numbers are checked by their field type', [
-    Kaleta\Admin\Modules\Settings::checkable('company_map'), Kaleta\Admin\Modules\Settings::checkable('social_facebook'), Kaleta\Admin\Modules\Settings::checkable('design_system'),
-    Kaleta\Admin\Modules\Settings::verifyValue('company_map', 'javascript:alert(1)'), Kaleta\Admin\Modules\Settings::verifyValue('social_x', ' JavaScript:alert(2)'),
-    Kaleta\Admin\Modules\Settings::verifyValue('social_linkedin', 'https://www.linkedin.com/company/x'), Kaleta\Admin\Modules\Settings::verifyValue('company_map', ''),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'Settings::checkable($key) ? \Kaleta\Admin\Modules\Settings::verifyValue($key, $value)')],
+    Kaleta\Core\SettingsRules::checkable('company_map'), Kaleta\Core\SettingsRules::checkable('social_facebook'), Kaleta\Core\SettingsRules::checkable('design_system'),
+    Kaleta\Core\SettingsRules::verifyValue('company_map', 'javascript:alert(1)'), Kaleta\Core\SettingsRules::verifyValue('social_x', ' JavaScript:alert(2)'),
+    Kaleta\Core\SettingsRules::verifyValue('social_linkedin', 'https://www.linkedin.com/company/x'), Kaleta\Core\SettingsRules::verifyValue('company_map', ''),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value)')],
     [true, true, false, null, null, 'https://www.linkedin.com/company/x', '', true]);
 
 // N63: imported content checked again – only risky markup changes

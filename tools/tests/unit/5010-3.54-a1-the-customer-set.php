@@ -5,6 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.54 A1: the customer set of a newsletter is the per-contact rule of testimonial requests – a won deal or a quote the customer accepted, each only with its feature ---------- */
 // fixtures (fixtures.php, 3.59): what this file once took from an earlier one
 $a5000App = unit_newsletter_app(...);
+use Kaleta\Core\Audience;
 use Kaleta\Core\Deals as A5010Deals;
 use Kaleta\Core\Mailing as A5010Mailing;
 use Kaleta\Core\Quotes as A5010Quotes;
@@ -34,8 +35,8 @@ $a5010Fixture = function (string $extensions) use ($a5000App): Kaleta\Core\App {
 };
 $a5010Customers = function (Kaleta\Core\App $app): array {
     $db = $app->db();
-    $ids = array_map('intval', array_column($db->all('SELECT DISTINCT o.contact_id FROM {odberatele} o WHERE ' . A5010Mailing::recipientsWhere($app, ['audience' => 'all', 'audience_filter' => 'customers'])[0]
-        . ' ORDER BY o.contact_id', A5010Mailing::recipientsWhere($app, ['audience' => 'all', 'audience_filter' => 'customers'])[1]), 'contact_id'));
+    $ids = array_map('intval', array_column($db->all('SELECT DISTINCT o.contact_id FROM {odberatele} o WHERE ' . Audience::where($app, ['audience' => 'all', 'audience_filter' => 'customers'])[0]
+        . ' ORDER BY o.contact_id', Audience::where($app, ['audience' => 'all', 'audience_filter' => 'customers'])[1]), 'contact_id'));
     $s = $app->settings();
     $perContact = array_values(array_filter(range(1, 9), fn (int $c): bool => (Kaleta\Core\Extensions::isEnabled($s, 'pipeline') && A5010Deals::hasWon($db, $c, $s))
         || (Kaleta\Core\Extensions::isEnabled($s, 'quotes') && A5010Quotes::acceptedByCustomer($db, $c))));
@@ -51,8 +52,8 @@ check('3.54 A1: only the pipeline – won deals only (1, 7, 9)', $a5010Customers
 check('3.54 A1: only quotes – quotes the customer accepted only (4, 7); the one a person marked and the one declined later are not', $a5010Customers($a5010Fixture('quotes')), [[4, 7], [4, 7], 2]);
 $a5010Off = $a5010Fixture('');
 check('3.54 A1: neither feature – "only customers" is refused and matches nobody (and has no hint); the audience counts its subscriber without a contact', [
-    A5010Mailing::audienceProblem($a5010Off, ['audience_filter' => 'customers']) !== null, A5010Mailing::recipientCount($a5010Off, ['audience_filter' => 'customers']),
-    A5010Mailing::unlinkedCount($a5010Off, ['audience_filter' => 'customers']), A5010Mailing::unlinkedCount($a5010Off, ['audience' => 'all'])],
+    Audience::problem($a5010Off, ['audience_filter' => 'customers']) !== null, A5010Mailing::recipientCount($a5010Off, ['audience_filter' => 'customers']),
+    Audience::unlinked($a5010Off, ['audience_filter' => 'customers']), Audience::unlinked($a5010Off, ['audience' => 'all'])],
     [true, 0, 0, 1]);
 $a5010Both = $a5010Fixture('pipeline,quotes');
 check('3.54 A1: Quotes::customerAcceptedContactIds() – each contact once, sorted; Deals::wonContactsSql() is the predicate of hasWon', [
@@ -62,6 +63,6 @@ check('3.54 A1: Quotes::customerAcceptedContactIds() – each contact once, sort
     [[4, 7], [1, 7, 9], true, false]);
 check('3.54 A1: the customers audience of one language – the merged contact\'s English address only; the empty state names customers', [
     A5010Mailing::recipientCount($a5010Both, ['audience' => 'language', 'language' => 'en', 'audience_filter' => 'customers']),
-    A5010Mailing::emptyAudience($a5010Fixture('quotes'), ['audience' => 'language', 'language' => 'en', 'audience_filter' => 'customers']),
-    A5010Mailing::emptyAudience($a5010Both, ['audience' => 'all', 'audience_filter' => 'customers'])],
+    Audience::emptyText($a5010Fixture('quotes'), ['audience' => 'language', 'language' => 'en', 'audience_filter' => 'customers']),
+    Audience::emptyText($a5010Both, ['audience' => 'all', 'audience_filter' => 'customers'])],
     [1, 'None of the confirmed subscribers is a customer yet.', 'None of the confirmed subscribers is a customer yet – some of them are not linked to a customer record yet; that happens within a few minutes.']);

@@ -7,7 +7,7 @@ s354_fixture
 
 # the set (one query over the subscribers) and the rule of testimonial requests (hasWon per contact) give the same subscribers
 expect "3.54 A1: the customers audience = the subscribers whose contact has a won deal (Deals::hasWon one by one), never an unconfirmed one or one without a contact" \
-  "$(s354_php '[$where, $params] = Mailing::recipientsWhere($app, ["audience" => "all", "audience_filter" => "customers"]);
+  "$(s354_php '[$where, $params] = Kaleta\Core\Audience::where($app, ["audience" => "all", "audience_filter" => "customers"]);
     $set = array_column($db->all("SELECT o.email FROM {odberatele} o WHERE " . $where . " ORDER BY o.email", $params), "email");
     $rule = array_column(array_filter($db->all("SELECT email, contact_id FROM {odberatele} WHERE stav = 1 ORDER BY email"), fn (array $r): bool => Kaleta\Core\Deals::hasWon($db, (int) $r["contact_id"], $app->settings())), "email");
     echo implode(",", $set), "|", $set === $rule ? "same" : implode(",", $rule);')" \
@@ -21,9 +21,9 @@ s354_php '$now = Kaleta\Core\Clock::now();
     $db->insert("deals", ["title" => "S354 late", "contact_id" => $contact, "stage" => (string) Kaleta\Core\Deals::wonContactsSql($app->settings())[1][0], "closed_at" => $now, "created_at" => $now, "updated_at" => $now]);
     $max = (int) $db->value("SELECT MAX(ido) FROM {odberatele}");
     $app->settings()->set("contacts_backfill", (string) json_encode(["enquiry" => 1 << 30, "booking" => 1 << 30, "subscriber" => $max]));'
-S5010_BEFORE=$(s354_php 'echo Mailing::recipientCount($app, ["audience_filter" => "customers"]), "/", Mailing::unlinkedCount($app, ["audience" => "all"]);')
+S5010_BEFORE=$(s354_php 'echo Mailing::recipientCount($app, ["audience_filter" => "customers"]), "/", Kaleta\Core\Audience::unlinked($app, ["audience" => "all"]);')
 S5010_JOB=$(run_job contacts)
-S5010_AFTER=$(s354_php 'echo Mailing::recipientCount($app, ["audience_filter" => "customers"]), "/", Mailing::unlinkedCount($app, ["audience" => "all"]), "/",
+S5010_AFTER=$(s354_php 'echo Mailing::recipientCount($app, ["audience_filter" => "customers"]), "/", Kaleta\Core\Audience::unlinked($app, ["audience" => "all"]), "/",
     $db->value("SELECT contact_id IS NULL FROM {odberatele} WHERE email = ?", ["not an address"]), "/", json_decode($app->settings()->get("contacts_backfill"), true)["subscriber_repair"] ?? "none";')
 expect "3.54 A1: the contacts job links the confirmed subscribers without a contact that its cursor passed (the late one becomes a customer); one that cannot be linked stays, blocks nobody, and the round starts again" \
   "$S5010_BEFORE|$S5010_AFTER|$(printf '%s' "$S5010_JOB" | grep -c 'waiting subscribers')" "3/4|4/1/1/0|1"

@@ -17,11 +17,11 @@ sq "DELETE FROM ka_poptavky WHERE contact_id = 926401; DELETE FROM ka_contacts W
 # a CV list held under the key in the database (the key of config.php was missing): a new signing key reseals it first
 N10_CHECK=$(sq "SELECT IFNULL(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'vault_check'")
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('vault_check', '$(php -r 'echo bin2hex(random_bytes(16));')')" > /dev/null
-N10_HELD=$(t334_php '$s = $app->settings(); $l = Kaleta\Core\Applications::encodeAttachments($s, [["field" => 0, "name" => "cv-n10.pdf", "size" => 1, "ext" => "pdf", "path" => "2026/11/x.bin", "key" => "k", "sealed" => true]]);
+N10_HELD=$(t334_php '$s = $app->settings(); $l = Kaleta\Core\ApplicationFiles::encodeAttachments($s, [["field" => 0, "name" => "cv-n10.pdf", "size" => 1, "ext" => "pdf", "path" => "2026/11/x.bin", "key" => "k", "sealed" => true]]);
   $now = Kaleta\Core\Clock::now(); echo $app->db()->insert("applications", ["received_at" => $now, "form" => "N10 held", "data" => "[]", "attachments" => $l, "status" => "new", "status_at" => $now, "last_activity_at" => $now]);')
 if [ -n "$N10_CHECK" ]; then sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('vault_check', '$N10_CHECK')" > /dev/null; else sq "DELETE FROM ka_nastaveni WHERE promenna = 'vault_check'" > /dev/null; fi
 expect "3.34 second review N10: a new signing key – the held list is sealed again first, then the key changes, and the list still opens" \
-  "$(sq "SELECT LEFT(attachments, 3) FROM ka_applications WHERE id = $N10_HELD")|$(t334_php 'echo Kaleta\Core\SigningKey::rotate($app)["status"];')|$(sq "SELECT LEFT(attachments, 3) <> 'db:' FROM ka_applications WHERE id = $N10_HELD")|$(t334_php 'echo Kaleta\Core\Applications::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$N10_HELD"'"))[0]["name"] ?? "";')" \
+  "$(sq "SELECT LEFT(attachments, 3) FROM ka_applications WHERE id = $N10_HELD")|$(t334_php 'echo Kaleta\Core\SigningKey::rotate($app)["status"];')|$(sq "SELECT LEFT(attachments, 3) <> 'db:' FROM ka_applications WHERE id = $N10_HELD")|$(t334_php 'echo Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$N10_HELD"'"))[0]["name"] ?? "";')" \
   "db:|rotated|1|cv-n10.pdf"
 # a held list nothing can open any more: the rotation is refused and nothing changes
 sq "UPDATE ka_applications SET attachments = 'db:bm90LWEtc2VhbA==' WHERE id = $N10_HELD" > /dev/null

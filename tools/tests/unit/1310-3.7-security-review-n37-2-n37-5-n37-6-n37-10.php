@@ -6,13 +6,14 @@ use Kaleta\Core\Routes;
 
 /* ---------- 3.7 security review (N37-2, N37-5, N37-6, N37-10) ---------- */
 // N37-2: one check for every path that creates or renames a page – the English system words, the Czech ones, language codes
-check('3.7 N37-2: Pages::slugReserved refuses the system words of both languages and language codes, never a subpage or an ordinary slug', array_map(
-    fn (string $s): bool => Kaleta\Admin\Modules\Pages::slugReserved($s, null), ['tasks', 'subscription', 'form', 'consent', 'conversion', 'odber', 'ulohy', 'formular', 'news', 'en', 'o-nas', 'form-2', 'sluzby/form', '']),
+check('3.7 N37-2: Routes::slugReserved refuses the system words of both languages and language codes, never a subpage or an ordinary slug', array_map(
+    fn (string $s): bool => Kaleta\Core\Routes::slugReserved($s, null), ['tasks', 'subscription', 'form', 'consent', 'conversion', 'odber', 'ulohy', 'formular', 'news', 'en', 'o-nas', 'form-2', 'sluzby/form', '']),
     [true, true, true, true, true, true, true, true, true, true, false, false, false, false]);
 $pagesSource37 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Pages.php') . file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/PageTools.php')
     . file_get_contents(KALETA_SYSTEM . '/src/Core/WebImport.php') . file_get_contents(KALETA_SYSTEM . '/src/Import/Batch.php') . file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Bookings.php');
-check('[source-pin] 3.7 N37-2: no page writer checks RESERVED_SLUGS on its own any more (they all ask Pages::slugReserved)', substr_count($pagesSource37, 'in_array($seo, Pages::RESERVED_SLUGS') + substr_count($pagesSource37, 'in_array($url, Pages::RESERVED_SLUGS')
-    + substr_count($pagesSource37, 'in_array($a, Pages::RESERVED_SLUGS') + substr_count($pagesSource37, "in_array(\$data['seo_link'], self::RESERVED_SLUGS"), 0);
+// Any mention of the list in a page writer (Routes::, self::, a copy) means a hand-made check; they all ask Routes::slugReserved
+check('[source-pin] 3.7 N37-2: no page writer checks RESERVED_SLUGS on its own any more (they all ask Routes::slugReserved)', [substr_count($pagesSource37, 'RESERVED_SLUGS'),
+    substr_count($pagesSource37, 'Routes::slugReserved(') > 0], [0, true]);
 // N37-5: the installer's cron line comes from the same helper as System status
 $installerSource37 = (string) file_get_contents(KALETA_SYSTEM . '/src/Install/Installer.php');
 check('[source-pin] 3.7 N37-5: the installer takes the cron path from Routes::publicSystemPath, never a hard-coded /tasks',
@@ -33,7 +34,7 @@ check('3.7 N37-10: slug and identifier patterns refuse a trailing newline', [
 // exceptions parse multi-line or header text, refuse what matches (D would let a value through), or are not this code's own
 $withoutD = [];
 $allowedWithoutD = ['system/bootstrap.php:', 'system/src/Core/Facts.php:13', 'system/src/Core/Facts.php:16', 'system/src/Core/Outbound.php:', 'system/src/Core/Assistant.php:', 'system/src/Core/WpTypes.php:',
-    'system/src/Core/Html.php:', 'system/src/Core/WebImport.php:', 'system/src/Core/RedirectRules.php:', 'system/src/Core/PageCache.php:', 'system/src/Front/Company.php:'];
+    'system/src/Core/Html.php:', 'system/src/Core/WebImport.php:', 'system/src/Core/RedirectRules.php:', 'system/src/Core/PageCache.php:', 'system/src/Core/Hours.php:'];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYSTEM, FilesystemIterator::SKIP_DOTS)) as $file37) {
     $path37 = $file37->getPathname();
     if (!str_ends_with($path37, '.php') || preg_match('#/(compat|Compat|jazyky)/#', $path37)) {

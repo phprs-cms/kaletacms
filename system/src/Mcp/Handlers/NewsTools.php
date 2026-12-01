@@ -24,22 +24,22 @@ trait NewsTools
     public static function newsToolsDefinitions(): array
     {
         $newsItem = [
-            'titulek' => Schema::text('Titulek novinky'), 'uvod' => Schema::text('Perex jako HTML (1-2 odstavce)'), 'text' => Schema::text('Text jako HTML'),
-            'kategorie' => Schema::text('Název nebo adresa (seo_link) kategorie'), 'stitky' => Schema::text('Štítky oddělené čárkou'),
-            'seo_titulek' => Schema::text('Titulek pro vyhledávače (nepovinné)'), 'seo_popis' => Schema::text('Popis pro vyhledávače, do 160 znaků'), 'canonical_url' => Schema::text('Canonical URL: https://… or /path on the site; empty = this page'),
-            'obrazek' => Schema::text('Adresa hlavního obrázku (z nástroje seznam_medii)'), 'obrazek_popis' => Schema::text('Popisek hlavního obrázku (prázdné = z knihovny médií)'),
-            'faq' => Schema::text('Otázky a odpovědi: otázka na řádku, odpověď pod ní, mezi dvojicemi prázdný řádek'),
-            'datum' => Schema::text('Datum vydání RRRR-MM-DD HH:MM; budoucí = naplánování'),
-            'vydat' => ['type' => 'boolean', 'description' => 'true = vydat (jen s právem vydávat a na výslovný pokyn uživatele), jinak koncept'],
-            'valid_until' => Schema::text('True until YYYY-MM-DD (2.10): after this day it hides itself; empty string = always (optional)'), 'review_by' => Schema::text('Review by YYYY-MM-DD (2.10): on this day the site audit and the event content.review ask the user to check it; empty string = none (optional)'),
+            'titulek' => Schema::text(), 'uvod' => Schema::text(), 'text' => Schema::text(),
+            'kategorie' => Schema::text(), 'stitky' => Schema::text(),
+            'seo_titulek' => Schema::text(), 'seo_popis' => Schema::text(), 'canonical_url' => Schema::text(),
+            'obrazek' => Schema::text(), 'obrazek_popis' => Schema::text(),
+            'faq' => Schema::text(),
+            'datum' => Schema::text(),
+            'vydat' => ['type' => 'boolean'],
+            'valid_until' => Schema::text(), 'review_by' => Schema::text(),
         ];
         return [
-            'seznam_novinek' => ['Seznam novinek (nejnovější první).', Schema::object(['stav' => Schema::text('vse | vydane | plan | koncepty'), 'kategorie' => Schema::text('název nebo adresa kategorie'), 'hledat' => Schema::text('slova v titulku, adrese, perexu, textu nebo klíčových slovech'), 'limit' => Schema::number('1-50, výchozí 20')])],
-            'nacti_novinku' => ['Celá novinka včetně textu a štítků.', Schema::object(['id' => Schema::number('ID novinky (idc)')], ['id'])],
-            'vytvor_novinku' => ['Založí novinku. Bez "vydat": true vznikne koncept.', Schema::object($newsItem, ['titulek', 'kategorie'])],
-            'uprav_novinku' => ['Změní zadaná pole novinky; ostatní ponechá. Předchozí verze se uloží do historie.', Schema::object(['id' => Schema::number('ID novinky')] + $newsItem, ['id'])],
-            'seznam_kategorii' => ['Kategorie novinek s počty.', Schema::object([])],
-            'vytvor_kategorii' => ['Založí kategorii novinek (editor a správce).', Schema::object(['nazev' => Schema::text('Název'), 'popis' => Schema::text('Popis (HTML)')], ['nazev'])],
+            'seznam_novinek' => ['', Schema::object(['stav' => Schema::text(), 'kategorie' => Schema::text(), 'hledat' => Schema::text(), 'limit' => Schema::number()])],
+            'nacti_novinku' => ['', Schema::object(['id' => Schema::number()], ['id'])],
+            'vytvor_novinku' => ['', Schema::object($newsItem, ['titulek', 'kategorie'])],
+            'uprav_novinku' => ['', Schema::object(['id' => Schema::number()] + $newsItem, ['id'])],
+            'seznam_kategorii' => ['', Schema::object([])],
+            'vytvor_kategorii' => ['', Schema::object(['nazev' => Schema::text(), 'popis' => Schema::text()], ['nazev'])],
             'trash_news' => ['Moves a news item to the trash (only when the user explicitly asks). It disappears from the site and can be restored for 30 days. A published one needs the publishing permission.', Schema::object(['id' => Schema::number('news item ID')], ['id'])],
             'update_category' => ['Changes a news category: name, description, slug (the old address redirects) or order (editors and administrators).',
                 Schema::object(['id' => Schema::number('category ID from list_categories'), 'name' => Schema::text('new name'), 'description' => Schema::text('description as HTML'), 'slug' => Schema::text('new slug'), 'order' => Schema::number('order, lower = first')], ['id'])],
@@ -243,7 +243,7 @@ trait NewsTools
         if ($changes !== []) {
             $db->update('kategorie', $changes, ['idt' => $id]);
             if (isset($changes['seo_link']) && $changes['seo_link'] !== $c['seo_link']) {
-                \Kaleta\Admin\Modules\Redirects::add($db, \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $c['seo_link'], (string) $c['jazyk']),
+                \Kaleta\Core\RedirectStore::add($db, \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $c['seo_link'], (string) $c['jazyk']),
                     \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $changes['seo_link'], (string) $c['jazyk']));
             }
             \Kaleta\Core\PageCache::clear();
@@ -275,5 +275,22 @@ trait NewsTools
         $db->delete('kategorie', ['idt' => $id]);
 
         return ['deleted' => $id];
+    }
+
+    private function category(string $nameOrSlug): int
+    {
+        // with slugs per language (3.9) two versions may share a slug: the default language's category wins, as before
+        $idt = $this->app->db()->value("SELECT idt FROM {kategorie} WHERE seo_link = ? OR nazev = ? ORDER BY jazyk = '' DESC, idt LIMIT 1", [$nameOrSlug, $nameOrSlug]);
+        if ($idt === null) {
+            throw new \InvalidArgumentException('Kategorie „' . $nameOrSlug . '“ neexistuje. Použij nástroj seznam_kategorii.');
+        }
+
+        return (int) $idt;
+    }
+
+    /** A free slug of a news item or category in its language version (per language only with slugs_per_language, Core\Slug). */
+    private function availableSlug(string $table, string $seo, string $language = ''): string
+    {
+        return \Kaleta\Core\Slug::makeUnique($seo, fn (string $a): bool => \Kaleta\Core\Slug::taken($this->app->db(), $table, $a, $language), $table === 'novinky' ? 160 : 120);
     }
 }

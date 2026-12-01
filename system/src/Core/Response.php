@@ -50,6 +50,17 @@ final class Response
         );
     }
 
+    /**
+     * A CSV download (3.60, ADMIN-9; the body from Csv::build): always an attachment, never kept by a cache (exports are
+     * the team's records) and never sniffed as anything else. $filename is written into the header as it is – the
+     * callers build it from a date, an id and an address slug.
+     */
+    public static function csv(string $body, string $filename): self
+    {
+        return new self($body, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="' . $filename . '"']
+            + self::NO_STORE + ['X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function send(): void
     {
         http_response_code($this->status);

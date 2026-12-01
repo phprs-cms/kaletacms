@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kaleta\Mcp\Handlers;
 
+use Kaleta\Builder\Build;
+use Kaleta\Core\Language;
 use Kaleta\Mcp\Schema;
 
 /**
@@ -22,19 +24,19 @@ trait EnquiryAndPopupTools
     public static function enquiryAndPopupToolsDefinitions(): array
     {
         return [
-            'seznam_popupu' => ['Pop-up okna webu (jen správce): typ, spouštěč, četnost, pravidla, zapnuté, publikované a počitadla zobrazení, zavření a konverzí. Obsah okna se staví nástroji stavba_* s parametrem popup.', Schema::object([])],
-            'uloz_popup' => ['Založí pop-up okno (bez id; vzor = hotový obsah) nebo změní jeho nastavení (s id) – jen správce. Nové okno je vypnuté; zapnout (aktivni: true) jde až po publikování jeho stavby, a jen na výslovný pokyn uživatele.',
-                Schema::object(['id' => Schema::number('ID okna – jen při úpravě'), 'nazev' => Schema::text('Název (vidí ho čtečky obrazovky)'), 'vzor' => Schema::text('Jen u nového: ' . implode(' | ', array_keys(\Kaleta\Builder\Popups::LIBRARY))),
-                    'adresa' => Schema::text('Adresa pro odkaz #popup-<adresa>'), 'typ' => Schema::text(implode(' | ', array_keys(\Kaleta\Builder\Popups::TYPES))),
-                    'spoustec' => Schema::text(implode(' | ', array_keys(\Kaleta\Builder\Popups::TRIGGERS)) . ' – klik = jen odkazem #popup-<adresa>'),
-                    'hodnota' => Schema::number('Sekundy (cas, necinnost), procenta stránky (posun), počet stránek v návštěvě (stranky)'),
-                    'cetnost' => Schema::text(implode(' | ', array_keys(\Kaleta\Builder\Popups::FREQUENCIES))), 'dni' => Schema::number('Počet dní u četnosti dni'),
-                    'pravidla' => ['type' => 'object', 'description' => '{"kde":"vse|vybrane","stranky":[id],"kolekce":["adresa"],"novinky":true,"jazyk":"en","od":"RRRR-MM-DD","do":"RRRR-MM-DD","zarizeni":"vse|pocitac|telefon","utm":"text z utm_*","odkud":"část adresy webu, odkud návštěvník přišel"} – vynechané klíče zůstanou'],
-                    'aktivni' => ['type' => 'boolean', 'description' => 'true = okno se ukazuje na webu (jen publikované, jen na výslovný pokyn uživatele)'],
-                    'poradi' => Schema::number('Pořadí, menší = přednost'), 'valid_until' => Schema::text('True until YYYY-MM-DD (2.10): after this day it hides itself; empty string = always (optional)'), 'review_by' => Schema::text('Review by YYYY-MM-DD (2.10): on this day the site audit and the event content.review ask the user to check it; empty string = none (optional)')])],
-            'seznam_poptavek' => ['Poptávky z formulářů webu (rozšíření Formuláře a poptávky; jen s právem k Poptávkám), nejnovější první: datum, formulář, stránka, téma (about: položka kolekce, stránka nebo okno, kde formulář byl), kampaň (utm), e-mail, stav a vyplněná pole. Obsahují osobní údaje – používej je jen k tomu, oč uživatel žádá.',
-                Schema::object(['stav' => Schema::text('nove | prectene | vyrizene | ceka | vse (výchozí)'), 'hledat' => Schema::text('text v e-mailu nebo obsahu (nepovinné)'), 'limit' => Schema::number('1-50, výchozí 20'),
-                    'kategorie' => Schema::text('sales | support | job | supplier | spam | other | unsorted (nepovinné; bez ní se spam vynechá). Když jsou zapnuté Žádosti o místo (site_info features.applications), najdeš je v list_applications')])],
+            'seznam_popupu' => ['', Schema::object([])],
+            'uloz_popup' => ['',
+                Schema::object(['id' => Schema::number(), 'nazev' => Schema::text(), 'vzor' => Schema::text(),
+                    'adresa' => Schema::text(), 'typ' => Schema::text(),
+                    'spoustec' => Schema::text(),
+                    'hodnota' => Schema::number(),
+                    'cetnost' => Schema::text(), 'dni' => Schema::number(),
+                    'pravidla' => ['type' => 'object'],
+                    'aktivni' => ['type' => 'boolean'],
+                    'poradi' => Schema::number(), 'valid_until' => Schema::text(), 'review_by' => Schema::text()])],
+            'seznam_poptavek' => ['',
+                Schema::object(['stav' => Schema::text(), 'hledat' => Schema::text(), 'limit' => Schema::number(),
+                    'kategorie' => Schema::text()])],
             'delete_popup' => ['Deletes a pop-up window for good, with its counters (administrators; only when the user explicitly asks).', Schema::object(['id' => Schema::number('pop-up ID from list_popups')], ['id'])],
             'update_enquiry' => ['Marks an enquiry new, read or resolved, adds an internal note (add_note, kept with who and when) and saves its triage (users with the Enquiries section): the kind, the priority and a drafted reply that a person checks and sends. A triage a person made is kept. A drafts-only connection saves only the triage (category, priority, draft_reply) – a suggestion; the status and the note are a person\'s.',
                 Schema::object(['id' => Schema::number('enquiry ID'), 'status' => Schema::text('new | read | resolved'), 'note' => Schema::text('the summary note (replaces the previous)'),
@@ -96,7 +98,7 @@ trait EnquiryAndPopupTools
         }
         // 3.34 review M3, second review N6: the job enquiries migration 0120 has still to move stay out for a person without
         // Applications, a moved twin for everyone
-        $whereParts[] = \Kaleta\Admin\Modules\Enquiries::visible($db, $siteSettings, $auth->hasModule(\Kaleta\Core\Applications::SECTION));
+        $whereParts[] = \Kaleta\Core\EnquiryVisibility::visible($db, $siteSettings, $auth->hasModule(\Kaleta\Core\Applications::SECTION));
         $limit = max(1, min(50, (int) ($a['limit'] ?? 20)));
         $statusNames = array_flip($statuses);
 
@@ -143,10 +145,10 @@ trait EnquiryAndPopupTools
 
         $need($auth->hasModule('enquiries'), 'Enquiries can be changed only by users with the Enquiries section.');
         // 3.34 second review N6: nothing still moving to Applications for a person without them, never a moved twin
-        $enquiry = $db->one('SELECT idp, data, stav, anonymizovano, prirazeno, waiting_since FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Admin\Modules\Enquiries::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
+        $enquiry = $db->one('SELECT idp, data, stav, anonymizovano, prirazeno, waiting_since FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
             ?? throw new \InvalidArgumentException('The enquiry does not exist. Use list_enquiries.');
         if ($name === 'delete_enquiry') {
-            \Kaleta\Admin\Modules\Enquiries::deleteAttachments([$enquiry], $db);
+            \Kaleta\Core\EnquiryFiles::delete([$enquiry], $db);
             \Kaleta\Core\Deals::forgetEnquiries($db, [$id]); // N331-2: a deal from it stays, without the link and (3.32) the person's words – before the row goes
             $db->delete('poptavky', ['idp' => $id]);
             \Kaleta\Core\Comments::forgetEnquiries($db, [$id]); // 3.25: its internal notes too
@@ -316,7 +318,7 @@ trait EnquiryAndPopupTools
             throw new \DomainException('Enquiries can be read only by users with the Enquiries section.');
         }
         $limit = max(1, min(20, (int) ($a['limit'] ?? 10)));
-        $rows = $this->app->db()->all("SELECT * FROM {poptavky} WHERE kategorie = '' AND " . \Kaleta\Admin\Modules\Enquiries::visible($this->app->db(), $this->app->settings(), $this->app->auth()->hasModule(\Kaleta\Core\Applications::SECTION))
+        $rows = $this->app->db()->all("SELECT * FROM {poptavky} WHERE kategorie = '' AND " . \Kaleta\Core\EnquiryVisibility::visible($this->app->db(), $this->app->settings(), $this->app->auth()->hasModule(\Kaleta\Core\Applications::SECTION))
             . ' ORDER BY idp DESC LIMIT ' . $limit);
 
         return ['enquiries' => array_map(fn (array $p): array => ['id' => (int) $p['idp'], 'date' => substr((string) $p['datum'], 0, 16), 'text' => \Kaleta\Core\Triage::text($p)] + \Kaleta\Mcp\Untrusted::mark(['text']), $rows),
@@ -371,5 +373,87 @@ trait EnquiryAndPopupTools
         \Kaleta\Core\PageCache::clear();
 
         return ['deleted' => $id];
+    }
+
+    private function popup(array $p, bool $withPreview = false): array
+    {
+        $output = ['id' => $p['idpp'], 'nazev' => $p['nazev'], 'adresa' => $p['adresa'], 'odkaz' => '#popup-' . $p['adresa'], 'typ' => $p['typ'], 'spoustec' => $p['spoustec'],
+            'hodnota' => $p['hodnota'], 'cetnost' => $p['cetnost'], 'dni' => $p['dni'], 'pravidla' => $p['pravidla'], 'aktivni' => (bool) $p['aktivni'],
+            'publikovano' => $p['stavba'] !== null, 'zmeny' => $p['stavba_koncept'] !== null && $p['stavba_koncept'] !== $p['stavba'], 'poradi' => $p['poradi'],
+            'zobrazeni' => $p['zobrazeni'], 'zavreni' => $p['zavreni'], 'konverze' => $p['konverze']] + self::validityOutput($p)
+            + ['stavitel' => $this->app->request->origin() . $this->app->url('admin.php?module=popups&action=builder&id=' . $p['idpp'])];
+        if ($withPreview) {
+            $output['nahled'] = $this->targetPreviewUrl(['druh' => 'popup', 'radek' => $p], 60);
+        }
+
+        return $output;
+    }
+
+    /** Creates a popup from a template or changes its settings; only a published one can be enabled. */
+    private function savePopup(array $a): array
+    {
+        $db = $this->app->db();
+        $popups = \Kaleta\Builder\Popups::class;
+        if (isset($a['id'])) {
+            $p = $popups::byId($db, (int) $a['id']) ?? throw new \InvalidArgumentException('Pop-up okno neexistuje. Použij nástroj seznam_popupu.');
+        } else {
+            $key = (string) ($a['vzor'] ?? 'prazdny');
+            $pattern = $popups::LIBRARY[$key] ?? throw new \InvalidArgumentException('Neznámý vzor okna. Vzory: ' . implode(', ', array_keys($popups::LIBRARY)) . '.');
+            $name = mb_substr(trim((string) ($a['nazev'] ?? '')), 0, 100) ?: t($pattern[0]);
+            $id = $db->insert('popupy', ['nazev' => $name, 'adresa' => $popups::address($db, $name), 'typ' => $pattern[2], 'spoustec' => $pattern[3], 'hodnota' => $pattern[4],
+                'pravidla' => (string) json_encode($popups::defaultRules()), 'cetnost' => 'relace', 'dni' => 7, 'aktivni' => 0,
+                'stavba_koncept' => Build::toJson($popups::libraryBuild($key, Language::defaults($this->app->settings()))), 'zmeneno' => date('Y-m-d H:i:s')]);
+            $p = (array) $popups::byId($db, $id);
+        }
+        $changes = [];
+        if (isset($a['nazev']) && trim((string) $a['nazev']) !== '') {
+            $changes['nazev'] = mb_substr(trim((string) $a['nazev']), 0, 100);
+        }
+        if (isset($a['adresa']) && trim((string) $a['adresa']) !== '') {
+            $url = slugify((string) $a['adresa'], 60);
+            if (!preg_match($popups::ADDRESS_PATTERN, $url) || $db->value('SELECT idpp FROM {popupy} WHERE adresa = ? AND idpp <> ?', [$url, $p['idpp']]) !== null) {
+                throw new \InvalidArgumentException('Tuto adresu už používá jiné okno.');
+            }
+            $changes['adresa'] = $url;
+        }
+        foreach (['typ' => $popups::TYPES, 'spoustec' => $popups::TRIGGERS, 'cetnost' => $popups::FREQUENCIES] as $field => $allowed) {
+            if (isset($a[$field])) {
+                $changes[$field] = isset($allowed[$a[$field]]) ? (string) $a[$field] : throw new \InvalidArgumentException('Neplatná hodnota „' . $field . '“. Povolené: ' . implode(', ', array_keys($allowed)) . '.');
+            }
+        }
+        if (isset($a['hodnota'])) {
+            $changes['hodnota'] = max(0, min(3600, (int) $a['hodnota']));
+        }
+        if (isset($a['dni'])) {
+            $changes['dni'] = max(1, min(365, (int) $a['dni']));
+        }
+        if (isset($a['poradi'])) {
+            $changes['poradi'] = max(-9999, min(9999, (int) $a['poradi']));
+        }
+        if (isset($a['pravidla'])) {
+            if (!is_array($a['pravidla'])) {
+                throw new \InvalidArgumentException('Parametr pravidla musí být objekt.');
+            }
+            $changes['pravidla'] = (string) json_encode($popups::sanitizeRules($a['pravidla'] + $p['pravidla']), JSON_UNESCAPED_UNICODE);
+        }
+        if (array_key_exists('aktivni', $a)) {
+            if (!empty($a['aktivni']) && $p['stavba'] === null) {
+                throw new \InvalidArgumentException('Okno nejdřív publikuj (publikuj_stavbu s parametrem popup) – teprve pak ho jde zapnout.');
+            }
+            $changes['aktivni'] = empty($a['aktivni']) ? 0 : 1;
+        }
+        $changes += self::validityDates($a);
+        // 3.50.1 review: switching off a pop-up with a published application form, rules that show it in fewer places, an
+        // earlier "true until" date or the trigger "only by clicking" need Applications
+        if ($p['aktivni'] && (($changes['aktivni'] ?? 1) === 0 || (isset($changes['spoustec']) && $changes['spoustec'] === 'klik' && $p['spoustec'] !== 'klik')
+            || \Kaleta\Core\Validity::endsEarlier($p['valid_until'] ?? null, $changes['valid_until'] ?? null)
+            || (isset($changes['pravidla']) && $popups::narrowsOnSite($db, $p['pravidla'], (array) json_decode($changes['pravidla'], true))))) {
+            \Kaleta\Builder\Publisher::guardRemoval($p['stavba'], $this->app, \Kaleta\Builder\Publisher::APPLICATION_FORM_OFF_SITE_REFUSED);
+        }
+        if ($changes !== []) {
+            $db->update('popupy', $changes + ['zmeneno' => date('Y-m-d H:i:s')], ['idpp' => $p['idpp']]);
+        }
+
+        return (array) $popups::byId($db, $p['idpp']);
     }
 }

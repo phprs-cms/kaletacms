@@ -61,7 +61,7 @@ final class Triage
         }
         $db->update('poptavky', $changes + ['triaged_by' => mb_substr($by, 0, 40), 'triaged_at' => Clock::now()], ['idp' => $idp]);
         if (($changes['kategorie'] ?? null) === 'spam') {
-            Quotes::dropPreparedDraft($db, $idp); // 3.42 review L6: no prepared quote for spam
+            QuoteIntake::dropPreparedDraft($db, $idp); // 3.42 review L6: no prepared quote for spam
             EnquiryWaiting::clear($db, $idp); // 3.55: a hidden row does not wait for the customer
         }
 

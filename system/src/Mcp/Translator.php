@@ -67,7 +67,9 @@ final class Translator
 
     /**
      * English name => [Czech tool, description, parameters [English => [Czech, description]]]. Parameter '*cil' = shared
-     * build target.
+     * build target. 3.60 (MCP-2): only a tool with something to translate has a row – a tool added in English (the same
+     * name, parameters and results on both sides) has none and is listed as its definition is. The order of tools/list is
+     * Tools::ORDER. 3.60 (MCP-3): the Czech definitions of these tools carry no description where the English one is here.
      *
      * @var array<string, array{0: string, 1: string, 2: array<string, mixed>}>
      */
@@ -208,150 +210,17 @@ final class Translator
         'save_redirect' => ['uloz_presmerovani', 'Adds or changes a redirect (administrators): from an old path on the site to a new path or https address. Code 301 = permanent (default), 302 = temporary.',
             ['from' => ['z', 'old path, e.g. /docs or /about'], 'to' => ['na', 'new path (/guide) or https://…'], 'code' => ['typ', '301 or 302'], 'delete' => ['smazat', 'true = delete the redirect from the old path']]],
         'trash_page' => ['smaz_stranku', 'Moves a page to the trash (only when the user explicitly asks; editors or administrators). It can be restored for 30 days in the admin. The home page cannot be deleted.', ['id' => ['id', 'Page ID']]],
-        // tools added after 1.1 are English only (the name, parameters and results are the same on both sides)
-        'list_trash' => ['list_trash', '', []],
-        'restore_from_trash' => ['restore_from_trash', '', []],
-        'trash_news' => ['trash_news', '', []],
-        'delete_collection_item' => ['delete_collection_item', '', []],
-        'delete_collection' => ['delete_collection', '', []],
-        'update_category' => ['update_category', '', []],
-        'delete_category' => ['delete_category', '', []],
-        'delete_popup' => ['delete_popup', '', []],
-        'list_components' => ['list_components', '', []],
-        'save_component' => ['save_component', '', []],
-        'delete_component' => ['delete_component', '', []],
-        'delete_section' => ['delete_section', '', []],
-        'update_media' => ['update_media', '', []],
-        'delete_media' => ['delete_media', '', []],
-        'update_enquiry' => ['update_enquiry', '', []],
-        'triage_enquiries' => ['triage_enquiries', '', []],
-        'request_testimonial' => ['request_testimonial', '', []],
-        'reply_to_enquiry' => ['reply_to_enquiry', '', []],
-        'find_personal_data' => ['find_personal_data', '', []],
-        'list_agent_sessions' => ['list_agent_sessions', '', []],
-        'undo_agent_session' => ['undo_agent_session', '', []],
-        'erase_personal_data' => ['erase_personal_data', '', []],
-        'delete_enquiry' => ['delete_enquiry', '', []],
         // save_section takes the shared build target (page, part, collection template, pop-up, component)
         'save_section' => ['save_section', '', ['*cil', 'element' => ['element', 'element id from get_build'], 'name' => ['name', 'name of the saved section']]],
-        'apply_part_template' => ['apply_part_template', '', []],
-        'publish_look' => ['publish_look', '', []],
-        'discard_look' => ['discard_look', '', []],
-        'list_look_versions' => ['list_look_versions', '', []],
-        'list_item_versions' => ['list_item_versions', '', []],
-        'site_audit' => ['site_audit', '', []],
-        'list_changes' => ['list_changes', '', []],
-        'get_stats' => ['get_stats', '', []],
-        'ignore_not_found' => ['ignore_not_found', '', []],
-        'save_redirects' => ['save_redirects', '', []],
-        'save_collection_items' => ['save_collection_items', '', []],
-        'list_broken_links' => ['list_broken_links', '', []],
-        'suggest_internal_links' => ['suggest_internal_links', '', []],
-        'restore_item_version' => ['restore_item_version', '', []],
-        'get_email_signature' => ['get_email_signature', '', []],
-        'restore_look_version' => ['restore_look_version', '', []],
-        'list_newsletters' => ['list_newsletters', '', []],
-        'draft_newsletter' => ['draft_newsletter', '', []],
-        'send_test_newsletter' => ['send_test_newsletter', '', []],
-        'send_newsletter' => ['send_newsletter', '', []],
-        'delete_newsletter' => ['delete_newsletter', '', []],
-        'migration_report' => ['migration_report', '', []],
-        'read_old_page' => ['read_old_page', '', []],
-        'layout_queue' => ['layout_queue', '', []], // 3.36: English only
-        'list_layout_queue' => ['list_layout_queue', '', []], // 3.36 review L2: English only
-        'import_enquiries' => ['import_enquiries', '', []],
-        'import_wordpress' => ['import_wordpress', '', []],
-        'get_health' => ['get_health', '', []],
-        'list_events' => ['list_events', '', []],
-        'list_facts' => ['list_facts', '', []],
-        'save_fact' => ['save_fact', '', []],
-        'delete_fact' => ['delete_fact', '', []],
-        'find_claims' => ['find_claims', '', []],
-        'list_hours' => ['list_hours', '', []],
-        'list_collection_presets' => ['list_collection_presets', '', []],
-        'get_blueprint' => ['get_blueprint', '', []],
-        'list_connectors' => ['list_connectors', '', []],
-        'processing_record' => ['processing_record', '', []],
-        'accessibility_statement' => ['accessibility_statement', '', []],
-        'get_social_drafts' => ['get_social_drafts', '', []],
-        'read_notebook' => ['read_notebook', '', []],
-        'write_notebook' => ['write_notebook', '', []],
-        'delete_notebook_entry' => ['delete_notebook_entry', '', []],
-        'update_social_draft' => ['update_social_draft', '', []],
-        'apply_blueprint' => ['apply_blueprint', '', []],
-        'remove_blueprint' => ['remove_blueprint', '', []],
-        'export_blueprint' => ['export_blueprint', '', []],
-        'list_notice_log' => ['list_notice_log', '', []],
-        'list_collection_categories' => ['list_collection_categories', '', []],
-        'save_collection_category' => ['save_collection_category', '', []],
-        'delete_collection_category' => ['delete_collection_category', '', []],
-        'save_hours_exception' => ['save_hours_exception', '', []],
-        'delete_hours_exception' => ['delete_hours_exception', '', []],
-        'list_bookings' => ['list_bookings', '', []],
-        'booking_availability' => ['booking_availability', '', []],
-        'save_booking_service' => ['save_booking_service', '', []],
-        'save_booking_staff' => ['save_booking_staff', '', []],
-        'cancel_booking' => ['cancel_booking', '', []],
-        'confirm_booking' => ['confirm_booking', '', []],
-        'decline_booking' => ['decline_booking', '', []],
-        'propose_booking_times' => ['propose_booking_times', '', []],
-        'list_sites' => ['list_sites', '', []],
-        'get_site' => ['get_site', '', []],
-        'fleet_inbox' => ['fleet_inbox', '', []],
-        'fleet_report' => ['fleet_report', '', []],
-        'fleet_today' => ['fleet_today', '', []],
-        'fleet_health' => ['fleet_health', '', []],
-        'fleet_plan' => ['fleet_plan', '', []],
-        'fleet_inventory' => ['fleet_inventory', '', []],
-        'fleet_calendar' => ['fleet_calendar', '', []],
-        'list_media_without_alt' => ['list_media_without_alt', '', []],
-        'translation_status' => ['translation_status', '', []],
-        'list_requests' => ['list_requests', '', []],
-        'list_pending_review' => ['list_pending_review', '', []],
-        'list_monthly_reports' => ['list_monthly_reports', '', []],
-        'get_monthly_report' => ['get_monthly_report', '', []],
-        'update_request' => ['update_request', '', []],
-        'get_due_agent_runs' => ['get_due_agent_runs', '', []],
-        'report_agent_run' => ['report_agent_run', '', []],
-        'list_draft_comments' => ['list_draft_comments', '', []],
-        'resolve_draft_comment' => ['resolve_draft_comment', '', []],
-        'my_work' => ['my_work', '', []],
-        'list_colleagues' => ['list_colleagues', '', []], // 3.37: English only
-        'team_summary' => ['team_summary', '', []], // 3.41: English only
-        'assign' => ['assign', '', []],
-        'list_comments' => ['list_comments', '', []],
-        'add_comment' => ['add_comment', '', []],
-        'list_tasks' => ['list_tasks', '', []],
-        'save_task' => ['save_task', '', []],
-        'complete_task' => ['complete_task', '', []],
-        'list_contacts' => ['list_contacts', '', []], // 3.28: English only, like the newsletter tools
-        'get_contact' => ['get_contact', '', []],
-        'save_contact' => ['save_contact', '', []],
-        'log_activity' => ['log_activity', '', []],
-        'merge_contacts' => ['merge_contacts', '', []],
-        'list_deals' => ['list_deals', '', []], // 3.31: English only
-        'save_deal' => ['save_deal', '', []],
-        'move_deal' => ['move_deal', '', []],
-        'pipeline_summary' => ['pipeline_summary', '', []],
-        'list_prices' => ['list_prices', '', []], // 3.38: English only
-        'save_price' => ['save_price', '', []],
-        'send_quote' => ['send_quote', '', []], // 3.38 C: English only
-        'list_quotes' => ['list_quotes', '', []], // 3.38 B: English only
-        'get_quote' => ['get_quote', '', []],
-        'save_quote' => ['save_quote', '', []],
-        'mark_quote' => ['mark_quote', '', []],
-        'list_applications' => ['list_applications', '', []], // 3.34: English only
-        'get_application' => ['get_application', '', []],
-        'update_application' => ['update_application', '', []],
-        'reply_to_application' => ['reply_to_application', '', []],
-        'list_internal_files' => ['list_internal_files', '', []], // 3.42: English only
-        'get_internal_file' => ['get_internal_file', '', []], 'save_internal_file' => ['save_internal_file', '', []], 'search_site' => ['search_site', '', []], // 3.52 (B1): English only
         'search' => ['hledej', /* 3.52 (A4): Core\RecordSearch, the command palette's search; the Czech alias as for the older tools */ 'Finds the records the user may open (read-only) – pages, news, collection items, media, enquiries, quotes, their own open tasks, customers, deals, job applications (while the site lets Claude read them) and internal files; each kind only with the user\'s section and the conditions of its list. Every word of the query anywhere, in any order, without regard to diacritics; at most 5 of a kind, the exact name and the start of a name first. results: type, id, title, note, url (the admin address); totals: how many of each kind match – list more with the kind\'s list tool.', ['query' => ['dotaz', 'the words to find (at least 2 characters)']]],
     ];
 
+    /** Site parts: the English name (MCP) => the stored type – the one map of them (3.60, MCP-4), Tools reads it too. */
+    public const array SITE_PARTS = ['header' => 'hlavicka', 'footer' => 'paticka', 'news_item' => 'novinka', 'news_list' => 'vypis', 'not_found' => 'nenalezeno'];
+
     /** Parameter values in English => Czech (by the Czech parameter; for some tools only there). */
     private const array INPUT_VALUES = [
-        'cast' => ['header' => 'hlavicka', 'footer' => 'paticka', 'news_item' => 'novinka', 'news_list' => 'vypis', 'not_found' => 'nenalezeno'],
+        'cast' => self::SITE_PARTS,
         'umisteni' => ['main' => 'hlavni', 'footer' => 'paticka'],
         'rezim' => ['replace' => 'nahradit', 'append' => 'pridat'],
         'typ' => ['window' => 'okno', 'slide_in' => 'panel', 'top_bar' => 'lista-nahore', 'bottom_bar' => 'lista-dole', 'fullscreen' => 'cela'],
@@ -374,19 +243,10 @@ final class Translator
         'into' => 'do', 'position' => 'pozice', 'after' => 'za', 'before' => 'pred'];
     private const array OPERATION_TYPES = ['update' => 'uprav', 'replace' => 'nahrad', 'delete' => 'smaz', 'insert' => 'vloz', 'move' => 'presun'];
 
-    /** Settings keys English => Czech; for site name and description also with a language code (site_name_de => nazev_webu_de). */
-    private const array SETTINGS = [
-        'site_name' => 'site_name', 'site_description' => 'site_description', 'footer_text' => 'footer_text', 'logo' => 'logo', 'favicon' => 'favicon', 'share_image' => 'share_image',
-        'home_page' => 'home_page', 'social_facebook' => 'social_facebook', 'social_instagram' => 'social_instagram', 'social_x' => 'social_x', 'social_youtube' => 'social_youtube',
-        'social_linkedin' => 'social_linkedin', 'news_per_page' => 'news_per_page', 'share_buttons' => 'share_buttons', 'article_outline' => 'article_outline', 'related_news_auto' => 'related_news_auto', 'dark_mode' => 'dark_mode', 'theme_switcher' => 'theme_switcher',
-        'company_name' => 'company_name', 'company_type' => 'company_type', 'company_id' => 'company_id', 'company_vat_id' => 'company_vat_id', 'company_register' => 'company_register', 'company_representative' => 'company_representative', 'company_street' => 'company_street',
-        'company_city' => 'company_city', 'company_postcode' => 'company_postcode', 'company_country' => 'company_country', 'company_phone' => 'company_phone', 'company_email' => 'company_email', 'company_hours' => 'company_hours', 'company_map' => 'company_map', 'company_gps' => 'company_gps',
-    ];
-
     /**
      * 3.45: the English values update_settings accepts besides the stored Czech ones (setting => English => Czech). Input only:
      * the stored value and the result keep the Czech value, so the output does not change; a Czech value works as before.
-     * A yes/no setting takes yes and on as well as 1, true and ano (Admin\Modules\Settings::verifyValue).
+     * A yes/no setting takes yes and on as well as 1, true and ano (Core\SettingsRules::verifyValue).
      */
     public const array SETTING_VALUES = [
         'dark_mode' => ['off' => 'vypnuto', 'light' => 'vypnuto', 'dark' => 'tmavy'], // auto stays auto
@@ -450,7 +310,6 @@ final class Translator
         'zveřejněná' => 'visible', 'skrytá' => 'hidden', 'koncept' => 'draft', 'naplánováno' => 'scheduled', 'vydáno' => 'published',
         'nove' => 'new', 'prectene' => 'read', 'vyrizene' => 'resolved', 'autor' => 'author', 'editor' => 'editor', 'správce' => 'administrator',
     ];
-    private const array SITE_PARTS = ['hlavicka' => 'header', 'paticka' => 'footer', 'novinka' => 'news_item', 'vypis' => 'news_list', 'nenalezeno' => 'not_found'];
 
     /** Tool error messages Czech => English; messages with a variable part as a pattern (regular expression => replacement). */
     private const array MESSAGES = [
@@ -595,43 +454,54 @@ final class Translator
     ];
     private const array PART_NAMES = ['Záhlaví' => 'Header', 'Patička' => 'Footer', 'Detail novinky' => 'News item', 'Výpis novinek' => 'News list', 'Stránka nenalezena (404)' => 'Page not found (404)'];
 
-    /** @return list<string> English tool names */
+    /** @return list<string> English tool names, in the order of tools/list */
     public static function names(): array
     {
-        return array_keys(self::TOOLS);
+        return array_map(self::english(...), Tools::ORDER);
     }
 
-    /** @return list<string> Czech tools that have an English name */
+    /** @return list<string> the stored names of all tools (Czech for the older ones, the English name for the others) */
     public static function czechTools(): array
     {
-        return array_column(self::TOOLS, 0);
+        return Tools::ORDER;
     }
 
+    /** The stored name of an English tool: the Czech one of its row, or the name itself (3.60: a tool without a row); null for anything else. */
     public static function czech(string $name): ?string
     {
-        return self::TOOLS[$name][0] ?? null;
+        return self::TOOLS[$name][0] ?? (isset(Catalog::TOOLS[$name]) ? $name : null);
+    }
+
+    /** The English name of a stored one (the name itself for a tool added in English); null for an add-on's tool or an unknown name. */
+    private static function english(string $stored): ?string
+    {
+        static $byCzech = null;
+        $byCzech ??= array_combine(array_column(self::TOOLS, 0), array_keys(self::TOOLS));
+
+        return $byCzech[$stored] ?? (isset(Catalog::TOOLS[$stored]) ? $stored : null);
     }
 
     /**
-     * English tool definitions from the Czech ones (parameter types and required flags are taken over, descriptions are English).
+     * English tool definitions from the stored ones, in their order (Tools::ORDER): parameter types and required flags are
+     * taken over, descriptions are English. A tool without a row is listed as it is; an add-on's tool is left out.
      *
      * @param list<array{name: string, description: string, inputSchema: array<string, mixed>}> $czechTools
      * @return list<array<string, mixed>>
      */
     public static function listAll(array $czechTools): array
     {
-        $byName = array_column($czechTools, null, 'name');
         $result = [];
-        foreach (self::TOOLS as $en => [$cs, $description]) {
-            if (!isset($byName[$cs])) {
-                continue; // tool of a disabled extension
+        foreach ($czechTools as $definition) {
+            $en = self::english((string) $definition['name']);
+            if ($en === null) {
+                continue; // an add-on's tool (Server lists it from the registry)
             }
-            if ($en === $cs && self::TOOLS[$en][2] === []) {
-                $result[] = $byName[$cs]; // English only: the definition as it is
+            if (!isset(self::TOOLS[$en])) {
+                $result[] = $definition; // English only: the definition as it is
                 continue;
             }
-            $description = $description !== '' ? $description : $byName[$cs]['description'];
-            $schema = $byName[$cs]['inputSchema'];
+            $description = self::TOOLS[$en][1] !== '' ? self::TOOLS[$en][1] : $definition['description'];
+            $schema = $definition['inputSchema'];
             $properties = [];
             $required = [];
             foreach (self::parameters($en) as $enParam => [$csParam, $paramDescription]) {
@@ -655,7 +525,7 @@ final class Translator
     private static function parameters(string $name): array
     {
         $result = [];
-        foreach (self::TOOLS[$name][2] as $key => $parameter) {
+        foreach (self::TOOLS[$name][2] ?? [] as $key => $parameter) {
             if (is_int($key)) {
                 $result += match ($parameter) {
                     '*cil' => self::TARGET,
@@ -688,7 +558,6 @@ final class Translator
                 $cs === 'pole' && is_array($value) => array_map(fn (mixed $p): mixed => is_array($p) ? self::collectionFieldToCzech($p) : $p, $value),
                 $cs === 'polozky' && is_array($value) => array_map(self::menuItemToCzech(...), $value),
                 $cs === 'operace' && is_array($value) => array_map(self::operationToCzech(...), $value),
-                $cs === 'nastaveni' && is_array($value) => self::settingsKeys($value, true),
                 $cs === 'pravidla' && is_array($value) => self::rules($value, true),
                 $cs === 'stavba' && is_array($value) => Vocabulary::buildToCzech($value),
                 default => $value,
@@ -786,28 +655,11 @@ final class Translator
     private const array POPUP_KEYS = ['adresa' => 'slug', 'odkaz' => 'link', 'spoustec' => 'trigger', 'cetnost' => 'frequency', 'dni' => 'days', 'pravidla' => 'rules',
         'aktivni' => 'active', 'publikovano' => 'published', 'zmeny' => 'unpublished_changes', 'zobrazeni' => 'views', 'zavreni' => 'closes', 'konverze' => 'conversions', 'nahled' => 'preview'];
 
-    /** @param array<string, mixed> $settings @return array<string, mixed> */
-    private static function settingsKeys(array $settings, bool $toCzech): array
-    {
-        $mapping = $toCzech ? self::SETTINGS : array_flip(self::SETTINGS);
-        $result = [];
-        foreach ($settings as $k => $h) {
-            $k = (string) $k;
-            $language = '';
-            if (($m = \Kaleta\Core\Language::settingKey($k, ['site_name', 'site_description', 'nazev_webu', 'popis_webu'])) !== null) {
-                [$k, $language] = [$m[0], '_' . $m[1]];
-            }
-            $result[($mapping[$k] ?? $k) . $language] = $h;
-        }
-
-        return $result;
-    }
-
     /** Tool result with English keys and statuses. */
     public static function result(string $name, mixed $v): mixed
     {
-        if ($name === 'builder_schema' || !is_array($v) || (self::TOOLS[$name][0] ?? '') === $name) {
-            return $v; // the schema describes the builder data model – it stays as it is
+        if ($name === 'builder_schema' || !is_array($v) || (self::TOOLS[$name][0] ?? $name) === $name) {
+            return $v; // the schema describes the builder data model – it stays as it is; a tool added in English answers as it is
         }
         if ($name === 'list_popups') {
             return array_map(fn (mixed $p): mixed => is_array($p) ? self::popupToEnglish($p) : $p, $v);
@@ -840,7 +692,7 @@ final class Translator
                 continue;
             }
             $result[$overrides[$k] ?? self::KEYS[$k] ?? $k] = match (true) {
-                $k === 'nastaveni' && is_array($h) => self::settingsKeys($h, false),
+                $k === 'nastaveni' && is_array($h) => $h, // 3.60 (MCP-4): settings keys are the same in both languages – the values stay as they are
                 in_array($k, ['hlaseni', 'chyby', 'chyby_operaci'], true) && is_array($h) => array_map(fn (mixed $z): mixed => is_string($z) ? self::message($z) : $z, $h),
                 in_array($k, self::UNTRANSLATED, true) => $h,
                 // 3.35 (N105): the marker lists keys of the same object – they get the English names the result uses
@@ -854,7 +706,7 @@ final class Translator
                 $k === 'titulek' && is_string($h) && isset(self::PART_NAMES[$h]) => self::PART_NAMES[$h],
                 is_array($h) => self::translateArray($h, $overrides),
                 ($k === 'stav' || $k === 'role') && is_string($h) => self::state($h),
-                $k === 'cast' && is_string($h) => self::SITE_PARTS[$h] ?? $h,
+                $k === 'cast' && is_string($h) => array_flip(self::SITE_PARTS)[$h] ?? $h,
                 $k === 'typ' && is_string($h) => array_search($h, self::FIELD_TYPES, true) ?: $h,
                 default => $h,
             };

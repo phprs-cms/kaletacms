@@ -29,7 +29,7 @@ check('[source-pin] 3.20 review (N320-6): "Used in" links only to the modules th
 ], ['', 'admin.php?module=pages&action=edit&id=3', '', 'admin.php?module=settings', true, 2]);
 $n320Stats = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/stats/list.php');
 check('[source-pin] 3.20 review (N320-8, N320-9): the cookies tab says when the privacy page is hidden and links its settings; Statistics renders empty texts through Module::hint() like every view', [
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php'), "SELECT ids, titulek, seo_link, zobrazit FROM {stranky}") && str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php'), "'visible' => (int) \$row['zobrazit'] === 1"),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SettingsRules.php'), "SELECT ids, titulek, seo_link, zobrazit FROM {stranky}") && str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SettingsRules.php'), "'visible' => (int) \$row['zobrazit'] === 1"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/cookies.php'), "\$privacyPage['visible']") && str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/cookies.php'), "t('Page settings')"),
     str_contains($n320Stats, '$module->hint(t($empty))'), str_contains($n320Stats, 'MenuPaths::links'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Stats.php'), "'modules' =>"),

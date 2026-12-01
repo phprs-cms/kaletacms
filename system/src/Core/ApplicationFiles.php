@@ -10,7 +10,7 @@ namespace Kaleta\Core;
  * (sealFile, writeSealed, openSealed – each file under its own random key, the format of Core\SealedFiles), the sealed list
  * of a row (attachments, encodeAttachments, attachmentsLocked), the download (attachment), and the daily work on them:
  * sealing what migration 0120 moved (sealPending, sealEntry – crash-safe), the sweep of files no row lists (sweepOrphans)
- * and the lists held under the database key (resealHeld). Core\Applications keeps a forward for every public member.
+ * and the lists held under the database key (resealHeld).
  */
 final class ApplicationFiles
 {

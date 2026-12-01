@@ -14,7 +14,7 @@ check('2.12 Conversions::path – an absolute path without the query string and 
 $clickLink = fn (string $href): int => preg_match(Kaleta\Core\Conversions::LINK_PATTERN, '<p><a href="' . $href . '">x</a></p>');
 check('2.12 Conversions::LINK_PATTERN – the links the script counts (tel:, mailto:, wa.me, api.whatsapp.com, whatsapp:), not an ordinary link; KEYS name every type',
     [$clickLink('tel:+420123456789'), $clickLink('mailto:info@example.com'), $clickLink('https://wa.me/420123456789'), $clickLink('https://api.whatsapp.com/send?phone=1'), $clickLink('whatsapp://send?phone=1'), $clickLink('https://example.com/tel:'), $clickLink('/kontakt'),
-        array_keys(Kaleta\Core\Conversions::KEYS), in_array('konverze', Kaleta\Admin\Modules\Pages::RESERVED_SLUGS, true)],
+        array_keys(Kaleta\Core\Conversions::KEYS), in_array('konverze', Kaleta\Core\Routes::RESERVED_SLUGS, true)],
     [1, 1, 1, 1, 1, 0, 0, Kaleta\Core\Conversions::TYPES, true]);
 check('2.12 Conversions::total – every type together, missing keys are zero', [Kaleta\Core\Conversions::total(['calls' => 2, 'emails' => 1, 'whatsapp' => 4]), Kaleta\Core\Conversions::total(['path' => '/x', 'calls' => 1]), Kaleta\Core\Conversions::total([])], [7, 1, 0]);
 

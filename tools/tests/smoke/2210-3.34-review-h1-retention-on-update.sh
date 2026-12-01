@@ -7,7 +7,7 @@ r334_on
 sq "UPDATE ka_applications SET source_enquiry_id = NULL WHERE source_enquiry_id = 92101; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_months', '6'), ('applications_retention_confirmed', '')" > /dev/null
 H1_MOVED=$(sq "INSERT INTO ka_applications (received_at, form, data, status, status_at, last_activity_at, source_enquiry_id) VALUES ('$(site_time '-24 months')', 'H1 moved', '[]', 'reviewed', '$(site_time '-24 months')', '$(site_time '-24 months')', 92101); SELECT LAST_INSERT_ID();")
 H1_OWN=$(sq "INSERT INTO ka_applications (received_at, form, data, status, status_at, last_activity_at) VALUES ('$(site_time '-24 months')', 'H1 own', '[]', 'new', '$(site_time '-24 months')', '$(site_time '-24 months')'); SELECT LAST_INSERT_ID();")
-t334_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+t334_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.34 review H1: unconfirmed – the clean-up deletes the application that came in directly, the moved one stays" "$(sq "SELECT COUNT(*) FROM ka_applications WHERE id IN ($H1_MOVED, $H1_OWN)")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $H1_MOVED")" "1|1"
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=applications&action=settings"
 expect "3.34 review H1: the settings tab says how many moved applications wait (and from which date)" "$(grep -c 'data-applications-retention-pending' "$WORK/response")|$(grep -c "$(t334_php 'echo format_date((new DateTimeImmutable(Kaleta\Core\Clock::today()))->modify("-6 months")->format("Y-m-d"));')" "$WORK/response")" "1|1"
@@ -16,7 +16,7 @@ expect "3.34 review H1: the list says it too" "$(grep -c 'data-applications-rete
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=settings_save" -d "_csrf=$(csrf)" -d applications_months=6 -d applications_pool_months=12 -d applications_claude=1
 retention_apply applications_months=6 applications_pool_months=12 # 3.50.1: a shorter period is confirmed on the retention screen
 expect "3.34 review H1: saving the settings confirms the retention (second review N8: up to the highest application id)" "$(sq "SELECT CAST(hodnota AS UNSIGNED) >= $H1_MOVED FROM ka_nastaveni WHERE promenna = 'applications_retention_confirmed'")" "1"
-t334_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+t334_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.34 review H1: confirmed – the moved application past the retention goes with the next clean-up" "$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $H1_MOVED")" "0"
 # the move by form takes enquiries_months when applications_months was never stored, and asks for the confirmation again
 sq "DELETE FROM ka_nastaveni WHERE promenna = 'applications_months'; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_months', '0'), ('job_applications_months', '0')" > /dev/null

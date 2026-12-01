@@ -17,7 +17,7 @@
  *
  * Generating the files from the PHP dictionaries outright is not done: about 2 400 of the 3 000 entries reach the scripts
  * as data from PHP, and the German script texts were translated on their own (800 differ in wording from the PHP ones).
- * The unit test 3680 runs the check.
+ * The unit test 5650 runs the check (3680 tests the tool itself).
  */
 
 declare(strict_types=1);

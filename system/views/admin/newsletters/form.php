@@ -22,6 +22,7 @@
  * @var int $unlinked 3.54: confirmed subscribers of a customers audience not linked to a customer record yet
  * @var array{sent: int, failed: int, skipped: int, unsubscribed: int, visits: ?int}|null $results 3.54: what a started one did
  */
+use Kaleta\Core\Audience;
 use Kaleta\Core\Language;
 use Kaleta\Core\Mailing;
 
@@ -117,7 +118,7 @@ $locked = $n['status'] === 'scheduled';
 <?php if ($audienceChoice || $customersChoice): ?>
 <div class="radek"><span class="popisek"><?= e(t('Who gets it')) ?></span><div class="volby volby-pod-sebou">
 <?php if ($audienceChoice): ?>
-<?php foreach (Mailing::AUDIENCES as $value => $label): ?>
+<?php foreach (Audience::AUDIENCES as $value => $label): ?>
 	<label><input type="radio" name="audience" value="<?= e($value) ?>"<?= $audience === $value ? ' checked' : '' ?><?= $locked ? ' disabled' : '' ?>> <?= e(t($label)) ?></label>
 <?php endforeach ?>
 <?php endif ?>

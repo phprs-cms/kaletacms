@@ -7,7 +7,7 @@ namespace Kaleta\Core;
 /**
  * 3.49 (from Core\Quotes): the numbering of quotes (design A-7) – the format (quote_number_format: {YYYY} or {YY}, one
  * counter {N…}, an optional prefix), the number made from it (pure), and the counter per year in ka_quote_counters taken
- * with SELECT … FOR UPDATE inside the caller's transaction (Quotes::markSent). Core\Quotes keeps forwards under the old names.
+ * with SELECT … FOR UPDATE inside the caller's transaction (Quotes::markSent).
  */
 final class QuoteNumbers
 {

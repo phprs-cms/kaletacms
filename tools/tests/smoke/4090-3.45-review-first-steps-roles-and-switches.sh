@@ -14,7 +14,7 @@ sq "INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES ('$(site
 R345_READ=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE formular = 'R345 read'")
 sq "INSERT INTO ka_poptavky (datum, formular, email, data, stav, kategorie) VALUES ('$(site_time)', 'R345 spam', 'r345-spam@example.cz', '[]', 2, 'spam')" > /dev/null
 R345_SPAM=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE formular = 'R345 spam'")
-r345_replied() { r345_php 'echo implode(",", array_column($db->all("SELECT idp FROM {poptavky} WHERE idp IN (" . (int) $a[0] . ", " . (int) $a[1] . ") AND " . Kaleta\Admin\Modules\Enquiries::NOT_SPAM . " AND " . Kaleta\Admin\Modules\Enquiries::visible($db, $app->settings(), true) . " AND " . Kaleta\Admin\Kernel::OFFICE_REPLIED), "idp"));' "$R345_READ" "$R345_SPAM"; }
+r345_replied() { r345_php 'echo implode(",", array_column($db->all("SELECT idp FROM {poptavky} WHERE idp IN (" . (int) $a[0] . ", " . (int) $a[1] . ") AND " . Kaleta\Core\EnquiryVisibility::NOT_SPAM . " AND " . Kaleta\Core\EnquiryVisibility::visible($db, $app->settings(), true) . " AND " . Kaleta\Admin\Kernel::OFFICE_REPLIED), "idp"));' "$R345_READ" "$R345_SPAM"; }
 R345_BEFORE=$(r345_replied)
 sq "UPDATE ka_poptavky SET stav = 2 WHERE idp = $R345_READ" > /dev/null
 expect "3.45 review M2: an opened enquiry and an answered spam row are no reply; a handled enquiry is" "$R345_BEFORE|$(r345_replied)" "|$R345_READ"

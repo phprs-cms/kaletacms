@@ -16,13 +16,14 @@
  * @var bool $confirmed the retention has been confirmed since applications last moved in
  * @var int $unsealed CVs moved from Enquiries still waiting to be sealed (3.34 review M1)
  */
-use Kaleta\Core\Applications as Store;
+use Kaleta\Core\ApplicationFiles;
+use Kaleta\Core\ApplicationReplies;
 ?>
 <?= $app->view->render('admin/applications/tabs', ['module' => $module, 'current' => 'settings', 'admin' => true]) ?>
 <form method="post" action="<?= e($module->url('settings_save')) ?>" class="formular" data-applications-settings>
 	<?= $csrf ?>
 <?php if ($unsealed > 0): ?>
-	<p class="hlaska" data-applications-unsealed><?= e(t('%s CV(s) moved from Enquiries still wait to be encrypted into storage/applications; the daily clean-up encrypts up to %d a day.', format_count($unsealed), Store::SEAL_BATCH)) ?></p>
+	<p class="hlaska" data-applications-unsealed><?= e(t('%s CV(s) moved from Enquiries still wait to be encrypted into storage/applications; the daily clean-up encrypts up to %d a day.', format_count($unsealed), ApplicationFiles::SEAL_BATCH)) ?></p>
 <?php endif ?>
 	<h2><?= e(t('Retention')) ?></h2>
 <?php if ($awaiting !== null): ?>
@@ -47,10 +48,10 @@ use Kaleta\Core\Applications as Store;
 	<p class="napoveda"><?= e(t('Offered when replying to an applicant; “Application received” also goes to the applicant when the form sends no confirmation of its own. Placeholders: {{name}}, {{position}}, {{company}}. Empty = the built-in text.')) ?></p>
 <?php foreach ($templates as $code => $set): ?>
 	<fieldset class="uchazec-sablony" data-templates-language="<?= e($code) ?>"><legend><?= e($languages[$code] ?? $code) ?></legend>
-<?php foreach (Store::TEMPLATE_LABELS as $key => $templateLabel): $t = $set[$key]; $field = 'tpl_' . $code . '_' . $key; ?>
+<?php foreach (ApplicationReplies::TEMPLATE_LABELS as $key => $templateLabel): $t = $set[$key]; $field = 'tpl_' . $code . '_' . $key; ?>
 		<details class="uchazec-sablona-polozka"<?= $t['own'] ? ' open' : '' ?>><summary><?= e(t($templateLabel)) ?><?= $t['own'] ? ' <span class="stitek">' . e(t('own text')) . '</span>' : '' ?></summary>
 		<div class="radek"><label for="<?= e($field) ?>-s"><?= e(t('Subject')) ?></label><div><input class="textpole siroke" type="text" id="<?= e($field) ?>-s" name="<?= e($field) ?>_subject" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_SUBJECT ?>" value="<?= e($t['subject']) ?>"></div></div>
-		<div class="radek"><label for="<?= e($field) ?>-t"><?= e(t('Text')) ?></label><div><textarea class="textbox" id="<?= e($field) ?>-t" name="<?= e($field) ?>_text" rows="8" maxlength="<?= Store::TEMPLATE_MAX ?>"><?= e($t['text']) ?></textarea></div></div>
+		<div class="radek"><label for="<?= e($field) ?>-t"><?= e(t('Text')) ?></label><div><textarea class="textbox" id="<?= e($field) ?>-t" name="<?= e($field) ?>_text" rows="8" maxlength="<?= ApplicationReplies::TEMPLATE_MAX ?>"><?= e($t['text']) ?></textarea></div></div>
 		</details>
 <?php endforeach ?>
 	</fieldset>

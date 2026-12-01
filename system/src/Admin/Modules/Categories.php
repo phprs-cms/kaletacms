@@ -7,6 +7,7 @@ namespace Kaleta\Admin\Modules;
 use Kaleta\Admin\Module;
 use Kaleta\Core\Db;
 use Kaleta\Core\Language;
+use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
 use Kaleta\Core\Settings;
 
@@ -115,7 +116,7 @@ final class Categories extends Module
             $this->db->update('kategorie', $data, ['idt' => $id]);
             if ($previous !== null && $previous['seo_link'] !== $data['seo_link']) {
                 // the category changed its slug: the old one is redirected, neither links nor search engines lose the page
-                Redirects::add($this->db, \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/kategorie/' . $previous['seo_link'], (string) $previous['jazyk']),
+                RedirectStore::add($this->db, \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/kategorie/' . $previous['seo_link'], (string) $previous['jazyk']),
                     \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/kategorie/' . $data['seo_link'], $data['jazyk']));
             }
             $this->db->run('UPDATE {novinky} SET jazyk = ? WHERE tema = ?', [$data['jazyk'], $id]); // news items have the language of their category

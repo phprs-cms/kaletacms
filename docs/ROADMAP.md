@@ -42,7 +42,9 @@ them), and their tables stay where they are. Add-ons (`extensions/<slug>/`, `Kal
 developers' features.
 
 **4.0 installs only over the final 3.x release (3.61).** A site on an older 3.x first updates to 3.61 – as any update, in
-one step from its own version – and then gets 4.0. 3.58.1 proved that path from as far back as 3.12.1.
+one step from its own version – and then gets 4.0. 3.58.1 proved that path from as far back as 3.12.1. From 3.60 the update also waits
+until nothing is half-done: migrations, the import recheck, job enquiries moving, private files sealing, an import, a
+restore or a newsletter being sent.
 
 | Release | What |
 |---|---|

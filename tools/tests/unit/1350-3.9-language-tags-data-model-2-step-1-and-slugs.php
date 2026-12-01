@@ -20,7 +20,7 @@ check('3.9 Language::splitPrefix – the language prefix of a path only for a co
 check('3.9 Language::settingKey – per-language settings keys (site_name_en, nazev_webu_de) only with a code Kaleta offers', [
     Kaleta\Core\Language::settingKey('site_name_en', ['site_name', 'site_description']), Kaleta\Core\Language::settingKey('site_description_de', ['site_name', 'site_description']),
     Kaleta\Core\Language::settingKey('site_name_xx', ['site_name']), Kaleta\Core\Language::settingKey('site_name', ['site_name']), Kaleta\Core\Language::settingKey('site_name_en', ['nazev_webu']),
-    Kaleta\Core\OldSettingsKeys::current('nazev_webu_en'), Kaleta\Core\OldSettingsKeys::current('nazev_webu_xx'), Kaleta\Admin\Modules\Settings::verifyValue('nazev_webu_en', ' Northfield ')],
+    Kaleta\Core\OldSettingsKeys::current('nazev_webu_en'), Kaleta\Core\OldSettingsKeys::current('nazev_webu_xx'), Kaleta\Core\SettingsRules::verifyValue('nazev_webu_en', ' Northfield ')],
     [['site_name', 'en'], ['site_description', 'de'], null, null, null, 'site_name_en', 'nazev_webu_xx', 'Northfield']);
 // the patterns of 3.8 and older read two letters on their own (22 places); now every language code goes through the helpers above
 $ownLanguagePatterns = [];
@@ -30,7 +30,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYS
     }
 }
 sort($ownLanguagePatterns);
-check('3.9: no two-letter language pattern of its own in system/src – only the day names (Front\Company), the Mailchimp data centre (Core\Newsletter) and Amazon SES regions (Core\MailServices) use [a-z]{2}', $ownLanguagePatterns, ['Company.php', 'MailServices.php', 'Newsletter.php']);
+check('3.9: no two-letter language pattern of its own in system/src – only the day names (Core\Hours since 3.60), the Mailchimp data centre (Core\Newsletter) and Amazon SES regions (Core\MailServices) use [a-z]{2}', $ownLanguagePatterns, ['Hours.php', 'MailServices.php', 'Newsletter.php']);
 // the language columns: VARCHAR(35) ASCII in the schema, and migration 0083 widens exactly those
 $schema39 = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
 preg_match_all('/CREATE TABLE (\w+) \((.*?)\n\) ENGINE/s', $schema39, $schemaTables39, PREG_SET_ORDER);
@@ -85,7 +85,7 @@ check('3.9 LinkHealing without slugs per language: a link with any language pref
 $systemWords39 = array_values(array_filter([...array_keys(Kaleta\Core\Routes::SYSTEM_PATHS), ...array_values(Kaleta\Core\Routes::SYSTEM_PATHS)],
     fn (string $w): bool => preg_match('/^[a-z0-9-]+$/D', $w) === 1)); // stav.json and _komentar can never be a slug
 check('3.9 Pages::slugReserved – system addresses (Routes::SYSTEM_PATHS, both forms) and language codes stay reserved in every language version', array_map(
-    fn (string $s): bool => Kaleta\Admin\Modules\Pages::slugReserved($s, null), [...$systemWords39, 'en', 'de', 'kontakt']),
+    fn (string $s): bool => Kaleta\Core\Routes::slugReserved($s, null), [...$systemWords39, 'en', 'de', 'kontakt']),
     [...array_fill(0, count($systemWords39), true), true, true, false]);
 // every lookup of a page, news item or category by its slug names the language (or prefers the version shown); the few
 // that stay global say why here – a new one fails until it is language-aware or listed (design §3, "about 30 places")

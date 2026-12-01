@@ -105,7 +105,7 @@ final class Clock
      * e.g. a scheduled job – NULL). Used wherever a page changes by someone's action: the form, the text editor, bulk
      * actions, a publish from the builder or MCP, update_page. Builder drafts are not stamped – the sitemap reads zmeneno
      * as lastmod and a draft changes nothing on the site; the "unpublished changes" badge and tab show the draft.
-     * Admin\Modules\Pages::edited before 3.50.1 (that name forwards here).
+     * Admin\Modules\Pages::edited before 3.50.1 (the forward went in 3.60).
      *
      * @return array{zmeneno: string, zmenil: int|null}
      */

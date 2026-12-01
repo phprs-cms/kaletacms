@@ -64,9 +64,6 @@ final class TeamSummary
     /** The note shown instead of the totals below MIN_PEOPLE. */
     public const string FEW_PEOPLE = 'Team totals appear from three people.';
 
-    /** The condition of EnquiryVisibility::NOT_SPAM (an alias since 3.50.1; Admin\Modules\Enquiries::NOT_SPAM is one too). */
-    public const string NOT_SPAM = EnquiryVisibility::NOT_SPAM;
-
     /** The most job applications read for their status changes in one summary. */
     public const int APPLICATION_ROWS = 5000;
 
@@ -124,7 +121,7 @@ final class TeamSummary
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
         }
-        $on = ['enquiries' => Extensions::isEnabled($s, 'poptavky'), 'tasks' => true, 'deals' => $hasDeals, 'applications' => Applications::isOn($s), 'quotes' => Quotes::isOn($s)];
+        $on = ['enquiries' => Extensions::isEnabled($s, 'poptavky'), 'tasks' => true, 'deals' => $hasDeals, 'applications' => Applications::isOn($s), 'quotes' => Prices::isOn($s)];
 
         return array_keys(array_filter($on));
     }
@@ -157,7 +154,7 @@ final class TeamSummary
         };
         $today = Clock::today() . ' 00:00:00';
         if (in_array('enquiries', $sections, true)) {
-            $add('enquiries_open', $pairs('SELECT COALESCE(prirazeno, 0), COUNT(*) FROM {poptavky} WHERE stav < 2 AND ' . self::NOT_SPAM . ' GROUP BY COALESCE(prirazeno, 0)', []));
+            $add('enquiries_open', $pairs('SELECT COALESCE(prirazeno, 0), COUNT(*) FROM {poptavky} WHERE stav < 2 AND ' . EnquiryVisibility::NOT_SPAM . ' GROUP BY COALESCE(prirazeno, 0)', []));
             // one reply action per enquiry and person (the change log writes "#<id>", "#<id> (queued)" when the mail waits)
             $add('enquiries_answered', $pairs("SELECT kdo, COUNT(DISTINCT SUBSTRING_INDEX(popis, ' ', 1)) FROM {protokol} WHERE modul = 'enquiries' AND akce = 'reply' AND kdo IS NOT NULL"
                 . ' AND cas >= ? AND cas < ? GROUP BY kdo', [$from, $to]));
@@ -364,7 +361,7 @@ final class TeamSummary
             $planted['tasks_overdue'] = $pairs('SELECT assignee_id, COUNT(*) FROM {tasks} WHERE done_at IS NULL AND due_at < ? AND assigned_by = ? AND assignee_id <> ? GROUP BY assignee_id', [$today, $viewer, $viewer]);
         }
         if (in_array('enquiries', $sections, true)) {
-            $planted['enquiries_open'] = $pairs('SELECT prirazeno, COUNT(*) FROM {poptavky} WHERE stav < 2 AND ' . self::NOT_SPAM . ' AND assigned_by = ? AND prirazeno <> ? GROUP BY prirazeno', [$viewer, $viewer]);
+            $planted['enquiries_open'] = $pairs('SELECT prirazeno, COUNT(*) FROM {poptavky} WHERE stav < 2 AND ' . EnquiryVisibility::NOT_SPAM . ' AND assigned_by = ? AND prirazeno <> ? GROUP BY prirazeno', [$viewer, $viewer]);
         }
         if (in_array('deals', $sections, true)) {
             $kinds = array_column(Deals::stages($app->settings()), 'kind', 'key');

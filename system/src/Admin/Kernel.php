@@ -586,7 +586,7 @@ final class Kernel
                 'Published news' => isset($modules['news']) ? [(int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 1 AND datum <= ?{$scope}", [\Kaleta\Core\Clock::now()]), 'admin.php?module=news&status=vydane'] : null,
                 'News drafts' => isset($modules['news']) ? [(int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 0{$scope}"), 'admin.php?module=news&status=koncepty'] : null,
             ]),
-            'enquiries' => isset($modules['enquiries']) ? $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav FROM {poptavky} WHERE ' . Modules\Enquiries::NOT_SPAM . ' AND ' . Modules\Enquiries::visible($db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])) . ' ORDER BY idp DESC LIMIT 5') /* 3.32 review: spam stays out, as in the enquiry list */ : [],
+            'enquiries' => isset($modules['enquiries']) ? $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryVisibility::NOT_SPAM . ' AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])) . ' ORDER BY idp DESC LIMIT 5') /* 3.32 review: spam stays out, as in the enquiry list */ : [],
             'edited' => array_slice($edited, 0, 8),
         ];
     }
@@ -606,7 +606,7 @@ final class Kernel
         }
         $db = $app->db();
         // 3.23.1 (N-C9): the step leads to the privacy policy page itself (the installer makes it hidden), not to the list of pages
-        $privacyPage = Modules\Settings::privacyPolicyPage($db, $s);
+        $privacyPage = \Kaleta\Core\SettingsRules::privacyPolicyPage($db, $s);
         $steps = [
             // done only after the user's own choice: appearance and pages from the starter site do not count
             ['Give your site a face', 'Logo, main colour and fonts.', 'admin.php?module=appearance', $s->get('logo') !== '' || $s->bool('appearance_saved') || $s->get('brand_accent') !== ''],
@@ -706,7 +706,7 @@ final class Kernel
     {
         $s = $app->settings();
         $db = $app->db();
-        $real = Modules\Enquiries::NOT_SPAM . ' AND ' . Modules\Enquiries::visible($db, $s, isset($modules[\Kaleta\Core\Applications::SECTION]));
+        $real = \Kaleta\Core\EnquiryVisibility::NOT_SPAM . ' AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $s, isset($modules[\Kaleta\Core\Applications::SECTION]));
         if ($s->bool('office_steps_hidden') || !isset($modules['enquiries'])
             || $db->value('SELECT 1 FROM {poptavky} WHERE ' . $real . ' LIMIT 1') === null) {
             return null;

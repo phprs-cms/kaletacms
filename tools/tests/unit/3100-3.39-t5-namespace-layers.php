@@ -23,7 +23,8 @@ const T5_LAYERS = [
 // frozen on 12 November 2026 (3.39): file under system/src => the classes it references against the table, space separated;
 // 3.45 (Q7 step 1): Admin\ChangeLog and Front\Cache moved to Core\ChangeLog and Core\PageCache – 98 files / 245 references → 74 / 188; 3.49 (P2a): Core\EnquiryVisibility → 70 / 181;
 // 3.50.1 (B1): 105 unused imports removed → 69 / 155; (B2) page slugs, enquiry files, the redirect store and the statistics
-// gate moved to Core\Routes, Core\Clock, Core\EnquiryVisibility, Core\EnquiryFiles, Core\RedirectStore and Core\StatsGate → 58 / 137; the campaign text to Core\Campaign, the scheduler names Builder\ApplicationFormWatch → 57 / 137; 3.51: the sender's address in Core\SenderIdentity → 57 / 136
+// gate moved to Core\Routes, Core\Clock, Core\EnquiryVisibility, Core\EnquiryFiles, Core\RedirectStore and Core\StatsGate → 58 / 137; the campaign text to Core\Campaign, the scheduler names Builder\ApplicationFormWatch → 57 / 137; 3.51: the sender's address in Core\SenderIdentity → 57 / 136;
+// 3.60: settings validation in Core\SettingsRules, the opening hours parser in Core\Hours → 56 / 132
 const T5_FROZEN = [
     'Builder/ItemBatch.php' => 'Mcp\Catalog',
     'Core/Alerts.php' => 'Fleet\AlertRules',
@@ -38,7 +39,6 @@ const T5_FROZEN = [
     'Core/Documents.php' => 'Builder\Collections Builder\Presets',
     'Core/EnquiryReply.php' => 'Builder\UserSignature',
     'Core/Facts.php' => 'Builder\Build Front\Company',
-    'Core/Hours.php' => 'Front\Company',
     'Core/HoursSign.php' => 'Front\Company',
     'Core/ImportRecheck.php' => 'Builder\Build Builder\Collections',
     'Core/Inbox.php' => 'Fleet\ConsoleTasks',
@@ -60,14 +60,14 @@ const T5_FROZEN = [
     'Core/Scheduler.php' => 'Admin\Modules\Collections Admin\Modules\News Admin\Modules\Pages Builder\ApplicationFormWatch Fleet\AlertRules Fleet\Calendar Fleet\Console Fleet\Digest Fleet\History Fleet\Link Fleet\Report Front\OAuth',
     'Core/SecurityHygiene.php' => 'Front\OAuth',
     'Core/SemanticHtml.php' => 'Builder\HtmlWidgets',
-    'Core/SiteImport.php' => 'Admin\Modules\Pages Admin\Modules\Settings Builder\Build Builder\CollectionCategories Builder\CollectionSchema Builder\Collections Builder\Components Builder\DesignSystem Builder\ModalConversion Builder\Popups Builder\Presets Builder\SiteParts Builder\Style Fleet\Kit',
+    'Core/SiteImport.php' => 'Admin\Modules\Pages Builder\Build Builder\CollectionCategories Builder\CollectionSchema Builder\Collections Builder\Components Builder\DesignSystem Builder\ModalConversion Builder\Popups Builder\Presets Builder\SiteParts Builder\Style Fleet\Kit',
     'Core/SocialDrafts.php' => 'Front\ShareImage',
     'Core/Testimonials.php' => 'Builder\CollectionCategories Builder\Collections Builder\Presets',
     'Core/Updater.php' => 'Fleet\Link',
     'Core/WebImport.php' => 'Admin\Modules\Media Admin\Modules\Pages Builder\Build Builder\HtmlConverter Builder\HtmlWidgets',
     'Core/Whistleblowing.php' => 'Builder\Elements\Form',
     'Core/WpImport.php' => 'Admin\Modules\Media Admin\Modules\Pages Admin\Modules\Tags Builder\Build Builder\CollectionCategories Builder\CollectionSchema Builder\Collections Builder\HtmlConverter Builder\Presets',
-    'Fleet/Heartbeat.php' => 'Admin\Modules\Enquiries Admin\Modules\Settings',
+    'Fleet/Heartbeat.php' => 'Admin\Modules\Enquiries',
     'Front/Kernel.php' => 'Fleet\Calendar Fleet\Console Fleet\Kit Fleet\Uptime Mcp\Server',
     'Front/OAuth.php' => 'Mcp\Catalog',
     'Import/Batch.php' => 'Admin\Modules\Media Admin\Modules\Pages Admin\Modules\Tags',
@@ -76,10 +76,10 @@ const T5_FROZEN = [
     'Mcp/Handlers/EnquiryAndPopupTools.php' => 'Admin\Modules\Enquiries',
     'Mcp/Handlers/LookTools.php' => 'Admin\Modules\Appearance',
     'Mcp/Handlers/MediaTools.php' => 'Admin\Modules\Media',
-    'Mcp/Handlers/NewsTools.php' => 'Admin\Modules\Categories Admin\Modules\Redirects',
+    'Mcp/Handlers/NewsTools.php' => 'Admin\Modules\Categories',
     'Mcp/Handlers/PageTools.php' => 'Admin\Modules\Collections Admin\Modules\Pages',
     'Mcp/Handlers/PendingReviewTools.php' => 'Admin\Kernel',
-    'Mcp/Handlers/SettingsTools.php' => 'Admin\Modules\Redirects Admin\Modules\Settings',
+    'Mcp/Handlers/SettingsTools.php' => 'Admin\Modules\Redirects',
     'Mcp/Handlers/WorkTools.php' => 'Admin\Kernel',
     'Mcp/Tools.php' => 'Admin\Modules\Media Admin\Modules\News Admin\Modules\Pages',
 ];
@@ -122,8 +122,8 @@ foreach (T5_FROZEN as $t5Rel => $t5List) {
 sort($t5New);
 check('3.39 T5 (Q7): no new reference against the layer table (put the code in the lower namespace, or move the class down – see docs/design/code-layers.md)', $t5New, []);
 check('3.39 T5 (Q7): the frozen list has no reference that is gone (shorten or delete its line – the list only shrinks)', $t5Stale, []);
-check('3.45 (Q7 step 1): the frozen list never grows past what is left (57 files, 136 references since 3.51 moved the sender\'s address to Core\\SenderIdentity – lower the numbers when it shrinks)',
-    [count(T5_FROZEN) <= 57, count(explode(' ', implode(' ', T5_FROZEN))) <= 136], [true, true]);
+check('3.45 (Q7 step 1): the frozen list never grows past what is left (56 files, 131 references since 3.60 moved settings validation to Core\\SettingsRules and the opening hours parser to Core\\Hours and MCP stopped calling the Redirects forwarders – lower the numbers when it shrinks)',
+    [count(T5_FROZEN) <= 56, count(explode(' ', implode(' ', T5_FROZEN))) <= 131], [true, true]);
 check('3.39 T5 (Q7): every namespace under system/src has its row in the layer table, and every row names only known namespaces', [
     array_values(array_diff(array_keys($t5Namespaces), array_keys(T5_LAYERS))),
     array_values(array_diff(array_merge(...array_values(T5_LAYERS)), array_keys(T5_LAYERS))),

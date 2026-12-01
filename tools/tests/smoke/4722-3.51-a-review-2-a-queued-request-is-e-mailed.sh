@@ -12,7 +12,7 @@ a722_customer() { # <email>: a customer record with a won deal and an enquiry of
   sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, contact_id) VALUES ('$(site_time)', 'Kontakt', 'stranka:1', '/kontakt', '$1', '[]', 2, $contact); SELECT LAST_INSERT_ID();"
 }
 # the answer of request_testimonial as "sent|queued|reason|link"
-a722_ask() { mcp_call "$A722_TOKEN" request_testimonial "{\"id\":$1,\"send\":true}" | php -r '$r = json_decode((string) file_get_contents("php://stdin"), true); $t = json_decode((string) ($r["result"]["content"][0]["text"] ?? "{}"), true);
+a722_ask() { mcp_call "$A722_TOKEN" request_testimonial "{\"id\":$1,\"send\":true}" | tee "$WORK/a722-answer.json" | php -r '$r = json_decode((string) file_get_contents("php://stdin"), true); $t = json_decode((string) ($r["result"]["content"][0]["text"] ?? "{}"), true);
   echo json_encode($t["sent"] ?? null), "|", json_encode($t["queued"] ?? null), "|", $t["reason"] ?? "-", "|", $t["link"] ?? "";'; }
 a722_smtp_down() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('smtp_port', '1')" > /dev/null; } # nothing listens on port 1
 a722_smtp_up() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES" > /dev/null; }
@@ -47,6 +47,7 @@ sq "RENAME TABLE ka_posta_a722 TO ka_posta" > /dev/null
 a722_smtp_up
 A722_FAIL_STATE="$(sq "SELECT CONCAT(COUNT(*), '/', SUM(sent_at IS NULL), '/', SUM(refuse_hash IS NULL)) FROM ka_testimonial_requests WHERE idp = $A722_LOST")"
 A722_RETRY=$(a722_ask "$A722_LOST")
+[[ "$A722_RETRY" == true\|* ]] || echo "  --     3.51 A review (second round): the answer to the second request: $(tr '\n' ' ' < "$WORK/a722-answer.json" | head -c 600)"
 expect "3.51 A review (second round): no queue row and no delivery – sent false, no reason, the request stays unsent and refuses nothing; the next request e-mails the enquiry once" \
   "$(printf '%s' "$A722_FAIL" | cut -d'|' -f1-3)|$A722_FAIL_STATE|$(printf '%s' "$A722_RETRY" | cut -d'|' -f1-3)|$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 'ztracena-a722@example.com' AND odeslano IS NOT NULL")|$(sq "SELECT SUM(sent_at IS NOT NULL) FROM ka_testimonial_requests WHERE idp = $A722_LOST")" \
   "false|null|-|1/1/1|true|null|-|1|1"
@@ -58,4 +59,4 @@ sq "DELETE FROM ka_posta WHERE komu LIKE '%-a722@example.com'; DELETE FROM ka_te
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('company_name', 'company_street', 'company_postcode', 'company_city', 'company_country', 'site_email'); INSERT INTO ka_nastaveni SELECT * FROM ka_a722_set; DROP TABLE ka_a722_set" > /dev/null
 features --exact "$A722_EXT"
 background_jobs resume
-rm -f "$WORK/a722.html"
+rm -f "$WORK/a722.html" "$WORK/a722-answer.json"

@@ -15,7 +15,7 @@ namespace Kaleta\Core;
  * only through switchPerLanguage(), which drops the global unique keys (switching on) or puts them back (switching off,
  * refused while two language versions share a slug); the per-language keys (jazyk, seo_link) of migration 0083 always
  * stay. Collections stay global (/<collection> is the same in every language); collection items and their categories
- * were per language already. System addresses and language codes stay reserved in every language (Pages::slugReserved).
+ * were per language already. System addresses and language codes stay reserved in every language (Routes::slugReserved).
  *
  * Tags (3.14, migration 0095, the owner's answer 5) follow the same rules: a tag created from a news item gets the item's
  * language version, its slug key is (jazyk, seo_link) next to the global one, and the switch drops or restores the global

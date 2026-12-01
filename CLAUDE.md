@@ -12,13 +12,13 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 
 ## Zásady
 
-- **Jednoduchost nad abstrakcí.** Kód přečte i poučený laik. Žádné DI kontejnery, ORM, build kroky ani npm. Nová závislost = silný důvod.
+- **Jednoduchost nad abstrakcí.** Kód přečte i poučený laik. Žádné DI kontejnery, ORM, buildu ani npm. Závislost = silný důvod. Dělená třída = bez přeposílačů.
 - **Firemní web, ne magazín.** Žádné komentáře čtenářů, rubriky, předplatné, reklama ani push; žádný schvalovací ani
   korektorský krok (týmové komentáře ano; odpovědná osoba = jen odpovědnost). Newsletter = jedna šablona design
   systému. Produkt je jen „Kaleta“ (žádná podznačka).
 - **Standardy webu 2026/2027:** CSS vrstvy, `clamp()`, container queries, `color-mix()`/OKLCH, `:has()`, Popover API, `<dialog>`,
-  `<details>`, View Transitions. Interaktivita přednostně bez JavaScriptu. Žádné polyfilly, CDN ani cizí písma.
-- **Co se nevypisuje, nemá styl ani skript** (selektor ani `[data-…]`, který nikde nevzniká – unit test).
+  `<details>`, View Transitions. Interaktivita raději bez JavaScriptu. Žádné polyfilly, CDN ani cizí písma.
+- **Co se nevypisuje, nemá styl ani skript** (selektor ani `[data-…]`, co nikde nevzniká – unit test).
 - **Anglicky:** identifikátory, komentáře, commity, dokumentace a zdrojové texty rozhraní. **Česky zůstává datový model** –
   starší tabulky a sloupce (`idc` = novinka, `tema`/`idt` = kategorie, `ido` = médium, `idu` = uživatel), klíče staveb (JSON)
   a design systému, CSS třídy a `data-` atributy administrace; na hranici MCP je překládá `Mcp\Translator` a `Mcp\Vocabulary`.
@@ -102,7 +102,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 ## Obsah, služby, bezpečnost
 
 - **Pošta vždy přes `Core\Mail::send()`** (fronta `ka_posta`; osoba v předmětu jen do e-mailu, ne do logu); newslettery jen SMTP
-  a z cronu; komu jen `Core\Audience` přes `Mailing::recipientsWhere` (nikdy vlastní `stav = 1`; neznámá hodnota se odmítne,
+  a z cronu; komu jen `Core\Audience::where` (nikdy vlastní `stav = 1`; neznámá hodnota se odmítne,
   nikdy nerozšíří), start s potvrzeným počtem `send(…, $expected)`. Nikdy skutečný e-mail z testu.
 - **Kratší doba uchování** jen přes potvrzení v Nastavení (`Retention::saveOrHold`).
 - **Nahrávání:** obrázky `Core\Images`, přílohy `Core\Files` (povolené přípony), SVG přes `Svg::sanitize`.
@@ -122,7 +122,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - **Import z WordPressu a webu — co se nesmí rozvolnit** (unit testy): XML s DOCTYPE/entitou se odmítá, `LIBXML_NONET`; obsah jen
   přes povolovací seznam značek; `ImageDownloader` jen z domény starého webu, jen veřejné IP, připnuté spojení, limity, nikdy SVG.
   Export jen nastavení s příznakem `export` (nikdy účty, hesla, klíče); import Kalety jen do prázdného webu a každý řádek přes sanitizéry.
-- **Poptávky:** `Enquiries::visible` je podmínka každého čtení řádků poptávek (unit test). Žádosti o místo nejsou poptávky;
+- **Poptávky:** `EnquiryVisibility::visible` je podmínka každého čtení řádků poptávek (unit test). Žádosti o místo nejsou poptávky;
   životopisy MCP nikdy nedostane.
 - **CRM a reporty:** souhrny jsou počty, nikdy hodiny ani částky; ceny jen v `ka_prices`.
 - **Flotila:** konzole nikdy nesahá do webů, odkazy jsou obyčejné odkazy; heartbeat nese počty, data, výčty a krátké systémové texty,
@@ -132,17 +132,17 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 ## MCP
 
 - MCP (`/mcp`) je hlavní cesta stavby webů – **co jde v administraci, musí jít i tady** (`unit_admin_parity()` v testech:
-  čtení, nástroj, nebo „admin: důvod“). Vlastní PHP šablony ani kód přes MCP nikdy; žádný nástroj nesmí zapisovat mimo obsah,
+  čtení, nástroj, nebo „admin: důvod“). Žádné PHP šablony ani kód přes MCP; žádný nástroj nesmí zapisovat mimo obsah,
   spouštět kód ani dotaz.
-- **Rozhraní je anglické** (`Mcp\Translator`, `Mcp\Vocabulary`); české názvy jsou skryté aliasy. Nový nástroj nebo parametr = záznam
-  v `Translator::TOOLS`, nové hlášení v `MESSAGES`/`MESSAGE_PATTERNS`. Nový nástroj do sady z `Catalog` (nikdy `ESSENTIALS`), sady
-  se vejdou do `Catalog::BUDGETS` (unit 2550). Kontrakt `php tools/contracts.php` jen přibývá; nic nesmí rozbít existující spojení.
-- Text zvenku (návštěvníci, uchazeči, cizí weby) jde do výsledku s `Mcp\Untrusted::mark`; adresy stahuje jen plné spojení (`Catalog::mayFetch`).
+- **Rozhraní je anglické** (`Mcp\Translator`, `Mcp\Vocabulary`); české názvy jsou skryté aliasy. Řádek v `Translator::TOOLS`
+  jen pro český alias nebo mapu parametrů (3.60); hlášení do `MESSAGES`/`MESSAGE_PATTERNS`. Nový nástroj do sady z `Catalog`
+  (nikdy `ESSENTIALS`), sady se vejdou do `Catalog::BUDGETS` (unit 2550). Kontrakt `php tools/contracts.php` jen přibývá – spojení se nerozbijí.
+- Text zvenku (návštěvníci, uchazeči, weby) jde do výsledku s `Mcp\Untrusted::mark`; adresy stahuje jen plné spojení (`Catalog::mayFetch`).
   Každý nový nástroj MCP deklaruje v `Untrusted::TOOLS` (nebo `NONE`), zda vrací text zvenku (unit 3960).
-- Nástroj, který posílá e-mail mimo tým nebo trvale maže, patří do `Mcp\Confirmation::TOOLS` (`send_newsletter` posílá
-  s počtem z `Confirmation::confirmed`, nikdy nepřepočítává). Nová stránka je skrytá, nová novinka koncept; vydat jen na výslovný
+- Nástroj, co posílá e-mail mimo tým nebo trvale maže, patří do `Mcp\Confirmation::TOOLS` (`send_newsletter` posílá
+  s počtem z `Confirmation::confirmed`, nikdy nepřepočítává). Nová stránka je skrytá, novinka koncept; vydat jen na výslovný
   pokyn a s právem. Spojení jen na koncepty píše koncepty.
-- `update_settings` jen klíče s příznakem `mcp` (`claudeMaySet`), hodnoty přes `verifyValue`.
+- `update_settings` jen klíče s příznakem `mcp` (`claudeMaySet`), hodnoty přes `SettingsRules::verifyValue`.
 
 ## Testy a vydání
 

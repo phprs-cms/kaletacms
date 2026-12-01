@@ -509,7 +509,7 @@ $method38 = function (string $tool) use ($handlers38): string {
     return $start === false ? '' : substr($handlers38, $start, (int) (strpos($handlers38, "\n    }\n", $start) ?: strlen($handlers38)) - $start);
 };
 check('3.8: every open-world tool\'s code downloads, imports or e-mails (or hands it to the class that does)', array_values(array_filter(Kaleta\Mcp\Catalog::OPEN_WORLD,
-    fn (string $t): bool => preg_match('/ImageDownloader|WpImport::download|WebImport|MigrationReport|ItemBatch|Mailing::|Testimonials::request|EnquiryReply::send|Applications::reply|Booking::(confirm|decline|cancel|propose)|uploadFile|customer_notified|QuoteDelivery::send\(/', $method38($t)) !== 1)), []);
+    fn (string $t): bool => preg_match('/ImageDownloader|WpImport::download|WebImport|MigrationReport|ItemBatch|Mailing::|Testimonials::request|EnquiryReply::send|ApplicationReplies::reply|Booking::(confirm|decline|cancel|propose)|uploadFile|customer_notified|QuoteDelivery::send\(/', $method38($t)) !== 1)), []);
 check('3.8: idempotentHint only on write tools of the verified list, never on a read, a send, a publish or an import', [
     array_values(array_diff(Kaleta\Mcp\Catalog::IDEMPOTENT, array_keys(array_filter(Kaleta\Mcp\Catalog::TOOLS, fn (array $t): bool => $t[0] !== 'read')))),
     array_values(array_filter(array_keys(Kaleta\Mcp\Catalog::TOOLS), fn (string $t): bool => isset(Kaleta\Mcp\Tools::annotations($t)['idempotentHint']) !== in_array($t, Kaleta\Mcp\Catalog::IDEMPOTENT, true))),
@@ -611,7 +611,10 @@ check('[source-pin] 3.10: the server instructions of an essentials connection na
 $mcpSource = (string) file_get_contents(KALETA_ROOT . '/system/src/Mcp/Tools.php');
 // 3.49 P0: the definitions sit next to their handlers – the names come from Tools::definitions(), not from the source
 check('MCP: každý nástroj má anglický název', array_values(array_diff(array_column(Kaleta\Mcp\Tools::definitions(), 'name'), Kaleta\Mcp\Translator::czechTools())), []);
-preg_match_all("/Exception\('((?:[^'\\\\]|\\\\.)*)'\)/", $mcpSource . file_get_contents(KALETA_ROOT . '/system/src/Builder/Edits.php'), $mcpMessages);
+// 3.60 (MCP-6): the helpers of Tools.php moved into the handler traits – their messages are checked too (the one copy of
+// this check; the handlers alone hold more than a hundred fixed messages, so the scan cannot pass by finding nothing)
+preg_match_all("/Exception\('((?:[^'\\\\]|\\\\.)*)'\)/", $mcpSource . file_get_contents(KALETA_ROOT . '/system/src/Builder/Edits.php') . implode('', array_map('file_get_contents', glob(KALETA_ROOT . '/system/src/Mcp/Handlers/*.php') ?: [])), $mcpMessages);
+check('3.60 MCP-6: the scan finds the fixed messages of Tools.php, Builder/Edits.php and every handler trait', count($mcpMessages[1]) > 100, true);
 check('MCP: pevná hlášení mají anglický překlad', array_values(array_filter(array_map('stripslashes', $mcpMessages[1]), fn (string $z): bool => Kaleta\Mcp\Translator::message($z) === $z && preg_match('/[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚ]/u', $z) === 1)), []); // tools added in English (newsletters) need none
 check('MCP anglicky: parametry, hodnoty a položky menu', Kaleta\Mcp\Translator::arguments('save_menu', ['location' => 'footer', 'items' => [['type' => 'page', 'page_id' => 2, 'children' => [['type' => 'link', 'url' => '/x', 'new_window' => true]]]]]),
     ['umisteni' => 'paticka', 'polozky' => [['typ' => 'stranka', 'ids' => 2, 'deti' => [['typ' => 'odkaz', 'url' => '/x', 'nove_okno' => true]]]]]);
@@ -732,8 +735,8 @@ check('3.7: both forms of every system path reach the same internal route; the C
 $systemPaths37 = Routes::SYSTEM_PATHS + Routes::SYSTEM_PREFIXES;
 $kernel37 = (string) file_get_contents(KALETA_ROOT . '/system/src/Front/Kernel.php');
 check('[source-pin] 3.7: every English system path is reserved (news slug, and pages and collections unless it has a dot) and every Czech one keeps its route in the Kernel', [
-    array_values(array_filter($systemPaths37, fn (string $en): bool => !str_starts_with($en, '_') && (Routes::systemSlugError(explode('.', $en)[0]) === null || (!str_contains($en, '.') && !in_array($en, Kaleta\Admin\Modules\Pages::RESERVED_SLUGS, true))))),
-    in_array('odber', Kaleta\Admin\Modules\Pages::RESERVED_SLUGS, true), Routes::systemSlugError('tasks'), Routes::systemSlugError('status'),
+    array_values(array_filter($systemPaths37, fn (string $en): bool => !str_starts_with($en, '_') && (Routes::systemSlugError(explode('.', $en)[0]) === null || (!str_contains($en, '.') && !in_array($en, Kaleta\Core\Routes::RESERVED_SLUGS, true))))),
+    in_array('odber', Kaleta\Core\Routes::RESERVED_SLUGS, true), Routes::systemSlugError('tasks'), Routes::systemSlugError('status'),
     array_values(array_filter(array_keys($systemPaths37), fn (string $cz): bool => !str_contains($kernel37, "'/" . $cz . "'") && !str_contains($kernel37, "'#^/" . $cz . '/'))),
 ], [[], true, $systemUrl, $systemUrl, []]);
 // a news slug a site chose before 3.7 stays valid when 3.7 reserved its word – the news keep their address, the endpoint keeps its Czech path

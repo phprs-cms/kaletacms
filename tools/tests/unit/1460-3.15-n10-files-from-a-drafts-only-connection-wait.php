@@ -111,7 +111,7 @@ check('3.15 N315-12: Backup::alignment – a table only under the other scheme i
 check('3.15 N315-12: an add-on install.sql on a renamed database names the English core table (the Migration::statements rewrite)',
     Kaleta\Core\Migration::statements("CREATE TABLE IF NOT EXISTS ka_ext_shop_orders (id INT, page INT, CONSTRAINT fk_ext_shop_page FOREIGN KEY (page) REFERENCES ka_stranky (ids));", 'ka_', true),
     ['CREATE TABLE IF NOT EXISTS ka_ext_shop_orders (id INT, page INT, CONSTRAINT ka_fk_ext_shop_page FOREIGN KEY (page) REFERENCES ka_pages (ids))']);
-check('3.15 N315-10: the Enquiries badge and the Dashboard leave spam out, as the list does', Kaleta\Admin\Modules\Enquiries::NOT_SPAM, "kategorie <> 'spam'");
+check('3.15 N315-10: the Enquiries badge and the Dashboard leave spam out, as the list does', Kaleta\Core\EnquiryVisibility::NOT_SPAM, "kategorie <> 'spam'");
 $n42Old = Kaleta\Core\Vault::derive('legacy-secret', 'connectors');
 $n42Sealed = Kaleta\Core\Vault::seal($n42Old, 'client-secret');
 $n42New = Kaleta\Core\Vault::derive($n42Key, 'connectors');

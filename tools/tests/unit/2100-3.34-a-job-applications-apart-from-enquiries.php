@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Kaleta\Core\ApplicationCounts;
+use Kaleta\Core\ApplicationFiles;
+use Kaleta\Core\ApplicationRetention;
 use Kaleta\Core\Applications;
 
 /* ---------- 3.34 (A): job applications apart from enquiries – the form rules, the files, statuses, retention, the target kind ---------- */
@@ -19,9 +22,9 @@ check('3.34: the position on a general form – the first field labelled like a 
     Applications::positionValue([['Position', str_repeat('x', 201)]]), Applications::positionValue([])],
     ['Technician', 'Účetní', '{{nazev}}', '', '', '']);
 check('3.34: CVs – a narrow list of types (no archives, spreadsheets, drawings); the detected content must fit the extension', [
-    Applications::CV_EXTENSIONS, array_values(array_intersect(['zip', 'xls', 'xlsx', 'dwg', 'dxf', 'svg', 'html', 'php'], Applications::CV_EXTENSIONS)),
-    Applications::contentFits('pdf', 'application/pdf'), Applications::contentFits('pdf', 'text/html'), Applications::contentFits('docx', 'application/zip'),
-    Applications::contentFits('png', 'image/jpeg'), Applications::contentFits('txt', 'text/x-php'), Applications::contentFits('exe', 'application/x-dosexec')],
+    ApplicationFiles::CV_EXTENSIONS, array_values(array_intersect(['zip', 'xls', 'xlsx', 'dwg', 'dxf', 'svg', 'html', 'php'], ApplicationFiles::CV_EXTENSIONS)),
+    ApplicationFiles::contentFits('pdf', 'application/pdf'), ApplicationFiles::contentFits('pdf', 'text/html'), ApplicationFiles::contentFits('docx', 'application/zip'),
+    ApplicationFiles::contentFits('png', 'image/jpeg'), ApplicationFiles::contentFits('txt', 'text/x-php'), ApplicationFiles::contentFits('exe', 'application/x-dosexec')],
     [['pdf', 'doc', 'docx', 'odt', 'rtf', 'txt', 'jpg', 'jpeg', 'png'], [], true, false, true, false, false, false]);
 // the content check on real files: a PDF passes, HTML named .pdf, PHP named .txt or .pdf and an SVG named .png do not
 $a334Dir = sys_get_temp_dir() . '/kaleta-a334-' . bin2hex(random_bytes(4));
@@ -32,7 +35,7 @@ $a334Files = ['cv.pdf' => "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntraile
 foreach ($a334Files as $name => $content) {
     file_put_contents($a334Dir . '/' . $name, $content);
 }
-check('3.34: checkUpload – a real PDF and a plain text pass; HTML or PHP behind .pdf/.txt, SVG behind .png and a ZIP are refused', array_map(fn (string $name): ?string => Applications::checkUpload($a334Dir . '/' . $name, $name), array_keys($a334Files)),
+check('3.34: checkUpload – a real PDF and a plain text pass; HTML or PHP behind .pdf/.txt, SVG behind .png and a ZIP are refused', array_map(fn (string $name): ?string => ApplicationFiles::checkUpload($a334Dir . '/' . $name, $name), array_keys($a334Files)),
     ['pdf', null, null, null, 'txt', null, null]);
 // sealing: the stored file is not the original, opens with its own key (or the Vault key of its header – 3.34 second review N9),
 // and the source stays until the caller removes it (N1: only once the row lists the sealed copy)
@@ -40,23 +43,23 @@ $a334SealSettings = new Kaleta\Core\Settings(new Kaleta\Core\Db('mysql:host=127.
 (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($a334SealSettings, ['secret_key' => bin2hex(random_bytes(32)), 'vault_check' => '']);
 $a334Plain = 'CV of Jana – ' . bin2hex(random_bytes(8));
 file_put_contents($a334Dir . '/seal.pdf', $a334Plain);
-$a334Sealed = Applications::sealFile($a334SealSettings, $a334Dir . '/seal.pdf');
-$a334Raw = $a334Sealed !== null ? (string) file_get_contents(Applications::FOLDER . '/' . $a334Sealed['path']) : '';
+$a334Sealed = ApplicationFiles::sealFile($a334SealSettings, $a334Dir . '/seal.pdf');
+$a334Raw = $a334Sealed !== null ? (string) file_get_contents(ApplicationFiles::FOLDER . '/' . $a334Sealed['path']) : '';
 $a334Body = substr($a334Raw, 6 + (int) (unpack('n', substr($a334Raw, 4, 2)) ?: [1 => 0])[1]);
 $a334Key = $a334Sealed !== null ? (string) base64_decode($a334Sealed['key'], true) : '';
 check('3.34: a CV is sealed at rest – a random .bin in storage/applications, not readable as the original, opened with its own key or the Vault key of its header, the source kept for the caller', [
     $a334Sealed !== null && preg_match('#^\d{4}/\d{2}/[a-f0-9]{32}\.bin$#D', $a334Sealed['path']) === 1, str_contains($a334Raw, $a334Plain), is_file($a334Dir . '/seal.pdf'),
     strlen($a334Key) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES ? sodium_crypto_secretbox_open(substr($a334Body, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($a334Body, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $a334Key) : false,
     sodium_crypto_secretbox_open(substr($a334Body, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($a334Body, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), sodium_crypto_secretbox_keygen()),
-    Applications::filePath(['path' => $a334Sealed['path'] ?? '', 'sealed' => true]) === Applications::FOLDER . '/' . ($a334Sealed['path'] ?? ''),
-    Applications::filePath(['path' => '../../config.php', 'sealed' => true]), Applications::filePath(['path' => '2026/11/../../x.bin', 'sealed' => true]),
-    Applications::filePath(['path' => '2026/11/' . str_repeat('a', 24) . '.pdf', 'sealed' => false]) === Applications::OLD_FOLDER . '/2026/11/' . str_repeat('a', 24) . '.pdf',
-    is_file(Applications::FOLDER . '/.htaccess'), str_starts_with($a334Raw, Applications::FILE_MAGIC),
-    Applications::openSealed($a334SealSettings, Applications::FOLDER . '/' . ($a334Sealed['path'] ?? 'x'), $a334Sealed['key'] ?? null),
-    Applications::openSealed($a334SealSettings, Applications::FOLDER . '/' . ($a334Sealed['path'] ?? 'x'), null)],
+    ApplicationFiles::filePath(['path' => $a334Sealed['path'] ?? '', 'sealed' => true]) === ApplicationFiles::FOLDER . '/' . ($a334Sealed['path'] ?? ''),
+    ApplicationFiles::filePath(['path' => '../../config.php', 'sealed' => true]), ApplicationFiles::filePath(['path' => '2026/11/../../x.bin', 'sealed' => true]),
+    ApplicationFiles::filePath(['path' => '2026/11/' . str_repeat('a', 24) . '.pdf', 'sealed' => false]) === ApplicationFiles::OLD_FOLDER . '/2026/11/' . str_repeat('a', 24) . '.pdf',
+    is_file(ApplicationFiles::FOLDER . '/.htaccess'), str_starts_with($a334Raw, ApplicationFiles::FILE_MAGIC),
+    ApplicationFiles::openSealed($a334SealSettings, ApplicationFiles::FOLDER . '/' . ($a334Sealed['path'] ?? 'x'), $a334Sealed['key'] ?? null),
+    ApplicationFiles::openSealed($a334SealSettings, ApplicationFiles::FOLDER . '/' . ($a334Sealed['path'] ?? 'x'), null)],
     [true, false, true, $a334Plain, false, true, null, null, true, true, true, $a334Plain, $a334Plain]);
 if ($a334Sealed !== null) {
-    @unlink(Applications::FOLDER . '/' . $a334Sealed['path']);
+    @unlink(ApplicationFiles::FOLDER . '/' . $a334Sealed['path']);
 }
 array_map('unlink', glob($a334Dir . '/*') ?: []);
 @rmdir($a334Dir);
@@ -70,8 +73,8 @@ for ($i = 1; $i <= 52; $i++) {
 $a334List = json_decode((string) $a334History, true);
 check('3.34: the status history keeps the last 50 changes, the newest at the end; movesIn counts each status reached in a month once', [
     count($a334List), $a334List[49]['to'], Applications::appendHistory('not json', ['at' => 'x', 'by' => null, 'from' => 'new', 'to' => 'offer']),
-    Applications::movesIn('[{"at":"2026-10-30 10:00:00","to":"interview"},{"at":"2026-11-02 10:00:00","to":"interview"},{"at":"2026-11-03 10:00:00","to":"interview"},{"at":"2026-11-20 10:00:00","to":"rejected"},{"at":"2026-12-01 00:00:00","to":"hired"}]', '2026-11-01 00:00:00', '2026-12-01 00:00:00'),
-    Applications::movesIn('', '2026-11-01', '2026-12-01')],
+    ApplicationCounts::movesIn('[{"at":"2026-10-30 10:00:00","to":"interview"},{"at":"2026-11-02 10:00:00","to":"interview"},{"at":"2026-11-03 10:00:00","to":"interview"},{"at":"2026-11-20 10:00:00","to":"rejected"},{"at":"2026-12-01 00:00:00","to":"hired"}]', '2026-11-01 00:00:00', '2026-12-01 00:00:00'),
+    ApplicationCounts::movesIn('', '2026-11-01', '2026-12-01')],
     [50, 'hired', '[{"at":"x","by":null,"from":"new","to":"offer"}]', ['interview', 'rejected'], []]);
 // retention: a decided one N months after the decision, an undecided one after N months without activity, never before pool_until
 $a334Rows = [
@@ -84,11 +87,11 @@ $a334Rows = [
     ['id' => 7, 'decided_at' => null, 'last_activity_at' => '2026-05-15 09:00:00', 'pool_until' => null, 'assignee_id' => null],                // nobody to warn
 ];
 check('3.34: retention – decided after the months from the decision, undecided after the months without activity, the consent keeps it until pool_until; 0 months = kept', [
-    Applications::expired($a334Rows, 6, '2026-11-11'), Applications::deletionDate($a334Rows[0], 6), Applications::deletionDate($a334Rows[1], 6), Applications::deletionDate($a334Rows[3], 6),
-    Applications::deletionDate($a334Rows[4], 6), Applications::expired($a334Rows, 0, '2026-11-11'), Applications::deletionDate($a334Rows[0], 0), Applications::expired($a334Rows, 6, '2027-01-11')],
+    ApplicationRetention::expired($a334Rows, 6, '2026-11-11'), ApplicationRetention::deletionDate($a334Rows[0], 6), ApplicationRetention::deletionDate($a334Rows[1], 6), ApplicationRetention::deletionDate($a334Rows[3], 6),
+    ApplicationRetention::deletionDate($a334Rows[4], 6), ApplicationRetention::expired($a334Rows, 0, '2026-11-11'), ApplicationRetention::deletionDate($a334Rows[0], 0), ApplicationRetention::expired($a334Rows, 6, '2027-01-11')],
     [[1, 3], '2026-10-10', '2026-12-10', '2027-05-01', '2027-01-11', [], null, [1, 2, 3, 5, 6, 7]]);
 check('3.34: seven days before an undecided application goes, its responsible person is warned once – never for a decided one, nobody, or one warned already', [
-    Applications::dueForWarning($a334Rows, 6, '2026-11-11', []), Applications::dueForWarning($a334Rows, 6, '2026-11-11', [6 => true]), Applications::WARN_DAYS],
+    ApplicationRetention::dueForWarning($a334Rows, 6, '2026-11-11', []), ApplicationRetention::dueForWarning($a334Rows, 6, '2026-11-11', [6 => true]), ApplicationRetention::WARN_DAYS],
     [[['id' => 6, 'assignee' => 4, 'day' => '2026-11-15']], [], 7]);
 check('3.34: the list filter is checked – statuses, open, a job or none, a responsible person or nobody, the pool, a short word', [
     Applications::filter(['status' => 'interview', 'job' => '12', 'assignee' => 'none', 'pool' => '1', 'search' => ' Jana ']),
@@ -133,7 +136,7 @@ $a334Forms = (string) file_get_contents(KALETA_SYSTEM . '/src/Front/Forms.php');
 $a334Branch = substr($a334Forms, (int) strpos($a334Forms, 'if ($application) {'), 900);
 check('[source-pin] 3.34: Front\Forms – an application form goes to Applications::receive and returns before the enquiry row, triage, customer record, webhook and "enquiry received"', [
     str_contains($a334Forms, 'Applications::isApplicationForm($element[\'obsah\'], $source, \Kaleta\Core\Jobs::sources($this->app->db()))'),
-    str_contains($a334Forms, 'Applications::checkUpload((string) $file[\'tmp_name\'], (string) $file[\'name\']) !== null'), // 3.46.2: inside a try
+    str_contains($a334Forms, 'ApplicationFiles::checkUpload((string) $file[\'tmp_name\'], (string) $file[\'name\']) !== null'), // 3.46.2: inside a try
     str_contains($a334Branch, 'Applications::receive(') && str_contains($a334Branch, 'return $this->finish('),
     strpos($a334Forms, 'if ($application) {') < strpos($a334Forms, "\$db->insert('poptavky'"), str_contains($a334Branch, 'Contacts::later'), str_contains($a334Branch, 'Triage::'), str_contains($a334Branch, 'Webhook::')],
     [true, true, true, true, false, false, false]);

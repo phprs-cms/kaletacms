@@ -32,7 +32,7 @@ namespace Kaleta\Core;
  * 3.31: "pipeline" – new, won and lost deals and how many reached each stage (Core\Deals::monthCounts); counts only, never
  * values (D-W7), and none on a site without deals.
  * 3.34: "recruitment" – job applications received (the top five positions by count), invited to an interview, hired,
- * rejected and still waiting for the first reply (Core\Applications::monthCounts); counts and position titles only, with
+ * rejected and still waiting for the first reply (Core\ApplicationCounts::monthCounts); counts and position titles only, with
  * the feature on and when something happened.
  * 3.41: "team" – the team's totals of the month (Core\TeamSummary::monthTotals): how many people did something counted,
  * enquiries answered, tasks done, deal moves, deals won and lost, applications handled, quotes sent and accepted – never a
@@ -118,7 +118,7 @@ final class MonthlyReport
             ];
             // 3.34 B: job applications left the enquiries in this month or the one it is compared with – the comparison says
             // "counting changed" instead of a drop (the rule of 3.29.1 for visits; an additive key of the stored data)
-            $changed = Applications::isOn($s) ? Applications::countingChanged($db, $monthStart->modify('first day of last month')->format('Y-m-d H:i:s'), $to) : null;
+            $changed = Applications::isOn($s) ? ApplicationCounts::countingChanged($db, $monthStart->modify('first day of last month')->format('Y-m-d H:i:s'), $to) : null;
             if ($changed !== null) {
                 $enquiries['counting_changed'] = $changed;
             }
@@ -211,9 +211,9 @@ final class MonthlyReport
             // 3.31: the pipeline – counts only, never values (D-W7: a report is never money); null on a site without deals
             'pipeline' => $section(fn (): ?array => self::pipeline($app, $from, $to)),
             // 3.38: quotes – counts only (sent, accepted, declined, expired), never money; null with the feature off or none in the month
-            'quotes' => Quotes::isOn($s) ? $section(fn (): ?array => QuoteDelivery::monthCounts($db, $from, $to)) : null,
+            'quotes' => Prices::isOn($s) ? $section(fn (): ?array => QuoteDelivery::monthCounts($db, $from, $to)) : null,
             // 3.34: recruitment – counts and position titles only; null with the feature off or nothing in the month
-            'recruitment' => Applications::isOn($s) ? $section(fn (): ?array => Applications::monthCounts($db, $from, $to)) : null,
+            'recruitment' => Applications::isOn($s) ? $section(fn (): ?array => ApplicationCounts::monthCounts($db, $from, $to)) : null,
             // 3.41 (step 7): the team's totals – how many people did something counted and what; never a name or a person's
             // own numbers (those stay on the administrators' screen); null when nothing was counted
             'team' => $section(fn (): ?array => TeamSummary::monthTotals($app, $from, $to)),

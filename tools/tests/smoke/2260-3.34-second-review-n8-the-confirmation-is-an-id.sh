@@ -17,10 +17,10 @@ t334_php 'Kaleta\Core\ApplicationMove::enquiryToApplication($app, '"$N8_E"');' >
 N8_B=$(sq "SELECT id FROM ka_applications WHERE source_enquiry_id = $N8_E")
 expect "3.34 second review N8: the later move leaves the confirmation as it was (the new row lies above it) and records when it moved" \
   "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'applications_retention_confirmed'")|$(sq "SELECT moved_at IS NOT NULL AND id > $N8_CONFIRMED FROM ka_applications WHERE id = $N8_B")" "$N8_CONFIRMED|1"
-t334_php 'Kaleta\Core\Applications::purge($app);' > /dev/null
+t334_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.34 second review N8: the clean-up still deletes the confirmed moved application past its retention, the newly moved one waits" \
   "$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $N8_A")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $N8_B")" "0|1"
 expect "3.34 second review N8: a confirmation that already reaches the moved ids (ids used again after a restore) is lowered below the first of them" \
-  "$(t334_php '$s = $app->settings(); $s->set(Kaleta\Core\Applications::RETENTION_CONFIRMED, "500"); Kaleta\Core\Applications::adoptRetention($app->db(), $s, [420, 421]); echo Kaleta\Core\Applications::confirmedUpTo($s), "|"; Kaleta\Core\Applications::adoptRetention($app->db(), $s, [900]); echo Kaleta\Core\Applications::confirmedUpTo($s);')" "419|419"
+  "$(t334_php '$s = $app->settings(); $s->set(Kaleta\Core\ApplicationRetention::RETENTION_CONFIRMED, "500"); Kaleta\Core\ApplicationRetention::adoptRetention($app->db(), $s, [420, 421]); echo Kaleta\Core\ApplicationRetention::confirmedUpTo($s), "|"; Kaleta\Core\ApplicationRetention::adoptRetention($app->db(), $s, [900]); echo Kaleta\Core\ApplicationRetention::confirmedUpTo($s);')" "419|419"
 sq "DELETE FROM ka_comments WHERE target = 'application:$N8_B'; DELETE FROM ka_applications WHERE id = $N8_B; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_retention_confirmed', '$N8_BEFORE')" > /dev/null
 r334_off

@@ -91,7 +91,7 @@ final class Notifications
         // each step opens the settings and the database itself – listing the steps touches neither (unit 4330)
         return [
             'job_enquiries' => fn () => Jobs::purgeApplications($app), // applications to job openings first: they usually have a shorter retention (2.11)
-            'applications' => fn () => Applications::purge($app), // 3.34: the applications apart from enquiries – after the decision or without activity, with their sealed CVs
+            'applications' => fn () => ApplicationRetention::purge($app), // 3.34: the applications apart from enquiries – after the decision or without activity, with their sealed CVs
             'talent_pool' => fn () => TalentPool::sendRenewals($app), // 3.40: before the consent for future openings lapses, the applicant may keep or delete the application
             'enquiries' => function () use ($app): void {
                 \Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());

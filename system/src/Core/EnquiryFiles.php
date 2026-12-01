@@ -6,7 +6,7 @@ namespace Kaleta\Core;
 
 /**
  * 3.50.1: the attachment files of enquiries that go (retention, a deleted enquiry, an erased person, an application's
- * clean-up). It lived in Admin\Modules\Enquiries::deleteAttachments, which forwards here; Core calls it here, so Core never
+ * clean-up). It lived in Admin\Modules\Enquiries::deleteAttachments (the forward went in 3.60); Core calls it here, so Core never
  * names the admin module for it (docs/design/code-layers.md).
  */
 final class EnquiryFiles

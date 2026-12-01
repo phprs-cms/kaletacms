@@ -12,7 +12,7 @@
  *  3. every enquiry whose source is a jobs collection (kolekce:<idk> – the certain rule Core\Jobs used since 2.11) becomes an
  *     application, each in one transaction: the row is inserted with source_enquiry_id (unique – a second run skips what
  *     moved; nothing is moved twice), the fields without file paths, the CVs listed as still in storage/prilohy (sealed
- *     false – the daily clean-up seals them in batches, Core\Applications::sealPending), the position from the page it came
+ *     false – the daily clean-up seals them in batches, Core\ApplicationFiles::sealPending), the position from the page it came
  *     from, the status (new → new, read → reviewed, resolved → reviewed with a note), the replies, the responsible person,
  *     the old single note as an internal note, and the latest of receipt, reply and note as its last activity; the
  *     comments, tasks and notifications of enquiry:<idp> move to application:<id> – a responsible person and the bell entries
@@ -30,7 +30,7 @@
  * Resumable (3.34 review M3): each enquiry moves in its own small transaction inside a try/catch – a row that fails stays an
  * enquiry, is counted and named by its number only in the event applications.move_failed, and the move goes on. A run stops
  * after Core\Migration::$seconds (15 s from cron and the administration, 2 s inside a visitor's page request – third review F2); the enquiries still to move (job sources, idp <= applications_move_until)
- * stay hidden in Enquiries from people without Applications (Core\Applications::movingCondition), and the migration puts its
+ * stay hidden in Enquiries from people without Applications (Core\ApplicationMove::movingCondition), and the migration puts its
  * name into data_migrations_unfinished – Core\Migration runs it again on the next request (a visit or the administration)
  * until nothing is left. The update request of 3.33 marks it done after its first run; the name in
  * data_migrations_unfinished brings it back with the new code all the same. 3.34 second review N5: run by the code of an
@@ -181,7 +181,7 @@ return static function (Db $db, Settings $settings): void {
         try {
             return \Kaleta\Core\Vault::state($settings) === 'missing' ? $json : \Kaleta\Core\Vault::seal(\Kaleta\Core\Vault::key($settings, 'applications'), $json);
         } catch (\Throwable) {
-            return $json; // read as plain JSON until the clean-up seals the files and the list (Core\Applications::attachments)
+            return $json; // read as plain JSON until the clean-up seals the files and the list (Core\ApplicationFiles::attachments)
         }
     };
     $moved = 0;
