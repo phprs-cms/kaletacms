@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.59.0 – safety nets before the clean-up: a render comparison, the Czech MCP names on record, every unit test on its own, updates guarded on both sides
+## 3.59.0 – safety nets before the clean-up: a render comparison, the Czech MCP names on record, every unit test on its own, updates guarded on both sides (1 December 2026)
 
 The first of the releases towards Kaleta 4.0 and its clean-up (docs/ROADMAP.md, "Path to 4.0"). It changes almost nothing for
 visitors and editors: it builds the checks that let the next releases delete and move code without changing what a site
