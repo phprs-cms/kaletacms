@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.60.0 – mechanical clean-up: 123 forwarders gone, MCP tables slimmed, settings rules in Core, one CSV export, and a 4.0 offer that waits for unfinished work
+## 3.60.0 – mechanical clean-up: 123 forwarders gone, MCP tables slimmed, settings rules in Core, one CSV export, and a 4.0 offer that waits for unfinished work (2 December 2026)
 
 The second release towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). It moves and deletes code without changing what a
 site shows or what Claude gets over MCP: the render comparison against 3.59.0 and the recorded MCP answers are the
