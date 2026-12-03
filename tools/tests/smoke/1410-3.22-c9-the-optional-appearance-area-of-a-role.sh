@@ -14,9 +14,6 @@ done
 expect "3.22 (C9): the role gives its members the area, a plain editor does not get it by default" \
   "$(sq "SELECT GROUP_CONCAT(p.ident_modulu ORDER BY p.ident_modulu) FROM ka_uzivatele u JOIN ka_uzivatele_prava p ON p.fk_id_user = u.idu WHERE u.user = 'c9-manager'")|$(sq "SELECT COUNT(*) FROM ka_uzivatele u JOIN ka_uzivatele_prava p ON p.fk_id_user = u.idu WHERE u.user = 'c9-editor' AND p.ident_modulu IN ('appearance_area', 'menu', 'parts', 'popups', 'components')")" "appearance_area,pages|0"
 check "3.22 (C9): the users list says the member has the Appearance area" 200 "/admin.php?module=users" 'Vzhled: menu, části webu, pop-up okna a komponenty'
-c9_sign_in() { rm -f "$WORK/jar-$1"; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'login'" > /dev/null; curl -s -c "$WORK/jar-$1" -o "$WORK/response" "$B/admin.php"
-  curl -s -b "$WORK/jar-$1" -c "$WORK/jar-$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; }
-c9_code() { curl -s -b "$WORK/jar-$1" -c "$WORK/jar-$1" -o "$WORK/response" -w '%{http_code}' "$B$2"; }
 c9_sign_in c9-manager; c9_sign_in c9-writer; c9_sign_in c9-editor
 expect "3.22 (C9): with the area Menu, Site parts, Pop-ups and Components open; Site appearance, Settings, Users and Roles do not" \
   "$(c9_code c9-manager '/admin.php?module=menu')|$(c9_code c9-manager '/admin.php?module=parts')|$(c9_code c9-manager '/admin.php?module=popups')|$(c9_code c9-manager '/admin.php?module=components')|$(c9_code c9-manager '/admin.php?module=appearance')|$(c9_code c9-manager '/admin.php?module=settings&tab=backups')|$(c9_code c9-manager '/admin.php?module=claude_settings')|$(c9_code c9-manager '/admin.php?module=users')|$(c9_code c9-manager '/admin.php?module=roles')" \

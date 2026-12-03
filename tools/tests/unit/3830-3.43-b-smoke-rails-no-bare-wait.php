@@ -139,7 +139,7 @@ check('3.43 B (step 4): the bare-wait finder flags a bare wait, an unquoted and 
     r343b_bare_waits($r343bProbe), ['1: wait', '2: wait', '3: wait $A $B', '4: wait "${PIDS[@]}"', '5: wait', '6: wait']);
 
 $r343bBad = [];
-foreach (glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: [] as $r343bFile) {
+foreach ([...(glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: []), KALETA_ROOT . '/tools/tests/smoke/lib.sh'] as $r343bFile) {
     foreach (r343b_bare_waits((string) file_get_contents($r343bFile)) as $r343bHit) {
         $r343bBad[] = basename($r343bFile) . ':' . $r343bHit;
     }

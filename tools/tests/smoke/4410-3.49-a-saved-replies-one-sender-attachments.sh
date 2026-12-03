@@ -1,9 +1,5 @@
 echo "== 3.49 A: replies – saved replies per language, one sender, attachments from Internal files and uploads, never queued, a quote numbered once"
 a449_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
-a449_login() { # a449_login <jar> <user>
-  "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_kontrola_ip WHERE typ = 'login'"
-  rm -f "$1"; local c; c=$(curl -s -c "$1" "$B/admin.php" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//')
-  curl -s -b "$1" -c "$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$c" -d "user=$2" --data-urlencode "password=$PASSWORD"; }
 a449_token() { curl -s -b "${2:-$JAR}" -c "${2:-$JAR}" -o "$WORK/response" "$B/admin.php?$1"; csrf; } # the form token of a page (the page stays in $WORK/response)
 a449_mail() { grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | tail -1; }
 a449_text() { php -r '$b = (string) file_get_contents($argv[1]); preg_match_all("/Content-Type: text\/(?:plain|html)[^\r\n]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+\/=\r\n]+)/", $b, $p); foreach ($p[1] as $x) { echo base64_decode($x), "\n"; }' -- "$1"; } # the text parts of a message, decoded
@@ -81,7 +77,7 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posled
   ('a449-author', '$A449_HASH', 'Ota A449', 'ota449@example.com', 'en', 0, '$(site_time)', '$(site_time)', 0, 'off')" > /dev/null
 A449_EDITOR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'a449-editor'"); A449_AUTHOR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'a449-author'")
 sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($A449_EDITOR, 'enquiries'), ($A449_EDITOR, 'internal_files'), ($A449_AUTHOR, 'enquiries')" > /dev/null
-JAR_A449E="$WORK/jar-a449e"; a449_login "$JAR_A449E" a449-editor; JAR_A449A="$WORK/jar-a449a"; a449_login "$JAR_A449A" a449-author
+JAR_A449E="$WORK/jar-a449e"; admin_login "$JAR_A449E" a449-editor; JAR_A449A="$WORK/jar-a449a"; admin_login "$JAR_A449A" a449-author
 A449_MAILS=$(sq "SELECT COUNT(*) FROM ka_posta")
 a449_reply "$JAR" "$B" "$A449_ENQ" -F subject=S -F text=Draft -F "internal_files[]=$A449_DRAFT" > /dev/null
 A449_R1=$(a449_replies "$A449_ENQ")

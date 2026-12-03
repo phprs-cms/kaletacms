@@ -88,15 +88,7 @@ final class Webhook
             return;
         }
         self::$pending = false;
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        }
-        ignore_user_abort(true);
-        try {
-            self::processQueue($app->settings());
-        } catch (\Throwable) {
-            // the next background run tries again
-        }
+        AfterResponse::run(['webhooks' => fn () => self::processQueue($app->settings())]); // what fails, the next background run tries again
     }
 
     /** Sends the calls that are due (new ones and retries). Returns the number delivered. */

@@ -1,10 +1,5 @@
 echo "== 3.42 review: internal files – a move to another audience, two replacements at once"
-r342g_login() { # r342g_login <jar> <user>
-  "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_kontrola_ip WHERE typ = 'login'"
-  rm -f "$1"; local c; c=$(curl -s -c "$1" "$B/admin.php" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//')
-  curl -s -b "$1" -c "$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$c" -d "user=$2" --data-urlencode "password=$PASSWORD"; }
-r342g_csrf() { curl -s -b "$1" -c "$1" "$B/admin.php?module=internal_files" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
-R342G_TOKEN=$(r342g_csrf "$JAR")
+R342G_TOKEN=$(internal_files_csrf "$JAR")
 R342G_ROLE=$(sq "INSERT INTO ka_role (nazev, popis, uroven, moduly) VALUES ('R342g board', '', 1, 'internal_files'); SELECT LAST_INSERT_ID();")
 for r342g_folder in "R342g Board|roles" "R342g Board two|roles" "R342g General|all"; do
   curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=folder_save" -d "_csrf=$R342G_TOKEN" --data-urlencode "name=${r342g_folder%%|*}" \
@@ -16,7 +11,7 @@ R342G_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSW
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, role, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('r342g-eva', '$R342G_HASH', 'Eva R342g', 'eva-r342g@example.com', 'en', 1, $R342G_ROLE, '$(site_time)', '$(site_time)', 0, 'off')" > /dev/null
 R342G_EVA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'r342g-eva'")
 sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($R342G_EVA, 'internal_files')" > /dev/null
-JAR_R342G="$WORK/jar-r342g"; r342g_login "$JAR_R342G" r342g-eva; R342G_ECSRF=$(r342g_csrf "$JAR_R342G")
+JAR_R342G="$WORK/jar-r342g"; admin_login "$JAR_R342G" r342g-eva; R342G_ECSRF=$(internal_files_csrf "$JAR_R342G")
 printf 'board minutes R342g\n' > "$WORK/r342g-minutes.txt"
 curl -s -b "$JAR_R342G" -c "$JAR_R342G" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=upload" -F "_csrf=$R342G_ECSRF" -F "folder_id=$R342G_BOARD" -F "file=@$WORK/r342g-minutes.txt"
 R342G_FILE=$(sq "SELECT id FROM ka_internal_files WHERE folder_id = $R342G_BOARD AND name = 'r342g-minutes.txt'"); R342G_FILE="${R342G_FILE:-0}"

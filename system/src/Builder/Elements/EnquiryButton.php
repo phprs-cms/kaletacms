@@ -44,16 +44,7 @@ final class EnquiryButton extends Element
 .ka-do-poptavky input[type=number] { width: 6em; }
 .ka-do-poptavky .ka-porovnat { display: flex; align-items: center; gap: 0.4em; }
 .ka-do-poptavky-stav { flex-basis: 100%; margin: 0; font-size: 0.9em; }
-.ka-do-poptavky-stav:empty { display: none; }
-.ka-porovnani { width: 100%; border-collapse: collapse; }
-.ka-porovnani th, .ka-porovnani td { padding: 0.6em 0.8em; border-bottom: 1px solid var(--ka-barva-linka); text-align: start; vertical-align: top; }
-.ka-porovnani thead img { display: block; width: 100%; max-width: 12rem; height: auto; margin-bottom: 0.5em; }
-.ka-porovnani-obal { overflow-x: auto; }
-.ka-porovnani-stranka { display: grid; gap: var(--ka-mezera-m); max-width: var(--ka-sirka); margin-inline: auto; padding: var(--ka-mezera-xl) var(--ka-mezera-m); }
-.ka-lista-porovnani { position: fixed; inset: auto 1rem 1rem auto; z-index: 60; display: flex; gap: 0.5em; align-items: center; padding: 0.5em 0.75em; border-radius: var(--ka-zaobleni-m);
-	background: var(--ka-barva-text); color: var(--ka-barva-pozadi); box-shadow: var(--ka-stin-m); font-size: 0.9em; }
-.ka-lista-porovnani a, .ka-lista-porovnani button { color: inherit; font: inherit; }
-.ka-lista-porovnani button { background: none; border: 0; text-decoration: underline; cursor: pointer; }';
+.ka-do-poptavky-stav:empty { display: none; }';
     }
 
     public static function render(array $p, string $a, string $children, Context $k): string

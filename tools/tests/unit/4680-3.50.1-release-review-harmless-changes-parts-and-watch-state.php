@@ -5,43 +5,44 @@ declare(strict_types=1);
 /* ---------- 3.50.1 release review: harmless classes and wider conditions publish, site parts and chosen pages in the watch, a bounded watch state ---------- */
 use Kaleta\Builder\ApplicationFormWatch as W680;
 use Kaleta\Builder\Build as B680;
+use Kaleta\Builder\ApplicationForms as B680Forms;
 use Kaleta\Builder\Popups as P680;
 
 $b680Form = fn (array $over = []): array => $over + ['id' => 'frm680', 'typ' => 'formular', 'obsah' => ['nazev' => 'Apply', 'ucel' => \Kaleta\Core\Applications::PURPOSE, 'pole' => []]];
 $b680Json = fn (array $section, array ...$children): string => (string) json_encode(['v' => 1, 'deti' => [['id' => 'sek680', 'typ' => 'sekce'] + $section + ['deti' => $children]]]);
 $b680Published = $b680Json([], $b680Form());
 check('3.50.1 release review: shadowedApplicationForms with the hiding classes known – a spacing class on the form or its section, or the form moved into a section with one, passes; a class that hides is refused', [
-    B680::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680']], $b680Form()), ['gone680']),
-    B680::shadowedApplicationForms($b680Published, $b680Json([], $b680Form(['tridy' => ['space680']])), ['gone680']),
-    B680::shadowedApplicationForms($b680Published, (string) json_encode(['v' => 1, 'deti' => [['id' => 'oth680', 'typ' => 'sekce', 'tridy' => ['card680'], 'deti' => [$b680Form()]]]]), []),
-    B680::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680', 'gone680']], $b680Form()), ['gone680']),
-    B680::shadowedApplicationForms($b680Published, $b680Json([], $b680Form(['tridy' => ['gone680']])), ['gone680']),
-    B680::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680']], $b680Form()))],
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680']], $b680Form()), ['gone680']),
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json([], $b680Form(['tridy' => ['space680']])), ['gone680']),
+    B680Forms::shadowedApplicationForms($b680Published, (string) json_encode(['v' => 1, 'deti' => [['id' => 'oth680', 'typ' => 'sekce', 'tridy' => ['card680'], 'deti' => [$b680Form()]]]]), []),
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680', 'gone680']], $b680Form()), ['gone680']),
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json([], $b680Form(['tridy' => ['gone680']])), ['gone680']),
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json(['tridy' => ['space680']], $b680Form()))],
     [[], [], [], ['frm680'], ['frm680'], ['frm680']]);
 $b680Until = fn (string $date): array => ['podminky' => ['do' => $date]];
 check('3.50.1 release review: shadowedApplicationForms – a later "do" date, an earlier "od", one more language or a condition dropped passes; an earlier "do", a new condition or a new language list is refused', [
-    B680::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json($b680Until('2027-06-30'), $b680Form())),
-    B680::shadowedApplicationForms($b680Json(['podminky' => ['od' => '2026-12-01']], $b680Form()), $b680Json(['podminky' => ['od' => '2026-11-01']], $b680Form())),
-    B680::shadowedApplicationForms($b680Json(['podminky' => ['jazyky' => ['']]], $b680Form()), $b680Json(['podminky' => ['jazyky' => ['', 'en']]], $b680Form())),
-    B680::shadowedApplicationForms($b680Json(['podminky' => ['do' => '2026-12-31', 'prihlaseni' => 'ne']], $b680Form()), $b680Json($b680Until('2026-12-31'), $b680Form())),
-    B680::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json($b680Until('2026-12-01'), $b680Form())),
-    B680::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json(['podminky' => ['do' => '2026-12-31', 'prihlaseni' => 'ano']], $b680Form())),
-    B680::shadowedApplicationForms($b680Json(['podminky' => ['jazyky' => ['', 'en']]], $b680Form()), $b680Json(['podminky' => ['jazyky' => ['en']]], $b680Form())),
-    B680::shadowedApplicationForms($b680Published, $b680Json([], $b680Form($b680Until('2030-01-01'))))],
+    B680Forms::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json($b680Until('2027-06-30'), $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json(['podminky' => ['od' => '2026-12-01']], $b680Form()), $b680Json(['podminky' => ['od' => '2026-11-01']], $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json(['podminky' => ['jazyky' => ['']]], $b680Form()), $b680Json(['podminky' => ['jazyky' => ['', 'en']]], $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json(['podminky' => ['do' => '2026-12-31', 'prihlaseni' => 'ne']], $b680Form()), $b680Json($b680Until('2026-12-31'), $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json($b680Until('2026-12-01'), $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json($b680Until('2026-12-31'), $b680Form()), $b680Json(['podminky' => ['do' => '2026-12-31', 'prihlaseni' => 'ano']], $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Json(['podminky' => ['jazyky' => ['', 'en']]], $b680Form()), $b680Json(['podminky' => ['jazyky' => ['en']]], $b680Form())),
+    B680Forms::shadowedApplicationForms($b680Published, $b680Json([], $b680Form($b680Until('2030-01-01'))))],
     [[], [], [], [], ['frm680'], ['frm680'], ['frm680'], ['frm680']]);
 check('3.50.1 release review: conditionsNarrower – pure comparison of two condition sets', [
-    B680::conditionsNarrower([], []), B680::conditionsNarrower(['do' => '2026-01-01'], []), B680::conditionsNarrower([], ['do' => '2026-01-01']),
-    B680::conditionsNarrower(['parametr' => ['nazev' => 'a', 'hodnota' => 'b']], ['parametr' => ['nazev' => 'a', 'hodnota' => 'c']])],
+    B680Forms::conditionsNarrower([], []), B680Forms::conditionsNarrower(['do' => '2026-01-01'], []), B680Forms::conditionsNarrower([], ['do' => '2026-01-01']),
+    B680Forms::conditionsNarrower(['parametr' => ['nazev' => 'a', 'hodnota' => 'b']], ['parametr' => ['nazev' => 'a', 'hodnota' => 'c']])],
     [false, false, true, true]);
 
 $b680Slot = ['id' => 'kmp680', 'typ' => 'komponenta', 'obsah' => ['komponenta' => 5]];
-check('3.50.1 release review: Build::applicationFormPresence decodes once – holds and shows a form, holds a hidden one, holds through a component that does not show, holds nothing', [
-    B680::applicationFormPresence($b680Published, [], [], []),
-    B680::applicationFormPresence($b680Json(['tridy' => ['gone680']], $b680Form()), ['gone680'], [], []),
-    B680::applicationFormPresence($b680Json([], $b680Slot), [], [5], []),
-    B680::applicationFormPresence($b680Json([], $b680Slot), [], [5], [5]),
-    B680::applicationFormPresence($b680Json([], $b680Form(['obsah' => ['ucel' => '', 'pole' => []]])), [], [], []),
-    B680::applicationFormPresence('not json', [], [], [])],
+check('3.50.1 release review: ApplicationForms::applicationFormPresence decodes once – holds and shows a form, holds a hidden one, holds through a component that does not show, holds nothing', [
+    B680Forms::applicationFormPresence($b680Published, [], [], []),
+    B680Forms::applicationFormPresence($b680Json(['tridy' => ['gone680']], $b680Form()), ['gone680'], [], []),
+    B680Forms::applicationFormPresence($b680Json([], $b680Slot), [], [5], []),
+    B680Forms::applicationFormPresence($b680Json([], $b680Slot), [], [5], [5]),
+    B680Forms::applicationFormPresence($b680Json([], $b680Form(['obsah' => ['ucel' => '', 'pole' => []]])), [], [], []),
+    B680Forms::applicationFormPresence('not json', [], [], [])],
     [[true, true], [true, false], [true, false], [true, true], [false, false], [false, false]]);
 
 $w680Popup = ['aktivni' => 1, 'valid_until' => null, 'spoustec' => 'cas', 'hodnota' => 5, 'pravidla' => (string) json_encode(['kde' => 'vybrane', 'stranky' => [7]] + P680::defaultRules())];

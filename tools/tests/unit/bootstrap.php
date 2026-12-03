@@ -34,11 +34,11 @@ function check(string $label, mixed $actual, mixed $expected): void
     echo "  CHYBA  {$label}\n         čekal jsem: " . var_export($expected, true) . "\n         dostal jsem: " . var_export($actual, true) . "\n";
 }
 
-/** The whole smoke test as one text – the runner tools/test.sh, bootstrap.sh and every section – for the guards that read it. */
+/** The whole smoke test as one text – the runner tools/test.sh, bootstrap.sh, lib.sh and every section – for the guards that read it. */
 function smoke_test_source(): string
 {
     $dir = KALETA_ROOT . '/tools/tests/smoke';
-    $text = (string) file_get_contents($dir . '/bootstrap.sh');
+    $text = (string) file_get_contents($dir . '/bootstrap.sh') . (string) file_get_contents($dir . '/lib.sh');
     foreach (glob($dir . '/[0-9][0-9][0-9][0-9]-*.sh') ?: [] as $file) {
         $text .= (string) file_get_contents($file);
     }

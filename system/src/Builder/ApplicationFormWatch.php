@@ -26,7 +26,7 @@ use Kaleta\Core\Validity;
  * or a visible category, or news) and its trigger can fire (not "only by clicking", at most MAX_PAGES pages, MAX_SECONDS seconds or 100 % scrolled),
  * or the part is the default one, or a variant applied to a page that can show or to other content – and the form in it,
  * or the component holding it, is hidden neither by its style, display conditions nor a class whose published style hides
- * (Build::showsApplicationForm). When one that was reachable is not, every user who may open Applications gets one
+ * (ApplicationForms::showsApplicationForm). When one that was reachable is not, every user who may open Applications gets one
  * notification in the bell (Core\Inbox kind "form_unreachable", target "form:page:<id>" | "form:popup:<id>" |
  * "form:part:<hash>" | "form:coll:<hash>"); when it is reachable again, those notifications are removed. The last state is
  * the setting application_forms_watch (JSON: the reachable ids by kind, the reported keys with their titles), kept under
@@ -101,7 +101,7 @@ final class ApplicationFormWatch
     {
         $hidingClasses = [];
         foreach ($db->all('SELECT nazev, styl, css FROM {tridy}') as $r) {
-            if (Build::classHides(['styl' => json_decode((string) $r['styl'], true), 'css' => (string) $r['css']])) {
+            if (ApplicationForms::classHides(['styl' => json_decode((string) $r['styl'], true), 'css' => (string) $r['css']])) {
                 $hidingClasses[] = (string) $r['nazev'];
             }
         }
@@ -109,7 +109,7 @@ final class ApplicationFormWatch
         $out = self::collections($db, $hidingClasses, $holding, $showing);
         $stmt = $db->run('SELECT ids, titulek, stavba, zobrazit, heslo_hash, valid_until, smazano FROM {stranky} WHERE stavba IS NOT NULL AND ' . self::PREFILTER, self::PREFILTER_PARAMS);
         while (($r = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-            [$holds, $shows] = Build::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
+            [$holds, $shows] = ApplicationForms::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
             if ($holds) {
                 $out['form:page:' . (int) $r['ids']] = ['reachable' => $shows && self::pageCanShow($r, $today), 'title' => (string) $r['titulek']];
             }
@@ -119,7 +119,7 @@ final class ApplicationFormWatch
         $popups = [];
         $stmt = $db->run('SELECT idpp, nazev, stavba, aktivni, spoustec, hodnota, pravidla, valid_until FROM {popupy} WHERE stavba IS NOT NULL AND ' . self::PREFILTER, self::PREFILTER_PARAMS);
         while (($r = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-            [$holds, $shows] = Build::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
+            [$holds, $shows] = ApplicationForms::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
             if ($holds) {
                 $popups[] = ['shows' => $shows] + array_diff_key($r, ['stavba' => true]);
             }
@@ -128,7 +128,7 @@ final class ApplicationFormWatch
         $parts = [];
         $stmt = $db->run('SELECT typ, jazyk, varianta, nazev, stranky, pravidla, stavba FROM {casti} WHERE stavba IS NOT NULL AND ' . self::PREFILTER, self::PREFILTER_PARAMS);
         while (($r = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-            [$holds, $shows] = Build::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
+            [$holds, $shows] = ApplicationForms::applicationFormPresence((string) $r['stavba'], $hidingClasses, $holding, $showing);
             if ($holds) {
                 $parts[] = ['shows' => $shows] + array_diff_key($r, ['stavba' => true]);
             }
@@ -185,7 +185,7 @@ final class ApplicationFormWatch
             $stmt = $db->run($sql, $params);
             while (($r = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
                 $every = (string) $r['preset'] === Jobs::PRESET;
-                [$holds, $shows] = Build::applicationFormPresence((string) $r['stavba'], $hidingClasses, $every ? $holdingAny : $holding, $every ? $showingAny : $showing, $every);
+                [$holds, $shows] = ApplicationForms::applicationFormPresence((string) $r['stavba'], $hidingClasses, $every ? $holdingAny : $holding, $every ? $showingAny : $showing, $every);
                 if ($holds) {
                     $out[self::collectionKey((int) $r['idk'], (string) $r['jazyk'])] = ['reachable' => $shows && (int) $r['detail'] === 1,
                         'title' => self::collectionTitle((string) $r['nazev'], (string) $r['jazyk'])];
@@ -439,7 +439,7 @@ final class ApplicationFormWatch
 
     /**
      * The components whose published build holds an application form (directly or through components it embeds), and those
-     * of them that show one (Build::showsApplicationForm with the components found so far) – bounded by NESTING rounds.
+     * of them that show one (ApplicationForms::showsApplicationForm with the components found so far) – bounded by NESTING rounds.
      * 3.51 (D2): with $everyForm, the components holding and showing any Form (for the item templates of jobs collections).
      *
      * @param list<string> $hidingClasses
@@ -459,13 +459,13 @@ final class ApplicationFormWatch
         for ($round = 0; $round < self::NESTING; $round++) {
             $grown = false;
             foreach ($builds as $idm => $json) {
-                if (!isset($holding[$idm]) && ($everyForm ? Build::applicationFormPresence($json, [], array_keys($holding), [], true)[0]
-                    : (Build::droppedApplicationForms($json, null) !== [] || array_intersect(Build::fileFormsAndComponents($json)[1], array_keys($holding)) !== []))) {
+                if (!isset($holding[$idm]) && ($everyForm ? ApplicationForms::applicationFormPresence($json, [], array_keys($holding), [], true)[0]
+                    : (ApplicationForms::droppedApplicationForms($json, null) !== [] || array_intersect(ApplicationForms::fileFormsAndComponents($json)[1], array_keys($holding)) !== []))) {
                     $holding[$idm] = true;
                     $grown = true;
                 }
-                if (!isset($showing[$idm]) && ($everyForm ? Build::applicationFormPresence($json, $hidingClasses, array_keys($showing), array_keys($showing), true)[1]
-                    : Build::showsApplicationForm($json, $hidingClasses, array_keys($showing)))) {
+                if (!isset($showing[$idm]) && ($everyForm ? ApplicationForms::applicationFormPresence($json, $hidingClasses, array_keys($showing), array_keys($showing), true)[1]
+                    : ApplicationForms::showsApplicationForm($json, $hidingClasses, array_keys($showing)))) {
                     $showing[$idm] = true;
                     $grown = true;
                 }

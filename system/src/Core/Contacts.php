@@ -471,21 +471,12 @@ final class Contacts
         if (self::$pending === []) {
             return;
         }
-        $pending = self::$pending;
+        $jobs = [];
+        foreach (self::$pending as [$kind, $id]) {
+            $jobs['contact link ' . $kind . ' ' . $id] = fn () => self::link($app, $kind, $id); // what fails, the linking job tries again (backfill)
+        }
         self::$pending = [];
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        } elseif (function_exists('litespeed_finish_request')) {
-            litespeed_finish_request();
-        }
-        ignore_user_abort(true);
-        foreach ($pending as [$kind, $id]) {
-            try {
-                self::link($app, $kind, $id);
-            } catch (\Throwable) {
-                // the linking job tries again (backfill)
-            }
-        }
+        AfterResponse::run($jobs);
     }
 
     /** How many links later() queued in this request (tests). */

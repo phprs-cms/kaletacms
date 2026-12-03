@@ -1,5 +1,4 @@
 echo "== 3.52 A4, A5: the command palette finds every kind of record on the server in one answer – only what the person may open; MCP search the same"
-a810_login() { local jar="$WORK/jar-$1"; rm -f "$jar"; curl -s -c "$jar" -o "$WORK/response" "$B/admin.php"; curl -s -b "$jar" -c "$jar" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; echo "$jar"; }
 # the kinds of a palette answer, in their order, and every title found (type:title)
 a810_types() { curl -s -G -b "$1" "$B/admin.php" -d action=palette_search --data-urlencode "q=$2" | php -r '$d = json_decode(stream_get_contents(STDIN), true); echo is_array($d) ? implode(",", array_column($d["groups"] ?? [], "type")) : "no-json";'; }
 a810_titles() { curl -s -G -b "$1" "$B/admin.php" -d action=palette_search --data-urlencode "q=$2" | php -r '$d = json_decode(stream_get_contents(STDIN), true); $o = []; foreach ($d["groups"] ?? [] as $g) { foreach ($g["items"] as $i) { $o[] = $g["type"] . ":" . $i["title"]; } } echo implode("|", $o);'; }
@@ -38,8 +37,8 @@ expect "3.52 A5: the exact name first (the page Šrámek A810 opens the answer);
   "page:Šrámek A810|1|"
 
 # A4 (risk D): each kind only for whoever may open its section, with the conditions of its list
-A810_AJAR=$(a810_login a810-author)
-A810_DJAR=$(a810_login a810-desk)
+A810_AJAR=$(login_jar a810-author)
+A810_DJAR=$(login_jar a810-desk)
 expect "3.52 A4: the author (role 0, News only) gets their own draft and the shared Media, never the administrator's draft, a page, an enquiry or a customer" \
   "$(a810_titles "$A810_AJAR" 'sramek a810' | tr '|' '\n' | grep -v '^media:' | tr '\n' '|')|$(a810_types "$A810_AJAR" 'sramek a810' | tr ',' '\n' | sort | tr '\n' ',')" \
   "news:Můj koncept Šrámek A810||media,news,"

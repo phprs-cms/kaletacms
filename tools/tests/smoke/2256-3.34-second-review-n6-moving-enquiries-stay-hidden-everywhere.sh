@@ -24,10 +24,10 @@ expect "3.34 second review N6: status, bulk and delete by id do nothing to it â€
   "$(sq "SELECT stav FROM ka_poptavky WHERE idp = $N6_E")|$([ -f "$WORK/web/storage/prilohy/2026/07/$N6_HEX.pdf" ] && echo kept || echo gone)" "0|kept"
 curl -s -b "$N6_JAR" -o "$WORK/n6-work.html" "$B/admin.php?module=my_work"
 expect "3.34 second review N6: My work and the customer's timeline leave it out for a person without Applications; with Applications the timeline has it" \
-  "$(grep -c 'Nina N6' "$WORK/n6-work.html")|$(t334_php 'echo count(array_filter(Kaleta\Core\Contacts::timeline($app->db(), '"$N6_CONTACT"', 100, false), fn (array $e): bool => $e["kind"] === "enquiry")), "|", count(array_filter(Kaleta\Core\Contacts::timeline($app->db(), '"$N6_CONTACT"', 100, true), fn (array $e): bool => $e["kind"] === "enquiry"));')" \
+  "$(grep -c 'Nina N6' "$WORK/n6-work.html")|$(boot_php 'echo count(array_filter(Kaleta\Core\Contacts::timeline($app->db(), '"$N6_CONTACT"', 100, false), fn (array $e): bool => $e["kind"] === "enquiry")), "|", count(array_filter(Kaleta\Core\Contacts::timeline($app->db(), '"$N6_CONTACT"', 100, true), fn (array $e): bool => $e["kind"] === "enquiry"));')" \
   "0|0|1"
 expect "3.34 second review N6: the retention of enquiries and of job enquiries never takes it while it moves" \
-  "$(t334_php '$s = $app->settings(); echo (int) $app->db()->value("SELECT COUNT(*) FROM {poptavky} WHERE idp = '"$N6_E"' AND " . Kaleta\Core\EnquiryVisibility::visible($app->db(), $s, false));')" "0"
+  "$(boot_php '$s = $app->settings(); echo (int) $app->db()->value("SELECT COUNT(*) FROM {poptavky} WHERE idp = '"$N6_E"' AND " . Kaleta\Core\EnquiryVisibility::visible($app->db(), $s, false));')" "0"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_move_until', '$N6_UNTIL')" > /dev/null
 expect "3.34 second review N6: once nothing moves it is an ordinary enquiry again for everyone" "$(curl -s -b "$N6_JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=enquiries&action=detail&id=$N6_E")" "200"
 sq "DELETE FROM ka_poptavky WHERE idp = $N6_E; DELETE FROM ka_contacts WHERE id = $N6_CONTACT; DELETE FROM ka_kolekce WHERE idk = $N6_IDK; DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $N6_SAM; DELETE FROM ka_uzivatele WHERE idu = $N6_SAM" > /dev/null

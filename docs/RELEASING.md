@@ -329,6 +329,29 @@ since 3.15, and the roadmap of 3.59 makes 3.61 the last 3.x). So every major lin
 - **Keep re-signing `aktualizace.json` after 4.0** (freshness, 60 days): 3.15 sites warn when the update information of
   their line gets old. Re-sign the final 3.x release (3.61) with `--package` as described under Freshness.
 
+### The 3.x maintenance branch (3.61, NEW-7)
+
+3.61 is the last 3.x minor. Sites that cannot move to 4.x yet (a host on an older PHP, `min_php`) stay on it, so its
+security fixes are built on a branch of their own, **`3.x`**, once 4.0.0 is out:
+
+1. **Create it once, after the tag `v4.0.0`** (the owner, not a script): from the newest 3.61 tag,
+   `git branch 3.x v3.61.0 && git push origin 3.x` (or `v3.61.N` when a patch came out before 4.0). `main` carries 4.x
+   from then on; the two are never merged into each other.
+2. **A fix** is made on `main` first when 4.x needs it too and cherry-picked into `3.x` (`git cherry-pick -x`); a fix only
+   for 3.x is a pull request into `3.x`. It ships as `3.61.N` from a checkout of `3.x`, into the 3.x manifest
+   (`aktualizace.json`, never `--major`), with `--bezpecnostni` for a security fix:
+   `php tools/release.php 3.61.N --url=… --zmena="Security fix: …" --bezpecnostni`. Re-signing `aktualizace.json` for
+   freshness (above) uses the newest `3.61.N`.
+3. **CI** is the existing `.github/workflows/kontrola.yml`: it runs on `push` and `pull_request` of every branch (it has
+   no branch filter), so `3.x` and pull requests into it get the same jobs as `main`. If a branch filter is ever added,
+   list `3.x` under both `push` and `pull_request`. The weekly `schedule` run and the daily check run only from the
+   default branch – after a PHP release, push to `3.x` (or re-run its last workflow) to test it.
+4. **No new migration on 3.x.** `tools/check-migrations.php` (the guards job) refuses, for any 3.x version above
+   `FROZEN_3X_RELEASE` (`v3.61.0`), a migration numbered above the highest one that tag shipped – 3.x and 4.x would
+   otherwise give one number to two different changes, and a site updating 3.61.N → 4.x would skip or repeat one. A fix
+   that seems to need a schema change is written to work with the 3.61 schema, or is left to 4.x. The check reads the
+   tag, so the clone needs the tags (CI checks out with `fetch-depth: 0`); without the tag it fails rather than passing.
+
 ### Update prompt (3.15)
 
 There is no support window for older releases: security fixes land only in the newest one. When a newer release of the

@@ -5,9 +5,9 @@
 # Ports PORT … PORT+21 (PORT+21 = the suite's mail sink, tools/fake-smtp.php – bootstrap.sh).
 # The database DB_NAME is DROPPED during the test and created again.
 #
-# The checks live in tools/tests/smoke: bootstrap.sh (the settings above, the clean-up trap, the first helpers), then
-# every NNNN-<topic>.sh in number order – all sourced into this one shell: one site, one cookie jar, one database, so a
-# section may use what an earlier one left. A new section is a new file (tools/tests/README.md).
+# The checks live in tools/tests/smoke: bootstrap.sh (the settings above, the clean-up trap, the first helpers), lib.sh (the
+# helpers more than one section calls, 3.61), then every NNNN-<topic>.sh in number order – all sourced into this one shell:
+# one site, one cookie jar, one database, so a section may use what an earlier one left. A new section is a new file (tools/tests/README.md).
 #
 # Partial runs (3.45, code-quality step 7) – to reproduce a failing section in a minute, never as a release gate:
 #   ONLY=1520 tools/test.sh               only section 1520 (a four-digit pattern is a section's number)
@@ -28,7 +28,7 @@ SMOKE_DIR="$(cd "$(dirname "$0")" && pwd)/tests/smoke"
 SMOKE_FILES=()
 for SMOKE_FILE in "$SMOKE_DIR"/*; do
   case "${SMOKE_FILE##*/}" in
-    bootstrap.sh|README.md) ;;
+    bootstrap.sh|lib.sh|README.md) ;;
     [0-9][0-9][0-9][0-9]-*.sh)
       if [ "${#SMOKE_FILES[@]}" -gt 0 ] && [ "$(basename "${SMOKE_FILES[${#SMOKE_FILES[@]}-1]}" | cut -c1-4)" = "$(echo "${SMOKE_FILE##*/}" | cut -c1-4)" ]; then
         echo "  CHYBA  tools/tests/smoke: two files with the number $(echo "${SMOKE_FILE##*/}" | cut -c1-4) – the order would not be clear"; exit 1
@@ -82,6 +82,8 @@ smoke_select || exit 1
 
 # shellcheck source=tests/smoke/bootstrap.sh
 . "$SMOKE_DIR/bootstrap.sh"
+# shellcheck source=tests/smoke/lib.sh
+. "$SMOKE_DIR/lib.sh"
 SMOKE_RESTORE=0
 if [ "$SMOKE_PARTIAL" = 1 ]; then
   echo "== partial run (ONLY=${ONLY:-} START=${START:-}): ${#SMOKE_FILES[@]} of $SMOKE_TOTAL sections, the setup sections included"

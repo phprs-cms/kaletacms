@@ -49,10 +49,10 @@ check('3.56 A1: the condition keeps the page in the cache – alone and with a l
     Kaleta\Builder\Build::conditionsBypassCache(['vyplneno' => ['telefon'], 'od' => '2026-01-01']),
 ], [false, false, true]);
 check('3.56 A1: conditionsNarrower – the added condition and a field fewer are narrower; a field more or the condition removed are not', [
-    Kaleta\Builder\Build::conditionsNarrower([], ['vyplneno' => ['telefon']]),
-    Kaleta\Builder\Build::conditionsNarrower(['vyplneno' => ['telefon', 'email']], ['vyplneno' => ['telefon']]),
-    Kaleta\Builder\Build::conditionsNarrower(['vyplneno' => ['telefon']], ['vyplneno' => ['telefon', 'email']]),
-    Kaleta\Builder\Build::conditionsNarrower(['vyplneno' => ['telefon']], []),
+    Kaleta\Builder\ApplicationForms::conditionsNarrower([], ['vyplneno' => ['telefon']]),
+    Kaleta\Builder\ApplicationForms::conditionsNarrower(['vyplneno' => ['telefon', 'email']], ['vyplneno' => ['telefon']]),
+    Kaleta\Builder\ApplicationForms::conditionsNarrower(['vyplneno' => ['telefon']], ['vyplneno' => ['telefon', 'email']]),
+    Kaleta\Builder\ApplicationForms::conditionsNarrower(['vyplneno' => ['telefon']], []),
 ], [true, true, false, false]);
 
 // through the renderer: on an item page, in a list row (the row's item) and on an ordinary page (no item: hidden, never a bare {{field}})

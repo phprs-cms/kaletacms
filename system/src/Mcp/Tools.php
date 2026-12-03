@@ -51,7 +51,7 @@ final class Tools
 
     /**
      * The stored names of all tools in the order tools/list gives them (3.49 P0: the definitions sit next to their handlers,
-     * Handlers\<Trait>::<trait>Definitions(); unit 4360 checks that this list and the traits hold the same names once).
+     * Handlers\<Trait>::<trait>Definitions()).
      * 3.60 (MCP-2): this is the published order – Translator::listAll keeps it, unit 5600 compares it with the record.
      */
     public const array ORDER = [
@@ -86,7 +86,7 @@ final class Tools
     /**
      * Definitions of all tools (Czech names of the older tools, parameter types); Translator turns them into the English
      * interface. Nothing here depends on the site, so the contract test (tools/contracts/mcp-tools.json) reads them too.
-     * 3.49 P0: each trait in Mcp/Handlers holds the rows of its own tools; tools/contracts/mcp-definitions.json records them.
+     * 3.49 P0: each trait in Mcp/Handlers holds the rows of its own tools; tools/contracts/mcp-record holds what clients get.
      * 3.60 (MCP-3): a tool with a Translator row has no Czech description where Translator holds the English one (it never
      * reached a client); the English-only tools carry their texts here.
      *

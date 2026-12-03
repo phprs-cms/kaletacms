@@ -11,8 +11,6 @@ old333_sitemap / /kontakt/ /o-nas/ /sluzby/ /reference/
 printf 'User-agent: *\nSitemap: %s/sitemap.xml\n' "$OLD333" > "$WORK/old333/robots.txt"
 (cd "$WORK/old333" && exec php -S "127.0.0.1:$OLD333_PORT" > /dev/null 2>&1) & OLD333_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "$OLD333/" && break; sleep 0.3; done
-s3_report() { s3mcp migration_report "{\"url\":\"$1\"}" > "$WORK/response"; S3_REPORT=$(s3_field report_id)
-  for i in $(seq 1 20); do [ "$(s3_field phase)" = done ] && break; s3mcp migration_report "{\"report_id\":\"$S3_REPORT\"}" > "$WORK/response"; done; }
 s3_report "$OLD333"
 expect "3.33 M5 migration_report: old addresses on untouched sample pages are not ok – four on sample pages, one missing" \
   "$(s3_field summary ok)|$(s3_field on_sample_pages)|$(s3_field summary missing)|$(s3_field problems | php -r 'echo implode(",", array_map(fn ($r) => $r["old"] . ":" . $r["status"], array_filter(json_decode(stream_get_contents(STDIN), true), fn ($r) => $r["status"] === "sample")));')" \

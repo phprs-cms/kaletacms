@@ -3,12 +3,10 @@ echo "== 3.33 part A: imports replace untouched starter pages, with the choice i
 s3mcp update_page "{\"id\":$(s3q "SELECT ids FROM ka_stranky WHERE seo_link = 'sluzby'"),\"description\":\"Upraveno\"}" > /dev/null
 # an old site on another platform: its home page and pages at the addresses of the starter pages
 OLD333_PORT=$((PORT + 10)); OLD333="http://127.0.0.1:$OLD333_PORT"; rm -rf "$WORK/old333"; mkdir -p "$WORK/old333/kontakt" "$WORK/old333/o-nas" "$WORK/old333/sluzby"
-old333page() { printf '<!doctype html><html><head><title>%s – Topení Dub</title><meta name="description" content="%s"></head><body><header>Menu</header><main><h1>%s</h1><p>%s</p>%s</main><footer>Patička</footer></body></html>' "$1" "$2" "$1" "Text stránky $1 je dost dlouhý na to, aby ho import vzal jako obsah stránky, a ne jako šum kolem obsahu." "${3:-}"; }
 old333page "Vítejte u Dubu" "Kotle a topení" > "$WORK/old333/index.html"
 old333page "Kontaktujte nás" "Napište nám" > "$WORK/old333/kontakt/index.html"
 old333page "O firmě" "Kdo jsme" > "$WORK/old333/o-nas/index.html"
 old333page "Naše služby" "Co děláme" > "$WORK/old333/sluzby/index.html"
-old333_sitemap() { { printf '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'; for u in "$@"; do printf '<url><loc>%s%s</loc></url>' "$OLD333" "$u"; done; printf '</urlset>'; } > "$WORK/old333/sitemap.xml"; }
 old333_sitemap / /kontakt/ /o-nas/ /sluzby/
 printf 'User-agent: *\nSitemap: %s/sitemap.xml\n' "$OLD333" > "$WORK/old333/robots.txt"
 (cd "$WORK/old333" && exec php -S "127.0.0.1:$OLD333_PORT" > /dev/null 2>&1) & OLD333_PID=$!

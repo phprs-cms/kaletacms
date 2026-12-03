@@ -1,5 +1,4 @@
 echo "== 3.53 B4, B6: the Pages list, the palette, list_pages and the lists of items search the index; the exact title first in the palette; tabs keep the search; a day's distinct queries stop at the cap"
-b950_has() { local n; n=$(grep -cF -- "$1" || true); [ "${n:-0}" -gt 0 ] && echo 1 || echo 0; } # reads the whole input (no SIGPIPE under pipefail)
 b950_mcp() { mcp_call "$B950_TOKEN" "$1" "$2" | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo $r["result"]["content"][0]["text"] ?? json_encode($r["error"] ?? $r);'; }
 b950_palette() { curl -s -G -b "$JAR" "$B/admin.php" -d action=palette_search --data-urlencode "q=$1"; }
 B950_NOW=$(site_time)
@@ -25,7 +24,7 @@ expect "3.53 B4: the job indexes the new pages and news" "$(fill_search_index &&
 
 B950_LIST=$(curl -s -G -b "$JAR" "$B/admin.php" -d module=pages --data-urlencode 'search=strasse')
 expect "3.53 B4: \"strasse\" finds the page with \"Straße\" in the Pages list, the palette and list_pages – and not the page with the word only in a link address" \
-  "$(printf '%s' "$B950_LIST" | b950_has 'Hotel B950')$(printf '%s' "$B950_LIST" | b950_has 'Odkaz B950')|$(b950_palette strasse | b950_has 'Hotel B950')$(b950_palette strasse | b950_has 'Odkaz B950')|$(b950_mcp list_pages '{"search":"strasse"}' | b950_has 'Hotel B950')$(b950_mcp list_pages '{"search":"strasse"}' | b950_has 'Odkaz B950')" \
+  "$(printf '%s' "$B950_LIST" | input_has 'Hotel B950')$(printf '%s' "$B950_LIST" | input_has 'Odkaz B950')|$(b950_palette strasse | input_has 'Hotel B950')$(b950_palette strasse | input_has 'Odkaz B950')|$(b950_mcp list_pages '{"search":"strasse"}' | input_has 'Hotel B950')$(b950_mcp list_pages '{"search":"strasse"}' | input_has 'Odkaz B950')" \
   "10|10|10"
 expect "3.53 B4: the palette's count of pages equals the Pages list's \"Found\" (the text by its index in both)" \
   "$(b950_palette zahradb950 | php -r 'foreach (json_decode(stream_get_contents(STDIN), true)["groups"] ?? [] as $g) { if ($g["type"] === "page") { echo $g["total"]; } }')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=pages --data-urlencode 'search=zahradb950' | grep -o '<span data-found>[^<]*' | grep -o '[0-9][0-9]*' | head -1)" \
@@ -34,7 +33,7 @@ expect "3.53 B4: a news item titled exactly as the query is the first news in th
   "$(b950_palette 'Výroční zpráva B950' | php -r 'foreach (json_decode(stream_get_contents(STDIN), true)["groups"] ?? [] as $g) { if ($g["type"] === "news") { echo $g["items"][0]["title"], "|", $g["total"]; } }')" \
   "Výroční zpráva B950|22"
 expect "3.53 B4: the status tabs of the News, Pages and Enquiries lists keep the search" \
-  "$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news --data-urlencode 'search=b950' | b950_has 'status=vydane&amp;search=b950')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=pages --data-urlencode 'search=b950' | b950_has 'status=hidden&amp;search=b950')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=enquiries --data-urlencode 'search=b950' | b950_has 'status=otevrene&amp;search=b950')" \
+  "$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news --data-urlencode 'search=b950' | input_has 'status=vydane&amp;search=b950')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=pages --data-urlencode 'search=b950' | input_has 'status=hidden&amp;search=b950')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=enquiries --data-urlencode 'search=b950' | input_has 'status=otevrene&amp;search=b950')" \
   "1|1|1"
 
 # collection items: "Łódź" in a text field (key mesto); a number as the search of list_collection_items; a field key finds nothing
@@ -44,14 +43,14 @@ b950_mcp save_collection_item '{"collection":"pobocky-b950","name":"Pobočka sev
 B950_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'pobocky-b950'")
 B950_ITEMS=$(curl -s -G -b "$JAR" "$B/admin.php" -d module=collections -d action=items -d id="$B950_IDK" --data-urlencode 'search=lodz')
 expect "3.53 B4: \"lodz\" finds the item with \"Łódź\" in the list of items, the palette and list_collection_items; a number is a search of list_collection_items" \
-  "$(printf '%s' "$B950_ITEMS" | b950_has 'Pobočka 950')$(printf '%s' "$B950_ITEMS" | b950_has 'Pobočka sever')|$(b950_palette lodz | b950_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"lodz"}' | b950_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":950}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["total"] ?? "?";')" \
+  "$(printf '%s' "$B950_ITEMS" | input_has 'Pobočka 950')$(printf '%s' "$B950_ITEMS" | input_has 'Pobočka sever')|$(b950_palette lodz | input_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"lodz"}' | input_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":950}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["total"] ?? "?";')" \
   "10|1|1|1"
 expect "3.53 B4: a field key or an image path of the fields is no match once the item is indexed – in the list and over MCP" \
-  "$(curl -s -G -b "$JAR" "$B/admin.php" -d module=collections -d action=items -d id="$B950_IDK" --data-urlencode 'search=mesto' | b950_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"lodz-b950"}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["total"] ?? "?";')" \
+  "$(curl -s -G -b "$JAR" "$B/admin.php" -d module=collections -d action=items -d id="$B950_IDK" --data-urlencode 'search=mesto' | input_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"lodz-b950"}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["total"] ?? "?";')" \
   "0|0"
 sq "UPDATE ka_kolekce_polozky SET hledani = NULL WHERE seo_link = 'pobocka-950'" > /dev/null
 expect "3.54 D2: an item not indexed yet is found by its name, not by its fields (no 3.52 JSON search); found by the fields again once the job fills it" \
-  "$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Łódź"}' | b950_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Pobočka 950"}' | b950_has 'Pobočka 950')|$(fill_search_index && b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Łódź"}' | b950_has 'Pobočka 950')" "0|1|1"
+  "$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Łódź"}' | input_has 'Pobočka 950')|$(b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Pobočka 950"}' | input_has 'Pobočka 950')|$(fill_search_index && b950_mcp list_collection_items '{"collection":"pobocky-b950","search":"Łódź"}' | input_has 'Pobočka 950')" "0|1|1"
 
 # B6: a day keeps at most 2000 distinct queries of a language version – the next new one is not stored, a known one still counts
 B950_STATS=$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'stats'), '')")

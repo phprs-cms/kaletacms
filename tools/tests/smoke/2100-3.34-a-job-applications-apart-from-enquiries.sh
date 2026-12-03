@@ -1,8 +1,6 @@
 echo "== 3.34 (A): job applications apart from enquiries – intake, sealed CVs, the section, statuses, notes and tasks, retention, personal data, the move"
-t334_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 t334_field() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/t334-form.html" | head -1 | sed 's/.*value="//;s/"$//'; }
 t334_login() { curl -s -c "$2" -b "$2" -o "$WORK/response" "$B/admin.php"; curl -s -b "$2" -c "$2" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; }
-t334_post() { local jar="$1" action="$2"; shift 2; curl -s -b "$jar" -o "$WORK/response" "$B/admin.php?module=applications"; curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=applications&action=$action" -d "_csrf=$(csrf)" "$@"; }
 T334_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
 # Hana: HR (Applications only); Olga: Enquiries, Customers and the pipeline – sales sees nothing of applications
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES
@@ -52,13 +50,13 @@ expect "3.34 B: the applicant gets the received confirmation; the mail log subje
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user'); INSERT INTO ka_nastaveni SELECT * FROM ka_t334_mail; DROP TABLE ka_t334_mail; DELETE FROM ka_posta WHERE idp > $T334_P0" > /dev/null
 # a general form with the Purpose "job application": a spontaneous application, not an enquiry
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -sL -o "$WORK/formular.html" "$B/kontakt"; T334_PAGE=$(field_value zdroj | sed 's/^stranka://')
-t334_php '$b = Kaleta\Builder\Build::fromJson($app->db()->value("SELECT stavba FROM {stranky} WHERE ids = ?", ['"${T334_PAGE:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { if (($n["typ"] ?? "") === "formular") { $n["obsah"]["ucel"] = "uchazec"; } if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $app->db()->update("stranky", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["ids" => '"${T334_PAGE:-0}"']);' > /dev/null
+boot_php '$b = Kaleta\Builder\Build::fromJson($app->db()->value("SELECT stavba FROM {stranky} WHERE ids = ?", ['"${T334_PAGE:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { if (($n["typ"] ?? "") === "formular") { $n["obsah"]["ucel"] = "uchazec"; } if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $app->db()->update("stranky", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["ids" => '"${T334_PAGE:-0}"']);' > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
 submit_form --data-urlencode "p0=Eva Spont T334" --data-urlencode p1=eva-t334@example.com -d p2=777334335 --data-urlencode "p3=Any opening for a designer?" -d p4=1 > /dev/null
 expect "3.34: a form with the Purpose \"job application\" on an ordinary page – a spontaneous application (no position), not an enquiry" \
   "$(sq "SELECT CONCAT(IFNULL(job_item_id, 'none'), '|', job_title = '', '|', source) FROM ka_applications WHERE email = 'eva-t334@example.com'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE email = 'eva-t334@example.com'")" "none|1|stranka:${T334_PAGE:-0}|0"
-t334_php '$b = Kaleta\Builder\Build::fromJson($app->db()->value("SELECT stavba FROM {stranky} WHERE ids = ?", ['"${T334_PAGE:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { unset($n["obsah"]["ucel"]); if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $app->db()->update("stranky", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["ids" => '"${T334_PAGE:-0}"']);' > /dev/null
+boot_php '$b = Kaleta\Builder\Build::fromJson($app->db()->value("SELECT stavba FROM {stranky} WHERE ids = ?", ['"${T334_PAGE:-0}"'])); $f = function (?array &$nodes) use (&$f): void { if ($nodes === null) { return; } foreach ($nodes as &$n) { unset($n["obsah"]["ucel"]); if (isset($n["deti"])) { $f($n["deti"]); } } }; $f($b["deti"]); $app->db()->update("stranky", ["stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)], ["ids" => '"${T334_PAGE:-0}"']);' > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 T334_SPONT=$(sq "SELECT id FROM ka_applications WHERE email = 'eva-t334@example.com'")
 
@@ -134,15 +132,15 @@ sq "INSERT INTO ka_contacts (email, email_norm, name, source, created_at, update
 T334_EQ=$(sq "SELECT idp FROM ka_poptavky WHERE email = 'lone-t334@example.com'")
 sq "INSERT INTO ka_comments (target, kind, author_name, text, via, created_at) VALUES ('enquiry:$T334_EQ', 'note', 'Hana', 'Moved note', 'admin', '$(site_time)');
   INSERT INTO ka_tasks (title, target, assignee_id, created_at, updated_at) VALUES ('Moved task', 'enquiry:$T334_EQ', $T334_HANA, '$(site_time)', '$(site_time)')" > /dev/null
-t334_move() { t334_php '$f = require "system/sql/migrace/0120-applications-move.php"; $f($app->db(), $app->settings());' > /dev/null; }
+t334_move() { boot_php '$f = require "system/sql/migrace/0120-applications-move.php"; $f($app->db(), $app->settings());' > /dev/null; }
 t334_move
 T334_M=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_applications WHERE source_enquiry_id = ${T334_EQ:-0}")
 expect "3.34 move: the job enquiry becomes an application (position, status, file listed unsealed, old note and the 'resolved' note), its note and task follow; the other enquiry stays; the lone customer goes" \
-  "$(sq "SELECT CONCAT(job_item_id = ${T334_ITEM:-0}, '|', job_title, '|', status, '|', name) FROM ka_applications WHERE id = $T334_M")|$(sq "SELECT COUNT(*) FROM ka_comments WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE email IN ('lone-t334@example.com', 'stay-t334@example.com')")|$(sq "SELECT COUNT(*) FROM ka_contacts WHERE email = 'lone-t334@example.com'")|$(t334_php 'echo json_encode(array_column(Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T334_M"'")), "sealed"));')" \
+  "$(sq "SELECT CONCAT(job_item_id = ${T334_ITEM:-0}, '|', job_title, '|', status, '|', name) FROM ka_applications WHERE id = $T334_M")|$(sq "SELECT COUNT(*) FROM ka_comments WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE email IN ('lone-t334@example.com', 'stay-t334@example.com')")|$(sq "SELECT COUNT(*) FROM ka_contacts WHERE email = 'lone-t334@example.com'")|$(boot_php 'echo json_encode(array_column(Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T334_M"'")), "sealed"));')" \
   "1|Technician T334|reviewed|Lone Applicant|3|1|1|0|[false]"
 t334_move
 expect "3.34 move: run again, nothing moves twice" "$(sq "SELECT COUNT(*) FROM ka_applications WHERE source_enquiry_id = ${T334_EQ:-0}")|$(sq "SELECT COUNT(*) FROM ka_events WHERE type = 'applications.moved'")" "1|1"
 # the monthly report counts (counts and positions only); 3.40: from ka_application_counts – the interview of the erased application still counts
 expect "3.34 monthly report: recruitment counts – no person" \
-  "$(t334_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : ($c["interview"] . "|" . (str_contains(json_encode($c), "@") ? "leak" : "ok"));')" "1|ok"
+  "$(boot_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : ($c["interview"] . "|" . (str_contains(json_encode($c), "@") ? "leak" : "ok"));')" "1|ok"
 features --exact "$T334_EXT"; sq "DELETE FROM ka_applications WHERE email LIKE '%-t334@example.com' OR source_enquiry_id = ${T334_EQ:-0}" > /dev/null

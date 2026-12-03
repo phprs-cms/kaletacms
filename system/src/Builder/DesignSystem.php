@@ -12,7 +12,8 @@ use Kaleta\Front\SiteIdentity;
  * CSS custom properties (tokens) for the layout and the builder are computed. Typography and spacing are fluid (clamp between a phone's
  * and a large monitor's width), color shades are mixed in the browser (color-mix in OKLCH) – so the site needs only a handful of numbers and nothing is duplicated.
  *
- * Stored in the „design_system“ setting (JSON). A missing key = the default value; the primary color and fonts are also taken from the older site Identity.
+ * Stored in the „design_system“ setting (JSON). A missing key = the default value. The older site Identity (brand_*) was
+ * folded into it by migration 0145 (3.61); an older export still carries it (withLegacyIdentity()).
  */
 final class DesignSystem
 {
@@ -287,7 +288,7 @@ final class DesignSystem
         return self::fromOklch($l1 * $share + $l2 * (1 - $share), $c1 * $share + $c2 * (1 - $share), $h1 + $delta * (1 - $share));
     }
 
-    /** @return array<string, mixed> the stored value completed with the defaults (and with the color and fonts from the older site Identity) */
+    /** @return array<string, mixed> the stored value completed with the defaults */
     public static function load(Settings $siteSettings): array
     {
         // a preview of the draft look (Core\Look) renders with the draft design system
@@ -295,16 +296,39 @@ final class DesignSystem
         $ds = is_array($stored) ? $stored + self::DEFAULTS : self::DEFAULTS;
         $ds['barvy'] = (is_array($stored['barvy'] ?? null) ? $stored['barvy'] : []) + self::DEFAULTS['barvy'];
         $ds['barvy_tmave'] = (is_array($stored['barvy_tmave'] ?? null) ? $stored['barvy_tmave'] : []) + self::DEFAULTS['barvy_tmave'];
-        if (!isset($stored['barvy']['primarni']) && preg_match('/^#[0-9a-f]{6}$/iD', $siteSettings->get('brand_accent'))) {
-            $ds['barvy']['primarni'] = strtolower($siteSettings->get('brand_accent'));
-        }
-        foreach (['pismo_titulky' => 'brand_heading_font', 'pismo_text' => 'brand_text_font'] as $key => $old) {
-            if (!isset($stored[$key]) && $siteSettings->get($old) !== '' && $siteSettings->get($old) !== 'vychozi') {
-                $ds[$key] = $siteSettings->get($old);
+
+        return self::sanitize($ds);
+    }
+
+    /**
+     * The settings of the older site Identity (until 3.60; with their names of 1.4.0 and older) => the key of the design
+     * system each stood in for. Migration 0145 folded them into design_system and deleted them; an export of 3.60 or older
+     * still carries them (Core\SiteImport).
+     */
+    public const array LEGACY_IDENTITY = ['brand_accent' => 'primarni', 'brand_akcent' => 'primarni', 'brand_heading_font' => 'pismo_titulky',
+        'brand_pismo_titulky' => 'pismo_titulky', 'brand_text_font' => 'pismo_text', 'brand_pismo_text' => 'pismo_text'];
+
+    /**
+     * A stored design system (decoded JSON) with the values of the older Identity where it has none of its own – the rule
+     * load() applied until 3.60: a colour in #rrggbb form, a font other than '' and 'vychozi' (sanitize() then checks the
+     * font). The first value of a slot wins. Null when there was no design system and nothing to fold (the defaults stay).
+     *
+     * @param array<string, string> $legacy LEGACY_IDENTITY key => stored value
+     * @return array<string, mixed>|null
+     */
+    public static function withLegacyIdentity(mixed $stored, array $legacy): ?array
+    {
+        $ds = is_array($stored) ? $stored : null;
+        foreach ($legacy as $key => $value) {
+            $slot = self::LEGACY_IDENTITY[$key] ?? null;
+            if ($slot === 'primarni' && !isset($ds['barvy']['primarni']) && preg_match('/^#[0-9a-f]{6}$/iD', $value)) {
+                $ds['barvy'] = ['primarni' => strtolower($value)] + (is_array($ds['barvy'] ?? null) ? $ds['barvy'] : []);
+            } elseif ($slot !== null && $slot !== 'primarni' && !isset($ds[$slot]) && $value !== '' && $value !== 'vychozi') {
+                $ds[$slot] = $value;
             }
         }
 
-        return self::sanitize($ds);
+        return $ds;
     }
 
     /**

@@ -21,6 +21,7 @@ final class Schedules extends Module
     public const string NAME = 'Scheduled runs';
     public const string GROUP = 'Claude';
     public const string ICON = 'plan';
+    public const string EXTENSION = 'claude'; // 3.61 (SCOPE-5): only while Claude can connect (Mcp\Server refuses every call when it is off)
     public const bool ADMIN_ONLY = true;
 
     protected function actionList(): Response

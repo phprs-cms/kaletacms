@@ -1,9 +1,5 @@
 echo "== 3.36 T3: query budgets of the busy lists"
-# Q12: the test copy answers every admin request with X-Kaleta-Queries (Core\TestSeams, only with KALETA_TEST_SEAMS in
-# config.php). Each busy list stays under its budget, and 30 more customers, deals and enquiries do not add one statement –
-# the cheapest guard against a query per row (N+1) creeping into a list
-t3q() { curl -s -b "$JAR" -D - -o /dev/null "$B/admin.php?$1" | tr -d '\r' | sed -n 's/^[Xx]-[Kk]aleta-[Qq]ueries: //p'; }
-t3q_all() { printf '%s|%s|%s|%s|%s|%s|%s' "$(t3q 'module=contacts')" "$(t3q 'module=contacts&action=companies')" "$(t3q 'module=pipeline')" "$(t3q 'module=pipeline&view=list')" "$(t3q 'module=enquiries')" "$(t3q 'module=my_work')" "$(t3q '')"; }
+t3q_all() { printf '%s|%s|%s|%s|%s|%s|%s' "$(admin_queries 'module=contacts')" "$(admin_queries 'module=contacts&action=companies')" "$(admin_queries 'module=pipeline')" "$(admin_queries 'module=pipeline&view=list')" "$(admin_queries 'module=enquiries')" "$(admin_queries 'module=my_work')" "$(admin_queries '')"; }
 t3q_within() { php -r '$n = explode("|", $argv[1]); $max = explode("|", $argv[2]); $over = [];
   foreach ($max as $i => $m) { if (($n[$i] ?? "") === "" || (int) $n[$i] > (int) $m) { $over[] = $i . ":" . ($n[$i] ?? "") . ">" . $m; } } echo $over === [] ? "within" : implode(" ", $over);' -- "$1" "$2"; }
 # customers, companies, the board, the pipeline list, enquiries, my work, the dashboard

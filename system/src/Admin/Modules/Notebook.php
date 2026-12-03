@@ -21,6 +21,7 @@ final class Notebook extends Module
     public const string NAME = 'Notebook';
     public const string GROUP = 'Claude';
     public const string ICON = 'zapisnik';
+    public const string EXTENSION = 'claude'; // 3.61 (SCOPE-5): only while Claude can connect (Mcp\Server refuses every call when it is off)
 
     protected function actionList(): Response
     {

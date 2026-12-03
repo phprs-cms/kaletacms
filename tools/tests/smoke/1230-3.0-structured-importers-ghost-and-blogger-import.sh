@@ -8,7 +8,6 @@ for i in $(seq 1 30); do curl -s -o /dev/null "$SRC/img/team.png" && break; slee
 sed "s|http://127.0.0.1:65000|$SRC|g" "$ROOT/tools/fixtures/blogger-export.xml" > "$WORK/blogger-export.xml"
 TOKEN=$(csrf)
 check "import and export: the section for other systems lists Ghost and Blogger" 200 "/admin.php?module=transfer" 'option value="blogger">Blogger'
-src_batch() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=transfer&action=source_progress&file=$1" -d "_csrf=$TOKEN"; }
 # Ghost: the export does not carry the site address – the admin enters it in the preview; the primary tag becomes the category
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=transfer&action=source_upload" -F "_csrf=$TOKEN" -F system=ghost -F "soubor=@$ROOT/tools/fixtures/ghost-export.json"
 src_batch ghost-ghost-export.json

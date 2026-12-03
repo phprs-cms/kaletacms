@@ -60,10 +60,6 @@ final class Appearance extends Module
             $this->app->session->flash('info', 'Dark mode: some colour pairs are hard to read – see the readability list in the Dark mode tab.');
         }
         $siteSettings->set('appearance_saved', '1'); // first steps: the appearance was chosen by the administrator, not by the starter site
-        // older Identity keys: they are not read once the design system is saved, so they do not confuse the export or other tools
-        $siteSettings->set('brand_accent', '');
-        $siteSettings->set('brand_heading_font', 'vychozi');
-        $siteSettings->set('brand_text_font', 'vychozi');
         \Kaleta\Core\PageCache::clear();
 
         return $this->back($inDraft || $identityInDraft ? 'Saved to the draft look – preview the whole site, then publish it.' : 'The site appearance has been saved.');

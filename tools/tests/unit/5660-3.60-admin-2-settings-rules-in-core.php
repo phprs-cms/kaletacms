@@ -23,8 +23,8 @@ check('3.60 ADMIN-2: sanitize cleans by the field type – a one-line text loses
     \Kaleta\Core\SettingsRules::sanitize('ano', 'whatever', true)],
     ['a b c', '10', null, "a@example.com\nb@example.com", null, '1']);
 
-// a structural rule over system/src (the token walk of the layer test 3100): outside Admin only Core\Demo still names the
-// settings admin module – it recognises the settings screens to lock them in the public demo, no settings value
+// a structural rule over system/src (the token walk of the layer test 3100): outside Admin nothing names the settings admin
+// module – 3.61 (ADMIN-3): Core\Demo recognises the settings screens to lock in the public demo by Admin\SettingsForm
 $a2Names = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYSTEM . '/src', FilesystemIterator::SKIP_DOTS)) as $a2File) {
     $a2Rel = substr($a2File->getPathname(), strlen(KALETA_SYSTEM . '/src') + 1);
@@ -38,7 +38,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYS
         }
     }
 }
-check('3.60 ADMIN-2: outside the administration only Core\Demo names Admin\Modules\Settings; Heartbeat, SettingsTools and the admin module name Core\SettingsRules (SiteImport, in Core, by its short name)', [
+check('3.60 ADMIN-2: outside the administration nothing names Admin\Modules\Settings (3.61: Core\Demo names Admin\SettingsForm); Heartbeat, SettingsTools and the admin module name Core\SettingsRules (SiteImport, in Core, by its short name)', [
     array_keys($a2Names['Kaleta\Admin\Modules\Settings'] ?? []),
     array_values(array_intersect(['Fleet/Heartbeat.php', 'Mcp/Handlers/SettingsTools.php'], array_keys($a2Names['Kaleta\Core\SettingsRules'] ?? [])))],
-    [['Core/Demo.php'], ['Fleet/Heartbeat.php', 'Mcp/Handlers/SettingsTools.php']]);
+    [[], ['Fleet/Heartbeat.php', 'Mcp/Handlers/SettingsTools.php']]);

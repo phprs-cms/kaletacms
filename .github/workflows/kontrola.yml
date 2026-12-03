@@ -1,6 +1,7 @@
 # Kontrola každé změny: syntaxe a kouřový test na podporovaných verzích PHP, bezpečnostní statická analýza,
 # hlídání tajemství v repozitáři. Jednou týdně běží i bez změn - odhalí problém s novou verzí PHP nebo MySQL.
 name: Kontrola
+# every branch, no filter: main (4.x) and the 3.x maintenance branch alike (docs/RELEASING.md, NEW-7)
 on:
   push:
   pull_request:

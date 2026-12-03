@@ -20,7 +20,6 @@ expect "3.6 MCP save_redirects: dry_run says what would happen and saves nothing
 # the admin form: a pattern, a refused loop and a 410 without a target
 check "3.6: the redirects screen offers the CSV import and 410" 200 "/admin.php?module=redirects" 'name="soubor"'
 TOKEN=$(csrf)
-redirect_form() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=save" -d "_csrf=$TOKEN" "$@"; }
 redirect_form -d z_adresy=/katalog/* -d na_adresu=/z-html -d typ=301
 redirect_form -d z_adresy=/novinky-old/* -d na_adresu=/stary-blog/* -d typ=301
 redirect_form -d z_adresy=/smazano -d na_adresu= -d typ=410

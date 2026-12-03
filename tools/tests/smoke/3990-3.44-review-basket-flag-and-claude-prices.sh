@@ -1,5 +1,4 @@
 echo "== 3.44 review: the basket flag of a mapped collection (M1), Claude's prices (M2), the address warning (L2), the marker on a quote's texts (L1)"
-r344_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R344_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 R344_MAP=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'quote_price_collections'")
 R344_VAT=$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'quote_vat_payer'), '-')")
@@ -30,8 +29,8 @@ expect "3.44 review M1: … and the stored flag of the collection without item p
 
 # (M2) Claude's prices: a free line named as a product, reverse charge from a VAT payer, another price list
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_payer', '1')" > /dev/null
-R344_CHEAP=$(r344_php 'echo Kaleta\Core\Prices::saveList($app, null, "Levny 344", "CZK");' 2>&1 || true); [ "$R344_CHEAP" -gt 0 ] 2>/dev/null || echo "  (saveList answered: ${R344_CHEAP:0:300})"
-r344_php 'Kaleta\Core\Prices::save($app, Kaleta\Core\Prices::defaultList($db, $app->settings())["id"], ["code" => "R344", "label" => "Service R344", "unit_price" => "5000"], 0); echo "ok";' > /dev/null 2>&1 || true
+R344_CHEAP=$(app_db_php 'echo Kaleta\Core\Prices::saveList($app, null, "Levny 344", "CZK");' 2>&1 || true); [ "$R344_CHEAP" -gt 0 ] 2>/dev/null || echo "  (saveList answered: ${R344_CHEAP:0:300})"
+app_db_php 'Kaleta\Core\Prices::save($app, Kaleta\Core\Prices::defaultList($db, $app->settings())["id"], ["code" => "R344", "label" => "Service R344", "unit_price" => "5000"], 0); echo "ok";' > /dev/null 2>&1 || true
 R344_QUOTES=$(sq "SELECT COUNT(*) FROM ka_quotes")
 mcp save_quote '{"customer":{"name":"Rita 344","email":"rita344@example.cz"},"lines":[{"name":"Gel G3","quantity":"1","unit_price":"1"}]}' > "$WORK/r344-a"
 mcp save_quote '{"customer":{"name":"Rita 344","email":"rita344@example.cz"},"lines":[{"name":"Service R344","quantity":"1","unit_price":"1","vat_rate":"0"}]}' > "$WORK/r344-b"
@@ -51,7 +50,7 @@ expect "3.44 review M2 + L1: a product by its code and a free line of its own st
 mcp save_contact '{"name":"Rudolf 344","email":"rudolf344@example.cz"}' > /dev/null
 R344_CONTACT=$(sq "SELECT id FROM ka_contacts WHERE email = 'rudolf344@example.cz'"); R344_CONTACT="${R344_CONTACT:-0}"
 R344_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-R344_QC=$(r344_php 'echo Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[0], "lines" => [["code" => "R344", "quantity" => "1"]]], (int) $a[1])["id"];' "$R344_CONTACT" "$R344_ADMIN" 2>&1 || true); [ "$R344_QC" -gt 0 ] 2>/dev/null || echo "  (Quotes::save answered: ${R344_QC:0:300})"
+R344_QC=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[0], "lines" => [["code" => "R344", "quantity" => "1"]]], (int) $a[1])["id"];' "$R344_CONTACT" "$R344_ADMIN" 2>&1 || true); [ "$R344_QC" -gt 0 ] 2>/dev/null || echo "  (Quotes::save answered: ${R344_QC:0:300})"
 check "3.44 review L2: the Send page warns about an address a Claude connection wrote into the customer record" 200 "/admin.php?module=quotes&action=send&id=${R344_QC:-0}" 'data-quote-email-by-claude'
 
 # clean up: the quotes, the contact, the price, the list, the collection, the mapping, the VAT setting and the extensions as they were

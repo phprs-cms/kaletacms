@@ -117,12 +117,12 @@ check('3.48 A6: migration 0135 is the data migration with the highest number; it
     // highest file stays the database version
     in_array('0135-customers-and-pipeline-features', Kaleta\Core\Migration::DATA, true), max(array_map(fn (string $f): int => (int) substr($f, 0, 4), Kaleta\Core\Migration::DATA)),
     max(array_keys(Kaleta\Core\Migration::files())) === KALETA_DB_VERSION, $a348Order === array_keys(Extensions::CATALOG)],
-    [true, 144, true, true]); // 3.51: 0139 (subscriber languages, task assigners); 3.57.1: 0144 (hidden text out of the page text and search) is the highest data migration now
+    [true, 145, true, true]); // 3.51: 0139 (subscriber languages, task assigners); 3.57.1: 0144 (hidden text out of the page text and search); 3.61: 0145 (brand_* into the design system) is the highest data migration now
 
 // A7: the smoke suite writes the feature list only through features() of bootstrap.sh – a raw write would switch the CRM off
 // for every later section of the one shared site
 $a348Raw = [];
-foreach (glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: [] as $a348File) {
+foreach ([...(glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: []), KALETA_ROOT . '/tools/tests/smoke/lib.sh'] as $a348File) {
     $a348Text = (string) file_get_contents($a348File);
     foreach (["/UPDATE\\s+ka_nastaveni\\s+SET(?:(?!;|\\bSELECT\\b).)*?promenna\\s*=\\s*'extensions'/i", "/\\(\\s*'extensions'\\s*,/", "/DELETE\\s+FROM\\s+ka_nastaveni\\s+WHERE\\s+promenna\\s*(=\\s*'extensions'|IN\\s*\\([^)]*'extensions')/i"] as $a348Pattern) {
         if (preg_match($a348Pattern, $a348Text) === 1) {

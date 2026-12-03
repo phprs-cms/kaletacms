@@ -10,7 +10,7 @@ check('Cesty: zbytek textu zůstává escapovaný', str_contains($routesHtml, '&
 check('Cesty: delší cesta má přednost a odkaz se nevnořuje', substr_count($routesHtml, '<a '), 1);
 check('Cesty: bez práva k modulu žádný odkaz', str_contains(Kaleta\Admin\MenuPaths::links('/admin.php', 'Nastavení → Pošta', []), '<a '), false);
 Kaleta\Core\Language::set('en', 'admin-');
-check('Cesty: v angličtině se odkazuje přeložená cesta', str_contains(Kaleta\Admin\MenuPaths::links('/admin.php', t('Je k dispozici nová verze %s – nainstalujete ji v Nastavení → Zálohy a aktualizace.', '3.0.1'), ['settings']), '>Settings → Backups and updates</a>'), true);
+check('Cesty: v angličtině se odkazuje přeložená cesta', str_contains(Kaleta\Admin\MenuPaths::links('/admin.php', t('A new version %s is available – install it in Settings → Backups and updates.', '3.0.1'), ['settings']), '>Settings → Backups and updates</a>'), true);
 // 3.20 (C4): the paths the module hints name – Enquiries → settings (the longer phrase wins over Enquiries), Pages, Users → Roles
 $pathsHtml = Kaleta\Admin\MenuPaths::links('/admin.php', 'Retention: Enquiries → settings. Pages. Users → Roles.', ['enquiries', 'pages', 'roles']);
 check('3.20 C4: Enquiries → settings is one link to the settings action', [substr_count($pathsHtml, '<a '), str_contains($pathsHtml, '<a href="/admin.php?module=enquiries&amp;action=settings">Enquiries → settings</a>')], [3, true]);

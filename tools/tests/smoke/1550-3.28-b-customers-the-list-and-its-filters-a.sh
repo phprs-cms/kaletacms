@@ -7,7 +7,6 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posled
   INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'enquiries' AS ident UNION SELECT 'contacts' UNION SELECT 'bookings') m WHERE user = 'b328-jana';
   INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'enquiries' AS ident UNION SELECT 'news') m WHERE user = 'b328-petr'" > /dev/null
 B328_JANA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'b328-jana'"); B328_PETR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'b328-petr'"); B328_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-b328_login() { local jar="$WORK/jar-$1"; rm -f "$jar"; curl -s -c "$jar" -o "$WORK/response" "$B/admin.php"; curl -s -b "$jar" -c "$jar" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; echo "$jar"; }
 b328_post() { # b328_post <jar> <screen query> <module&action query> <fields…>: opens the screen (for the form token), posts, prints the code and the redirect
   local jar="$1" screen="$2" target="$3"; shift 3
   curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?$screen"
@@ -122,14 +121,14 @@ expect "3.28: … imported: the new ones with source import, the free-mail one w
   "Ivan Import/import-b328@gmail.com/-/null/null/import|Hana B328/Stavby B328 s.r.o./stavby-b328.cz|Eva B328/Eva-B328@b328firma.cz/+420 600 328 999/$B328_CO/$B328_JANA/manual|0|nové: 2, upravené: 1, přeskočené: 3"
 # permissions: Jana (Enquiries and Customers, no administrator) works with customers, but merge, delete, export and import are
 # the administrators'; Petr (Enquiries, no Customers) gets 403 and no box on the enquiry
-B328_JJAR=$(b328_login b328-jana)
+B328_JJAR=$(login_jar b328-jana)
 expect "3.28: Jana opens the list and the detail; merge, export and import are 403; no Merge or Delete buttons for her" \
   "$(curl -s -b "$B328_JJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts")|$(curl -s -b "$B328_JJAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=contacts&action=detail&id=$B328_EVA")|$(grep -c 'data-contact-merge\|data-contact-delete\|data-contacts-export' "$WORK/response")|$(curl -s -b "$B328_JJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts&action=merge&id=$B328_EVA")|$(curl -s -b "$B328_JJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts&action=export")|$(curl -s -b "$B328_JJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts&action=import")" \
   "200|200|0|403|403|403"
 expect "3.28: … she may not delete the contact nor the administrator's log entry; her own entry she deletes" \
   "$(b328_post "$B328_JJAR" "module=contacts&action=detail&id=$B328_EVA" "module=contacts&action=delete" -d "id=$B328_EVA" | cut -c1-3)|$(b328_post "$B328_JJAR" "module=contacts&action=detail&id=$B328_EVA" "module=contacts&action=activity" -d "id=$B328_EVA" -d op=delete -d "activity=$B328_ACT" > /dev/null; sq "SELECT COUNT(*) FROM ka_contact_activities WHERE id = $B328_ACT")|$(b328_post "$B328_JJAR" "module=contacts&action=detail&id=$B328_EVA" "module=contacts&action=activity" -d "id=$B328_EVA" -d op=add -d kind=meeting -d "text=Schůzka B328" > /dev/null; B328_JACT=$(sq "SELECT MAX(id) FROM ka_contact_activities WHERE contact_id = $B328_EVA AND author_id = $B328_JANA"); b328_post "$B328_JJAR" "module=contacts&action=detail&id=$B328_EVA" "module=contacts&action=activity" -d "id=$B328_EVA" -d op=delete -d "activity=$B328_JACT" > /dev/null; sq "SELECT COUNT(*) FROM ka_contact_activities WHERE author_id = $B328_JANA")" \
   "403|1|0"
-B328_PJAR=$(b328_login b328-petr)
+B328_PJAR=$(login_jar b328-petr)
 curl -s -b "$B328_PJAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$B328_ENQ"; B328_PTOKEN=$(csrf)
 expect "3.28: Petr without Customers – the list, the detail, a save and the palette search are 403; his enquiry detail has no box; his palette does not search customers" \
   "$(curl -s -b "$B328_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts")|$(curl -s -b "$B328_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts&action=detail&id=$B328_EVA")|$(curl -s -b "$B328_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=contacts&action=save" -d "_csrf=$B328_PTOKEN" -d "id=$B328_EVA" -d name=Hacked)|$(curl -s -b "$B328_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=contacts&action=search_json&q=Eva")|$(grep -c 'data-contact-box' "$WORK/response")|$(grep -c 'data-contacts=' "$WORK/response")|$(sq "SELECT name FROM ka_contacts WHERE id = $B328_EVA")" \

@@ -3,23 +3,6 @@ echo "== 3.33 part A: an empty install for a move, the starter pages record"
 # move, then installed again with the starter site, imported into, reported on. 2040 stops it and drops its database.
 S3_PORT=$((PORT + 5)); S3="http://127.0.0.1:$S3_PORT"; S3_DB="${DB_NAME}_s333"; S3_JAR="$WORK/cookies-s333.txt"
 S3_TOKEN="kaleta_$(printf 'c%.0s' $(seq 1 48))"
-s3q() { "${MYSQL[@]}" --default-character-set=utf8mb4 "$S3_DB" -N -e "$1"; }
-s3mcp() { curl -s -X POST "$S3/mcp" -H "Authorization: Bearer $S3_TOKEN" -H 'Content-Type: application/json' --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"; }
-s3_install() { # $1 = the starter choice (move | firemni)
-  [ -z "${S3_PID:-}" ] || { kill "$S3_PID" 2>/dev/null || true; wait "$S3_PID" 2>/dev/null || true; }
-  "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$S3_DB\`; CREATE DATABASE \`$S3_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci"
-  rm -f "$WORK/web333/config.php" "$S3_JAR"; cp "$ROOT/install.php" "$WORK/web333/install.php"
-  (cd "$WORK/web333" && KALETA_IMPORT_LOCAL=1 exec php -S "127.0.0.1:$S3_PORT" system/dev-router.php >> "$WORK/server333.log" 2>&1) & S3_PID=$!
-  for i in $(seq 1 30); do curl -s -o /dev/null "$S3/install.php" && break; sleep 0.2; done
-  curl -s -o "$WORK/response" -X POST "$S3/install.php" --data-urlencode "db_host=$DB_HOST" -d "db_port=$DB_PORT" -d "db_name=$S3_DB" -d "db_user=$DB_USER" --data-urlencode "db_password=$DB_PASS" -d db_prefix=ka_ \
-    --data-urlencode "nazev_webu=Stěhování 333" -d "web=$1" -d user=admin -d jmeno=Tester -d email= --data-urlencode "password=$PASSWORD" --data-urlencode "password2=$PASSWORD" \
-    -d 'rozsireni[]=novinky' -d 'rozsireni[]=poptavky' -d 'rozsireni[]=customers' -d 'rozsireni[]=pipeline' -d 'rozsireni[]=presmerovani' -d 'rozsireni[]=claude'
-  cp "$WORK/response" "$WORK/install333.html"; test_seams "$WORK/web333" # T4: KALETA_IMPORT_LOCAL counts only on a test copy
-  s3q "INSERT INTO ka_api_tokeny (idu, nazev, otisk, vytvoren) SELECT idu, 'test', '$(php -r 'echo hash("sha256", $argv[1]);' -- "$S3_TOKEN")', NOW() FROM ka_uzivatele WHERE user = 'admin'"
-  curl -s -c "$S3_JAR" -b "$S3_JAR" -o "$WORK/response" "$S3/admin.php"
-  curl -s -b "$S3_JAR" -c "$S3_JAR" -o /dev/null -X POST "$S3/admin.php" -d "_csrf=$(csrf)" -d user=admin --data-urlencode "password=$PASSWORD"
-}
-s3_field() { php -r '$r = json_decode(json_decode(file_get_contents($argv[1]), true)["result"]["content"][0]["text"] ?? "{}", true); foreach (array_slice($argv, 2) as $k) { $r = is_array($r) ? ($r[$k] ?? null) : null; } echo is_bool($r) ? ($r ? "true" : "false") : (is_scalar($r) ? $r : json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));' -- "$WORK/response" "$@"; }
 s3_record() { s3q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'starter_pages'" | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo is_array($r) ? implode(",", array_keys($r)) : "none";'; }
 mkdir "$WORK/web333" && (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' s; do if [ -e "$s" ]; then printf '%s\0' "$s"; fi; done | tar --null -T - -cf - | tar -xf - -C "$WORK/web333")
 mkdir -p "$WORK/web333/media" "$WORK/web333/storage/log" "$WORK/web333/storage/cache"

@@ -1,10 +1,9 @@
 echo "== 3.46.2: a job application with a CV on a server without fileinfo – stored, never a 500; a check that throws answers \"not stored\"; System status names sodium and fileinfo"
-u4230_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 u4230_field() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/u4230-form.html" | head -1 | sed 's/.*value="//;s/"$//' || true; }
 U4230_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 case ",$U4230_EXT," in *,applications,*) ;; *) features +applications ;; esac
 # the jobs collection and its open job straight through PHP (after the restores of 4190–4202 the suite's MCP token is the backup's)
-U4230_IDK=$(u4230_php '[$id] = Kaleta\Builder\Presets::createWithPage($app, "jobs", "Jobs U4230", false) ?? [0]; $app->db()->insert("kolekce_polozky", ["idk" => $id, "nazev" => "Welder U4230", "seo_link" => "welder-u4230", "data" => "{}", "zobrazit" => 1, "jazyk" => "", "datum" => date("Y-m-d H:i:s"), "poradi" => 0]); echo $id;')
+U4230_IDK=$(boot_php '[$id] = Kaleta\Builder\Presets::createWithPage($app, "jobs", "Jobs U4230", false) ?? [0]; $app->db()->insert("kolekce_polozky", ["idk" => $id, "nazev" => "Welder U4230", "seo_link" => "welder-u4230", "data" => "{}", "zobrazit" => 1, "jazyk" => "", "datum" => date("Y-m-d H:i:s"), "poradi" => 0]); echo $id;')
 U4230_SLUG=$(sq "SELECT seo_link FROM ka_kolekce WHERE idk = ${U4230_IDK:-0}"); U4230_ITEM=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${U4230_IDK:-0} AND seo_link = 'welder-u4230'")
 
 # a second server on the same site that works as a host without the fileinfo extension (the test switch of Core\Files)
@@ -40,7 +39,7 @@ kill "$U4230_PID" 2> /dev/null || true; wait "$U4230_PID" 2> /dev/null || true
 # a check that throws (whatever the reason): one error event and one log line naming the form, never the sender; the visitor
 # gets the result "ulozeni" (Front\Forms::process catches it around ApplicationFiles::checkUpload)
 U4230_LOG=$(grep -c 'The file check of form u4230form failed' "$WORK/web/storage/log/chyby.log" 2> /dev/null || true)
-u4230_php 'Kaleta\Front\Forms::fileCheckFailed($app, new Error("Class \"finfo\" not found"), "u4230form");' > /dev/null
+boot_php 'Kaleta\Front\Forms::fileCheckFailed($app, new Error("Class \"finfo\" not found"), "u4230form");' > /dev/null
 expect "3.46.2: a file check that throws is recorded – an error event with the form and the error class, one error log line" \
   "$(sq "SELECT CONCAT(severity, '|', JSON_UNQUOTE(JSON_EXTRACT(data, '$.form')), '|', JSON_UNQUOTE(JSON_EXTRACT(data, '$.error')), '|', message LIKE '%Jana%') FROM ka_events WHERE type = 'form.file_check_failed' ORDER BY id DESC LIMIT 1")|$(( $(grep -c 'The file check of form u4230form failed' "$WORK/web/storage/log/chyby.log") - ${U4230_LOG:-0} ))" \
   "error|u4230form|Error|0|1"
@@ -51,7 +50,7 @@ curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=status"
 expect "3.46.2: System status has a row for the sodium and the fileinfo extension" "$(grep -c 'sodium' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')|$(grep -c 'fileinfo' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')" "yes|yes"
 
 # clean-up: the application, its sealed CV, the job collection, the mail settings and the feature as they were
-[ "${U4230_A:-0}" -gt 0 ] && u4230_php 'Kaleta\Core\Applications::delete($app, ['"$U4230_A"'], false);' > /dev/null 2>&1 || true
+[ "${U4230_A:-0}" -gt 0 ] && boot_php 'Kaleta\Core\Applications::delete($app, ['"$U4230_A"'], false);' > /dev/null 2>&1 || true
 sq "DELETE FROM ka_applications WHERE id > $U4230_A0; DELETE FROM ka_kolekce_polozky WHERE idk = ${U4230_IDK:-0}; DELETE FROM ka_kolekce WHERE idk = ${U4230_IDK:-0};
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user'); INSERT INTO ka_nastaveni SELECT * FROM ka_u4230_mail; DROP TABLE ka_u4230_mail;
   DELETE FROM ka_posta WHERE idp > $U4230_P0; DELETE FROM ka_kontrola_ip" > /dev/null; features --exact "$U4230_EXT"

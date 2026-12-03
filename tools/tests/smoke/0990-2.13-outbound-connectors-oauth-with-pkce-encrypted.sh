@@ -1,15 +1,5 @@
 echo "== 2.13: outbound connectors (OAuth with PKCE, encrypted credentials, the delivery log)"
 FAKE_LOGS="$WORK/fake/kaleta-fake-$FAKE_PORT"
-# connect_fake <service>: the site's OAuth app with test credentials, the sign-in through the fake service and back
-connect_fake() {
-  curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=connectors"
-  curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=connectors&action=save" -d "_csrf=$(csrf)" -d "service=$1" -d client_id=test-client --data-urlencode secret=test-client-secret
-  curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=connectors"
-  local location; location=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=connectors&action=connect" -d "_csrf=$(csrf)" -d "service=$1")
-  echo "$location" > "$WORK/authorize-url"
-  local state; state=$(printf %s "$location" | sed -n 's/.*[?&]state=\([a-f0-9]*\).*/\1/p')
-  curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -L "$B/admin.php?module=connectors&action=callback&code=test-code&state=$state"
-}
 check "connectors: Administration → Connections lists Google with the redirect address" 200 "/admin.php?module=connectors" "module=connectors&amp;action=callback"
 connect_fake google
 grep -q "code_challenge_method=S256" "$WORK/authorize-url" && grep -q "access_type=offline" "$WORK/authorize-url" && grep -q "/o/oauth2/v2/auth?" "$WORK/authorize-url" \

@@ -1,11 +1,10 @@
 echo "== 3.40 B: quotes II – a price list per customer, the customer's Accept / Decline, first opened on, the follow-up task, saved line sets"
 B340_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +quotes; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_rate', '21')" > /dev/null
-b340_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 b340_post() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -D "$WORK/b340-headers" -X POST "$B/admin.php?module=quotes&action=$1" -d "_csrf=$B340_CSRF" "${@:2}"; { grep -i '^location:' "$WORK/b340-headers" || true; } | tr -d '\r' | sed 's/^[Ll]ocation: //'; }
 B340_NOW=$(site_time)
 B340_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-B340_DEFAULT=$(b340_php 'echo Kaleta\Core\Prices::defaultList($db, $app->settings())["id"];')
+B340_DEFAULT=$(app_db_php 'echo Kaleta\Core\Prices::defaultList($db, $app->settings())["id"];')
 sq "INSERT INTO ka_price_lists (name, currency, is_default, created_at, updated_at) VALUES ('Partneři 340', 'CZK', 0, '$B340_NOW', '$B340_NOW')" > /dev/null
 B340_PARTNER=$(sq "SELECT id FROM ka_price_lists WHERE name = 'Partneři 340'"); B340_PARTNER="${B340_PARTNER:-0}"
 sq "INSERT INTO ka_prices (price_list_id, item_id, variant_code, code, label, unit_price, unit, vat_rate, note, updated_at) VALUES
@@ -33,7 +32,7 @@ B340_Q3=$(sq "SELECT MAX(id) FROM ka_quotes WHERE contact_id = $B340_CONTACT AND
 expect "3.40 B: a new quote takes the contact's own list, else its company's (a contact without one: the company's; with one: its own)" \
   "$(sq "SELECT GROUP_CONCAT(price_list_id ORDER BY id) FROM ka_quotes WHERE id IN ($B340_Q1, $B340_Q2, $B340_Q3)")" "$B340_PARTNER,$B340_PARTNER,$B340_DEFAULT"
 expect "3.40 B: an archived or missing list is never taken; a stranger's list id is refused" \
-  "$(b340_php 'echo json_encode([Kaleta\Core\Quotes::customerList($db, null, null), Kaleta\Core\Quotes::customerList($db, 999999, null)]);')|$(b340_post customer_list -d kind=company -d id=$B340_COMPANY -d price_list_id=999999 > /dev/null; sq "SELECT price_list_id FROM ka_companies WHERE id = $B340_COMPANY")" \
+  "$(app_db_php 'echo json_encode([Kaleta\Core\Quotes::customerList($db, null, null), Kaleta\Core\Quotes::customerList($db, 999999, null)]);')|$(b340_post customer_list -d kind=company -d id=$B340_COMPANY -d price_list_id=999999 > /dev/null; sq "SELECT price_list_id FROM ka_companies WHERE id = $B340_COMPANY")" \
   "[null,null]|$B340_PARTNER"
 
 # the editor: an own row priced by the partner list; Save as a set; the set inserted into a quote of the default list (priced again)
@@ -69,7 +68,7 @@ expect "3.40 B MCP: an unknown line set is refused with the names of the sets an
   "$(mcp_call "$API_TOKEN" save_quote "{\"contact\":$B340_CONTACT,\"title\":\"MCP 340 bad\",\"line_set\":\"Nic\"}" | grep -c 'Servis a doprava 340')|$(sq "SELECT COUNT(*) FROM ka_quotes WHERE title = 'MCP 340 bad'")" "1|0"
 
 # the customer's page: Accept / Decline only with the setting, first opened only with the other setting
-B340_SENT=$(b340_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1]); echo $q["number"], " ", Kaleta\Core\QuoteDelivery::issueLink($app, $q["id"], 0);' "$B340_Q1" "$B340_ADMIN")
+B340_SENT=$(app_db_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1]); echo $q["number"], " ", Kaleta\Core\QuoteDelivery::issueLink($app, $q["id"], 0);' "$B340_Q1" "$B340_ADMIN")
 B340_NUMBER="${B340_SENT%% *}"; B340_LINK="${B340_SENT##* }"; B340_TOKEN="${B340_LINK##*/}"
 B340_PAGE=$(curl -s "$B/quote/$B340_TOKEN")
 expect "3.40 B: both are off by default – no buttons, nothing recorded" "$(grep -c 'data-quote-decision' <<< "$B340_PAGE")|$(sq "SELECT IFNULL(first_opened_at, '-') FROM ka_quotes WHERE id = $B340_Q1")" "0|-"
@@ -95,7 +94,7 @@ expect "3.40 B: the customer declines with a reason (303 back with a code); one 
   "${B340_POST%% *} ${B340_POST##*\?}|${B340_AGAIN##*\?}|$(sq "SELECT CONCAT_WS('|', status, decline_reason, IFNULL(decided_by, '-'), customer_reason) FROM ka_quotes WHERE id = $B340_Q1")" \
   "303 decision=done|decision=closed|declined|other|-|Příliš drahé <b>teď</b>"
 expect "3.40 B: the history says by the customer, the responsible person has a bell naming the quote only, the deal is not touched" \
-  "$(b340_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); $h = end($q["history"]); echo $h["via"] ?? "-", "|", $q["decided_by_customer"] ? "customer" : "person";' "$B340_Q1")|$(sq "SELECT CONCAT_WS('|', kind, target, excerpt) FROM ka_notifications WHERE user_id = $B340_ADMIN AND target = 'quote:$B340_Q1'")" \
+  "$(app_db_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); $h = end($q["history"]); echo $h["via"] ?? "-", "|", $q["decided_by_customer"] ? "customer" : "person";' "$B340_Q1")|$(sq "SELECT CONCAT_WS('|', kind, target, excerpt) FROM ka_notifications WHERE user_id = $B340_ADMIN AND target = 'quote:$B340_Q1'")" \
   "customer|customer|quote_declined|quote:$B340_Q1|"
 check "3.40 B: the page thanks after the answer and offers no more buttons" 200 "/quote/$B340_TOKEN?decision=done" 'data-quote-decision="done"'
 grep -q 'data-quote-decision="open"' "$WORK/response" && { echo "  CHYBA  3.40 B: the buttons after a decision"; ERRORS=$((ERRORS+1)); } || echo "  ok     3.40 B: no buttons once decided"
@@ -107,7 +106,7 @@ b340_post status -d id=$B340_Q1 -d status=sent > /dev/null
 expect "3.40 B: after a person set it back to sent the page offers no buttons and a post changes nothing" \
   "$(curl -s "$B/quote/$B340_TOKEN" | grep -c 'data-quote-decision="open"')|$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/quote/$B340_TOKEN" -d decision=accept | sed 's/.*?//')|$(sq "SELECT status FROM ka_quotes WHERE id = $B340_Q1")" \
   "0|decision=closed|sent"
-B340_SENT2=$(b340_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1]); echo Kaleta\Core\QuoteDelivery::issueLink($app, $q["id"], 0);' "$B340_Q3" "$B340_ADMIN")
+B340_SENT2=$(app_db_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1]); echo Kaleta\Core\QuoteDelivery::issueLink($app, $q["id"], 0);' "$B340_Q3" "$B340_ADMIN")
 B340_TOKEN2="${B340_SENT2##*/}"
 B340_ACCEPT=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/quote/$B340_TOKEN2" -d decision=accept | sed 's/.*?//')
 expect "3.40 B: the customer accepts another quote; the bell for its responsible person" \
@@ -139,7 +138,7 @@ b340_post send -d id=$B340_Q2 -d mode=finalise -d follow_up=1 -d follow_up_days=
 expect "3.40 B: finalising from the send dialog with the box ticked adds the follow-up" \
   "$(sq "SELECT status FROM ka_quotes WHERE id = $B340_Q2")|$(sq "SELECT DATE(due_at) FROM ka_tasks WHERE target = 'quote:$B340_Q2'")" "sent|$(site_date '+5 days')"
 expect "3.40 B MCP: save_task takes a quote as its target; the target kind sweeps away with the quote" \
-  "$(mcp_call "$API_TOKEN" save_task "{\"title\":\"Call about 340\",\"target\":\"quote:$B340_Q2\"}" | grep -c '"id"')|$(b340_php 'echo json_encode([Kaleta\Core\Tasks::cleanTarget("quote:7"), Kaleta\Core\Inbox::parse("quote:7"), Kaleta\Core\Assignment::KINDS["quote"] ?? null]);')" \
+  "$(mcp_call "$API_TOKEN" save_task "{\"title\":\"Call about 340\",\"target\":\"quote:$B340_Q2\"}" | grep -c '"id"')|$(app_db_php 'echo json_encode([Kaleta\Core\Tasks::cleanTarget("quote:7"), Kaleta\Core\Inbox::parse("quote:7"), Kaleta\Core\Assignment::KINDS["quote"] ?? null]);')" \
   '1|["quote:7",["quote",7],"quotes"]'
 
 # switching "first opened on" off forgets the recorded times; anonymising blanks the customer's words
@@ -148,13 +147,13 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&act
   -d quote_vat_rates=21 -d quote_max_discount=20 -d quote_link_days=30 -d quotes_months=36 -d quote_set_deal_value=1
 expect "3.40 B: switching first opened off forgets every recorded time" "$(sq "SELECT COUNT(*) FROM ka_quotes WHERE first_opened_at IS NOT NULL")|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'quote_track_opened'")" "0|0"
 sq "UPDATE ka_quotes SET customer_reason = 'Moje slova' WHERE id = $B340_Q1" > /dev/null
-b340_php 'Kaleta\Core\QuoteDelivery::anonymise($db, [(int) $a[0]]);' "$B340_Q1" > /dev/null
+app_db_php 'Kaleta\Core\QuoteDelivery::anonymise($db, [(int) $a[0]]);' "$B340_Q1" > /dev/null
 expect "3.40 B: anonymising a quote blanks the customer's words" "$(sq "SELECT IFNULL(customer_reason, '-') FROM ka_quotes WHERE id = $B340_Q1")" "-"
 b340_post line_set_delete -d id=$B340_SET > /dev/null
 expect "3.40 B: an administrator deletes a set" "$(sq "SELECT COUNT(*) FROM ka_quote_line_sets WHERE id = $B340_SET")" "0"
 
 # --- clean up
-b340_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes} WHERE contact_id = ? OR company_id = ?", [(int) $a[0], (int) $a[1]]), "id")));' "$B340_CONTACT" "$B340_COMPANY" > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes} WHERE contact_id = ? OR company_id = ?", [(int) $a[0], (int) $a[1]]), "id")));' "$B340_CONTACT" "$B340_COMPANY" > /dev/null 2>&1 || true
 sq "DELETE FROM ka_tasks WHERE target LIKE 'quote:%'; DELETE FROM ka_notifications WHERE target LIKE 'quote:%'; DELETE FROM ka_prices WHERE code = 'S340'; DELETE FROM ka_price_lists WHERE id = $B340_PARTNER;
   DELETE FROM ka_contacts WHERE id = $B340_CONTACT; DELETE FROM ka_companies WHERE id = $B340_COMPANY; DELETE FROM ka_quote_counters; DELETE FROM ka_quote_line_sets;
   DELETE FROM ka_nastaveni WHERE promenna IN ('quote_customer_decision', 'quote_track_opened', 'quote_number_format', 'quote_valid_days', 'quote_vat_payer', 'quote_vat_rates', 'quote_max_discount', 'quote_link_days', 'quotes_months', 'quote_set_deal_value', 'quote_next_number');" > /dev/null; features --exact "$B340_EXT"

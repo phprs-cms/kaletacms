@@ -69,11 +69,8 @@ final class Settings
         'whistleblowing_retention_months' => '24', // closed cases are deleted this many months after closing
         'look_draft' => '',           // draft of the look not published yet (JSON, Core\Look): design system, classes, menus
         'design_system' => '',        // colors, fonts, scale and dimensions of the site (JSON, Builder\DesignSystem); empty = default
-        'brand_accent' => '',         // legacy: the site's main color, read only until design_system is saved
         'dark_mode' => 'vypnuto',   // dark appearance of the site: vypnuto (off) | auto (by the visitor's device) | tmavy (always dark)
         'theme_switcher' => '0',      // light / dark / by device switcher for visitors (in the header next to the languages)
-        'brand_heading_font' => 'vychozi', // key from Front\SiteIdentity::TITLE_FONTS
-        'brand_text_font' => 'vychozi',            // image instead of the text name in the header
         'footer_text' => '',
         'social_facebook' => '',
         'social_instagram' => '',
@@ -550,9 +547,6 @@ final class Settings
         'favicon' => ['export' => true],
         'look_draft' => ['lazy' => true],
         'design_system' => ['export' => true],
-        'brand_accent' => ['export' => true],
-        'brand_heading_font' => ['export' => true],
-        'brand_text_font' => ['export' => true],
         'screen_collections' => ['export' => true],
         'webhook_secret' => ['secret' => true],
         'stats' => ['mcp' => true],

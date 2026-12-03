@@ -53,9 +53,6 @@ contains -q '"stats":"1"' "$WORK/text" && expect "3.2: update_settings stats=tru
 mcp site_audit '{"kind":"speed"}' > "$WORK/response"; mcp_text
 contains -q '"path":"/audit-pomalu"' "$WORK/text" && contains -qE '3[.,]0 s' "$WORK/text" && ! contains -q '/sluzby' "$WORK/text" && echo "  ok     2.8: the site audit flags a page whose p75 LCP got worse by more than 25 %" || { echo "  CHYBA  speed audit"; head -c 600 "$WORK/text"; ERRORS=$((ERRORS+1)); }
 "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_web_vitals WHERE path = '/audit-pomalu'"
-# 3.29: visits confirmed by a browser – a page GET (rendered or from the page cache) counts nothing; the beacon POST /hit does,
-# for a person only: never a bot, a prefetch, another site, a forged page or a signed-in user; a flood stops adding views
-traffic() { sq "SELECT CONCAT(COALESCE(SUM(navstevy), 0), ' ', COALESCE(SUM(zobrazeni), 0)) FROM ka_stat_dny WHERE den = '$(site_date today)'"; }
 delta() { local a b; read -r a b <<<"$1"; local c d; read -r c d <<<"$(traffic)"; echo "$((c - a))/$((d - b))"; }
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 T0=$(traffic); curl -s -o "$WORK/hit329.html" -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' "$B/sluzby"
@@ -223,7 +220,6 @@ oldpage "About us" "Who we are" '<p>We build oak furniture since 1990, for homes
 printf '<!doctype html><html><head><title>Our first post | Old Oak</title><meta property="article:published_time" content="2024-05-06T09:00:00+02:00"></head><body><article><h1>Our first post</h1><p>Today we opened the new workshop for visitors, come and see how a table is made from a single oak.</p></article></body></html>' > "$WORK/oldsite/blog/first-post/index.html"
 (cd "$WORK/oldsite" && exec php -S "127.0.0.1:$OLD_PORT" > /dev/null 2>&1) & OLDSITE_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "$OLD/" && break; sleep 0.3; done
-import_field() { php -r '$r = json_decode(json_decode(file_get_contents($argv[1]), true)["result"]["content"][0]["text"] ?? "{}", true); echo is_array($r[$argv[2]] ?? null) ? json_encode($r[$argv[2]]) : ($r[$argv[2]] ?? "");' -- "$WORK/response" "$1"; }
 mcp import_website "{\"url\":\"$OLD\"}" > "$WORK/response"; IMPORT_ID=$(import_field import_id)
 for i in $(seq 1 20); do [ "$(import_field phase)" = finding ] || break; mcp import_website "{\"import_id\":\"$IMPORT_ID\"}" > "$WORK/response"; done
 [ "$(import_field phase)" = preview ] && [ "$(import_field found)" = 3 ] && contains -q '/about-us' "$WORK/response" && echo "  ok     website import: three pages found in the sitemap, shown before importing" || { echo "  CHYBA  website import: finding pages"; head -c 600 "$WORK/response"; ERRORS=$((ERRORS+1)); }

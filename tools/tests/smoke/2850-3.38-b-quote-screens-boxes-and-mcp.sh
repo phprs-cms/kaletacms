@@ -98,9 +98,8 @@ mcp mark_quote "{\"id\":$Q350_ID,\"status\":\"declined\",\"decline_reason\":\"co
 expect "3.38 B MCP: mark_quote declines with a reason and, asked to, marks the deal lost with it" "$(sq "SELECT CONCAT(status, ':', decline_reason) FROM ka_quotes WHERE id = $Q350_ID")|$(sq "SELECT CONCAT(stage, ':', IFNULL(lost_reason, '')) FROM ka_deals WHERE id = $Q350_DEAL")" "declined:competitor|lost:competitor"
 Q350_DRAFTS="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) VALUES ($Q338_ADMIN, 'q350 drafts', 'drafts', 'all', SHA2('$Q350_DRAFTS', 256), '$(site_time)')" > /dev/null
-q350_as() { curl -s -X POST "$B/mcp" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}"; }
-q350_as "$Q350_DRAFTS" save_quote "{\"contact\":$Q350_CONTACT,\"title\":\"Z konceptu 350\"}" > "$WORK/response"
-q350_as "$Q350_DRAFTS" mark_quote "{\"id\":$Q350_ID,\"status\":\"sent\"}" > "$WORK/q350-mark"
+mcp_plain "$Q350_DRAFTS" save_quote "{\"contact\":$Q350_CONTACT,\"title\":\"Z konceptu 350\"}" > "$WORK/response"
+mcp_plain "$Q350_DRAFTS" mark_quote "{\"id\":$Q350_ID,\"status\":\"sent\"}" > "$WORK/q350-mark"
 expect "3.38 B MCP: a drafts-only connection saves a draft quote and cannot change a status" "$(sq "SELECT COUNT(*) FROM ka_quotes WHERE title = 'Z konceptu 350' AND status = 'draft'")|$(grep -c '"isError":true\|"error"' "$WORK/q350-mark")|$(sq "SELECT status FROM ka_quotes WHERE id = $Q350_ID")" "1|1|declined"
 
 # a colleague without the section: no box, 403, no tool; the feature off: no box, no tool
@@ -118,7 +117,7 @@ expect "3.38 B: without the section – 403 on the quotes, and the enquiry and t
   "403|200 0|200 0"
 Q350_HER="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) VALUES ($Q350_USER, 'q350 colleague', 'full', 'all', SHA2('$Q350_HER', 256), '$(site_time)')" > /dev/null
-expect "3.38 B MCP: a colleague without the section cannot read quotes" "$(q350_as "$Q350_HER" list_quotes '{}' | grep -c 'Only a user who may open Quotes')" "1"
+expect "3.38 B MCP: a colleague without the section cannot read quotes" "$(mcp_plain "$Q350_HER" list_quotes '{}' | grep -c 'Only a user who may open Quotes')" "1"
 features --exact "$Q350_EXT"
 expect "3.38 B: with the feature off the boxes and the tools are gone" \
   "$(curl -s -b "$JAR" -c "$JAR" "$B/admin.php?module=enquiries&action=detail&id=$Q350_ENQ" | grep -c 'data-quotes-box')|$(curl -s -X POST "$B/mcp" -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -c '"name":"list_quotes"')" "0|0"

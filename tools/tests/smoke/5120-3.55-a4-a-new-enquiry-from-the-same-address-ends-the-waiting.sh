@@ -1,17 +1,15 @@
 echo "== 3.55 A4: a new enquiry from the same address ends the waiting – never failing the visitor's form; a customer's quote decision ends it too"
 W5120_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +poptavky +applications +quotes
-w5120_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
-W5120_PAGE=$(w5120_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [
+W5120_PAGE=$(app_db_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [
     ["typ" => "formular", "id" => "wf5120", "obsah" => ["nazev" => "Waiting 5120", "pole" => [["popisek" => "Name", "typ" => "text", "povinne" => true], ["popisek" => "E-mail", "typ" => "email", "povinne" => false]]]],
     ["typ" => "formular", "id" => "wj5120", "obsah" => ["nazev" => "Job 5120", "ucel" => "uchazec", "pole" => [["popisek" => "Name", "typ" => "text", "povinne" => true], ["popisek" => "E-mail", "typ" => "email", "povinne" => true]]]]]]);
   echo $db->insert("stranky", ["seo_link" => "w5120-form", "titulek" => "Form 5120", "text" => "", "zobrazit" => 1, "v_menu" => 0, "zmeneno" => date("Y-m-d H:i:s"), "stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)]);')
 W5120_SOURCE="stranka:$W5120_PAGE"
 rm -f "$WORK"/web/storage/cache/stranky/*.html
-w5120_sign() { local t; t=$(( $(date +%s) - 10 )); echo "$t $(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "$1|$t" "$(setting_plain secret_key)")"; }
 # w5120_form <element> <e-mail>: the form as the browser sends it; prints the redirect
 w5120_form() {
-  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(w5120_sign "formular|$W5120_SOURCE|$1")
+  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(form_signature "formular|$W5120_SOURCE|$1")
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$W5120_SOURCE" -d "prvek=$1" -d zpet=/w5120-form -d "as_cas=${sig% *}" -d "as_podpis=${sig#* }" -d "p0=Pat 5120" --data-urlencode "p1=$2"
 }
 w5120_ok() { printf '%s' "$1" | grep -q 'result=ok' && echo ok || echo "$1"; }
@@ -52,7 +50,7 @@ expect "3.55 A4: the column is back as the schema has it" "$(sq "SELECT CONCAT(c
 W5120_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_customer_decision', '1')" > /dev/null
 W5120_Q_ENQ=$(w5120_waiting 'quote5120@example.cz')
-W5120_LINK=$(w5120_php '$q = Kaleta\Core\Quotes::save($app, null, ["enquiry_id" => (int) $a[0], "customer" => ["name" => "Quote 5120", "email" => "quote5120@example.cz"],
+W5120_LINK=$(app_db_php '$q = Kaleta\Core\Quotes::save($app, null, ["enquiry_id" => (int) $a[0], "customer" => ["name" => "Quote 5120", "email" => "quote5120@example.cz"],
     "lines" => [["name" => "Service 5120", "quantity" => 1, "unit" => "h", "unit_price" => 100, "vat_rate" => 21]]], (int) $a[1]);
   $f = Kaleta\Core\Quotes::finalise($app, $q["id"], (int) $a[1]); echo Kaleta\Core\QuoteDelivery::issueLink($app, $f["id"], 0);' "$W5120_Q_ENQ" "$W5120_ADMIN")
 W5120_TOKEN="${W5120_LINK##*/}"

@@ -789,10 +789,9 @@ final class Kernel
         [$title, $html, $status] = (new Whistleblowing($this->app))->render($m[0] === '/_report/follow');
         $k = $this->context();
         $k->types['formular'] = true; // the form styles
-        $k->types[\Kaleta\Builder\Elements\EnquiryButton::TYPE] = true; // the page frame
         $k->withoutCache = true;
 
-        return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), ['stavba' => true, 'noindex' => true, 'soukroma' => true], $status);
+        return $this->systemPage($title, $html, ['stavba' => true, 'noindex' => true, 'soukroma' => true], $status);
     }
 
     /** @param array<int|string, string> $m [1] the collection */
@@ -864,7 +863,7 @@ final class Kernel
         $html = \Kaleta\Builder\Build::html(\Kaleta\Builder\Build::fromJson($component['stavba_koncept'] ?? $component['stavba']) ?? ['deti' => []], $k);
         [$k->item, $k->editor] = [null, false];
 
-        return $this->page($component['nazev'], $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), ['stavba' => true, 'noindex' => true]);
+        return $this->systemPage($component['nazev'], $html, ['stavba' => true, 'noindex' => true]);
     }
 
     /**
@@ -900,7 +899,7 @@ final class Kernel
                 \Kaleta\Core\Testimonials::save($this->app, $request, $answer, is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : null);
                 $html = '<div class="ka-porovnani-stranka"><h1>' . e(t('Thank you!')) . '</h1><p>' . e(t('We have received your words. We will publish them after a short check.')) . '</p></div>';
 
-                return $this->page(t('Thank you!'), $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), ['stavba' => true, 'noindex' => true]);
+                return $this->systemPage(t('Thank you!'), $html, ['stavba' => true, 'noindex' => true]);
             }
         }
         $field = fn (string $name): string => e(is_scalar($_POST[$name] ?? null) ? (string) $_POST[$name] : '');
@@ -918,10 +917,9 @@ final class Kernel
             . '<p class="ka-pole"><button class="ka-tlacitko ka-tlacitko--primarni" type="submit">' . e(t('Send')) . '</button></p></form></div>';
         $k = $this->context();
         $k->types['formular'] = true; // the form styles
-        $k->types[\Kaleta\Builder\Elements\EnquiryButton::TYPE] = true; // the page frame
         $k->withoutCache = true;
 
-        return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), ['stavba' => true, 'noindex' => true]);
+        return $this->systemPage($title, $html, ['stavba' => true, 'noindex' => true]);
     }
 
     /**
@@ -949,7 +947,6 @@ final class Kernel
             return $this->notFound();
         }
         $k = $this->context();
-        $k->types[\Kaleta\Builder\Elements\EnquiryButton::TYPE] = true; // its CSS has the comparison table
         $head = '';
         foreach ($items as $item) {
             $image = $fields['image'] !== '' ? (string) ($item['data'][$fields['image']] ?? '') : '';
@@ -966,7 +963,7 @@ final class Kernel
         $html = '<div class="ka-porovnani-stranka"><h1>' . e($title) . '</h1><div class="ka-porovnani-obal"><table class="ka-porovnani"><thead><tr><td></td>' . $head . '</tr></thead><tbody>' . $rows . '</tbody></table></div>'
             . '<p><a href="' . e($this->app->url($collection['seo_link'])) . '">' . e(t('Back to %s', (string) $collection['nazev'])) . '</a></p></div>';
 
-        return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), ['stavba' => true, 'noindex' => true]);
+        return $this->systemPage($title, $html, ['stavba' => true, 'noindex' => true]);
     }
 
     /**
@@ -1084,7 +1081,7 @@ final class Kernel
         }
         $title = $item !== null && $item['seo_titulek'] !== '' ? (string) $item['seo_titulek'] : (string) ($item['nazev'] ?? $collection['nazev']);
 
-        return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), [
+        return $this->systemPage($title, $html, [
             'popis' => $description, 'obrazek' => $image, 'stavba' => true, 'noindex' => $draft || !empty($item['noindex']),
             'polozka' => $item !== null ? ['kolekce' => $collection, 'polozka' => $item] : null, 'kanonicka' => (string) ($item['canonical_url'] ?? ''), // 3.22 (C13)
         ]);
@@ -1170,7 +1167,7 @@ final class Kernel
         $title = $category === null ? t('Category name') : ($category['seo_title'] !== '' ? $category['seo_title'] : $category['name']);
         $pageNumber = $this->app->request->getInt('page', 1);
 
-        return $this->page($pageNumber > 1 ? t('%s – page %d', $title, $pageNumber) : $title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), [
+        return $this->systemPage($pageNumber > 1 ? t('%s – page %d', $title, $pageNumber) : $title, $html, [
             'popis' => $description, 'obrazek' => (string) ($category['image'] ?? ''), 'stavba' => true,
             'noindex' => $draft || $category === null || !\Kaleta\Builder\CollectionCategories::isPublic($category),
             'kategorie_kolekce' => $category !== null ? ['nazev' => $category['name'], 'popis' => $description] : null,
@@ -1228,11 +1225,9 @@ final class Kernel
 
             $k = $this->context();
             $k->types['formular'] = true; // the form styles
-            $k->types[\Kaleta\Builder\Elements\EnquiryButton::TYPE] = true; // the page frame
             $k->withoutCache = true;
 
-            return $this->page((string) $page['titulek'], $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => \Kaleta\Core\PageLock::form($page, $error)]),
-                ['stavba' => true, 'noindex' => true], $error !== '' ? 403 : 200);
+            return $this->systemPage((string) $page['titulek'], \Kaleta\Core\PageLock::form($page, $error), ['stavba' => true, 'noindex' => true], $error !== '' ? 403 : 200);
         }
         // title and data for search engines and sharing (custom title, image, noindex – as with news)
         $title = $page['seo_titulek'] !== '' ? $page['seo_titulek'] : ($home ? '' : $page['titulek']);
@@ -2011,7 +2006,16 @@ final class Kernel
             $content = '<div class="ka-popup-platno"></div>';
         }
 
-        return $this->page($p['nazev'], $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $content]), ['stavba' => true, 'noindex' => true]);
+        return $this->systemPage($p['nazev'], $content, ['stavba' => true, 'noindex' => true]);
+    }
+
+    /**
+     * A system page (comparison, testimonial, whistleblowing channel, password form, previews, collection items and
+     * categories): ready-made HTML without the page heading of the stranka view. Its frame (.ka-porovnani-stranka) is styled in image/web.css.
+     */
+    private function systemPage(string $title, string $html, array $meta = [], int $status = 200): Response
+    {
+        return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), $meta, $status);
     }
 
     private function page(string $title, string $content, array $meta = [], int $status = 200): Response

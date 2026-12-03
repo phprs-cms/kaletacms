@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * 3.59 (TESTS-11): the smoke sections no longer wait out Antispam::MIN_SECONDS with `sleep 4` (24 times) or `sleep 5` (the newsletter form in 0380), about 100 s a run.
- * as_backdate (tools/tests/smoke/0150) signs the form's time a minute in the past with the site's secret key – the HMAC of
+ * as_backdate (tools/tests/smoke/lib.sh) signs the form's time a minute in the past with the site's secret key – the HMAC of
  * Core\Antispam::fields – after checking that the page's own signature belongs to the purpose. Nothing in the product
  * changed; here the helper's PHP is run against a signature Antispam made and the result goes through Antispam::reason.
  */
@@ -15,7 +15,7 @@ check('3.59 TESTS-11: no smoke section waits out the antispam time with sleep 4 
 check('3.59 TESTS-11: as_backdate is defined once and re-signs the 25 former waits', [
     preg_match_all('/^as_backdate\(\) \{/m', $r359Smoke), preg_match_all('/(?:^|[;&|{(]|then|do)[ \t]*as_backdate [^\n(]/m', $r359Code) >= 25], [1, true]);
 
-preg_match('/^as_backdate\(\) \{\n(.*?)\n\}\n/ms', (string) file_get_contents((glob(KALETA_ROOT . '/tools/tests/smoke/0150-*.sh') ?: [''])[0]), $r359Helper);
+preg_match('/^as_backdate\(\) \{\n(.*?)\n\}\n/ms', (string) file_get_contents(KALETA_ROOT . '/tools/tests/smoke/lib.sh'), $r359Helper);
 preg_match("/php -r '(.*?)' -- /s", $r359Helper[1] ?? '', $r359HelperPhp);
 $r359Key = bin2hex(random_bytes(32));
 $r359Settings = new Kaleta\Core\Settings(new Kaleta\Core\Db('mysql:host=127.0.0.1;port=1;dbname=none', 'none', ''));

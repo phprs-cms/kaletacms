@@ -12,27 +12,10 @@ PHP
 (cd "$WORK/hook" && exec php -S "127.0.0.1:$HOOK_PORT" router.php > /dev/null 2>&1) & HOOK_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$HOOK_PORT/ping" && break; sleep 0.2; done; : > "$WORK/hook/calls.log"
 "${MYSQL[@]}" "$DB_NAME" -e "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('webhook_enquiries', 'https://hooks.example.com/crm'), ('webhook_test_url', 'http://127.0.0.1:$HOOK_PORT')"
-# hook_check <n>: is the n-th logged call signed with the site's secret? prints event|signature ok|uri
-hook_check() { php -r '$c = json_decode(explode("\n", trim(file_get_contents($argv[1])))[$argv[2] - 1] ?? "null", true); if (!$c) { echo "none"; exit; }
-  echo $c["event"], "|", hash_equals("sha256=" . hash_hmac("sha256", $c["ts"] . "." . $c["body"], $argv[3]), $c["sig"]) ? "signed" : "BAD", "|", $c["uri"];' -- "$WORK/hook/calls.log" "$1" "$(setting_plain webhook_secret)"; }
 curl -s -o "$WORK/formular.html" "$B/kontakt"
 grep -q 'class="ka-formular"' "$WORK/formular.html" && grep -q 'name="as_podpis"' "$WORK/formular.html" && echo "  ok     kontakt má poptávkový formulář" || { echo "  CHYBA  formulář na kontaktu"; ERRORS=$((ERRORS+1)); }
-field_value() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/formular.html" | head -1 | sed 's/.*value="//;s/"$//'; }
-# as_backdate <purpose> <time variable> <signature variable> (3.59, TESTS-11): instead of waiting out Antispam::MIN_SECONDS with
-# sleep 4, the form's time is signed a minute in the past with the site's secret key – the same HMAC as Core\Antispam::fields,
-# the product does not change. The page's own signature must belong to <purpose> first, so a wrong purpose fails here, not later.
-as_backdate() {
-  local as_key as_out; [ -n "${!2:-}" ] || return 0 # no form on the page: the submit that follows reports it
-  as_key=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'secret_key'")
-  if as_out=$(php -r '[, $purpose, $time, $signature, $key] = $argv; if (!hash_equals(hash_hmac("sha256", "$purpose|$time", $key), $signature)) { exit(1); }
-    $time = time() - 60; echo $time, " ", hash_hmac("sha256", "$purpose|$time", $key);' -- "$1" "${!2}" "${!3:-}" "$as_key"); then
-    printf -v "$2" '%s' "${as_out% *}"; printf -v "$3" '%s' "${as_out#* }"
-  else echo "  CHYBA  as_backdate: the signature of the form is not one for \"$1\""; ERRORS=$((ERRORS+1)); fi
-}
 FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis)
 grep -q 'method="post" action="/form"' "$WORK/formular.html" && ! grep -q 'action="/formular"' "$WORK/formular.html" && echo "  ok     3.7: a form posts to the English /form" || { echo "  CHYBA  3.7: form action: $(grep -o 'action="[^"]*"' "$WORK/formular.html" | sort -u | tr '\n' ' ')"; ERRORS=$((ERRORS+1)); }
-# 3.7: submit_form posts to the English /form, the checks right below to the Czech /formular (forms on pages cached before 3.7)
-submit_form() { curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$FORM_SOURCE" -d "prvek=$FORM_ELEMENT" -d zpet=/kontakt -d "as_cas=$FORM_TIME" -d "as_podpis=$FORM_SIGNATURE" "$@"; }
 # too fast a submit (autofill): its own code and the message „počkejte chvilku“ (wait a moment), not „nepodařilo se ověřit“ (could not verify)
 NOW=$(date +%s); FAST_SIGNATURE=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$FORM_SOURCE|$FORM_ELEMENT|$NOW" "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'secret_key'")")
 case "$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdroj=$FORM_SOURCE" -d "prvek=$FORM_ELEMENT" -d zpet=/kontakt -d "as_cas=$NOW" -d "as_podpis=$FAST_SIGNATURE" -d p0=A -d p1=a@example.cz -d p3=x -d p4=1)" in *result=rychle*) echo "  ok     příliš rychlé odeslání má vlastní výsledek";; *) echo "  CHYBA  příliš rychlé odeslání formuláře"; ERRORS=$((ERRORS+1));; esac

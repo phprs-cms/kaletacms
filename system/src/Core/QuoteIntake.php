@@ -43,21 +43,12 @@ final class QuoteIntake
         if (self::$preparing === []) {
             return;
         }
-        $ids = self::$preparing;
+        $jobs = [];
+        foreach (self::$preparing as $id) {
+            $jobs['draft quote ' . $id] = fn () => self::prepareDraft($app, $id); // a courtesy – when it fails, the enquiry stands and a person makes the quote
+        }
         self::$preparing = [];
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        } elseif (function_exists('litespeed_finish_request')) {
-            litespeed_finish_request();
-        }
-        ignore_user_abort(true);
-        foreach ($ids as $id) {
-            try {
-                self::prepareDraft($app, $id);
-            } catch (\Throwable) {
-                // a courtesy – the enquiry stands, a person makes the quote from it
-            }
-        }
+        AfterResponse::run($jobs);
     }
 
     /** How many drafts prepareLater() queued in this request (tests). */

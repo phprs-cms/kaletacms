@@ -35,22 +35,8 @@ P335_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWO
 sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('login', 'totp');
   INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat) VALUES ('pk335', '$P335_HASH', 'Passkey Tester', 'pk335@example.com', 'en', 1, '$(site_time)', '$(site_time)', 0)" > /dev/null
 P335_USER=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'pk335'")
-p335_page() { curl -s -b "$1" -c "$1" -o "$WORK/response" "$B/admin.php${2:-}"; csrf; } # p335_page <jar> [query] → the form token
 p335_password() { # <jar> [password] → HTTP code of the password step (the page stays in $WORK/response)
   local t; t=$(p335_page "$1"); curl -s -b "$1" -c "$1" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$t" -d user=pk335 --data-urlencode "password=${2:-$PASSWORD}"; }
-p335_code() { local t; t=$(csrf); curl -s -b "$1" -c "$1" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$t" -d krok=kod -d "kod=$2"; }
-p335_signed_in() { curl -s -b "$1" -o "$WORK/signed" "$B/admin.php?action=account"; grep -c 'name="co" value="profil"' "$WORK/signed" || true; }
-p335_passkey() { # <jar> <state> <flags> <counter> [id] [handle] → HTTP code of the passwordless sign-in (JSON in $WORK/response)
-  local t; t=$(p335_page "$1")
-  curl -s -b "$1" -c "$1" -o "$WORK/p335-options" -X POST "$B/admin.php" -d "_csrf=$t" -d krok=passkey_options
-  php "$WORK/pk335.php" assert "$2" "$P335_ORIGIN" "$3" "$4" "${5:--}" "${6:--}" < "$WORK/p335-options" > "$WORK/p335-assertion"
-  curl -s -b "$1" -c "$1" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$t" -d krok=passkey --data-urlencode "odpoved@$WORK/p335-assertion"; }
-p335_account() { curl -s -b "$1" -c "$1" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php?action=account" -d "_csrf=$P335_CSRF" "${@:2}"; }
-p335_register() { # <jar> <state> <flags> [extra post args…] → "<options code>|<save code>"
-  local jar="$1" state="$2" flags="$3" c1 c2; shift 3
-  c1=$(p335_account "$jar" -d co=klic_moznosti "$@"); cp "$WORK/response" "$WORK/p335-reg-options"
-  php "$WORK/pk335.php" register "$state" "$P335_ORIGIN" "$flags" < "$WORK/p335-reg-options" > "$WORK/p335-reg"
-  c2=$(p335_account "$jar" -d co=klic_uloz --data-urlencode "odpoved@$WORK/p335-reg" -d nazev="Laptop 335" "$@"); echo "$c1|$c2"; }
 J1="$WORK/jar-p335-1"; rm -f "$J1"
 
 curl -s -o "$WORK/response" "$B/admin.php"
@@ -86,7 +72,6 @@ expect "3.35 A: a passkey with UV signs in without a user name and password; the
   "200|1|1|1|1"
 J3="$WORK/jar-p335-3"; rm -f "$J3"
 p335_token=$(p335_page "$J3")
-p335_message() { php -r '$j = json_decode(file_get_contents($argv[1]), true); echo $j["chyba"] ?? "";' -- "$WORK/response"; }
 P335_REPLAY=$(curl -s -b "$J3" -c "$J3" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$p335_token" -d krok=passkey --data-urlencode "odpoved@$WORK/p335-assertion")
 P335_FAILED=$(p335_message) # the one answer of every failure, in the language of the sign-in page
 expect "3.35 A: the same assertion again (a replay) is refused – the challenge was used once" "$P335_REPLAY|$(grep -c 'did not succeed\|se nepovedlo' "$WORK/response")" "401|1"

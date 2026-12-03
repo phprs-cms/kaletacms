@@ -22,19 +22,10 @@ final class Notifications
             return; // N3261-1: never right after an update in the same process – the next request runs them with the new code
         }
         $s->set('notification_check', (string) time());
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        } elseif (function_exists('litespeed_finish_request')) {
-            litespeed_finish_request(); // 3.24: LiteSpeed hosting sends the answer first too
-        }
-        ignore_user_abort(true);
-        try {
-            Scheduler::run($app, 'visit', 8.0); // 2.8: the same job list as cron, only the jobs that may run on a visit
-        } catch (\Throwable $e) {
-            // background work must not break the site; the next attempt happens on the next visit – but it is logged (3.36, T3):
-            // a failing job is recorded by Scheduler::runOne, this is what fails around the jobs (the lock, the job table)
-            ErrorLog::write(ErrorLog::exception($e));
-        }
+        // 2.8: the same job list as cron, only the jobs that may run on a visit. Background work must not break the site; the
+        // next attempt happens on the next visit – a failing job is recorded by Scheduler::runOne, AfterResponse logs what
+        // fails around the jobs (the lock, the job table; 3.36, T3)
+        AfterResponse::run(['scheduler' => fn () => Scheduler::run($app, 'visit', 8.0)]);
     }
 
     /**
@@ -49,13 +40,15 @@ final class Notifications
         if (!self::answersFirst() || time() - $app->settings()->int('notification_check') < 60) {
             return;
         }
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close(); // the person's next click must not wait for the session these jobs would hold
-        }
-        // N324-2: the jobs are Kaleta's own changes, as on a visit – never logged as this person's (the change log, the
-        // notice board's audit trail, automatic blocks and redirects)
-        $app->auth()->forgetForBackground();
-        Language::runWith(Language::defaults($app->settings()), fn () => self::runInBackground($app));
+        AfterResponse::run(['admin background jobs' => function () use ($app): void {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close(); // the person's next click must not wait for the session these jobs would hold
+            }
+            // N324-2: the jobs are Kaleta's own changes, as on a visit – never logged as this person's (the change log, the
+            // notice board's audit trail, automatic blocks and redirects)
+            $app->auth()->forgetForBackground();
+            Language::runWith(Language::defaults($app->settings()), fn () => self::runInBackground($app));
+        }]);
     }
 
     /** Can this server send the answer before the background jobs run (no extra wait for the person)? */

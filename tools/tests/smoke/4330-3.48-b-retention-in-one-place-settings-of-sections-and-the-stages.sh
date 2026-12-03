@@ -1,6 +1,4 @@
 echo "== 3.48 B: every retention period on the Privacy tab (a shorter one confirmed on its own screen), the old forms leave them, Settings of sections, the stage arrows"
-b348_page() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?$1"; }
-b348_has() { grep -c -- "$1" "$WORK/response" | sed 's/^[1-9][0-9]*$/1/'; }
 b348_post() { # b348_post <screen query> <module&action query> <fields…>: opens the screen (the form token), posts, prints the redirect
   curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?$1" > /dev/null; local target="$2"; shift 2
   curl -s -b "$JAR" -c "$JAR" -o "$WORK/b348-post" -w '%{redirect_url}' -X POST "$B/admin.php?$target" -d "_csrf=$(csrf)" "$@"; }
@@ -17,7 +15,7 @@ features +applications +quotes +whistleblowing +bookings
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_months', '24'), ('job_applications_months', '0'), ('contacts_months', '24'), ('quotes_months', '36'), ('applications_months', '6'), ('applications_pool_months', '12'), ('whistleblowing_retention_months', '24'), ('cookies_log_months', '36'), ('enquiries_expiry', 'delete')" > /dev/null
 
 expect "3.48 B2: the Privacy tab starts with How long data is kept – a field per period of a feature that is on, bookings as enquiries, the fixed periods, off-site backups linked to Backups" \
-  "$(b348_page 'module=settings&tab=cookies')|$(b348_has 'id="retention"')|$(b348_has 'name="enquiries_months"')|$(b348_has 'name="whistleblowing_retention_months"')|$(b348_has 'name="cookies_log_months"')|$(b348_has 'Rezervace: jako poptávky')|$(b348_has 'module=settings&amp;tab=backups')|$(grep -c 'name="cookies_log_months"' "$WORK/response")" \
+  "$(admin_page 'module=settings&tab=cookies')|$(response_has 'id="retention"')|$(response_has 'name="enquiries_months"')|$(response_has 'name="whistleblowing_retention_months"')|$(response_has 'name="cookies_log_months"')|$(response_has 'Rezervace: jako poptávky')|$(response_has 'module=settings&amp;tab=backups')|$(grep -c 'name="cookies_log_months"' "$WORK/response")" \
   "200|1|1|1|1|1|1|1"
 
 # a longer period is saved at once; a shorter one waits for its own screen
@@ -27,7 +25,7 @@ B348_TO=$(b348_post 'module=settings&tab=cookies' 'module=settings&action=save' 
 expect "3.48 B2: a shorter one changes nothing until confirmed – the other change is saved, the address carries only the shorter number" \
   "$(printf '%s' "$B348_TO" | grep -c 'action=retention&enquiries_months=12$')|$(b348_get enquiries_months)|$(b348_get quotes_months)" "1|36|48"
 expect "3.48 B2: the confirmation screen names the change, the bookings and the job period that follow it, and the records past the new limit" \
-  "$(b348_page 'module=settings&action=retention&enquiries_months=12')|$(b348_has 'data-retention-harsher')|$(b348_has 'Poptávky: 36 měsíců → 12 měsíců')|$(b348_has 'Rezervace: 36 měsíců → 12 měsíců')|$(b348_has 'záznamů za novou lhůtou')|$(b348_get enquiries_months)" \
+  "$(admin_page 'module=settings&action=retention&enquiries_months=12')|$(response_has 'data-retention-harsher')|$(response_has 'Poptávky: 36 měsíců → 12 měsíců')|$(response_has 'Rezervace: 36 měsíců → 12 měsíců')|$(response_has 'záznamů za novou lhůtou')|$(b348_get enquiries_months)" \
   "200|1|1|1|1|36"
 B348_LOG=$(b348_logged settings)
 b348_post 'module=settings&action=retention&enquiries_months=12' 'module=settings&action=retention' -d enquiries_months=12 -d choice=cancel > /dev/null
@@ -51,7 +49,7 @@ expect "3.48 B2: saving another field of the Privacy tab confirms nothing" "$(b3
 b348_post 'module=settings&tab=cookies' 'module=settings&action=save' -d tab=cookies -d applications_months=6 $(b348_switches) > /dev/null
 expect "3.48 review: the Applications period posted unchanged (the row on the page) confirms nothing either" "$(b348_get applications_retention_confirmed)" "0"
 expect "3.48 review: the Privacy tab names the waiting moved application and offers the confirmation beside the period" \
-  "$(b348_page 'module=settings&tab=cookies')|$(b348_has 'data-applications-retention-pending')|$(b348_has 'name="applications_retention_confirm"')" "200|1|1"
+  "$(admin_page 'module=settings&tab=cookies')|$(response_has 'data-applications-retention-pending')|$(response_has 'name="applications_retention_confirm"')" "200|1|1"
 b348_post 'module=settings&tab=cookies' 'module=settings&action=save' -d tab=cookies -d applications_months=6 -d applications_retention_confirm=1 -d cookies_policy_url=javascript:alert $(b348_switches) > /dev/null
 expect "3.48 review: the ticked confirmation in a save with an invalid field confirms nothing" "$(b348_get applications_retention_confirmed)" "0"
 b348_post 'module=settings&tab=cookies' 'module=settings&action=save' -d tab=cookies -d applications_months=6 -d applications_retention_confirm=1 $(b348_switches) > /dev/null
@@ -66,7 +64,7 @@ b348_post 'module=quotes&action=settings' 'module=quotes&action=settings_save' -
 b348_post 'module=whistleblowing' 'module=whistleblowing&action=settings' $([ "$(b348_get whistleblowing_enabled)" = 1 ] && echo -d enabled=1) $(b348_get whistleblowing_readers | tr ',' '\n' | sed '/^$/d;s/^/-d readers[]=/') --data-urlencode "intro=$(b348_get whistleblowing_intro)" > /dev/null
 expect "3.48 B2: Enquiries, Applications, Quotes and Whistleblowing saved without their retention fields leave every period unchanged" "$(b348_periods)|$(b348_get triage_assistant)" "$B348_BEFORE|1"
 expect "3.48 B2: the four screens show the period as a line that links to the Privacy tab" \
-  "$(b348_page 'module=enquiries' > /dev/null; b348_has 'data-retention="enquiries"')$(b348_page 'module=quotes&action=settings' > /dev/null; b348_has 'data-retention="quotes"')$(b348_page 'module=applications&action=settings' > /dev/null; b348_has 'data-retention="talent_pool"')$(b348_page 'module=whistleblowing' > /dev/null; b348_has 'data-retention="whistleblowing"')|$(b348_has 'module=settings&amp;tab=cookies#whistleblowing_retention_months')" "1111|1"
+  "$(admin_page 'module=enquiries' > /dev/null; response_has 'data-retention="enquiries"')$(admin_page 'module=quotes&action=settings' > /dev/null; response_has 'data-retention="quotes"')$(admin_page 'module=applications&action=settings' > /dev/null; response_has 'data-retention="talent_pool"')$(admin_page 'module=whistleblowing' > /dev/null; response_has 'data-retention="whistleblowing"')|$(response_has 'module=settings&amp;tab=cookies#whistleblowing_retention_months')" "1111|1"
 # a page of 3.47 still open posts the old fields: 3.50.1 (D1) – a longer period is saved at once, a shorter one is held for the
 # confirmation screen of Settings (not saved, nothing in the change log until it is confirmed there)
 B348_ELOG=$(b348_logged enquiries)
@@ -92,7 +90,7 @@ expect "3.48 B5: processing_record carries the retention rows (key, label, value
 
 # Settings of sections: the links to the settings that live in the sections, no Save button
 expect "3.48 B3: Settings of sections – a tab after General with the sections' settings (Quotes, Applications, the stages) and no Save button" \
-  "$(b348_page 'module=settings&tab=sections')|$(b348_has 'module=quotes&amp;action=settings')|$(b348_has 'module=pipeline&amp;action=stages')|$(b348_has 'module=applications&amp;action=settings')|$(b348_has 'class="tl" type="submit" value=')" "200|1|1|1|0"
+  "$(admin_page 'module=settings&tab=sections')|$(response_has 'module=quotes&amp;action=settings')|$(response_has 'module=pipeline&amp;action=stages')|$(response_has 'module=applications&amp;action=settings')|$(response_has 'class="tl" type="submit" value=')" "200|1|1|1|0"
 
 # the stage arrows: a shift saves the new order; the filtered-empty board says so once
 B348_STAGES=$( (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); foreach (Kaleta\Core\Deals::stages($app->settings()) as $i => $s) { echo "-d key[]=", $s["key"], " -d label[]=", rawurlencode($s["label"]), " -d kind[]=", $s["kind"], " -d order[]=", $i + 1, " "; }') )
@@ -102,9 +100,9 @@ expect "3.48 B4: Move down on the first stage saves it second" \
   "$( (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); echo implode(",", array_slice(array_column(Kaleta\Core\Deals::stages($app->settings()), "key"), 0, 2));') )" \
   "$(printf '%s' "$B348_FIRST" | awk -F, '{print $2 "," $1}')"
 expect "3.48 B4: the stage editor has the arrows (hidden order, no number fields) and says how many deals a stage still holds" \
-  "$(b348_page 'module=pipeline&action=stages')|$(b348_has 'name="shift" value="up:1"')|$(b348_has 'type="number" id="etapa-poradi')|$(b348_has 'class="vychozi-odeslani"')" "200|1|0|1"
+  "$(admin_page 'module=pipeline&action=stages')|$(response_has 'name="shift" value="up:1"')|$(response_has 'type="number" id="etapa-poradi')|$(response_has 'class="vychozi-odeslani"')" "200|1|0|1"
 expect "3.48 B4: a filter that matches no deal – one line with Clear filter above the board, the columns print no \"No deal here\"" \
-  "$(b348_page 'module=pipeline&search=zzz-b348-nothing')|$(b348_has 'data-pipeline-no-match')|$(b348_has 'data-stage-empty')|$(b348_has 'data-pipeline-reason')" "200|1|0|1"
+  "$(admin_page 'module=pipeline&search=zzz-b348-nothing')|$(response_has 'data-pipeline-no-match')|$(response_has 'data-stage-empty')|$(response_has 'data-pipeline-reason')" "200|1|0|1"
 
 # everything back as it was
 sq "DELETE FROM ka_applications WHERE name = 'B348 moved'; DELETE FROM ka_api_tokeny WHERE nazev = 'b348 full';

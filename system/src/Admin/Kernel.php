@@ -155,8 +155,8 @@ final class Kernel
         'whistleblowing' => ['detail', 'reply', 'status', 'attachment'], // the reports; the channel's setup and footer link are public
         'transfer' => ['report_start', 'report', 'report_delete', 'export', 'download', 'delete_export'], // reading the old site, exports
         'settings' => self::SETTINGS_NEUTRAL,
-        'status' => [...self::SETTINGS_NEUTRAL, 'save'], // its form saves the System status tab only
-        'claude_settings' => [...self::SETTINGS_NEUTRAL, 'save', 'instructions_seen'], // the instructions and guardrails of Claude
+        'status' => ['save', 'config_permissions', 'user_ini', 'delete_log', 'test_mail', 'domain_check'], // its form saves the System status tab only
+        'claude_settings' => ['save', 'instructions_seen', 'test_mail', 'domain_check'], // the instructions and guardrails of Claude
     ];
 
     /** The Settings tabs no visitor sees; a save of any other tab (or of the old single General form) clears the page cache. */
@@ -609,7 +609,7 @@ final class Kernel
         $privacyPage = \Kaleta\Core\SettingsRules::privacyPolicyPage($db, $s);
         $steps = [
             // done only after the user's own choice: appearance and pages from the starter site do not count
-            ['Give your site a face', 'Logo, main colour and fonts.', 'admin.php?module=appearance', $s->get('logo') !== '' || $s->bool('appearance_saved') || $s->get('brand_accent') !== ''],
+            ['Give your site a face', 'Logo, main colour and fonts.', 'admin.php?module=appearance', $s->get('logo') !== '' || $s->bool('appearance_saved')], // a colour of the older Identity: 0145 set appearance_saved
             ['Fill in business details', 'Address, phone and opening hours appear on the contact page, in the footer and to search engines.', 'admin.php?module=business', $s->get('company_street') !== '' && ($s->get('company_phone') !== '' || $s->get('company_email') !== '' || $s->get('site_email') !== '')],
             // 3.45 (CPO 6, O3): a site being moved here gets the move instead of "Prepare your pages" (moveStep)
             self::moveStep($app) ?? ['Prepare your pages', 'About us, Services, Contact – and pick the home page in Settings.', 'admin.php?module=pages', (int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE smazano IS NULL AND zobrazit = 1') >= 3 && $s->int('home_page') > 0

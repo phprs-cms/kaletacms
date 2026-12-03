@@ -1,6 +1,4 @@
 echo "== 3.50.1 release review: the application form watch notes its first run before the scan, names a page that only lost its form and a deleted pop-up, and counts a collection's category pages as a place"
-r682_watch() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); echo Kaleta\Builder\ApplicationFormWatch::run($app);'); }
-r682_says() { if [[ "$1" == *"$2"* ]]; then echo "$3"; else echo "$1"; fi; }
 R682_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 R682_STATE=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'application_forms_watch'")
 R682_JOB=$(sq "SELECT CONCAT_WS('|', IFNULL(last_run, ''), IFNULL(last_ok, ''), last_error, failures, runs, duration_ms) FROM ka_jobs WHERE name = 'application_forms'")
@@ -19,16 +17,16 @@ r682_excerpt() { sq "SELECT excerpt FROM ka_notifications WHERE kind = 'form_unr
 
 # the first run after an update: the job has no row yet – the run notes itself all the same
 sq "DELETE FROM ka_jobs WHERE name = 'application_forms'; DELETE FROM ka_nastaveni WHERE promenna = 'application_forms_watch'" > /dev/null
-R682_W1=$(r682_watch)
+R682_W1=$(form_watch)
 expect "3.50.1 release review: the watch's first run writes its row in the background jobs before the scan (no row before); a pop-up limited to a hidden page and a collection without item pages but with a category counts as reachable" \
-  "$(r682_says "$R682_W1" 'started, ' started)|$(sq "SELECT COUNT(*) FROM ka_jobs WHERE name = 'application_forms' AND last_run IS NOT NULL")|$(sq "SELECT JSON_CONTAINS(hodnota, '$R682_CAT', '\$.popups') FROM ka_nastaveni WHERE promenna = 'application_forms_watch'")" \
+  "$(says_when "$R682_W1" 'started, ' started)|$(sq "SELECT COUNT(*) FROM ka_jobs WHERE name = 'application_forms' AND last_run IS NOT NULL")|$(sq "SELECT JSON_CONTAINS(hodnota, '$R682_CAT', '\$.popups') FROM ka_nastaveni WHERE promenna = 'application_forms_watch'")" \
   "started|1|1"
 
 # the form taken off a living page and a pop-up deleted: the bell names the page by its title and says a pop-up was deleted
 sq "UPDATE ka_stranky SET stavba = '$R682_PLAIN' WHERE ids = $R682_PAGE; DELETE FROM ka_popupy WHERE idpp = $R682_POP" > /dev/null
-R682_W2=$(r682_watch)
+R682_W2=$(form_watch)
 expect "3.50.1 release review: a page that only lost its form is named by its title, not \"deleted page\"; a deleted pop-up is called a deleted pop-up (in the language of the site)" \
-  "$(r682_says "$R682_W2" 'unreachable 2' alerted)|$(r682_excerpt "form:page:$R682_PAGE")|$(r682_excerpt "form:popup:$R682_POP" | sed 's/^smazané pop-up okno$/deleted pop-up/')" \
+  "$(says_when "$R682_W2" 'unreachable 2' alerted)|$(r682_excerpt "form:page:$R682_PAGE")|$(r682_excerpt "form:popup:$R682_POP" | sed 's/^smazané pop-up okno$/deleted pop-up/')" \
   "alerted|R682 careers|deleted pop-up"
 
 # clean-up

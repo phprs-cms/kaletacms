@@ -108,6 +108,9 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 :where(.clanek-popisek) { margin-top: 8px; font: 13px/1.45 system-ui, sans-serif; opacity: 0.75; }
 :where(.clanek-foto-autor) { white-space: nowrap; opacity: 0.85; }
 
+/* ---------- frame of a system page (Front\Kernel::systemPage: comparison, testimonial, whistleblowing channel, password form) ---------- */
+:where(.ka-porovnani-stranka) { display: grid; gap: var(--ka-mezera-m); max-width: var(--ka-sirka); margin-inline: auto; padding: var(--ka-mezera-xl) var(--ka-mezera-m); }
+
 /* ---------- print ---------- */
 @media print {
 	.hlavicka, .paticka, nav, form, .ka-sdileni, .ka-osnova, .ka-medium-spustit, .cookies-lista, .cookies-znovu, .ka-upravit-zde { display: none !important; }
@@ -182,6 +185,19 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 		:is(.ka-nav-menu, .navigace) .ka-jazyky-vyber [popover] :is(a, button) { width: auto; gap: 0.4em; padding: 0.45em 0.7em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni-plne, 999px); }
 		:is(.ka-nav-menu, .navigace) .ka-tema { margin-inline-start: 0; }
 	}
+}
+
+/* ---------- comparing products (Front\Kernel::compareProducts) and the floating bar of the enquiry and comparison (image/web.js):
+   layer stavitel, so the layout's img and a rules do not override them ---------- */
+@layer stavitel {
+	.ka-porovnani { width: 100%; border-collapse: collapse; }
+	.ka-porovnani th, .ka-porovnani td { padding: 0.6em 0.8em; border-bottom: 1px solid var(--ka-barva-linka); text-align: start; vertical-align: top; }
+	.ka-porovnani thead img { display: block; width: 100%; max-width: 12rem; height: auto; margin-bottom: 0.5em; }
+	.ka-porovnani-obal { overflow-x: auto; }
+	.ka-lista-porovnani { position: fixed; inset: auto 1rem 1rem auto; z-index: 60; display: flex; gap: 0.5em; align-items: center; padding: 0.5em 0.75em; border-radius: var(--ka-zaobleni-m);
+		background: var(--ka-barva-text); color: var(--ka-barva-pozadi); box-shadow: var(--ka-stin-m); font-size: 0.9em; }
+	.ka-lista-porovnani a, .ka-lista-porovnani button { color: inherit; font: inherit; }
+	.ka-lista-porovnani button { background: none; border: 0; text-decoration: underline; cursor: pointer; }
 }
 
 /* ---------- popups (Builder\Popups, triggers in image/web.js): colors and shapes from the site's design system ---------- */

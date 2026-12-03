@@ -27,7 +27,6 @@ for row in "vcera|$YESTERDAY_D 10:00|" "dnes-cely-den|$TODAY_D|" "zitra|$TOMORRO
   IFS='|' read -r slug od do <<< "$row"
   mcp save_collection_item "{\"collection\":\"obdobi-test\",\"name\":\"$slug\",\"slug\":\"$slug\",\"values\":{\"od\":\"$od\",\"do\":\"$do\"},\"visible\":true}" > /dev/null
 done
-period() { php -r 'require $argv[1] . "/system/bootstrap.php"; [$sql, $p] = Kaleta\Builder\Collections::periodCondition($argv[2], "od", $argv[3], date("Y-m-d H:i")); echo str_replace("?", "'"'"'" . $p[0] . "'"'"'", $sql);' "$ROOT" "$1" "$2"; }
 in_period() { sq "SELECT GROUP_CONCAT(seo_link ORDER BY seo_link) FROM ka_kolekce_polozky WHERE idk = (SELECT idk FROM ka_kolekce WHERE seo_link = 'obdobi-test') AND $(period "$1" "$2")"; }
 expect "period: upcoming – not ended (today's whole day counts, an event with an end that has not passed too)" "$(in_period nadchazejici do)" "dnes-cely-den,probiha,zitra"
 expect "period: past – ended yesterday" "$(in_period minule do)" "vcera,vyveseno"

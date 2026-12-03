@@ -1,5 +1,4 @@
 echo "== 3.46.1 re-audit M1, M2, M3, M5, L1, L2, L5: a restore erases a person found by a form field, a merge note or a queued body, deletes an application its applicant deleted, keeps today's access settings; the administration waits for a restore; a page's head code needs the proof"
-r200_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $s = $app->settings(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R200_DIR="$WORK/web/storage/zalohy"; R200_NOW=$(site_time); R200_HEX() { php -r 'echo bin2hex(random_bytes((int) $argv[1]));' -- "${1:-32}"; }
 R200_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 R200_KEYS="'whistleblowing_readers', 'claude_destructive', 'tasks_token', 'webhook_url'"
@@ -17,15 +16,15 @@ sq "INSERT INTO ka_poptavky (datum, formular, email, data) VALUES ('$R200_NOW', 
 R200_ENQ=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE formular = 'R200 form'"); R200_CONTACT=$(sq "SELECT MAX(id) FROM ka_contacts WHERE name = 'R200 colleague'")
 sq "INSERT INTO ka_contact_activities (contact_id, kind, text, happened_at, created_at, merged_email) VALUES ($R200_CONTACT, 'note', 'Merged with the contact #1 (r200-merged@example.cz).', '$R200_NOW', '$R200_NOW', 'r200-merged@example.cz')" > /dev/null
 R200_DELIVERY=$(sq "SELECT MAX(id) FROM ka_webhook_deliveries WHERE event = 'r200'"); R200_APP=$(sq "SELECT MAX(id) FROM ka_applications WHERE name = 'R200 applicant'")
-R200_MADE=$(r200_php 'echo Kaleta\Core\Backup::create($db, "r200", false);')
-R200_FILE="kaleta-$(site_time '-2 minutes' Ymd-His)-r200-$(R200_HEX 4)-$(r200_php 'echo Kaleta\Core\Backup::siteMark($db);').sql.gz"
+R200_MADE=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r200", false);')
+R200_FILE="kaleta-$(site_time '-2 minutes' Ymd-His)-r200-$(R200_HEX 4)-$(app_db_settings_php 'echo Kaleta\Core\Backup::siteMark($db);').sql.gz"
 mv "$R200_DIR/$R200_MADE" "$R200_DIR/$R200_FILE"; touch -t "$(site_time '-2 minutes' YmdHi)" "$R200_DIR/$R200_FILE"
 
 # --- after the backup: the three people are erased (each found only through a field, a merge note, a queued body), the applicant
 # deletes the application through the talent-pool link, a reader is taken off the channel, Claude's deletions and the cron secret change
-r200_php 'foreach (["r200-field@example.cz", "r200-merged@example.cz", "r200-queued@example.cz"] as $e) { Kaleta\Core\PersonalData::erase($app, $e); } echo Kaleta\Core\TalentPool::remove($app, $a[0]) ? "removed" : "kept";' "$R200_TOKEN" > "$WORK/r200-erase"
+app_db_settings_php 'foreach (["r200-field@example.cz", "r200-merged@example.cz", "r200-queued@example.cz"] as $e) { Kaleta\Core\PersonalData::erase($app, $e); } echo Kaleta\Core\TalentPool::remove($app, $a[0]) ? "removed" : "kept";' "$R200_TOKEN" > "$WORK/r200-erase"
 expect "3.46.1 re-audit M1: erased today – the field-only enquiry, the merged customer record and the queued body; the applicant's deletion is on record" \
-  "$(cat "$WORK/r200-erase")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE idp = $R200_ENQ")|$(sq "SELECT COUNT(*) FROM ka_contacts WHERE id = $R200_CONTACT")|$(sq "SELECT body IS NULL FROM ka_webhook_deliveries WHERE id = $R200_DELIVERY")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $R200_APP")|$(sq "SELECT COUNT(*) FROM ka_restore_ledger WHERE kind = 'application_deleted' AND hash = '$(r200_php 'echo Kaleta\Core\RestoreLedger::applicationFingerprint($db, (int) $a[0], "r200-applicant@example.cz");' "$R200_APP")'")" \
+  "$(cat "$WORK/r200-erase")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE idp = $R200_ENQ")|$(sq "SELECT COUNT(*) FROM ka_contacts WHERE id = $R200_CONTACT")|$(sq "SELECT body IS NULL FROM ka_webhook_deliveries WHERE id = $R200_DELIVERY")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $R200_APP")|$(sq "SELECT COUNT(*) FROM ka_restore_ledger WHERE kind = 'application_deleted' AND hash = '$(app_db_settings_php 'echo Kaleta\Core\RestoreLedger::applicationFingerprint($db, (int) $a[0], "r200-applicant@example.cz");' "$R200_APP")'")" \
   "removed|0|0|1|0|1"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('whistleblowing_readers', '9999'), ('claude_destructive', '0'), ('tasks_token', 'r200-new-token'), ('webhook_url', 'https://example.invalid/r200-new')" > /dev/null
 
@@ -40,7 +39,7 @@ expect "3.46.1 re-audit M5: the readers of the whistleblowing channel, Claude's 
   "9999|0|r200-new-token|https://example.invalid/r200-old|1"
 
 # --- M2: while another request restores, every administration request waits (503) and reads no account; afterwards it works
-r200_php '$today = Kaleta\Core\RestoreLedger::capture($db); Kaleta\Core\RestoreLedger::lock($db); Kaleta\Core\RestoreLedger::begin($today, $a[0], $a[0], null); sleep(5); Kaleta\Core\RestoreLedger::end();' "$R200_FILE" > /dev/null & R200_PID=$!
+app_db_settings_php '$today = Kaleta\Core\RestoreLedger::capture($db); Kaleta\Core\RestoreLedger::lock($db); Kaleta\Core\RestoreLedger::begin($today, $a[0], $a[0], null); sleep(5); Kaleta\Core\RestoreLedger::end();' "$R200_FILE" > /dev/null & R200_PID=$!
 for i in $(seq 1 30); do [ -f "$R200_DIR/.restore-state" ] && break; sleep 0.2; done
 expect "3.46.1 re-audit M2: during a restore under way the administration answers 503 (a page and a script's request), the sign-in page too" \
   "$(curl -s -b "$JAR" -o "$WORK/r200-busy" -w '%{http_code}' "$B/admin.php")|$(grep -c -e 'A restore of the database is under way' -e 'Probíhá obnova databáze' "$WORK/r200-busy" || true)|$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' -H 'Accept: application/json' "$B/admin.php?module=pages")|$(curl -s -o /dev/null -w '%{http_code}' "$B/admin.php")" \
@@ -55,10 +54,10 @@ R200_USER=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'r200admin'"); R200_JA
 curl -s -b "$R200_JAR" -c "$R200_JAR" -o "$WORK/r200-login" "$B/admin.php"
 curl -s -b "$R200_JAR" -c "$R200_JAR" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(grep -o -m1 'name="_csrf" value="[a-f0-9]*"' "$WORK/r200-login" | head -1 | sed 's/.*value="//;s/"//')" -d "user=r200admin" --data-urlencode "password=$R200_PASS"
 curl -s -b "$R200_JAR" -c "$R200_JAR" -o "$WORK/r200-in" "$B/admin.php"; R200_SIGNED=$(grep -q 'class="login-pole"' "$WORK/r200-in" && echo 1 || echo 0)
-R200_DEAD=$(r200_php 'echo Kaleta\Core\Backup::create($db, "r200dead", false);') # holds the administrator unblocked
+R200_DEAD=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r200dead", false);') # holds the administrator unblocked
 sq "UPDATE ka_uzivatele SET blokovat = 1 WHERE idu = $R200_USER" > /dev/null # blocked today
-R200_SAFE=$(r200_php 'echo Kaleta\Core\Backup::create($db, "r200safe", false);')
-r200_php '$file = $a[0]; $made = Kaleta\Core\RestoreLedger::backupTime($file); $today = Kaleta\Core\RestoreLedger::capture($db, $made, (int) $a[1]);
+R200_SAFE=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r200safe", false);')
+app_db_settings_php '$file = $a[0]; $made = Kaleta\Core\RestoreLedger::backupTime($file); $today = Kaleta\Core\RestoreLedger::capture($db, $made, (int) $a[1]);
   Kaleta\Core\RestoreLedger::begin($today, $file, $a[2], $made); Kaleta\Core\Backup::restore($db, $file); Kaleta\Core\RestoreLedger::restored($made); /* the request dies here */' "$R200_DEAD" "$R200_ADMIN" "$R200_SAFE" > /dev/null
 touch "$R200_DIR/.restore-$(R200_HEX 6).sql" # the decrypted copy a dead restore of an encrypted backup leaves (L2)
 expect "3.46.1 re-audit M2: the blocked administrator was signed in; the dead restore put the backup's unblocked row back" \
@@ -69,8 +68,8 @@ expect "3.46.1 re-audit M2, L2: the administration request finishes the restore 
   "1|1|gone|0"
 
 # --- L5: "Retry failed transfers" restarts only what failed, not what a restore stopped
-sq "INSERT INTO ka_odber_fronta (email, akce, dalsi, chyba, vytvoreno) VALUES ('r200-stopped@example.cz', 'pridat', NULL, '$(r200_php 'echo Kaleta\Core\RestoreLedger::STOPPED;')', '$R200_NOW'), ('r200-failed@example.cz', 'pridat', NULL, 'HTTP 500', '$R200_NOW')" > /dev/null
-r200_php 'Kaleta\Core\Newsletter::retry($app);' > /dev/null
+sq "INSERT INTO ka_odber_fronta (email, akce, dalsi, chyba, vytvoreno) VALUES ('r200-stopped@example.cz', 'pridat', NULL, '$(app_db_settings_php 'echo Kaleta\Core\RestoreLedger::STOPPED;')', '$R200_NOW'), ('r200-failed@example.cz', 'pridat', NULL, 'HTTP 500', '$R200_NOW')" > /dev/null
+app_db_settings_php 'Kaleta\Core\Newsletter::retry($app);' > /dev/null
 expect "3.46.1 re-audit L5: a retry restarts the failed transfer and leaves the one a restore stopped" \
   "$(sq "SELECT GROUP_CONCAT(IF(dalsi IS NULL, 'stopped', 'retried') ORDER BY email) FROM ka_odber_fronta WHERE email LIKE 'r200-%'")" "retried,stopped"
 

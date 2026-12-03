@@ -46,19 +46,19 @@ foreach (['formal', 'informal'] as $register) {
 }
 check('Deutsch du: the Claude panel suggestions have no Sie in the informal administration', $suggestionsLeft, []);
 check('Deutsch du: the register picks the dictionary (site, admin), is restored after runWith, and English ignores it', [
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.'), '', 'formal'),
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.'), '', 'informal'),
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.'), 'admin-', 'informal'),
-    Kaleta\Core\Language::runWith('en', fn (): string => t('Enter at least 3 characters.'), '', 'informal'),
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?'), '', 'formal'),
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?'), '', 'informal'),
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?'), 'admin-', 'informal'),
+    Kaleta\Core\Language::runWith('en', fn (): string => t('How can we help you?'), '', 'informal'),
     Kaleta\Core\Language::runWith('de', fn (): string => Kaleta\Core\Language::runWith('de', fn (): string => 'x', '', 'informal') . Kaleta\Core\Language::register(), '', 'formal'),
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.'), '', 'nonsense'),
-], ['Geben Sie mindestens 3 Zeichen ein.', 'Gib mindestens 3 Zeichen ein.', 'Gib mindestens 3 Zeichen ein.', 'Enter at least 3 characters.', 'xformal', 'Geben Sie mindestens 3 Zeichen ein.']);
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?'), '', 'nonsense'),
+], ['Wie können wir Ihnen helfen?', 'Wie können wir dir helfen?', 'Wie können wir dir helfen?', 'How can we help you?', 'xformal', 'Wie können wir Ihnen helfen?']);
 Kaleta\Core\Language::setSiteRegister('informal');
 Kaleta\Core\Language::setAdminRegister('formal');
 check('Deutsch du: without an explicit register the site follows german_register and the administration the user’s choice', [
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.')),
-    Kaleta\Core\Language::runWith('de', fn (): string => t('Enter at least 3 characters.'), 'admin-'),
-], ['Gib mindestens 3 Zeichen ein.', 'Geben Sie mindestens 3 Zeichen ein.']);
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?')),
+    Kaleta\Core\Language::runWith('de', fn (): string => t('How can we help you?'), 'admin-'),
+], ['Wie können wir dir helfen?', 'Wie können wir Ihnen helfen?']);
 Kaleta\Core\Language::setSiteRegister('formal');
 Kaleta\Core\Language::set('cs', 'admin-');
 // the form of address of the visitors reaches Claude: the connection instructions, site_info and the text copied from the dashboard

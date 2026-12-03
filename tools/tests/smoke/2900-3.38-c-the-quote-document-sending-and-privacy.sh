@@ -5,14 +5,10 @@ C338_SMTP=$((PORT + 3)); mkdir -p "$WORK/smtp-c338"; command php "$ROOT/tools/fa
 C338_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'"); C338_OLD_EMAIL=$(sq "SELECT email FROM ka_uzivatele WHERE idu = $C338_ADMIN")
 sq "UPDATE ka_uzivatele SET email = 'obchod338@firma.example' WHERE idu = $C338_ADMIN; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('smtp_port', '$C338_SMTP'),
   ('smtp_encryption', 'zadne'), ('smtp_user', ''), ('mail_from', 'web@example.cz'), ('quote_vat_rate', '21'), ('quote_terms', 'Dodání do 4 týdnů.'), ('quote_footer', 'Firma 338 s.r.o., zapsaná u KS v Brně')" > /dev/null
-c338_eml() { php -r '[$h, $b] = explode("\r\n\r\n", file_get_contents($argv[1]), 2); echo $h, "\n"; preg_match("/^Subject: (.*)$/m", $h, $s); echo "Subject-Decoded: ", mb_decode_mimeheader(trim($s[1] ?? "")), "\n";
-  preg_match_all("/base64\r\n\r\n([A-Za-z0-9+\/=\r\n]+)/", $b, $p); foreach ($p[1] as $x) { echo base64_decode($x), "\n"; }
-  if ($p[1] === [] && preg_match("/^Content-Transfer-Encoding: base64/mi", $h)) { echo base64_decode(preg_replace("/\s+/", "", $b)), "\n"; }' -- "$1"; }
-c338_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 C338_CANARY='87654.32'
 
 # three drafts for one customer: from an enquiry with a deal (the admin sends it), one whose e-mail is not the customer's own, and one for Claude
-c338_php '$c = $db->insert("contacts", ["email" => "zakaznik338@example.cz", "email_norm" => "zakaznik338@example.cz", "name" => "Zdena Zákaznice", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
+app_db_php '$c = $db->insert("contacts", ["email" => "zakaznik338@example.cz", "email_norm" => "zakaznik338@example.cz", "name" => "Zdena Zákaznice", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
   $e = $db->insert("poptavky", ["datum" => date("Y-m-d H:i:s"), "formular" => "Poptávka 338", "tema" => "Laser C338", "email" => "zakaznik338@example.cz", "contact_id" => $c, "stav" => 0, "data" => json_encode([["Zpráva", "Chci nabídku"]])]);
   $d = Kaleta\Core\Deals::save($app, null, ["title" => "Laser pro Zdenu", "source_enquiry_id" => $e, "contact_id" => $c], (int) $a[0]);
   $line = [["name" => "Laser C338", "code" => "LC338", "quantity" => "2", "unit" => "ks", "unit_price" => $a[1], "vat_rate" => "21"], ["name" => "Montáž", "quantity" => "1", "unit" => "h", "unit_price" => "1500", "vat_rate" => "21"]];
@@ -36,10 +32,10 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&act
   --data-urlencode $'message=Dobrý den,\nposíláme nabídku.' -d set_deal_value=1
 C338_NUMBER=$(sq "SELECT number FROM ka_quotes WHERE id = $C338_Q1")
 expect "3.38 C: the sent quote has its number, the e-mail row, a link (only its hash) and the deal its net total" \
-  "$(c338_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); $h = $db->value("SELECT token_hash FROM {quotes} WHERE id = ?", [(int) $a[0]]);
+  "$(app_db_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); $h = $db->value("SELECT token_hash FROM {quotes} WHERE id = ?", [(int) $a[0]]);
     echo $q === null ? "missing" : implode("|", [$q["status"], (int) ($q["number"] !== null), (int) ($q["sent_mail"] !== null), strlen((string) $h), (int) ((string) $q["token_expires_at"] > Kaleta\Core\Clock::now()), $q["history"][1]["action"] ?? "-"]);' "$C338_Q1" 2>&1)|$(sq "SELECT value FROM ka_deals WHERE id = $C338_DEAL")" \
   "sent|1|1|64|1|sent|$(sq "SELECT total_net FROM ka_quotes WHERE id = $C338_Q1")"
-F=$(grep -l "^X-Rcpt-To: zakaznik338@example.cz" "$WORK"/smtp-c338/*.eml 2>/dev/null | tail -1 || true); if [ -n "$F" ]; then c338_eml "$F" > "$WORK/c338-eml"; else : > "$WORK/c338-eml"; fi
+F=$(grep -l "^X-Rcpt-To: zakaznik338@example.cz" "$WORK"/smtp-c338/*.eml 2>/dev/null | tail -1 || true); if [ -n "$F" ]; then eml "$F" > "$WORK/c338-eml"; else : > "$WORK/c338-eml"; fi
 C338_LINK=$(grep -o "$B/quote/[a-f0-9]\{64\}" "$WORK/c338-eml" | head -1); C338_TOKEN="${C338_LINK##*/}"
 expect "3.38 C (A-13): one recipient, Reply-To the sender, the subject with the number; the text has the message, the number, the total and the link" \
   "$(grep -c '^X-Rcpt-To:' "$F" 2>/dev/null)|$(grep -c '^Reply-To: obchod338@firma.example' "$WORK/c338-eml")|$(grep -c "^Subject-Decoded: Nabídka $C338_NUMBER – Laser pro dílnu" "$WORK/c338-eml")|$(grep -c '^posíláme nabídku.$' "$WORK/c338-eml")|$(grep -c "Číslo nabídky: $C338_NUMBER" "$WORK/c338-eml")|$(grep -c 'Celkem včetně DPH: 213' "$WORK/c338-eml")|${#C338_TOKEN}" \
@@ -66,7 +62,7 @@ for c338_path in "/robots.txt" "/sitemap.xml" "/llms.txt" "/hledani?q=Laser" "/f
   curl -s -o "$WORK/c338-public" "$B$c338_path"; grep -q "87654\|87[^0-9<]\{1,3\}654\|$C338_TOKEN\|$C338_NUMBER" "$WORK/c338-public" && C338_LEAKS="$C338_LEAKS $c338_path"
 done
 expect "3.38 C (A4): the quote is in no public listing (sitemap, llms.txt, search, feed, home) and robots.txt keeps /quote/ out" "${C338_LEAKS// /}|$(curl -s "$B/robots.txt" | grep -c '^Disallow: /quote/$')" "|1"
-c338_php 'Kaleta\Core\Prices::save($app, Kaleta\Core\Prices::defaultList($db, $app->settings())["id"], ["code" => "LC338", "label" => "Laser C338", "unit_price" => "1"], 0);' > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\Prices::save($app, Kaleta\Core\Prices::defaultList($db, $app->settings())["id"], ["code" => "LC338", "label" => "Laser C338", "unit_price" => "1"], 0);' > /dev/null 2>&1 || true
 curl -s -o "$WORK/c338-page" "$C338_LINK"
 expect "3.38 C: a later price change never rewrites the document the customer has" "$(grep -o '87[^0-9<]*654,32' "$WORK/c338-page" | wc -l | tr -d ' ')" "1"
 
@@ -94,7 +90,7 @@ mcp send_quote "{\"id\":$C338_Q3,\"confirm\":true,\"message\":\"Dobrý den, nab�
 expect "3.38 C MCP: with confirm on a full connection the quote goes to the customer's own address, numbered" \
   "$(grep -c '"sent":true' "$WORK/text")|$(grep -c '"status":"sent"' "$WORK/text")|$(sq "SELECT CONCAT(status, '|', number IS NOT NULL, '|', token_hash IS NOT NULL) FROM ka_quotes WHERE id = $C338_Q3")|$(grep -l '^X-Rcpt-To: zakaznik338@example.cz' "$WORK"/smtp-c338/*.eml | wc -l | tr -d ' ')" \
   "1|1|sent|1|1|2"
-F=$(grep -l "^X-Rcpt-To: zakaznik338@example.cz" "$WORK"/smtp-c338/*.eml 2>/dev/null | tail -1 || true); C338_LINK3=$( { [ -n "$F" ] && c338_eml "$F"; } | grep -o "$B/quote/[a-f0-9]\{64\}" | head -1)
+F=$(grep -l "^X-Rcpt-To: zakaznik338@example.cz" "$WORK"/smtp-c338/*.eml 2>/dev/null | tail -1 || true); C338_LINK3=$( { [ -n "$F" ] && eml "$F"; } | grep -o "$B/quote/[a-f0-9]\{64\}" | head -1)
 features --exact "$C338_EXT"
 expect "3.38 C: with the feature off the section is gone, yet a customer's link still opens" \
   "$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=quotes&action=send&id=$C338_Q3")|$(curl -s -o /dev/null -w '%{http_code}' "${C338_LINK3:-$B/quote/none}")" "403|200"
@@ -113,13 +109,13 @@ sq "UPDATE ka_quotes SET token_expires_at = '$(site_time '-1 minute')' WHERE id 
 expect "3.38 C: a link past its end is withdrawn by the job and is the 404" "$(sq "SELECT token_hash IS NULL FROM ka_quotes WHERE id = $C338_Q1")|$(curl -s -o /dev/null -w '%{http_code}' "$C338_LINK2")" "1|404"
 
 # reports and the record of processing: counts only, never money
-c338_php '$r = json_encode(Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable("first day of this month"))); $d = json_decode((string) $r, true);
+app_db_php '$r = json_encode(Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable("first day of this month"))); $d = json_decode((string) $r, true);
   echo json_encode($d["quotes"] ?? null), "|", str_contains((string) $r, "87654") || str_contains((string) $r, "176808") ? "money" : "", "|";
   echo count(array_filter(Kaleta\Core\Privacy::processingRecord($app), fn ($x) => $x["heading"] === Kaleta\Core\Language::t("Quotes")));' > "$WORK/c338-report" 2>&1 || true
 expect "3.38 C: the monthly report counts the quotes of the month without any amount; the record of processing has a Quotes section" "$(cat "$WORK/c338-report")" '{"sent":2,"accepted":0,"declined":0,"expired":1}||1'
 
 # personal data: the file lists the person's quotes; erasing deletes their drafts and keeps a numbered quote without the person
-c338_php '$f = Kaleta\Core\PersonalData::find($db, "zakaznik338@example.cz", $app); echo count($f["quotes"]), "|", Kaleta\Core\PersonalData::counts($f)["quotes"], "|", $f["quotes"][0]["lines"][0]["unit_price"] ?? "", "|";
+app_db_php '$f = Kaleta\Core\PersonalData::find($db, "zakaznik338@example.cz", $app); echo count($f["quotes"]), "|", Kaleta\Core\PersonalData::counts($f)["quotes"], "|", $f["quotes"][0]["lines"][0]["unit_price"] ?? "", "|";
   $r = Kaleta\Core\PersonalData::erase($app, "zakaznik338@example.cz"); echo $r["erased"]["quotes"] ?? "none";' > "$WORK/c338-pd" 2>&1 || true
 expect "3.38 C: personal data – the file has the three quotes with their lines; erasing counts them" "$(cat "$WORK/c338-pd")" "3|3|$C338_CANARY|3"
 expect "3.38 C: after the erasure the numbered quotes stay without the person and without a link, the draft is gone" \
@@ -127,7 +123,7 @@ expect "3.38 C: after the erasure the numbered quotes stay without the person an
   "1:111111 1:111111"
 
 # retention (A-11): quotes_months after the last status change the way of old enquiries; untouched drafts after 6 months
-c338_php '$l = [["name" => "X", "quantity" => "1", "unit_price" => "10"]];
+app_db_php '$l = [["name" => "X", "quantity" => "1", "unit_price" => "10"]];
   $old = Kaleta\Core\Quotes::finalise($app, Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Stará Firma", "email" => "stara338@example.cz"], "lines" => $l], 0)["id"], 0)["id"];
   $keep = Kaleta\Core\Quotes::finalise($app, Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Nová Firma"], "lines" => $l], 0)["id"], 0)["id"];
   $draft = Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Koncept"], "lines" => $l], 0)["id"];
@@ -149,7 +145,7 @@ features --exact "$C338_EXT"
 
 # clean up
 kill "$C338_SMTP_PID" 2>/dev/null || true; wait "$C338_SMTP_PID" 2>/dev/null || true
-c338_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
 sq "DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $C338_OWNER; DELETE FROM ka_uzivatele WHERE idu = $C338_OWNER; DELETE FROM ka_api_tokeny WHERE nazev = 'c338 drafts'; DELETE FROM ka_notifications WHERE target LIKE 'quote:%';
   DELETE FROM ka_deal_stage_history WHERE deal_id = $C338_DEAL; DELETE FROM ka_deals WHERE id = $C338_DEAL; DELETE FROM ka_quote_counters; DELETE FROM ka_nastaveni WHERE promenna LIKE 'quote%' OR promenna = 'enquiries_expiry';
   UPDATE ka_uzivatele SET email = '$C338_OLD_EMAIL' WHERE idu = $C338_ADMIN; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES" > /dev/null

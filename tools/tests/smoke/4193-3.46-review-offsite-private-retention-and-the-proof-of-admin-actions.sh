@@ -1,5 +1,4 @@
 echo "== 3.46 review M5, L3, L4, L5: removed private files leave the off-site copy after the retention; the export downloads by a POST; admin-only actions of shared sections and repeated backups need the proof"
-r193_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $s = $app->settings(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R193_KEYS="'remote_backup', 'backup_host', 'backup_user', 'backup_password', 'backup_folder', 'backup_region', 'backup_test_url', 'backup_media', 'backup_remote_days', 'remote_private_status', 'private_sync_check', 'backup_key_confirmed', 'whistleblowing_readers', 'extensions', 'whistleblowing_enabled'"
 sq "DROP TABLE IF EXISTS ka_r193_backup; CREATE TABLE ka_r193_backup AS SELECT * FROM ka_nastaveni WHERE promenna IN ($R193_KEYS)" > /dev/null
 
@@ -21,18 +20,18 @@ for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$R193_PORT/ping"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('remote_backup', 's3'), ('backup_host', 's3.example.com'), ('backup_user', 'AKIDR193'), ('backup_folder', 'r193'), ('backup_region', 'eu-central-1'),
   ('backup_test_url', 'http://127.0.0.1:$R193_PORT'), ('backup_media', '0'), ('backup_remote_days', '90'), ('remote_private_status', ''), ('private_sync_check', '0')" > /dev/null
 mv "$WORK/web/storage/backup-key.php" "$WORK/r193-key.saved" 2>/dev/null || true
-r193_php '$s->set("backup_password", "tajne-r193"); Kaleta\Core\RecoveryKey::confirm($s, Kaleta\Core\RecoveryKey::ensure());' > /dev/null
+app_db_settings_php '$s->set("backup_password", "tajne-r193"); Kaleta\Core\RecoveryKey::confirm($s, Kaleta\Core\RecoveryKey::ensure());' > /dev/null
 rm -f "$WORK/web/storage/zalohy/private-kopie.json"
 R193_REL="$(date +%Y/%m)/$(php -r 'echo bin2hex(random_bytes(16));').bin"; mkdir -p "$(dirname "$WORK/web/storage/requests/$R193_REL")"; printf 'R193 private attachment\n' > "$WORK/web/storage/requests/$R193_REL"
 R193_REMOTE="storage/requests/$R193_REL.enc"; R193_MD5=$(php -r 'echo md5($argv[1]);' -- "$R193_REMOTE")
-r193_php 'echo Kaleta\Core\RemoteBackup::syncPrivate($s, 60) ?? "";' > /dev/null
+app_db_settings_php 'echo Kaleta\Core\RemoteBackup::syncPrivate($s, 60) ?? "";' > /dev/null
 expect "3.46 review M5: the private file is in the off-site copy" "$([ -f "$WORK/s3-r193/files/$R193_MD5" ] && echo there)" "there"
 rm -f "$WORK/web/storage/requests/$R193_REL" # deleted on the site (an erased person, a removed request)
-: > "$WORK/s3-r193/requests.log"; r193_php 'Kaleta\Core\RemoteBackup::syncPrivate($s, 60);' > /dev/null
+: > "$WORK/s3-r193/requests.log"; app_db_settings_php 'Kaleta\Core\RemoteBackup::syncPrivate($s, 60);' > /dev/null
 expect "3.46 review M5: removed on the site – kept off-site within backup_remote_days (a database copy of that time may still name it), its removal remembered" \
   "$([ -f "$WORK/s3-r193/files/$R193_MD5" ] && echo kept)|$(grep -c '^DELETE' "$WORK/s3-r193/requests.log" || true)|$(php -r '$m = json_decode((string) file_get_contents($argv[1]), true); echo isset($m["smazano"][$argv[2]]) ? "remembered" : "no";' -- "$WORK/web/storage/zalohy/private-kopie.json" "storage/requests/$R193_REL")" "kept|0|remembered"
 php -r '$m = json_decode((string) file_get_contents($argv[1]), true); $m["smazano"][$argv[2]] = time() - 91 * 86400; file_put_contents($argv[1], json_encode($m, JSON_UNESCAPED_SLASHES));' -- "$WORK/web/storage/zalohy/private-kopie.json" "storage/requests/$R193_REL"
-r193_php 'echo Kaleta\Core\RemoteBackup::syncPrivate($s, 60) ?? "";' > "$WORK/r193-sync"
+app_db_settings_php 'echo Kaleta\Core\RemoteBackup::syncPrivate($s, 60) ?? "";' > "$WORK/r193-sync"
 expect "3.46 review M5: gone for longer than backup_remote_days – deleted from the copy and from the manifest" \
   "$(cat "$WORK/r193-sync")|$([ -f "$WORK/s3-r193/files/$R193_MD5" ] && echo kept || echo deleted)|$(grep -c "^DELETE /r193/private/$R193_REMOTE$" "$WORK/s3-r193/requests.log" || true)|$(php -r '$m = json_decode((string) file_get_contents($argv[1]), true); echo isset($m["soubory"][$argv[2]]) || isset($m["smazano"][$argv[2]]) ? "listed" : "dropped";' -- "$WORK/web/storage/zalohy/private-kopie.json" "storage/requests/$R193_REL")" \
   "|deleted|1|dropped"

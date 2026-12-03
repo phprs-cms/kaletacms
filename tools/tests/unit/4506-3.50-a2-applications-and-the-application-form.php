@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* ---------- 3.50 A2: the recipients of an application form are locked like its Purpose; a publish that drops the form is refused (N132) ---------- */
 use Kaleta\Builder\Build as A506Build;
+use Kaleta\Builder\ApplicationForms as A506Forms;
 use Kaleta\Builder\Publisher as A506Publisher;
 
 $a506Form = fn (string $id, string $purpose, string $to): array => ['id' => $id, 'typ' => 'formular', 'obsah' => ['nazev' => 'Apply', 'pole' => [['typ' => 'text', 'popisek' => 'Name']]]
@@ -26,11 +27,11 @@ check('3.50 N132: the notice about kept recipients reaches Claude in English (Tr
 $a506Json = fn (array ...$forms): string => A506Build::toJson(['v' => 1, 'deti' => $forms]);
 $a506Published = $a506Json($a506Form('frm001', 'uchazec', 'hr@example.com'), $a506Form('frm002', '', ''));
 check('3.50 N132: droppedApplicationForms – a removed application form, one replaced by a form without the Purpose, an untouched or a nested one, an enquiry form removed, nothing published before, an empty new build', [
-    A506Build::droppedApplicationForms($a506Published, $a506Json($a506Form('frm002', '', ''))),
-    A506Build::droppedApplicationForms($a506Published, $a506Json($a506Form('frm009', '', 'hr@example.com'))),
-    A506Build::droppedApplicationForms($a506Published, $a506Json(['id' => 'sec001', 'typ' => 'sekce', 'deti' => [$a506Form('frm001', 'uchazec', 'hr@example.com')]])),
-    A506Build::droppedApplicationForms($a506Published, $a506Json($a506Form('frm001', 'uchazec', ''))),
-    A506Build::droppedApplicationForms(null, $a506Json()), A506Build::droppedApplicationForms($a506Published, null)],
+    A506Forms::droppedApplicationForms($a506Published, $a506Json($a506Form('frm002', '', ''))),
+    A506Forms::droppedApplicationForms($a506Published, $a506Json($a506Form('frm009', '', 'hr@example.com'))),
+    A506Forms::droppedApplicationForms($a506Published, $a506Json(['id' => 'sec001', 'typ' => 'sekce', 'deti' => [$a506Form('frm001', 'uchazec', 'hr@example.com')]])),
+    A506Forms::droppedApplicationForms($a506Published, $a506Json($a506Form('frm001', 'uchazec', ''))),
+    A506Forms::droppedApplicationForms(null, $a506Json()), A506Forms::droppedApplicationForms($a506Published, null)],
     [['frm001'], ['frm001'], [], [], [], ['frm001']]);
 
 $a506Guard = function (?bool $allowed, ?string $published, ?string $draft): string {

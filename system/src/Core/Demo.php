@@ -72,7 +72,7 @@ final class Demo
                 $class = $candidate;
             }
         }
-        if ($class !== null && is_a($class, \Kaleta\Admin\Modules\Settings::class, true)) {
+        if ($class !== null && is_a($class, \Kaleta\Admin\SettingsForm::class, true)) {
             return !in_array($action, self::SETTINGS_ACTIONS[$module] ?? ['', 'list'], true) || ($post && $module === 'settings' && !in_array($tab, self::SETTINGS_TABS, true))
                 || ($post && !isset(self::SETTINGS_ACTIONS[$module]));
         }

@@ -1,6 +1,5 @@
 echo "== 3.53 B1–B3: punctuation words and other scripts never list every news item, a long Chinese word by its pairs, word forms in Polish and Russian"
 b940_get() { curl -s -L -G -A "Mozilla/5.0 test" "$B/${2:-}hledani" --data-urlencode "q=$1"; }
-b940_has() { local n; n=$(grep -cF -- "$1" || true); [ "${n:-0}" -gt 0 ] && echo 1 || echo 0; } # reads the whole input (no SIGPIPE under pipefail)
 b940_mcp() { mcp_call "$B940_TOKEN" "$1" "$2" | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo $r["result"]["content"][0]["text"] ?? json_encode($r["error"] ?? $r);'; }
 B940_NOW=$(site_time)
 B940_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
@@ -27,24 +26,24 @@ expect "3.53 B1–B3: the job indexes the new news and pages" "$(fill_search_ind
 
 B940_RB_LIST=$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news --data-urlencode 'search=R&B')
 expect "3.53 B1: \"R&B\" in the news list, search_json and list_news finds the R&B news and not \"sektor bank for business\"" \
-  "$(printf '%s' "$B940_RB_LIST" | b940_has 'Hudební večer B940')$(printf '%s' "$B940_RB_LIST" | b940_has 'Banky B940')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news -d action=search_json --data-urlencode 'q=R&B' | b940_has 'Banky B940')|$(b940_mcp list_news '{"search":"R&B"}' | b940_has 'Hudební večer B940')$(b940_mcp list_news '{"search":"R&B"}' | b940_has 'Banky B940')" \
+  "$(printf '%s' "$B940_RB_LIST" | input_has 'Hudební večer B940')$(printf '%s' "$B940_RB_LIST" | input_has 'Banky B940')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news -d action=search_json --data-urlencode 'q=R&B' | input_has 'Banky B940')|$(b940_mcp list_news '{"search":"R&B"}' | input_has 'Hudební večer B940')$(b940_mcp list_news '{"search":"R&B"}' | input_has 'Banky B940')" \
   "10|0|10"
 B940_RU_LIST=$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news --data-urlencode 'search=Москве')
 expect "3.53 B1: a Cyrillic query in the news list, search_json and list_news lists only the matching news, not every news item" \
-  "$(printf '%s' "$B940_RU_LIST" | b940_has 'Pobočka B940')$(printf '%s' "$B940_RU_LIST" | b940_has 'Běžná zpráva B940')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news -d action=search_json --data-urlencode 'q=Москве' | b940_has 'Běžná zpráva B940')|$(b940_mcp list_news '{"search":"Москве"}' | b940_has 'Pobočka B940')$(b940_mcp list_news '{"search":"Москве"}' | b940_has 'Běžná zpráva B940')" \
+  "$(printf '%s' "$B940_RU_LIST" | input_has 'Pobočka B940')$(printf '%s' "$B940_RU_LIST" | input_has 'Běžná zpráva B940')|$(curl -s -G -b "$JAR" "$B/admin.php" -d module=news -d action=search_json --data-urlencode 'q=Москве' | input_has 'Běžná zpráva B940')|$(b940_mcp list_news '{"search":"Москве"}' | input_has 'Pobočka B940')$(b940_mcp list_news '{"search":"Москве"}' | input_has 'Běžná zpráva B940')" \
   "10|0|10"
 expect "3.53 B1: \"R&B\" on the site finds the R&B news only" \
-  "$(b940_get 'R&B' | b940_has 'novinky/vecer-b940')$(b940_get 'R&B' | b940_has 'novinky/banky-b940')" "10"
+  "$(b940_get 'R&B' | input_has 'novinky/vecer-b940')$(b940_get 'R&B' | input_has 'novinky/banky-b940')" "10"
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null
 
 B940_ZH=$(b940_get '北京大学')
 expect "3.53 B2: a long Chinese word without an exact hit is searched by its pairs – the page with 北京 is a partial result, on the site and over search_site" \
-  "$(printf '%s' "$B940_ZH" | b940_has 'href="/kancelar-b940"')|$(printf '%s' "$B940_ZH" | b940_has 'Žádný výsledek neobsahuje všechna slova')|$(b940_mcp search_site '{"query":"北京大学"}' | b940_has 'kancelar-b940')" \
+  "$(printf '%s' "$B940_ZH" | input_has 'href="/kancelar-b940"')|$(printf '%s' "$B940_ZH" | input_has 'Žádný výsledek neobsahuje všechna slova')|$(b940_mcp search_site '{"query":"北京大学"}' | input_has 'kancelar-b940')" \
   "1|1|1"
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null
 
 expect "3.53 B3: the Polish version finds \"usługi\" by \"usługami\" and \"piękny\" by \"pięknego\"; a Russian case form finds the news on the Czech site" \
-  "$(b940_get 'usługami' 'pl/' | b940_has 'uslugi-b940')$(b940_get 'pięknego' 'pl/' | b940_has 'uslugi-b940')|$(b940_get 'Москва' | b940_has 'novinky/moskva-b940')" "11|1"
+  "$(b940_get 'usługami' 'pl/' | input_has 'uslugi-b940')$(b940_get 'pięknego' 'pl/' | input_has 'uslugi-b940')|$(b940_get 'Москва' | input_has 'novinky/moskva-b940')" "11|1"
 
 sq "DELETE FROM ka_novinky WHERE seo_link LIKE '%-b940'; DELETE FROM ka_stranky WHERE seo_link LIKE '%-b940'; DELETE FROM ka_api_tokeny WHERE nazev = 'b940 admin';
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('additional_languages', '$B940_LANGUAGES'); DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null

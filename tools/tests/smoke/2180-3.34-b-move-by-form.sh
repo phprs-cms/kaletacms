@@ -10,12 +10,12 @@ t338_run() { curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=applicat
 t338_run -d direction=to > /dev/null
 T338_A=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_applications WHERE source_enquiry_id = $T338")
 expect "3.34 B move: the enquiry is an application now – reviewed, the name, the file listed unsealed, the note and the old note follow; the enquiry is gone" \
-  "$(sq "SELECT CONCAT(status, '|', name, '|', form) FROM ka_applications WHERE id = $T338_A")|$(t334_php 'echo json_encode(array_column(Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T338_A"'")), "sealed"));')|$(sq "SELECT COUNT(*) FROM ka_comments WHERE target = 'application:$T338_A'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE idp = $T338")" \
+  "$(sq "SELECT CONCAT(status, '|', name, '|', form) FROM ka_applications WHERE id = $T338_A")|$(boot_php 'echo json_encode(array_column(Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T338_A"'")), "sealed"));')|$(sq "SELECT COUNT(*) FROM ka_comments WHERE target = 'application:$T338_A'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE idp = $T338")" \
   "reviewed|Karel T338|Kariera T338|[false]|2|0"
 expect "3.34 B move: run again – nothing moves twice" "$(t338_run -d direction=to)|$(sq "SELECT COUNT(*) FROM ka_applications WHERE form = 'Kariera T338'")" "302|1"
 # sealed by the clean-up, then back: the CV is decrypted to the enquiries' place again, the notes follow, the sealed copy goes
-t334_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app);' > /dev/null
-T338_SEALED=$(t334_php '$a = Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T338_A"'")); echo ($a[0]["sealed"] ?? false) ? Kaleta\Core\ApplicationFiles::filePath($a[0]) : "";')
+boot_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app);' > /dev/null
+T338_SEALED=$(boot_php '$a = Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T338_A"'")); echo ($a[0]["sealed"] ?? false) ? Kaleta\Core\ApplicationFiles::filePath($a[0]) : "";')
 t338_run -d direction=back -d confirmed=1 > /dev/null
 T338_E=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_poptavky WHERE formular = 'Kariera T338'")
 T338_NEW=$(sq "SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '\$[1][2]')) FROM ka_poptavky WHERE idp = $T338_E")

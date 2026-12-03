@@ -1,7 +1,5 @@
 echo "== instalace"
-# config_mode: the permissions of config.php (3.19.1, N83 – also 1400-…)
-config_mode() { php -r 'clearstatcache(); printf("%o", fileperms($argv[1]) & 0777);' -- "$WORK/web/config.php"; }
-# 3.45 (step 7): a partial run restored the installed site in 0020 – the helpers above are defined (1400-… uses config_mode), the install is not repeated
+# 3.45 (step 7): a partial run restored the installed site in 0020 – the shared helpers come from lib.sh, the install is not repeated
 if [ "${SMOKE_RESTORE:-0}" = 1 ]; then mail_sink_default; echo "  --     install skipped in a partial run (the snapshot of a previous run)"; return 0; fi
 # 3.13: the installer in Spanish – chosen by ?language=es and found in the browser's language, with no English left
 curl -s -o "$WORK/response" "$B/install.php?language=es"

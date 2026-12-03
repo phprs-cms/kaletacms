@@ -1,6 +1,4 @@
 echo "== 3.54 D3: an import is searchable when it reports done, a changed component or field set is filled at once – no job run"
-d080_page() { sq "SELECT COALESCE(hledani, 'NULL') FROM ka_stranky WHERE ids = ${1:-0}"; }
-d080_item() { sq "SELECT COALESCE(hledani, 'NULL') FROM ka_kolekce_polozky WHERE idp = ${1:-0}"; }
 background_jobs hold
 fill_search_index > /dev/null
 
@@ -36,20 +34,20 @@ mcp publish_build "{\"component\":${D080_COMP:-0}}" > /dev/null
 mcp create_page '{"title":"Karty D080","slug":"karty-d080","content":"<p>Úvod</p>","visible":true}' > "$WORK/response"; D080_PAGE=$(mcp_value id)
 mcp save_build "{\"id\":${D080_PAGE:-0},\"build\":{\"v\":1,\"children\":[{\"type\":\"component\",\"content\":{\"component\":\"${D080_COMP:-0}\"}}]}}" > /dev/null
 mcp publish_build "{\"id\":${D080_PAGE:-0}}" > /dev/null
-D080_BEFORE=$(d080_page "$D080_PAGE")
+D080_BEFORE=$(page_search_text "$D080_PAGE")
 mcp save_build "{\"component\":${D080_COMP:-0},\"build\":{\"v\":1,\"deti\":[{\"typ\":\"text\",\"obsah\":{\"html\":\"<p>Nová karta D080</p>\"}}]}}" > /dev/null
 mcp publish_build "{\"component\":${D080_COMP:-0}}" > /dev/null
 expect "3.54 D3: a component published again – the page placing it has the new text at once, not NULL until the next job run" \
-  "$D080_BEFORE|$(d080_page "$D080_PAGE")" "karty d080 stara karta d080|karty d080 nova karta d080"
+  "$D080_BEFORE|$(page_search_text "$D080_PAGE")" "karty d080 stara karta d080|karty d080 nova karta d080"
 
 # a collection's fields: a number field turned into a searched text field – its items get the value at once
 D080_IDK=$(sq "INSERT INTO ka_kolekce (nazev, seo_link, detail, pole) VALUES ('Lodě D080', 'lode-d080', 1, '[{\"klic\":\"nazev2\",\"popisek\":\"Název\",\"typ\":\"text\"},{\"klic\":\"material\",\"popisek\":\"Materiál\",\"typ\":\"cislo\"}]'); SELECT LAST_INSERT_ID();")
 D080_ITEM=$(sq "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum, zobrazit) VALUES ($D080_IDK, 'Loď D080', 'lod-d080', '{\"nazev2\":\"Plachetnice\",\"material\":\"Dub D080\"}', '$(site_time)', 1); SELECT LAST_INSERT_ID();")
 fill_search_index > /dev/null
-D080_ITEM_BEFORE=$(d080_item "$D080_ITEM")
+D080_ITEM_BEFORE=$(item_search_text "$D080_ITEM")
 mcp update_collection '{"collection":"lode-d080","pole":[{"klic":"nazev2","popisek":"Název","typ":"text"},{"klic":"material","popisek":"Materiál","typ":"text"}]}' > /dev/null
 expect "3.54 D3: a field turned into a searched text – the item has its value in the search text at once (fieldsChanged fills what it emptied)" \
-  "$D080_ITEM_BEFORE|$(d080_item "$D080_ITEM")" "lod d080 plachetnice|lod d080 plachetnice dub d080"
+  "$D080_ITEM_BEFORE|$(item_search_text "$D080_ITEM")" "lod d080 plachetnice|lod d080 plachetnice dub d080"
 
 background_jobs resume
 mcp delete_component "{\"id\":${D080_COMP:-0}}" > /dev/null

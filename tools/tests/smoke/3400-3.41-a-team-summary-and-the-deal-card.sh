@@ -1,9 +1,4 @@
 echo "== 3.41 A: the team summary (counts only, per person for administrators) and the deal card (days in the stage, the next step)"
-r341a_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
-# the count of one cell of the summary table: r341a_cell <file> <data-person> <count>
-r341a_cell() { php -r '$d = new DOMDocument(); @$d->loadHTML((string) file_get_contents($argv[1])); $x = new DOMXPath($d);
-  $n = $x->query("//table[@data-team-summary]//tr[@data-person=\"" . $argv[2] . "\"]/td[@data-count=\"" . $argv[3] . "\"]");
-  echo $n->length === 1 ? trim($n->item(0)->textContent) : "-";' -- "$1" "$2" "$3"; }
 R341A_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 R341A_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('r341a-eva', '$R341A_HASH', 'Eva R341a', 'eva-r341a@example.com', 'en', 1, '$(site_time)', '$(site_time)', 0, 'off');
@@ -15,8 +10,8 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posled
 R341A_OTA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'r341a-ota'")
 # what happened this week: Eva completed two tasks and has one overdue, answered one enquiry twice (one count) and moved a deal;
 # the administrator completed one task; a deal Eva is responsible for was won
-R341A_STAGE=$(r341a_php 'echo Kaleta\Core\Deals::firstStage($app->settings());')
-R341A_WON=$(r341a_php 'foreach (Kaleta\Core\Deals::stages($app->settings()) as $s) { if ($s["kind"] === "won") { echo $s["key"]; break; } }')
+R341A_STAGE=$(boot_php 'echo Kaleta\Core\Deals::firstStage($app->settings());')
+R341A_WON=$(boot_php 'foreach (Kaleta\Core\Deals::stages($app->settings()) as $s) { if ($s["kind"] === "won") { echo $s["key"]; break; } }')
 sq "INSERT INTO ka_tasks (title, assignee_id, created_by, due_at, done_at, done_by, created_at, updated_at) VALUES
   ('R341a done 1', $R341A_EVA, $R341A_EVA, NULL, '$(site_time '-1 day')', $R341A_EVA, '$(site_time '-2 days')', '$(site_time)'),
   ('R341a done 2', $R341A_EVA, $R341A_EVA, NULL, '$(site_time '-2 days')', $R341A_EVA, '$(site_time '-3 days')', '$(site_time)'),
@@ -68,7 +63,7 @@ expect "3.41 A: MCP team_summary for a colleague – their own counts and the te
 
 # the monthly report: the team's totals without names (3.41 review L3: below three people only how many, no totals)
 expect "3.41 A: the monthly report carries the team's totals – how many people, what they did – never a name or a count of the moment" \
-  "$(r341a_php '$m = Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable(date("Y-m-01", strtotime("-1 day")))); $t = $m["team"] ?? []; $j = json_encode($t);
+  "$(boot_php '$m = Kaleta\Core\MonthlyReport::build($app, new DateTimeImmutable(date("Y-m-01", strtotime("-1 day")))); $t = $m["team"] ?? []; $j = json_encode($t);
     echo ($t["people"] ?? 0) >= 2 ? "people" : "no people", "|", (($t["people"] ?? 0) >= 3 ? isset($t["tasks_done"]) : array_keys($t) === ["people"]) ? "done" : "-", "|", isset($t["tasks_open"]) || isset($t["enquiries_open"]) ? "now!" : "period", "|", str_contains((string) $j, "Eva") || str_contains((string) $j, "name") ? "named!" : "anonymous";')" \
   "people|done|period|anonymous"
 

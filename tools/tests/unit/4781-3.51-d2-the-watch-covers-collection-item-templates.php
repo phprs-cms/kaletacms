@@ -5,6 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.51 D2: the hourly application form watch covers the item templates of collections (Front\Forms' rule) ---------- */
 use Kaleta\Builder\ApplicationFormWatch as D781Watch;
 use Kaleta\Builder\Build as D781Build;
+use Kaleta\Builder\ApplicationForms as D781Forms;
 
 $d781Form = fn (array $over = []): array => $over + ['id' => 'f781', 'typ' => 'formular', 'obsah' => ['ucel' => '', 'pole' => []]];
 $d781Build = fn (array ...$children): string => (string) json_encode(['v' => 1, 'deti' => [['id' => 's781', 'typ' => 'sekce', 'deti' => $children]]]);
@@ -12,22 +13,22 @@ $d781Purpose = $d781Form(['obsah' => ['ucel' => Kaleta\Core\Applications::PURPOS
 $d781Slot = ['id' => 'k781', 'typ' => 'komponenta', 'obsah' => ['komponenta' => 7]];
 
 check('3.51 D2: applicationFormPresence with $everyForm – a plain Form holds and shows; hidden by its style it holds but does not show; a component holding any Form counts; without $everyForm a plain Form is not watched', [
-    D781Build::applicationFormPresence($d781Build($d781Form()), [], [], [], true),
-    D781Build::applicationFormPresence($d781Build($d781Form(['styl' => ['zaklad' => ['zobrazeni' => 'none']]])), [], [], [], true),
-    D781Build::applicationFormPresence($d781Build($d781Slot), [], [7], [7], true),
-    D781Build::applicationFormPresence($d781Build($d781Slot), [], [7], [], true),
-    D781Build::applicationFormPresence($d781Build($d781Form()), [], [], []),
-    D781Build::applicationFormPresence($d781Build($d781Purpose), [], [], []),
-    D781Build::applicationFormPresence($d781Build(['id' => 't781', 'typ' => 'text', 'obsah' => ['text' => 'x']]), [], [], [], true)],
+    D781Forms::applicationFormPresence($d781Build($d781Form()), [], [], [], true),
+    D781Forms::applicationFormPresence($d781Build($d781Form(['styl' => ['zaklad' => ['zobrazeni' => 'none']]])), [], [], [], true),
+    D781Forms::applicationFormPresence($d781Build($d781Slot), [], [7], [7], true),
+    D781Forms::applicationFormPresence($d781Build($d781Slot), [], [7], [], true),
+    D781Forms::applicationFormPresence($d781Build($d781Form()), [], [], []),
+    D781Forms::applicationFormPresence($d781Build($d781Purpose), [], [], []),
+    D781Forms::applicationFormPresence($d781Build(['id' => 't781', 'typ' => 'text', 'obsah' => ['text' => 'x']]), [], [], [], true)],
     [[true, true], [true, false], [true, true], [true, false], [false, false], [true, true], [false, false]]);
 
 // $everyForm = false gives the result of 3.50.1 on the fixtures of unit 4697 (the shared detection of the locks is untouched)
 $d781Old = (string) json_encode(['v' => 1, 'deti' => [['id' => 's697', 'typ' => 'sekce', 'deti' => [['id' => 'f697', 'typ' => 'formular', 'obsah' => ['ucel' => Kaleta\Core\Applications::PURPOSE, 'pole' => []],
     'tridy' => ['card697']]]]]]);
 check('3.51 D2: without $everyForm the presence of an application form, its classes and its components are what they were', [
-    D781Build::applicationFormPresence($d781Old, ['card697'], [], []), D781Build::applicationFormPresence($d781Old, [], [], []),
-    D781Build::applicationFormPresence($d781Old, [], [], [], false) === D781Build::applicationFormPresence($d781Old, [], [], []),
-    D781Build::showsApplicationForm($d781Build($d781Form()), [], []), D781Build::showsApplicationForm($d781Build($d781Purpose), [], [])],
+    D781Forms::applicationFormPresence($d781Old, ['card697'], [], []), D781Forms::applicationFormPresence($d781Old, [], [], []),
+    D781Forms::applicationFormPresence($d781Old, [], [], [], false) === D781Forms::applicationFormPresence($d781Old, [], [], []),
+    D781Forms::showsApplicationForm($d781Build($d781Form()), [], []), D781Forms::showsApplicationForm($d781Build($d781Purpose), [], [])],
     [[true, false], [true, true], true, false, true]);
 
 check('3.51 D2: collectionKey – the collection and the language hashed into the 40 characters of a notification target, different per language; the codec keeps it', [

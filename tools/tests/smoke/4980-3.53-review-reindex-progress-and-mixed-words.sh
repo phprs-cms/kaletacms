@@ -1,7 +1,4 @@
 echo "== 3.53 review 2: a re-index that rewrites nothing is progress, news above the cursor match at a word start, a mixed CJK word in the lists, the Ukrainian apostrophe"
-r980_get() { curl -s -G -A "Mozilla/5.0 test" "$B/hledani" --data-urlencode "q=$1"; }
-r980_found() { local n; n=$(r980_get "$1" | grep -c "href=\"$2\"" || true); echo "${n:-0}"; }
-r980_has() { local n; n=$(grep -cF -- "$1" || true); [ "${n:-0}" -gt 0 ] && echo 1 || echo 0; }
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null
 background_jobs hold
 R980_STATE=$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'search_index_at'), '')")
@@ -29,8 +26,8 @@ R980_ID=$(sq "INSERT INTO ka_novinky (seo_link, titulek, uvod, text, tema, datum
 fill_search_index > /dev/null
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('search_index_at', '1:$((R980_ID - 1))')" > /dev/null
 expect "3.53 review 2 (3.54: after the search page's re-index slice): during a re-index \"artr980 decor980\" lists the two pages and the news item as a partial result – \"Smartr980\" does not count as \"artr980\", so no row seems to have both words" \
-  "$(r980_found 'artr980 decor980' /artr980)$(r980_found 'artr980 decor980' /decor980)$(r980_found 'artr980 decor980' /novinky/smart-r980)" "111"
-expect "3.53 review 2: … \"decor980\" still finds the news item above the cursor by the start of a word in its intro" "$(r980_found 'decor980' /novinky/smart-r980)" "1"
+  "$(site_search_found 'artr980 decor980' /artr980)$(site_search_found 'artr980 decor980' /decor980)$(site_search_found 'artr980 decor980' /novinky/smart-r980)" "111"
+expect "3.53 review 2: … \"decor980\" still finds the news item above the cursor by the start of a word in its intro" "$(site_search_found 'decor980' /novinky/smart-r980)" "1"
 # … also a word after a tag (the intro is HTML), after a line break or in quotes, which a version 1 index may lack entirely
 # (3.54: the search page rewrites the row first, the version 2 index has them); a word that sits only in a link address of
 # the intro is no match: the total stays 0 and the page "Hrefr980" is listed alone
@@ -40,22 +37,22 @@ sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('
 fill_search_index > /dev/null # indexes the page; the news item keeps its version 1 text
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('search_index_at', '1:$((R980_ID - 1))')" > /dev/null
 expect "3.53 review 3 (3.54: rewritten by the search page first): during a re-index a news item above the cursor is found by the first word of an HTML intro paragraph, a word after a line break and a word in quotes" \
-  "$(r980_found 'tagr980' /novinky/html-r980)$(r980_found 'linebr980' /novinky/html-r980)$(r980_found 'quoter980' /novinky/html-r980)" "111"
+  "$(site_search_found 'tagr980' /novinky/html-r980)$(site_search_found 'linebr980' /novinky/html-r980)$(site_search_found 'quoter980' /novinky/html-r980)" "111"
 expect "3.53 review 3: … a word only in a link address of its intro does not find it, and \"hrefr980 tagr980\" lists the page and the news item as a partial result" \
-  "$(r980_found 'hrefr980' /novinky/html-r980)$(r980_found 'hrefr980 tagr980' /hrefr980)$(r980_found 'hrefr980 tagr980' /novinky/html-r980)" "011"
+  "$(site_search_found 'hrefr980' /novinky/html-r980)$(site_search_found 'hrefr980 tagr980' /hrefr980)$(site_search_found 'hrefr980 tagr980' /novinky/html-r980)" "011"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('search_index_at', '$R980_STATE'); DELETE FROM ka_novinky WHERE idc IN ($R980_ID, $R980_HTML); DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null
 
 # the admin and MCP lists: a word mixing Chinese and Latin letters whose Chinese part sits inside a run of the text
 sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('cjk-r980', '网站 R980', '<p>我们使用WordPress搭建网站，商品价格100元</p>', 1, 0),
   ('ukr-r980', 'Кава R980', '<p>Він п''є каву щоранку.</p>', 1, 0)" > /dev/null
 fill_search_index > /dev/null
-mcp list_pages '{"search":"使用WordPress"}' > "$WORK/response"; R980_A=$(r980_has 'cjk-r980' < "$WORK/response")
-mcp list_pages '{"search":"价格100"}' > "$WORK/response"; R980_B=$(r980_has 'cjk-r980' < "$WORK/response")
-mcp list_pages '{"search":"使用Joomla"}' > "$WORK/response"; R980_C=$(r980_has 'cjk-r980' < "$WORK/response")
+mcp list_pages '{"search":"使用WordPress"}' > "$WORK/response"; R980_A=$(input_has 'cjk-r980' < "$WORK/response")
+mcp list_pages '{"search":"价格100"}' > "$WORK/response"; R980_B=$(input_has 'cjk-r980' < "$WORK/response")
+mcp list_pages '{"search":"使用Joomla"}' > "$WORK/response"; R980_C=$(input_has 'cjk-r980' < "$WORK/response")
 expect "3.53 review 2: list_pages \"使用WordPress\" and \"价格100\" find the page whose text has them inside a Chinese run; \"使用Joomla\" does not" "$R980_A$R980_B$R980_C" "110"
 
 # the Ukrainian apostrophe is inside the word: "п'є" is the phrase "п є" and finds the page (both sides are one letter)
-expect "3.53 review 2: \"п'є\" finds the Ukrainian page" "$(r980_found "п'є" /ukr-r980)" "1"
+expect "3.53 review 2: \"п'є\" finds the Ukrainian page" "$(site_search_found "п'є" /ukr-r980)" "1"
 
 background_jobs resume
 sq "DELETE FROM ka_stranky WHERE seo_link IN ('artr980', 'decor980', 'cjk-r980', 'ukr-r980', 'hrefr980'); DELETE FROM ka_kontrola_ip WHERE typ = 'hledani'" > /dev/null

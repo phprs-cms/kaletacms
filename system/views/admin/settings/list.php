@@ -2,7 +2,7 @@
 /**
  * Settings: tabs + the form of the selected tab (settings/<tab>.php).
  *
- * @var Kaleta\Admin\Modules\Settings $module
+ * @var Kaleta\Admin\SettingsForm $module  Settings or a screen built on its form
  * @var string $csrf
  * @var string $tab
  * @var array<string, string> $values

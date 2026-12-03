@@ -6,7 +6,7 @@ sq "UPDATE ka_applications SET source_enquiry_id = NULL WHERE source_enquiry_id 
 N4_ID=$(sq "INSERT INTO ka_applications (received_at, form, source, data, attachments, attachment_paths, status, status_at, last_activity_at, source_enquiry_id) VALUES ('$(site_time '-1 day')', 'N4 back', 'stranka:1', '[[\"CV\",\"cv.pdf\"]]',
   '[{\"field\":0,\"name\":\"cv.pdf\",\"size\":8,\"ext\":\"pdf\",\"path\":\"2026/08/$N4_HEX.pdf\",\"sealed\":false}]', '{\"bin\":[],\"old\":[\"2026/08/$N4_HEX.pdf\"]}', 'reviewed', '$(site_time)', '$(site_time)', 925401); SELECT LAST_INSERT_ID();")
 # a move back that read the row before the sealing changed its list: the delete matches nothing, the transaction rolls back, the application stays whole
-N4_RACE=$(t334_php '$db = $app->db(); $row = $db->one("SELECT * FROM {applications} WHERE id = '"$N4_ID"'");
+N4_RACE=$(boot_php '$db = $app->db(); $row = $db->one("SELECT * FROM {applications} WHERE id = '"$N4_ID"'");
   Kaleta\Core\ApplicationFiles::sealPending($app);
   $back = (new ReflectionMethod(Kaleta\Core\ApplicationMove::class, "moveBack"))->invoke(null, $app, $app->settings(), $row, Kaleta\Core\Clock::now());
   echo $back ? "moved" : "stayed", "|", $db->value("SELECT COUNT(*) FROM {applications} WHERE id = '"$N4_ID"'"), "|", $db->value("SELECT COUNT(*) FROM {poptavky} WHERE formular = ?", ["N4 back"]), "|",
@@ -21,10 +21,10 @@ N4_ID2=$(sq "INSERT INTO ka_applications (received_at, form, source, data, attac
 ( "${MYSQL[@]}" "$DB_NAME" -N -e "SELECT GET_LOCK(CONCAT('kaleta_cv_', LEFT(SHA2(CONCAT(DATABASE(), '|', 'ka_'), 256), 40)), 0), SLEEP(6)" > /dev/null 2>&1 ) & N4_HOLD=$!
 sleep 1
 expect "3.34 second review N4: while the lock is held the clean-up seals nothing and returns at once" \
-  "$(t334_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app);')|$([ -f "$N4_DIR/$N4_HEX2.pdf" ] && echo plain || echo sealed)" "0|plain"
+  "$(boot_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app);')|$([ -f "$N4_DIR/$N4_HEX2.pdf" ] && echo plain || echo sealed)" "0|plain"
 wait "$N4_HOLD" 2>/dev/null || true
-expect "3.34 second review N4: the lock released – the next clean-up seals it" "$(t334_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app) >= 1 ? "sealed" : "no";')|$([ -f "$N4_DIR/$N4_HEX2.pdf" ] && echo plain || echo gone)" "sealed|gone"
+expect "3.34 second review N4: the lock released – the next clean-up seals it" "$(boot_php 'echo Kaleta\Core\ApplicationFiles::sealPending($app) >= 1 ? "sealed" : "no";')|$([ -f "$N4_DIR/$N4_HEX2.pdf" ] && echo plain || echo gone)" "sealed|gone"
 expect "3.34 second review N4: both ways of the move take the same lock" \
   "$(grep -c 'self::locked(\$db, fn (): array => self::moveRows(\$app, \$db->all(\|self::locked(\$app->db(), fn (): array => self::moveRows(\$app, // F6\|self::locked(\$app->db(), fn (): array => self::toEnquiriesLocked(' "$WORK/web/system/src/Core/ApplicationMove.php")" "3"
-t334_php 'Kaleta\Core\Applications::delete($app, ['"$N4_ID,$N4_ID2"'], false);' > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$N4_ID,$N4_ID2"'], false);' > /dev/null
 r334_off

@@ -1,6 +1,4 @@
 echo "== 3.54 D3: the site search says while rows wait for their search text – only rows a visitor could find, a news re-index, the notice on /hledani, indexing over MCP; System status"
-d070_get() { curl -s -G -A "Mozilla/5.0 test" "$B/hledani" --data-urlencode "q=$1"; }
-d070_has() { local n; n=$(grep -cF -- "$1" || true); [ "${n:-0}" -gt 0 ] && echo 1 || echo 0; }
 # search_site over MCP never fills the index (only /hledani does): "<results>|<indexing or ->"
 d070_mcp() { mcp_call "$D070_TOKEN" search_site "{\"query\":\"$1\"}" | php -r '$r = json_decode(stream_get_contents(STDIN), true); $d = json_decode($r["result"]["content"][0]["text"] ?? "{}", true);
   echo count($d["results"] ?? []), "|", array_key_exists("indexing", $d) ? var_export($d["indexing"], true) : "-";'; }
@@ -18,7 +16,7 @@ D070_STATE=$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenn
 sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('ready-d070', 'Hotová D070', '<p>Obsah pripravenoq070</p>', 1, 0)" > /dev/null
 fill_search_index > /dev/null
 expect "3.54 D3: with nothing waiting search_site has no indexing key and /hledani no notice" \
-  "$(d070_mcp pripravenoq070)|$(d070_get pripravenoq070 | d070_has 'se ještě indexují')" "1|-|0"
+  "$(d070_mcp pripravenoq070)|$(site_search pripravenoq070 | input_has 'se ještě indexují')" "1|-|0"
 
 # a hidden page, a page in the trash and a page of another language version waiting are no reason – the visitor could not
 # find them anyway (SearchIndex::pending() counts them, the flag does not)
@@ -32,9 +30,9 @@ expect "3.54 D3: hidden, trashed and other-language rows waiting raise no flag (
 # search page shows the notice while rows wait after its own slice – here a slice of nothing left: it fills and finds it
 sq "UPDATE ka_stranky SET zobrazit = 1, hledani = NULL WHERE seo_link = 'hidden-d070'" > /dev/null
 expect "3.54 D3: a visible page waiting – search_site does not find it by its body and answers indexing: true" "$(d070_mcp skrytaq070)" "0|true"
-D070_PAGE=$(d070_get skrytaq070)
+D070_PAGE=$(site_search skrytaq070)
 expect "3.54 D3: /hledani fills the waiting rows first (heal) and finds the page by its body; nothing visible waits, so no notice" \
-  "$(printf '%s' "$D070_PAGE" | d070_has 'href="/hidden-d070"')|$(printf '%s' "$D070_PAGE" | d070_has 'se ještě indexují')|$(sq "SELECT hledani IS NOT NULL FROM ka_stranky WHERE seo_link = 'hidden-d070'")" "1|0|1"
+  "$(printf '%s' "$D070_PAGE" | input_has 'href="/hidden-d070"')|$(printf '%s' "$D070_PAGE" | input_has 'se ještě indexují')|$(sq "SELECT hledani IS NOT NULL FROM ka_stranky WHERE seo_link = 'hidden-d070'")" "1|0|1"
 
 # the notice itself: rows still wait after the page's slice of 0.3 s (another request holds the heal lock, as a parallel
 # search would) – the page prints the one sentence, the found count still answers
@@ -60,7 +58,7 @@ fill_search_index > /dev/null
 D070_NEWS=$(sq "INSERT INTO ka_novinky (seo_link, titulek, uvod, text, tema, datum, visible, noindex, hledani) VALUES ('stara-d070', 'Старая новость D070', '', '', $D070_TEMA, '$D070_NOW', 1, 0, 'd070'); SELECT LAST_INSERT_ID();")
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('search_index_at', '1:$((D070_NEWS - 1))')" > /dev/null
 expect "3.54 D3: a news re-index running – search_site says indexing and misses the Cyrillic title word; /hledani rewrites it and finds it; the re-index then ends" \
-  "$(d070_mcp 'новость')|$(d070_get 'новость' | d070_has 'href="/novinky/stara-d070"')|$(sq "SELECT hledani LIKE '%новость%' FROM ka_novinky WHERE idc = $D070_NEWS")|$(d070_mcp pripravenoq070)" \
+  "$(d070_mcp 'новость')|$(site_search 'новость' | input_has 'href="/novinky/stara-d070"')|$(sq "SELECT hledani LIKE '%новость%' FROM ka_novinky WHERE idc = $D070_NEWS")|$(d070_mcp pripravenoq070)" \
   "0|true|1|1|1|-"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('search_index_at', '$D070_STATE'); DELETE FROM ka_novinky WHERE idc = $D070_NEWS" > /dev/null
 

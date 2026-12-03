@@ -14,9 +14,6 @@ a724_customer() { # <email>: a customer record with a won deal and an enquiry of
 # the answer of request_testimonial as "sent|queued|reason|link"
 a724_ask() { mcp_call "$A724_TOKEN" request_testimonial "{\"id\":$1,\"send\":true}" | php -r '$r = json_decode((string) file_get_contents("php://stdin"), true); $t = json_decode((string) ($r["result"]["content"][0]["text"] ?? "{}"), true);
   echo json_encode($t["sent"] ?? null), "|", json_encode($t["queued"] ?? null), "|", $t["reason"] ?? "-", "|", $t["link"] ?? "";'; }
-a724_blocked() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); echo Kaleta\Core\SendRegister::blocked($app->db(), $argv[1]) ?? "none";' -- "$1"); }
-a724_smtp_down() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('smtp_port', '1')" > /dev/null; } # nothing listens on port 1
-a724_smtp_up() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES" > /dev/null; }
 # the refuse code of the newest message of the suite's mail sink to an address (every base64 part decoded)
 a724_sink_code() { local f; f=$(grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | sort | tail -1 || true); [ -n "$f" ] || return 0
   php -r '[$h, $b] = explode("\r\n\r\n", (string) file_get_contents($argv[1]), 2) + [1 => ""]; preg_match_all("/base64\r\n\r\n([A-Za-z0-9+\/=\r\n]+)/", $b, $p);
@@ -25,7 +22,7 @@ a724_sink_code() { local f; f=$(grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 
 
 # the server is down and stays down: the request is queued; a backup row of it has no body; the queue's last retry fails
 A724_GIVEN=$(a724_customer vzdana-a724@example.com)
-a724_smtp_down
+smtp_down
 A724_FIRST=$(a724_ask "$A724_GIVEN")
 A724_PATH=$(printf '%s' "${A724_FIRST##*|}" | grep -o '/_testimonial/[a-f0-9]\{32\}' || true)
 A724_CODE=$(sq "SELECT telo FROM ka_posta WHERE komu = 'vzdana-a724@example.com'" | grep -o 'refuse=[a-f0-9]\{32\}' | head -1 | cut -d= -f2 || true)
@@ -38,10 +35,10 @@ expect "3.51 A review (third round): queued with the server down (the e-mail's r
 if [ -n "$A724_PATH" ] && [ -n "$A724_CODE" ]; then
   curl -s -o "$WORK/a724.html" -X POST "$B$A724_PATH?refuse=$A724_CODE"
   expect "3.51 A review (third round): the refuse code of an e-mail that never went out refuses nothing" \
-    "$(grep -c 'Tento odkaz už neplatí' "$WORK/a724.html")|$(a724_blocked vzdana-a724@example.com)" "1|none"
+    "$(grep -c 'Tento odkaz už neplatí' "$WORK/a724.html")|$(send_blocked vzdana-a724@example.com)" "1|none"
 else echo "  CHYBA  3.51 A review (third round): no link or no refuse code in the queued e-mail"; ERRORS=$((ERRORS+1)); fi
 # the server is back: the enquiry may be asked again, and this time it is delivered
-a724_smtp_up
+smtp_up
 expect "3.51 A review (third round): after the queue gave up the enquiry is e-mailed once more when asked – delivered, nothing left in the queue" \
   "$(a724_ask "$A724_GIVEN" | cut -d'|' -f1-3)|$(sq "SELECT CONCAT(SUM(sent_at IS NOT NULL), '/', SUM(mail_id IS NOT NULL)) FROM ka_testimonial_requests WHERE idp = $A724_GIVEN")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 'vzdana-a724@example.com' AND odeslano IS NOT NULL")" \
   "true|null|-|1/0|1"
@@ -50,13 +47,13 @@ expect "3.51 A review (third round): after the queue gave up the enquiry is e-ma
 # the live queue may have delivered it after the backup: the request stays e-mailed (not asked a second time) and its refuse
 # code keeps working; only the queue row is forgotten
 A724_KEPT=$(a724_customer obnovena-a724@example.com)
-a724_smtp_down
+smtp_down
 A724_KFIRST=$(a724_ask "$A724_KEPT")
 A724_KPATH=$(printf '%s' "${A724_KFIRST##*|}" | grep -o '/_testimonial/[a-f0-9]\{32\}' || true)
 A724_KCODE=$(sq "SELECT telo FROM ka_posta WHERE komu = 'obnovena-a724@example.com'" | grep -o 'refuse=[a-f0-9]\{32\}' | head -1 | cut -d= -f2 || true)
 (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $db = $app->db(); $row = Kaleta\Core\Mail::forBackup((array) $db->one("SELECT * FROM {posta} WHERE komu = ?", ["obnovena-a724@example.com"]));
   $db->update("posta", ["telo" => $row["telo"], "dalsi_pokus" => $row["dalsi_pokus"], "chyba" => $row["chyba"]], ["idp" => (int) $row["idp"]]);') # the row as the restored backup holds it
-a724_smtp_up
+smtp_up
 run_job mail > /dev/null
 expect "3.51 A review (fourth round): a queued request whose mail row comes back from a backup (body left out, marked) stays e-mailed and refusable after the mail job; asked again it is not e-mailed a second time" \
   "${A724_KFIRST%|*}|$(sq "SELECT CONCAT(SUM(sent_at IS NOT NULL), '/', SUM(refuse_hash IS NOT NULL), '/', SUM(mail_id IS NULL)) FROM ka_testimonial_requests WHERE idp = $A724_KEPT")|$(a724_ask "$A724_KEPT" | cut -d'|' -f1-3)" \
@@ -64,7 +61,7 @@ expect "3.51 A review (fourth round): a queued request whose mail row comes back
 if [ -n "$A724_KPATH" ] && [ -n "$A724_KCODE" ]; then
   curl -s -o "$WORK/a724-k.html" -X POST "$B$A724_KPATH?refuse=$A724_KCODE"
   expect "3.51 A review (fourth round): the refuse code of that e-mail still refuses after the restore" \
-    "$(grep -c 'Žádosti ani novinky vám už posílat nebudeme' "$WORK/a724-k.html")|$(a724_blocked obnovena-a724@example.com)" "1|refused"
+    "$(grep -c 'Žádosti ani novinky vám už posílat nebudeme' "$WORK/a724-k.html")|$(send_blocked obnovena-a724@example.com)" "1|refused"
 else echo "  CHYBA  3.51 A review (fourth round): no link or no refuse code in the queued e-mail"; ERRORS=$((ERRORS+1)); fi
 
 # a delivered request: whoever holds the link it returned (staff, Claude) cannot refuse for the customer – not with ?refuse=1,
@@ -76,11 +73,11 @@ A724_GOOD=$(a724_sink_code dorucena-a724@example.com)
 if [ -n "$A724_SPATH" ] && [ -n "$A724_GOOD" ]; then
   curl -s -o "$WORK/a724-1.html" -X POST "$B$A724_SPATH?refuse=1"
   curl -s -o "$WORK/a724-2.html" -X POST "$B$A724_SPATH?refuse=$(openssl rand -hex 16)"
-  A724_BEFORE="$(grep -c 'Tento odkaz už neplatí' "$WORK/a724-1.html")|$(grep -c 'Tento odkaz už neplatí' "$WORK/a724-2.html")|$(a724_blocked dorucena-a724@example.com)"
+  A724_BEFORE="$(grep -c 'Tento odkaz už neplatí' "$WORK/a724-1.html")|$(grep -c 'Tento odkaz už neplatí' "$WORK/a724-2.html")|$(send_blocked dorucena-a724@example.com)"
   A724_ROTATED=$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); echo Kaleta\Core\SigningKey::rotate($app)["status"];')
   curl -s -o "$WORK/a724-3.html" -X POST "$B$A724_SPATH?refuse=$A724_GOOD"
   expect "3.51 A review (third/fourth round): an e-mailed request – the returned link with ?refuse=1 or a made-up code refuses nothing; the e-mail's code refuses, also after a new signing key" \
-    "${A724_ANSWER%%|*}|$A724_BEFORE|$A724_ROTATED|$(grep -c 'Žádosti ani novinky vám už posílat nebudeme' "$WORK/a724-3.html")|$(a724_blocked dorucena-a724@example.com)" "true|1|1|none|rotated|1|refused"
+    "${A724_ANSWER%%|*}|$A724_BEFORE|$A724_ROTATED|$(grep -c 'Žádosti ani novinky vám už posílat nebudeme' "$WORK/a724-3.html")|$(send_blocked dorucena-a724@example.com)" "true|1|1|none|rotated|1|refused"
 else echo "  CHYBA  3.51 A review (third round): request_testimonial gave no link, or the delivered e-mail no refuse code"; ERRORS=$((ERRORS+1)); fi
 
 # the suite shares one database: what this section made goes, the settings come back

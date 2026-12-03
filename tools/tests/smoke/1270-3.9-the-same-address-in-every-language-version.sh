@@ -5,27 +5,12 @@ EXT39=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 for e in jazyky presmerovani novinky; do case ",$EXT39," in *",$e,"*) ;; *) EXT39="$EXT39,$e";; esac; done
 HOME39=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'home_page'")
 features --exact "$EXT39"; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('additional_languages', 'en'), ('home_page', '0')" > /dev/null
-keys39() { sq "SELECT GROUP_CONCAT(INDEX_NAME ORDER BY INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('ka_stranky', 'ka_novinky', 'ka_kategorie') AND INDEX_NAME LIKE 'uq_%seo' AND SEQ_IN_INDEX = 1"; }
-get39() { rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/response" -w '%{http_code} %{redirect_url}' "$B$1"; }
-general39() { # Settings → Languages (General until 3.23) saved as a browser does (every field as it is), with the switch on (1) or off (0)
-  curl -s -b "$JAR" -c "$JAR" -o "$WORK/general39.html" "$B/admin.php?module=settings&tab=languages"
-  php -r '$d = new DOMDocument(); @$d->loadHTML(file_get_contents($argv[1])); $x = new DOMXPath($d); $f = $x->query("//form[.//input[@name=\"tab\"]]")->item(0); $q = [];
-    foreach ($x->query(".//input|.//select|.//textarea", $f) as $e) { $n = $e->getAttribute("name"); $t = $e->getAttribute("type"); if ($n === "" || $n === "slugs_per_language" || $t === "submit" || (in_array($t, ["checkbox", "radio"], true) && !$e->hasAttribute("checked"))) continue;
-      $v = $e->nodeName === "select" ? (($o = $x->query(".//option[@selected]", $e)->item(0) ?? $x->query(".//option", $e)->item(0)) ? $o->getAttribute("value") : "") : ($e->nodeName === "textarea" ? $e->textContent : $e->getAttribute("value")); $q[] = rawurlencode($n) . "=" . rawurlencode($v); }
-    echo implode("&", $q), $argv[2] === "1" ? "&slugs_per_language=1" : "";' -- "$WORK/general39.html" "$1" > "$WORK/general39.post"
-  curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=save" --data-binary @"$WORK/general39.post"
-  curl -s -b "$JAR" -c "$JAR" -o "$WORK/general39.html" "$B/admin.php?module=settings&tab=languages"
-}
-# 3.19: a fresh install has the same address once in each language on and no global keys (schema.sql, the installer); this
-# part plays a site the update to 3.19 could not switch: the global keys come back through Slug::switchPerLanguage(off),
-# which no form offers any more (it stays for the documented manual schema rollback), so it behaves as 3.18 left it
-slugoff39() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); echo json_encode(Kaleta\Core\Slug::switchPerLanguage($app->db(), $app->settings(), false), JSON_UNESCAPED_SLASHES);'); }
 expect "3.19: a fresh install has the same address in every language on, with only the per-language keys (and the plain lookup keys)" \
   "$(keys39)|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(sq "SELECT GROUP_CONCAT(INDEX_NAME ORDER BY INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('ka_stranky', 'ka_novinky', 'ka_kategorie', 'ka_stitky') AND INDEX_NAME LIKE '%seo' AND SEQ_IN_INDEX = 1")" \
   "uq_clanky_jazyk_seo,uq_stranky_jazyk_seo,uq_topic_jazyk_seo|1|ix_clanky_seo,ix_stitky_seo,ix_stranky_seo,ix_topic_seo,uq_clanky_jazyk_seo,uq_stitky_jazyk_seo,uq_stranky_jazyk_seo,uq_topic_jazyk_seo"
 curl -s -b "$JAR" -o "$WORK/general39.html" "$B/admin.php?module=settings&tab=languages"
 grep -q 'name="slugs_per_language"' "$WORK/general39.html" && { echo "  CHYBA  3.19: Settings → General still offers the switch on a site that has it on"; ERRORS=$((ERRORS+1)); } || echo "  ok     3.19: … and Settings → General offers no switch there"
-expect "3.19: the manual rollback path switches it off while nothing is shared" "$(slugoff39)" "null"
+expect "3.19: the manual rollback path switches it off while nothing is shared" "$(slugs_global)" "null"
 expect "3.9: a site from before keeps its global slug keys next to the per-language ones (migration 0083), the switch is off" \
   "$(keys39)|$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'), '0')")" \
   "uq_clanky_jazyk_seo,uq_clanky_seo,uq_stranky_jazyk_seo,uq_stranky_seo,uq_topic_jazyk_seo,uq_topic_seo|0"
@@ -33,8 +18,6 @@ mcp create_page '{"title":"Kontakt","slug":"kontakt-39","content":"<p>Česky 39<
 mcp create_page "{\"title\":\"Contact\",\"slug\":\"kontakt-39\",\"language\":\"en\",\"translation_of\":$CS39,\"content\":\"<p>English 39</p>\",\"visible\":true}" > "$WORK/response"
 contains -q 'isError' "$WORK/response" && contains -q 'kontakt-39' "$WORK/response" && expect "3.9 off: as before, an English page cannot take the slug of a Czech one" "$(sq "SELECT COUNT(*) FROM ka_stranky WHERE seo_link = 'kontakt-39'")" "1" \
   || { echo "  CHYBA  3.9 off: the second kontakt-39 was saved: $(head -c 300 "$WORK/response")"; ERRORS=$((ERRORS+1)); }
-# 3.14: tags have a language version; switched off a slug is still one tag for every version, as before
-tagkey314() { sq "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ka_stitky' AND INDEX_NAME = 'uq_stitky_seo'"; }
 mcp create_category '{"name":"Tagy 314"}' > /dev/null
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=categories&action=new"; TOKEN=$(csrf)
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=categories&action=save" -d "_csrf=$TOKEN" -d idt=0 -d "nazev=Tags 314" -d seo_link=tags-314 -d jazyk=en -d popis= -d hodnost=100
@@ -126,14 +109,14 @@ expect "3.9 on: a redirect stored with the prefix (a Polylang address) fires in 
 # share a slug, works once they do not and the global keys come back; the form then switches it on again (migration 0106)
 general39 0
 expect "3.19: a save of Settings → General never switches it off" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(keys39)" "1|uq_clanky_jazyk_seo,uq_stranky_jazyk_seo,uq_topic_jazyk_seo"
-contains -q 'kontakt-39' <<<"$(slugoff39)" && expect "3.9: switching off is refused while two language versions share a slug, with the slugs named" \
+contains -q 'kontakt-39' <<<"$(slugs_global)" && expect "3.9: switching off is refused while two language versions share a slug, with the slugs named" \
   "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(keys39)" "1|uq_clanky_jazyk_seo,uq_stranky_jazyk_seo,uq_topic_jazyk_seo" \
   || { echo "  CHYBA  3.9: switching off with duplicates"; ERRORS=$((ERRORS+1)); }
 sq "DELETE FROM ka_stranky WHERE jazyk = 'en' AND seo_link = 'kontakt-39'; DELETE FROM ka_novinky WHERE jazyk = 'en' AND seo_link IN ('akce-39', 'market-39'); DELETE FROM ka_kategorie WHERE jazyk = 'en' AND seo_link = 'zpravy-39'" > /dev/null
-contains -q 'trh-39' <<<"$(slugoff39)" && expect "3.14: … a tag shared by two versions refuses it too" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(tagkey314)" "1|0" \
+contains -q 'trh-39' <<<"$(slugs_global)" && expect "3.14: … a tag shared by two versions refuses it too" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(tagkey314)" "1|0" \
   || { echo "  CHYBA  3.14: switching off with a shared tag slug"; ERRORS=$((ERRORS+1)); }
 sq "DELETE FROM ka_stitky WHERE jazyk = 'en' AND seo_link = 'trh-39'; DELETE FROM ka_stitky WHERE jazyk = '' AND seo_link = 'fair-314'" > /dev/null
-slugoff39 > /dev/null
+slugs_global > /dev/null
 expect "3.9: without shared slugs it switches off and the global keys are back" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'slugs_per_language'")|$(keys39)|$(tagkey314)" \
   "0|uq_clanky_jazyk_seo,uq_clanky_seo,uq_stranky_jazyk_seo,uq_stranky_seo,uq_topic_jazyk_seo,uq_topic_seo|1"
 general39 1

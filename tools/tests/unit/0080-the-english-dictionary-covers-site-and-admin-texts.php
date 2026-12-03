@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 /* ---------- the English dictionary covers site and admin texts ---------- */
 // 3.60 (TESTS-15): the completeness of the site dictionaries is checked for every language in 5650
-check('Slovník admin-en.php: E-mail webu', isset((require dirname(__DIR__, 3) . '/system/jazyky/admin-en.php')['E-mail webu']), true);
+// 3.61 (SCOPE-7): the admin source is English – admin-cs.php translates it (the Czech key "E-mail webu" of admin-en.php was pruned)
+check('Dictionary admin-cs.php: Site email', (require dirname(__DIR__, 3) . '/system/jazyky/admin-cs.php')['Site email'] ?? null, 'E-mail webu');
 
 check('Stavba::kod: vnořený skript se nesloží znovu', [str_contains(Kaleta\Builder\Build::code('<scr<script>x</script>ipt>alert(1)</scr<script>y</script>ipt>'), '<script'), Kaleta\Builder\Build::code('<iframe src="https://mapy.cz/x"></iframe>')], [false, '<iframe src="https://mapy.cz/x"></iframe>']);
 check('Stavba::kod: obsluhy událostí a javascript: zmizí', Kaleta\Builder\Build::code('<a href="javascript:alert(1)" onclick="x()">A</a><iframe srcdoc="data:text/html,x"></iframe>'), '<a>A</a><iframe></iframe>');

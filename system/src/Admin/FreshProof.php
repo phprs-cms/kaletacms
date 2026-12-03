@@ -42,9 +42,9 @@ final class FreshProof
         'changelog' => ['undo'],
         // Settings and its screens: checks, previews and drafts that send nothing to a new place and weaken nothing
         'settings' => self::SETTINGS_EXEMPT,
-        'status' => self::SETTINGS_EXEMPT,
-        'extensions' => self::SETTINGS_EXEMPT,
-        'claude_settings' => [...self::SETTINGS_EXEMPT, 'instructions_seen'], // and the marker that the instructions were read
+        'status' => self::FORM_EXEMPT, // 3.61 (ADMIN-3): the screens built on the settings form answer only its checks of their own
+        'extensions' => self::FORM_EXEMPT,
+        'claude_settings' => [...self::FORM_EXEMPT, 'instructions_seen'], // and the marker that the instructions were read
         // Import and export: the batches of an import, its images and the report of the old site continue what a proven
         // request started (each submission is one batch, a run lasts longer than the window)
         'transfer' => ['progress', 'web_progress', 'report', 'source_progress', 'kaleta', 'images', 'source_images'],
@@ -57,17 +57,19 @@ final class FreshProof
     ];
 
     /**
-     * Settings (and Status, Features, Claude settings, which share its actions): an update check, a domain check, the
-     * cookie scan, a test e-mail or webhook to the address already set, the report preview, a new backup on this server and
-     * its copy to the target already set (the public media, and – 3.46 – the private folders, each file encrypted under the
-     * recovery key, never before it is saved), the accessibility statement as a hidden draft, the opening hours exceptions
-     * (open to Business details too). Saving the backup target or backup_remote_days, restoring, deleting and downloading a
-     * backup are not here: they need the proof.
+     * Settings: an update check, a domain check, the cookie scan, a test e-mail or webhook to the address already set, the
+     * report preview, a new backup on this server and its copy to the target already set (the public media, and – 3.46 – the
+     * private folders, each file encrypted under the recovery key, never before it is saved), the accessibility statement as
+     * a hidden draft, the opening hours exceptions (open to Business details too). Saving the backup target or
+     * backup_remote_days, restoring, deleting and downloading a backup are not here: they need the proof.
      */
     private const array SETTINGS_EXEMPT = ['check', 'domain_check', 'cookie_scan', 'test_mail', 'test_webhook', 'retry_webhook',
         'report_preview', 'report_rebuild', 'backup', 'media_backup', 'accessibility_statement',
         'remote_files_next', // 3.57: the next batch of bringing back missing files – continues what a proven request started, never overwrites
         'hours_add', 'hours_delete', 'hours_apply', 'hours_discard'];
+
+    /** The checks of the shared settings form (Admin\SettingsForm) on Status, Features and Claude settings: the domain check and a test e-mail. */
+    private const array FORM_EXEMPT = ['domain_check', 'test_mail'];
 
     /**
      * Review L3: the administrator-only actions of sections that are not the administrator's alone – they need the proof too

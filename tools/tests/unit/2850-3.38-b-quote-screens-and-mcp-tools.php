@@ -50,7 +50,7 @@ check('3.38 B MCP: the definitions – required ids, a status for mark_quote, no
 ], [['id'], ['id', 'status'], [], true, true, ['status', 'contact', 'company', 'deal', 'enquiry', 'owner', 'search', 'page', 'limit', 'line_sets'], [], true]); // 3.40: line_sets
 
 // the dictionaries: the screens speak Czech, German (formal and the du overlay where it addresses the person) and Spanish
-$b338Keys = ['Create a quote', 'Save and send', 'Finalise without sending', 'Mark accepted', 'Mark declined', 'Move the deal to won', 'New quote', 'manual price', 'no price',
+$b338Keys = ['Save and send', 'Finalise without sending', 'Mark accepted', 'Mark declined', 'Move the deal to won', 'New quote', 'manual price', 'no price',
     'When sent, set the value of the deal to the net total', 'Claude may save a discount up to %s %%; a higher one only a person sets here.'];
 $b338Missing = [];
 foreach (['admin-cs', 'admin-de', 'admin-es'] as $b338File) {

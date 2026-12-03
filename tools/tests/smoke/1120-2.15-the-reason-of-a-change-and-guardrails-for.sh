@@ -1,5 +1,4 @@
 echo "== 2.15: the reason of a change and guardrails for Claude"
-setting() { sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('$1', '$2') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)" > /dev/null; }
 mcp vytvor_stranku '{"titulek":"Guarded page","zobrazit":false}' > "$WORK/response"; mcp_text; GUARD_PAGE=$(grep -o '"id":[0-9]*' "$WORK/text" | head -1 | sed 's/"id"://')
 mcp vytvor_stranku '{"titulek":"Free page","zobrazit":false}' > "$WORK/response"; mcp_text; FREE_PAGE=$(grep -o '"id":[0-9]*' "$WORK/text" | head -1 | sed 's/"id"://')
 mcp update_page "{\"id\":$FREE_PAGE,\"description\":\"New description\",\"reason\":\"Request 7: the client asked for a shorter description\"}" > /dev/null

@@ -1,5 +1,4 @@
 echo "== 3.52 review: MCP search – applications only with applications_claude, never user accounts, notes in English; the palette keeps users, its \"+ N more\" of applications lists every status, Recently opened per sign-in; list_enquiries and list_news filter by a number"
-r815_has() { local n; n=$(grep -cF -- "$1" || true); [ "${n:-0}" -gt 0 ] && echo 1 || echo 0; } # reads the whole input (no SIGPIPE under pipefail)
 r815_mcp() { mcp_call "$R815_TOKEN" "$1" "$2" | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo $r["result"]["content"][0]["text"] ?? json_encode($r["error"] ?? $r);'; }
 # the kinds of an MCP search answer (sorted, unique), the kinds in totals, whether the note of the page is in English
 r815_kinds() { r815_mcp search "{\"query\":\"$1\"}" | php -r '$d = json_decode(stream_get_contents(STDIN), true); $t = array_unique(array_column($d["results"] ?? [], "type")); sort($t); $k = array_keys((array) ($d["totals"] ?? [])); sort($k); $n = ""; foreach ($d["results"] ?? [] as $r) { if ($r["type"] === "page") { $n = $r["note"] ?? ""; } } echo implode(",", $t), "|", implode(",", $k), "|", (int) str_contains($n, "hidden · /kovar-r815");'; }
@@ -33,7 +32,7 @@ expect "3.52 review (high): MCP search with applications_claude off – no appli
 
 # Recently opened of the palette belongs to the account and its sign-in
 expect "3.52 review: the palette carries the account and the sign-in its Recently opened belongs to" \
-  "$(curl -s -b "$JAR" "$B/admin.php" | r815_has "data-paleta-prihlaseni=\"$R815_ADMIN:")|$(grep -c 'stored.who !== popupSignIn' "$WORK/web/image/admin.js")" "1|1"
+  "$(curl -s -b "$JAR" "$B/admin.php" | input_has "data-paleta-prihlaseni=\"$R815_ADMIN:")|$(grep -c 'stored.who !== popupSignIn' "$WORK/web/image/admin.js")" "1|1"
 
 # list_enquiries and list_news: a number given as a JSON number still filters (as before 3.52), never the whole list
 R815_TEMA=$(sq "SELECT tema FROM ka_novinky ORDER BY idc LIMIT 1")
@@ -46,7 +45,7 @@ sq "INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES
 R815_ENQ=$(r815_mcp list_enquiries '{"search":608123815}')
 R815_NEWS=$(r815_mcp list_news '{"search":1815,"status":"all"}')
 expect "3.52 review: list_enquiries {search: 608123815} and list_news {search: 1815} filter as before 3.52" \
-  "$(printf '%s' "$R815_ENQ" | r815_has 'phone-r815@example.com')|$(printf '%s' "$R815_ENQ" | r815_has 'other-r815@example.com')|$(printf '%s' "$R815_NEWS" | r815_has 'Výročí 1815 R815')|$(printf '%s' "$R815_NEWS" | r815_has 'Jiná R815')" \
+  "$(printf '%s' "$R815_ENQ" | input_has 'phone-r815@example.com')|$(printf '%s' "$R815_ENQ" | input_has 'other-r815@example.com')|$(printf '%s' "$R815_NEWS" | input_has 'Výročí 1815 R815')|$(printf '%s' "$R815_NEWS" | input_has 'Jiná R815')" \
   "1|0|1|0"
 
 features --exact "$R815_EXT"

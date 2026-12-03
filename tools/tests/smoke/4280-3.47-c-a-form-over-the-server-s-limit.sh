@@ -1,7 +1,6 @@
 echo "== 3.47 C: a body over post_max_size comes back to its form with the limits; the browser gets them first; the audit names a form the server cannot honour"
-c347_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 # a published page with a form of two file fields (a limit of 25 MB – above what the suite's PHP accepts per file)
-C347_IDS=$(c347_php '[$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["id" => "c347sec", "typ" => "sekce", "deti" => [["id" => "c347form", "typ" => "formular", "obsah" => ["nazev" => "Files C347", "max_priloha" => 25,
+C347_IDS=$(boot_php '[$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["id" => "c347sec", "typ" => "sekce", "deti" => [["id" => "c347form", "typ" => "formular", "obsah" => ["nazev" => "Files C347", "max_priloha" => 25,
   "pole" => [["typ" => "text", "popisek" => "Name"], ["typ" => "soubor", "popisek" => "File one"], ["typ" => "soubor", "popisek" => "File two"]]]]]]]]);
   echo $app->db()->insert("stranky", ["titulek" => "Files C347", "seo_link" => "files-c347", "text" => "", "zobrazit" => 1, "v_menu" => 0, "zmeneno" => date("Y-m-d H:i:s"), "stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)]);')
 rm -f "$WORK"/web/storage/cache/stranky/*.html
@@ -30,7 +29,7 @@ expect "3.47 C1: an unknown form goes back to the page without a result; a back 
 kill "$C347_PID" 2> /dev/null || true; wait "$C347_PID" 2> /dev/null || true
 
 # the audit on the suite's own PHP limits: the form allows 25 MB per file
-C347_AUDIT=$(c347_php 'Kaleta\Core\Language::set("en"); $n = 0; foreach ((new Kaleta\Core\Audit($app))->run() as $f) { $n += $f["kind"] === "build" && ($f["element"] ?? "") === "c347form" && str_contains($f["message"], "The form allows attachments up to 25 MB") ? 1 : 0; } echo $n, "|", Kaleta\Core\Files::limit() > 0 && Kaleta\Core\Files::limit() < 25 * 1048576 ? 1 : 0;')
+C347_AUDIT=$(boot_php 'Kaleta\Core\Language::set("en"); $n = 0; foreach ((new Kaleta\Core\Audit($app))->run() as $f) { $n += $f["kind"] === "build" && ($f["element"] ?? "") === "c347form" && str_contains($f["message"], "The form allows attachments up to 25 MB") ? 1 : 0; } echo $n, "|", Kaleta\Core\Files::limit() > 0 && Kaleta\Core\Files::limit() < 25 * 1048576 ? 1 : 0;')
 expect "3.47 C3: the site audit names a form whose limit (25 MB) is above what this server accepts per file" "$(echo "$C347_AUDIT" | cut -d'|' -f1)" "$(echo "$C347_AUDIT" | cut -d'|' -f2)"
 
 sq "DELETE FROM ka_stranky WHERE ids = ${C347_IDS:-0}; DELETE FROM ka_poptavky WHERE idp > $C347_ENQ" > /dev/null

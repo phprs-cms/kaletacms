@@ -9,13 +9,17 @@
  *  - compared with the previous release tag (the newest v* tag reachable from HEAD, or the tag given): a shipped migration
  *    is gone or renamed, or a new migration has a number at or below the highest shipped one.
  * Without git tags (a shallow clone) the tag comparison is skipped and says so; CI fetches the full history.
+ *
+ * 3.61 (NEW-7): the 3.x line is frozen at FROZEN_3X_RELEASE. After it, a 3.x release (a security patch built on the 3.x
+ * branch, docs/RELEASING.md) may not add a migration: every number above the highest one that release shipped is refused,
+ * so 3.x and 4.x never give the same number to different changes. The rule reads the baseline from the tag and stays
+ * silent on 3.61 itself and on every 4.x version.
  */
 
 declare(strict_types=1);
 
-$root = dirname(__DIR__);
-$folder = 'system/sql/migrace';
-$errors = [];
+/** The last 3.x release that may add a migration (NEW-7); its tag holds the frozen baseline. */
+const FROZEN_3X_RELEASE = 'v3.61.0';
 
 /** @param list<string> $names @return array<int, list<string>> number => file names */
 function by_number(array $names, array &$errors, string $where): array
@@ -36,6 +40,45 @@ function by_number(array $names, array &$errors, string $where): array
     return $numbers;
 }
 
+/** NEW-7: true for a 3.x version past FROZEN_3X_RELEASE (never for 3.61 itself or for 4.x). */
+function frozen_line_applies(string $version): bool
+{
+    return str_starts_with($version, '3.') && version_compare($version, ltrim(FROZEN_3X_RELEASE, 'v'), '>');
+}
+
+/**
+ * NEW-7: the migrations a frozen 3.x release may not have. $baseline is the highest number in FROZEN_3X_RELEASE, null
+ * when that tag is not in the clone.
+ *
+ * @param array<int, list<string>> $current number => file names
+ * @return list<string> errors
+ */
+function frozen_line_errors(string $version, array $current, ?int $baseline): array
+{
+    if (!frozen_line_applies($version)) {
+        return [];
+    }
+    if ($baseline === null) {
+        return ['the 3.x line is frozen at ' . FROZEN_3X_RELEASE . ' and that tag is not in this clone – fetch the tags (git fetch --tags) to check it'];
+    }
+    $errors = [];
+    foreach ($current as $number => $names) {
+        if ($number > $baseline) {
+            $errors[] = sprintf('%s: the 3.x line is frozen at %s (highest migration %04d) – a %s release adds no migration; fix it in code, or in 4.x',
+                implode(', ', $names), FROZEN_3X_RELEASE, $baseline, $version);
+        }
+    }
+
+    return $errors;
+}
+
+if (PHP_SAPI !== 'cli' || realpath((string) ($_SERVER['argv'][0] ?? '')) !== __FILE__) {
+    return; // required by a unit test: the functions only
+}
+
+$root = dirname(__DIR__);
+$folder = 'system/sql/migrace';
+$errors = [];
 $current = by_number(array_map('basename', glob("$root/$folder/*") ?: []), $errors, 'now');
 foreach ($current as $number => $names) {
     if (count($names) > 1) {
@@ -43,7 +86,8 @@ foreach ($current as $number => $names) {
     }
 }
 $latest = $current === [] ? 0 : max(array_keys($current));
-preg_match('/const KALETA_DB_VERSION = (\d+);/', (string) file_get_contents("$root/system/bootstrap.php"), $m);
+$bootstrap = (string) file_get_contents("$root/system/bootstrap.php");
+preg_match('/const KALETA_DB_VERSION = (\d+);/', $bootstrap, $m);
 if ((int) ($m[1] ?? -1) !== $latest) {
     $errors[] = 'KALETA_DB_VERSION (' . ($m[1] ?? '?') . ") is not the highest migration number ($latest)";
 }
@@ -81,6 +125,14 @@ if ($tag === '') {
             $errors[] = sprintf('%s: number %04d is not above %04d, the highest in %s – sites past it would never run it', implode(', ', $names), $number, $shippedLatest, $tag);
         }
     }
+}
+
+preg_match("/const KALETA_VERSION = '([^']+)';/", $bootstrap, $v);
+$version = $v[1] ?? '';
+if (frozen_line_applies($version)) { // a 3.x release past the freeze: the baseline is the highest number in its tag
+    $frozen = $git('ls-tree --name-only ' . escapeshellarg(FROZEN_3X_RELEASE . ':' . $folder));
+    $frozenNumbers = $frozen === '' ? [] : array_keys(by_number(explode("\n", $frozen), $errors, FROZEN_3X_RELEASE));
+    array_push($errors, ...frozen_line_errors($version, $current, $frozenNumbers === [] ? null : max($frozenNumbers)));
 }
 
 if ($errors !== []) {

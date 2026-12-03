@@ -4,6 +4,44 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 3.61.0 – the final 3.x: unused dictionary entries gone, one page trash, one after-response queue, the older site identity folded into the design system, and the 3.x line frozen
+
+The last 3.x release and the third towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). **Kaleta 4.0 installs only over
+3.61** with a fully updated database; after it the 3.x line gets security and update fixes only, never a migration.
+**Database 145** (data migration 0145). **MCP:** no changes for clients (`mcp-tools.json`, `mcp-aliases.json` and
+`mcp-prompts.json` unchanged; the internal record `mcp-definitions.json` is retired).
+
+1. **Dictionaries without unused entries.** About 15,000 dictionary lines that no code shows any more are removed from
+   every language (web, admin, installer and the admin scripts) – for example English web texts 854 → 84 entries, admin
+   2,453 → 231. A new test fails when a dictionary entry is used nowhere and is not on its short list of texts built at
+   run time (date words, month and day names, "Úvod").
+2. **The older site identity is part of the design system.** The settings `brand_accent`, `brand_heading_font` and
+   `brand_text_font` (and their 1.4 names), read until now as a fallback where the design system had no value of its
+   own, are written into the design system and deleted (migration 0145). A test computes the tokens before and after
+   and they are identical; an older export that still carries them imports into the design system.
+3. **One page trash.** Moving a page to the trash, restoring it and emptying the trash go through one place
+   (`Core\PageTrash`) from the page screen, the bulk action, MCP `trash_page` / `restore_from_trash` and the daily
+   clean-up – the bulk action now also leaves a page that is already in the trash alone.
+4. **Claude's sections follow the Claude connection.** With the Claude connection switched off in Features, Requests,
+   Notebook and Schedules are hidden like every other switched-off feature (MCP refuses all calls then anyway); the
+   request form on the blueprint screen, the Notebook row of the site audit and the requests in the fleet heartbeat
+   follow.
+5. **Settings screens take only their own actions.** Business details, System status, Claude settings and Features share
+   one settings form (`Admin\SettingsForm`) instead of inheriting all 52 actions of Settings.
+6. **One after-response queue.** Webhooks, mail, contacts, quotes and the background work of the admin run after the
+   answer through `Core\AfterResponse`: the answer goes out first where the server can, each job runs on its own, a
+   failing job is logged and the next one runs, and nothing a job prints is appended to the answer already sent. The
+   old entry points stay until 4.1, because an older release calls them during an update.
+7. **Code moved without a change of behaviour:** the job-application-form analysis is in `Builder\ApplicationForms`
+   (security code, moved line by line); form processing (`Front\Forms::process`) is split into named steps; the system
+   pages (comparison, testimonials, whistleblowing, a locked page, collection pages) share one helper and their frame
+   and comparison styles moved into `web.css`.
+8. **The 3.x line is frozen.** `tools/check-migrations.php` refuses a new migration in any 3.x release after 3.61.0;
+   docs/RELEASING.md says how the `3.x` maintenance branch is made after 4.0.0.
+9. **Tests:** 154 shared smoke helpers live once in `tools/tests/smoke/lib.sh` (57 groups of identical copies merged);
+   the retired MCP definitions record and its test are gone; the update test knows that Claude's sections are hidden
+   while the Claude connection is off.
+
 ## 3.60.0 – mechanical clean-up: 123 forwarders gone, MCP tables slimmed, settings rules in Core, one CSV export, and a 4.0 offer that waits for unfinished work (2 December 2026)
 
 The second release towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). It moves and deletes code without changing what a

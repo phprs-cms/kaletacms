@@ -1,5 +1,4 @@
 echo "== 3.46 review M1–M4, L1, L2: a restore carries today's roles, e-mails, rules, signing key and sent newsletters; a dead restore is finished by the next request; undoing a restore takes nothing for good"
-r192_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $s = $app->settings(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R192_DIR="$WORK/web/storage/zalohy"; R192_NOW=$(site_time); R192_HEX() { php -r 'echo bin2hex(random_bytes((int) $argv[1]));' -- "${1:-32}"; }
 R192_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 R192_KEYS="'signin_passkey_only'"
@@ -15,18 +14,18 @@ sq "INSERT INTO ka_newsletters (subject, intro, status, scheduled_at, created) V
   INSERT INTO ka_poptavky (datum, formular, email, data) VALUES ('$R192_NOW', 'R192 form', 'r192-twice@example.cz', '[[\"Message\",\"R192 again\"]]')" > /dev/null
 R192_NEWS=$(sq "SELECT MAX(id) FROM ka_newsletters WHERE subject = 'R192 newsletter'"); R192_ENQ=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE formular = 'R192 form'")
 R192_ARTICLE=$(sq "SELECT COALESCE(MAX(idc), 0) FROM ka_novinky"); sq "UPDATE ka_novinky SET oznameno = NULL WHERE idc = $R192_ARTICLE" > /dev/null
-r192_php 'Kaleta\Core\RestoreLedger::record($db, "erased", "r192-twice@example.cz");' > /dev/null
-sq "UPDATE ka_restore_ledger SET created_at = '$(site_time '-10 days')' WHERE kind = 'erased' AND hash = '$(r192_php 'echo Kaleta\Core\RestoreLedger::fingerprint($db, "r192-twice@example.cz");')'" > /dev/null
-R192_MADE=$(r192_php 'echo Kaleta\Core\Backup::create($db, "r192", false);')
-R192_FILE="kaleta-$(site_time '-2 minutes' Ymd-His)-r192-$(R192_HEX 4)-$(r192_php 'echo Kaleta\Core\Backup::siteMark($db);').sql.gz"
+app_db_settings_php 'Kaleta\Core\RestoreLedger::record($db, "erased", "r192-twice@example.cz");' > /dev/null
+sq "UPDATE ka_restore_ledger SET created_at = '$(site_time '-10 days')' WHERE kind = 'erased' AND hash = '$(app_db_settings_php 'echo Kaleta\Core\RestoreLedger::fingerprint($db, "r192-twice@example.cz");')'" > /dev/null
+R192_MADE=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r192", false);')
+R192_FILE="kaleta-$(site_time '-2 minutes' Ymd-His)-r192-$(R192_HEX 4)-$(app_db_settings_php 'echo Kaleta\Core\Backup::siteMark($db);').sql.gz"
 mv "$R192_DIR/$R192_MADE" "$R192_DIR/$R192_FILE"; touch -t "$(site_time '-2 minutes' YmdHi)" "$R192_DIR/$R192_FILE"
 expect "3.46 review L8/L6: the backup's first line names when and under which key; its name carries the site's mark" \
   "$(gzip -dc "$R192_DIR/$R192_FILE" | head -1 | grep -cE '^-- Kaleta [^ ]+ - database backup [0-9T:+-]+ key [a-f0-9]{16}$')|$(printf %s "$R192_FILE" | grep -cE -- '-s[a-f0-9]{8}\.sql\.gz$')" "1|1"
 
 # --- after the backup: erased again, demoted, a new address, the passkey-only rule switched on, a newsletter sent, the news announced, a new
 # signing key, and an account (with a token) made since
-r192_php 'Kaleta\Core\PersonalData::erase($app, "r192-twice@example.cz");' > /dev/null
-R192_FP=$(r192_php 'echo Kaleta\Core\RestoreLedger::fingerprint($db, "r192-twice@example.cz");')
+app_db_settings_php 'Kaleta\Core\PersonalData::erase($app, "r192-twice@example.cz");' > /dev/null
+R192_FP=$(app_db_settings_php 'echo Kaleta\Core\RestoreLedger::fingerprint($db, "r192-twice@example.cz");')
 expect "3.46 review M1: the second erasure moves the ledger's record forward" "$(sq "SELECT COUNT(*) FROM ka_restore_ledger WHERE kind = 'erased' AND hash = '$R192_FP' AND created_at > '$(site_time '-2 minutes')'")" "1"
 sq "UPDATE ka_uzivatele SET admin = 0 WHERE idu = $R192_DEMOTE; DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $R192_DEMOTE; INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($R192_DEMOTE, 'news');
   UPDATE ka_uzivatele SET email = 'r192-new@example.cz' WHERE idu = $R192_MAIL; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('signin_passkey_only', '1');
@@ -62,11 +61,11 @@ expect "3.46 review L2: undoing it – the account is back unblocked with its to
   "0|1|0|0"
 
 # --- M2: a restore whose request died after the tables were replaced – the next request finishes what must not come back
-R192_DEAD=$(r192_php 'echo Kaleta\Core\Backup::create($db, "r192dead", false);')
+R192_DEAD=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r192dead", false);')
 R192_DEADTOKEN=$(R192_HEX); sq "INSERT INTO ka_api_tokeny (idu, nazev, otisk, vytvoren) VALUES ($R192_ADMIN, 'R192 dead', '$R192_DEADTOKEN', '$R192_NOW')" > /dev/null
-R192_DEAD2=$(r192_php 'echo Kaleta\Core\Backup::create($db, "r192dead", false);') # a backup that holds the token
+R192_DEAD2=$(app_db_settings_php 'echo Kaleta\Core\Backup::create($db, "r192dead", false);') # a backup that holds the token
 sq "DELETE FROM ka_api_tokeny WHERE otisk = '$R192_DEADTOKEN'" > /dev/null # revoked today
-r192_php '$file = $a[0]; $made = Kaleta\Core\RestoreLedger::backupTime($file); $today = Kaleta\Core\RestoreLedger::capture($db, $made, (int) $a[1]);
+app_db_settings_php '$file = $a[0]; $made = Kaleta\Core\RestoreLedger::backupTime($file); $today = Kaleta\Core\RestoreLedger::capture($db, $made, (int) $a[1]);
   Kaleta\Core\RestoreLedger::begin($today, $file, $a[2], $made); Kaleta\Core\Backup::restore($db, $file); Kaleta\Core\RestoreLedger::restored($made); /* the request dies here */' "$R192_DEAD2" "$R192_ADMIN" "$R192_DEAD" > /dev/null
 expect "3.46 review M2: the request died – the revoked token is back in the tables and the state of today waits in storage/zalohy (0600)" \
   "$(sq "SELECT COUNT(*) FROM ka_api_tokeny WHERE otisk = '$R192_DEADTOKEN'")|$(php -r 'echo is_file($argv[1]) ? decoct(fileperms($argv[1]) & 0777) : "none";' -- "$R192_DIR/.restore-state")" "1|600"
@@ -75,7 +74,7 @@ expect "3.46 review M2: the next request (a visitor's) finishes the reapply firs
   "$R192_CODE|$(sq "SELECT COUNT(*) FROM ka_api_tokeny WHERE otisk = '$R192_DEADTOKEN'")|$([ -f "$R192_DIR/.restore-state" ] && echo left || echo gone)|$(sq "SELECT JSON_EXTRACT(data, '$.finished_later') FROM ka_events WHERE type = 'backup.restored' ORDER BY id DESC LIMIT 1")" \
   "200|0|gone|true"
 # while another request holds the restore (its lock and state), no token works and cron sends nothing
-r192_php '$today = Kaleta\Core\RestoreLedger::capture($db); Kaleta\Core\RestoreLedger::lock($db); Kaleta\Core\RestoreLedger::begin($today, $a[0], $a[0], null); sleep(6); Kaleta\Core\RestoreLedger::end();' "$R192_DEAD" > /dev/null & R192_PID=$!
+app_db_settings_php '$today = Kaleta\Core\RestoreLedger::capture($db); Kaleta\Core\RestoreLedger::lock($db); Kaleta\Core\RestoreLedger::begin($today, $a[0], $a[0], null); sleep(6); Kaleta\Core\RestoreLedger::end();' "$R192_DEAD" > /dev/null & R192_PID=$!
 for i in $(seq 1 30); do [ -f "$R192_DIR/.restore-state" ] && break; sleep 0.2; done
 expect "3.46 review M2: during a restore under way, /mcp with a token and the cron address answer 503; a visitor's page answers" \
   "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/mcp" -H 'Authorization: Bearer x')|$(curl -s -o /dev/null -w '%{http_code}' "$B/ulohy")|$(curl -s -o /dev/null -w '%{http_code}' "$B/")" "503|503|200"

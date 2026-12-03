@@ -7,6 +7,7 @@ namespace Kaleta\Admin\Modules;
 use Kaleta\Admin\Module;
 use Kaleta\Core\Response;
 use Kaleta\Builder\Publisher;
+use Kaleta\Builder\ApplicationForms;
 use Kaleta\Builder\Build;
 use Kaleta\Core\Routes;
 use Kaleta\Core\Clock;
@@ -246,7 +247,7 @@ final class Pages extends Module
                 $skipped++;
                 continue;
             }
-            if (in_array($action, ['skryt', 'kos'], true) && ($page['zobrazit'] || $action === 'kos')) { // 3.50.1 review: a page with an application form
+            if ($action === 'skryt' && $page['zobrazit']) { // 3.50.1 review: a page with an application form (the trash checks it in PageTrash)
                 try {
                     \Kaleta\Builder\Publisher::guardRemoval($page['stavba'], $this->app);
                 } catch (\DomainException) {
@@ -258,13 +259,24 @@ final class Pages extends Module
                 $clashes++;
                 continue;
             }
-            match ($action) {
-                'zobrazit' => $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + Clock::edited($auth->id()), ['ids' => $id]),
-                'skryt' => $this->db->update('stranky', ['zobrazit' => 0, 'show_on_publish' => 0] + Clock::edited($auth->id()), ['ids' => $id]),
-                'jazyk' => $this->db->update('stranky', ['jazyk' => $language, 'preklad_z' => $language === '' ? null : $page['preklad_z']] + Clock::edited($auth->id()), ['ids' => $id]),
-                self::REBUILT => \Kaleta\Core\ImportLayout::markRebuilt($this->db, $id), // 3.36: off the queue of a move, the page itself unchanged
-                default => $this->db->run('UPDATE {stranky} SET smazano = ?, zobrazit = 0, show_on_publish = 0 WHERE ids = ?', [\Kaleta\Core\Clock::now(), $id]),
-            };
+            if ($action === 'kos') { // 3.61 (ADMIN-8): the same trash as a single delete and MCP trash_page
+                try {
+                    if (!\Kaleta\Core\PageTrash::trash($this->app, $id, fn (?string $build) => Publisher::guardRemoval($build, $this->app))) {
+                        $skipped++;
+                        continue;
+                    }
+                } catch (\DomainException $e) {
+                    $e->getCode() === \Kaleta\Core\PageTrash::HOME_PAGE ? $skipped++ : $locked++;
+                    continue;
+                }
+            } else {
+                match ($action) {
+                    'zobrazit' => $this->db->update('stranky', ['zobrazit' => 1, 'show_on_publish' => 0, 'zverejnit_od' => null] + Clock::edited($auth->id()), ['ids' => $id]),
+                    'skryt' => $this->db->update('stranky', ['zobrazit' => 0, 'show_on_publish' => 0] + Clock::edited($auth->id()), ['ids' => $id]),
+                    'jazyk' => $this->db->update('stranky', ['jazyk' => $language, 'preklad_z' => $language === '' ? null : $page['preklad_z']] + Clock::edited($auth->id()), ['ids' => $id]),
+                    self::REBUILT => \Kaleta\Core\ImportLayout::markRebuilt($this->db, $id), // 3.36: off the queue of a move, the page itself unchanged
+                };
+            }
             \Kaleta\Core\ChangeLog::write($this->app, 'pages', 'bulk ' . ['zobrazit' => 'shown', 'skryt' => 'hidden', 'jazyk' => 'language ' . ($language ?: 'default'), 'kos' => 'moved to trash', self::REBUILT => 'layout marked done'][$action], mb_substr($page['titulek'], 0, 80));
             $done++;
         }
@@ -644,7 +656,7 @@ final class Pages extends Module
     {
         $page = $this->request->isPost() ? $this->loadPage($this->request->postInt('ids')) : null;
         // 3.50 review: dropping the build drops its application form – the same lock as a publish (Builder\Publisher::guard)
-        if ($page !== null && Build::$purposeAllowed === false && Build::droppedApplicationForms($page['stavba'], null) !== []) {
+        if ($page !== null && Build::$purposeAllowed === false && ApplicationForms::droppedApplicationForms($page['stavba'], null) !== []) {
             return $this->back('Only a user who may open Applications can remove a job application form – the page keeps its build.', 'edit', ['id' => (int) $page['ids']], 'chyba');
         }
         if ($page !== null && $page['stavba'] !== null) {
@@ -776,15 +788,13 @@ final class Pages extends Module
         if (($refusal = $this->requirePublishPermission()) !== null) {
             return $refusal;
         }
-        if ($ids === $this->app->settings()->int('home_page')) {
-            return $this->back('The home page cannot be deleted. First choose another home page in Settings → General.', '', [], 'chyba');
+        try { // 3.61 (ADMIN-8): the home page never goes to the trash; a page with a published application form only with Applications (3.50.1 review)
+            \Kaleta\Core\PageTrash::trash($this->app, $ids, fn (?string $build) => Publisher::guardRemoval($build, $this->app));
+        } catch (\DomainException $e) {
+            return $e->getCode() === \Kaleta\Core\PageTrash::HOME_PAGE
+                ? $this->back('The home page cannot be deleted. First choose another home page in Settings → General.', '', [], 'chyba')
+                : $this->back('Only a user who may open Applications can remove a job application form – nothing was deleted.', '', [], 'chyba');
         }
-        try { // 3.50.1 review: a page holding a published application form goes to the trash only with Applications
-            \Kaleta\Builder\Publisher::guardRemoval($this->db->value('SELECT stavba FROM {stranky} WHERE ids = ?', [$ids]), $this->app);
-        } catch (\DomainException) {
-            return $this->back('Only a user who may open Applications can remove a job application form – nothing was deleted.', '', [], 'chyba');
-        }
-        $this->db->run('UPDATE {stranky} SET smazano = ?, zobrazit = 0, show_on_publish = 0 WHERE ids = ? AND smazano IS NULL', [\Kaleta\Core\Clock::now(), $ids]);
 
         return $this->back(t('The page is in the trash. You can restore it for %d days.', self::TRASH_DAYS));
     }
@@ -794,9 +804,8 @@ final class Pages extends Module
     {
         if ($this->request->isPost()) {
             $ids = $this->request->postInt('ids');
-            $old = (string) $this->db->value('SELECT seo_link FROM {stranky} WHERE ids = ?', [$ids]);
-            $this->db->run('UPDATE {stranky} SET smazano = NULL WHERE ids = ?', [$ids]);
-            if (($slug = self::freeRestoredSlug($this->db, $ids)) !== null) {
+            $old = \Kaleta\Core\PageTrash::restore($this->db, $ids); // 3.61 (ADMIN-8): only a page in the trash
+            if ($old !== null && ($slug = self::freeRestoredSlug($this->db, $ids)) !== null) {
                 return $this->back(\Kaleta\Core\Routes::isNewsSlug($old, $this->db)
                     ? t('The page has been restored with the address %s, because the news now uses its old address – publish it in its settings.', '/' . $slug)
                     : t('The page has been restored with the address %s, because its old address %s is used by the system – publish it in its settings.', '/' . $slug, '/' . $old));
@@ -832,28 +841,20 @@ final class Pages extends Module
         if (($refusal = $this->requirePublishPermission()) !== null) {
             return $refusal;
         }
-        if ($this->request->isPost() && $this->db->run('DELETE FROM {stranky} WHERE ids = ? AND smazano IS NOT NULL', [$this->request->postInt('ids')])->rowCount() > 0) {
-            \Kaleta\Core\Comments::forget($this->db, [\Kaleta\Core\Comments::page($this->request->postInt('ids'))]); // 3.26: its thread goes with it
+        if ($this->request->isPost()) {
+            \Kaleta\Core\PageTrash::purge($this->db, $this->request->postInt('ids')); // its thread goes with it (3.26)
         }
 
         return $this->back('The page has been permanently deleted.', '', ['status' => 'kos']);
     }
 
     /**
-     * Pages in the trash longer than TRASH_DAYS are deleted permanently (the task "trash" of Core\Scheduler; it only looks
-     * first); their team threads go with them (3.26).
+     * Pages in the trash longer than TRASH_DAYS are deleted permanently (Core\PageTrash::purgeExpired since 3.61). Kept as a
+     * forward until 4.1: Core\Scheduler of an older release may call it after an update has copied the new files (CORE-14).
      */
     public static function emptyTrash(\Kaleta\Core\Db $db): int
     {
-        $before = \Kaleta\Core\Clock::at('-' . self::TRASH_DAYS . ' days');
-        $ids = array_map(fn (array $r): int => (int) $r['ids'], $db->all('SELECT ids FROM {stranky} WHERE smazano < ?', [$before]));
-        if ($ids === []) {
-            return 0;
-        }
-        $deleted = $db->run('DELETE FROM {stranky} WHERE smazano < ?', [$before])->rowCount();
-        \Kaleta\Core\Comments::forget($db, array_map(\Kaleta\Core\Comments::page(...), $ids));
-
-        return $deleted;
+        return \Kaleta\Core\PageTrash::purgeExpired($db);
     }
 
     /** 3.26: the page whose thread a comment form posts to – one that exists and is not in the trash. */

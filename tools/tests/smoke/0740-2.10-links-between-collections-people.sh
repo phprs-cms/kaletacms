@@ -15,7 +15,6 @@ contains -q 'redirect_hidden_to' "$WORK/response" && contains -q 'image' "$WORK/
 # 2.10: e-mail signature of a person – field keys by the preset's order (system/presets/people.php: photo, role, languages, phone, email, on_leave, about)
 TEAM=$(sq "SELECT seo_link FROM ka_kolekce WHERE schema_org LIKE '%Person%' ORDER BY idk DESC LIMIT 1")
 TEAM_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = '$TEAM'")
-team_key() { sq "SELECT JSON_UNQUOTE(JSON_EXTRACT(pole, '\$[$1].klic')) FROM ka_kolekce WHERE seo_link = '$TEAM'"; }
 mcp save_collection_item "{\"collection\":\"$TEAM\",\"name\":\"Petr Podpis\",\"slug\":\"petr-podpis\",\"values\":{\"$(team_key 1)\":\"Obchodní ředitel\",\"$(team_key 3)\":\"+420 777 123 456\",\"$(team_key 4)\":\"petr@example.cz\",\"$(team_key 5)\":\"Dovolená do pátku\"},\"visible\":true}" > "$WORK/response"
 PERSON=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = $TEAM_IDK AND seo_link = 'petr-podpis'")
 [ -n "$PERSON" ] && echo "  ok     people: a person with a role, a phone and an e-mail" || { echo "  CHYBA  save_collection_item (people)"; head -c 400 "$WORK/response"; ERRORS=$((ERRORS+1)); }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
+use Kaleta\Admin\SettingsForm;
 use Kaleta\Core\Response;
 
 /**
@@ -11,7 +12,7 @@ use Kaleta\Core\Response;
  * the settings keys stay), and every Claude connection of the site. The home of the Claude hub (Admin\Hubs) with Ask
  * Claude, the scheduled runs, the notebook and the sessions.
  */
-final class ClaudeSettings extends Settings
+final class ClaudeSettings extends SettingsForm
 {
     public const string IDENT = 'claude_settings';
     public const string NAME = 'Claude settings';

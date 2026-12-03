@@ -30,7 +30,7 @@ check('3.35 review L6: Passkey::rpId and origin never carry a default port or a 
 
 $r353Auth = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Auth.php');
 $r353Account = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Account.php');
-$r353Settings = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php');
+$r353Settings = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/SettingsForm.php');
 check('[source-pin] 3.35 review M3: the rules read only the passkeys of this host (Auth::workingKeys); a registration records its host', [
     substr_count($r353Auth, '->workingKeys('), substr_count($r353Auth, 'SignInPolicy::passkeyOnly($user, $this->accountKeys('), substr_count($r353Auth, '$this->rememberHost($key, $siteUrl);'),
     str_contains($r353Account, "'rp_id' => Passkey::rpId(\$url),"), str_contains($r353Account, "SignInPolicy::passkeyOnly(\$user, \$working, \$app->settings())"),

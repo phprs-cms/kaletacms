@@ -5,14 +5,13 @@ A340_SMTP=$((PORT + 3)); mkdir -p "$WORK/smtp-a340"
 A340_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('smtp_port', '$A340_SMTP'), ('smtp_encryption', 'zadne'), ('smtp_user', ''),
   ('mail_from', 'web@example.cz'), ('quote_vat_rate', '21'), ('quote_terms', 'Dodání do 4 týdnů.'), ('quote_attach_pdf', '1')" > /dev/null # an earlier Settings save may have unticked it
-a340_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 # a340_parts <file>: multipart/mixed?|PDF attachments|the file name|the file's first bytes|a whole file (%%EOF)|an HTML part
 a340_parts() { php -r '$m = file_get_contents($argv[1]); [$h] = explode("\r\n\r\n", $m, 2); echo preg_match("~^Content-Type: multipart/mixed; boundary=\"~m", $h), "|";
   preg_match_all("~Content-Type: application/pdf; name=\"([^\"]+)\"\r\nContent-Disposition: attachment; filename=\"([^\"]+)\"\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)~", $m, $p, PREG_SET_ORDER);
   $pdf = isset($p[0]) ? base64_decode($p[0][3]) : ""; echo count($p), "|", $p[0][2] ?? "", "|", substr($pdf, 0, 8), "|", (int) str_ends_with($pdf, "%%EOF\n"), "|", preg_match("~Content-Type: text/html~", $m);' -- "$1"; }
 
 # a quote for a customer with a contact (MCP may send it) and one more; both Czech
-a340_php '$c = $db->insert("contacts", ["email" => "zakaznik340@example.cz", "email_norm" => "zakaznik340@example.cz", "name" => "Žofie Řezníčková", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
+app_db_php '$c = $db->insert("contacts", ["email" => "zakaznik340@example.cz", "email_norm" => "zakaznik340@example.cz", "name" => "Žofie Řezníčková", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
   $line = [["name" => "Laserová řezačka Šťastná", "code" => "LS340", "quantity" => "2", "unit" => "ks", "unit_price" => "12500.50", "vat_rate" => "21"], ["name" => "Montáž", "quantity" => "1", "unit" => "h", "unit_price" => "1500", "vat_rate" => "21"]];
   $q1 = Kaleta\Core\Quotes::save($app, null, ["contact_id" => $c, "title" => "Lasery pro dílnu", "lines" => $line, "valid_days" => 21], (int) $a[0])["id"];
   $q2 = Kaleta\Core\Quotes::save($app, null, ["contact_id" => $c, "title" => "Bez přílohy", "lines" => $line], (int) $a[0])["id"];
@@ -42,7 +41,7 @@ expect "3.40 A: with the mail server down the quote is sent and its e-mail waits
 command php "$ROOT/tools/fake-smtp.php" "$A340_SMTP" "$WORK/smtp-a340" > /dev/null 2>&1 & A340_SMTP_PID=$!
 for i in $(seq 1 50); do php -r 'exit(@fsockopen("127.0.0.1", (int) $argv[1]) ? 0 : 1);' -- "$A340_SMTP" && break; sleep 0.2; done # listening before the retry
 sq "UPDATE ka_posta SET dalsi_pokus = '$(site_time '-1 minute')' WHERE idp = (SELECT sent_mail FROM ka_quotes WHERE id = $A340_Q1)" > /dev/null
-a340_php 'echo Kaleta\Core\Mail::processQueue($app->settings(), 500);' > /dev/null 2>&1 || true # earlier sections leave queued mail older than ours
+app_db_php 'echo Kaleta\Core\Mail::processQueue($app->settings(), 500);' > /dev/null 2>&1 || true # earlier sections leave queued mail older than ours
 F=$(grep -l "^X-Rcpt-To: zakaznik340@example.cz" "$WORK"/smtp-a340/*.eml 2>/dev/null | tail -1 || true)
 expect "3.40 A: the retried e-mail carries the PDF – multipart/mixed, the attachment <number>.pdf, a whole PDF file, the HTML part kept" \
   "$( [ -n "$F" ] && a340_parts "$F")|$(sq "SELECT (odeslano IS NOT NULL) + (telo IS NULL) FROM ka_posta WHERE idp = (SELECT sent_mail FROM ka_quotes WHERE id = $A340_Q1)")" \
@@ -77,6 +76,6 @@ expect "3.40 A MCP: send_quote attaches the PDF by the site's setting and says s
 
 # clean up
 kill "$A340_SMTP_PID" 2>/dev/null || true; wait "$A340_SMTP_PID" 2>/dev/null || true
-a340_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
 sq "DELETE FROM ka_contacts WHERE id = $A340_CONTACT; DELETE FROM ka_quote_counters; DELETE FROM ka_nastaveni WHERE promenna LIKE 'quote%';
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES" > /dev/null; features --exact "$A340_EXT"

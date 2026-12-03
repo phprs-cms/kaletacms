@@ -91,7 +91,7 @@ importers will need it too. An admin module reads the request, calls Core and re
   map in the unit tests lists every admin action).
 - **An MCP tool:** the handler and its schema row in one `Mcp\Handlers\…` trait (`<trait>Definitions()`, built with
   `Mcp\Schema`; the name in `Tools::ORDER`), the English description in `Mcp\Translator::TOOLS`, the annotations in
-  `Mcp\Catalog`, a contract entry (`php tools/contracts.php --update` records `mcp-tools.json` and `mcp-definitions.json`),
+  `Mcp\Catalog`, a contract entry (`php tools/contracts.php --update` records `mcp-tools.json`),
   and never in the catalogue's essentials. Output keys are additive only.
 - **A setting:** a key with its default in `Core\Settings::DEFAULTS`, a row in `Core\Settings::DECLARATIONS` (3.50: `tab` and
   `type` for a form field, and the flags `secret`, `export`, `mcp`, `per_language`, `lazy` that are true for it) and, with a tab,

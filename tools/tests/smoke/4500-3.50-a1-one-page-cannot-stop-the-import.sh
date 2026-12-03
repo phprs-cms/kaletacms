@@ -5,26 +5,7 @@ echo "== 3.50 A1 (N124): a page that ends two batches is skipped and named – t
 # its own full connection: a restore of an earlier section (4100) may leave the suite's first token behind
 A350_TOKEN="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) VALUES ((SELECT idu FROM ka_uzivatele WHERE user = 'admin'), 'a350 full', 'full', 'all', SHA2('$A350_TOKEN', 256), '$(site_time)')" > /dev/null
-a350_mcp() { mcp_call "$A350_TOKEN" "$1" "$2"; }
 A350_PORT=$((PORT + 8)); A350="http://127.0.0.1:$A350_PORT"; A350_LOG="$WORK/a350.log"
-a350_site() { # a350_site <comma-separated paths> – (re)starts the fake old site with these pages in its sitemap
-  [ -z "${A350_PID:-}" ] || { kill "$A350_PID" 2>/dev/null || true; wait "$A350_PID" 2>/dev/null || true; }
-  : > "$A350_LOG"
-  (cd "$ROOT/tools" && KALETA_FAKE_SLEEP=3 KALETA_FAKE_LOG="$A350_LOG" KALETA_FAKE_MODE=a350 KALETA_FAKE_PAGES="$1" exec php -S "127.0.0.1:$A350_PORT" fake-old-site.php > /dev/null 2>&1) & A350_PID=$!
-  for _ in $(seq 1 30); do curl -s -o /dev/null "$A350/robots.txt" && break; sleep 0.3; done
-}
-a350_found() { # a new website import of the fake site over MCP, until its preview; A350_ID is its id
-  a350_mcp import_website "{\"url\":\"$A350\",\"images\":${1:-true}}" > "$WORK/response"; A350_ID=$(import_field import_id)
-  for _ in $(seq 1 20); do [ "$(import_field phase)" = finding ] || break; a350_mcp import_website "{\"import_id\":\"$A350_ID\"}" > "$WORK/response"; done
-}
-a350_confirm() { [ -n "$1" ] || { head -c 400 "$WORK/response"; echo; return 0; }; (cd "$WORK/web" && exec php -r 'require "system/bootstrap.php"; $s = Kaleta\Core\WebImport::load($argv[1]) ?? exit(1); $s["faze"] = "import"; $s["pozice"] = 0; Kaleta\Core\WebImport::save($s);' -- "$1"); }
-a350_batch() { # a350_batch <import id> [seconds] – one batch of the import in the CLI; prints phase:position
-  (cd "$WORK/web" && KALETA_IMPORT_LOCAL=1 exec php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
-    $s = Kaleta\Core\WebImport::load($argv[1]); $admin = (int) $app->db()->value("SELECT idu FROM {uzivatele} WHERE user = ?", ["admin"]); $t = (float) ($argv[2] ?? 15);
-    (new Kaleta\Core\WebImport($app->db(), $app->settings(), $admin, new Kaleta\Core\ImageDownloader($s["web"], true)))->step($s, fn (array $x) => Kaleta\Core\WebImport::save($x), $t, $t);
-    Kaleta\Core\WebImport::save($s); echo $s["faze"], ":", $s["pozice"];' -- "$@")
-}
-a350_state() { php -r '$s = json_decode((string) file_get_contents($argv[1]), true); $v = $s; foreach (array_slice($argv, 2) as $k) { $v = $v[$k] ?? null; } echo $v === null ? "" : (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));' -- "$WORK/web/storage/import/web-$A350_ID.json" "$@"; }
 a350_killed_batch() { # a batch ended by force while it waits for /kill/ – after the state names /kill/ as the page in progress
   (cd "$WORK/web" && KALETA_IMPORT_LOCAL=1 exec php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
     $s = Kaleta\Core\WebImport::load($argv[1]); $admin = (int) $app->db()->value("SELECT idu FROM {uzivatele} WHERE user = ?", ["admin"]);

@@ -16,49 +16,48 @@ N326_JANA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'n326-jana'"); N326_PE
 N326_EVA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'n326-eva'"); N326_OLD=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'n326-old'"); N326_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 N326_PAGE=$(sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit) VALUES ('n326-stranka', 'Stránka N326', '<p>N326</p>', 0); SELECT LAST_INSERT_ID();")
 N326_ENQ=$(sq "INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES ('$(site_time)', 'Formulář N326', 'zakaznik-n326@example.cz', '[[\"Zpráva\",\"Tajná zpráva N326\"]]', 0); SELECT LAST_INSERT_ID();")
-n326_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"' Kaleta\Core\Mail::processQueue($app->settings(), 50);'); }
 n326_mails() { grep -l "^X-Rcpt-To: $1" "$N326_SMTP"/*.eml 2>/dev/null | wc -l | tr -d ' '; }
 n326_last() { local f; f=$(grep -l "^X-Rcpt-To: $1" "$N326_SMTP"/*.eml 2>/dev/null | tail -1); if [ -n "$f" ]; then eml "$f"; fi; }
 n326_rows() { sq "SELECT COUNT(*) FROM ka_notifications WHERE user_id = $1${2:+ AND $2}"; }
 # instant: a mention by the administrator – the row (the actor's name copied, the excerpt as plain text) and one e-mail now
-n326_php "Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'mention', 'page:$N326_PAGE', $N326_ADMIN, \"Please check\n the prices\");"
+mail_queue_php "Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'mention', 'page:$N326_PAGE', $N326_ADMIN, \"Please check\n the prices\");"
 expect "3.26: instant – a mention is recorded with the actor's name and a plain-text excerpt, and e-mailed once in her admin language (English) with the quote and a link through the Notifications screen" \
   "$(n326_rows $N326_JANA "kind = 'mention' AND target = 'page:$N326_PAGE' AND actor_id = $N326_ADMIN AND actor_name <> '' AND excerpt = 'Please check the prices' AND emailed_at IS NOT NULL AND read_at IS NULL")|$(n326_mails jana-n326@example.com)|$(n326_last jana-n326@example.com | grep -c 'Subject-Decoded: .* mentioned you: Page “Stránka N326”')|$(n326_last jana-n326@example.com | grep -c '“Please check the prices”')|$(n326_last jana-n326@example.com | grep -c 'admin.php?action=inbox&open=')" \
   "1|1|1|1|1"
 # nothing for the actor themself or a blocked account; an unknown kind is refused
-n326_php "Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'comment', 'page:$N326_PAGE', $N326_JANA, 'mine'); Kaleta\Core\Inbox::notify(\$app, $N326_OLD, 'mention', 'page:$N326_PAGE', $N326_ADMIN); Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'like', 'page:$N326_PAGE', $N326_ADMIN);"
+mail_queue_php "Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'comment', 'page:$N326_PAGE', $N326_JANA, 'mine'); Kaleta\Core\Inbox::notify(\$app, $N326_OLD, 'mention', 'page:$N326_PAGE', $N326_ADMIN); Kaleta\Core\Inbox::notify(\$app, $N326_JANA, 'like', 'page:$N326_PAGE', $N326_ADMIN);"
 expect "3.26: never to the actor themself, never to a blocked account, never an unknown kind" "$(n326_rows $N326_JANA)|$(n326_rows $N326_OLD)|$(n326_mails jana-n326@example.com)" "1|0|1"
 # daily and off: recorded, no e-mail now
-n326_php "Kaleta\Core\Inbox::notify(\$app, $N326_PETR, 'mention', 'enquiry:$N326_ENQ', $N326_JANA, 'Petr, call the customer back'); Kaleta\Core\Inbox::notify(\$app, $N326_EVA, 'comment', 'page:$N326_PAGE', $N326_JANA, 'Eva, see this');"
+mail_queue_php "Kaleta\Core\Inbox::notify(\$app, $N326_PETR, 'mention', 'enquiry:$N326_ENQ', $N326_JANA, 'Petr, call the customer back'); Kaleta\Core\Inbox::notify(\$app, $N326_EVA, 'comment', 'page:$N326_PAGE', $N326_JANA, 'Eva, see this');"
 expect "3.26: daily and off – recorded in the bell, no e-mail now" "$(n326_rows $N326_PETR 'emailed_at IS NULL')|$(n326_rows $N326_EVA 'emailed_at IS NULL')|$(n326_mails petr-n326@example.com)|$(n326_mails eva-n326@example.com)" "1|1|0|0"
 # the assignment e-mail of 3.24 goes through it: instant keeps the e-mail (marked e-mailed), daily and off only the bell
 n326_assign() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$N326_ENQ"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=note" -d "_csrf=$(csrf)" -d "idp=$N326_ENQ" -d poznamka=N326 -d "prirazeno=$1"; }
 n326_assign "$N326_PETR"; n326_assign "$N326_EVA"; n326_assign "$N326_JANA"
-sleep 1; n326_php ''
+sleep 1; mail_queue_php ''
 expect "3.26: Handled by – a notification each (no excerpt, never the enquiry's text); the e-mail only to the instant one, as in 3.24, marked e-mailed" \
   "$(n326_rows $N326_PETR "kind = 'assigned' AND target = 'enquiry:$N326_ENQ' AND excerpt = '' AND emailed_at IS NULL")|$(n326_rows $N326_EVA "kind = 'assigned' AND emailed_at IS NULL")|$(n326_rows $N326_JANA "kind = 'assigned' AND emailed_at IS NOT NULL")|$(n326_mails petr-n326@example.com)|$(n326_mails eva-n326@example.com)|$(n326_mails jana-n326@example.com)|$(n326_last jana-n326@example.com | grep -c 'Subject-Decoded: An enquiry from the form “Formulář N326” is assigned to you')|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE excerpt LIKE '%Tajná%'")" \
   "1|1|1|0|0|2|1|0"
 # the review reminder: Petr (daily) gets it in the bell only, recorded with his choice
 sq "UPDATE ka_stranky SET owner_id = $N326_PETR, review_by = '$(site_date now)' WHERE ids = $N326_PAGE" > /dev/null
-N326_RUN=$(n326_php 'echo Kaleta\Core\Validity::run($app);')
+N326_RUN=$(mail_queue_php 'echo Kaleta\Core\Validity::run($app);')
 expect "3.26: the review date of Petr's page – a review_due notification, no e-mail (daily), the reminder recorded with his choice" \
   "$(echo "$N326_RUN" | grep -c 'reminders 1')|$(n326_rows $N326_PETR "kind = 'review_due' AND target = 'page:$N326_PAGE' AND actor_id IS NULL")|$(n326_mails petr-n326@example.com)|$(sq "SELECT COUNT(*) FROM ka_events WHERE type = 'content.review_mailed' AND data LIKE '%\"user\":$N326_PETR,%' AND data LIKE '%\"email\":\"daily\"%'")" "1|1|0|1"
 # the daily summary: one e-mail to Petr in the site's language (Czech) with his unread, not yet e-mailed notifications; none to Eva (off) or Jana (instant)
 sq "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna = 'inbox_digest_day'; INSERT INTO ka_notifications (user_id, kind, target, actor_name, created_at) VALUES ($N326_PETR, 'comment', 'page:$N326_PAGE', 'Old', '$(site_time '-100 days')')" > /dev/null
-N326_RUN=$(n326_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 07:30'));")
+N326_RUN=$(mail_queue_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 07:30'));")
 expect "3.26: before 8:00 the daily run waits" "$N326_RUN|$(n326_mails petr-n326@example.com)" "not due|0"
-N326_RUN=$(n326_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 09:00'));")
+N326_RUN=$(mail_queue_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 09:00'));")
 expect "3.26: after 8:00 – one summary to Petr (Czech, his three notifications, each with its link), the 90-day clean-up, nothing to Eva or Jana; all of Petr's marked e-mailed" \
   "$(echo "$N326_RUN" | grep -c 'summaries 1')|$(n326_mails petr-n326@example.com)|$(n326_last petr-n326@example.com | grep -c 'Subject-Decoded: Nová upozornění (3) – ')|$(n326_last petr-n326@example.com | grep -c 'Jana N326 vás zmínil(a) – Poptávka č. ')|$(n326_last petr-n326@example.com | grep -c 'admin.php?action=inbox&open=')|$(n326_last petr-n326@example.com | grep -c 'Tajná')|$(n326_mails eva-n326@example.com)|$(n326_mails jana-n326@example.com)|$(n326_rows $N326_PETR 'emailed_at IS NULL')|$(n326_rows $N326_PETR "actor_name = 'Old'")" \
   "1|1|1|1|3|0|0|2|0|0"
-N326_RUN=$(n326_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 10:00'));")
+N326_RUN=$(mail_queue_php "echo Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 10:00'));")
 expect "3.26: … once a day – a second run the same day sends nothing" "$N326_RUN|$(n326_mails petr-n326@example.com)" "not due|1"
 # an enquiry's notes deleted or anonymised take the notifications quoting them along
-n326_php "Kaleta\Core\Comments::anonymiseEnquiries(\$app->db(), [$N326_ENQ]);"
+mail_queue_php "Kaleta\Core\Comments::anonymiseEnquiries(\$app->db(), [$N326_ENQ]);"
 expect "3.26: an anonymised enquiry – the quotes of its notifications are blanked" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE target = 'enquiry:$N326_ENQ' AND excerpt <> ''")|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE target = 'enquiry:$N326_ENQ'")" "0|4"
 # the bell and the screen, as the administrator: two notifications from Jana (the earlier sections left some – a clean start)
 sq "DELETE FROM ka_notifications WHERE user_id = $N326_ADMIN" > /dev/null
-n326_php "Kaleta\Core\Inbox::notify(\$app, $N326_ADMIN, 'mention', 'page:$N326_PAGE', $N326_JANA, 'Admin, a look please'); Kaleta\Core\Inbox::notify(\$app, $N326_ADMIN, 'comment', 'enquiry:999999', $N326_JANA, 'Gone');"
+mail_queue_php "Kaleta\Core\Inbox::notify(\$app, $N326_ADMIN, 'mention', 'page:$N326_PAGE', $N326_JANA, 'Admin, a look please'); Kaleta\Core\Inbox::notify(\$app, $N326_ADMIN, 'comment', 'enquiry:999999', $N326_JANA, 'Gone');"
 N326_UNREAD=$(n326_rows $N326_ADMIN 'read_at IS NULL')
 check "3.26: the bell with the unread count is in the header bar" 200 "/admin.php" "class=\"zvonek zvonek-nove\" href=\"/admin.php?action=inbox\""
 expect "3.26: … in the bar next to the account, not in the left menu; the count and its label" \
@@ -88,7 +87,7 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?action=account" -
 expect "3.26: the choice is saved; an unknown value falls back to instant; the page cache stays" "$N326_SAVED|$(sq "SELECT notify_email FROM ka_uzivatele WHERE idu = $N326_ADMIN")|$([ -f "$WORK/web/storage/cache/stranky/n326.html" ] && echo kept)" "daily|instant|kept"
 # the clean-up: notifications of a removed account and about a deleted enquiry go with the next day's run
 sq "DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $N326_EVA; DELETE FROM ka_uzivatele WHERE idu = $N326_EVA; DELETE FROM ka_poptavky WHERE idp = $N326_ENQ; UPDATE ka_nastaveni SET hodnota = '$(site_date yesterday)' WHERE promenna = 'inbox_digest_day'" > /dev/null
-n326_php "Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 09:00'));" > /dev/null
+mail_queue_php "Kaleta\Core\Inbox::run(\$app, new DateTimeImmutable('today 09:00'));" > /dev/null
 expect "3.26: the clean-up – a removed account's notifications and those about a deleted enquiry are gone" "$(n326_rows $N326_EVA)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE target IN ('enquiry:$N326_ENQ', 'enquiry:999999')")" "0|0"
 rm -f "$WORK/web/storage/cache/stranky/n326.html"
 kill "$SMTP_PID" 2>/dev/null || true

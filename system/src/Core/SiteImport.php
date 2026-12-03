@@ -1125,6 +1125,18 @@ final class SiteImport
     {
         $values = json_decode((string) @file_get_contents(self::workFolder($file) . '/nastaveni.json'), true);
         $values = is_array($values) ? self::renameMedia($values, $renamedMedia) : $values; // the logo media/x.PNG became media/x.png
+        // 3.61: an export of 3.60 or older may carry the older Identity (brand_*) – folded into its design system as migration
+        // 0145 folds it on an updated site; a colour chosen there counted as an appearance of the administrator's own
+        $legacy = array_map(strval(...), array_filter(array_intersect_key(is_array($values) ? $values : [], DesignSystem::LEGACY_IDENTITY), is_scalar(...)));
+        if ($legacy !== []) {
+            $folded = DesignSystem::withLegacyIdentity(json_decode((string) ($values['design_system'] ?? ''), true), $legacy);
+            if ($folded !== null) {
+                $values['design_system'] = (string) json_encode($folded, JSON_UNESCAPED_SLASHES);
+            }
+            if (($legacy['brand_accent'] ?? $legacy['brand_akcent'] ?? '') !== '') {
+                $this->settings->set('appearance_saved', '1');
+            }
+        }
         foreach (is_array($values) ? $values : [] as $key => $value) {
             $key = OldSettingsKeys::current((string) $key); // an export of 1.4.0 and older has the old keys
             if (!is_scalar($value) || $key === 'site_url' || (!in_array($key, Settings::keysWith('export'), true) && Language::settingKey($key, Settings::keysWith('per_language')) === null)) {

@@ -6,7 +6,6 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posled
   INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'enquiries' AS ident UNION SELECT 'contacts' UNION SELECT 'pipeline') m WHERE user = 'b331-jana';
   INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'enquiries' AS ident UNION SELECT 'contacts') m WHERE user = 'b331-petr'" > /dev/null
 B331_JANA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'b331-jana'"); B331_PETR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'b331-petr'"); B331_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-b331_login() { local jar="$WORK/jar-$1"; rm -f "$jar"; curl -s -c "$jar" -o "$WORK/response" "$B/admin.php"; curl -s -b "$jar" -c "$jar" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; echo "$jar"; }
 b331_post() { # b331_post <jar> <screen query> <module&action query> <fields…>: opens the screen (for the form token), posts, prints the code and the redirect
   local jar="$1" screen="$2" target="$3"; shift 3
   curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?$screen"
@@ -135,7 +134,7 @@ a3311_stages open open
 expect "3.31.1 (review): … once its deal is open again, the stage turns back to open" "$([ "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'pipeline_stages'")" = "$B331_STAGES" ] && echo same)" "same"
 # permissions: Jana (Enquiries, Customers, Pipeline; no administrator) moves and sees My work, but stages and delete are the
 # administrators'; "Mine" is a filter; Petr (no Pipeline) gets 403 and no deal box, badge or palette search
-B331_JJAR=$(b331_login b331-jana)
+B331_JJAR=$(login_jar b331-jana)
 expect "3.31: Jana opens the board and her deal; Stages and Delete are 403 for her; no Stages tab, no Delete button" \
   "$(curl -s -b "$B331_JJAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=pipeline")|$(b331_has 'data-pipeline-stages')|$(curl -s -b "$B331_JJAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=pipeline&action=detail&id=$B331_D2")|$(b331_has 'data-deal-delete')|$(curl -s -b "$B331_JJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=pipeline&action=stages")|$(b331_post "$B331_JJAR" "module=pipeline&action=detail&id=$B331_D2" "module=pipeline&action=delete" -d "id=$B331_D2" | cut -c1-3)" \
   "200|0|200|0|403|403"
@@ -143,7 +142,7 @@ b331_post "$B331_JJAR" "module=pipeline" "module=pipeline&action=move" -d "id=$B
 expect "3.31: … she wins her deal; her Mine shows only hers; My work lists her open deals (none now)" \
   "$(b331_deal "$B331_D2" | cut -d/ -f2,9)|$(curl -s -b "$B331_JJAR" "$B/admin.php?module=pipeline&view=list&status=all&owner=mine" | grep -o 'data-deal="[0-9]*"' | tr '\n' ' ')|$(b331_post "$B331_JJAR" "module=pipeline" "module=pipeline&action=move" -d "id=$B331_D2" -d stage=new -d return=detail > /dev/null; curl -s -b "$B331_JJAR" "$B/admin.php?module=my_work" | grep -c "data-list=\"deals\"")" \
   "won/closed|data-deal=\"$B331_D2\" |1"
-B331_PJAR=$(b331_login b331-petr)
+B331_PJAR=$(login_jar b331-petr)
 curl -s -b "$B331_PJAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$B331_ENQ"; B331_PTOKEN=$(csrf)
 expect "3.31: Petr without the Pipeline – the board, a deal, a move, Create deal and the palette search are 403; his enquiry has no deal box, his list no badge, his palette no deals" \
   "$(curl -s -b "$B331_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=pipeline")|$(curl -s -b "$B331_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=pipeline&action=detail&id=$B331_D1")|$(curl -s -b "$B331_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=pipeline&action=move" -d "_csrf=$B331_PTOKEN" -d "id=$B331_D1" -d stage=won)|$(curl -s -b "$B331_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=pipeline&action=from_enquiry" -d "_csrf=$B331_PTOKEN" -d "idp=$B331_ENQ")|$(curl -s -b "$B331_PJAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=pipeline&action=search_json&q=B331")|$(b331_has 'data-deal-box')|$(b331_has 'data-deals=')|$(curl -s -b "$B331_PJAR" "$B/admin.php?module=enquiries" | grep -c 'data-enquiry-deal')|$(b331_deal "$B331_D1" | cut -d/ -f2)" \

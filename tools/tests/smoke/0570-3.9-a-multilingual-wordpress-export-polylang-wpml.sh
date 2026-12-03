@@ -6,12 +6,6 @@ sq "DROP TABLE IF EXISTS ka_test_ml; CREATE TABLE ka_test_ml AS SELECT * FROM ka
 # 3.19: this block shows a site the update could not switch (slugs unique across languages, as 3.18 left every site); the
 # same import on a site with the same address in every language keeps a shared slug in both versions (WpImport::availableSlug)
 expect "3.19: the multilingual import below runs on a site whose slugs are unique across languages" "$(slugs_global)" "null"
-ml_run() { # $1 = fixture: upload, import confirmed with the first call, one call per batch until done
-  mcp upload_file "{\"filename\":\"$1.xml\",\"data\":\"$(base64 < "$ROOT/tools/fixtures/$1.xml" | tr -d '\n')\"}" > "$WORK/response"
-  ML_FILE=$(mcp_value import_file); [ -n "$ML_FILE" ] && [ "$ML_FILE" != null ] || ML_FILE="$1.xml" # an export already there is never replaced
-  mcp import_wordpress "{\"file\":\"$ML_FILE\",\"confirm\":true,\"images\":false${2:-,\"add_languages\":true}}" > "$WORK/response"
-  for _ in 1 2 3 4 5; do [ "$(mcp_value phase)" = done ] && break; mcp import_wordpress "{\"import\":\"$ML_FILE\"}" > "$WORK/response"; done
-}
 ml_run wordpress-polylang
 expect "3.9 Polylang: English added to the site, Hebrew reported and left out, every translation linked to its original (2 pages, a post, a category)" \
   "$(mcp_value phase)|$(mcp_value languages added_to_site 0)|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'additional_languages'")|$(mcp_value languages not_available 0 language)|$(sq "SELECT COUNT(*) FROM ka_stranky WHERE seo_link LIKE 'solutions-ictx-he%'")|$(mcp_value languages translations_linked)" \

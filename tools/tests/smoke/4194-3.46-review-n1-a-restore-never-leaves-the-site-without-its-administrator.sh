@@ -1,11 +1,10 @@
 echo "== 3.46 review N1: the administrator who restores a backup older than their account keeps it, signs in and administers"
-r194_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R194_DIR="$WORK/web/storage/zalohy"; R194_JAR="$WORK/jar-r194"; rm -f "$R194_JAR"
 r194_login() { rm -f "$1"; curl -s -c "$1" -o "$WORK/response" "$B/admin.php"; curl -s -b "$1" -c "$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d user=r194boss --data-urlencode "password=$PASSWORD"; }
 r194_admin() { curl -s -b "$1" -o "$WORK/r194-page" -w '%{http_code}' "$B/admin.php?module=settings&tab=backups"; grep -q 'action=restore_backup' "$WORK/r194-page" && echo 1 || echo 0; }
 
 # the backup: the site as it was handed over – the administrators of then
-R194_FILE=$(r194_php 'echo Kaleta\Core\Backup::create($db, "r194", false);')
+R194_FILE=$(app_db_php 'echo Kaleta\Core\Backup::create($db, "r194", false);')
 # since then: a new administrator (the new owner) and every administrator of then removed (the suite's own is kept aside)
 R194_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, blokovat) VALUES ('r194boss', '$R194_HASH', 'R194 Boss', 'r194boss@example.cz', 2, 0)" > /dev/null

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* ---------- 3.50.1 review: display conditions, a class or a component cannot shadow a published application form; a failed log clean-up sends no second copy ---------- */
 use Kaleta\Builder\Build as R690Build;
+use Kaleta\Builder\ApplicationForms as R690Forms;
 use Kaleta\Builder\Publisher as R690Publisher;
 
 $r690Form = fn (string $id, string $purpose, bool $file = false, array $extra = []): array => ['id' => $id, 'typ' => 'formular',
@@ -12,28 +13,28 @@ $r690Json = fn (array $section, array ...$children): string => (string) json_enc
 $r690Until = ['podminky' => ['do' => '2020-01-01']];
 $r690Published = $r690Json([], $r690Form('frm690', 'uchazec'));
 check('3.50.1 review: shadowedApplicationForms – new display conditions on the application form or an ancestor or a class added to it hide it (no database at hand: every class counts); conditions already published, a later "do" date, removed ones, or a label change do not', [
-    R690Build::shadowedApplicationForms($r690Published, $r690Json([], $r690Form('frm690', 'uchazec', false, $r690Until))),
-    R690Build::shadowedApplicationForms($r690Published, $r690Json(['podminky' => ['prihlaseni' => 'ano']], $r690Form('frm690', 'uchazec'))),
-    R690Build::shadowedApplicationForms($r690Json($r690Until, $r690Form('frm690', 'uchazec')), $r690Json(['podminky' => ['do' => '2020-01-02']], $r690Form('frm690', 'uchazec'))),
-    R690Build::shadowedApplicationForms($r690Published, $r690Json(['tridy' => ['skryte690']], $r690Form('frm690', 'uchazec'))),
-    R690Build::shadowedApplicationForms($r690Published, $r690Json([], $r690Form('frm690', 'uchazec', false, ['tridy' => ['skryte690']]))),
-    R690Build::shadowedApplicationForms($r690Json($r690Until + ['tridy' => ['karta690']], $r690Form('frm690', 'uchazec')), $r690Json($r690Until + ['tridy' => ['karta690']], $r690Form('frm690', 'uchazec'))),
-    R690Build::shadowedApplicationForms($r690Json($r690Until, $r690Form('frm690', 'uchazec')), $r690Published),
-    R690Build::shadowedApplicationForms($r690Published, $r690Json(['tridy' => ['karta690']], $r690Form('frm691', '')))],
+    R690Forms::shadowedApplicationForms($r690Published, $r690Json([], $r690Form('frm690', 'uchazec', false, $r690Until))),
+    R690Forms::shadowedApplicationForms($r690Published, $r690Json(['podminky' => ['prihlaseni' => 'ano']], $r690Form('frm690', 'uchazec'))),
+    R690Forms::shadowedApplicationForms($r690Json($r690Until, $r690Form('frm690', 'uchazec')), $r690Json(['podminky' => ['do' => '2020-01-02']], $r690Form('frm690', 'uchazec'))),
+    R690Forms::shadowedApplicationForms($r690Published, $r690Json(['tridy' => ['skryte690']], $r690Form('frm690', 'uchazec'))),
+    R690Forms::shadowedApplicationForms($r690Published, $r690Json([], $r690Form('frm690', 'uchazec', false, ['tridy' => ['skryte690']]))),
+    R690Forms::shadowedApplicationForms($r690Json($r690Until + ['tridy' => ['karta690']], $r690Form('frm690', 'uchazec')), $r690Json($r690Until + ['tridy' => ['karta690']], $r690Form('frm690', 'uchazec'))),
+    R690Forms::shadowedApplicationForms($r690Json($r690Until, $r690Form('frm690', 'uchazec')), $r690Published),
+    R690Forms::shadowedApplicationForms($r690Published, $r690Json(['tridy' => ['karta690']], $r690Form('frm691', '')))],
     [['frm690'], ['frm690'], [], ['frm690'], ['frm690'], [], [], []]);
 
 $r690Component = fn (string $id, int $idm): array => ['id' => $id, 'typ' => 'komponenta', 'obsah' => ['komponenta' => (string) $idm]];
 check('3.50.1 review: newComponentReferences – a new komponenta element, or one pointing to another component, beside a published application form; none for the same reference or without an application form', [
-    R690Build::newComponentReferences($r690Published, $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7))),
-    R690Build::newComponentReferences($r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7)), $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 8))),
-    R690Build::newComponentReferences($r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7)), $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7))),
-    R690Build::newComponentReferences($r690Json([], $r690Form('frm691', '')), $r690Json([], $r690Form('frm691', ''), $r690Component('kmp690', 7))),
-    R690Build::newComponentReferences(null, $r690Published)],
+    R690Forms::newComponentReferences($r690Published, $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7))),
+    R690Forms::newComponentReferences($r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7)), $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 8))),
+    R690Forms::newComponentReferences($r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7)), $r690Json([], $r690Form('frm690', 'uchazec'), $r690Component('kmp690', 7))),
+    R690Forms::newComponentReferences($r690Json([], $r690Form('frm691', '')), $r690Json([], $r690Form('frm691', ''), $r690Component('kmp690', 7))),
+    R690Forms::newComponentReferences(null, $r690Published)],
     [[7], [8], [], [], []]);
 check('3.50.1 review: fileFormsAndComponents – a form with a file field that is not an application form counts, an application form with one does not; the components a build embeds', [
-    R690Build::fileFormsAndComponents($r690Json([], $r690Form('frm692', '', true))),
-    R690Build::fileFormsAndComponents($r690Json([], $r690Form('frm693', 'uchazec', true), $r690Component('kmp691', 9), $r690Component('kmp692', 9))),
-    R690Build::fileFormsAndComponents(null)],
+    R690Forms::fileFormsAndComponents($r690Json([], $r690Form('frm692', '', true))),
+    R690Forms::fileFormsAndComponents($r690Json([], $r690Form('frm693', 'uchazec', true), $r690Component('kmp691', 9), $r690Component('kmp692', 9))),
+    R690Forms::fileFormsAndComponents(null)],
     [[true, []], [false, [9]], [false, []]]);
 
 $r690Guard = function (?bool $allowed, string $draft) use ($r690Published): string {

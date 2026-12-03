@@ -202,11 +202,6 @@ sq "INSERT INTO ka_nastaveni VALUES ('auto_updates', '1') ON DUPLICATE KEY UPDAT
   UPDATE ka_jobs SET last_run = NULL WHERE name = 'updates'" > /dev/null
 curl -s -o "$WORK/tasks.txt" "$B/ulohy?token=testtoken123"
 [ ! -f "$WORK/web/image/test-aktualizace.txt" ] && grep -q 'updates: failed 3.99.9' "$WORK/tasks.txt" && echo "  ok     3.3.2: a security flag the signed package does not carry stops the automatic installation" || { echo "  CHYBA  automatic installation on an unverified security flag"; grep updates "$WORK/tasks.txt"; ERRORS=$((ERRORS+1)); }
-# 3.31.2 (N103): that failure was try 1 of 3 – the version is not done with, it waits an hour for the next try
-s3312_attempt() { sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'update_attempt'"; }
-s3312_updates() { sq "UPDATE ka_jobs SET last_run = NULL WHERE name = 'updates'" > /dev/null; curl -s -o "$WORK/tasks.txt" "$B/ulohy?token=testtoken123"; grep -o 'updates: [^,]*' "$WORK/tasks.txt" | head -1; }
-s3312_due() { sq "UPDATE ka_nastaveni SET hodnota = CONCAT(SUBSTRING_INDEX(hodnota, '|', 2), '|', UNIX_TIMESTAMP() - 5) WHERE promenna = 'update_attempt' AND hodnota LIKE '%|%|%'" > /dev/null; }
-s3312_shape() { s3312_attempt | php -r '$p = explode("|", trim((string) stream_get_contents(STDIN))); echo $p[0], "|", $p[1] ?? "-", "|", isset($p[2]) ? (int) round(((int) $p[2] - time()) / 3600) . "h" : "-";'; }
 expect "3.31.2 N103: a failed automatic installation says which try it was and waits an hour for the next" "$(grep -o 'updates: [^,]*' "$WORK/tasks.txt" | head -1)|$(s3312_shape)" "updates: failed 3.99.9 (try 1 of 3)|3.99.9|1|1h"
 # 3.31.2 (pre-release review): the next try is due, but another installation holds the update lock – no pre-update backup,
 # and the try is postponed by 10 minutes (the tries so far stay), so the requests in between neither back up nor try again
@@ -224,7 +219,6 @@ kill "$S3312_HOLDER" 2>/dev/null || true; wait "$S3312_HOLDER" 2>/dev/null || tr
 sq "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_attempt', 'update_cache'); UPDATE ka_nastaveni SET hodnota = '0' WHERE promenna = 'auto_updates'" > /dev/null
 # 3.8 (D3): release channels – Latest (default) reads aktualizace.json, Stable the signed aktualizace-stable.json next to it
 channel_source() { sq "INSERT INTO ka_nastaveni VALUES ('update_url','http://127.0.0.1:$CHANNEL_PORT/$1') ON DUPLICATE KEY UPDATE hodnota=VALUES(hodnota); UPDATE ka_nastaveni SET hodnota = '' WHERE promenna = 'update_cache'" > /dev/null; }
-backups_page() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"; }
 channel_source kanaly/aktualizace.json; backups_page
 expect "3.8 channels: an existing site stays on Latest" "$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'update_channel'), 'latest')")|$(contains -F 'name="update_channel" value="latest" checked' "$WORK/response" && echo checked)" "latest|checked"
 contains -F 'value="3.99.10"' "$WORK/response" && echo "  ok     3.8 channels: Latest offers the newest version (3.99.10)" || { echo "  CHYBA  3.8 channels: Latest does not offer 3.99.10"; ERRORS=$((ERRORS+1)); }

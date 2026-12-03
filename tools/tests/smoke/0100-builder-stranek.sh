@@ -1,7 +1,7 @@
 echo "== builder stránek"
 IDS=$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT ids FROM ka_stranky WHERE seo_link = 'o-nas'")
 check "builder se otevře a převede textovou stránku" 200 "/admin.php?module=pages&action=builder&id=$IDS" 'id="stavitel-data"'
-# (grep: contains() is defined further down; the header part's builder below shows the same string is there for a header)
+# (the header part's builder below shows the same string is there for a header)
 grep -q 'id="stavitel-data"' "$WORK/response" && ! grep -q '"pri_rolovani":{"typ"' "$WORK/response" && echo "  ok     3.6 UXA-12: a page section does not offer the header-only options" || { echo "  CHYBA  3.6 UXA-12: a page section offers the header-only options"; ERRORS=$((ERRORS+1)); }
 TOKEN=$(csrf)
 page_action() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php?module=pages&action=$1&id=$IDS" -d "_csrf=$TOKEN" "${@:2}"; }

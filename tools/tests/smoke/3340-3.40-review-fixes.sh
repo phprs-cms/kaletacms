@@ -1,5 +1,4 @@
 echo "== 3.40 review: the fixes of the security review of quote PDFs, quotes II and applications II"
-r340_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 
 # M1: a mangled talent-pool link (a trailing dot or bracket) is a 404 that is never kept among the addresses not found
 R340_TOKEN=$(php -r 'echo bin2hex(random_bytes(32));')
@@ -14,9 +13,9 @@ sq "DROP TABLE IF EXISTS ka_r340_saved; CREATE TABLE ka_r340_saved AS SELECT * F
 R340_HIRED=$(sq "INSERT INTO ka_applications (received_at, job_item_id, job_title, form, name, email, email_norm, language, data, status, status_at, last_activity_at, decided_at) VALUES ('$(site_time)', 9341, 'Welder R340', 'Job application', 'Hana R340', 'hana-r340@example.com', 'hana-r340@example.com', '', '[]', 'hired', '$(site_time)', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID();")
 R340_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
 expect "3.40 review M2: Reject and send the rejection skips a hired applicant – still hired, no reply, nothing in the mail queue" \
-  "$(r340_php 'echo json_encode(Kaleta\Core\ApplicationReplies::rejectWithTemplate($app, ['"$R340_HIRED"'], "position_filled"));')|$(sq "SELECT status FROM ka_applications WHERE id = $R340_HIRED"):$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $R340_HIRED AND replies IS NOT NULL")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $R340_P0")" \
+  "$(boot_php 'echo json_encode(Kaleta\Core\ApplicationReplies::rejectWithTemplate($app, ['"$R340_HIRED"'], "position_filled"));')|$(sq "SELECT status FROM ka_applications WHERE id = $R340_HIRED"):$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $R340_HIRED AND replies IS NOT NULL")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $R340_P0")" \
   '{"sent":0,"queued":0,"no_email":0,"skipped":1}|hired:0|0'
-r340_php 'Kaleta\Core\Applications::delete($app, ['"$R340_HIRED"'], false);' > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$R340_HIRED"'], false);' > /dev/null
 sq "DELETE FROM ka_application_counts WHERE job_item_id = 9341; DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'mail_from'); INSERT INTO ka_nastaveni SELECT * FROM ka_r340_saved; DROP TABLE ka_r340_saved" > /dev/null
 
 # M3: a set saved in CZK inserted into a EUR quote – the free line comes without a price, with a warning (MCP)
@@ -40,7 +39,7 @@ r340_numbered() { sq "INSERT INTO ka_quotes (number, title, status, price_list_i
 r340_task() { sq "INSERT INTO ka_tasks (title, target, assignee_id, created_by, created_at, updated_at, due_at) VALUES ('Call Rita R340 about it', 'quote:$1', $R340_ADMIN, $R340_ADMIN, '$(site_time)', '$(site_time)', '$(site_date '+3 days')'); SELECT LAST_INSERT_ID();"; }
 R340_QN=$(r340_numbered "'R340-0001'" sent); R340_QD=$(r340_numbered NULL draft)
 R340_TN=$(r340_task "$R340_QN"); R340_TD=$(r340_task "$R340_QD")
-r340_php 'Kaleta\Core\QuoteDelivery::erase($app->db(), [["id" => '"$R340_QN"', "number" => "R340-0001"], ["id" => '"$R340_QD"', "number" => null]]);' > /dev/null
+boot_php 'Kaleta\Core\QuoteDelivery::erase($app->db(), [["id" => '"$R340_QN"', "number" => "R340-0001"], ["id" => '"$R340_QD"', "number" => null]]);' > /dev/null
 expect "3.40 review M4: erasing a person blanks the task title of their numbered quote (the task stays) and deletes the task of their draft" \
   "$(sq "SELECT CONCAT(COUNT(*), ':', IFNULL(MAX(title), '-')) FROM ka_tasks WHERE id = $R340_TN")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE id = $R340_TD")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE title LIKE '%Rita R340%'")" "1:|0|0"
 sq "DELETE FROM ka_tasks WHERE target = 'quote:$R340_QN'; DELETE FROM ka_quotes WHERE id = $R340_QN" > /dev/null
@@ -56,7 +55,7 @@ R340_IPH=$(sq "SELECT ip_adresa FROM ka_kontrola_ip WHERE typ = 'pool_consent' O
 sq "INSERT INTO ka_kontrola_ip (ip_adresa, typ, cil, cas) VALUES $(for r340_i in $(seq 1 30); do printf "('%s', 'pool_consent', 0, '%s')," "$R340_IPH" "$(site_time)"; done | sed 's/,$//')" > /dev/null
 expect "3.40 review L1: after too many wrong links from the network even a working one is answered as invalid (nothing is looked up)" "$(curl -s "$B/application-consent/$R340_TOKEN" | grep -c 'name="choice"')" "0"
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'pool_consent'" > /dev/null
-r340_php 'Kaleta\Core\Applications::delete($app, ['"$R340_POOL"'], false);' > /dev/null; sq "DELETE FROM ka_application_counts WHERE job_item_id = 9342" > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$R340_POOL"'], false);' > /dev/null; sq "DELETE FROM ka_application_counts WHERE job_item_id = 9342" > /dev/null
 
 # L2: a colleague without the section Quotes asking for the tasks of a quote gets a plain refusal naming Quotes
 R340_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
@@ -81,13 +80,13 @@ sq "DELETE FROM ka_quotes WHERE id = $R340_QR" > /dev/null
 # L5: a PDF over the mail limit never breaks a send after the quote is numbered – the e-mail goes with the link only
 sq "DROP TABLE IF EXISTS ka_r340_saved; CREATE TABLE ka_r340_saved AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'quote_vat_rate');
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('smtp_port', '$((PORT + 17))'), ('smtp_encryption', 'zadne'), ('smtp_user', ''), ('mail_from', 'web@example.cz'), ('quote_vat_rate', '21')" > /dev/null
-R340_SEND=$(r340_php '$db = $app->db(); $c = $db->insert("contacts", ["email" => "big-r340@example.cz", "email_norm" => "big-r340@example.cz", "name" => "Bea R340", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
+R340_SEND=$(boot_php '$db = $app->db(); $c = $db->insert("contacts", ["email" => "big-r340@example.cz", "email_norm" => "big-r340@example.cz", "name" => "Bea R340", "source" => "manual", "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
   $q = Kaleta\Core\Quotes::save($app, null, ["contact_id" => $c, "title" => "Big R340", "lines" => [["name" => "Montáž", "quantity" => "1", "unit" => "h", "unit_price" => "1500", "vat_rate" => "21"]]], '"$R340_ADMIN"')["id"];
   try { $r = Kaleta\Core\QuoteDelivery::send($app, $q, "", "", false, "admin", fn (array $quote): array => ["name" => "big.pdf", "type" => "application/pdf", "data" => str_repeat("x", Kaleta\Core\Mail::MAX_ATTACHMENTS + 1)]);
     echo $r["pdf"] ? "pdf" : "link", "|", (int) str_contains(implode(" ", $r["warnings"]), "too large"), "|", (int) ($db->value("SELECT number FROM {quotes} WHERE id = ?", [$q]) !== null); } catch (Throwable $e) { echo "error: ", get_class($e); }
   echo "|", $c, "|", $q;')
 expect "3.40 review L5: the oversized PDF is dropped with a warning – no error, the quote numbered, the customer has the link" "$(cut -d'|' -f1-3 <<< "$R340_SEND")" "link|1|1"
-r340_php 'Kaleta\Core\QuoteDelivery::delete($app->db(), ['"$(cut -d'|' -f5 <<< "$R340_SEND")"']);' > /dev/null
+boot_php 'Kaleta\Core\QuoteDelivery::delete($app->db(), ['"$(cut -d'|' -f5 <<< "$R340_SEND")"']);' > /dev/null
 sq "DELETE FROM ka_contacts WHERE id = $(cut -d'|' -f4 <<< "$R340_SEND"); DELETE FROM ka_quote_counters; DELETE FROM ka_posta WHERE komu = 'big-r340@example.cz';
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'quote_vat_rate'); INSERT INTO ka_nastaveni SELECT * FROM ka_r340_saved; DROP TABLE ka_r340_saved" > /dev/null
 

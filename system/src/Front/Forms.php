@@ -68,6 +68,56 @@ final class Forms
         $redirectUri = fn (string $result, int $field = -1, bool $empty = false): Response => Response::redirect($back . '?form=' . rawurlencode($element['id']) . '&result=' . $result . ($field >= 0 ? '&field=' . $field : '') . ($empty ? '&empty=1' : '') . '#' . Form::anchor($element), 303);
 
         $antispam = new Antispam($this->app->db(), $this->app->settings());
+        $refused = $this->refusal($antispam, $element, $source, $back, $redirectUri);
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        // 3.34: a job application (Core\Applications) – on a job's item page or with the Purpose "job application" while the
+        // feature is on: CVs only of the narrow types with a content check, and it goes to Applications instead of Enquiries
+        $application = \Kaleta\Core\Applications::isOn($this->app->settings())
+            && \Kaleta\Core\Applications::isApplicationForm($element['obsah'], $source, \Kaleta\Core\Jobs::sources($this->app->db()));
+        $collected = $this->collectFields($element, $application, $redirectUri);
+        if ($collected instanceof Response) {
+            return $collected;
+        }
+        [$data, $types, $email, $attachments] = $collected;
+        $antispam->write($r->ip(), 'formular', 0);
+        // a gated download (2.11, Core\Documents): the enquiry records which file the visitor got
+        $gatedFile = $email !== '' ? \Kaleta\Core\Documents::gatedFile($element['obsah']) : '';
+        if ($gatedFile !== '') {
+            $data[] = [t('File sent by e-mail'), \Kaleta\Core\Documents::fileName($gatedFile)];
+            $types[] = 'info';
+        }
+        if ($application && count($attachments) > \Kaleta\Core\ApplicationFiles::MAX_FILES) {
+            return $redirectUri('soubory'); // review low (c): more CVs than an application keeps – refused with a message, nothing stored
+        }
+        if ($application) {
+            // 3.34: Applications – sealed CVs, no customer record, no deal, no triage, no webhook, no "enquiry received"; a CV that
+            // cannot be stored fails the submission with a message (review low c)
+            try {
+                \Kaleta\Core\Applications::receive($this->app, $element, $source, $back, $data, $email, $attachments, $r->post('ka_pool') === '1');
+            } catch (\RuntimeException) {
+                return $redirectUri('ulozeni');
+            }
+            \Kaleta\Core\EnquiryDelivery::enquiryReceived($this->app, 0, $source, (string) $element['obsah']['nazev'], '', $email, $back, \Kaleta\Core\EnquiryDelivery::fields($data, $types), true);
+
+            return $this->finish($element, $email, $redirectUri);
+        }
+
+        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, $redirectUri);
+    }
+
+    /**
+     * The checks before any field is read: the spam protection, the limit per IP address, an event registration that has
+     * closed meanwhile and the captcha. Null = the submission goes on.
+     *
+     * @param array<string, mixed> $element
+     * @param \Closure(string, int=, bool=): Response $redirectUri
+     */
+    private function refusal(Antispam $antispam, array $element, string $source, string $back, \Closure $redirectUri): ?Response
+    {
+        $r = $this->app->request;
         $reason = $antispam->reason($r, 'formular|' . $source . '|' . $element['id']);
         if ($reason === 'robot') {
             return $redirectUri('ok'); // the robot does not learn that it failed
@@ -87,13 +137,23 @@ final class Forms
             return $redirectUri('captcha');
         }
 
+        return null;
+    }
+
+    /**
+     * The fields of the published form, read from the request and checked one by one – the first field that fails ends the
+     * submission with its result code.
+     *
+     * @param array<string, mixed> $element
+     * @param \Closure(string, int=, bool=): Response $redirectUri
+     * @return Response|array{0: list<array<int, string>>, 1: list<string>, 2: string, 3: array<int, array{0: string, 1: string, 2: string, 3: int}>} [data, types, e-mail, attachments]
+     */
+    private function collectFields(array $element, bool $application, \Closure $redirectUri): Response|array
+    {
+        $r = $this->app->request;
         $data = [];
         $email = '';
         $attachments = [];
-        // 3.34: a job application (Core\Applications) – on a job's item page or with the Purpose "job application" while the
-        // feature is on: CVs only of the narrow types with a content check, and it goes to Applications instead of Enquiries
-        $application = \Kaleta\Core\Applications::isOn($this->app->settings())
-            && \Kaleta\Core\Applications::isApplicationForm($element['obsah'], $source, \Kaleta\Core\Jobs::sources($this->app->db()));
         // multi-step forms and calculators (2.12): a field whose condition is not met is neither checked nor sent, and the
         // estimate is computed here from the answers – never taken from the browser
         $fields = $element['obsah']['pole'];
@@ -113,50 +173,13 @@ final class Forms
                 continue;
             }
             if ($field['typ'] === 'soubor') {
-                $file = $_FILES['p' . $i] ?? null;
-                $uploaded = is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file((string) $file['tmp_name']);
-                $extension = $uploaded ? strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION)) : '';
-                // over the form's limit (3.7), or over what the server accepts at all – then PHP drops the file and the field
-                // would pass as empty: the visitor learns it did not arrive
-                $tooLarge = is_array($file) && in_array($file['error'] ?? UPLOAD_ERR_OK, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
-                if ($tooLarge || ($uploaded && (!in_array($extension, Form::ATTACHMENT_EXTENSIONS, true) || (int) $file['size'] > Form::attachmentLimit($element['obsah'])))) {
-                    return $redirectUri('pole', $i);
+                $upload = $this->fileField($element, $field, $i, $application, $redirectUri);
+                if ($upload instanceof Response) {
+                    return $upload;
                 }
-                if ($uploaded && $application) {
-                    // 3.46.2: a check that breaks (a server without an extension it needs) never ends in an error page – the
-                    // visitor is told the submission was not stored, so they can send it again or get in touch another way;
-                    // the application is not stored without its CV (the one outcome to avoid), System status shows the event
-                    try {
-                        $accepted = \Kaleta\Core\ApplicationFiles::checkUpload((string) $file['tmp_name'], (string) $file['name']) !== null;
-                    } catch (\Throwable $e) {
-                        self::fileCheckFailed($this->app, $e, (string) $element['id']);
-
-                        return $redirectUri('ulozeni');
-                    }
-                    if (!$accepted) {
-                        return $redirectUri('pole', $i); // 3.34: "This file type is not accepted" – nothing is stored
-                    }
-                }
-                if ($uploaded && !$application) {
-                    // 3.50 L10: an enquiry's file gets the content check of uploads too – never HTML, PHP, a script, SVG or a
-                    // program, whatever the extension says; a check that breaks ends as for an application (not stored, said)
-                    try {
-                        $accepted = \Kaleta\Core\Files::enquiryUploadAccepted((string) $file['tmp_name'], $extension);
-                    } catch (\Throwable $e) {
-                        self::fileCheckFailed($this->app, $e, (string) $element['id']);
-
-                        return $redirectUri('ulozeni');
-                    }
-                    if (!$accepted) {
-                        return $redirectUri('pole', $i);
-                    }
-                }
-                if (!$uploaded && $field['povinne']) {
-                    return $redirectUri('pole', $i, true);
-                }
-                $data[] = [$field['popisek'], $uploaded ? mb_substr(basename((string) $file['name']), 0, 120) . ' (' . \Kaleta\Core\Files::size((int) $file['size']) . ')' : ''];
-                if ($uploaded) {
-                    $attachments[count($data) - 1] = [(string) $file['tmp_name'], $extension, mb_substr(basename((string) $file['name']), 0, 120), (int) $file['size']];
+                $data[] = $upload[0];
+                if ($upload[1] !== null) {
+                    $attachments[count($data) - 1] = $upload[1];
                 }
                 continue;
             }
@@ -186,17 +209,7 @@ final class Forms
                 $data[] = [$field['popisek'], implode(', ', $ticked)];
                 continue;
             }
-            $value = trim(str_replace("\r\n", "\n", $r->post('p' . $i)));
-            $value = match ($field['typ']) {
-                'textarea' => mb_substr($value, 0, 5000),
-                'email' => filter_var($value, FILTER_VALIDATE_EMAIL) !== false ? mb_substr($value, 0, 190) : ($value === '' ? '' : null),
-                'tel' => $value === '' || preg_match('/^[+()\d\s\/.-]{6,30}$/', $value) ? $value : null,
-                'vyber', 'volba' => $value === '' || in_array($value, Form::options($field), true) ? $value : null,
-                'datum' => $value === '' || (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4))) ? $value : null,
-                'cislo' => $value === '' || preg_match('/^-?\d{1,12}([.,]\d{1,6})?$/', $value) ? $value : null,
-                'souhlas' => $value === '1' ? t('yes') : '',
-                default => mb_substr(str_replace("\n", ' ', $value), 0, 300),
-            };
+            $value = self::fieldValue($field, $r->post('p' . $i));
             if ($value === null || ($field['povinne'] && $value === '')) {
                 return $redirectUri('pole', $i);
             }
@@ -205,28 +218,102 @@ final class Forms
             }
             $data[] = [$field['popisek'], $value];
         }
-        $antispam->write($r->ip(), 'formular', 0);
-        // a gated download (2.11, Core\Documents): the enquiry records which file the visitor got
-        $gatedFile = $email !== '' ? \Kaleta\Core\Documents::gatedFile($element['obsah']) : '';
-        if ($gatedFile !== '') {
-            $data[] = [t('File sent by e-mail'), \Kaleta\Core\Documents::fileName($gatedFile)];
-            $types[] = 'info';
+
+        return [$data, $types, $email, $attachments];
+    }
+
+    /**
+     * A file field: the upload checked against the form's limit and, by content, against the types an application or an
+     * enquiry accepts. [its data entry, the attachment or null], or the result that ends the submission.
+     *
+     * @param array<string, mixed> $element
+     * @param array<string, mixed> $field
+     * @param \Closure(string, int=, bool=): Response $redirectUri
+     * @return Response|array{0: array{0: string, 1: string}, 1: array{0: string, 1: string, 2: string, 3: int}|null}
+     */
+    private function fileField(array $element, array $field, int $i, bool $application, \Closure $redirectUri): Response|array
+    {
+        $file = $_FILES['p' . $i] ?? null;
+        $uploaded = is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file((string) $file['tmp_name']);
+        $extension = $uploaded ? strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION)) : '';
+        // over the form's limit (3.7), or over what the server accepts at all – then PHP drops the file and the field
+        // would pass as empty: the visitor learns it did not arrive
+        $tooLarge = is_array($file) && in_array($file['error'] ?? UPLOAD_ERR_OK, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+        if ($tooLarge || ($uploaded && (!in_array($extension, Form::ATTACHMENT_EXTENSIONS, true) || (int) $file['size'] > Form::attachmentLimit($element['obsah'])))) {
+            return $redirectUri('pole', $i);
         }
-        if ($application && count($attachments) > \Kaleta\Core\ApplicationFiles::MAX_FILES) {
-            return $redirectUri('soubory'); // review low (c): more CVs than an application keeps – refused with a message, nothing stored
-        }
-        if ($application) {
-            // 3.34: Applications – sealed CVs, no customer record, no deal, no triage, no webhook, no "enquiry received"; a CV that
-            // cannot be stored fails the submission with a message (review low c)
+        if ($uploaded && $application) {
+            // 3.46.2: a check that breaks (a server without an extension it needs) never ends in an error page – the
+            // visitor is told the submission was not stored, so they can send it again or get in touch another way;
+            // the application is not stored without its CV (the one outcome to avoid), System status shows the event
             try {
-                \Kaleta\Core\Applications::receive($this->app, $element, $source, $back, $data, $email, $attachments, $r->post('ka_pool') === '1');
-            } catch (\RuntimeException) {
+                $accepted = \Kaleta\Core\ApplicationFiles::checkUpload((string) $file['tmp_name'], (string) $file['name']) !== null;
+            } catch (\Throwable $e) {
+                self::fileCheckFailed($this->app, $e, (string) $element['id']);
+
                 return $redirectUri('ulozeni');
             }
-            \Kaleta\Core\EnquiryDelivery::enquiryReceived($this->app, 0, $source, (string) $element['obsah']['nazev'], '', $email, $back, \Kaleta\Core\EnquiryDelivery::fields($data, $types), true);
-
-            return $this->finish($element, $email, $redirectUri);
+            if (!$accepted) {
+                return $redirectUri('pole', $i); // 3.34: "This file type is not accepted" – nothing is stored
+            }
         }
+        if ($uploaded && !$application) {
+            // 3.50 L10: an enquiry's file gets the content check of uploads too – never HTML, PHP, a script, SVG or a
+            // program, whatever the extension says; a check that breaks ends as for an application (not stored, said)
+            try {
+                $accepted = \Kaleta\Core\Files::enquiryUploadAccepted((string) $file['tmp_name'], $extension);
+            } catch (\Throwable $e) {
+                self::fileCheckFailed($this->app, $e, (string) $element['id']);
+
+                return $redirectUri('ulozeni');
+            }
+            if (!$accepted) {
+                return $redirectUri('pole', $i);
+            }
+        }
+        if (!$uploaded && $field['povinne']) {
+            return $redirectUri('pole', $i, true);
+        }
+
+        return [[$field['popisek'], $uploaded ? mb_substr(basename((string) $file['name']), 0, 120) . ' (' . \Kaleta\Core\Files::size((int) $file['size']) . ')' : ''],
+            $uploaded ? [(string) $file['tmp_name'], $extension, mb_substr(basename((string) $file['name']), 0, 120), (int) $file['size']] : null];
+    }
+
+    /**
+     * The value of a plain field as the visitor sent it, checked by the field's type – null when it does not fit.
+     *
+     * @param array<string, mixed> $field
+     */
+    private static function fieldValue(array $field, string $sent): ?string
+    {
+        $value = trim(str_replace("\r\n", "\n", $sent));
+
+        return match ($field['typ']) {
+            'textarea' => mb_substr($value, 0, 5000),
+            'email' => filter_var($value, FILTER_VALIDATE_EMAIL) !== false ? mb_substr($value, 0, 190) : ($value === '' ? '' : null),
+            'tel' => $value === '' || preg_match('/^[+()\d\s\/.-]{6,30}$/', $value) ? $value : null,
+            'vyber', 'volba' => $value === '' || in_array($value, Form::options($field), true) ? $value : null,
+            'datum' => $value === '' || (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4))) ? $value : null,
+            'cislo' => $value === '' || preg_match('/^-?\d{1,12}([.,]\d{1,6})?$/', $value) ? $value : null,
+            'souhlas' => $value === '1' ? t('yes') : '',
+            default => mb_substr(str_replace("\n", ' ', $value), 0, 300),
+        };
+    }
+
+    /**
+     * An enquiry: its attachments, the row in ka_poptavky and everything that follows a stored enquiry – triage, the
+     * department, the customer record, a draft quote, the notification, the webhook, a sheet or CRM, the gated file and the
+     * news consent – then the thank-you.
+     *
+     * @param array<string, mixed> $element
+     * @param list<array<int, string>> $data
+     * @param list<string> $types
+     * @param array<int, array{0: string, 1: string, 2: string, 3: int}> $attachments
+     * @param \Closure(string, int=, bool=): Response $redirectUri
+     */
+    private function storeEnquiry(array $element, string $source, string $back, array $data, array $types, string $email, array $attachments, string $gatedFile, \Closure $redirectUri): Response
+    {
+        $r = $this->app->request;
         // attachments outside public folders (storage/ is not reachable from the web); only a signed-in user can download
         // them in Enquiries
         foreach ($attachments as $index => [$tmp, $extension]) {

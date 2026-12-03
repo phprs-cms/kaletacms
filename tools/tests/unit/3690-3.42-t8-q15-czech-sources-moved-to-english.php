@@ -71,6 +71,10 @@ foreach (['', 'admin-', 'install-'] as $q15Set) {
             $q15Merged[] = $q15Set . 'cs: ' . $q15English . ' → ' . $q15Cs[$q15English];
         }
     }
+    // 3.61 (SCOPE-7): a Czech source nothing asks for any more lost its dictionary keys (unit 5710); the old and the new text
+    // must still read the same where the Czech text is still a text of the code (it then has its key in the English dictionary)
+    $q15EnglishKeys = require KALETA_SYSTEM . '/jazyky/' . $q15Set . 'en.php';
+    $q15Pairs = array_values(array_filter($q15Pairs, fn (array $m): bool => isset($q15EnglishKeys[$m[0]])));
     $q15Codes = array_values(array_unique(array_map(fn (string $f): string => preg_replace('/-du$/', '', substr(basename($f, '.php'), strlen($q15Set))),
         array_filter(glob(KALETA_SYSTEM . '/jazyky/' . $q15Set . '*.php') ?: [], fn (string $f): bool => $q15Set !== '' || !preg_match('/^(admin|install)-/', basename($f))))));
     foreach ($q15Codes as $q15Code) {

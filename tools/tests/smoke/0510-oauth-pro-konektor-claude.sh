@@ -13,11 +13,6 @@ expect "cizí adresa návratu se nepřesměruje" "$(curl -s -o /dev/null -w '%{h
 # 3.3.2 (N8): a request without the code flow or PKCE is answered here, never redirected to the registered address
 expect "3.3.2 OAuth: an error before consent is a page, not a redirect" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$B/oauth/authorize?response_type=token&client_id=$CLIENT&redirect_uri=$REDIRECT_URI")|$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$B/oauth/authorize?response_type=code&client_id=$CLIENT&redirect_uri=$REDIRECT_URI&code_challenge=x")" "400 |400 "
 code=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code} %{redirect_url}' "$B/oauth/authorize?response_type=code&client_id=$CLIENT&redirect_uri=$REDIRECT_URI&code_challenge=$CHALLENGE&code_challenge_method=S256&state=xyz&scope=mcp")
-# 3.3.4 (N14): the consent page names the request it belongs to; the form sends that nonce back
-oauth_nonce() { printf %s "$1" | grep -o 'request=[a-f0-9]*' | sed 's/request=//' || true; }
-# oauth_allow <authorize query> [POST fields…]: a sign-in request, then the consent for exactly that request
-oauth_allow() { local to; to=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' "$B/oauth/authorize?$1"); shift
-  curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?action=oauth" -d "_csrf=$OAUTH_CSRF" -d "request=$(oauth_nonce "$to")" "$@"; }
 case "$code" in "302 "*"action=oauth&request="*) echo "  ok     přihlášení vede na souhlas v administraci";; *) echo "  CHYBA  authorize: $code"; ERRORS=$((ERRORS+1));; esac
 OAUTH_NONCE=$(oauth_nonce "$code")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -D "$WORK/hlavicky" "$B/admin.php?action=oauth"; grep -q 'Povolit přístup' "$WORK/response" && grep -q "name=\"request\" value=\"$OAUTH_NONCE\"" "$WORK/response" && echo "  ok     stránka souhlasu" || { echo "  CHYBA  stránka souhlasu"; ERRORS=$((ERRORS+1)); }

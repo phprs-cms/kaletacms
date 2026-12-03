@@ -109,14 +109,6 @@ php -r '$d = new DOMDocument(); @$d->loadHTML(file_get_contents($argv[1])); $x =
   echo implode("&", $q);' -- "$WORK/general.html" > "$WORK/general.post"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=save" --data-binary @"$WORK/general.post"
 expect "saving Settings → General keeps the language versions" "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'additional_languages'")" "en"
-# 3.23 (C12): General is split into tabs – each tab's form saved as a browser does (every field as it is) leaves the other tabs alone
-settings_form() { # <tab> <file>: the body a browser posts for the form of Settings → <tab>, unchanged
-  curl -s -b "$JAR" -c "$JAR" -o "$WORK/settings-form.html" "$B/admin.php?module=settings&tab=$1"
-  php -r '$d = new DOMDocument(); @$d->loadHTML(file_get_contents($argv[1])); $x = new DOMXPath($d); $f = $x->query("//form[.//input[@name=\"tab\"]]")->item(0); $q = [];
-    foreach ($x->query(".//input|.//select|.//textarea", $f) as $e) { $n = $e->getAttribute("name"); $t = $e->getAttribute("type"); if ($n === "" || $t === "submit" || (in_array($t, ["checkbox", "radio"], true) && !$e->hasAttribute("checked"))) continue;
-      $v = $e->nodeName === "select" ? (($o = $x->query(".//option[@selected]", $e)->item(0) ?? $x->query(".//option", $e)->item(0)) ? $o->getAttribute("value") : "") : ($e->nodeName === "textarea" ? $e->textContent : $e->getAttribute("value")); $q[] = rawurlencode($n) . "=" . rawurlencode($v); }
-    echo implode("&", $q);' -- "$WORK/settings-form.html" > "$2"
-}
 SPLIT323="'additional_languages', 'auto_suspend', 'require_2fa', 'agency_name', 'share_buttons', 'page_cache', 'site_name', 'social_networks'"
 split323() { sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) ORDER BY promenna SEPARATOR ';') FROM ka_nastaveni WHERE promenna IN ($SPLIT323)"; }
 sq "DROP TABLE IF EXISTS nastaveni323; CREATE TABLE nastaveni323 AS SELECT * FROM ka_nastaveni" > /dev/null # put back at the end of this part
@@ -155,11 +147,9 @@ grep -q 'name="site_language"' "$WORK/response" && grep -q 'aria-current="page">
 check "3.23: Settings → Security has two-factor sign-in, the suspension and the way to the firewall" 200 "/admin.php?module=settings&tab=security" 'name="require_2fa"'
 grep -q 'name="auto_suspend\[\]"' "$WORK/response" && grep -q 'href="/admin.php?module=settings&amp;tab=firewall">Nastavení → Firewall</a>' "$WORK/response" && echo "  ok     3.23: … the suspension and the link to Nastavení → Firewall" || { echo "  CHYBA  3.23: the Security tab"; ERRORS=$((ERRORS+1)); }
 check "3.23: Settings → Agency has the agency" 200 "/admin.php?module=settings&tab=agency" 'name="agency_logo"'
-# the single General form of 3.22 (no marker – a page opened before the update) still saves everything it showed, as before
-set323() { sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = '$1'"; }
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=save" --data-urlencode "_csrf=$(grep -o 'name="_csrf" value="[a-f0-9]*"' "$WORK/settings-form.html" | head -1 | sed 's/.*value="//;s/"//')" -d tab=general \
-  --data-urlencode "site_name=$(set323 site_name)" --data-urlencode "site_url=$(set323 site_url)" --data-urlencode "time_zone=$(set323 time_zone)" --data-urlencode "home_page=$(set323 home_page)" \
-  -d site_language="$(set323 site_language)" -d 'additional_languages[]=en' -d 'additional_languages[]=de' -d require_2fa= --data-urlencode "agency_name=Studio 3.22" -d page_cache=1
+  --data-urlencode "site_name=$(setting_stored site_name)" --data-urlencode "site_url=$(setting_stored site_url)" --data-urlencode "time_zone=$(setting_stored time_zone)" --data-urlencode "home_page=$(setting_stored home_page)" \
+  -d site_language="$(setting_stored site_language)" -d 'additional_languages[]=en' -d 'additional_languages[]=de' -d require_2fa= --data-urlencode "agency_name=Studio 3.22" -d page_cache=1
 expect "3.23: a 3.22 General form without the marker still saves the languages, security and agency it showed – and its unticked boxes, as before" \
   "$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) ORDER BY promenna SEPARATOR ';') FROM ka_nastaveni WHERE promenna IN ('additional_languages', 'require_2fa', 'agency_name', 'auto_suspend', 'share_buttons', 'page_cache')")" \
   "additional_languages=en,de;agency_name=Studio 3.22;auto_suspend=;page_cache=1;require_2fa=;share_buttons=0"

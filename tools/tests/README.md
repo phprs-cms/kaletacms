@@ -5,7 +5,7 @@ The two suites keep their commands; their checks live here, one file per topic.
 | Command | Files | What |
 |---|---|---|
 | `php tools/unit-tests.php [filter …]` | `tests/unit/bootstrap.php`, then `tests/unit/NNNN-<topic>.php` | no database |
-| `tools/test.sh` | `tests/smoke/bootstrap.sh`, then `tests/smoke/NNNN-<topic>.sh` | clean install, site, admin, MCP (MySQL) |
+| `tools/test.sh` | `tests/smoke/bootstrap.sh`, `tests/smoke/lib.sh`, then `tests/smoke/NNNN-<topic>.sh` | clean install, site, admin, MCP (MySQL) |
 | `tools/test-browser.sh` | `tests/browser/lib.mjs`, then `tests/browser/NNNN-<topic>.mjs` | an English install walked in Chrome (3.49) |
 
 Both runners take the files in number order. A file whose name does not match `NNNN-<topic>.php` / `.sh`
@@ -24,12 +24,14 @@ Both runners take the files in number order. A file whose name does not match `N
 - **Partial smoke runs (3.45):** `ONLY=<number or part of a name>[,…]` and `START=<number or part of a name>` run part of
   `tools/test.sh` on the snapshot of the installed site (top of `tools/test.sh`, `smoke_snapshot_*` in `bootstrap.sh`); the
   sections defining a helper (`name() {` at the start of a line) or an upper-case variable a selected one uses join the run to
-  prepare it (`tools/smoke-needs.php`). A helper a later section uses belongs above the install's early `return` in `0040-…`
-  (as `config_mode`), or the partial run lacks it.
+  prepare it (`tools/smoke-needs.php`); a helper of `lib.sh` pulls in no section, only the variables its body reads.
 - **Smoke file:** plain bash, sourced into the one shell of `tools/test.sh` – the same site, cookie jar and database as
   every section before it. Start with `echo "== <topic>"`, report with `check`, `expect` or `echo "  ok     …"` /
   `ERRORS=$((ERRORS+1))`. A section that needs state of an earlier one simply gets a higher number; the order is the
-  contract. Helpers used by many sections belong in `bootstrap.sh` only if they are needed before the first section.
+  contract. **Helpers (3.61):** a helper only its own section calls stays in that section; one that another section calls
+  goes to `lib.sh` (sourced before the first section), once – look there before writing a new one, and give a helper whose
+  body differs its own name. `5765-…` fails on a helper another section calls, or on the same body under two names.
+  `bootstrap.sh` keeps the settings, the clean-up and the helpers the suite itself needs (`features`, `background_jobs` …).
 - **Browser steps (3.49):** `tools/test-browser.mjs` is only the runner – it takes `tests/browser/NNNN-<topic>.mjs` in number order
   (a wrong name or a number used twice stops it) on one site, so a step may use what an earlier one left and a partial run
   is no gate. A file is `export default async (t) => { const { page, step, visit, … } = t; … };` – `lib.mjs` holds the browser,

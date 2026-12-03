@@ -130,7 +130,7 @@ check('[source-pin] 3.35 A: registration needs a fresh confirmation and requires
 ], [true, true, true, false, true, true, true, true]);
 $p335Keys = ['Signing in with the passkey did not succeed, or the account is temporarily locked after a series of failed attempts. Try again in a moment, or sign in with your user name and password.',
     'Sign in with a passkey', 'Passkeys work only at the main address of the site:', 'accounts with a passkey sign in with it only', 'Register again', 'second step only', 'without a password',
-    'Passkey only', 'sign in with a passkey only', 'Backup code:', 'The device did not verify you (fingerprint, face or PIN). Set up a screen lock on the device and try again.',
+    'Passkey only', 'sign in with a passkey only', 'The device did not verify you (fingerprint, face or PIN). Set up a screen lock on the device and try again.',
     'This passkey was set up as the second step only. Sign in with your user name and password, then register the passkey again in My account to sign in without a password.',
     'reset the second factor and the passkeys (the user lost their devices and backup codes)', 'with a passkey, without a password', 'passkey only turned on', 'passkey only turned off'];
 $p335Es = require KALETA_SYSTEM . '/jazyky/admin-es.php';

@@ -12,7 +12,6 @@ B327_PAGE=$(sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, revie
 mcp create_collection '{"name":"B327 collection","slug":"b327-collection"}' > /dev/null
 B327_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'b327-collection'")
 B327_ITEM=$(sq "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, zobrazit, datum, review_by) VALUES ($B327_IDK, 'Položka B327', 'b327-polozka', '{}', 1, '$(site_time)', '$B327_REVIEW'); SELECT LAST_INSERT_ID();")
-b327_login() { local jar="$WORK/jar-$1"; rm -f "$jar"; curl -s -c "$jar" -o "$WORK/response" "$B/admin.php"; curl -s -b "$jar" -c "$jar" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; echo "$jar"; }
 b327_task() { # b327_task <jar> <module> <screen query> <fields…>: opens the screen (for the form token), posts the task action, prints the redirect
   local jar="$1" module="$2" screen="$3"; shift 3
   curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?$screen"
@@ -96,7 +95,7 @@ b327_task "$JAR" enquiries "$B327_ENQ_SCREEN" -d "idp=$B327_ENQ" -d op=done -d "
 check "3.27: a task id of another record is not found through this one" 200 "/admin.php?$B327_ENQ_SCREEN" 'Úkol neexistuje.'
 expect "3.27: … unchanged" "$(b327_row "$B327_T3")" "$B327_BEFORE"
 # Jana (Pages, Enquiries, no Requests): she sees the tasks, works on her own, may not change the administrator's, cannot hand one to Claude
-B327_JJAR=$(b327_login b327-jana)
+B327_JJAR=$(login_jar b327-jana)
 curl -s -b "$B327_JJAR" -o "$WORK/response" "$B/admin.php?$B327_PAGE_SCREEN"
 expect "3.27: Jana sees the page's tasks – actions on her own one, none on the administrator's, no Hand to Claude" "$(grep -o 'data-task="[0-9]*"' "$WORK/response" | wc -l | tr -d ' ')|$(grep -o 'data-task-actions' "$WORK/response" | wc -l | tr -d ' ')|$(grep -c 'data-task-claude' "$WORK/response")" "2|1|0"
 b327_task "$B327_JJAR" pages "$B327_PAGE_SCREEN" -d "ids=$B327_PAGE" -d op=delete -d "task=$B327_T2" > /dev/null
@@ -106,7 +105,7 @@ expect "3.27: Jana cannot delete the administrator's task nor hand hers to Claud
 b327_task "$B327_JJAR" pages "$B327_PAGE_SCREEN" -d "ids=$B327_PAGE" -d op=done -d "task=$B327_T3" > /dev/null
 expect "3.27: … she completes her own" "$(sq "SELECT CONCAT(done_by, '/', done_at IS NOT NULL) FROM ka_tasks WHERE id = $B327_T3")" "$B327_JANA/1"
 # Petr (news only) never reaches the task action of a section he cannot open
-B327_PJAR=$(b327_login b327-petr)
+B327_PJAR=$(login_jar b327-petr)
 curl -s -b "$B327_PJAR" -o "$WORK/response" "$B/admin.php?module=news"; B327_PTOKEN=$(csrf)
 expect "3.27: Petr without Enquiries, Pages and Collections gets 403 for their task action; nothing changes" \
   "$(curl -s -b "$B327_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=enquiries&action=task" -d "_csrf=$B327_PTOKEN" -d "idp=$B327_ENQ" -d op=delete -d "task=$B327_T1")|$(curl -s -b "$B327_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=pages&action=task" -d "_csrf=$B327_PTOKEN" -d "ids=$B327_PAGE" -d op=add -d title=Z)|$(curl -s -b "$B327_PJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php?module=collections&action=task" -d "_csrf=$B327_PTOKEN" -d "idk=$B327_IDK" -d "idp=$B327_ITEM" -d op=add -d title=Z)|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE id = $B327_T1")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE title = 'Z'")" \

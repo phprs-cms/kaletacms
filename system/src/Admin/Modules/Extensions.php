@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
+use Kaleta\Admin\SettingsForm;
 use Kaleta\Core\Db;
 use Kaleta\Core\Extensions as Catalog;
 use Kaleta\Core\Settings as SiteSettings;
@@ -15,7 +16,7 @@ use Kaleta\Core\Settings as SiteSettings;
  * The screen and saving are the same as for the Settings tabs - the module only keeps a fixed "tab" extensions,
  * renders the templates from the config/ folder and returns to its own URL (admin.php?module=extensions).
  */
-final class Extensions extends Settings
+final class Extensions extends SettingsForm
 {
     public const string IDENT = 'extensions';
     public const string NAME = 'Features';

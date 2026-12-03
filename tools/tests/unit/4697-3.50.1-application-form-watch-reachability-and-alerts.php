@@ -5,25 +5,26 @@ declare(strict_types=1);
 /* ---------- 3.50.1: the hourly application form watch – what takes a form off the site, alerting once and resolving; pop-up pages the form did not offer stay ---------- */
 use Kaleta\Builder\ApplicationFormWatch as W697;
 use Kaleta\Builder\Build as B697;
+use Kaleta\Builder\ApplicationForms as B697Forms;
 use Kaleta\Builder\Popups as P697;
 
 $w697Form = fn (array $over = []): array => $over + ['id' => 'f697', 'typ' => 'formular', 'obsah' => ['ucel' => \Kaleta\Core\Applications::PURPOSE, 'pole' => []]];
 $w697Build = fn (array $form, array $section = []): string => (string) json_encode(['v' => 1, 'deti' => [$section + ['id' => 's697', 'typ' => 'sekce', 'deti' => [$form]]]]);
-check('3.50.1 watch: Build::showsApplicationForm – a plain application form shows; hidden by its style, an ancestor\'s style, display conditions or a hiding class it does not', [
-    B697::showsApplicationForm($w697Build($w697Form()), [], []),
-    B697::showsApplicationForm($w697Build($w697Form(['styl' => ['mobil' => ['zobrazeni' => 'none']]])), [], []),
-    B697::showsApplicationForm($w697Build($w697Form(), ['styl' => ['zaklad' => ['zobrazeni' => 'none']]]), [], []),
-    B697::showsApplicationForm($w697Build($w697Form(['podminky' => [['typ' => 'jazyk', 'hodnota' => 'en']]])), [], []),
-    B697::showsApplicationForm($w697Build($w697Form(), ['tridy' => ['gone697']]), ['gone697'], []),
-    B697::showsApplicationForm($w697Build($w697Form(['tridy' => ['card697']])), ['gone697'], []),
-    B697::showsApplicationForm($w697Build(['id' => 'f697', 'typ' => 'formular', 'obsah' => ['ucel' => '', 'pole' => []]]), [], []),
-    B697::showsApplicationForm(null, [], [])],
+check('3.50.1 watch: ApplicationForms::showsApplicationForm – a plain application form shows; hidden by its style, an ancestor\'s style, display conditions or a hiding class it does not', [
+    B697Forms::showsApplicationForm($w697Build($w697Form()), [], []),
+    B697Forms::showsApplicationForm($w697Build($w697Form(['styl' => ['mobil' => ['zobrazeni' => 'none']]])), [], []),
+    B697Forms::showsApplicationForm($w697Build($w697Form(), ['styl' => ['zaklad' => ['zobrazeni' => 'none']]]), [], []),
+    B697Forms::showsApplicationForm($w697Build($w697Form(['podminky' => [['typ' => 'jazyk', 'hodnota' => 'en']]])), [], []),
+    B697Forms::showsApplicationForm($w697Build($w697Form(), ['tridy' => ['gone697']]), ['gone697'], []),
+    B697Forms::showsApplicationForm($w697Build($w697Form(['tridy' => ['card697']])), ['gone697'], []),
+    B697Forms::showsApplicationForm($w697Build(['id' => 'f697', 'typ' => 'formular', 'obsah' => ['ucel' => '', 'pole' => []]]), [], []),
+    B697Forms::showsApplicationForm(null, [], [])],
     [true, false, false, false, false, true, false, false]);
 $w697Slot = ['id' => 'k697', 'typ' => 'komponenta', 'obsah' => ['komponenta' => 7]];
-check('3.50.1 watch: Build::showsApplicationForm – a component that shows an application form counts, unless the element placing it is hidden; another component does not', [
-    B697::showsApplicationForm($w697Build($w697Slot), [], [7]),
-    B697::showsApplicationForm($w697Build($w697Slot + ['styl' => ['tablet' => ['zobrazeni' => 'none']]]), [], [7]),
-    B697::showsApplicationForm($w697Build($w697Slot), [], [8])],
+check('3.50.1 watch: ApplicationForms::showsApplicationForm – a component that shows an application form counts, unless the element placing it is hidden; another component does not', [
+    B697Forms::showsApplicationForm($w697Build($w697Slot), [], [7]),
+    B697Forms::showsApplicationForm($w697Build($w697Slot + ['styl' => ['tablet' => ['zobrazeni' => 'none']]]), [], [7]),
+    B697Forms::showsApplicationForm($w697Build($w697Slot), [], [8])],
     [true, false, false]);
 
 $w697Page = ['zobrazit' => 1, 'smazano' => null, 'heslo_hash' => null, 'valid_until' => null];

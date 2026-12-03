@@ -1,5 +1,4 @@
 echo "== 3.42 review: the team hierarchy – what a stand-in and a manager are told, escalation, the forms of a department"
-r342f_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $f = require $argv[1]; echo $f($app, array_slice($argv, 2));' -- "$@"); }
 # an away colleague (no one above), their deputy – an editor without Enquiries –, a salesperson and the manager they report to (an
 # editor without Enquiries), a second salesperson whose manager is blocked
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, notify_email) VALUES ('away-342f', 'x', 'Ava Away', 'away342f@example.cz', 1, 'off'),
@@ -41,7 +40,7 @@ cat > "$WORK/r342f-standin.php" <<'PHP'
 };
 PHP
 expect "3.42 review M2 + L7: a stand-in's copy of a task only when they may open its record (or, without one, the task itself); none for a task that is gone; no second row of the same event" \
-  "$(r342f_php "$WORK/r342f-standin.php" "$R342F_AWAY" "$R342F_DEPUTY" "$R342F_T1" "$R342F_T2" "$R342F_T3")" "0|0|0|1|1:Ava Away"
+  "$(app_file_php "$WORK/r342f-standin.php" "$R342F_AWAY" "$R342F_DEPUTY" "$R342F_T1" "$R342F_T2" "$R342F_T3")" "0|0|0|1|1:Ava Away"
 expect "3.42 review M2: the away colleague still gets every notification of their own" \
   "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE user_id = $R342F_AWAY AND target IN ('task:$R342F_T1', 'task:$R342F_T2', 'task:999999999', 'task:$R342F_T3')")" "5"
 
@@ -49,7 +48,7 @@ cat > "$WORK/r342f-escalate.php" <<'PHP'
 <?php return fn (Kaleta\Core\App $app, array $a): string => (string) Kaleta\Core\Tasks::escalate($app, Kaleta\Core\Clock::now());
 PHP
 background_jobs hold
-r342f_php "$WORK/r342f-escalate.php" > /dev/null
+app_file_php "$WORK/r342f-escalate.php" > /dev/null
 expect "3.42 review M2: a manager who cannot open the task's record is told of the task only – the generic line, never its title" \
   "$(sq "SELECT CONCAT(target, '|', excerpt, '|', actor_name) FROM ka_notifications WHERE user_id = $R342F_MANAGER AND kind = 'escalated'")|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'escalated' AND excerpt LIKE '%R342f secret%'")" \
   "task:$R342F_T4||Sam Sales|0"
@@ -73,7 +72,7 @@ cat > "$WORK/r342f-reset.php" <<'PHP'
 };
 PHP
 expect "3.42 review L4: an escalated task is escalated again only after its due date or assignee changes (a new title keeps the mark)" \
-  "$(r342f_php "$WORK/r342f-reset.php" "$R342F_T4" "$R342F_SALES" "$R342F_MANAGER")" "marked|marked|unmarked|1:marked|unmarked"
+  "$(app_file_php "$WORK/r342f-reset.php" "$R342F_T4" "$R342F_SALES" "$R342F_MANAGER")" "marked|marked|unmarked|1:marked|unmarked"
 background_jobs resume
 
 # a department's forms fit their column: twenty long names are refused with the reason, not a database error
@@ -86,7 +85,7 @@ cat > "$WORK/r342f-forms.php" <<'PHP'
 };
 PHP
 expect "3.42 review L1: the forms of a department too long together are refused with the reason; what fits is saved" \
-  "$(r342f_php "$WORK/r342f-forms.php")|$(sq "SELECT COUNT(*) FROM ka_departments WHERE name = 'R342f Long'")" \
+  "$(app_file_php "$WORK/r342f-forms.php")|$(sq "SELECT COUNT(*) FROM ka_departments WHERE name = 'R342f Long'")" \
   "The names of the forms are too long together – at most 1,000 characters.|967|0"
 
 sq "DELETE FROM ka_notifications WHERE user_id IN ($R342F_AWAY, $R342F_DEPUTY, $R342F_SALES, $R342F_MANAGER, $R342F_SALES2, $R342F_GONE);

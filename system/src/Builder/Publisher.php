@@ -36,7 +36,7 @@ final class Publisher
      * 3.50 N132: a person who may not open Applications cannot publish a build that drops an application form of the
      * published one – later applications would arrive as ordinary enquiries with their CVs unencrypted, nor one that changes
      * the recipients (or hidden copy) of a published application form (3.50 review), nor (3.50.1, D2) one that hides it or
-     * puts another form with a file field beside it (Build::shadowedApplicationForms). Saving the draft is never refused.
+     * puts another form with a file field beside it (ApplicationForms::shadowedApplicationForms). Saving the draft is never refused.
      * 3.50.1 (D3): Build::$purposeAllowed null with a person signed in resolves from that person; nobody signed in (imports,
      * the CLI) counts as allowed. A person without the section who publishes a build holding an application form leaves a
      * line in the change log of Applications.
@@ -50,20 +50,20 @@ final class Publisher
         }
         $published = $row['stavba'] ?? null;
         $new = $row['stavba_koncept'] ?? $published;
-        if (Build::droppedApplicationForms($published, $new) !== []) {
+        if (ApplicationForms::droppedApplicationForms($published, $new) !== []) {
             throw new \DomainException(self::APPLICATION_FORM_REFUSED);
         }
         // 3.50 review: nor one that gives a published application form other recipients – sanitize() locks them in every
         // draft write, but a restored older version (or a draft someone with the section left) could still carry old ones
-        if (Build::changedApplicationRecipients($published, $new) !== []) {
+        if (ApplicationForms::changedApplicationRecipients($published, $new) !== []) {
             throw new \DomainException(self::APPLICATION_RECIPIENTS_REFUSED);
         }
         // 3.50.1 release review: with the database at hand a new class counts only when its style hides (on the site or in the draft look)
-        if (Build::shadowedApplicationForms($published, $new, $app !== null ? self::hidingClasses($app) : null) !== []
-            || ($app !== null && self::componentsWithFileForm($app->db(), Build::newComponentReferences($published, $new)))) {
+        if (ApplicationForms::shadowedApplicationForms($published, $new, $app !== null ? self::hidingClasses($app) : null) !== []
+            || ($app !== null && self::componentsWithFileForm($app->db(), ApplicationForms::newComponentReferences($published, $new)))) {
             throw new \DomainException(self::APPLICATION_FORM_SHADOWED);
         }
-        if ($app !== null && Build::droppedApplicationForms($new, null) !== []) { // the trace (A3d): the build holds an application form
+        if ($app !== null && ApplicationForms::droppedApplicationForms($new, null) !== []) { // the trace (A3d): the build holds an application form
             \Kaleta\Core\ChangeLog::write($app, \Kaleta\Core\Applications::SECTION, 'build published',
                 mb_substr(t('Published by someone without Applications – it holds a job application form: %s', (string) ($row['titulek'] ?? $row['nazev'] ?? '')), 0, 255));
         }
@@ -79,14 +79,14 @@ final class Publisher
      */
     public static function guardRemoval(mixed $published, ?App $app = null, string $refusal = self::APPLICATION_FORM_REMOVAL_REFUSED): void
     {
-        if (!self::mayChangeApplicationForms($app) && Build::droppedApplicationForms(is_string($published) ? $published : null, null) !== []) {
+        if (!self::mayChangeApplicationForms($app) && ApplicationForms::droppedApplicationForms(is_string($published) ? $published : null, null) !== []) {
             throw new \DomainException($refusal);
         }
     }
 
     /**
      * 3.50.1 review: whether one of the components (or a component they embed, published builds only) holds a form with a
-     * file field that is not an application form – rule (b) of Build::shadowedApplicationForms through a new "komponenta"
+     * file field that is not an application form – rule (b) of ApplicationForms::shadowedApplicationForms through a new "komponenta"
      * reference.
      *
      * @param list<int> $components
@@ -101,7 +101,7 @@ final class Publisher
             }
             $seen[$idm] = true;
             $stored = $db->value('SELECT stavba FROM {komponenty} WHERE idm = ?', [$idm]);
-            [$file, $inner] = Build::fileFormsAndComponents(is_string($stored) ? $stored : null);
+            [$file, $inner] = ApplicationForms::fileFormsAndComponents(is_string($stored) ? $stored : null);
             if ($file) {
                 return true;
             }
@@ -114,7 +114,7 @@ final class Publisher
     /**
      * 3.50.1 review: publishing the draft look (Core\Look::publish) – refused for a person who may not open Applications
      * when a draft class that a published application form or one of its ancestors carries (in any published build,
-     * Build::applicationFormClasses) would get display none in some state while the class on the site does not hide.
+     * ApplicationForms::applicationFormClasses) would get display none in some state while the class on the site does not hide.
      * $classes is the draft's "classes" (name => class, null = deleted).
      *
      * @param array<string, mixed> $classes
@@ -128,9 +128,9 @@ final class Publisher
         $db = $app->db();
         $hiding = [];
         foreach ($classes as $name => $class) {
-            if (is_array($class) && Build::classHides($class)) {
+            if (is_array($class) && ApplicationForms::classHides($class)) {
                 $stored = $db->one('SELECT styl, css FROM {tridy} WHERE nazev = ?', [(string) $name]);
-                if ($stored === null || !Build::classHides(['styl' => json_decode((string) $stored['styl'], true), 'css' => (string) $stored['css']])) {
+                if ($stored === null || !ApplicationForms::classHides(['styl' => json_decode((string) $stored['styl'], true), 'css' => (string) $stored['css']])) {
                     $hiding[] = (string) $name;
                 }
             }
@@ -140,14 +140,14 @@ final class Publisher
         }
         $formComponents = self::applicationFormComponents($db);
         foreach (self::publishedBuilds($db) as $json) {
-            if (array_intersect($hiding, Build::applicationFormClasses($json, $formComponents)) !== []) {
+            if (array_intersect($hiding, ApplicationForms::applicationFormClasses($json, $formComponents)) !== []) {
                 throw new \DomainException(self::APPLICATION_FORM_SHADOWED);
             }
         }
     }
 
     /**
-     * 3.50.1 review: rule (b) of Build::shadowedApplicationForms for a component that is already placed – a new form with
+     * 3.50.1 review: rule (b) of ApplicationForms::shadowedApplicationForms for a component that is already placed – a new form with
      * a file field in component $idm (its own or in a component it embeds) shows beside every application form that a
      * published build embedding the component holds. Refused for a person who may not open Applications.
      *
@@ -160,7 +160,7 @@ final class Publisher
         }
         $db = $app->db();
         $hasFile = function (?string $json) use ($db): bool {
-            [$file, $inner] = Build::fileFormsAndComponents($json);
+            [$file, $inner] = ApplicationForms::fileFormsAndComponents($json);
 
             return $file || self::componentsWithFileForm($db, $inner);
         };
@@ -171,7 +171,7 @@ final class Publisher
         $targets = [$idm => true];
         $componentBuilds = [];
         foreach ($db->all('SELECT idm, stavba FROM {komponenty} WHERE stavba IS NOT NULL') as $r) {
-            $componentBuilds[(int) $r['idm']] = Build::fileFormsAndComponents((string) $r['stavba'])[1];
+            $componentBuilds[(int) $r['idm']] = ApplicationForms::fileFormsAndComponents((string) $r['stavba'])[1];
         }
         do {
             $grown = false;
@@ -184,9 +184,9 @@ final class Publisher
         } while ($grown);
         $formComponents = self::applicationFormComponents($db);
         foreach (self::publishedBuilds($db) as $json) {
-            $components = Build::fileFormsAndComponents($json)[1];
+            $components = ApplicationForms::fileFormsAndComponents($json)[1];
             if (array_intersect($components, array_keys($targets)) !== []
-                && (Build::droppedApplicationForms($json, null) !== [] || array_intersect($components, $formComponents) !== [])) {
+                && (ApplicationForms::droppedApplicationForms($json, null) !== [] || array_intersect($components, $formComponents) !== [])) {
                 throw new \DomainException(self::APPLICATION_FORM_SHADOWED);
             }
         }
@@ -203,10 +203,10 @@ final class Publisher
         $embeds = [];
         foreach ($db->all('SELECT idm, stavba FROM {komponenty} WHERE stavba IS NOT NULL') as $r) {
             $json = (string) $r['stavba'];
-            if (Build::droppedApplicationForms($json, null) !== []) {
+            if (ApplicationForms::droppedApplicationForms($json, null) !== []) {
                 $holding[(int) $r['idm']] = true;
             }
-            $embeds[(int) $r['idm']] = Build::fileFormsAndComponents($json)[1];
+            $embeds[(int) $r['idm']] = ApplicationForms::fileFormsAndComponents($json)[1];
         }
         do {
             $grown = false;
@@ -251,7 +251,7 @@ final class Publisher
         $out = [];
         foreach ([\Kaleta\Core\Look::classes($db, $app->settings(), false), \Kaleta\Core\Look::classes($db, $app->settings(), true)] as $classes) {
             foreach ($classes as $name => $class) {
-                if (Build::classHides($class)) {
+                if (ApplicationForms::classHides($class)) {
                     $out[(string) $name] = true;
                 }
             }

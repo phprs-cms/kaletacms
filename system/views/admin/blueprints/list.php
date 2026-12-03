@@ -75,6 +75,7 @@ $groups = array_filter(array_replace(array_fill_keys(array_keys(Blueprint::GROUP
 <p class="napoveda" data-filtr-prazdne hidden><?= e(t('No blueprint matches the search.')) ?></p>
 </form>
 <?php endif ?>
+<?php if ($app->auth()->hasModule('requests') && Kaleta\Core\Extensions::isEnabled($app->settings(), 'claude')): // 3.61 SCOPE-5: requests exist only while Claude is on ?>
 <h3><?= e(t('None of them fits?')) ?></h3>
 <p><?= e(t('Ask Claude to make a blueprint for your kind of business: it asks you what it needs to know, shows you the draft and applies it only when you agree. In the Claude app, the prompt is called draft_blueprint.')) ?></p>
 <?php $claude = Kaleta\Core\ClaudeConnection::status($app->db(), $app->settings()); // 3.18: without a connection the request waits – said before it is saved ?>
@@ -84,6 +85,7 @@ $groups = array_filter(array_replace(array_fill_keys(array_keys(Blueprint::GROUP
 <div class="radek"><label for="blueprint-request"><?= e(t('Request for Claude')) ?></label><div><textarea class="textpole siroke" id="blueprint-request" name="text" rows="3" required><?= e(t('Make a blueprint for our kind of business. We are … (what we do and for whom). Ask me what you need to know.')) ?></textarea></div></div>
 <p><button class="navigace" type="submit"><?= e(Kaleta\Core\ClaudeConnection::reachable($claude) ? t('Send to Claude') : t('Save for later')) ?></button></p>
 </form>
+<?php endif ?>
 <h3><?= e(t('From a file')) ?></h3>
 <form class="formular" method="post" action="<?= e($module->url('apply')) ?>" enctype="multipart/form-data"><?= $csrf ?>
 <div class="radek"><label for="manifest"><?= e(t('Blueprint file (.json)')) ?></label><div><input id="manifest" name="manifest" type="file" accept=".json,application/json" required> <button class="navigace" type="submit"><?= e(t('Apply')) ?></button></div></div>

@@ -2,13 +2,12 @@ echo "== 3.38 review: the fixes of the security review of internal prices and qu
 R338_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +quotes; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_rate', '21')" > /dev/null
 R338_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-r338_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 R338_NOW=$(site_time)
 sq "INSERT INTO ka_contacts (email, email_norm, name, source, created_at, updated_at) VALUES ('osoba338r@example.cz', 'osoba338r@example.cz', 'Olga Osobní', 'manual', '$R338_NOW', '$R338_NOW')" > /dev/null
 R338_CONTACT=$(sq "SELECT id FROM ka_contacts WHERE email = 'osoba338r@example.cz'"); R338_CONTACT="${R338_CONTACT:-0}"
 
 # M1: a draft with lines never changes its price list (lines kept by id would keep the old currency's numbers)
-r338_php 'Kaleta\Core\Prices::defaultList($db, $app->settings()); $eur = $db->insert("price_lists", ["name" => "Export 338r", "currency" => "EUR", "is_default" => 0, "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
+app_db_php 'Kaleta\Core\Prices::defaultList($db, $app->settings()); $eur = $db->insert("price_lists", ["name" => "Export 338r", "currency" => "EUR", "is_default" => 0, "created_at" => date("Y-m-d H:i:s"), "updated_at" => date("Y-m-d H:i:s")]);
   $q = Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[1], "lines" => [["name" => "Servis 338r", "quantity" => "1", "unit_price" => "1000"]]], (int) $a[0])["id"];
   $e = Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[1]], (int) $a[0])["id"];
   echo implode(" ", [$eur, $q, $e]);' "$R338_ADMIN" "$R338_CONTACT" > "$WORK/r338-ids"
@@ -18,26 +17,26 @@ mcp save_quote "{\"id\":$R338_Q,\"price_list\":\"EUR\",\"lines\":[{\"id\":${R338
 expect "3.38 review M1: save_quote cannot switch a draft with lines to a price list of another currency – the lines keep their prices" \
   "$(grep -c 'cannot change' "$WORK/text")|$(sq "SELECT CONCAT(q.currency, '|', l.unit_price, '|', l.quantity) FROM ka_quotes q JOIN ka_quote_lines l ON l.quote_id = q.id WHERE q.id = $R338_Q")" "1|CZK|1000.00|1.000"
 expect "3.38 review M1: the same holds for every caller of Quotes::save; a draft without lines may still change its price list" \
-  "$(r338_php 'try { Kaleta\Core\Quotes::save($app, (int) $a[0], ["price_list_id" => (int) $a[1]], 0); echo "saved"; } catch (DomainException $e) { echo "refused"; }
+  "$(app_db_php 'try { Kaleta\Core\Quotes::save($app, (int) $a[0], ["price_list_id" => (int) $a[1]], 0); echo "saved"; } catch (DomainException $e) { echo "refused"; }
     echo "|", Kaleta\Core\Quotes::save($app, (int) $a[2], ["price_list_id" => (int) $a[1]], 0)["id"] === (int) $a[2] ? Kaleta\Core\Quotes::get($db, (int) $a[2])["currency"] : "";' "$R338_Q" "$R338_EUR" "$R338_EMPTY")" "refused|EUR"
 
 # the state of a sent quote: status | the line's quantity | the frozen document's net | the stored net | the lines' net now
-r338_state() { r338_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); echo $q === null ? "missing" : implode("|", [$q["status"], $q["lines"][0]["quantity"] ?? "-", $q["snapshot"]["totals"]["net"] ?? "-",
+r338_state() { app_db_php '$q = Kaleta\Core\Quotes::get($db, (int) $a[0]); echo $q === null ? "missing" : implode("|", [$q["status"], $q["lines"][0]["quantity"] ?? "-", $q["snapshot"]["totals"]["net"] ?? "-",
   $db->value("SELECT total_net FROM {quotes} WHERE id = ?", [$q["id"]]), $q["totals"]["net"]]);' "$1" 2>&1; }
 # M2: Send and Save on one draft at once – the second waits for the row lock and sees what the first did
-R338_RACE=$(r338_php '$l = [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]];
+R338_RACE=$(app_db_php '$l = [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]];
   echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Závod 338r"], "lines" => $l], 0)["id"], " ", Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Závod 338r"], "lines" => $l], 0)["id"];')
 read -r R338_RACE1 R338_RACE2 <<< "$R338_RACE" || true; R338_RACE1="${R338_RACE1:-0}"; R338_RACE2="${R338_RACE2:-0}"
-r338_php '$db->transaction(function () use ($app, $a): void { Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0); sleep(3); });' "$R338_RACE1" > /dev/null 2>&1 &
+app_db_php '$db->transaction(function () use ($app, $a): void { Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0); sleep(3); });' "$R338_RACE1" > /dev/null 2>&1 &
 R338_BG=$!; sleep 1
-R338_SAVE=$(r338_php 'try { Kaleta\Core\Quotes::save($app, (int) $a[0], ["lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "999"]]], 0); echo "saved"; } catch (DomainException $e) { echo "refused"; }' "$R338_RACE1" 2>&1)
+R338_SAVE=$(app_db_php 'try { Kaleta\Core\Quotes::save($app, (int) $a[0], ["lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "999"]]], 0); echo "saved"; } catch (DomainException $e) { echo "refused"; }' "$R338_RACE1" 2>&1)
 wait "$R338_BG" 2>/dev/null || true
 expect "3.38 review M2: a save that overlaps Send waits for the lock and is refused – the numbered quote keeps the lines of its frozen document" \
   "$R338_SAVE|$(r338_state "$R338_RACE1")" \
   "refused|sent|1.000|100.00|100.00|100.00"
-r338_php '$db->transaction(function () use ($app, $a): void { Kaleta\Core\Quotes::save($app, (int) $a[0], ["lines" => [["name" => "Kus 338r", "quantity" => "5", "unit_price" => "100"]]], 0); sleep(3); });' "$R338_RACE2" > /dev/null 2>&1 &
+app_db_php '$db->transaction(function () use ($app, $a): void { Kaleta\Core\Quotes::save($app, (int) $a[0], ["lines" => [["name" => "Kus 338r", "quantity" => "5", "unit_price" => "100"]]], 0); sleep(3); });' "$R338_RACE2" > /dev/null 2>&1 &
 R338_BG=$!; sleep 1
-r338_php 'Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0);' "$R338_RACE2" > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0);' "$R338_RACE2" > /dev/null 2>&1 || true
 wait "$R338_BG" 2>/dev/null || true
 expect "3.38 review M2: Send that overlaps a save freezes the document from the saved lines – the snapshot, the stored total and the lines agree" \
   "$(r338_state "$R338_RACE2")" "sent|5.000|500.00|500.00|500.00"
@@ -63,14 +62,14 @@ mcp send_quote "{\"id\":$R338_QP,\"confirm\":true}" > "$WORK/response"
 expect "3.38 review M3: an address Claude changed in a person's customer record is refused the same way" \
   "$(sq "SELECT CONCAT(email, '|', email_by_agent_at IS NOT NULL) FROM ka_contacts WHERE id = $R338_CONTACT")|$(grep -c 'written by a Claude connection' "$WORK/response")|$(sq "SELECT status FROM ka_quotes WHERE id = $R338_QP")" \
   "prevzato338r@example.net|1|1|draft"
-r338_php 'Kaleta\Core\Contacts::update($app, (int) $a[0], ["email" => "osoba338r@example.cz"], (int) $a[1]); Kaleta\Core\Quotes::save($app, (int) $a[2], ["customer" => ["email" => "osoba338r@example.cz"]], (int) $a[1]);' "$R338_CONTACT" "$R338_ADMIN" "$R338_QP" > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\Contacts::update($app, (int) $a[0], ["email" => "osoba338r@example.cz"], (int) $a[1]); Kaleta\Core\Quotes::save($app, (int) $a[2], ["customer" => ["email" => "osoba338r@example.cz"]], (int) $a[1]);' "$R338_CONTACT" "$R338_ADMIN" "$R338_QP" > /dev/null 2>&1 || true
 mcp send_quote "{\"id\":$R338_QP,\"confirm\":true}" > "$WORK/response"; mcp_text
 expect "3.38 review M3: once a person sets the address in the administration, the mark is gone and send_quote sends to it" \
   "$(sq "SELECT email_by_agent_at IS NULL FROM ka_contacts WHERE id = $R338_CONTACT")|$(grep -c '"sent":true' "$WORK/text")|$(sq "SELECT status FROM ka_quotes WHERE id = $R338_QP")|$(grep -l '^X-Rcpt-To: osoba338r@example.cz' "$WORK"/smtp-r338/*.eml 2>/dev/null | wc -l | tr -d ' ')" \
   "1|1|sent|1"
 sq "INSERT INTO ka_poptavky (datum, formular, zdroj, tema, email, stav, data) VALUES ('$R338_NOW', 'Import 338r', 'import:stary-web', 'Stará poptávka', 'import338r@example.net', 0, '[]')" > /dev/null
 R338_IMP=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE formular = 'Import 338r'"); R338_IMP="${R338_IMP:-0}"
-R338_QI=$(r338_php 'echo Kaleta\Core\Quotes::save($app, null, ["enquiry_id" => (int) $a[0], "customer" => ["name" => "Ivan Importovaný", "email" => "import338r@example.net"], "lines" => [["name" => "Servis 338r", "quantity" => "1", "unit_price" => "1000"]]], (int) $a[1])["id"];' "$R338_IMP" "$R338_ADMIN")
+R338_QI=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["enquiry_id" => (int) $a[0], "customer" => ["name" => "Ivan Importovaný", "email" => "import338r@example.net"], "lines" => [["name" => "Servis 338r", "quantity" => "1", "unit_price" => "1000"]]], (int) $a[1])["id"];' "$R338_IMP" "$R338_ADMIN")
 mcp send_quote "{\"id\":${R338_QI:-0},\"confirm\":true}" > "$WORK/response"
 expect "3.38 review M3: the address of an enquiry import_enquiries brought in is refused too; a person can still send from the admin" \
   "$(grep -c 'written by a Claude connection' "$WORK/response")|$(sq "SELECT status FROM ka_quotes WHERE id = ${R338_QI:-0}")|$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=quotes&action=send&id=${R338_QI:-0}")" \
@@ -79,7 +78,7 @@ kill "$R338_SMTP_PID" 2>/dev/null || true; wait "$R338_SMTP_PID" 2>/dev/null || 
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES; DELETE FROM ka_poptavky WHERE idp = $R338_IMP; DELETE FROM ka_contacts WHERE id = $R338_FAKE" > /dev/null
 
 # L1: a random token per link – a link made twice in one second differs (the clock frozen, so a slow machine never crosses a second), a withdrawn one never comes back; the plain link only in the session that made it
-r338_php '$q = Kaleta\Core\Quotes::finalise($app, Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Odkaz 338r"], "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]]], 0)["id"], 0)["id"];
+app_db_php '$q = Kaleta\Core\Quotes::finalise($app, Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Odkaz 338r"], "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]]], 0)["id"], 0)["id"];
   Kaleta\Core\Clock::freeze(Kaleta\Core\Clock::now()); $one = Kaleta\Core\QuoteDelivery::issueLink($app, $q, 0); $h1 = $db->value("SELECT token_hash FROM {quotes} WHERE id = ?", [$q]); $e1 = $db->value("SELECT token_expires_at FROM {quotes} WHERE id = ?", [$q]);
   Kaleta\Core\QuoteDelivery::withdrawLink($app, $q, 0); $two = Kaleta\Core\QuoteDelivery::issueLink($app, $q, 0);
   echo $q, " ", $one, " ", $two, " ", (int) ($h1 !== $db->value("SELECT token_hash FROM {quotes} WHERE id = ?", [$q])), " ", (int) ($e1 === $db->value("SELECT token_expires_at FROM {quotes} WHERE id = ?", [$q])); Kaleta\Core\Clock::freeze(null);' > "$WORK/r338-links"
@@ -107,7 +106,7 @@ sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'smtp'), 
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, blokovat) VALUES ('nabidky-338r', '$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")', 'Jen Nabídky', 'nabidky338r@example.cz', 1, 0)" > /dev/null
 R338_USER=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'nabidky-338r'"); R338_USER="${R338_USER:-0}"
 sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($R338_USER, 'quotes'), ($R338_USER, 'contacts')" > /dev/null
-R338_DQ=$(r338_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod 338r", "contact_id" => (int) $a[1]], (int) $a[0]);
+R338_DQ=$(app_db_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod 338r", "contact_id" => (int) $a[1]], (int) $a[0]);
   echo $d, " ", Kaleta\Core\Quotes::save($app, null, ["deal_id" => $d, "contact_id" => (int) $a[1], "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]]], (int) $a[0])["id"];' "$R338_ADMIN" "$R338_CONTACT")
 read -r R338_DEAL R338_QD <<< "$R338_DQ" || true; R338_DEAL="${R338_DEAL:-0}"; R338_QD="${R338_QD:-0}"
 JAR_R338="$WORK/jar-r338"; rm -f "$JAR_R338"
@@ -131,10 +130,10 @@ mcp save_quote "{\"id\":$R338_QC,\"discount_percent\":\"15\"}" > "$WORK/response
 expect "3.38 review L4: Claude cannot give 20 % on the line plus 20 % on the quote (36 %), nor raise the quote's discount past the cap; 10 % + 10 % (19 %) is fine" \
   "$(grep -c 'together are above 20 %' "$WORK/r338-l4a")|$(grep -c 'together are above 20 %' "$WORK/r338-l4b")|$(sq "SELECT CONCAT(q.discount_percent, '/', l.discount_percent) FROM ka_quotes q JOIN ka_quote_lines l ON l.quote_id = q.id WHERE q.id = $R338_QC")" "1|1|10.00/10.00"
 expect "3.38 review L4: a person in the admin may still give more" \
-  "$(r338_php 'echo Kaleta\Core\Quotes::save($app, (int) $a[0], ["discount_percent" => "25"], (int) $a[1])["id"] === (int) $a[0] ? Kaleta\Core\Quotes::get($db, (int) $a[0])["discount_percent"] : "";' "$R338_QC" "$R338_ADMIN" 2>&1)" "25.00"
+  "$(app_db_php 'echo Kaleta\Core\Quotes::save($app, (int) $a[0], ["discount_percent" => "25"], (int) $a[1])["id"] === (int) $a[0] ? Kaleta\Core\Quotes::get($db, (int) $a[0])["discount_percent"] : "";' "$R338_QC" "$R338_ADMIN" 2>&1)" "25.00"
 
 # L5 (A-11): anonymising keeps the number, lines and totals – the free texts that may name the person and every link to them go
-R338_QA=$(r338_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod Olga 338r", "contact_id" => (int) $a[1]], (int) $a[0]);
+R338_QA=$(app_db_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod Olga 338r", "contact_id" => (int) $a[1]], (int) $a[0]);
   $q = Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[1], "deal_id" => $d, "title" => "Nabídka pro Olgu Osobní", "intro" => "Milá paní Osobní,", "terms" => "Platí pro Olgu",
     "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100"]]], (int) $a[0])["id"];
   Kaleta\Core\Quotes::finalise($app, $q, 0); Kaleta\Core\QuoteDelivery::anonymise($db, [$q]); echo $q, " ", $d;' "$R338_ADMIN" "$R338_CONTACT" 2>&1)
@@ -146,21 +145,21 @@ sq "DELETE FROM ka_deal_stage_history WHERE deal_id = $R338_DA; DELETE FROM ka_d
 
 # L6: the retention in delete mode also deletes anonymised quotes (they were never deleted before)
 expect "3.38 review L6: an old anonymised quote stays while the site anonymises and is deleted with its lines once the site deletes" \
-  "$(r338_php '$db->run("UPDATE {quotes} SET updated_at = ? WHERE id = ?", [Kaleta\Core\Clock::monthsAgo(37), (int) $a[0]]);
+  "$(app_db_php '$db->run("UPDATE {quotes} SET updated_at = ? WHERE id = ?", [Kaleta\Core\Clock::monthsAgo(37), (int) $a[0]]);
     $app->settings()->set("quotes_months", "36"); $app->settings()->set("enquiries_expiry", "anonymise"); Kaleta\Core\QuoteDelivery::purge($app); echo (int) $db->value("SELECT COUNT(*) FROM {quotes} WHERE id = ?", [(int) $a[0]]), "|";
     $app->settings()->set("enquiries_expiry", "delete"); Kaleta\Core\QuoteDelivery::purge($app);
     echo (int) $db->value("SELECT COUNT(*) FROM {quotes} WHERE id = ?", [(int) $a[0]]) + (int) $db->value("SELECT COUNT(*) FROM {quote_lines} WHERE quote_id = ?", [(int) $a[0]]);' "$R338_QA" 2>&1)" "1|0"
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('quotes_months', 'enquiries_expiry')" > /dev/null
 
 # L8: a firm that is no VAT payer – the stored gross, the list and the document all say net, whatever vat_mode a caller asks for
-R338_QV=$(r338_php 'echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Plátce 338r"], "vat_mode" => "standard", "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100", "vat_rate" => "21"]]], 0)["id"];' 2>&1)
+R338_QV=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Plátce 338r"], "vat_mode" => "standard", "lines" => [["name" => "Kus 338r", "quantity" => "1", "unit_price" => "100", "vat_rate" => "21"]]], 0)["id"];' 2>&1)
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_payer', '0')" > /dev/null
 mcp save_quote "{\"contact\":$R338_CONTACT,\"vat_mode\":\"standard\",\"lines\":[{\"name\":\"Kus 338r\",\"quantity\":1,\"unit_price\":\"100\",\"vat_rate\":\"21\"}]}" > "$WORK/response"; mcp_text
 R338_QN=$(grep -o '"id":[0-9]*' "$WORK/text" | head -1 | cut -d: -f2); R338_QN="${R338_QN:-0}"
 expect "3.38 review L8: without VAT payment save_quote with vat_mode standard stores a quote without VAT (gross = net) and says so" \
   "$(grep -c 'not a VAT payer' "$WORK/text")|$(sq "SELECT CONCAT_WS('|', vat_mode, total_net, total_vat, total_gross) FROM ka_quotes WHERE id = $R338_QN")" "1|none|100.00|0.00|100.00"
 expect "3.38 review L8: a draft saved while the firm paid VAT is frozen without VAT when finalised – the document, the stored totals and the list agree" \
-  "$(sq "SELECT CONCAT_WS('|', vat_mode, total_gross) FROM ka_quotes WHERE id = ${R338_QV:-0}")|$(r338_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0); echo implode("|", [$q["vat_mode"], $q["snapshot"]["totals"]["gross"], $db->value("SELECT total_gross FROM {quotes} WHERE id = ?", [$q["id"]])]);' "${R338_QV:-0}" 2>&1)" \
+  "$(sq "SELECT CONCAT_WS('|', vat_mode, total_gross) FROM ka_quotes WHERE id = ${R338_QV:-0}")|$(app_db_php '$q = Kaleta\Core\Quotes::finalise($app, (int) $a[0], 0); echo implode("|", [$q["vat_mode"], $q["snapshot"]["totals"]["gross"], $db->value("SELECT total_gross FROM {quotes} WHERE id = ?", [$q["id"]])]);' "${R338_QV:-0}" 2>&1)" \
   "standard|121.00|none|100.00|100.00"
 sq "UPDATE ka_quotes SET vat_mode = 'standard', total_vat = '21.00', total_gross = '121.00' WHERE id = $R338_QN; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_payer', '1')" > /dev/null
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=quotes&action=settings"
@@ -171,5 +170,5 @@ sq "DELETE FROM ka_nastaveni WHERE promenna IN ('quote_vat_payer', 'quote_number
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('quote_vat_rate', '21')" > /dev/null
 
 # --- clean up
-r338_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
+app_db_php 'Kaleta\Core\QuoteDelivery::delete($db, array_map("intval", array_column($db->all("SELECT id FROM {quotes}"), "id")));' > /dev/null 2>&1 || true
 sq "DELETE FROM ka_price_lists WHERE id = $R338_EUR; DELETE FROM ka_contacts WHERE id = $R338_CONTACT; DELETE FROM ka_quote_counters" > /dev/null; features --exact "$R338_EXT"

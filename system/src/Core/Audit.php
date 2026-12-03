@@ -548,8 +548,10 @@ final class Audit
         $row('agency', t('Your contact for the client'), 'admin.php?module=settings&tab=agency',
             $check($s->get('agency_name') !== '' && ($s->get('agency_email') !== '' || $s->get('agency_phone') !== ''), t('Your contact is not set – the client will not see whom to ask (Settings → Agency).'), 'admin.php?module=settings&tab=agency', 'agency'), $forClient);
         // 3.20 (C22): the decisions for the next person belong in the Notebook
-        $row('notebook', t('Decisions written down in the Notebook'), 'admin.php?module=notebook',
-            $check($db->value('SELECT 1 FROM {notebook} LIMIT 1') !== null, t('The Notebook is empty – write down the decisions for the next person: why the site is built the way it is, what the client asked for, what to watch.'), 'admin.php?module=notebook', 'notebook'), $forClient);
+        if (Extensions::isEnabled($s, 'claude')) { // 3.61 SCOPE-5: the Notebook is part of the Claude extension
+            $row('notebook', t('Decisions written down in the Notebook'), 'admin.php?module=notebook',
+                $check($db->value('SELECT 1 FROM {notebook} LIMIT 1') !== null, t('The Notebook is empty – write down the decisions for the next person: why the site is built the way it is, what the client asked for, what to watch.'), 'admin.php?module=notebook', 'notebook'), $forClient);
+        }
 
         if (Extensions::isEnabled($s, 'newsletter')) {
             $row('cron', t('Background tasks run (cron)'), 'admin.php?module=status',

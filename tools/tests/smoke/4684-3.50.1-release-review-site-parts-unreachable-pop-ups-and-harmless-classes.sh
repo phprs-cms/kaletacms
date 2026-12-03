@@ -1,8 +1,4 @@
 echo "== 3.50.1 release review: an application form in a site part is guarded and watched; a pop-up whose chosen pages are all hidden alerts; a harmless class on the form publishes"
-r684_login() { rm -f "$2"; curl -s -c "$2" -b "$2" -o "$WORK/response" "$B/admin.php"; curl -s -b "$2" -c "$2" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; }
-r684_mcp() { mcp_call "$1" "$2" "$3" | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo $r["result"]["content"][0]["text"] ?? json_encode($r["error"] ?? $r);'; }
-r684_watch() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); echo Kaleta\Builder\ApplicationFormWatch::run($app);'); }
-r684_says() { if [[ "$1" == *"$2"* ]]; then echo "$3"; else echo "$1"; fi; }
 R684_REMOVE='remove a job application form – nothing was deleted'
 R684_SHADOW='hide a job application form or add another form with a file field'
 R684_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
@@ -24,35 +20,35 @@ R684_KEY=$(php -r 'echo "form:part:" . substr(sha1("paticka::r684-careers"), 0, 
 R684_VARIANT="SELECT COUNT(*) FROM ka_casti WHERE typ = 'paticka' AND varianta = 'r684-careers'"
 
 # the guard: deleting the footer variant holding the form is refused without Applications – in the administration and over Claude
-R684_EJAR="$WORK/r684-editor.jar"; r684_login r684-editor "$R684_EJAR"
+R684_EJAR="$WORK/r684-editor.jar"; login_to r684-editor "$R684_EJAR"
 curl -s -b "$R684_EJAR" -c "$R684_EJAR" -o "$WORK/response" "$B/admin.php?module=parts"
 curl -s -b "$R684_EJAR" -c "$R684_EJAR" -o "$WORK/r684-after.html" -L -X POST "$B/admin.php?module=parts&action=template&type=paticka&variant=r684-careers" -d "_csrf=$(csrf)"
 expect "3.50.1 release review: the editor without Applications cannot delete a footer variant holding an application form (said why); nor over the editor's connection (in English)" \
-  "$(grep -c "$R684_REMOVE" "$WORK/r684-after.html")|$(sq "$R684_VARIANT")|$(r684_mcp "$R684_ED_TOKEN" save_part_variant '{"part":"footer","variant":"r684-careers","delete":true}' | grep -c "$R684_REMOVE")|$(sq "$R684_VARIANT")" \
+  "$(grep -c "$R684_REMOVE" "$WORK/r684-after.html")|$(sq "$R684_VARIANT")|$(mcp_result "$R684_ED_TOKEN" save_part_variant '{"part":"footer","variant":"r684-careers","delete":true}' | grep -c "$R684_REMOVE")|$(sq "$R684_VARIANT")" \
   "1|1|1|1"
 
 # the watch: the variant and the pop-up both reach the form through the careers page – hiding the page alerts both, showing it clears them
 sq "DELETE FROM ka_nastaveni WHERE promenna = 'application_forms_watch'" > /dev/null
-R684_W1=$(r684_watch)
+R684_W1=$(form_watch)
 sq "UPDATE ka_stranky SET zobrazit = 0 WHERE ids = $R684_PAGE" > /dev/null
-R684_W2=$(r684_watch)
+R684_W2=$(form_watch)
 expect "3.50.1 release review: hiding the only page of the footer variant and of the pop-up rings the bell for both (the part under its own key)" \
-  "$(r684_says "$R684_W1" 'started, ' started)|$(r684_says "$R684_W2" 'unreachable 2' alerted)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target IN ('$R684_KEY', 'form:popup:$R684_POP') AND user_id = $R684_ADMIN")" \
+  "$(says_when "$R684_W1" 'started, ' started)|$(says_when "$R684_W2" 'unreachable 2' alerted)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target IN ('$R684_KEY', 'form:popup:$R684_POP') AND user_id = $R684_ADMIN")" \
   "started|alerted|2"
 sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $R684_PAGE" > /dev/null
-R684_W3=$(r684_watch)
+R684_W3=$(form_watch)
 expect "3.50.1 release review: the page visible again clears both" \
-  "$(r684_says "$R684_W3" 'reachable again 2' resolved)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target IN ('$R684_KEY', 'form:popup:$R684_POP')")" "resolved|0"
-r684_mcp "$R684_TOKEN" save_part_variant '{"part":"footer","variant":"r684-careers","delete":true}' > /dev/null
-R684_W4=$(r684_watch)
+  "$(says_when "$R684_W3" 'reachable again 2' resolved)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target IN ('$R684_KEY', 'form:popup:$R684_POP')")" "resolved|0"
+mcp_result "$R684_TOKEN" save_part_variant '{"part":"footer","variant":"r684-careers","delete":true}' > /dev/null
+R684_W4=$(form_watch)
 expect "3.50.1 release review: the administrator (with Applications) deletes the variant; the next run reports the form gone from the site" \
-  "$(sq "$R684_VARIANT")|$(r684_says "$R684_W4" 'unreachable 1' alerted)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target = '$R684_KEY' AND user_id = $R684_ADMIN")" "0|alerted|1"
+  "$(sq "$R684_VARIANT")|$(says_when "$R684_W4" 'unreachable 1' alerted)|$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'form_unreachable' AND target = '$R684_KEY' AND user_id = $R684_ADMIN")" "0|alerted|1"
 
 # a class that does not hide, added to the form's section, publishes without Applications; a hiding one does not
 sq "DELETE FROM ka_tridy WHERE nazev IN ('free684', 'gone684'); INSERT INTO ka_tridy (nazev, styl, css, zmeneno) VALUES ('free684', '{}', 'color: red;', '$R684_NOW'), ('gone684', '{}', 'display: none;', '$R684_NOW')" > /dev/null
-r684_mcp "$R684_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":$R684_FORM}" > /dev/null
-R684_FREE=$(r684_mcp "$R684_ED_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":${R684_FORM/\"typ\":\"sekce\",/\"typ\":\"sekce\",\"tridy\":[\"free684\"],}}")
-R684_GONE=$(r684_mcp "$R684_ED_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":${R684_FORM/\"typ\":\"sekce\",/\"typ\":\"sekce\",\"tridy\":[\"free684\",\"gone684\"],}}")
+mcp_result "$R684_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":$R684_FORM}" > /dev/null
+R684_FREE=$(mcp_result "$R684_ED_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":${R684_FORM/\"typ\":\"sekce\",/\"typ\":\"sekce\",\"tridy\":[\"free684\"],}}")
+R684_GONE=$(mcp_result "$R684_ED_TOKEN" save_build "{\"id\":$R684_PAGE,\"publish\":true,\"build\":${R684_FORM/\"typ\":\"sekce\",/\"typ\":\"sekce\",\"tridy\":[\"free684\",\"gone684\"],}}")
 expect "3.50.1 release review: the editor publishes the form's section with a spacing class; the same section with a class that hides is refused (in English), the site keeps the first" \
   "$(printf '%s' "$R684_FREE" | grep -c "$R684_SHADOW")|$(printf '%s' "$R684_GONE" | grep -c "$R684_SHADOW")|$(sq "SELECT CONCAT(stavba LIKE '%free684%', stavba LIKE '%gone684%') FROM ka_stranky WHERE ids = $R684_PAGE")" \
   "0|1|10"

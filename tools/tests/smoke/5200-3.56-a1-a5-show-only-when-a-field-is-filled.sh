@@ -34,7 +34,7 @@ expect "3.56 A1: an ordinary page – the element is hidden, the rows show Anna'
 expect "3.56 A1: a bare string or a bad key is refused with the English message" \
   "$(mcp save_build "{\"id\":${S5200_PAGE:-0},\"build\":{\"v\":1,\"children\":[{\"type\":\"heading\",\"content\":{\"text\":\"x\"},\"conditions\":{\"filled\":\"telefon\"}}]}}" | grep -c 'filled.\{1,8\}condition is a list of 1')" "1"
 
-# an application form: someone without Applications cannot publish it under the new condition (Build::showsIn – any condition on its path)
+# an application form: someone without Applications cannot publish it under the new condition (ApplicationForms::showsIn – any condition on its path)
 S5200_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +applications +poptavky
 S5200_NOW=$(site_time); S5200_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")

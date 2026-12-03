@@ -21,9 +21,8 @@ check('[source-pin] 3.31.2: Users ignores one\'s own e-mail, password and two-fa
     substr_count($s3312Form, 'name="soucasne"'), str_contains($s3312Form, "<?php if ((!empty(\$author['totp_tajemstvi']) || !empty(\$passkeys)) && !\$isSelf): ?>"), // 3.35: passkeys too
     str_contains($s3312Form, "<?php elseif (!\$isSelf):")], // 3.35 review L7: a new account too (a new administrator)
     [true, true, true, true, true, true, true, 1, true, true]);
-$s3312Texts = ["Enter your own current password to set this user's password or turn off their two-factor sign-in. Nothing was saved.",
-    'Change your own e-mail address, password and two-factor sign-in in My account – it asks for your current password.', 'Your current password',
-    'Needed only to set a new password for this user or to turn off their two-factor sign-in.'];
+// 3.61 (SCOPE-7): the two hints about the current password that the form no longer shows left the list with their dictionary keys
+$s3312Texts = ['Change your own e-mail address, password and two-factor sign-in in My account – it asks for your current password.', 'Your current password'];
 check('3.31.2: the texts of the Users form are translated (cs, de, es) and the ones that address the reader have an informal German form', [
     array_values(array_filter($s3312Texts, fn (string $k): bool => !isset($adminCs[$k], $adminDe[$k], $a3312Es[$k]))),
     array_values(array_filter($s3312Texts, fn (string $k): bool => preg_match('/\b(Sie|Ihr|Ihre|Ihr)\b/', $adminDe[$k] ?? '') === 1 && !isset($a3312Du[$k])))], [[], []]);

@@ -1,5 +1,4 @@
 echo "== 3.40 (C): applications II – the counts and the statistics, Reject and send the rejection, the board, other applications, the talent pool renewal, the webhook, the deletion reminder"
-c340_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 c340_post() { local jar="$1" action="$2"; shift 2; curl -s -b "$jar" -o "$WORK/response" "$B/admin.php?module=applications"; curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$B/admin.php?module=applications&action=$action" -d "_csrf=$(csrf)" "$@"; }
 C340_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +applications; sq "
@@ -13,7 +12,7 @@ C340_JH="$WORK/c340-hr.jar"; curl -s -c "$C340_JH" -b "$C340_JH" -o "$WORK/respo
 c340_app() { sq "INSERT INTO ka_applications (received_at, job_item_id, job_title, form, name, email, email_norm, language, data, status, status_at, last_activity_at) VALUES ('$(site_time)', 9340, 'Welder C340', 'Job application', $1); SELECT LAST_INSERT_ID();"; }
 
 # the counts: received and each status once per application and month, kept after the application is deleted
-c340_php 'Kaleta\Core\ApplicationCounts::bump($app->db(), "received", 9340, "Welder C340"); Kaleta\Core\ApplicationCounts::bump($app->db(), "received", 9340, "Welder C340");' > /dev/null
+boot_php 'Kaleta\Core\ApplicationCounts::bump($app->db(), "received", 9340, "Welder C340"); Kaleta\Core\ApplicationCounts::bump($app->db(), "received", 9340, "Welder C340");' > /dev/null
 C340_A=$(c340_app "'Anna Ray C340', 'anna-c340@example.com', 'anna-c340@example.com', '', '[[\"Full name\",\"Anna Ray C340\"]]', 'new', '$(site_time)', '$(site_time)'")
 c340_post "$C340_JH" status -d "id=$C340_A" -d status=interview > /dev/null; c340_post "$C340_JH" status -d "id=$C340_A" -d status=reviewed > /dev/null; c340_post "$C340_JH" status -d "id=$C340_A" -d status=interview > /dev/null
 expect "3.40 counts: received twice, an interview reached twice in one month counts once; the row names the position only" \
@@ -83,7 +82,7 @@ expect "3.40 talent pool: HR sees both, the soonest to lapse first, the renewal 
   "$(grep -o "data-pool-application=\"\($C340_P\|$C340_Q\)\"" "$WORK/response" | tr -d '\n')" "data-pool-application=\"$C340_P\"data-pool-application=\"$C340_Q\""
 C340_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
 expect "3.40 talent pool: the daily run sends two renewal e-mails and only once per consent" \
-  "$(c340_php 'echo Kaleta\Core\TalentPool::sendRenewals($app);')|$(c340_php 'echo Kaleta\Core\TalentPool::sendRenewals($app);')|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id IN ($C340_P, $C340_Q) AND pool_renewal_sent_at IS NOT NULL AND LENGTH(pool_token) = 64")" "2|0|2"
+  "$(boot_php 'echo Kaleta\Core\TalentPool::sendRenewals($app);')|$(boot_php 'echo Kaleta\Core\TalentPool::sendRenewals($app);')|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id IN ($C340_P, $C340_Q) AND pool_renewal_sent_at IS NOT NULL AND LENGTH(pool_token) = 64")" "2|0|2"
 C340_F=$(grep -l "^X-Rcpt-To: petra-c340@example.com" "$C340_SMTP"/*.eml 2>/dev/null | tail -1 || true); if [ -n "$C340_F" ]; then eml "$C340_F" > "$WORK/c340.txt"; else : > "$WORK/c340.txt"; fi
 C340_LINK=$(grep -o "https\?://[^ ]*/application-consent/[a-f0-9]\{64\}" "$WORK/c340.txt" | head -1); C340_LINK_PATH="/${C340_LINK#*://*/}"
 expect "3.40 talent pool: the e-mail is in the site's language with the keep and the delete link (one token); the mail log names nobody; the token is stored hashed" \
@@ -107,7 +106,7 @@ sq "UPDATE ka_applications SET pool_token = SHA2('expired-c340', 256), pool_toke
 expect "3.40 talent pool: an expired or unknown token gets the same answer, no choice" \
   "$(curl -s "$B/application-consent/$(php -r 'echo hash("sha256", "expired-c340");')" | grep -c 'name="choice"')|$(curl -s "$B/application-consent/$(php -r 'echo str_repeat("ab", 32);')" | grep -c 'name="choice"')" "0|0"
 expect "3.40 talent pool: the e-mail of a German application is German" \
-  "$(c340_php '$m = Kaleta\Core\TalentPool::compose($app, ["name" => "Jörg", "job_title" => "Schweißer", "language" => "de", "pool_until" => "2027-01-31"], str_repeat("c", 64)); echo str_contains($m["subject"], "Dürfen wir Ihre Bewerbung aufbewahren") && str_contains($m["text"], "Hallo Jörg,") ? "de" : $m["subject"];')" "de"
+  "$(boot_php '$m = Kaleta\Core\TalentPool::compose($app, ["name" => "Jörg", "job_title" => "Schweißer", "language" => "de", "pool_until" => "2027-01-31"], str_repeat("c", 64)); echo str_contains($m["subject"], "Dürfen wir Ihre Bewerbung aufbewahren") && str_contains($m["text"], "Hallo Jörg,") ? "de" : $m["subject"];')" "de"
 
 # the webhook application.received: the number and the position only; an address that is not https is refused
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=applications&action=settings"
@@ -115,7 +114,7 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applicatio
 expect "3.40 webhook: an http:// address is refused" "$(sq "SELECT COUNT(*) FROM ka_nastaveni WHERE promenna = 'webhook_applications' AND hodnota <> ''")" "0"
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('webhook_applications', 'https://hooks.invalid/c340')" > /dev/null
 C340_W0=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_webhook_deliveries")
-c340_php 'Kaleta\Core\TalentPool::webhook($app, '"$C340_E"', ["item" => 9340, "title" => "Welder C340", "collection" => null, "late" => false]);' > /dev/null
+boot_php 'Kaleta\Core\TalentPool::webhook($app, '"$C340_E"', ["item" => 9340, "title" => "Welder C340", "collection" => null, "late" => false]);' > /dev/null
 expect "3.40 webhook: application.received carries the event, the number and the position – nothing of the applicant" \
   "$(sq "SELECT CONCAT(event, '|', JSON_UNQUOTE(JSON_EXTRACT(body, '$.event')), '|', JSON_EXTRACT(body, '$.application'), '|', JSON_UNQUOTE(JSON_EXTRACT(body, '$.position')), '|', body LIKE '%dora%' OR body LIKE '%Dora%') FROM ka_webhook_deliveries WHERE id > $C340_W0")" \
   "application.received|application.received|$C340_E|Welder C340|0"
@@ -127,23 +126,23 @@ C340_W=$(c340_app "'Walt C340', 'walt-c340@example.com', 'walt-c340@example.com'
 C340_H=$(c340_app "'Hank C340', 'hank-c340@example.com', 'hank-c340@example.com', '', '[]', 'hired', '$(site_time '-6 months +3 days')', '$(site_time '-6 months +3 days')'")
 C340_R=$(c340_app "'Rex C340', 'rex-c340@example.com', 'rex-c340@example.com', '', '[]', 'rejected', '$(site_time '-6 months +3 days')', '$(site_time '-6 months +3 days')'")
 sq "UPDATE ka_applications SET assignee_id = $C340_ADMIN WHERE id IN ($C340_W, $C340_H, $C340_R); UPDATE ka_applications SET decided_at = status_at WHERE id IN ($C340_H, $C340_R)" > /dev/null
-c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
+boot_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: the undecided and the hired one are announced (the day remembered), the rejected one is not" \
   "$(sq "SELECT GROUP_CONCAT(target ORDER BY target) FROM ka_notifications WHERE kind = 'deletion_due' AND target IN ('application:$C340_W', 'application:$C340_H', 'application:$C340_R')")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id IN ($C340_W, $C340_H) AND deletion_warned_on IS NOT NULL")" \
   "$(printf '%s\n' "application:$C340_H" "application:$C340_W" | sort | paste -sd, -)|2"
 sq "DELETE FROM ka_notifications WHERE target IN ('application:$C340_W', 'application:$C340_H')" > /dev/null
-c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
+boot_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: a dismissed bell entry does not come back for the same day" "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target IN ('application:$C340_W', 'application:$C340_H')")" "0"
 # the expected day comes from ApplicationRetention::deletionDate: "-6 months +5 days" and back is not always today + 5 days (months differ in length)
 sq "UPDATE ka_applications SET last_activity_at = '$(site_time '-6 months +5 days')' WHERE id = $C340_W" > /dev/null
-c340_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
+boot_php 'Kaleta\Core\ApplicationRetention::purge($app);' > /dev/null
 expect "3.40 reminder: the deletion moved and came close again – announced again for the new day" \
-  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(c340_php 'echo Kaleta\Core\ApplicationRetention::deletionDate(["last_activity_at" => "'"$(sq "SELECT last_activity_at FROM ka_applications WHERE id = $C340_W")"'"], 6);')' FROM ka_applications WHERE id = $C340_W")" "1|1"
+  "$(sq "SELECT COUNT(*) FROM ka_notifications WHERE kind = 'deletion_due' AND target = 'application:$C340_W'")|$(sq "SELECT deletion_warned_on = '$(boot_php 'echo Kaleta\Core\ApplicationRetention::deletionDate(["last_activity_at" => "'"$(sq "SELECT last_activity_at FROM ka_applications WHERE id = $C340_W")"'"], 6);')' FROM ka_applications WHERE id = $C340_W")" "1|1"
 
 # the monthly report keeps the counts after the applications are gone
-c340_php 'Kaleta\Core\Applications::delete($app, ['"$C340_A, $C340_B, $C340_C, $C340_D, $C340_E, $C340_P, $C340_W, $C340_H, $C340_R"'], false);' > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$C340_A, $C340_B, $C340_C, $C340_D, $C340_E, $C340_P, $C340_W, $C340_H, $C340_R"'], false);' > /dev/null
 expect "3.40 monthly report: recruitment counts come from the counts – the interview stays after the deletion, no person" \
-  "$(c340_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : (($c["interview"] >= 1 ? "kept" : "lost") . "|" . (str_contains(json_encode($c), "@") || str_contains(json_encode($c), "Anna") ? "leak" : "ok"));')" "kept|ok"
+  "$(boot_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : (($c["interview"] >= 1 ? "kept" : "lost") . "|" . (str_contains(json_encode($c), "@") || str_contains(json_encode($c), "Anna") ? "leak" : "ok"));')" "kept|ok"
 kill "$SMTP_PID" 2>/dev/null || true
 sq "DELETE FROM ka_application_counts WHERE job_item_id = 9340;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'applications_months', 'applications_pool_months', 'applications_claude'); INSERT INTO ka_nastaveni SELECT * FROM ka_c340_saved; DROP TABLE ka_c340_saved;

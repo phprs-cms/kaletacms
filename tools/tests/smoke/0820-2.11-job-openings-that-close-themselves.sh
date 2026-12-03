@@ -13,7 +13,6 @@ grep -qF '"@type":"JobPosting"' "$WORK/job.html" && grep -qF "\"validThrough\":\
   && echo "  ok     jobs: the item page carries a JobPosting with validThrough, the company, the place and the salary" || { echo "  CHYBA  JobPosting on the item page"; grep -o '"@type":"JobPosting".*' "$WORK/job.html" | head -c 700; ERRORS=$((ERRORS+1)); }
 grep -q 'name="p3" type="file"' "$WORK/job.html" && grep -qF 'type="hidden" name="p6" value="Truhlář"' "$WORK/job.html" && grep -q 'enctype="multipart/form-data"' "$WORK/job.html" \
   && echo "  ok     jobs: the application form has a CV field and carries the job name in a hidden field" || { echo "  CHYBA  application form on the item page"; ERRORS=$((ERRORS+1)); }
-job_field() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/job.html" | head -1 | sed 's/.*value="//;s/"$//'; }
 JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis)
 expect "jobs: the form is served from the collection's item template (the source of its enquiries)" "$JOB_SOURCE" "kolekce:$JOBS_IDK"
 # a job whose closing date passed hides itself and its address leads to the jobs page; a job without a closing date is in the audit

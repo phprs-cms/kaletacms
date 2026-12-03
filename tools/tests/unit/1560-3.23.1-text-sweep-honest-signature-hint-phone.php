@@ -87,7 +87,7 @@ $n32311[] = Kaleta\Core\ChangeLog::isChangedAnyway();
 Kaleta\Core\ChangeLog::forget();
 $n32311[] = Kaleta\Core\ChangeLog::isChangedAnyway();
 check('[source-pin] 3.23.1 review (N3231-1): a partial save marks the change, the Kernel forgets the mark before the next action; every "saved, but" error marks it', [...$n32311,
-    substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php'), 'ChangeLog::changedAnyway();'),
+    substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php') . (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/SettingsForm.php'), 'ChangeLog::changedAnyway();'),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Collections.php'), "ChangeLog::changedAnyway(); // the item is saved"),
 ], [false, true, false, 6, 1]); // 3.28: a backup whose database copy waits for the recovery key is a fifth "saved, but"; 3.46: one whose private files were not copied the sixth
 
@@ -527,8 +527,8 @@ check('3.26 (A): who is notified – each newly mentioned person once, the respo
 ], [[[5, 'mention'], [7, 'mention']], [[9, 'comment']], [], [], [[5, 'mention'], [9, 'comment']]]);
 $a326Src = fn (string $file): string => (string) file_get_contents(KALETA_SYSTEM . '/' . $file);
 check('[source-pin] 3.26 (A): a thread follows its target – the permanent delete and the emptied trash of pages and items, a deleted collection; the trash keeps it; the real Inbox notifies', [
-    str_contains($a326Src('src/Admin/Modules/Pages.php'), "Comments::forget(\$this->db, [\\Kaleta\\Core\\Comments::page(\$this->request->postInt('ids'))]);"),
-    str_contains($a326Src('src/Admin/Modules/Pages.php'), 'Comments::forget($db, array_map(\Kaleta\Core\Comments::page(...), $ids));'),
+    str_contains($a326Src('src/Core/PageTrash.php'), 'Comments::forget($db, [Comments::page($ids)]);'), // 3.61 (ADMIN-8): one page trash
+    str_contains($a326Src('src/Core/PageTrash.php'), 'Comments::forget($db, array_map(Comments::page(...), $ids));'),
     str_contains($a326Src('src/Admin/Modules/Collections.php'), "Comments::forget(\$this->db, [\\Kaleta\\Core\\Comments::item(\$this->request->postInt('idp'))]);"),
     str_contains($a326Src('src/Admin/Modules/Collections.php'), 'Comments::forget($db, array_map(\Kaleta\Core\Comments::item(...), $ids));'),
     str_contains($a326Src('src/Builder/Collections.php'), 'Comments::forget($db, array_map('),
@@ -950,7 +950,7 @@ check('[source-pin] 3.28: the contact tools – English on both sides, in the wo
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/ContactTools.php'), "if ((\$a['confirm'] ?? false) !== true) {"),
 ], [[['read', 'customers'], ['read', 'customers'], ['write', 'customers'], ['write', 'customers'], ['destructive', 'customers']], /* 3.48: the feature customers */ $k328Tools, [], $k328Tools, [true, true, true], 'run_destructive_tool', false, ['into', 'from', 'confirm'], [true, true, true], true]);
 $k328Strings = ['Give the contact an e-mail address, a name or a phone number.', 'A contact with this e-mail address already exists (#%d) – open it, or merge the two.', 'Merged with the contact #%d (%s).',
-    'First contact on %s through the form “%s”.', 'Customer relations', 'customers: %d', 'companies: %d', 'Customer #%s', 'Call', 'Meeting', 'Anonymise customers inactive for',
+    'First contact on %s through the form “%s”.', 'Customer relations', 'customers: %d', 'companies: %d', 'Customer #%s', 'Call', 'Meeting',
     'You are responsible for the customer #%s', 'This person cannot open Customers (or the account is blocked) – choose someone who can.', 'Customer records: %d'];
 check('3.28: the texts of contacts are in every admin language; the du overlay addresses the person informally', [
     array_map(fn (string $code): array => array_values(array_diff($k328Strings, array_keys(require KALETA_SYSTEM . '/jazyky/admin-' . $code . '.php'))), ['cs', 'de', 'es']),

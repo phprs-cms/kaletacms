@@ -1,13 +1,12 @@
 echo "== 3.54 B: news consent at the form – unticked, never required, apart from the processing consent, double opt-in, no second e-mail; the proof of both sign-up paths in Subscribers, the CSV and the personal data export"
 B5050_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +newsletter +poptavky
-b5050_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $db = $app->db(); '"$1" -- "${@:2}"); }
 b5050_clear() { rm -f "$WORK"/web/storage/cache/stranky/*.html; }
 B5050_WORDING='News 5050: send me news and offers by e-mail.'
 B5050_ELEMENT_TEXT='Element 5050: news by e-mail, unsubscribe any time.'
 # one page: an enquiry form with the news consent (name, e-mail, the processing consent), a job application form with one,
 # and the Newsletter element – published, as the server reads them from the published build only
-B5050_PAGE=$(b5050_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [
+B5050_PAGE=$(app_db_notz_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [
     ["typ" => "formular", "id" => "nf5050", "obsah" => ["nazev" => "News 5050", "souhlas_novinky" => $argv[1], "pole" => [
         ["popisek" => "Name", "typ" => "text", "povinne" => true], ["popisek" => "E-mail", "typ" => "email", "povinne" => true], ["popisek" => "I agree to the processing 5050", "typ" => "souhlas", "povinne" => true]]]],
     ["typ" => "formular", "id" => "ap5050", "obsah" => ["nazev" => "Job 5050", "ucel" => "uchazec", "souhlas_novinky" => $argv[1], "pole" => [
@@ -16,15 +15,14 @@ B5050_PAGE=$(b5050_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [
   echo $db->insert("stranky", ["seo_link" => "b5050-form", "titulek" => "Form 5050", "text" => "", "zobrazit" => 1, "v_menu" => 0, "zmeneno" => date("Y-m-d H:i:s"), "stavba" => json_encode($b, JSON_UNESCAPED_UNICODE)]);' "$B5050_WORDING" "$B5050_ELEMENT_TEXT")
 B5050_SOURCE="stranka:$B5050_PAGE"
 b5050_clear
-b5050_sign() { local t; t=$(( $(date +%s) - 10 )); echo "$t $(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "$1|$t" "$(setting_plain secret_key)")"; }
 # b5050_form <element> <e-mail> [curl args…]: the enquiry form as the browser sends it (name, e-mail, the processing consent ticked unless overridden)
 b5050_form() {
-  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(b5050_sign "formular|$B5050_SOURCE|$1")
+  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(form_signature "formular|$B5050_SOURCE|$1")
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$B5050_SOURCE" -d "prvek=$1" -d zpet=/b5050-form -d "as_cas=${sig% *}" -d "as_podpis=${sig#* }" -d "p0=Pat 5050" --data-urlencode "p1=$2" "${@:3}"
 }
 # b5050_element <e-mail> [curl args…]: the Newsletter element's sign-up
 b5050_element() {
-  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'odber'" > /dev/null; sig=$(b5050_sign odber)
+  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'odber'" > /dev/null; sig=$(form_signature odber)
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/odber" --data-urlencode "email=$1" -d zpet=/b5050-form -d "as_cas=${sig% *}" -d "as_podpis=${sig#* }" -d web_adresa= "${@:2}"
 }
 b5050_mails() { sq "SELECT COUNT(*) FROM ka_posta WHERE komu = '$1' AND predmet LIKE 'Potvrďte odběr novinek%'"; } # confirmation e-mails only
@@ -76,7 +74,7 @@ expect "3.54 B rule 5 (forms): a repeated enquiry within 7 days sends nothing an
 
 # the form path: an address on the send register gets no e-mail and no row at all
 B5050_R=b5050-reg@example.com
-b5050_php 'Kaleta\Core\SendRegister::record($db, "refused", $argv[1]);' "$B5050_R"
+app_db_notz_php 'Kaleta\Core\SendRegister::record($db, "refused", $argv[1]);' "$B5050_R"
 b5050_form nf5050 "$B5050_R" -d p2=1 -d ka_news=1 > /dev/null
 expect "3.54 B rule 5 (forms): an address that refused gets no confirmation e-mail and no subscriber row from a form; the enquiry itself is stored" \
   "$(sq "SELECT COUNT(*) FROM ka_odberatele WHERE email = '$B5050_R'")|$(b5050_mails "$B5050_R")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE email = '$B5050_R'")" "0|0|1"
@@ -142,7 +140,7 @@ expect "3.54 B3: the processing record – the proof line, and the news consent 
 
 # a header or footer of a version with a long code (en-gb, pt-br, zh-hant) – its source cast:paticka:en-gb[:variant] finds
 # the element, so the proof is stored and the form's box is processed (a two-letter pattern found neither, 3.54 review)
-b5050_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [["typ" => "newsletter", "id" => "pl5050", "obsah" => ["souhlas" => $argv[1]]],
+app_db_notz_php '[$b] = Kaleta\Builder\Build::sanitize(["deti" => [["typ" => "newsletter", "id" => "pl5050", "obsah" => ["souhlas" => $argv[1]]],
     ["typ" => "formular", "id" => "pf5050", "obsah" => ["nazev" => "Part 5050", "souhlas_novinky" => $argv[2], "pole" => [["popisek" => "Name", "typ" => "text"], ["popisek" => "E-mail", "typ" => "email", "povinne" => true]]]]]]);
   foreach (["", "promo"] as $v) { $db->run("REPLACE INTO {casti} (typ, jazyk, varianta, stavba, zmeneno) VALUES (?, ?, ?, ?, NOW())", ["paticka", "en-gb", $v, json_encode($b, JSON_UNESCAPED_UNICODE)]); }' "$B5050_ELEMENT_TEXT" "$B5050_WORDING"
 B5050_P=b5050-part@example.com; B5050_V=b5050-variant@example.com; B5050_Q=b5050-partform@example.com
@@ -162,9 +160,9 @@ expect "3.54 review: a sign-up whose page is another site's address keeps the wo
 
 # the suite shares one database: what this section made goes, the settings come back
 for B5050_X in "$B5050_A" "$B5050_B" "$B5050_R" "$B5050_E" "$B5050_N" "$B5050_F" "$B5050_J" "$B5050_OFF" "$B5050_P" "$B5050_V" "$B5050_Q" "$B5050_W"; do
-  b5050_php 'Kaleta\Core\SendRegister::lift($db, "refused", $argv[1]); Kaleta\Core\RestoreLedger::forget($db, "unsubscribed", $argv[1]);' "$B5050_X"
+  app_db_notz_php 'Kaleta\Core\SendRegister::lift($db, "refused", $argv[1]); Kaleta\Core\RestoreLedger::forget($db, "unsubscribed", $argv[1]);' "$B5050_X"
 done
-b5050_php 'foreach ($db->all("SELECT id FROM {contacts} WHERE email LIKE ?", ["b5050-%"]) as $c) { Kaleta\Core\Contacts::delete($app, (int) $c["id"]); }'
+app_db_notz_php 'foreach ($db->all("SELECT id FROM {contacts} WHERE email LIKE ?", ["b5050-%"]) as $c) { Kaleta\Core\Contacts::delete($app, (int) $c["id"]); }'
 sq "DELETE FROM ka_odberatele WHERE email LIKE 'b5050-%'; DELETE FROM ka_odber_fronta WHERE email LIKE 'b5050-%'; DELETE FROM ka_poptavky WHERE email LIKE 'b5050-%'; DELETE FROM ka_applications WHERE email LIKE 'b5050-%'; DELETE FROM ka_posta WHERE komu LIKE 'b5050-%'; DELETE FROM ka_stranky WHERE ids = $B5050_PAGE" > /dev/null
 features --exact "$B5050_EXT"
 b5050_clear

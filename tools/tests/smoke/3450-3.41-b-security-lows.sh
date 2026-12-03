@@ -1,9 +1,7 @@
 echo "== 3.41 b: the remaining low findings of the deep security audit (N113–N123)"
-s341_csrf() { grep -o 'name="_csrf" value="[a-f0-9]*"' "$1" | head -1 | sed 's/.*value="//;s/"//' || true; }
-s341_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1" -- "${@:2}"); }
 
 # N117: a failed sign-in logs the name of an existing account only – never what was typed into the name field
-S341_JAR="$WORK/jar-s341"; curl -s -c "$S341_JAR" -o "$WORK/response" "$B/admin.php"; S341_TOKEN=$(s341_csrf "$WORK/response")
+S341_JAR="$WORK/jar-s341"; curl -s -c "$S341_JAR" -o "$WORK/response" "$B/admin.php"; S341_TOKEN=$(csrf_of "$WORK/response")
 S341_LOG0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_protokol")
 curl -s -b "$S341_JAR" -c "$S341_JAR" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$S341_TOKEN" --data-urlencode "user=Typed-Secret-S341" -d password=whatever-s341
 curl -s -b "$S341_JAR" -c "$S341_JAR" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$S341_TOKEN" -d user=admin -d password=wrong-password-s341
@@ -35,7 +33,7 @@ PHP
 (cd "$WORK/s341-upd" && exec php -S "127.0.0.1:$S341_UPD_PORT" router.php > /dev/null 2>&1) & S341_UPD_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$S341_UPD_PORT/" && break; sleep 0.2; done
 S341_OLD_UPDATE_URL=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'update_url'")
-s341_update_error() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$S341_UPD_PORT/$1')" > /dev/null; s341_php 'Kaleta\Core\Language::set("en"); echo (new Kaleta\Core\Updater($app->settings()))->state(true)["chyba"] ?? "none";'; }
+s341_update_error() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$S341_UPD_PORT/$1')" > /dev/null; boot_php_args 'Kaleta\Core\Language::set("en"); echo (new Kaleta\Core\Updater($app->settings()))->state(true)["chyba"] ?? "none";'; }
 expect "3.41 N119: a redirect into the server's network is refused; a redirect to an allowed address is followed to its answer" \
   "$(s341_update_error inside.json)|$(s341_update_error hop.json)" \
   "The update source leads to an address that is not allowed (10.0.0.5).|The update information file is not in a valid format."
@@ -45,7 +43,7 @@ sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', '$S341_O
 # N120: the daily cron job asks the running site for the canary and schema.sql – the test server refuses both; System status says so
 # (the job asks the site_url; this test copy has none, so the check is pointed at the test server itself)
 expect "3.41 N120: the server check finds storage/ and system/ closed on the test server and wrote the canary" \
-  "$(s341_php '$c = Kaleta\Core\ServerRules::run($app->settings(), $argv[1] . "/"); echo $c["error"] !== "" ? $c["error"] : ($c["open"] === [] ? "closed" : implode(",", $c["open"]));' "$B")|$([ -f "$WORK/web/storage/cache/kaleta-canary.txt" ] && echo canary)" "closed|canary"
+  "$(boot_php_args '$c = Kaleta\Core\ServerRules::run($app->settings(), $argv[1] . "/"); echo $c["error"] !== "" ? $c["error"] : ($c["open"] === [] ? "closed" : implode(",", $c["open"]));' "$B")|$([ -f "$WORK/web/storage/cache/kaleta-canary.txt" ] && echo canary)" "closed|canary"
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=status"
 expect "3.41 N120: System status shows the folders storage/ and system/ as refused" "$(grep -c 'webový server je návštěvníkům odmítá' "$WORK/response")" "1"
 sq "UPDATE ka_nastaveni SET hodnota = '{\"at\":$(date +%s),\"open\":[\"storage/cache/kaleta-canary.txt\"],\"error\":\"\"}' WHERE promenna = 'server_rules'" > /dev/null
@@ -58,7 +56,7 @@ S341_PW="S341-invited-$(openssl rand -hex 4)" # built at run time – no passwor
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, potvrzeno, blokovat, obnova_otisk, obnova_cas) VALUES ('s341inv', '$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$S341_PW")', 'Invited S341', 's341inv@example.com', 'en', 0, '$(site_time)', 0, SHA2('s341-invitation', 256), '$(site_time '+71 hours')')" > /dev/null
 S341_INV=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 's341inv'"); S341_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
 S341_RJAR="$WORK/jar-s341r"; curl -s -c "$S341_RJAR" -o "$WORK/response" "$B/admin.php?action=password"
-curl -s -b "$S341_RJAR" -c "$S341_RJAR" -o /dev/null -X POST "$B/admin.php?action=password" -d "_csrf=$(s341_csrf "$WORK/response")" -d kdo=s341inv@example.com
+curl -s -b "$S341_RJAR" -c "$S341_RJAR" -o /dev/null -X POST "$B/admin.php?action=password" -d "_csrf=$(csrf_of "$WORK/response")" -d kdo=s341inv@example.com
 expect "3.41 N113: a request from the sign-in page keeps a pending invitation – same token, nothing queued, the request logged as ignored" \
   "$(sq "SELECT obnova_otisk = SHA2('s341-invitation', 256) FROM ka_uzivatele WHERE idu = $S341_INV")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $S341_P0")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE akce = 'obnova-hesla' AND popis LIKE '%s341inv'")" "1|0|1"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=users&action=edit&id=$S341_INV"
@@ -67,7 +65,7 @@ expect "3.41 N113: changing the account's e-mail in Users ends its invitation li
 sq "UPDATE ka_uzivatele SET obnova_otisk = SHA2('s341-request', 256), obnova_cas = '$(site_time '-20 minutes')' WHERE idu = $S341_INV" > /dev/null
 S341_SJAR="$WORK/jar-s341s"; curl -s -c "$S341_SJAR" -o "$WORK/response" "$B/admin.php"
 expect "3.41 N113: a completed sign-in ends a reset link of the account" \
-  "$(curl -s -b "$S341_SJAR" -c "$S341_SJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(s341_csrf "$WORK/response")" -d user=s341inv --data-urlencode "password=$S341_PW")|$(sq "SELECT obnova_otisk = '' FROM ka_uzivatele WHERE idu = $S341_INV")" "302|1"
+  "$(curl -s -b "$S341_SJAR" -c "$S341_SJAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(csrf_of "$WORK/response")" -d user=s341inv --data-urlencode "password=$S341_PW")|$(sq "SELECT obnova_otisk = '' FROM ka_uzivatele WHERE idu = $S341_INV")" "302|1"
 sq "UPDATE ka_uzivatele SET pocet_chyb = 0 WHERE user = 'admin'; DELETE FROM ka_kontrola_ip WHERE typ IN ('obnova', 'login'); DELETE FROM ka_posta WHERE idp > $S341_P0" > /dev/null
 
 # N114: a queued message whose link expired is dropped, not sent; a backup leaves out a body with a live link
@@ -80,9 +78,9 @@ sq "INSERT INTO ka_posta (komu, predmet, vytvoreno, pokusu, odeslano, chyba, dal
 # so this run reaches the three rows above whatever the queue held (3.41 review: in CI the expired row was never reached)
 S341_LATER="dalsi_pokus = dalsi_pokus + INTERVAL 10 YEAR WHERE idp <= $S341_M0 AND odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus IS NOT NULL"
 sq "UPDATE ka_posta SET $S341_LATER" > /dev/null
-s341_php 'Kaleta\Core\Mail::processQueue($app->settings());' > /dev/null
+boot_php_args 'Kaleta\Core\Mail::processQueue($app->settings());' > /dev/null
 sq "UPDATE ka_posta SET dalsi_pokus = dalsi_pokus - INTERVAL 10 YEAR WHERE idp <= $S341_M0 AND odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus > '$(site_time '+5 years')'" > /dev/null
-S341_BACKUP=$(s341_php 'echo Kaleta\Core\Backup::create($app->db(), "s341", false);')
+S341_BACKUP=$(boot_php_args 'echo Kaleta\Core\Backup::create($app->db(), "s341", false);')
 S341_DUMP=$( (gzip -dc "$WORK/web/storage/zalohy/$S341_BACKUP" 2>/dev/null || cat "$WORK/web/storage/zalohy/$S341_BACKUP") | grep -c 'live-link-s341\|plain-body-s341\|old-link-s341' || true)
 S341_PLAIN=$( (gzip -dc "$WORK/web/storage/zalohy/$S341_BACKUP" 2>/dev/null || cat "$WORK/web/storage/zalohy/$S341_BACKUP") | grep -o 'plain-body-s341' | head -1)
 expect "3.41 N114: the expired link is dropped with its reason; the backup has the plain queued body but not the live link" \
@@ -92,12 +90,12 @@ rm -f "$WORK/web/storage/zalohy/$S341_BACKUP"; sq "DELETE FROM ka_posta WHERE id
 
 # N116: a change of the second factor ends the other sign-ins of the account; the one that made it stays signed in
 sq "UPDATE ka_uzivatele SET passkey_only = 1 WHERE idu = $S341_INV" > /dev/null
-s341_signin() { curl -s -c "$1" -o "$WORK/response" "$B/admin.php"; curl -s -b "$1" -c "$1" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(s341_csrf "$WORK/response")" -d user=s341inv --data-urlencode "password=$S341_PW"; }
+s341_signin() { curl -s -c "$1" -o "$WORK/response" "$B/admin.php"; curl -s -b "$1" -c "$1" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(csrf_of "$WORK/response")" -d user=s341inv --data-urlencode "password=$S341_PW"; }
 s341_signed_in() { curl -s -b "$1" -c "$1" -o "$WORK/response" "$B/admin.php?action=account"; grep -c 'name="co" value="profil"' "$WORK/response" || true; }
 S341_A="$WORK/jar-s341a"; S341_B="$WORK/jar-s341b"; rm -f "$S341_A" "$S341_B"
 S341_IN="$(s341_signin "$S341_A")|$(s341_signin "$S341_B")|$(s341_signed_in "$S341_A")|$(s341_signed_in "$S341_B")"
 curl -s -b "$S341_A" -c "$S341_A" -o "$WORK/response" "$B/admin.php?action=account"
-curl -s -b "$S341_A" -c "$S341_A" -o /dev/null -X POST "$B/admin.php?action=account" -d "_csrf=$(s341_csrf "$WORK/response")" -d co=passkey_only --data-urlencode "soucasne=$S341_PW"
+curl -s -b "$S341_A" -c "$S341_A" -o /dev/null -X POST "$B/admin.php?action=account" -d "_csrf=$(csrf_of "$WORK/response")" -d co=passkey_only --data-urlencode "soucasne=$S341_PW"
 expect "3.41 N116: switching \"passkey only\" off in one sign-in ends the other one; the first stays signed in" \
   "$S341_IN|$(sq "SELECT passkey_only FROM ka_uzivatele WHERE idu = $S341_INV")|$(s341_signed_in "$S341_A")|$(s341_signed_in "$S341_B")" "302|302|1|1|0|1|0"
 sq "UPDATE ka_uzivatele SET sign_in_epoch = sign_in_epoch + 1 WHERE idu = $S341_INV" > /dev/null

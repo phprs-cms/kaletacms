@@ -5,5 +5,5 @@ LE_NAMES=$(sq "INSERT INTO ka_applications (received_at, form, email, email_norm
 mcp erase_personal_data '{"email":"ref-le@example.com","confirm":true}' > /dev/null
 expect "3.34 review low (e): erasure takes the application with that own address and leaves the one that names it as a referee" \
   "$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $LE_OWN")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $LE_NAMES")" "0|1"
-t334_php 'Kaleta\Core\Applications::delete($app, ['"$LE_NAMES"'], false);' > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$LE_NAMES"'], false);' > /dev/null
 r334_off

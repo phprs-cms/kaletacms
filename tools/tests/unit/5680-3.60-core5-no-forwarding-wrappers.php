@@ -13,6 +13,7 @@ const U5680_KEPT = [
     'Kaleta\Core\Quotes::afterResponse' => 'the index.php of 3.42–3.59 calls it after the response, also after the cron job "updates" installed the new files (unit 5522); until 4.1',
     'Kaleta\Core\Quotes::mayOpen' => 'a quote is opened by whoever may read prices – the rule has its own name, like Deals and Contacts',
     'Kaleta\Core\Prices::basketLabels' => 'the one Core door to Builder\Products, so Core\QuoteIntake stays below the Builder layer (unit 3100)',
+    'Kaleta\Admin\Modules\Pages::emptyTrash' => 'Core\Scheduler of 3.60 and older calls it in the job "trash" – also after an update copied the new files (unit 5522); since 3.61 Core\PageTrash::purgeExpired; until 4.1',
     'Kaleta\Core\WebImport::path' => 'the web importer\'s name for the old-address rule of the WordPress importer',
 ];
 

@@ -19,7 +19,7 @@ curl -s -b "$T334_JH" -o "$WORK/response" "$B/admin.php?module=applications&acti
 expect "3.34 B: the detail shows the reply with its delivery state" "$(grep -c 'data-reply-status="sent"' "$WORK/response")" "1"
 # the "received" confirmation when the form sends none of its own; an own template text per language wins
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('application_templates', '{\"cs\":{\"received\":{\"subject\":\"Máme to T336\",\"text\":\"Díky {{name}} za zájem o místo {{position}}.\"}}}')" > /dev/null
-T336_R=$(t334_php 'echo json_encode(Kaleta\Core\ApplicationReplies::compose($app->settings(), ["name" => "", "job_title" => "", "language" => "cs"], "received"), JSON_UNESCAPED_UNICODE);')
+T336_R=$(boot_php 'echo json_encode(Kaleta\Core\ApplicationReplies::compose($app->settings(), ["name" => "", "job_title" => "", "language" => "cs"], "received"), JSON_UNESCAPED_UNICODE);')
 expect "3.34 B: an own template in Czech wins; an empty name takes its comma, no position reads \"a position with us\"" "$T336_R" '{"subject":"Máme to T336","text":"Díky za zájem o místo u nás."}'
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'mail_from', 'application_templates'); INSERT INTO ka_nastaveni SELECT * FROM ka_t336_mail; DROP TABLE ka_t336_mail" > /dev/null
 kill "$T336_SMTP_PID" 2>/dev/null || true; wait "$T336_SMTP_PID" 2>/dev/null || true

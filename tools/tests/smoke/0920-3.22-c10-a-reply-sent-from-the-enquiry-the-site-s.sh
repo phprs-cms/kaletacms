@@ -3,7 +3,6 @@ C10_USER=$(sq "SELECT CONCAT_WS('|', idu, email, IFNULL(team_item_id, '')) FROM 
 C10_PERSON=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE seo_link = 'petr-podpis' AND smazano IS NULL LIMIT 1")
 sq "UPDATE ka_uzivatele SET email = 'alex@firma.example', team_item_id = ${C10_PERSON:-NULL} WHERE idu = $C10_IDU; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', 'mail'), ('smtp_host', ''), ('mail_reply_to', 'info@firma.example')" > /dev/null
 C10=$(sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav, navrh_odpovedi) VALUES ('$(site_time)', 'Poptávka oken', 'stranka:1', '/kontakt', 'hana@example.cz', '[[\"Zpráva\",\"Kolik stojí okna?\"]]', 0, 'Dobrý den, pošleme nabídku.'); SELECT LAST_INSERT_ID();")
-c10_reply() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries&action=detail&id=$1"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=reply" -d "_csrf=$(csrf)" -d "id=$1" "${@:2}"; }
 check "3.22 C10: without SMTP the detail says why and keeps the mailto: link with the draft" 200 "/admin.php?module=enquiries&action=detail&id=$C10" "data-reply-blocked"
 grep -q 'href="mailto:hana@example.cz?subject=Re%3A%20Kolik%20stoj%C3%AD%20okna%3F&amp;body=Dobr' "$WORK/response" && ! grep -q 'data-reply-form' "$WORK/response" \
   && echo "  ok     3.22 C10: no Send button without SMTP, the mailto: fallback stays" || { echo "  CHYBA  3.22 C10: the detail without SMTP"; ERRORS=$((ERRORS+1)); }

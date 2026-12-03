@@ -44,7 +44,7 @@ check('T1 Q13: past 1 MB the log is rotated to chyby.log.1 (the older copy dropp
 check('T1 Q13: the exception handler, the migration error and Clear the log use Core\ErrorLog', [
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/App.php'), 'ErrorLog::write(ErrorLog::exception($e));'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Migration.php'), "ErrorLog::write('The database migration failed: '"),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php'), 'foreach (\Kaleta\Core\ErrorLog::files() as $i => $log)')],
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/SystemStatusActions.php'), 'foreach (\Kaleta\Core\ErrorLog::files() as $i => $log)')],
     [true, true, true]);
 Kaleta\Core\ErrorLog::$path = null;
 @unlink($t13Log); @unlink($t13Log . '.1');

@@ -1,7 +1,4 @@
 echo "== 3.3.4: OAuth – consent bound to its request, a clearer consent, races on codes and refresh (N14, N65, N13, N66, N20)"
-# register_client <name> <redirect_uri>: a public client (PKCE only) as Claude registers it; prints its client_id
-register_client() { curl -s -X POST "$B/oauth/register" -H 'Content-Type: application/json' -d "{\"client_name\":\"$1\",\"redirect_uris\":[\"$2\"],\"token_endpoint_auth_method\":\"none\"}" | grep -o '"client_id":"[a-f0-9]*"' | sed 's/.*:"//;s/"//' || true; }
-authorize_query() { printf 'response_type=code&client_id=%s&redirect_uri=%s&code_challenge=%s&code_challenge_method=S256&state=%s' "$1" "$2" "$CHALLENGE" "$3"; }
 URI_A="https://claude.ai/api/mcp/auth_callback"; URI_B="https://claude.ai.evil.example/api/mcp/auth_callback"
 CLIENT_A=$(register_client "Claude" "$URI_A"); CLIENT_B=$(register_client "Claude" "$URI_B")
 # N14: the genuine consent page for A is open; a later top-level GET to /oauth/authorize for B in the same session (the

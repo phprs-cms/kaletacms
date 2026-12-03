@@ -11,9 +11,6 @@ Q340_USER=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'pk340'")
 q340_password() { # <jar> → HTTP code of the password step
   local t; t=$(p335_page "$1"); curl -s -b "$1" -c "$1" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$t" -d user=pk340 --data-urlencode "password=$PASSWORD"; }
 q340_codes() { sq "SELECT SHA2(IFNULL(totp_zalozni, ''), 256) FROM ka_uzivatele WHERE idu = $Q340_USER"; }
-# q340_age <jar>: every proof of the session is long gone – verified_at and strong_at in the PHP session file are set back to 1970
-q340_age() { local id dir; id=$(awk '$6 == "kaleta" {print $7}' "$1" | tail -1); dir=$(php -r 'echo session_save_path() ?: sys_get_temp_dir();')
-  sed -i.bak -e 's/verified_at|i:[0-9]*;/verified_at|i:1;/' -e 's/strong_at|i:[0-9]*;/strong_at|i:1;/' "$dir/sess_$id" && rm -f "$dir/sess_$id.bak"; grep -c 'verified_at|i:1;' "$dir/sess_$id"; }
 
 # a password sign-in (no second step yet) and the first passkey
 Q1="$WORK/jar-q340-1"; rm -f "$Q1"
@@ -62,7 +59,7 @@ p335_passkey "$Q4" "$WORK/pk340-a" 5 2 > /dev/null
 Q340_N1=$(q340_request "$Q4" fresh340); Q340_CSRF=$(csrf)
 expect "3.35: a passkey-only account right after its passkey sign-in – no password field, full access in one click" \
   "$(grep -c 'id="oauth-heslo"' "$WORK/response")|$(grep -c 'data-klic-potvrdit' "$WORK/response")|$(q340_consent "$Q4" "$Q340_N1" -d access=full | grep -c '^302 https://claude.ai/api/mcp/auth_callback?code=')" "0|0|1"
-expect "3.35: the proofs of the passkey sign-in are pushed back" "$(q340_age "$Q4")" "1"
+expect "3.35: the proofs of the passkey sign-in are pushed back" "$(session_age_count "$Q4")" "1"
 Q340_N2=$(q340_request "$Q4" aged340); Q340_CSRF=$(csrf)
 expect "3.35: later the consent offers “Confirm with your passkey” instead of a password field (with klice.js)" \
   "$(grep -c 'id="oauth-heslo"' "$WORK/response")|$(grep -c 'data-klic-potvrdit' "$WORK/response")|$(grep -c "data-klice=\"[^\"]*request=$Q340_N2\"" "$WORK/response")|$(grep -c 'image/klice.js' "$WORK/response")" "0|1|1|1"
@@ -82,7 +79,7 @@ expect "3.35: the same assertion again is refused – the challenge was used onc
   "$(curl -s -b "$Q4" -c "$Q4" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php?action=oauth" -d "_csrf=$Q340_CSRF" -d krok=passkey_confirm --data-urlencode "odpoved@$WORK/q340-assertion")" "401"
 # an account with a passkey that may still use its password gets both
 sq "UPDATE ka_uzivatele SET passkey_only = 0, pocet_chyb = 0 WHERE idu = $Q340_USER; DELETE FROM ka_kontrola_ip WHERE typ IN ('login', 'totp')" > /dev/null
-q340_age "$Q4" > /dev/null
+session_age_count "$Q4" > /dev/null
 Q340_N3=$(q340_request "$Q4" both340)
 expect "3.35: an account with a passkey and its password usable – the password field and the passkey button" \
   "$(grep -c 'id="oauth-heslo"' "$WORK/response")|$(grep -c 'data-klic-potvrdit' "$WORK/response")" "1|1"

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
+use Kaleta\Admin\HoursActions;
+use Kaleta\Admin\SettingsForm;
 use Kaleta\Core\Response;
 
 /**
@@ -13,8 +15,10 @@ use Kaleta\Core\Response;
  * Editors may change it (owner decision of 4 October 2026); the legal identifiers – the company ID, VAT ID, register entry
  * and who represents the company – stay with administrators: an editor neither sees nor saves them.
  */
-final class Business extends Settings
+final class Business extends SettingsForm
 {
+    use HoursActions;
+
     public const string IDENT = 'business';
     public const string NAME = 'Business details';
     public const string GROUP = 'Content'; // 3.25: Business details moved from the Company group (gone) to Content
@@ -25,7 +29,10 @@ final class Business extends Settings
     /** The fields only an administrator sees and saves (3.50 N135: the signature template goes into every colleague's replies). */
     public const array LEGAL = ['company_id', 'company_vat_id', 'company_register', 'company_representative', 'email_signature_template'];
 
-    /** The only Settings actions this screen offers – an editor must never reach backups, updates or the firewall through it. */
+    /**
+     * The actions this screen answers – editors share it: the form and the opening hours, not the test e-mail or the
+     * domain check of the shared form (3.61: the backups, updates and firewall of Settings are not even inherited any more).
+     */
     public const array ACTIONS = ['list', 'save', 'hours_add', 'hours_delete', 'hours_sign', 'hours_apply', 'hours_discard'];
 
     public function handle(string $action): Response

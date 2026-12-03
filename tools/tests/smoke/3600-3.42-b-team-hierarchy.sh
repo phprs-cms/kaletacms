@@ -1,5 +1,4 @@
 echo "== 3.42 B: the team hierarchy – departments, reports to, absences with a deputy, the right contact, the org chart"
-h342_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $f = require $argv[1]; echo $f($app, array_slice($argv, 2));' -- "$@"); }
 h342_csrf() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/$1"; csrf; }
 H342_ADM=$(sq "SELECT MIN(idu) FROM ka_uzivatele WHERE admin = 2 AND blokovat = 0")
 # three colleagues: a head of sales, whom the head reports to, a salesperson; the signed-in administrator will be the deputy
@@ -62,7 +61,7 @@ cat > "$WORK/h342-notify.php" <<'PHP'
     return 'ok';
 };
 PHP
-h342_php "$WORK/h342-notify.php" "$H342_HEAD" > /dev/null
+app_file_php "$WORK/h342-notify.php" "$H342_HEAD" > /dev/null
 expect "3.42: a task reminder of the away head goes to them and, marked, to the deputy; a mention only to them" \
   "$(sq "SELECT GROUP_CONCAT(CONCAT(user_id = $H342_HEAD, ':', kind, ':', standing_in_for) ORDER BY id SEPARATOR ',') FROM ka_notifications WHERE target IN ('task:$(sq "SELECT id FROM ka_tasks WHERE title = 'Call the customer back 342'")', 'page:999342')")" \
   "1:task_due:,0:task_due:Hana Head,1:mention:"
@@ -73,7 +72,7 @@ sq "INSERT INTO ka_tasks (title, assignee_id, created_by, due_at, created_at, up
 cat > "$WORK/h342-escalate.php" <<'PHP'
 <?php return fn (Kaleta\Core\App $app, array $a): string => (string) Kaleta\Core\Tasks::escalate($app, Kaleta\Core\Clock::now()) . '/' . Kaleta\Core\Tasks::escalate($app, Kaleta\Core\Clock::now());
 PHP
-expect "3.42: the overdue task is escalated once, the ancient one never" "$(h342_php "$WORK/h342-escalate.php")" "1/0"
+expect "3.42: the overdue task is escalated once, the ancient one never" "$(app_file_php "$WORK/h342-escalate.php")" "1/0"
 expect "3.42: the head gets 'escalated' with the salesperson as the actor, the deputy a marked copy" \
   "$(sq "SELECT GROUP_CONCAT(CONCAT(user_id = $H342_HEAD, ':', actor_name, ':', standing_in_for) ORDER BY id SEPARATOR ',') FROM ka_notifications WHERE kind = 'escalated'")" "1:Sid Sales:,0:Sid Sales:Hana Head"
 background_jobs resume

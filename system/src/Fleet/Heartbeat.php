@@ -129,7 +129,7 @@ final class Heartbeat
             'claude' => Extensions::isEnabled($s, 'claude'),
             'kit_version' => $s->int('fleet_kit_version') ?: null, // the shared design kit this site applied (2.16, Fleet\Kit)
             // 3.16: what waits for people (see the class description)
-            'requests' => self::part(fn (): array => self::requests($app, (int) ($pending['requests_done'] ?? 0))),
+            'requests' => Extensions::isEnabled($s, 'claude') ? self::part(fn (): array => self::requests($app, (int) ($pending['requests_done'] ?? 0))) : null, // 3.61 SCOPE-5: requests only while Claude is on
             'pending_review' => $pending,
             // the console's "Enquiries waiting": new and not spam, as the site's own list and badge count them
             // (enquiries_unanswered above keeps its meaning – every unopened enquiry, spam included – for older consoles)

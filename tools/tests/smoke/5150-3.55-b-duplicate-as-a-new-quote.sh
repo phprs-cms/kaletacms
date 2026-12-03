@@ -1,7 +1,6 @@
 echo "== 3.55 B: Duplicate as a new quote – the same customer keeps their terms, another customer gets their own price list, nothing links back"
 D5150_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +quotes +poptavky
-d5150_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 # d5150_post <jar> <fields…>: the Create draft of the duplicate page with a fresh token; prints the id of the draft it opens (the editor's address)
 d5150_post() { local jar="$1"; shift; curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?module=quotes&action=duplicate&id=$D5150_S1"
   curl -s -b "$jar" -c "$jar" -o /dev/null -D "$WORK/d5150-headers" -X POST "$B/admin.php?module=quotes&action=duplicate" -d "_csrf=$(csrf)" "$@"
@@ -19,7 +18,7 @@ mcp_call "$API_TOKEN" save_collection_item '{"collection":"naradi-5150","name":"
 mcp_call "$API_TOKEN" save_collection_item '{"collection":"naradi-5150","name":"Pila 5150","slug":"pila-5150","values":{"code":"P5150"},"visible":true}' > /dev/null
 D5150_DRILL=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = $D5150_IDK AND seo_link = 'vrtacka-5150'"); D5150_DRILL="${D5150_DRILL:-0}"
 D5150_SAW=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = $D5150_IDK AND seo_link = 'pila-5150'"); D5150_SAW="${D5150_SAW:-0}"
-D5150_DEFAULT=$(d5150_php 'echo Kaleta\Core\Prices::defaultList($db, $app->settings())["id"];')
+D5150_DEFAULT=$(app_db_php 'echo Kaleta\Core\Prices::defaultList($db, $app->settings())["id"];')
 D5150_CURRENCY=$(sq "SELECT currency FROM ka_price_lists WHERE id = $D5150_DEFAULT")
 sq "INSERT INTO ka_price_lists (name, currency, is_default, created_at, updated_at) VALUES ('Export 5150', 'EUR', 0, '$D5150_NOW', '$D5150_NOW')" > /dev/null
 D5150_EUR=$(sq "SELECT id FROM ka_price_lists WHERE name = 'Export 5150'"); D5150_EUR="${D5150_EUR:-0}"
@@ -43,7 +42,7 @@ sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($D5150_USE
 
 # the source: customer A with an address, a title, texts, a 5 % discount, reverse charge and four lines (a manual price with a
 # line discount, an own row, a free line, a saw); finalised, then linked to an enquiry and a deal, owned by someone else, expired validity
-D5150_S1=$(d5150_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod 5150", "contact_id" => (int) $a[1]], (int) $a[0]);
+D5150_S1=$(app_db_php '$d = Kaleta\Core\Deals::save($app, null, ["title" => "Obchod 5150", "contact_id" => (int) $a[1]], (int) $a[0]);
   $q = Kaleta\Core\Quotes::save($app, null, ["contact_id" => (int) $a[1], "customer" => ["name" => "Anna 5150", "company" => "Firma A 5150", "address" => "Dílenská 1, Praha", "reg_no" => "5150", "vat_id" => "CZ5150", "email" => "anna5150@example.cz"],
     "title" => "Dílna 5150", "intro" => "Úvod 5150", "terms" => "Podmínky 5150", "discount_percent" => "5", "vat_mode" => "reverse_charge",
     "lines" => [["item_id" => (int) $a[2], "quantity" => "2", "unit_price" => "900", "discount_percent" => "10"], ["code" => "MONT5150", "quantity" => "1"],
@@ -91,7 +90,7 @@ expect "3.55 B: … the editor says the free lines came without a price and asks
   "$(grep -c 'volné řádky přišly bez ceny' "$WORK/d5150-edit")|$(grep -c 'Zkontrolujte úvod a podmínky' "$WORK/d5150-edit")" "1|1"
 
 # a draft is a source too; a vanished product is left out with a warning and the draft is still made
-D5150_Q3=$(d5150_php '$r = Kaleta\Core\Quotes::duplicate($app, (int) $a[0], (int) $a[1], (int) $a[2], (int) $a[3]); echo $r["id"];' "$D5150_Q2" "$D5150_BC" "$D5150_CB" "$D5150_ADMIN"); D5150_Q3="${D5150_Q3:-0}"
+D5150_Q3=$(app_db_php '$r = Kaleta\Core\Quotes::duplicate($app, (int) $a[0], (int) $a[1], (int) $a[2], (int) $a[3]); echo $r["id"];' "$D5150_Q2" "$D5150_BC" "$D5150_CB" "$D5150_ADMIN"); D5150_Q3="${D5150_Q3:-0}"
 expect "3.55 B: a draft is copied too (same customer: its list and lines)" "$(sq "SELECT CONCAT_WS('|', status, currency, contact_id) FROM ka_quotes WHERE id = $D5150_Q3")|$(d5150_lines "$D5150_Q3")" \
   "draft|EUR|$D5150_BC|Vrtačka 5150:40.00:0.00|Montáž 5150:12.00:0.00|Doprava 5150:-:0.00|Pila 5150:-:0.00"
 sq "UPDATE ka_kolekce_polozky SET smazano = '$D5150_NOW' WHERE idp = $D5150_SAW" > /dev/null
@@ -116,7 +115,7 @@ expect "3.55 B: … a forged customer is ignored, no ids are stored, the block a
   "new|-|-|Firma A 5150|Dílenská 1, Praha|5.00|$D5150_USER|1"
 
 # the copy's first send gets a fresh number of its own; the source never changed
-D5150_N2=$(d5150_php 'echo Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1])["number"];' "$D5150_Q1" "$D5150_ADMIN")
+D5150_N2=$(app_db_php 'echo Kaleta\Core\Quotes::finalise($app, (int) $a[0], (int) $a[1])["number"];' "$D5150_Q1" "$D5150_ADMIN")
 expect "3.55 B: the copy finalised gets a new number (no /2 of a revision); the source – status, number, history, lines, links – is unchanged" \
   "$([ -n "$D5150_N2" ] && [ "$D5150_N2" != "$D5150_N1" ] && [ "${D5150_N2#"$D5150_N1"/}" = "$D5150_N2" ] && echo fresh)|$(d5150_source)" "fresh|$D5150_BEFORE"
 expect "3.55 B: an unknown quote answers 404" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=quotes&action=duplicate&id=99999999")" "404"

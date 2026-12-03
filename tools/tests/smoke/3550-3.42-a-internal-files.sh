@@ -1,10 +1,5 @@
 echo "== 3.42 A: internal files – folders, versions, rights per folder, never public, MCP"
-r342a_login() { # r342a_login <jar> <user>
-  "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_kontrola_ip WHERE typ = 'login'"
-  rm -f "$1"; local c; c=$(curl -s -c "$1" "$B/admin.php" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//')
-  curl -s -b "$1" -c "$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$c" -d "user=$2" --data-urlencode "password=$PASSWORD"; }
-r342a_csrf() { curl -s -b "$1" -c "$1" "$B/admin.php?module=internal_files" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
-TOKEN=$(r342a_csrf "$JAR")
+TOKEN=$(internal_files_csrf "$JAR")
 
 # the section starts empty; an administrator creates a folder for everyone and one for a role
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/r342a.html" "$B/admin.php?module=internal_files"
@@ -56,7 +51,7 @@ expect "3.42 A: the site's search, sitemap and llms.txt know nothing of it" \
 R342A_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
 sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('r342a-eva', '$R342A_HASH', 'Eva R342a', 'eva-r342a@example.com', 'en', 1, '$(site_time)', '$(site_time)', 0, 'off')" > /dev/null
 R342A_EVA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'r342a-eva'")
-JAR_R342A="$WORK/jar-r342a"; r342a_login "$JAR_R342A" r342a-eva
+JAR_R342A="$WORK/jar-r342a"; admin_login "$JAR_R342A" r342a-eva
 expect "3.42 A: without the section (an editor after the update) the list and the download are refused" \
   "$(curl -s -b "$JAR_R342A" -c "$JAR_R342A" -o /dev/null -w '%{http_code}' "$B/admin.php?module=internal_files")|$(curl -s -b "$JAR_R342A" -c "$JAR_R342A" "$B/admin.php?module=internal_files&action=download&id=$R342A_FILE" | grep -c 'Version two')" "403|0"
 sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($R342A_EVA, 'internal_files')" > /dev/null
@@ -72,7 +67,7 @@ expect "3.42 A: the role's file is not found for them – detail and download al
 sq "UPDATE ka_uzivatele SET role = $R342A_ROLE WHERE idu = $R342A_EVA" > /dev/null
 curl -s -b "$JAR_R342A" -c "$JAR_R342A" -o "$WORK/r342a.down" "$B/admin.php?module=internal_files&action=download&id=$R342A_MINUTES"
 expect "3.42 A: a member of the role downloads the role's file" "$(cmp -s "$WORK/r342a.down" "$WORK/minutes.txt" && echo same)" "same"
-R342A_ECSRF=$(r342a_csrf "$JAR_R342A")
+R342A_ECSRF=$(internal_files_csrf "$JAR_R342A")
 curl -s -b "$JAR_R342A" -c "$JAR_R342A" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=delete" -d "_csrf=$R342A_ECSRF" -d "id=$R342A_FILE"
 expect "3.42 A: a colleague cannot delete a file somebody else uploaded" "$(sq "SELECT COUNT(*) FROM ka_internal_files WHERE id = '$R342A_FILE'")" "1"
 curl -s -b "$JAR_R342A" -c "$JAR_R342A" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=save" -d "_csrf=$R342A_ECSRF" -d "id=$R342A_FILE" \

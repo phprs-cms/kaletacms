@@ -1,6 +1,5 @@
 echo "== 3.43 review: one hourly limit per user, only counted second steps logged, resetting pop-up counters needs the right to publish"
 R343_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
-r343_set() { sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('$1', '$2') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)" > /dev/null; }
 sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('login', 'totp');
   INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat) VALUES
     ('c3890', '$R343_HASH', 'Editor 3890', 'c3890@example.com', 'en', 1, '$(site_time)', '$(site_time)', 0),
@@ -14,14 +13,14 @@ R343_TA="kaleta_$(printf '39%.0s' $(seq 1 24))"; R343_TB="kaleta_$(printf '93%.0
 sq "INSERT INTO ka_api_tokeny (idu, nazev, otisk, vytvoren) VALUES
     ($R343_EDITOR, 'Claude 3890 laptop', '$(php -r 'echo hash("sha256", $argv[1]);' -- "$R343_TA")', '$(site_time)'),
     ($R343_EDITOR, 'Claude 3890 phone', '$(php -r 'echo hash("sha256", $argv[1]);' -- "$R343_TB")', '$(site_time)')" > /dev/null
-r343_set claude_change_limit 1
+setting claude_change_limit 1
 R343_CAT=$(sq "SELECT nazev FROM ka_kategorie ORDER BY idt LIMIT 1")
 R343_A=$(mcp_call "$R343_TA" create_news "{\"title\":\"Limit 3890 laptop\",\"category\":\"$R343_CAT\"}" | grep -c 'reached the limit' || true)
 R343_B=$(mcp_call "$R343_TB" create_news "{\"title\":\"Limit 3890 phone\",\"category\":\"$R343_CAT\"}" | grep -c 'reached the limit' || true)
 expect "3.43 review L1: the second token label of the same user does not get a second hourly limit" \
   "$R343_A|$R343_B|$(sq "SELECT COUNT(*) FROM ka_novinky WHERE titulek IN ('Limit 3890 laptop', 'Limit 3890 phone')")|$(sq "SELECT connection FROM ka_agent_sessions WHERE connection LIKE 'Claude 3890%'")" \
   "0|1|1|Claude 3890 laptop · c3890"
-r343_set claude_change_limit 0
+setting claude_change_limit 0
 sq "DELETE FROM ka_api_tokeny WHERE nazev LIKE 'Claude 3890%'; DELETE FROM ka_novinky WHERE titulek LIKE 'Limit 3890%'; DELETE FROM ka_agent_sessions WHERE connection LIKE 'Claude 3890%'" > /dev/null
 
 # L2: "sign-in expired" and "too many attempts" are not attempts (the sign-in page speaks the site's admin language) – no change-log row, the account's counter stays

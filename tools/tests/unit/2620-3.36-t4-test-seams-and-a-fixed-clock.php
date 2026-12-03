@@ -65,7 +65,7 @@ check('3.36 T4 (Q4): a real site cannot fix the clock – without KALETA_TEST_SE
 
 // the background-job helper of the smoke test: a check never writes the clock of the background jobs itself
 $t4Direct = [];
-foreach (glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: [] as $t4File) {
+foreach ([...(glob(KALETA_ROOT . '/tools/tests/smoke/[0-9][0-9][0-9][0-9]-*.sh') ?: []), KALETA_ROOT . '/tools/tests/smoke/lib.sh'] as $t4File) {
     foreach (file($t4File) ?: [] as $t4N => $t4Line) {
         if (preg_match("/(promenna|setting)[^;|]*\\bnotification_check\\b|'notification_check',/", $t4Line) && !str_contains($t4Line, 'SELECT hodnota FROM ka_nastaveni WHERE promenna = \'notification_check\'')) {
             $t4Direct[] = basename($t4File) . ':' . ($t4N + 1);

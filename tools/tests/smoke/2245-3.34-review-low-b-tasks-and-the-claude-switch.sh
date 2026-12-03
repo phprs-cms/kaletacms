@@ -14,5 +14,5 @@ expect "3.34 review low (b): switch off – complete_task and save_task with its
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_claude', '1')" > /dev/null
 expect "3.34 review low (b): switch on – the task is listed again" "$(lb_has '{}')" "1"
 sq "DELETE FROM ka_tasks WHERE id = $LB_T" > /dev/null
-t334_php 'Kaleta\Core\Applications::delete($app, ['"$LB_A"'], false);' > /dev/null
+boot_php 'Kaleta\Core\Applications::delete($app, ['"$LB_A"'], false);' > /dev/null
 r334_off

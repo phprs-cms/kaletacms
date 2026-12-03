@@ -24,6 +24,7 @@ function unit_admin_parity(): array
         'build_share' => 'preview_link', 'build_versions' => $readOnly, 'builder' => $readOnly, 'build_comment_resolve' => 'resolve_draft_comment',
         'build_package' => $readOnly, 'build_choices' => $readOnly, 'build_compare' => $readOnly, 'build_paste' => 'admin: paste from the system clipboard of another Kaleta site – Claude inserts elements with save_build or edit_build and brings classes with save_classes',
     ];
+    $formActions = ['list', 'save', 'test_mail', 'domain_check']; // the shared settings form (Admin\SettingsForm)
     $settingsParity = ['list' => $readOnly, 'save' => 'update_settings', 'download_backup' => $readOnly, 'backup' => 'admin: backups', 'restore_backup' => 'admin: backups',
         'delete_backup' => 'admin: backups', 'media_backup' => 'admin: backups', 'delete_log' => 'admin: error log', 'check' => 'admin: updates', 'update' => 'admin: updates', 'forget_updates' => 'admin: updates', 'update_major' => 'admin: updates (a major version only on an explicit action, 3.15)',
         'vault_move' => 'admin: the encryption key goes into config.php – never through a connection (3.15, N42)',
@@ -207,7 +208,12 @@ function unit_admin_parity(): array
             'source_images' => 'admin: structured import (3.0)', 'source_delete' => 'admin: structured import (3.0)',
             'source_fetch' => 'admin: structured import (3.0) – the API token is typed in the admin, kept in the session only, never over MCP'],
         // 3.48: the profiles of Features (?profile=…) are only a preselection of the same form – update_settings extensions covers them
-        'settings' => $settingsParity, 'extensions' => $settingsParity, 'business' => $settingsParity, 'status' => $settingsParity, 'claude_settings' => $settingsParity,
+        // 3.61 (ADMIN-3): the screens built on the settings form (Admin\SettingsForm) answer only the actions of their own screen
+        'settings' => $settingsParity,
+        'extensions' => array_intersect_key($settingsParity, array_flip($formActions)),
+        'business' => array_intersect_key($settingsParity, array_flip([...$formActions, 'hours_add', 'hours_delete', 'hours_sign', 'hours_apply', 'hours_discard'])),
+        'status' => array_intersect_key($settingsParity, array_flip([...$formActions, 'config_permissions', 'user_ini', 'delete_log'])),
+        'claude_settings' => array_intersect_key($settingsParity, array_flip([...$formActions, 'instructions_seen'])),
         'facts' => ['list' => 'list_facts', 'edit' => $readOnly, 'save' => 'save_fact', 'delete' => 'delete_fact', 'claims' => 'find_claims'],
         'notebook' => ['list' => 'read_notebook', 'edit' => $readOnly, 'save' => 'write_notebook', 'pin' => 'write_notebook', 'delete' => 'delete_notebook_entry'],
         // 2.17: scheduled runs – what a routine in Claude does on the site and when is the administrator's decision; Claude only gets the due runs and reports them

@@ -237,19 +237,17 @@ trait PageTools
     private function toolTrashPage(string $name, array $a): mixed
     {
         $auth = $this->app->auth();
-        $db = $this->app->db();
-        $siteSettings = $this->app->settings();
 
         if (!$auth->canPublish() || !$auth->hasModule('pages')) {
             throw new \DomainException('Stránku smí smazat editor nebo správce.');
         }
         $page = $this->page((int) ($a['id'] ?? 0));
-        if ((int) $page['ids'] === $siteSettings->int('home_page')) {
-            throw new \DomainException('Úvodní stránku smazat nejde – nejdřív nastav jinou (uprav_nastaveni → titulni_stranka).');
+        try { // 3.61 (ADMIN-8): the same trash as the admin; an application form needs the section (3.50.1 review) – its refusal goes on as it is
+            \Kaleta\Core\PageTrash::trash($this->app, (int) $page['ids'], fn (?string $build) => \Kaleta\Builder\Publisher::guardRemoval($build, $this->app));
+        } catch (\DomainException $e) {
+            throw $e->getCode() === \Kaleta\Core\PageTrash::HOME_PAGE
+                ? new \DomainException('Úvodní stránku smazat nejde – nejdřív nastav jinou (uprav_nastaveni → titulni_stranka).') : $e;
         }
-        \Kaleta\Builder\Publisher::guardRemoval($db->value('SELECT stavba FROM {stranky} WHERE ids = ?', [(int) $page['ids']]), $this->app); // 3.50.1 review: an application form needs the section
-        $db->run('UPDATE {stranky} SET smazano = ?, zobrazit = 0, show_on_publish = 0 WHERE ids = ? AND smazano IS NULL', [\Kaleta\Core\Clock::now(), (int) $page['ids']]);
-        \Kaleta\Core\PageCache::clear();
 
         return ['id' => (int) $page['ids'], 'stav' => 'v koši – obnovit jde 30 dní v administraci (Stránky → Koš)'];
     }
@@ -327,8 +325,8 @@ trait PageTools
         $old = '';
         if ($type === 'page') {
             $need($auth->hasModule('pages'), 'Pages can be restored by editors and administrators.');
-            $old = (string) $db->value('SELECT seo_link FROM {stranky} WHERE ids = ?', [$id]);
-            $ok = $db->run('UPDATE {stranky} SET smazano = NULL WHERE ids = ? AND smazano IS NOT NULL', [$id])->rowCount() > 0;
+            $restored = \Kaleta\Core\PageTrash::restore($db, $id); // 3.61 (ADMIN-8): the same restore as the admin – the address it had, null = not in the trash
+            [$ok, $old] = [$restored !== null, (string) $restored];
             $renamed = $ok ? \Kaleta\Admin\Modules\Pages::freeRestoredSlug($db, $id) : null;
         } elseif ($type === 'news') {
             $need($auth->hasModule('news'), 'News items can be restored only by users with the News section.');

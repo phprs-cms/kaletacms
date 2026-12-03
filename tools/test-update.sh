@@ -380,7 +380,9 @@ if [ "$ABSENCE_PLANTED" = 1 ]; then
   expect "3.49 B: after the update the absence closes the linked person's times; the day before is unchanged" "$(abs_slots "$ABS_DAY")|$(abs_slots "$ABS_BEFORE")" "|09:00,10:00,11:00"
 fi
 # 3.48 (0135): no section with data disappeared; the CRM features follow what the site held; rights and roles untouched
-SHOWN_LOST=""; for m in $SHOWN_BEFORE; do [ "$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=$m")" = 200 ] || SHOWN_LOST="$SHOWN_LOST $m"; done
+# 3.61 SCOPE-5: Requests, Schedules and Notebook belong to the Claude extension – with Claude off they are hidden on purpose
+CLAUDE_ON=$(sql "SELECT FIND_IN_SET('claude', hodnota) > 0 FROM ka_nastaveni WHERE promenna = 'extensions'")
+SHOWN_LOST=""; for m in $SHOWN_BEFORE; do case "$m" in requests|schedules|notebook) [ "$CLAUDE_ON" = 1 ] || continue ;; esac; [ "$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' "$B/admin.php?module=$m")" = 200 ] || SHOWN_LOST="$SHOWN_LOST $m"; done
 expect "3.48 (0135): every section that answered with data before the update answers after it" "${SHOWN_LOST:- none}" " none"
 expect "3.48 (0135): the roles and the rights are byte-equal, the planted rows stay" "$(crm_rights)|$([ "$CRM_PLANTED" = - ] && echo - || sql "SELECT CONCAT((SELECT COUNT(*) FROM ka_contacts), '|', (SELECT COUNT(*) FROM ka_deals))")" "$CRM_RIGHTS|$CRM_PLANTED"
 crm_on() { sql "SELECT CONCAT(FIND_IN_SET('customers', hodnota) > 0, '|', FIND_IN_SET('pipeline', hodnota) > 0) FROM ka_nastaveni WHERE promenna = 'extensions'"; }

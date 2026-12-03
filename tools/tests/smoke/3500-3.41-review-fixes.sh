@@ -1,12 +1,10 @@
 echo "== 3.41 review: sign-in before migration 0130, redirecting site address, epochs, team totals, update source, fleet pairing, reset links"
-r341_csrf() { grep -o 'name="_csrf" value="[a-f0-9]*"' "$1" | head -1 | sed 's/.*value="//;s/"//' || true; }
-r341_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1" -- "${@:2}"); }
 
 # M1: files of 3.41 on a database without migration 0130 (a manual upload, a failed migration) – an administrator whose
 # session expired can still sign in, and that first administrator request applies the migration
 sq "ALTER TABLE ka_uzivatele DROP COLUMN sign_in_epoch; UPDATE ka_nastaveni SET hodnota = '129' WHERE promenna = 'db_version'" > /dev/null
 R341_JAR="$WORK/jar-r341"; curl -s -c "$R341_JAR" -o "$WORK/response" "$B/admin.php"
-R341_SIGNIN=$(curl -s -b "$R341_JAR" -c "$R341_JAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(r341_csrf "$WORK/response")" -d user=admin --data-urlencode "password=$PASSWORD")
+R341_SIGNIN=$(curl -s -b "$R341_JAR" -c "$R341_JAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(csrf_of "$WORK/response")" -d user=admin --data-urlencode "password=$PASSWORD")
 curl -s -b "$R341_JAR" -c "$R341_JAR" -o "$WORK/response" "$B/admin.php"
 expect "3.41 review M1: without sign_in_epoch the sign-in succeeds and the next administrator request migrates the column back" \
   "$R341_SIGNIN|$(grep -c 'name="password"' "$WORK/response")|$(sq "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ka_uzivatele' AND COLUMN_NAME = 'sign_in_epoch'")|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" \
@@ -67,7 +65,7 @@ expect "3.41 review L3: two people did counted work – the colleague sees the n
 r341_done "$R341_THIRD"
 expect "3.41 review L3: with a third person the colleague sees the team's totals again" "$(r341_team)" "0|totals:3|1"
 expect "3.41 review L3: an administrator sees the totals with two people too" \
-  "$(r341_php '$s = Kaleta\Core\TeamSummary::build($app, ["tasks"], "7_days", (int) $argv[1], true); echo is_array($s["team"]) ? "admin" : "-";' "$R341_ADMIN")" "admin"
+  "$(boot_php_args '$s = Kaleta\Core\TeamSummary::build($app, ["tasks"], "7_days", (int) $argv[1], true); echo is_array($s["team"]) ? "admin" : "-";' "$R341_ADMIN")" "admin"
 sq "DELETE FROM ka_tasks; INSERT INTO ka_tasks SELECT * FROM r341_tasks; DROP TABLE r341_tasks; DELETE FROM ka_api_tokeny WHERE idu = $R341_COL;
   DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN ($R341_COL, $R341_THIRD); DELETE FROM ka_uzivatele WHERE idu IN ($R341_COL, $R341_THIRD); DELETE FROM ka_kontrola_ip WHERE typ = 'login'" > /dev/null
 
@@ -83,7 +81,7 @@ sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', '$R341_O
 R341_SITE_URL=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_url'")
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('site_url', 'https://site-r341.example'), ('fleet_answers_bound', '1'), ('fleet_last_ts', '4102444800')" > /dev/null
 expect "3.41 review L5: Link::pair resets fleet_answers_bound and fleet_last_ts (no bound answer yet, the new heartbeat's time)" \
-  "$(r341_php '$pair = sodium_crypto_sign_keypair(); $secret = sodium_crypto_sign_secretkey($pair);
+  "$(boot_php_args '$pair = sodium_crypto_sign_keypair(); $secret = sodium_crypto_sign_secretkey($pair);
     Kaleta\Fleet\Http::$transport = function (string $url, string $body) use ($secret): array {
         if (str_ends_with($url, "/fleet/pair")) { $answer = (string) json_encode(["site_id" => 7341, "console_name" => "R341"]); return [200, $answer, base64_encode(sodium_crypto_sign_detached($answer, $secret))]; }
         return [503, "", ""];
@@ -100,12 +98,12 @@ sq "DELETE FROM ka_kontrola_ip WHERE typ = 'obnova';
   INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, obnova_otisk, obnova_cas) VALUES ('r341l7', '$(php -r 'echo password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);')', 'Reset R341', 'r341l7@example.com', 'en', 0, '$(site_time '-3 days')', '$(site_time '-9 days')', 0, SHA2('r341-admin-link', 256), '$(site_time '+71 hours')')" > /dev/null
 R341_L7=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'r341l7'"); R341_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
 R341_RJAR="$WORK/jar-r341r"; curl -s -c "$R341_RJAR" -o "$WORK/response" "$B/admin.php?action=password"
-curl -s -b "$R341_RJAR" -c "$R341_RJAR" -o /dev/null -X POST "$B/admin.php?action=password" -d "_csrf=$(r341_csrf "$WORK/response")" -d kdo=r341l7@example.com
+curl -s -b "$R341_RJAR" -c "$R341_RJAR" -o /dev/null -X POST "$B/admin.php?action=password" -d "_csrf=$(csrf_of "$WORK/response")" -d kdo=r341l7@example.com
 expect "3.41 review L7: a request replaces the administrator's link – a new one-hour link is queued, the old token is gone" \
   "$(sq "SELECT CONCAT(obnova_otisk <> SHA2('r341-admin-link', 256), '|', obnova_cas <= '$(site_time '+1 minute')') FROM ka_uzivatele WHERE idu = $R341_L7")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $R341_P0 AND komu = 'r341l7@example.com'")" "1|1|1"
 sq "DELETE FROM ka_posta WHERE idp > $R341_P0; DELETE FROM ka_kontrola_ip WHERE typ = 'obnova'; DELETE FROM ka_uzivatele WHERE idu = $R341_L7" > /dev/null
 
 # L8: the office screen's rotation script carries the nonce when the preview policy is on (and stays plain without it)
 expect "3.41 review L8: Screen::response – every inline script has the request's nonce under the policy, none without it" \
-  "$(r341_php '$plain = Kaleta\Front\Screen::response($app)->body; Kaleta\Front\Csp::start(); $html = Kaleta\Front\Screen::response($app)->body;
+  "$(boot_php_args '$plain = Kaleta\Front\Screen::response($app)->body; Kaleta\Front\Csp::start(); $html = Kaleta\Front\Screen::response($app)->body;
     preg_match_all("/<script\b[^>]*>/", $html, $m); echo count($m[0]), "|", count(array_filter($m[0], fn ($t) => str_contains($t, "nonce=\""))), "|", substr_count($plain, "nonce=");')" "1|1|0"

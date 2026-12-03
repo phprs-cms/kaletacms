@@ -1,11 +1,10 @@
 echo "== 3.32 pre-release review"
-r332_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
 R332_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 # r332_enq <name> <company> <e-mail> <message> [zdroj] [tema] – an enquiry as a form stores it
 r332_enq() { local data; data=$(php -r 'echo json_encode([["Jméno", $argv[1]], ["Firma", $argv[2]], ["E-mail", $argv[3]], ["Zpráva", $argv[4]]], JSON_UNESCAPED_UNICODE);' -- "$1" "$2" "$3" "$4")
   sq "INSERT INTO ka_poptavky (datum, formular, zdroj, tema, email, data, stav) VALUES ('$(site_time)', 'Kontakt', '${5:-stranka:1}', '${6:-Kontakt}', '$3', '$data', 1); SELECT LAST_INSERT_ID();"; }
 # r332_deal <idp> [title] – a deal from the enquiry: the generated title (createFromEnquiry) or the one given
-r332_deal() { if [ -z "${2:-}" ]; then r332_php "echo Kaleta\\Core\\Deals::createFromEnquiry(\$app, $1, $R332_ADMIN);"; else
+r332_deal() { if [ -z "${2:-}" ]; then boot_php "echo Kaleta\\Core\\Deals::createFromEnquiry(\$app, $1, $R332_ADMIN);"; else
   sq "INSERT INTO ka_deals (title, stage, source_enquiry_id, created_at, updated_at) VALUES ('$2', 'new', $1, '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID();"; fi; }
 r332_title() { sq "SELECT CONCAT(title, '|', IFNULL(source_enquiry_id, 'null')) FROM ka_deals WHERE id = ${1:-0}"; }
 # item 1: a deal from an enquiry loses the person's words on every path that deletes or anonymises the enquiry
@@ -27,10 +26,10 @@ R332_E4=$(r332_enq "Dana Wolf R332" "" "dana-r332@example.com" "Garden design fo
 R332_E5=$(r332_enq "Eli Moss R332" "" "eli-r332@example.com" "Painting the office in August"); R332_D5=$(r332_deal "$R332_E5" "Call eli-r332@example.com")
 sq "UPDATE ka_poptavky SET datum = '$(site_time '-40 months')' WHERE idp = $R332_E5; UPDATE ka_deals SET closed_at = '$(site_time '-40 months')', stage = 'lost', lost_reason = 'timing' WHERE id IN ($R332_D4, $R332_D5);
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_months', '24'), ('enquiries_expiry', 'anonymise')" > /dev/null
-r332_php 'Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());'
+boot_php 'Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());'
 R332_A5="$(sq "SELECT anonymizovano IS NOT NULL FROM ka_poptavky WHERE idp = $R332_E5")|$(r332_title "$R332_D5")|$(r332_title "$R332_D4")"
 sq "UPDATE ka_poptavky SET datum = '$(site_time '-40 months')' WHERE idp = $R332_E4; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_expiry', 'delete')" > /dev/null
-r332_php 'Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());'
+boot_php 'Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());'
 expect "3.32 deal titles: the retention – anonymised (the link stays; a younger enquiry's deal untouched) and deleted – leaves no name, address or message words" \
   "$R332_A5/$(r332_title "$R332_D4")" "1|#$R332_D5 – Kontakt|$R332_E5|Dana Wolf R332 – Garden design for a small yard|$R332_E4/#$R332_D4 – Kontakt|null"
 R332_E6=$(r332_enq "Finn Rae R332" "" "finn-r332@example.com" "New kitchen cabinets in oak"); R332_D6=$(r332_deal "$R332_E6")
@@ -52,7 +51,7 @@ expect "3.32 form notification: the mail log keeps the subject without the perso
   "$(sq "SELECT CONCAT(SUM(predmet LIKE '%Quinn%' OR predmet LIKE '%quinn-r332%'), '|', SUM(telo LIKE '%\"predmet\":\"%: % – Quinn Ray R332\"%'), '|', SUM(telo LIKE '%\"predmet\":\"%quinn-r332@%')) FROM ka_posta WHERE idp > $R332_P0")" "0|1|0"
 sq "UPDATE ka_posta SET pokusu = 4, dalsi_pokus = '$(site_time '-1 minute')' WHERE idp > $R332_P0 AND odeslano IS NULL AND telo IS NOT NULL" > /dev/null
 R332_EV0=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events")
-r332_php 'Kaleta\Core\Mail::processQueue($app->settings(), 50);' > /dev/null
+boot_php 'Kaleta\Core\Mail::processQueue($app->settings(), 50);' > /dev/null
 expect "3.32 mail.failed: the event names the logged subject, never the visitor" \
   "$(sq "SELECT CONCAT(COUNT(*) > 0, '|', SUM(message LIKE '%Quinn%')) FROM ka_events WHERE type = 'mail.failed' AND id > $R332_EV0")" "1|0"
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('mail_mode', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user'); INSERT INTO ka_nastaveni SELECT * FROM ka_r332_mail; DROP TABLE ka_r332_mail;
@@ -63,9 +62,9 @@ sq "DROP TABLE IF EXISTS ka_r332_cur; CREATE TABLE ka_r332_cur AS SELECT * FROM 
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('company_country', ''), ('default_currency', ''), ('time_zone', 'Europe/London')" > /dev/null
 R332_N=$(sq "SELECT COUNT(*) FROM ka_deals WHERE currency IS NOT NULL")
 for i in $(seq 0 "$R332_N"); do sq "INSERT INTO ka_deals (title, stage, value, currency, created_at, updated_at) VALUES ('Currency R332', 'new', 100, 'GBP', '$(site_time)', '$(site_time)')" > /dev/null; done
-R332_C1=$(r332_php 'echo Kaleta\Core\Deals::defaultCurrency($app->settings());')
+R332_C1=$(boot_php 'echo Kaleta\Core\Deals::defaultCurrency($app->settings());')
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('company_country', 'SE')" > /dev/null
-R332_C2=$(r332_php 'echo Kaleta\Core\Deals::defaultCurrency($app->settings());')
+R332_C2=$(boot_php 'echo Kaleta\Core\Deals::defaultCurrency($app->settings());')
 sq "DELETE FROM ka_deals WHERE title = 'Currency R332'; DELETE FROM ka_nastaveni WHERE promenna IN ('company_country', 'default_currency', 'time_zone'); INSERT INTO ka_nastaveni SELECT * FROM ka_r332_cur; DROP TABLE ka_r332_cur" > /dev/null
 expect "3.32 currency: automatic = the currency most deals use (not the London time zone), the company country before it" "$R332_C1|$R332_C2" "GBP|SEK"
 # item 4: My work lists an unassigned, unanswered enquiry while it is new or from the last 30 days – MCP my_work alike

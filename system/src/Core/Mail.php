@@ -262,15 +262,7 @@ final class Mail
             return;
         }
         self::$pending = false;
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        }
-        ignore_user_abort(true);
-        try {
-            self::processQueue($app->settings());
-        } catch (\Throwable) {
-            // the background jobs try again
-        }
+        AfterResponse::run(['mail' => fn () => self::processQueue($app->settings())]); // what fails, the background jobs try again
     }
 
     /** Another attempt at messages waiting in the queue; called from background tasks. Returns the number sent. */

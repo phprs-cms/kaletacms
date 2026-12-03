@@ -9,7 +9,7 @@ sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_months', '2
   ('$N3_NOW', 'N3 back', 'stranka:1', 'Pool N3', 'pool-n3@example.com', '[]', 'rejected', '$N3_NOW', '$N3_NOW', '$N3_POOL'),
   ('$N3_NOW', 'N3 back', 'stranka:1', 'Fresh N3', 'fresh-n3@example.com', '[]', 'interview', '$N3_NOW', '$N3_NOW', NULL)" > /dev/null
 expect "3.34 second review N3: the rule – too old for the retention of enquiries stays, hired and kept for future openings stay unless ticked, the rest moves" \
-  "$(t334_php '$n = "2026-11-11 12:00:00"; $r = fn (array $row, bool $all): string => Kaleta\Core\ApplicationMove::backReason($row + ["source" => "stranka:1", "status" => "new", "pool_until" => null], 24, 6, ["kolekce:4"], $n, $all) ?? "moves";
+  "$(boot_php '$n = "2026-11-11 12:00:00"; $r = fn (array $row, bool $all): string => Kaleta\Core\ApplicationMove::backReason($row + ["source" => "stranka:1", "status" => "new", "pool_until" => null], 24, 6, ["kolekce:4"], $n, $all) ?? "moves";
     echo implode(",", [$r(["received_at" => "2024-01-01 10:00:00"], true), $r(["received_at" => "2026-10-01 10:00:00", "status" => "hired"], false), $r(["received_at" => "2026-10-01 10:00:00", "status" => "hired"], true),
       $r(["received_at" => "2026-10-01 10:00:00", "pool_until" => "2027-01-01"], false), $r(["received_at" => "2026-10-01 10:00:00", "pool_until" => "2026-01-01"], false),
       $r(["received_at" => "2026-03-01 10:00:00", "source" => "kolekce:4"], false), $r(["received_at" => "2026-10-01 10:00:00"], false)]);')" \

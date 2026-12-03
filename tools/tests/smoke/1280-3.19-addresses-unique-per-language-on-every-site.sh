@@ -4,7 +4,7 @@ echo "== 3.19: addresses unique per language on every site, tags per language, r
 # of them count as one under the Czech collation) – then the data migration runs by name, as on the first admin visit
 mig319() { sq "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0106-addresses-per-language,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
   curl -s -b "$JAR" -c "$JAR" -o "$WORK/mig319.html" "$B/admin.php"; rm -f "$WORK"/web/storage/cache/stranky/*.html; }
-slugoff39 > /dev/null
+slugs_global > /dev/null
 sq "INSERT INTO ka_kategorie (nazev, seo_link, popis, jazyk) VALUES ('News 319', 'news-319', '', 'en')" > /dev/null
 mcp create_news '{"title":"Fair EN 319","category":"News 319","text":"<p>Fair in English 319</p>","tags":"Veletrh 319","publish":true}' > /dev/null
 mcp create_news '{"title":"Veletrh CS 319","category":"Zprávy 39","text":"<p>Veletrh česky 319</p>","tags":"Veletrh 319","publish":true}' > /dev/null
