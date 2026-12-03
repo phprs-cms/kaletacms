@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 3.61.0 – the final 3.x: unused dictionary entries gone, one page trash, one after-response queue, the older site identity folded into the design system, and the 3.x line frozen
+## 3.61.0 – the final 3.x: unused dictionary entries gone, one page trash, one after-response queue, the older site identity folded into the design system, and the 3.x line frozen (3 December 2026)
 
 The last 3.x release and the third towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). **Kaleta 4.0 installs only over
 3.61** with a fully updated database; after it the 3.x line gets security and update fixes only, never a migration.
