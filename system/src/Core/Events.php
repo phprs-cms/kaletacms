@@ -32,7 +32,7 @@ final class Events
         'backup.restored' => 'The database was restored from a backup in Settings → Backups and updates (3.19.1; the file, the safety backup made before it and the user) – written after the restore, so the restored database keeps it.',
         'backup.deleted' => 'A database backup was deleted in Settings → Backups and updates (3.19.1; the file and the user).',
         'backup.files_restored' => 'Missing media and private files were brought back from the off-site copy in Settings → Backups and updates (3.57; how many of each, how many were already there, skipped or failed, and the user) – never a file overwritten or deleted.',
-        'backup.tables_both_names' => 'After a restore, some tables exist under both their old and their English name (3.15, the tables named) – nothing was deleted, a person decides which copy stays.',
+        'backup.tables_both_names' => 'After a restore, some tables existed under both their old and their English name (3.15–3.61, the tables named; 4.0 no longer records it – the type stays for older rows).',
         'update.applied' => 'A new version of Kaleta was installed.',
         'update.failed' => 'Installing an update failed; the site stayed on its version.',
         'update.rolled_back' => 'An update was installed but the site did not work afterwards, so it went back to the previous version.',

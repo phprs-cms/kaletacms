@@ -28,20 +28,7 @@ check('3.51 review (fourth round): only the code of that e-mail refuses – anot
     (new ReflectionMethod(A720Testimonials::class, 'forRefusal'))->getNumberOfParameters(), method_exists(A720Testimonials::class, 'refuseCode')],
     [null, null, null, null, 3, false]);
 
-// 0139 on the same table: every request made before the update counts as e-mailed (which ones were is not recorded) – "once per enquiry" holds for them
-$a720Pdo->exec('CREATE TABLE ka_nastaveni (promenna TEXT PRIMARY KEY, hodnota TEXT)');
-$a720Pdo->exec("CREATE TABLE ka_odberatele (ido INTEGER PRIMARY KEY, zdroj TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '', contact_id INTEGER NULL)");
-$a720Pdo->exec('CREATE TABLE ka_tasks (id INTEGER PRIMARY KEY, assignee_id INTEGER NULL, created_by INTEGER NULL, assigned_by INTEGER NULL)');
-$a720Run = require KALETA_SYSTEM . '/sql/migrace/0139-subscriber-language-and-task-assigners.php';
-$a720Run($a720Db, new Kaleta\Core\Settings($a720Db));
-$a720Sent = fn (): array => array_map(fn (array $r): string => $r['sent_at'] . '|' . (int) ($r['refuse_hash'] !== null), array_column($a720Pdo->query('SELECT idp, sent_at, refuse_hash FROM ka_testimonial_requests ORDER BY idp')->fetchAll(), null, 'idp'));
-$a720First = $a720Sent();
-$a720Run($a720Db, new Kaleta\Core\Settings($a720Db));
-check('3.51 A review: 0139 sets sent_at = created_at on a request without it and keeps the time of one that has it; refuse_hash is never set by it; a second run changes nothing', [$a720First, $a720Sent()],
-    [[7 => '2026-11-22 10:00:00|0', 8 => '2026-11-22 10:00:01|1'], [7 => '2026-11-22 10:00:00|0', 8 => '2026-11-22 10:00:01|1']]);
-check('3.51 A review (second round): the old request counts as e-mailed for "once per enquiry" (already_sent), but its link still refuses nothing – an e-mail from before 3.51 never carried the refuse line, so a link only handed to staff or Claude puts nobody on the register',
-    [$a720Email($a720Refuse($a720Tokens['link'])), (string) $a720Db->value('SELECT COUNT(*) FROM {testimonial_requests} WHERE idp = 7 AND sent_at IS NOT NULL')],
-    [null, '1']);
+// (the backfill of migration 0139 is gone with the 4.0 baseline)
 
 // 3.51 review (third round): settle() – a request whose e-mail waited in the mail queue learns how it ended
 $a720Pdo->exec('ALTER TABLE ka_testimonial_requests ADD COLUMN mail_id INTEGER NULL');

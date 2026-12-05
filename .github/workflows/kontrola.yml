@@ -81,18 +81,19 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, gd, intl, zip, sodium', coverage: none, ini-values: date.timezone=Europe/Prague }
-      - name: Aktualizace databáze z 1.0.0 na současnou verzi
+      # 4.0 (TESTS-6, TESTS-7): every 4.x site comes from the final 3.x release – the floor of the migrations (Migration::BASELINE)
+      - name: Aktualizace databáze z 3.61.0 (dno 4.x) na současnou verzi, databáze 3.60.0 odmítnutá
         run: tools/test-migrations.sh
-        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v1.0.0 }
-      - name: Update from the previous release through the admin
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v3.61.0 }
+      - name: Update from the previous release through the admin (3.61.0 → 4.x is the major path, TESTS-17)
         run: tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
       - name: Update from the previous release with a failing migration rolls back
         run: FAIL_MIGRATION=1 tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
-      - name: Update from 1.0.0 through the admin
-        run: tools/test-update.sh
-        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v1.0.0 }
+      - name: Updaters of 3.15.0, 3.31.1 and 3.60.0 refuse the new major, a manual upload stops cleanly (NEW-2)
+        run: for from in v3.15.0 v3.31.1 v3.60.0; do REFUSAL=1 FROM=$from tools/test-update.sh || exit 1; done
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
   phpstan:
     # static analysis (phpstan.neon.dist): level 6 against PHP 8.3, the oldest supported (3.7); the findings of 2.1.0 in phpstan-baseline.neon – new code adds none.
     # 3.45 (Q11, T6): the templates too (phpstan-views.neon.dist, level 2); the count at level 8 is reported by the last step, not blocking

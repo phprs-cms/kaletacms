@@ -9,10 +9,6 @@ use Kaleta\Core\Settings;
 $q9Declared = array_keys(Settings::DEFAULTS);
 $q9Fields = Kaleta\Core\Settings::fields();
 $q9Lists = [
-    'Vault::SECRET_SETTINGS' => Kaleta\Core\Vault::SECRET_SETTINGS,
-    'SiteExport::SETTINGS' => Kaleta\Core\SiteExport::SETTINGS,
-    'Settings::PER_LANGUAGE' => Settings::PER_LANGUAGE,
-    'Settings::LAZY' => Settings::LAZY,
     'Blueprint::SETTINGS' => Kaleta\Core\Blueprint::SETTINGS,
     'Booking::SETTINGS' => array_keys(Kaleta\Core\Booking::SETTINGS),
     'OldSettingsKeys::KEYS (new names)' => array_values(Kaleta\Core\OldSettingsKeys::KEYS),
@@ -68,4 +64,4 @@ check('3.42 Q9: Settings::declaration() collects the default, secret, export, pe
     true, null,
 ]);
 check('3.42 Q9: a lazily loaded setting is never a secret, exported, per language or a translated default (those are read on every page or need the full row set)',
-    array_values(array_filter(Settings::LAZY, fn (string $k): bool => in_array($k, [...Kaleta\Core\Vault::SECRET_SETTINGS, ...Kaleta\Core\SiteExport::SETTINGS, ...Settings::PER_LANGUAGE, 'maintenance_text', 'cookies_text'], true))), []);
+    array_values(array_filter(Settings::keysWith('lazy'), fn (string $k): bool => in_array($k, [...Settings::keysWith('secret'), ...Settings::keysWith('export'), ...Settings::keysWith('per_language'), 'maintenance_text', 'cookies_text'], true))), []);

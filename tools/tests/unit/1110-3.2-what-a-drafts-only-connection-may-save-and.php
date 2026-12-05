@@ -12,11 +12,10 @@ check('[source-pin] 3.2: a drafts-only connection may save hidden items, propose
     array_map(fn (string $file): bool => str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/' . $file . '.php'), 'draftsOnly()'), ['CollectionTools', 'FactTools', 'EnquiryAndPopupTools']),
     str_contains(Kaleta\Mcp\Prompts::get('review_pending', [])['messages'][0]['content']['text'], 'list_pending_review')],
     [[true, true, true, true, true, false, false, false, false, false], true, false, [true, true, true], true]);
-check('[source-pin] 3.2: Waiting for you – every kind opens an admin section that exists, its label is translated (cs, de), and the migration adds the proposed column', [
+check('[source-pin] 3.2: Waiting for you – every kind opens an admin section that exists, its label is translated (cs, de), and the schema has the proposed column', [
     array_values(array_diff(array_column(Kaleta\Core\PendingReview::KINDS, 1), array_map(fn (string $c): string => $c::IDENT, Kaleta\Admin\Kernel::MODULES))),
     array_values(array_filter(array_column(Kaleta\Core\PendingReview::KINDS, 0), fn (string $label): bool => !isset($adminCs[$label], $adminDe[$label]))),
-    KALETA_DB_VERSION >= 72 && str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0072-proposed-hours.sql'), 'ADD COLUMN proposed')
-        && str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql'), 'proposed    TINYINT(1)'),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql'), 'proposed    TINYINT(1)'),
     // the site, the export and the door sign read only applied exceptions; proposals have their own list
     (bool) preg_match("/hours_exceptions} WHERE proposed = 0/", (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Hours.php')),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteExport.php'), 'AND proposed = 0')],

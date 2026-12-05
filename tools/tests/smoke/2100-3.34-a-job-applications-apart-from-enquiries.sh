@@ -122,24 +122,7 @@ expect "3.34 retention: the decided and the idle one are deleted, the consented 
   "$(sq "SELECT GROUP_CONCAT(email ORDER BY email) FROM ka_applications WHERE email LIKE '%-t334@example.com'")|$(sq "SELECT JSON_EXTRACT(data, '$.count') FROM ka_events WHERE type = 'applications.purged' ORDER BY id DESC LIMIT 1")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'applications' AND akce = 'purge'")" \
   "busy-t334@example.com,pool-t334@example.com|2|1"
 
-# the move of the applications that were enquiries (migration 0120, run again by itself): certain ones only, once each
-# one moment for both columns: two clock reads a second apart would make the record look edited (updated_at > created_at)
-T334_NOW=$(site_time)
-sq "INSERT INTO ka_contacts (email, email_norm, name, source, created_at, updated_at) VALUES ('lone-t334@example.com', 'lone-t334@example.com', 'Lone', 'enquiry', '$T334_NOW', '$T334_NOW');
-  INSERT INTO ka_poptavky (datum, formular, zdroj, prvek, stranka, tema, email, data, stav, poznamka, contact_id) VALUES
-    ('$(site_time '-2 days')', 'Job application', 'kolekce:${T334_IDK:-0}', 'x', '/$T334_SLUG/technician-t334', 'Jobs T334 – Technician T334', 'lone-t334@example.com', '[[\"Full name\",\"Lone Applicant\"],[\"CV\",\"cv.pdf (1 kB)\",\"2026/11/aaaaaaaaaaaaaaaaaaaaaaaa.pdf\"]]', 2, 'Called once', LAST_INSERT_ID()),
-    ('$(site_time '-2 days')', 'Kontakt', 'stranka:${T334_PAGE:-0}', 'x', '/kontakt', '', 'stay-t334@example.com', '[]', 0, NULL, NULL)" > /dev/null
-T334_EQ=$(sq "SELECT idp FROM ka_poptavky WHERE email = 'lone-t334@example.com'")
-sq "INSERT INTO ka_comments (target, kind, author_name, text, via, created_at) VALUES ('enquiry:$T334_EQ', 'note', 'Hana', 'Moved note', 'admin', '$(site_time)');
-  INSERT INTO ka_tasks (title, target, assignee_id, created_at, updated_at) VALUES ('Moved task', 'enquiry:$T334_EQ', $T334_HANA, '$(site_time)', '$(site_time)')" > /dev/null
-t334_move() { boot_php '$f = require "system/sql/migrace/0120-applications-move.php"; $f($app->db(), $app->settings());' > /dev/null; }
-t334_move
-T334_M=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_applications WHERE source_enquiry_id = ${T334_EQ:-0}")
-expect "3.34 move: the job enquiry becomes an application (position, status, file listed unsealed, old note and the 'resolved' note), its note and task follow; the other enquiry stays; the lone customer goes" \
-  "$(sq "SELECT CONCAT(job_item_id = ${T334_ITEM:-0}, '|', job_title, '|', status, '|', name) FROM ka_applications WHERE id = $T334_M")|$(sq "SELECT COUNT(*) FROM ka_comments WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_tasks WHERE target = 'application:$T334_M'")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE email IN ('lone-t334@example.com', 'stay-t334@example.com')")|$(sq "SELECT COUNT(*) FROM ka_contacts WHERE email = 'lone-t334@example.com'")|$(boot_php 'echo json_encode(array_column(Kaleta\Core\ApplicationFiles::attachments($app->settings(), $app->db()->value("SELECT attachments FROM {applications} WHERE id = '"$T334_M"'")), "sealed"));')" \
-  "1|Technician T334|reviewed|Lone Applicant|3|1|1|0|[false]"
-t334_move
-expect "3.34 move: run again, nothing moves twice" "$(sq "SELECT COUNT(*) FROM ka_applications WHERE source_enquiry_id = ${T334_EQ:-0}")|$(sq "SELECT COUNT(*) FROM ka_events WHERE type = 'applications.moved'")" "1|1"
+# (the move of migration 0120 is part of the 4.0 baseline; the move by form is tested above)
 # the monthly report counts (counts and positions only); 3.40: from ka_application_counts – the interview of the erased application still counts
 expect "3.34 monthly report: recruitment counts – no person" \
   "$(boot_php '$c = Kaleta\Core\ApplicationCounts::monthCounts($app->db(), date("Y-m-01 00:00:00"), date("Y-m-d H:i:s", strtotime("first day of next month 00:00"))); echo $c === null ? "null" : ($c["interview"] . "|" . (str_contains(json_encode($c), "@") ? "leak" : "ok"));')" "1|ok"

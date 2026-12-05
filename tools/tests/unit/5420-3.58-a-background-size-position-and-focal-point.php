@@ -90,7 +90,6 @@ if (extension_loaded('pdo_sqlite')) {
     $a5420Pdo->exec("INSERT INTO ka_media (obr_poloha, ohnisko) VALUES ('media/2026/11/hero.jpg', '30% 20%'), ('media/2026/11/zlo.jpg', '1% 1%;x'), ('media/2026/11/stred.jpg', '')");
     $a5420Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
     (new ReflectionProperty(Kaleta\Core\Db::class, 'pdo'))->setValue($a5420Db, $a5420Pdo);
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'english'))->setValue($a5420Db, false);
     $a5420App = new Kaleta\Core\App([], new Kaleta\Core\Request([], [], []));
     (new ReflectionProperty(Kaleta\Core\App::class, 'db'))->setValue($a5420App, $a5420Db);
     $a5420Context = new Kaleta\Builder\Context($a5420App);

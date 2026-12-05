@@ -33,20 +33,6 @@ final class Vault
         'requests' => ['requests', 'id', ['files']], // 3.46: the private attachments of a request with each file's own key (Core\Requests)
     ];
 
-    /**
-     * 3.39 (N106): the settings that are secrets – passwords and keys a person types (SMTP, the off-site backup target, the AI
-     * provider, the mailing service, the CAPTCHA) and the keys the site makes for itself (the webhook signature, the fleet
-     * key pair). With the key in config.php (state 'config') Settings::set() seals them and Settings::get() opens them, so
-     * a database dump or a local backup holds only ciphertext. Without it they stay as they are (plain text) until the key
-     * moves (move() seals them in the same transaction); an older plain value is still read. secret_key is not here: it
-     * signs links and is the base key while the key is in the database (it keeps its value). The TOTP seeds of the
-     * accounts (ka_uzivatele.totp_tajemstvi) are sealed the same way under their own purpose (sealSecret 'totp').
-     * 3.50: declared by the flag secret of Settings::DECLARATIONS; this list is its mirror, kept for the Settings class of an
-     * older release that reads it during an update (unit 4541).
-     * Removed by the first release whose oldest supported update source is 3.50 or later.
-     */
-    public const array SECRET_SETTINGS = ['smtp_password', 'backup_password', 'ai_key', 'newsletter_key', 'captcha_secret', 'webhook_secret', 'site_key_secret'];
-
     /** The marker in front of a sealed setting or TOTP seed – a stored value without it is an older plain one. */
     public const string SEALED_PREFIX = 'kaleta-sealed:';
 

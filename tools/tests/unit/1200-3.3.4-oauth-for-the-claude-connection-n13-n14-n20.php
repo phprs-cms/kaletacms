@@ -29,7 +29,7 @@ check('[source-pin] 3.3.4 N65, 3.11 UX310-2: drafts only is preselected for ever
     [true, [true, true, true, true, true]]);
 check('[source-pin] 3.3.4 N65: the setting claude_apps_only is off by default, a checkbox in Claude settings, never over MCP or in an export; its texts are translated', [
     Kaleta\Core\Settings::DEFAULTS['claude_apps_only'], str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/claude.php'), 'name="claude_apps_only"'),
-    Kaleta\Core\Settings::claudeMaySet('claude_apps_only'), in_array('claude_apps_only', Kaleta\Core\SiteExport::SETTINGS, true),
+    Kaleta\Core\Settings::claudeMaySet('claude_apps_only'), in_array('claude_apps_only', Kaleta\Core\Settings::keysWith('export'), true),
     array_values(array_filter(['Only allow Claude’s own apps to connect', 'What may the application do?', 'new, not verified', 'After you allow it, the application returns to',
         '%s is not an address of Claude’s own apps. Allow access only if you started this connection yourself and know this application – if a message or someone else sent you here, choose Deny.'],
         fn (string $k): bool => !isset($adminCs[$k], $adminDe[$k])))],
@@ -50,8 +50,7 @@ check('[source-pin] 3.3.4 N13/N20/N66: redemption needs the DELETE of one row, t
     isset(Kaleta\Core\Events::TYPES['security.token_reuse']), Kaleta\Front\OAuth::REFRESH_GRACE],
     [true, true, true, true, true, 86400, true, 30]);
 $schemaSql = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-$migration76 = (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0076-oauth-rotation.sql');
-check('[source-pin] 3.3.4: migration 0076 adds approved (every client from before counts as approved) and ka_oauth_rotated, as the schema does', [
-    KALETA_DB_VERSION >= 76, str_contains($migration76, 'ADD COLUMN approved DATETIME NULL AFTER vytvoren'), str_contains($migration76, 'SET approved = vytvoren'),
-    str_contains($schemaSql, 'approved     DATETIME     NULL'), substr_count($schemaSql . $migration76, 'CREATE TABLE ka_oauth_rotated')],
-    [true, true, true, true, 2]);
+check('[source-pin] 3.3.4: the schema has approved and ka_oauth_rotated (migration 0076, part of the 4.0 baseline)', [
+    str_contains($schemaSql, 'approved     DATETIME     NULL'), substr_count($schemaSql, 'CREATE TABLE ka_oauth_rotated')],
+    [true, 1]);
+

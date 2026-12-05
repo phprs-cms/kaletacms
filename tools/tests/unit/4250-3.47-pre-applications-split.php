@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Kaleta\Core\ApplicationCounts;
 use Kaleta\Core\ApplicationFiles;
-use Kaleta\Core\ApplicationMove;
 use Kaleta\Core\ApplicationReplies;
 use Kaleta\Core\ApplicationRetention;
 use Kaleta\Core\Applications;
@@ -18,7 +17,6 @@ $p347Methods = [
     ApplicationFiles::class => ['checkUpload', 'contentFits', 'sealFile', 'writeSealed', 'markFilesSince', 'backupMissesFiles', 'headerKey', 'openSealed', 'sealedTarget', 'filePath', 'paths', 'pathFiles', 'attachmentInfo', 'attachment', 'attachments', 'attachmentsLocked', 'encodeAttachments', 'lockedCount', 'lockFiles', 'unlockFiles', 'sealPending', 'sealEntry', 'sweepOrphans', 'resealHeld', 'heldCount', 'unsealedCount', 'rowFiles'],
     ApplicationRetention::class => ['confirmedUpTo', 'confirmRetention', 'unconfirmed', 'startingRetention', 'adoptRetention', 'awaitingConfirmation', 'deletionDate', 'expired', 'dueForWarning', 'purge'],
     ApplicationReplies::class => ['storedTemplates', 'template', 'fill', 'languageOf', 'compose', 'safeName', 'confirmReceipt', 'reply', 'rejectWithTemplate'],
-    ApplicationMove::class => ['movingCondition', 'movingLeft'],
     ApplicationCounts::class => ['monthCounts', 'countingChanged', 'movesIn'],
 ];
 /** @var array<class-string, list<string>> target class => the constants that moved to it */
@@ -52,7 +50,7 @@ foreach ($p347Constants as $p347Class => $p347Names) {
         }
     }
 }
-check('3.60 CORE-5: the members that moved out of Core\\Applications in 3.47 live only in their new classes – no forward or alias constant is left', [$p347Wrong, $p347Count], [[], 70]);
+check('3.60 CORE-5: the members that moved out of Core\\Applications in 3.47 live only in their new classes – no forward or alias constant is left (4.0: movingCondition and movingLeft went with migration 0120)', [$p347Wrong, $p347Count], [[], 68]);
 
 check('3.47 pre-step: the moved code answers in its new class (pure methods)', [
     ApplicationFiles::contentFits('pdf', 'application/pdf'), ApplicationFiles::sealedTarget('2026/05/abc.pdf') !== '',

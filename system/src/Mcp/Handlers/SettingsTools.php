@@ -195,7 +195,7 @@ trait SettingsTools
             'indexing', 'schema_org', 'llms_txt', 'markdown_news', 'indexnow', 'ai_crawlers', 'cookies_mode', 'cookies_log', 'stats', 'security_contact'] as $key) {
             $current[$key] = $siteSettings->get($key);
         }
-        $current['stats'] = \Kaleta\Front\Stats::enabled($siteSettings) ? '1' : '0'; // the Statistics feature (3.2)
+        $current['stats'] = \Kaleta\Core\StatsGate::enabled($siteSettings) ? '1' : '0'; // the Statistics feature (3.2)
         $current += ['extensions' => \Kaleta\Core\Extensions::enabled($siteSettings), 'additional_languages' => \Kaleta\Core\Language::additional($siteSettings),
             'claude_instructions' => $siteSettings->get('claude_instructions'),
             'screen' => \Kaleta\Front\Screen::settings($siteSettings)]; // on, seconds, collections, news, hours, clock – never the secret address
@@ -366,7 +366,7 @@ trait SettingsTools
         $first = (string) ($report['days'][0]['day'] ?? '');
         $last = (string) ($report['days'][count($report['days']) - 1]['day'] ?? '');
 
-        return $report + ['statistics_on' => \Kaleta\Front\Stats::enabled($this->app->settings()), 'counting' => 'browser_confirmed']
+        return $report + ['statistics_on' => \Kaleta\Core\StatsGate::enabled($this->app->settings()), 'counting' => 'browser_confirmed']
             + \Kaleta\Mcp\Untrusted::mark(['landing_pages', 'campaigns', 'referrers', 'referrers_of_enquiries', 'site_search']) // 3.35 (N105): addresses and campaign names come from visitors' links, 3.52 (B5): search queries are typed by visitors
             + ($since !== null ? ['confirmed_since' => $since] : [])
             + (\Kaleta\Front\Stats::spansSwitch($since, $first, $last) ? ['counting_note' => 'Counting changed on ' . $since . ': from that day only visits confirmed by a visitor\'s browser count, the days before include some bots, link previews and the team\'s own visits. Fewer visits after it are fewer bots, not fewer people – do not report it as a decline.'] : []);

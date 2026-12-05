@@ -15,9 +15,9 @@ check('3.60 ADMIN-1: Admin\\Modules\\Enquiries keeps no forward of visible(), st
 // the condition: a twin by alias after migration 0119, nothing before it
 $p2aSettings = new Kaleta\Core\Settings(new Kaleta\Core\Db('mysql:host=127.0.0.1;dbname=none', '', ''));
 $p2aValues = new ReflectionProperty(Kaleta\Core\Settings::class, 'values');
-$p2aValues->setValue($p2aSettings, ['db_version' => '120', 'applications_move_until' => '']);
+$p2aValues->setValue($p2aSettings, ['db_version' => '120']);
 $p2aAfter = [EnquiryVisibility::visible($p2aSettings->db(), $p2aSettings, true, 'p')];
-$p2aValues->setValue($p2aSettings, ['db_version' => '118', 'applications_move_until' => '']);
+$p2aValues->setValue($p2aSettings, ['db_version' => '118']);
 check('3.49 P2a: the condition of Core\\EnquiryVisibility (a twin by alias; before migration 0119 nothing to hide)', [
     ...$p2aAfter, EnquiryVisibility::visible($p2aSettings->db(), $p2aSettings, false), EnquiryVisibility::stillMoving($p2aSettings->db(), $p2aSettings)], [
     'NOT EXISTS (SELECT 1 FROM {applications} twin WHERE twin.source_enquiry_id = p.idp AND twin.received_at = p.datum)', '1 = 1', ' AND 1 = 1']);

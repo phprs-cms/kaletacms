@@ -20,17 +20,12 @@ foreach (B2aSettings::DECLARATIONS as $b2aKey => $b2aRow) {
 }
 check('3.50 B2a: every row of Settings::DECLARATIONS is a key of DEFAULTS, and a flag is only ever written as true', $b2aBad, []);
 
-// the projections are the four lists of 3.49 (kept as their mirrors, unit 4541)
-$b2aSorted = function (array $list): array {
-    sort($list);
-
-    return $list;
-};
-check('3.50 B2a: keysWith() gives the secret, exported, per-language and lazy settings of 3.49', [
-    $b2aSorted(B2aSettings::keysWith('secret')), $b2aSorted(B2aSettings::keysWith('export')), $b2aSorted(B2aSettings::keysWith('per_language')), $b2aSorted(B2aSettings::keysWith('lazy')),
-], [
-    $b2aSorted(Kaleta\Core\Vault::SECRET_SETTINGS), $b2aSorted(Kaleta\Core\SiteExport::SETTINGS), $b2aSorted(B2aSettings::PER_LANGUAGE), $b2aSorted(B2aSettings::LAZY),
-]);
+// the projections hold the settings the four lists of 3.49 named (4.0: those mirrors are gone, unit 4541)
+check('3.50 B2a: keysWith() gives the secret, exported, per-language and lazy settings', [
+    in_array('smtp_password', B2aSettings::keysWith('secret'), true), in_array('site_name', B2aSettings::keysWith('export'), true),
+    in_array('cookies_text', B2aSettings::keysWith('per_language'), true), in_array('look_draft', B2aSettings::keysWith('lazy'), true),
+    in_array('secret_key', B2aSettings::keysWith('secret'), true), in_array('site_key_secret', B2aSettings::keysWith('export'), true),
+], [true, true, true, true, false, false]);
 check('3.50 B2a: keysWith() of an unknown flag is empty, and the answer is the same the second time (memoised)', [
     B2aSettings::keysWith('no_such_flag'), B2aSettings::keysWith('lazy') === B2aSettings::keysWith('lazy')], [[], true]);
 

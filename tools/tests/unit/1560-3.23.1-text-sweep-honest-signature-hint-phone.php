@@ -671,7 +671,7 @@ check('[source-pin] 3.26.1 wiring: the report data has uptime (and older months 
     str_contains($sources3261[0], "'uptime' => \$section(fn (): ?array => \\Kaleta\\Fleet\\Uptime::month(\$s, \$monthStart->format('Y-m'))),"), str_contains($sources3261[0], 'Uptime::fill($app->settings(), $stored[\'data\'])'),
     str_contains($sources3261[1], "'/fleet/uptime' => \\Kaleta\\Fleet\\Uptime::answer("), str_contains($sources3261[2], 'Uptime::afterHeartbeat($app, $refreshUptime)'), str_contains($sources3261[2], "'fleet_last_ts', Uptime::SETTING] as \$name"),
     str_contains($sources3261[3], 'Uptime::fill($this->app->settings(), $stored[\'data\'])'), str_contains($sources3261[4], 'Uptime::afterHeartbeat($app);'), str_contains($sources3261[5], 'UptimeStrip::html('), str_contains($sources3261[5], '<svg'),
-    Kaleta\Core\Settings::DEFAULTS[Uptime::SETTING], in_array(Uptime::SETTING, Kaleta\Core\SiteExport::SETTINGS, true), Kaleta\Core\Settings::claudeMaySet(Uptime::SETTING),
+    Kaleta\Core\Settings::DEFAULTS[Uptime::SETTING], in_array(Uptime::SETTING, Kaleta\Core\Settings::keysWith('export'), true), Kaleta\Core\Settings::claudeMaySet(Uptime::SETTING),
 ], [true, true, true, true, true, true, true, true, false, '', false, false]);
 $fleetDays3261 = Report::siteData(['id' => 7, 'name' => 'Bakery', 'url' => 'https://bakery.example', 'version' => '3.17.1'], ['2026-09-01' => $day317(287, 1, 287 * 200, 287), '2026-09-03' => $day317(0, 10)], [], [], null, '2026-09');
 $fleetBlocks3261 = Kaleta\Core\Language::runWith('en', fn (): array => array_column(Report::sections(['month' => '2026-09', 'sites' => [$fleetDays3261], 'totals' => Report::totals([$fleetDays3261])]), null, 'key')['site-7']['blocks'], 'admin-');
@@ -761,16 +761,14 @@ check('3.27: Tasks::group by the day of the due moment – overdue, today, upcom
     array_map(Kaleta\Core\Tasks::cleanTarget(...), ['enquiry:12', ' page:5 ', 'item:9', 'page:0', 'task:3', 'news:4', 'page:5x', '', null, 12])],
     ['overdue', 'today', 'today', 'upcoming', 'upcoming', 'later', 'later', ['enquiry:12', 'page:5', 'item:9', null, null, null, null, null, null, null]]);
 $t327Schema = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-$t327Migration = (string) @file_get_contents(KALETA_SYSTEM . '/sql/migrace/0113-tasks.sql');
 preg_match('/CREATE TABLE ka_tasks \((.+?)\) ENGINE/s', $t327Schema, $t327Table);
-preg_match('/CREATE TABLE ka_tasks \((.+?)\) ENGINE/s', $t327Migration, $t327MigTable);
 $t327Columns = fn (string $sql): array => array_values(array_filter(array_map(fn (string $l): string => preg_match('/^\s*([a-z_]+)\s+(INT|VARCHAR|DATETIME)/', $l, $m) ? $m[1] : '', explode("\n", $sql))));
-check('3.27: ka_tasks in schema.sql and migration 0113 alike (columns, the three keys), in the names map, its moments in TimeZoneConversion::INSTANTS, DB version 113', [
-    $t327Columns($t327Table[1] ?? ''), array_values(array_diff($t327Columns($t327Table[1] ?? ''), ['escalated_at', 'assigned_by'])) === $t327Columns($t327MigTable[1] ?? ''), // 3.42: escalated_at came with migration 0132, 3.51 assigned_by with 0138
+check('3.27: ka_tasks in schema.sql (columns, the three keys), in the names map, its moments in TimeZoneConversion::INSTANTS', [
+    $t327Columns($t327Table[1] ?? ''),
     preg_match_all('/KEY ix_tasks_(assignee \(assignee_id, done_at, due_at\)|target \(target\)|due \(done_at, notified_at\))/', $t327Table[1] ?? ''), Kaleta\Core\Names::english('tasks'),
-    Kaleta\Core\TimeZoneConversion::INSTANTS['tasks'] ?? null, KALETA_DB_VERSION >= 113],
-    [['id', 'title', 'target', 'assignee_id', 'created_by', 'due_at', 'remind_at', 'notified_at', 'done_at', 'done_by', 'request_id', 'escalated_at', 'created_at', 'updated_at', 'assigned_by'], true, 3, 'tasks',
-        ['due_at', 'remind_at', 'notified_at', 'done_at', 'created_at', 'updated_at', 'escalated_at'], true]);
+    Kaleta\Core\TimeZoneConversion::INSTANTS['tasks'] ?? null],
+    [['id', 'title', 'target', 'assignee_id', 'created_by', 'due_at', 'remind_at', 'notified_at', 'done_at', 'done_by', 'request_id', 'escalated_at', 'created_at', 'updated_at', 'assigned_by'], 3, 'tasks',
+        ['due_at', 'remind_at', 'notified_at', 'done_at', 'created_at', 'updated_at', 'escalated_at']]);
 $t327Due = Kaleta\Core\Inbox::mail($reportSettings([]), ['jazyk' => 'en', 'register' => ''], ['kind' => 'task_due', 'actor_name' => 'Jana', 'excerpt' => 'Call back about the windows'],
     ['kind' => 'enquiry', 'id' => 12, 'title' => 'Contact', 'path' => ''], 'https://x/1', 'https://x/2');
 $t327Self = Kaleta\Core\Inbox::mail($reportSettings([]), ['jazyk' => 'cs', 'register' => ''], ['kind' => 'task_due', 'actor_name' => '', 'excerpt' => ''],
@@ -913,20 +911,16 @@ check('[source-pin] 3.28: the timeline is bounded – the default and the most, 
     str_contains($k328Src, "return array_slice(array_map("), str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/ContactTools.php'), "\$limit = max(0, min(50, (int) (\$a['timeline'] ?? 20)));"),
 ], [100, 500, true, 2, true, true]);
 $k328Schema = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-$k328Migration = (string) @file_get_contents(KALETA_SYSTEM . '/sql/migrace/0114-contacts.sql');
 $k328Columns = fn (string $sql, string $table): array => preg_match('/CREATE TABLE ' . $table . ' \((.+?)\) ENGINE/s', $sql, $m) ? array_values(array_filter(array_map(fn (string $l): string => preg_match('/^\s*([a-z_]+)\s+(INT|VARCHAR|DATETIME|TEXT)/', $l, $c) ? $c[1] : '', explode("\n", $m[1])))) : [];
-check('[source-pin] 3.28: ka_contacts, ka_companies and ka_contact_activities alike in schema.sql and migration 0114, contact_id on enquiries, bookings and subscribers (indexed), the names map, the moments, DB version 114', [
-    // 3.38 review M3: email_by_agent_at came with migration 0124; 3.40: price_list_id (contacts and companies) with migration 0128
-    array_values(array_diff($k328Columns($k328Schema, 'ka_contacts'), ['email_by_agent_at', 'price_list_id'])), array_values(array_diff($k328Columns($k328Schema, 'ka_contacts'), ['email_by_agent_at', 'price_list_id'])) === $k328Columns($k328Migration, 'ka_contacts'),
-    array_values(array_diff($k328Columns($k328Schema, 'ka_companies'), ['price_list_id'])) === $k328Columns($k328Migration, 'ka_companies') && $k328Columns($k328Schema, 'ka_companies') !== [],
-    // 3.35 review L5: merged_email came with migration 0121
-    array_values(array_diff($k328Columns($k328Schema, 'ka_contact_activities'), ['merged_email'])) === $k328Columns($k328Migration, 'ka_contact_activities') && $k328Columns($k328Schema, 'ka_contact_activities') !== [],
-    str_contains($k328Schema, 'UNIQUE KEY ux_contacts_email (email_norm)'), preg_match_all('/ALTER TABLE ka_(poptavky|bookings|odberatele) ADD COLUMN contact_id INT UNSIGNED NULL DEFAULT NULL, ADD KEY ix_\1_contact \(contact_id\);/', $k328Migration),
-    preg_match_all('/KEY ix_(poptavky|bookings|odberatele)_contact \(contact_id\)/', $k328Schema), str_contains($k328Migration, 'FOREIGN KEY'),
-    array_map(Kaleta\Core\Names::english(...), ['contacts', 'companies', 'contact_activities']), Kaleta\Core\TimeZoneConversion::INSTANTS['contacts'] ?? null, KALETA_DB_VERSION >= 114,
-    Kaleta\Core\Settings::DEFAULTS['contacts_months'] ?? null, str_contains($k328Migration, "SELECT 'contacts_months', e.hodnota FROM (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'enquiries_months') AS e;"),
+check('[source-pin] 3.28: ka_contacts, ka_companies and ka_contact_activities in schema.sql, contact_id on enquiries, bookings and subscribers (indexed), the names map, the moments', [
+    array_values(array_diff($k328Columns($k328Schema, 'ka_contacts'), ['email_by_agent_at', 'price_list_id'])),
+    $k328Columns($k328Schema, 'ka_companies') !== [], $k328Columns($k328Schema, 'ka_contact_activities') !== [],
+    str_contains($k328Schema, 'UNIQUE KEY ux_contacts_email (email_norm)'),
+    preg_match_all('/KEY ix_(poptavky|bookings|odberatele)_contact \(contact_id\)/', $k328Schema),
+    array_map(Kaleta\Core\Names::english(...), ['contacts', 'companies', 'contact_activities']), Kaleta\Core\TimeZoneConversion::INSTANTS['contacts'] ?? null,
+    Kaleta\Core\Settings::DEFAULTS['contacts_months'] ?? null,
 ], [['id', 'email', 'email_norm', 'name', 'phone', 'company_id', 'owner_id', 'language', 'source', 'summary', 'first_seen_at', 'last_activity_at', 'created_at', 'updated_at', 'anonymised_at'],
-    true, true, true, true, 3, 3, false, ['contacts', 'companies', 'contact_activities'], ['first_seen_at', 'last_activity_at', 'created_at', 'updated_at', 'anonymised_at', 'email_by_agent_at'], true, '24', true]);
+    true, true, true, 3, ['contacts', 'companies', 'contact_activities'], ['first_seen_at', 'last_activity_at', 'created_at', 'updated_at', 'anonymised_at', 'email_by_agent_at'], '24']);
 check('3.28: comments, tasks and notifications take customers and companies (section Customers); the hand-over counts them; never journaled', [
     Kaleta\Core\Comments::parseTarget('contact:4'), Kaleta\Core\Comments::parseTarget('company:2'), Kaleta\Core\Comments::parseTarget('contact:0'), Kaleta\Core\Comments::contact(7), Kaleta\Core\Comments::company(8),
     array_map(Kaleta\Core\Tasks::cleanTarget(...), ['contact:3', 'company:9', 'contact:x', 'deal:x']), Kaleta\Core\Inbox::parse('contact:3'), Kaleta\Core\Inbox::parse('company:2'),

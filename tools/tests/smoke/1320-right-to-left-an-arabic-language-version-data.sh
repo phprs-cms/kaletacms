@@ -121,16 +121,15 @@ curl -s -o "$WORK/response" -G "$B/ar/search" --data-urlencode "q=دعامه ا�
 # running from the search above filled the index again before it was read, and the check saw it filled instead of emptied
 background_jobs hold; background_jobs settle
 SC_NEWS=$(sq "SELECT idc FROM ka_novinky WHERE jazyk = 'ar' AND titulek = 'نصيحة التمرين رقم 1'")
-sq "UPDATE ka_novinky SET visible = 1, datum = '$(site_time '-1 day')', hledani = 'نصيحة التمرين رقم 1' WHERE idc = $SC_NEWS; UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0089-arabic-search-index,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
-curl -s -b "$JAR" -o /dev/null "$B/admin.php"
-SC_INDEX=$(sq "SELECT COALESCE(hledani, 'NULL') FROM ka_novinky WHERE idc = $SC_NEWS")
+# 4.0: migration 0089 is part of the baseline – the index is emptied here, so only the search_index job can fill it again
+sq "UPDATE ka_novinky SET visible = 1, datum = '$(site_time '-1 day')', hledani = NULL WHERE idc = $SC_NEWS" > /dev/null
 background_jobs resume
 # 3.52 (B1): the index is filled by the background job search_index, no longer by every search; 3.53 (A3): the job fills
 # pages and items first – the cron runs go on until nothing waits
 fill_search_index
 curl -s -o "$WORK/response" -G "$B/ar/search" --data-urlencode "q=نصيحه"
-expect "3.12: migration 0089 empties an old Arabic news index, the search_index job fills it with ة as ه and the search finds the post" \
-  "$SC_INDEX|$(sq "SELECT hledani LIKE '%نصيحه التمرين%' FROM ka_novinky WHERE idc = $SC_NEWS")|$(grep -c 'نصيحة التمرين رقم 1' "$WORK/response")" "NULL|1|1"
+expect "3.12: an emptied Arabic news index, the search_index job fills it with ة as ه and the search finds the post" \
+  "$(sq "SELECT hledani LIKE '%نصيحه التمرين%' FROM ka_novinky WHERE idc = $SC_NEWS")|$(grep -c 'نصيحة التمرين رقم 1' "$WORK/response")" "1|1"
 get39 /sitemap.xml > /dev/null
 expect "3.12 scale: the Arabic category page lists its products, Arabic search finds the products, the sitemap has both languages' products and categories" \
   "$SC3|$([ "$SC4" -ge 3 ] && echo found)|$(grep -c "<loc>[^<]*/ar/$SCOL/pro-knee-brace-fs-001</loc>" "$WORK/response")|$(grep -c "<loc>[^<]*/$SCOL/taping-fs/kinesiology-tape-fs</loc>" "$WORK/response")|$(grep -c "<loc>[^<]*/ar/$SCOL/alashrta</loc>" "$WORK/response")" \

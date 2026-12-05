@@ -39,12 +39,6 @@ class Settings extends SettingsForm
         'security' => 'Security', 'firewall' => 'Firewall', 'agency' => 'Agency', 'console' => 'Reporting to a console', 'health' => 'System status',
     ];
 
-    /**
-     * The tabs that were part of General until 3.22 (C12). A form posted with tab=general but without the marker of the
-     * split form (an admin page opened before the update, a script) is the old single form: it saves all of them, as before.
-     */
-    public const array SPLIT_FROM_GENERAL = ['languages', 'security', 'agency'];
-
     public const array SOCIAL_NETWORKS = ['social_facebook' => 'Facebook', 'social_instagram' => 'Instagram', 'social_x' => 'X (Twitter)', 'social_youtube' => 'YouTube', 'social_linkedin' => 'LinkedIn'];
 
     /**
@@ -90,7 +84,7 @@ class Settings extends SettingsForm
     public static function movedFields(\Kaleta\Core\Settings $settings): array
     {
         $moved = [];
-        foreach (self::SPLIT_FROM_GENERAL as $tab) {
+        foreach (['languages', 'security', 'agency'] as $tab) {
             $moved += array_fill_keys(array_keys(\Kaleta\Core\Settings::fields()[$tab]), $tab);
         }
         foreach (\Kaleta\Core\Language::additional($settings) as $language) {
@@ -111,12 +105,6 @@ class Settings extends SettingsForm
         }
 
         return parent::actionList();
-    }
-
-    protected function savedTabs(string $tab): array
-    {
-        // 3.23 (C12): the single General form of 3.22 and older (no general_split marker) still saves everything it showed
-        return $tab === 'general' && !$this->request->postBool('general_split') ? [$tab, ...self::SPLIT_FROM_GENERAL] : [$tab];
     }
 
     /**

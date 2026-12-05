@@ -105,19 +105,8 @@ check('3.48 A5: the item of a hub counts the screens under it (MenuGroups::membe
     MenuGroups::members($a348Only(['pipeline', 'quotes', 'enquiries']), 'pipeline'), MenuGroups::members($a348Only(['quotes']), 'quotes'), MenuGroups::members($a348Only(['redirects', 'broken_links']), 'redirects')],
     [['pipeline', 'quotes'], ['quotes'], ['redirects', 'broken_links']]);
 
-// A6: the data migration – the highest number of the release, run by name; its keys are the catalogue's in its order
-$a348Order = (function (): array {
-    $source = (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0135-customers-and-pipeline-features.php');
-    preg_match('/\$order = \[([^\]]+)\]/', $source, $m);
-
-    return array_map(fn (string $k): string => trim($k, " '"), explode(',', $m[1] ?? ''));
-})();
-check('3.48 A6: migration 0135 is the data migration with the highest number; it writes down the 3.48 catalogue in its order (the update request of 3.47 runs it with its own classes)', [
-    // 3.49 B: a later release adds structure migrations (0136 is a .sql file) – 0135 stays the highest DATA migration and the
-    // highest file stays the database version
-    in_array('0135-customers-and-pipeline-features', Kaleta\Core\Migration::DATA, true), max(array_map(fn (string $f): int => (int) substr($f, 0, 4), Kaleta\Core\Migration::DATA)),
-    max(array_keys(Kaleta\Core\Migration::files())) === KALETA_DB_VERSION, $a348Order === array_keys(Extensions::CATALOG)],
-    [true, 145, true, true]); // 3.51: 0139 (subscriber languages, task assigners); 3.57.1: 0144 (hidden text out of the page text and search); 3.61: 0145 (brand_* into the design system) is the highest data migration now
+// A6: the data migration 0135 is part of the 4.0 baseline – every 4.0 database ran it
+check('3.48 A6: migration 0135 is part of the baseline', in_array('0135-customers-and-pipeline-features', Kaleta\Core\Migration::BASELINE_DATA, true), true);
 
 // A7: the smoke suite writes the feature list only through features() of bootstrap.sh – a raw write would switch the CRM off
 // for every later section of the one shared site

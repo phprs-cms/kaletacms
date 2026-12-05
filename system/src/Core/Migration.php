@@ -10,46 +10,98 @@ namespace Kaleta\Core;
  * The files system/sql/migrace/NNNN-description.sql run in ascending order, the number of the last one applied
  * is in ka_nastaveni (db_version). A new installation gets the complete schema.sql and the highest number right away.
  *
- * A data migration (2.0) is NNNN-description.php returning function (Db $db, Settings $settings): void, written to run
- * again safely. The code of a release before 2.0 that runs an update request knows only the .sql files and moves db_version
- * past a PHP migration without running it; so every PHP migration runs once by its name (data_migrations, 2.2) –
- * whatever db_version says – on the first request of the new code.
+ * 4.0 (BASE): schema.sql is the baseline – the structure of the final 3.x release (BASELINE). The migrations up to it are
+ * gone; the folder holds only the 4.x ones, and it may be empty. 4.0 runs only on a database at the baseline whose 3.x data
+ * migrations have all finished (CORE-13, baselineProblem()): anything older gets the maintenance page on the site and a clear
+ * page in the administration ("install the newest Kaleta 3.x first") and nothing is migrated.
  *
- * 3.15 (the bridge to 4.0): the files name the tables as they were (`ka_novinky`). On a database whose tables 4.0 already
- * renamed they are written with the English names (statements(), $english), so a migration of this release that has not
- * run yet still finds its tables. A database that 4.0 migrated and that was rolled back to 3.15 has a higher db_version
- * than any file here: nothing runs again, nothing is undone.
- *
- * 3.34 (review M3): a data migration with long work (0120) moves in bounded runs: when time runs out it puts its name into
- * the setting data_migrations_unfinished, and every request runs it again until it takes its name out – also after the
- * update request of an older release marked it done. Such a continuation does not wait for the lock: a request that finds
- * another run busy goes on at once.
+ * A data migration is NNNN-description.php returning function (Db $db, Settings $settings): void, written to run again
+ * safely. It runs once by its name (data_migrations) – whatever db_version says – on the first request of the new code: the
+ * update request of the final 3.x release that installs 4.0 moves db_version past it (NEW-1, keep the catch-up below).
+ * 4.0 (SCHEMA-3): the resumable runs of 3.x (data_migrations_unfinished, a budget per request) are gone – a 4.x data
+ * migration finishes in one run.
  */
 final class Migration
 {
     private const string FOLDER = KALETA_SYSTEM . '/sql/migrace';
 
-    /**
-     * How long one run of a resumable data migration may work (0120 reads it): the full budget from cron and the
-     * administration, VISITOR_SECONDS when a visitor's page request carries it (3.34 third review F2 – Front\Kernel).
-     */
-    public static float $seconds = 15.0;
-
-    /** The budget of a data migration's continuation inside a visitor's page request. */
-    public const float VISITOR_SECONDS = 2.0;
-
-    /**
-     * 3.46 review H1: true inside a visitor's page request (Front\Kernel) – a data migration then writes only the structure
-     * and leaves file work (0134 seals private files) to the administration, cron and the daily job, so a visitor's request
-     * never holds a large file in memory.
-     */
-    public static bool $visitor = false;
-
     /** MySQL errors that mean "this change is already in the database": a table, column, index or foreign key exists, a dropped column or index is missing. */
     private const array ALREADY_APPLIED = [1050, 1060, 1061, 1022, 1826, 1091];
 
     /** The PHP data migrations (NNNN-description.php without the extension); tools/unit-tests.php checks it against the files. */
-    public const array DATA = ['0034-modal-popups', '0073-feature-defaults', '0074-imported-content-recheck', '0084-media-htaccess', '0089-arabic-search-index', '0098-media-htaccess-case', '0106-addresses-per-language', '0120-applications-move', '0134-seal-private-files', '0135-customers-and-pipeline-features', '0139-subscriber-language-and-task-assigners', '0144-hidden-text-out-of-search', '0145-brand-into-design-system'];
+    public const array DATA = [];
+
+    /**
+     * 4.0 (BASE, CORE-13): the database version schema.sql stands for – the last migration of the final 3.x release. 4.0 runs
+     * only on a database at or above it; the migration files start after it.
+     */
+    public const int BASELINE = 145;
+
+    /**
+     * The data migrations of 3.x a database at the baseline has run (data_migrations). One missing or unfinished means the
+     * 3.x update never finished; a new installation records them all, since schema.sql already holds what they did.
+     */
+    public const array BASELINE_DATA = ['0034-modal-popups', '0073-feature-defaults', '0074-imported-content-recheck', '0084-media-htaccess', '0089-arabic-search-index',
+        '0098-media-htaccess-case', '0106-addresses-per-language', '0120-applications-move', '0134-seal-private-files', '0135-customers-and-pipeline-features',
+        '0139-subscriber-language-and-task-assigners', '0144-hidden-text-out-of-search', '0145-brand-into-design-system'];
+
+    /** The settings baselineProblem() reads (also from a backup's settings rows, Backup::settingsValues). */
+    public const array BASELINE_KEYS = ['db_version', 'data_migrations', 'data_migrations_unfinished', 'imported_recheck'];
+
+    /** @var array<string, ?string> belowBaseline() per table prefix, read once per request */
+    private static array $belowBaseline = [];
+
+    /**
+     * 4.0 (CORE-13): why this code must not run on a database with these settings, or null when it may. 'database' = below the
+     * baseline (a manual upload over an older site, an old updater), 'data' = a 3.x data migration has not run or not finished,
+     * 'recheck' = the 3.x check of imported content is still running. A pure function of the stored values.
+     *
+     * @param array<string, string> $values setting => value (db_version, data_migrations, data_migrations_unfinished, imported_recheck)
+     */
+    public static function baselineProblem(array $values): ?string
+    {
+        if ((int) ($values['db_version'] ?? 0) < self::BASELINE) {
+            return 'database';
+        }
+        foreach (array_filter(explode(',', $values['data_migrations_unfinished'] ?? '')) as $name) {
+            if ((int) substr($name, 0, 4) <= self::BASELINE) {
+                return 'data';
+            }
+        }
+        if (array_diff(self::BASELINE_DATA, explode(',', $values['data_migrations'] ?? '')) !== []) {
+            return 'data';
+        }
+        $recheck = json_decode($values['imported_recheck'] ?? '', true);
+
+        return is_array($recheck) && empty($recheck['done']) ? 'recheck' : null;
+    }
+
+    /**
+     * baselineProblem() of this site's database, read straight from the settings table (not through Settings – its cache must
+     * not be filled before the migrations run) once per request. A database that cannot be read counts as below the baseline.
+     */
+    public static function belowBaseline(Db $db): ?string
+    {
+        if (!array_key_exists($db->prefix, self::$belowBaseline)) {
+            try {
+                $values = $db->pairs('SELECT promenna, hodnota FROM {nastaveni} WHERE promenna IN (' . implode(',', array_fill(0, count(self::BASELINE_KEYS), '?')) . ')', self::BASELINE_KEYS);
+                self::$belowBaseline[$db->prefix] = self::baselineProblem(array_map('strval', $values));
+            } catch (\Throwable) {
+                return 'database'; // not remembered: a passing database error must not hold the whole request
+            }
+        }
+
+        return self::$belowBaseline[$db->prefix];
+    }
+
+    /**
+     * Forgets the belowBaseline() verdicts of this request: a restore has just replaced the settings they were read from, so
+     * the migrations that follow it in the same request must read them again (a verdict from before the restore is stale).
+     */
+    public static function forgetBaseline(): void
+    {
+        self::$belowBaseline = [];
+    }
 
     /**
      * Is there anything to apply: a newer structure, or a data migration that has not run on this site yet? The public site
@@ -57,21 +109,7 @@ final class Migration
      */
     public static function pending(Settings $settings, ?int $latest = null): bool
     {
-        return $settings->int('db_version') < ($latest ?? KALETA_DB_VERSION) || array_diff(self::DATA, explode(',', $settings->get('data_migrations'))) !== []
-            || $settings->get('data_migrations_unfinished') !== '';
-    }
-
-    /**
-     * Only the continuation of an unfinished data migration is left (3.34 review M3): no lock wait, nothing else to apply.
-     * Read from the database, not through Settings – its cache must not be filled before the structure migrations run (an
-     * older data migration reads keys that an .sql migration renames).
-     */
-    public static function onlyUnfinished(Db $db): bool
-    {
-        $values = $db->pairs("SELECT promenna, hodnota FROM {nastaveni} WHERE promenna IN ('data_migrations_unfinished', 'db_version', 'data_migrations')");
-
-        return ($values['data_migrations_unfinished'] ?? '') !== '' && (int) ($values['db_version'] ?? 0) >= KALETA_DB_VERSION
-            && array_diff(self::DATA, explode(',', (string) ($values['data_migrations'] ?? ''))) === [];
+        return $settings->int('db_version') < ($latest ?? KALETA_DB_VERSION) || array_diff(self::DATA, explode(',', $settings->get('data_migrations'))) !== [];
     }
 
     /** @return array<int, string> number => file, ascending */
@@ -86,9 +124,10 @@ final class Migration
         return $files;
     }
 
+    /** The highest migration number, or the baseline while the folder holds no 4.x migration yet. */
     public static function latest(): int
     {
-        return max(1, ...array_keys(self::files()));
+        return max([self::BASELINE, ...array_keys(self::files())]);
     }
 
     /** Migrations for the public site: an error is written to the log (at most once per hour) and the site keeps running. */
@@ -124,14 +163,16 @@ final class Migration
     public static function apply(Db $db, Settings $settings): array
     {
         // lock: both the admin and the site run migrations, two concurrent requests must not apply the same change twice
+        if (self::belowBaseline($db) !== null) {
+            return []; // 4.0 (CORE-13): an older database is never migrated by this code – the newest 3.x finishes it first
+        }
         $lock = self::lockName($db);
-        if ((int) $db->value('SELECT GET_LOCK(?, ' . (self::onlyUnfinished($db) ? 0 : 15) . ')', [$lock]) !== 1) {
+        if ((int) $db->value('SELECT GET_LOCK(?, 15)', [$lock]) !== 1) {
             return [];
         }
         $applied = [];
         try {
-            $english = $db->detectTableNames(); // 3.15: the names the tables have now (one query, only when something is pending)
-            $version = max(1, (int) $db->value("SELECT MAX(CAST(hodnota AS UNSIGNED)) FROM {nastaveni} WHERE promenna IN ('db_version', 'verze_db')"));
+            $version = max(self::BASELINE, (int) $db->value("SELECT hodnota FROM {nastaveni} WHERE promenna = 'db_version'"));
             foreach (self::files() as $number => $file) {
                 if ($number <= $version) {
                     continue;
@@ -140,7 +181,7 @@ final class Migration
                     $settings->set('db_version', (string) $number); // runs below with the others that have not run yet
                     continue;
                 }
-                foreach (self::statements((string) file_get_contents($file), $db->prefix, $english) as $sql) {
+                foreach (self::statements((string) file_get_contents($file), $db->prefix) as $sql) {
                     try {
                         $db->pdo()->exec($sql);
                     } catch (\PDOException $e) {
@@ -154,30 +195,21 @@ final class Migration
                 $settings->set('db_version', (string) $number);
                 $applied[] = basename($file, '.sql');
             }
-            // data migrations by name: one that an older release skipped runs now (a site from 1.9 straight to 2.2)
+            // data migrations by name: one that an older release skipped runs now – the 3.x update request that installed 4.0
+            // moved db_version past the 4.x data migrations without running them (NEW-1)
             $done = array_filter(explode(',', $settings->get('data_migrations')));
-            $unfinished = array_filter(explode(',', $settings->get('data_migrations_unfinished')));
             foreach (self::files() as $number => $file) {
                 $name = basename($file, '.php');
-                if (str_ends_with($file, '.php') && (!in_array($name, $done, true) || in_array($name, $unfinished, true))) {
-                    (require $file)($db, $settings); // an unfinished one runs again (3.34 review M3) – it keeps the list itself
-                    if (!in_array($name, $done, true)) {
-                        $done[] = $name;
-                        $settings->set('data_migrations', implode(',', $done));
-                        $applied[] = $name;
-                    }
+                if (str_ends_with($file, '.php') && !in_array($name, $done, true)) {
+                    (require $file)($db, $settings);
+                    $done[] = $name;
+                    $settings->set('data_migrations', implode(',', $done));
+                    $applied[] = $name;
                 }
             }
-            // a name nobody ships any more must not keep every request running migrations
-            $known = array_map(fn (string $f): string => basename($f, '.php'), self::files());
-            if (($stale = array_diff($unfinished, $known)) !== []) {
-                $settings->set('data_migrations_unfinished', implode(',', array_diff(array_filter(explode(',', $settings->get('data_migrations_unfinished'))), $stale)));
-            }
-            // settings keys of 1.4.0 and older (verze_db…) written again by the release that ran the update, after migration
-            // 0026 had renamed them – only once 0026 is in (older data migrations still read the old keys)
-            if ((int) $db->value("SELECT MAX(CAST(hodnota AS UNSIGNED)) FROM {nastaveni} WHERE promenna IN ('db_version', 'verze_db')") >= 26) {
-                OldSettingsKeys::adopt($db);
-            }
+            // settings rows still stored under a key of 1.4.0 and older move to the current key (kept until 4.1: the update
+            // request of 3.61 calls it too – unit 5522)
+            OldSettingsKeys::adopt($db);
         } finally {
             $db->run('SELECT RELEASE_LOCK(?)', [$lock]);
         }
@@ -186,17 +218,15 @@ final class Migration
     }
 
     /**
-     * Splits an SQL script into statements and replaces the prefix "ka_" with the installation's prefix. $english (3.15): the
-     * database's tables carry their English names (4.0 renamed them) – `ka_novinky` is written as `<prefix>news`.
+     * Splits an SQL script into statements and replaces the prefix "ka_" with the installation's prefix.
      *
      * @return list<string>
      */
-    public static function statements(string $sql, string $prefix, bool $english = false): array
+    public static function statements(string $sql, string $prefix): array
     {
         // constraint names must be unique in the database - they get the prefix too
         $sql = preg_replace('/\b((?:CONSTRAINT|DROP FOREIGN KEY)\s+)fk_/', '$1' . $prefix . 'fk_', $sql) ?? $sql;
-        $sql = $english ? preg_replace_callback('/\bka_([a-z][a-z0-9_]*)/', fn (array $m): string => $prefix . Names::physical($m[1], true), $sql) ?? $sql
-            : preg_replace('/\bka_(?=[a-z])/', $prefix, $sql) ?? $sql;
+        $sql = preg_replace('/\bka_(?=[a-z])/', $prefix, $sql) ?? $sql;
         // a statement ends with a semicolon at the end of a line; only a comment may follow the semicolon
         $statements = preg_split('/;[ \t]*(--[^\n]*)?(\r?\n|$)/', $sql) ?: [];
 

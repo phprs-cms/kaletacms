@@ -96,8 +96,7 @@ trait EnquiryAndPopupTools
         } else {
             $whereParts[] = "kategorie <> 'spam'";
         }
-        // 3.34 review M3, second review N6: the job enquiries migration 0120 has still to move stay out for a person without
-        // Applications, a moved twin for everyone
+        // 3.34 second review N6: a moved twin stays out for everyone
         $whereParts[] = \Kaleta\Core\EnquiryVisibility::visible($db, $siteSettings, $auth->hasModule(\Kaleta\Core\Applications::SECTION));
         $limit = max(1, min(50, (int) ($a['limit'] ?? 20)));
         $statusNames = array_flip($statuses);
@@ -144,7 +143,7 @@ trait EnquiryAndPopupTools
         };
 
         $need($auth->hasModule('enquiries'), 'Enquiries can be changed only by users with the Enquiries section.');
-        // 3.34 second review N6: nothing still moving to Applications for a person without them, never a moved twin
+        // 3.34 second review N6: never a moved twin
         $enquiry = $db->one('SELECT idp, data, stav, anonymizovano, prirazeno, waiting_since FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
             ?? throw new \InvalidArgumentException('The enquiry does not exist. Use list_enquiries.');
         if ($name === 'delete_enquiry') {

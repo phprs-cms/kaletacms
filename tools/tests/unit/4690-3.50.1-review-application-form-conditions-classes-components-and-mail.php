@@ -65,7 +65,6 @@ if (extension_loaded('pdo_sqlite')) {
     $r690Pdo->exec("CREATE TRIGGER r690_locked BEFORE DELETE ON ka_posta BEGIN SELECT RAISE(ABORT, 'lock wait timeout'); END");
     $r690Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
     (new ReflectionProperty(Kaleta\Core\Db::class, 'pdo'))->setValue($r690Db, $r690Pdo);
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'english'))->setValue($r690Db, false);
     $r690Settings = new Kaleta\Core\Settings($r690Db);
     (new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($r690Settings, ['mail_mode' => 'smtp', 'smtp_host' => '127.0.0.1', 'smtp_port' => '1',
         'smtp_encryption' => 'zadne', 'smtp_user' => '', 'mail_from' => 'web@example.com', 'site_name' => 'R690']);

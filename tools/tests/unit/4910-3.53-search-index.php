@@ -92,7 +92,7 @@ check('3.53 A3: the job search_index runs after the mail and the webhooks, with 
     $a3State(['db_version' => '140']), $a3State([SearchIndex::STATE => '1:350', SearchIndex::WAITING => ':40']), $a3State([SearchIndex::STATE => Search::VERSION . ':0', SearchIndex::WAITING => '40:12']),
     $a3State([SearchIndex::WAITING => '12:0']), $a3State([SearchIndex::WAITING => '0:12']),
     Kaleta\Core\Settings::DEFAULTS[SearchIndex::STATE] ?? null, Kaleta\Core\Settings::DEFAULTS[SearchIndex::WAITING] ?? null,
-    array_intersect([SearchIndex::STATE, SearchIndex::WAITING], array_merge(Kaleta\Core\Settings::keysWith('export'), Kaleta\Core\Settings::keysWith('mcp'), Kaleta\Core\SiteExport::SETTINGS)),
+    array_intersect([SearchIndex::STATE, SearchIndex::WAITING], array_merge(Kaleta\Core\Settings::keysWith('export'), Kaleta\Core\Settings::keysWith('mcp'), Kaleta\Core\Settings::keysWith('export'))),
 ], [
     true, true, [0, 'any', 'Search index filled in'], true,
     [false, [1, 0], false], [true, [1, 350], false], [true, [2, 0], false], [true, [1, 0], true], [true, [1, 0], false],

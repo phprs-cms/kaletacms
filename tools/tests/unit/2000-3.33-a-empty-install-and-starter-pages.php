@@ -17,7 +17,7 @@ check('3.33 M2: the installer\'s starter titles in the site language – the leg
     [['Úvod', 'O nás', 'Služby', 'Kontakt'], ['Home', 'About us', 'Services', 'Contact'], ['Úvod', 'O nás', 'Služby', 'Kontakt']]);
 check('3.33 M2: the starter record is an internal setting (never exported, never set over MCP)', [
     array_key_exists(StarterPages::SETTING, Kaleta\Core\Settings::DEFAULTS),
-    in_array(StarterPages::SETTING, Kaleta\Core\SiteExport::SETTINGS, true),
+    in_array(StarterPages::SETTING, Kaleta\Core\Settings::keysWith('export'), true),
 ], [true, false]);
 $i333Form = (string) file_get_contents(KALETA_ROOT . '/system/views/install/form.php');
 check('[source-pin] 3.33 M2: the installer offers the empty site for a move next to the starter sites and the export', [

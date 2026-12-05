@@ -493,32 +493,4 @@ final class ApplicationMove
         ChangeLog::write($app, Applications::SECTION, 'move', mb_substr($text, 0, 255));
         Events::record($app->db(), 'applications.moved', 'info', mb_substr($text, 0, 255), ['moved' => $moved, 'direction' => $direction, 'deals' => array_values(array_unique($deals)), 'contacts_deleted' => $contacts]);
     }
-
-    /* ---------- moved from Core\Applications (3.47) ---------- */
-
-    /**
-     * While migration 0120 still moves job enquiries (3.34 review M3 – a large site moves over several requests): the SQL
-     * condition on ka_poptavky that leaves out the enquiries still to move (job sources, idp up to applications_move_until),
-     * so nobody without Applications reads them in Enquiries meanwhile; null when nothing is moving. The sources are numbers
-     * read from the database, written into the SQL as literals. $table: the name or alias the query gives ka_poptavky. Read
-     * through Core\EnquiryVisibility::visible() (3.34 second review N6).
-     */
-    public static function movingCondition(Db $db, Settings $s, string $table = '{poptavky}'): ?string
-    {
-        $until = $s->get('applications_move_until');
-        if (!ctype_digit($until) || (int) $until <= 0) {
-            return null;
-        }
-        $sources = Jobs::sources($db);
-
-        return $sources === [] ? null : 'NOT (' . $table . ".zdroj IN ('" . implode("','", $sources) . "') AND " . $table . '.idp <= ' . (int) $until . ')';
-    }
-
-    /** How many job enquiries migration 0120 has still to move (the notice on the list); 0 when nothing is moving. */
-    public static function movingLeft(Db $db, Settings $s): int
-    {
-        $condition = self::movingCondition($db, $s);
-
-        return $condition === null ? 0 : (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE NOT (' . $condition . ')');
-    }
 }

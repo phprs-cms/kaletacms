@@ -14,9 +14,11 @@ WB_FEATURES=(); for e in $(printf %s "$WB_EXT" | tr ',' ' ') whistleblowing; do 
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=extensions&action=save" -d "_csrf=$(csrf)" -d tab=extensions "${WB_FEATURES[@]}" -d "claude_destructive=$(sq "SELECT COALESCE((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'claude_destructive'), '1')")"
 expect "3.2 whistleblowing: switched on under Features, the other features kept" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")" "$WB_EXT,whistleblowing"
 check "whistleblowing: the module tells the administrator the channel is off and offers the setup" 200 "/admin.php?module=whistleblowing" 'name="readers'
-curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=whistleblowing&action=settings" -d "_csrf=$(wb_csrf)" -d enabled=1 -d "readers[]=$WB_ADMIN" -d retention=24 --data-urlencode "intro=Oznámení řeší compliance officer."
-retention_apply whistleblowing_retention_months=24 # 3.50.1: a shorter period from the section's form waits for the confirmation
-expect "whistleblowing: the setup is saved – on, the reader, the retention" "$(sq "SELECT CONCAT((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'whistleblowing_enabled'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'whistleblowing_readers'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'whistleblowing_retention_months'))")" "1|$WB_ADMIN|24"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=whistleblowing&action=settings" -d "_csrf=$(wb_csrf)" -d enabled=1 -d "readers[]=$WB_ADMIN" -d retention=6 --data-urlencode "intro=Oznámení řeší compliance officer."
+# 4.0: the section's form carries no retention field – the period lives in Settings → Privacy and cookies only (a stray
+# retention=6 is ignored); the channel keeps the default 24 months until it is changed there
+expect "whistleblowing: the setup is saved – on, the reader; the section's form leaves the retention alone (the default 24)" \
+  "$(sq "SELECT CONCAT((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'whistleblowing_enabled'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'whistleblowing_readers'), '|', (SELECT COUNT(*) FROM ka_nastaveni WHERE promenna = 'whistleblowing_retention_months'))")|$(setting_plain whistleblowing_retention_months)" "1|$WB_ADMIN|0|24"
 # 3.3.3 (N53): a site with a CAPTCHA still loads none on the channel – the provider would learn who reports
 sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('captcha_provider','turnstile'),('captcha_site_key','test-site'),('captcha_secret','test-secret') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)" > /dev/null
 check "whistleblowing: the public form with the introduction" 200 "/_report" 'name="text"'
@@ -25,6 +27,7 @@ expect "3.15 N46: the report page has a CSP that keeps it on this site and no Re
   "$(curl -s -D - -o /dev/null "$B/_report" | tr -d '\r' | grep -ciE "^content-security-policy: default-src 'self';.*img-src 'self' data:;.*frame-src 'none'|^referrer-policy: no-referrer$" || true)|$(curl -s -D - -o /dev/null "$B/" | tr -d '\r' | grep -ciE '^content-security-policy:|^referrer-policy: no-referrer$' || true)" "2|0"
 grep -q 'compliance officer' "$WORK/response" && grep -q 'noindex' "$WORK/response" && ! grep -q 'googletagmanager\|data-souhlas=\|cookies-lista\|<script src="https://\|challenges.cloudflare.com\|cf-turnstile' "$WORK/response" \
   && echo "  ok     whistleblowing: the page is not indexed and carries no tracking code, consent bar, CAPTCHA or third-party script" || { echo "  CHYBA  whistleblowing page privacy"; ERRORS=$((ERRORS+1)); }
+[ -f "$WORK/cv.pdf" ] || printf '%%PDF-1.4 test CV\n' > "$WORK/cv.pdf" # made by 0820 in a full run; a partial run (ONLY=1060) has none
 cp "$WORK/response" "$WORK/formular.html"; WB_TIME=$(field_value as_cas); WB_SIGNATURE=$(field_value as_podpis)
 as_backdate oznameni WB_TIME WB_SIGNATURE
 WB_HTTP=$(curl -s -o "$WORK/response" -w '%{http_code}' -X POST "$B/_report" -F "as_cas=$WB_TIME" -F "as_podpis=$WB_SIGNATURE" --form-string "text=Vedoucí skladu falšuje evidenci docházky." -F name= -F contact= -F "files[]=@$WORK/cv.pdf")

@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace Kaleta\Core;
 
 /**
- * Settings keys of Kaleta 1.4.0 and older => current keys. Since 2.0 the settings answer only to the current keys; the old
- * ones are still needed in three places:
- *
- *  - updates: a site updated from 1.4.0 or older finishes the update request with its own code, which may write its old
- *    keys (verze_db…) once more after migration 0026 renamed them – adopt() moves them, Migration reads verze_db;
- *  - the Claude connection: update_settings keeps accepting old keys, so no connection breaks;
- *  - an export of 1.4.0 or older carries old keys (Core\SiteImport).
+ * Settings keys of Kaleta 1.4.0 and older => current keys: the alias map of MCP update_settings, so a Claude connection that
+ * still sends nazev_webu… keeps working (Mcp\Handlers\SettingsTools; Core\SiteImport reads it for old exports too).
+ * adopt() stays until 4.1 only because the update request of 3.61 calls it (unit 5522).
  */
 final class OldSettingsKeys
 {
@@ -123,11 +119,7 @@ final class OldSettingsKeys
         return ($m = Language::settingKey($key, ['nazev_webu', 'popis_webu'])) !== null ? self::KEYS[$m[0]] . '_' . $m[1] : $key;
     }
 
-    /**
-     * Moves rows still stored under an old key to the current key and deletes them. Such a row is newer than the current
-     * one: the release that ran an update writes its own keys again after migration 0026 renamed them (the migration
-     * number above all).
-     */
+    /** Moves rows still stored under an old key to the current key and deletes them (kept until 4.1, see above). */
     public static function adopt(Db $db): void
     {
         $keys = array_keys(self::KEYS);

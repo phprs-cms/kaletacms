@@ -375,14 +375,6 @@ final class Health
                 : t('Lists whose filter {{…}} nothing fills: %d – on an item page such a list shows no items, elsewhere every item. Give the filter a field of the item, or remove it.', $listFilters['count']),
                 $details ? $places : []);
         }
-        // 3.3.3 (N63): content imported before 3.3.2 was checked again with today's sanitizers
-        $recheck = ImportRecheck::state($siteSettings);
-        if ($recheck !== null) {
-            $add(t('Operation'), t('Imported content'), $recheck['done'] ? 'ok' : 'varovani', ($recheck['done']
-                ? t('checked again with the sanitizers of 3.3.3: %d records, %d changed', $recheck['checked'], $recheck['changed'])
-                : t('being checked again with the sanitizers of 3.3.3 by the background tasks: %d records so far, %d changed', $recheck['checked'], $recheck['changed']))
-                . ($recheck['changed'] > 0 ? ' – ' . t('only risky markup was removed; the version before is in the history of each news item, page or collection item') : ''));
-        }
         // 3.12.1 (N312-2): a time zone conversion that runs too long, skipped a table or left values as they were
         $zoneConversion = TimeZoneConversion::latest($db);
         if ($zoneConversion !== null && ($zoneConversion['finished_at'] === null || strtotime((string) $zoneConversion['finished_at']) > time() - 30 * 86400)) {

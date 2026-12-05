@@ -1,17 +1,17 @@
 echo "== 3.57 B: a release that needs a PHP extension this server lacks – not offered, never installed, named in System status"
 # A signed channel of its own (a throwaway key in system/aktualizace.pub, put back at the end): a release whose signed manifest
 # needs an extension no server has, the same release with a forged list, and a package whose own bootstrap needs it.
-S7B_PORT=$((PORT + 49)); S7B_DIR="$WORK/kanal357"; mkdir -p "$S7B_DIR"
+# 4.0: the release is N.99.90 of the running major N (RUN_MAJOR, bootstrap.sh) – newer than the running version
+S7B_PORT=$((PORT + 49)); S7B_V="$RUN_MAJOR.99.90"; S7B_DIR="$WORK/kanal357"; mkdir -p "$S7B_DIR"
 cp "$WORK/web/system/aktualizace.pub" "$WORK/aktualizace357.pub"
 S7B_SAVED=$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) SEPARATOR '\n') FROM ka_nastaveni WHERE promenna IN ('update_url', 'update_channel')")
 cat > "$WORK/vydani357.php" <<'PHP'
 <?php
-[$site, $dir, $port] = [$argv[1], $argv[2], $argv[3]];
+[$site, $dir, $port, $version] = [$argv[1], $argv[2], $argv[3], $argv[4]];
 require $site . '/system/bootstrap.php';
 $pair = sodium_crypto_sign_keypair();
 $sk = sodium_crypto_sign_secretkey($pair);
 file_put_contents($site . '/system/aktualizace.pub', base64_encode(sodium_crypto_sign_publickey($pair)) . " test357\n");
-$version = '3.99.90';
 $bootstrap = (string) preg_replace("/const KALETA_VERSION = '[^']*';/", "const KALETA_VERSION = '$version';", (string) file_get_contents($site . '/system/bootstrap.php'));
 $needs = (string) preg_replace("/const KALETA_REQUIRED_EXTENSIONS = \[/", "const KALETA_REQUIRED_EXTENSIONS = ['no_such_ext_357', ", $bootstrap);
 $zip = new ZipArchive();
@@ -31,7 +31,7 @@ file_put_contents($dir . '/package.json', json_encode(Kaleta\Core\Signature::sig
 // only a recommended extension missing: offered, System status says what the new version will do without it
 file_put_contents($dir . '/recommended.json', json_encode(Kaleta\Core\Signature::signManifest($base + ['rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => ['also_missing_357']]], $sk)));
 PHP
-php "$WORK/vydani357.php" "$WORK/web" "$S7B_DIR" "$S7B_PORT"
+php "$WORK/vydani357.php" "$WORK/web" "$S7B_DIR" "$S7B_PORT" "$S7B_V"
 (cd "$S7B_DIR" && exec php -S "127.0.0.1:$S7B_PORT" > /dev/null 2>&1) & S7B_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$S7B_PORT/needs.json" && break; sleep 0.2; done
 s7b_source() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$S7B_PORT/$1'), ('update_channel', 'latest'), ('update_cache', ''), ('update_seen', '')" > /dev/null; }
@@ -39,31 +39,31 @@ s7b_source() { sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update
 s7b_source needs.json
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
 expect "3.57 B2: a release whose signed list needs a missing extension is not offered – Backups names the extension" \
-  "$(grep -c 'Verze 3.99.90 potřebuje rozšíření PHP no_such_ext_357, které tento server nemá' "$WORK/response")/$(grep -c 'value="3.99.90"' "$WORK/response")" "1/0"
+  "$(grep -c "Verze $S7B_V potřebuje rozšíření PHP no_such_ext_357, které tento server nemá" "$WORK/response")/$(grep -c "value=\"$S7B_V\"" "$WORK/response")" "1/0"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/s357-status.html" "$B/admin.php?module=status"
 expect "3.57 B3: System status – the Updates row and the row of the offered version's extensions say what is missing" \
-  "$(grep -c 'verze 3.99.90 potřebuje rozšíření PHP no_such_ext_357' "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c 'Rozšíření PHP verze 3.99.90' "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c 'Rozšíření zip' "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')" "yes/yes/yes"
+  "$(grep -c "verze $S7B_V potřebuje rozšíření PHP no_such_ext_357" "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c "Rozšíření PHP verze $S7B_V" "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c 'Rozšíření zip' "$WORK/s357-status.html" | sed 's/^[1-9][0-9]*$/yes/')" "yes/yes/yes"
 mcp get_health '{}' > "$WORK/response"
-expect "3.57 B3: get_health names the version as available and the problem" "$(grep -c '3.99.90' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c 'no_such_ext_357' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')" "yes/yes"
+expect "3.57 B3: get_health names the version as available and the problem" "$(grep -c "$S7B_V" "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')/$(grep -c 'no_such_ext_357' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')" "yes/yes"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
-curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update" -d "_csrf=$(csrf)" -d "verze=3.99.90"
+curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update" -d "_csrf=$(csrf)" -d "verze=$S7B_V"
 expect "3.57 B2: install() refuses it too (the signed list), nothing written" "$([ -f "$WORK/web/image/test-ext357.txt" ] && echo written || echo none)/$(grep -c 'Nic se nenainstalovalo' "$WORK/response")" "none/1"
 
 s7b_source forged.json
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
 expect "3.57 B2: a list changed after signing refuses the whole manifest – nothing offered" \
-  "$(grep -c 'Informace o aktualizaci není podepsaná vydavatelem Kalety' "$WORK/response")/$(grep -c 'value="3.99.90"' "$WORK/response")" "1/0"
+  "$(grep -c 'Informace o aktualizaci není podepsaná vydavatelem Kalety' "$WORK/response")/$(grep -c "value=\"$S7B_V\"" "$WORK/response")" "1/0"
 
 s7b_source package.json
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
-S7B_OFFERED=$(grep -c 'value="3.99.90"' "$WORK/response")
-curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update" -d "_csrf=$(csrf)" -d "verze=3.99.90"
+S7B_OFFERED=$(grep -c "value=\"$S7B_V\"" "$WORK/response")
+curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=settings&action=update" -d "_csrf=$(csrf)" -d "verze=$S7B_V"
 expect "3.57 B2: a manifest without the list offers it, but the package's own list refuses the installation before a file is written" \
   "$S7B_OFFERED/$([ -f "$WORK/web/image/test-ext357.txt" ] && echo written || echo none)/$(grep -c 'potřebuje rozšíření PHP no_such_ext_357' "$WORK/response")/$([ -f "$WORK/web/storage/udrzba.lock" ] && echo maintenance || echo live)" "1/none/1/live"
 
 s7b_source recommended.json
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
-S7B_OFFERED=$(grep -c 'value="3.99.90"' "$WORK/response")
+S7B_OFFERED=$(grep -c "value=\"$S7B_V\"" "$WORK/response")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/s357-status.html" "$B/admin.php?module=status"
 expect "3.57 B3: only a recommended extension missing – offered, and System status says the new version runs without it" \
   "$S7B_OFFERED/$(grep -c 'používá také also_missing_357' "$WORK/s357-status.html")" "1/1"

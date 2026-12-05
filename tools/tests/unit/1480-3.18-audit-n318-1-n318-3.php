@@ -27,13 +27,12 @@ check('3.18 N318-2 OAuth::refreshWait – under 30 refreshes an hour no wait; at
     Kaleta\Front\OAuth::refreshWait(30, '2026-10-20 11:10:00', $now318), Kaleta\Front\OAuth::refreshWait(45, '2026-10-20 11:00:00', $now318),
     Kaleta\Front\OAuth::refreshWait(30, null, $now318), Kaleta\Front\OAuth::refreshWait(30, '2026-10-20 13:30:00', $now318), Kaleta\Front\OAuth::REFRESH_LIMIT, Kaleta\Front\OAuth::REFRESH_WINDOW],
     [0, 0, 0, 600, 1, 3600, 3600, 30, 3600]);
-// N318-2: the indexes of the status queries – a migration for existing sites, the same keys in schema.sql for new ones
-$migration318 = (string) @file_get_contents(KALETA_SYSTEM . '/sql/migrace/0102-claude-status-indexes.sql');
+// N318-2: the indexes of the status queries (migration 0102, part of the 4.0 baseline)
 $schema318 = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-check('[source-pin] 3.18 N318-2 migration 0102 adds the status indexes, schema.sql has them, KALETA_DB_VERSION is at least 102', [
-    str_contains($migration318, 'ALTER TABLE ka_api_tokeny ADD KEY ix_tokeny_druh_expirace (druh, expirace);'), str_contains($migration318, 'ALTER TABLE ka_oauth_rotated ADD KEY ix_oauth_rotated_at (rotated_at);'),
-    str_contains($schema318, 'KEY ix_tokeny_druh_expirace (druh, expirace)'), str_contains($schema318, 'KEY ix_oauth_rotated_at (rotated_at)'), KALETA_DB_VERSION >= 102, Migration::latest() === KALETA_DB_VERSION],
-    [true, true, true, true, true, true]);
+check('[source-pin] 3.18 N318-2 schema.sql has the status indexes, KALETA_DB_VERSION is the latest migration', [
+    str_contains($schema318, 'KEY ix_tokeny_druh_expirace (druh, expirace)'), str_contains($schema318, 'KEY ix_oauth_rotated_at (rotated_at)'), Migration::latest() === KALETA_DB_VERSION],
+    [true, true, true]);
+
 // N318-3: every revocation of an OAuth connection forgets its rotation records
 $forget318 = [];
 foreach (['src/Front/OAuth.php', 'src/Admin/Account.php', 'src/Admin/Modules/Users.php', 'src/Admin/PasswordReset.php', 'src/Core/SecurityHygiene.php'] as $file318) {

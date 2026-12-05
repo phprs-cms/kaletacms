@@ -6,6 +6,8 @@
 --
 -- This file is always the complete current schema for a new installation. Every change is also written
 -- as a migration to system/sql/migrace/NNNN-popis.sql, so existing sites update by themselves.
+-- 4.0: the migrations up to the final 3.x release, database version 145 (Core\Migration::BASELINE), are gone and 4.0
+-- refuses an older database; this file is that baseline plus the 4.x migrations in the folder.
 
 SET NAMES utf8mb4;
 
@@ -1459,7 +1461,8 @@ CREATE TABLE ka_firewall_log (
 
 -- Fleet console (2.9, Kaleta\Fleet): a Kaleta install with the extension "fleet" keeps the sites paired with it – each
 -- site's public key (it signs its heartbeat), the latest heartbeat, the uptime the console checks itself, the update ring,
--- and the site's token for relaying Claude's calls. One-time pairing codes are stored as hashes.
+-- and the customer it belongs to. One-time pairing codes are stored as hashes. The relay_* columns are never written or
+-- read; they stay until 4.1 (its first migration drops them), because 3.61 code restored by a failed 4.0 update still reads them.
 CREATE TABLE ka_fleet_sites (
     id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name            VARCHAR(150) NOT NULL DEFAULT '',

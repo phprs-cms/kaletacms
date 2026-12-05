@@ -12,20 +12,20 @@ sq "CREATE TABLE ka_n55_backup AS SELECT * FROM ka_nastaveni WHERE promenna IN (
 sq "INSERT INTO ka_stitky (nazev, seo_link, jazyk) VALUES ('Move 314', 'move-314', 'en')" > /dev/null # 3.14: a tag's language version moves with the site
 sq "INSERT INTO ka_presmerovani (z_adresy, na_adresu, typ, vytvoreno) VALUES ('stara-uvodni-stranka', '', 301, '$(site_time)')" > /dev/null # 3.18.2: a redirect to the home page (stored with an empty target) moves too
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=transfer&action=export" -d "_csrf=$TOKEN"
-# 3.14: the same content in export format 3 (English keys) – only on request, from the code; a second later, so the two
-# archives never share the name of one second
+# 4.0 (SCHEMA-7): the export of the administration writes format 3; the same content in format 2 (the keys of 1.8–3.61) only
+# on request, from the code; a second later, so the two archives never share the name of one second
 sleep 1
-MOVE3_EXPORT=$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); echo Kaleta\Core\SiteExport::create($app->db(), $app->settings(), 3)["soubor"];')
-mv "$WORK/web/storage/zalohy/$MOVE3_EXPORT" "$WORK/presun3.zip"
-unzip -p "$WORK/presun3.zip" obsah.json > "$WORK/obsah3.json" 2>/dev/null || true
-expect "3.14: export format 3 has the English header, table and column names, the default export stays format 2" \
-  "$(php -r '$h = json_decode(rtrim(rtrim((string) fgets(fopen($argv[1], "rb"))), ",") . "}", true); $t = file_get_contents($argv[1]); echo $h["format_version"] ?? "-", "|", isset($h["settings"]["site_name"]) ? "settings" : "-", "|", (int) str_contains($t, "\n\"tags\":["), "|", (int) str_contains($t, "\n\"stitky\":["), "|", (int) str_contains($t, "\"slug\":\"move-314\",\"language\":\"en\"");' -- "$WORK/obsah3.json")|$(unzip -p "$WORK/presun3.zip" README.txt | grep -c 'Format 3 holds the same')" \
-  "3|settings|1|0|1|1"
+MOVE2_EXPORT=$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); echo Kaleta\Core\SiteExport::create($app->db(), $app->settings(), 2)["soubor"];')
+mv "$WORK/web/storage/zalohy/$MOVE2_EXPORT" "$WORK/presun2.zip"
 sq "DELETE FROM ka_stitky WHERE seo_link = 'move-314'" > /dev/null
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('company_map', 'social_facebook', 'social_linkedin'); INSERT INTO ka_nastaveni SELECT * FROM ka_n55_backup; DROP TABLE ka_n55_backup;
   DELETE FROM ka_facts WHERE fact_key IN ('n55promo', 'n55note')" > /dev/null
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=transfer"; MOVE_EXPORT=$(grep -o 'export-[0-9]*-[0-9]*-[0-9a-f]*\.zip' "$WORK/response" | head -1)
 curl -s -b "$JAR" -o "$WORK/presun.zip" -X POST "$B/admin.php?module=transfer&action=download" -d "_csrf=$(csrf)" -d "soubor=$MOVE_EXPORT" # 3.46 review L5: only a POST
+unzip -p "$WORK/presun.zip" obsah.json > "$WORK/obsah3.json" 2>/dev/null || true
+expect "4.0 (SCHEMA-7): the default export is format 3 – English header (with the time zone) and table keys, the column names as keys" \
+  "$(php -r '$h = json_decode(rtrim(rtrim((string) fgets(fopen($argv[1], "rb"))), ",") . "}", true); $t = file_get_contents($argv[1]); echo $h["format_version"] ?? "-", "|", isset($h["settings"]["site_name"]) ? "settings" : "-", "|", (int) (($h["time_zone"] ?? "") !== ""), "|", (int) str_contains($t, "\n\"tags\":["), "|", (int) str_contains($t, "\n\"stitky\":["), "|", (int) str_contains($t, "\"seo_link\":\"move-314\",\"jazyk\":\"en\"");' -- "$WORK/obsah3.json")|$(unzip -p "$WORK/presun.zip" README.txt | grep -c '^pages (stranky)')" \
+  "3|settings|1|1|0|1|1"
 sq "DELETE FROM ka_booking_services WHERE name = 'Move test'" > /dev/null
 MEDIA_IN_ZIP=$(unzip -Z1 "$WORK/presun.zip" | grep -c '^media/.')
 [ "$MEDIA_IN_ZIP" -gt 0 ] && echo "  ok     the export carries the media ($MEDIA_IN_ZIP files)" || { echo "  CHYBA  no media in the export"; ERRORS=$((ERRORS+1)); }
@@ -70,9 +70,7 @@ expect "3.3.2: news HTML from the export is sanitized, its structure and classes
 sq "UPDATE ka_novinky SET text = REPLACE(text, '$N6_PAYLOAD', '')" > /dev/null
 expect "3.3.3 (N55, N50): the import drops javascript: in company_map, a social link and a text fact; a valid link and ordinary text came along" "$("${MYSQL[@]}" "$DB2" -N -e "SELECT CONCAT_WS('|', (SELECT COUNT(*) FROM ka_nastaveni WHERE hodnota LIKE '%javascript:%'), (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'social_linkedin'), (SELECT GROUP_CONCAT(fact_key ORDER BY fact_key) FROM ka_facts WHERE fact_key LIKE 'n55%'))")" "0|https://www.linkedin.com/company/n55|n55note"
 expect "accounts and secrets stay on the new site (users, site address, tokens)" "$("${MYSQL[@]}" "$DB2" -N -e "SELECT CONCAT_WS('/', (SELECT COUNT(*) FROM ka_uzivatele), (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_url'), (SELECT COUNT(*) FROM ka_nastaveni WHERE promenna IN ('webhook_secret', 'smtp_password') AND hodnota <> ''), (SELECT COUNT(DISTINCT autor) FROM ka_novinky))")" "1/$B2/0/1"
-# 3.2: an export made before 3.2 knew Bookings as core – its booking set-up switches the feature on; from 3.2 the export's own choice counts
-MOVE_BOOKINGS=$(cd "$ROOT" && php -r 'require "system/bootstrap.php"; echo version_compare(KALETA_VERSION, "3.2.0", "<") ? 1 : 0;')
-expect "3.2: the booking set-up came along; Bookings follow the export's version (an export from before 3.2 switches them on)" "$("${MYSQL[@]}" "$DB2" -N -e "SELECT CONCAT((SELECT COUNT(*) FROM ka_booking_services WHERE name = 'Move test'), '|', (SELECT FIND_IN_SET('bookings', hodnota) > 0 FROM ka_nastaveni WHERE promenna = 'extensions'))")" "1|$MOVE_BOOKINGS"
+expect "3.2: the booking set-up came along; Bookings follow the export's own choice of extensions" "$("${MYSQL[@]}" "$DB2" -N -e "SELECT CONCAT((SELECT COUNT(*) FROM ka_booking_services WHERE name = 'Move test'), '|', (SELECT FIND_IN_SET('bookings', hodnota) > 0 FROM ka_nastaveni WHERE promenna = 'extensions'))")" "1|0"
 [ "$("${MYSQL[@]}" "$DB2" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'tasks_token'")" != "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'tasks_token'")" ] && echo "  ok     the new site keeps its own cron address" || { echo "  CHYBA  the cron address came from the old site"; ERRORS=$((ERRORS+1)); }
 MOVED_MEDIA=$("${MYSQL[@]}" "$DB2" -N -e "SELECT obr_poloha FROM ka_media ORDER BY ido LIMIT 1")
 [ -n "$MOVED_MEDIA" ] && [ -f "$WORK/web2/$MOVED_MEDIA" ] && echo "  ok     the media files are on the new site" || { echo "  CHYBA  media file $MOVED_MEDIA"; ERRORS=$((ERRORS+1)); }
@@ -87,7 +85,7 @@ curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o "$WORK/response" "$B2/admin.php?module=
 grep -q 'id="soubor-kaleta"' "$WORK/response" && { echo "  CHYBA  a site with content still offers the import form"; ERRORS=$((ERRORS+1)); }
 expect "a site with content refuses another import" "$(curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o /dev/null -w '%{redirect_url}' -X POST "$B2/admin.php?module=transfer&action=kaleta_select" -d "_csrf=$(csrf)" -d "soubor=$MOVE_FILE" | grep -c 'kaleta')|$(curl -s -b "$JAR_MOVE" -o - "$B2/admin.php?module=transfer&action=kaleta&file=$MOVE_FILE" | grep -c 'name="potvrzeni"')" "1|0"
 expect "3.14: a tag keeps its language version when the site moves" "$("${MYSQL[@]}" "$DB2" -N -e "SELECT CONCAT(jazyk, ':', seo_link) FROM ka_stitky WHERE nazev = 'Move 314'")" "en:move-314"
-# 3.14: export format 3 into a clean install gives the same site as format 2 – counts and the main rows of every main table
+# 3.14: export format 2 into a clean install gives the same site as format 3 (the default since 4.0) – counts and the main rows of every main table
 # (dates in the site's wall time, as written), the settings that travel and the tag links
 roundtrip314() { "${MYSQL[@]}" --default-character-set=utf8mb4 "$1" -N -e "SET SESSION group_concat_max_len = 16000000; SELECT CONCAT_WS('|',
   (SELECT SHA2(GROUP_CONCAT(CONCAT_WS(':', ids, seo_link, titulek, jazyk, IFNULL(preklad_z, '-'), zobrazit, SHA2(IFNULL(text, ''), 256), SHA2(IFNULL(stavba, ''), 256)) ORDER BY ids), 256) FROM ka_stranky WHERE smazano IS NULL),
@@ -111,21 +109,21 @@ curl -s -o /dev/null -X POST "$B2/install.php" --data-urlencode "db_host=$DB_HOS
   --data-urlencode "nazev_webu=Nový web 314" -d web=export -d user=admin -d jmeno=Tester -d email= --data-urlencode "password=$PASSWORD" --data-urlencode "password2=$PASSWORD" -d 'rozsireni[]=novinky' -d 'rozsireni[]=customers' -d 'rozsireni[]=pipeline'
 rm -f "$JAR_MOVE"; curl -s -c "$JAR_MOVE" -b "$JAR_MOVE" -o "$WORK/response" "$B2/admin.php"; curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o /dev/null -X POST "$B2/admin.php" -d "_csrf=$(csrf)" -d user=admin --data-urlencode "password=$PASSWORD"
 curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o "$WORK/response" "$B2/admin.php?module=transfer"
-location=$(curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o /dev/null -w '%{redirect_url}' -X POST "$B2/admin.php?module=transfer&action=upload" -F "_csrf=$(csrf)" -F "soubor=@$WORK/presun3.zip;type=application/zip")
+location=$(curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o /dev/null -w '%{redirect_url}' -X POST "$B2/admin.php?module=transfer&action=upload" -F "_csrf=$(csrf)" -F "soubor=@$WORK/presun2.zip;type=application/zip")
 curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o "$WORK/response" "$location"; MOVE314=$(printf '%s' "$location" | sed 's/.*file=//')
-grep -q "Export webu „Testovací firma“" "$WORK/response" && grep -q 'name="potvrzeni"' "$WORK/response" && echo "  ok     3.14: the preview reads a format-3 export (site name from its English header)" || { echo "  CHYBA  3.14: preview of a format-3 export: $location"; ERRORS=$((ERRORS+1)); }
+grep -q "Export webu „Testovací firma“" "$WORK/response" && grep -q 'name="potvrzeni"' "$WORK/response" && echo "  ok     the preview reads a format-2 export (site name from its Czech header)" || { echo "  CHYBA  preview of a format-2 export: $location"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o /dev/null -X POST "$B2/admin.php?module=transfer&action=kaleta_run" -d "_csrf=$(csrf)" -d "soubor=$MOVE314" -d potvrzeni=1
 for i in $(seq 1 80); do
   curl -s -b "$JAR_MOVE" -c "$JAR_MOVE" -o "$WORK/response" -X POST "$B2/admin.php?module=transfer&action=kaleta" -d "_csrf=$(csrf)" -d "soubor=$MOVE314"
   grep -q "Web je naimportovaný\|Import se zastavil" "$WORK/response" && break
 done
-grep -q "Web je naimportovaný" "$WORK/response" && echo "  ok     3.14: a format-3 export imports in batches" || { echo "  CHYBA  3.14 format-3 import: $(sed 's/<[^>]*>//g' "$WORK/response" | grep -i 'import\|chyb' | head -5)"; ERRORS=$((ERRORS+1)); }
-expect "3.14: export format 3 → clean install = export format 2 → clean install (counts, main rows, settings, tag links)" "$(move_counts "$DB2")/$(category_counts "$DB2")/$(roundtrip314 "$DB2")" "$ROUNDTRIP2"
+grep -q "Web je naimportovaný" "$WORK/response" && echo "  ok     a format-2 export imports in batches" || { echo "  CHYBA  format-2 import: $(sed 's/<[^>]*>//g' "$WORK/response" | grep -i 'import\|chyb' | head -5)"; ERRORS=$((ERRORS+1)); }
+expect "export format 2 → clean install = export format 3 → clean install (counts, main rows, settings, tag links)" "$(move_counts "$DB2")/$(category_counts "$DB2")/$(roundtrip314 "$DB2")" "$ROUNDTRIP2"
 expect "3.14: … and its media files came along" "$(cd "$WORK/web2" && find media -type f ! -name '.*' | wc -l | tr -d ' ')" "$MEDIA_IN_ZIP"
 # 3.7 security review N37-2, N37-10, N37-11: an export with a page on a system address (its subpage, and a later page with
 # the first free slug), a category address with a newline, categories against the tree rules, one with an item's address,
 # texts in an unknown language and an assignment across collections – imported by the rules of a save, the result says what changed
-cp "$WORK/presun.zip" "$WORK/presun37.zip"
+cp "$WORK/presun2.zip" "$WORK/presun37.zip" # its keys are the Czech table names the script below adds to
 OTHER37=$(sq "SELECT COALESCE(MIN(idp), 0) FROM ka_kolekce_polozky WHERE idk <> $PRODUKTY")
 php -r '$z = new ZipArchive(); $z->open($argv[1]); $d = json_decode((string) $z->getFromName("obsah.json"), true); [$idk, $sub, $other, $top] = array_map("intval", array_slice($argv, 2));
   $d["stranky"][] = ["ids" => 9701, "titulek" => "Form 37", "seo_link" => "form", "zobrazit" => 1, "text" => "<p>Form 37</p>"];

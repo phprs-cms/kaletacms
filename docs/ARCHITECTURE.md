@@ -96,8 +96,7 @@ importers will need it too. An admin module reads the request, calls Core and re
 - **A setting:** a key with its default in `Core\Settings::DEFAULTS`, a row in `Core\Settings::DECLARATIONS` (3.50: `tab` and
   `type` for a form field, and the flags `secret`, `export`, `mcp`, `per_language`, `lazy` that are true for it) and, with a tab,
   a `$field(...)` row in `system/views/admin/settings/<tab>.php`. Code asks `Settings::fields()`, `keysWith(flag)` and
-  `claudeMaySet(key)`; the old lists (`Vault::SECRET_SETTINGS`, `SiteExport::SETTINGS`, `Settings::PER_LANGUAGE`, `LAZY`) stay
-  only as mirrors for code of older releases during an update, held equal by unit 4541 (`php tools/settings.php <key>` shows all).
+  `claudeMaySet(key)` (4.0: the mirror lists of 3.49 are gone; `php tools/settings.php <key>` shows all).
 - **A public route:** after the page cache, a row `[method, exact path or anchored pattern, handler]` in
   `Front\Kernel::ROUTES` and a private `route…()` method that returns `null` when the address is not its own (feature off,
   wrong token), so the next row gets a turn. Rows run top to bottom; unit 4531 holds the full ordered list of handlers, so a
@@ -105,7 +104,8 @@ importers will need it too. An admin module reads the request, calls Core and re
   firewall, maintenance …) stay as code in `handle()`.
 - **A migration:** the full change in `schema.sql`, a new file in `system/sql/migrace/` with the next number, and
   `KALETA_DB_VERSION` raised in `system/bootstrap.php`; then `php tools/schema-doc.php` and `tools/test-migrations.sh`.
-  Write it for MySQL and MariaDB alike.
+  Write it for MySQL and MariaDB alike. Since 4.0 `schema.sql` is the baseline (`Migration::BASELINE`, 145): the folder
+  holds only the migrations after it, and 4.0 refuses an older database (the maintenance page, one page in the admin).
 - **A builder element:** a class in `Builder\Elements\` registered in `Build::ELEMENTS`, its content fields, allowed tags
   and base CSS; an English entry in `Mcp\Vocabulary`.
 - **A new kind of task target:** `Inbox::TARGETS`, `Inbox::parse`, `Tasks::cleanTarget` and `sweep`, `Assignment::KINDS`

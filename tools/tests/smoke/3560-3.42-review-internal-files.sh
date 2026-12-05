@@ -60,6 +60,9 @@ expect "3.42 review L5: four people replacing a file five times each at once –
   "0000|21:21:21|21|21|0"
 
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=delete" -d "_csrf=$R342G_TOKEN" -d "id=$R342G_FILE"
+# deleting a folder needs a proof within Auth::VERIFIED_WINDOW (FreshProof::ADMIN_ACTIONS) – a loaded machine can take longer
+# than the ten minutes from the proof before the section to here, so the administrator confirms again, as on "Confirm it is you"
+proof_fresh "$JAR"
 for R342G_ID in $R342G_BOARD $R342G_BOARD2 $R342G_GENERAL; do
   curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=internal_files&action=folder_delete" -d "_csrf=$R342G_TOKEN" -d "id=$R342G_ID"
 done

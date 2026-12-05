@@ -159,13 +159,10 @@ check('3.9.2 N392-2: the rule System status looks for is the one media/.htaccess
 check('3.9.2 N392-4: a German "Vor- und Nachname" field is the name of a lead',
     array_map(fn (string $l): bool => preg_match((string) (new ReflectionClassConstant(Kaleta\Core\EnquiryDelivery::class, 'NAME_LABEL'))->getValue(), $l) === 1, ['Vor- und Nachname', 'Name', 'Jméno a příjmení', 'Firmenname', 'Unternehmen']),
     [true, true, true, false, false]);
-preg_match("/<<<'HTACCESS'\n(.*?)\nHTACCESS/s", (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0084-media-htaccess.php'), $n67Migration);
-// 3.15 (N72): migration 0098 carries the newer file (the header rules match an upper-case extension too) and replaces the one 0084 wrote
-preg_match("/<<<'HTACCESS'\n(.*?)\nHTACCESS/s", (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0098-media-htaccess-case.php'), $n72Migration);
-check('[source-pin] 3.9.2 N67 / 3.15 N72: migration 0098 writes exactly the media/.htaccess of the package and replaces the one of 0084 (3.9.2)', [
-    ($n72Migration[1] ?? '') . "\n" === $n67Htaccess, str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0098-media-htaccess-case.php'), "'" . hash('sha256', ($n67Migration[1] ?? '') . "\n") . "'"),
+// 4.0: the migrations that wrote it (0084, 0098) are gone with the baseline; the package's file keeps the case-blind rules
+check('3.9.2 N67 / 3.15 N72: media/.htaccess of the package carries the header rule System status looks for, every rule blind to case', [
     str_contains($n67Htaccess, (string) (new ReflectionClassConstant(Kaleta\Core\Health::class, 'MEDIA_HEADER_RULE'))->getValue()),
-    preg_match_all('/<FilesMatch "\(\?i\)/', $n67Htaccess)], [true, true, true, 3]);
+    preg_match_all('/<FilesMatch "\(\?i\)/', $n67Htaccess)], [true, 3]);
 check('3.9.1 Navigation: the phone sheet resets the gap of its lists and puts the arrow of a group where a toggle has it', [
     str_contains($navCss, '.ka-nav-menu[popover] ul { flex-direction: column; gap: 2px; }'),
     str_contains($navCss, '.ka-nav-menu[popover] .podmenu > .menu-skupina::after { margin-inline: 0 calc(1.375rem - 0.2em); }'),
@@ -179,7 +176,7 @@ check('3.9 WpImport::itemLanguage: a single-language export never guesses a lang
 check('3.9 UXM-11: the cookie bar text and policy link per language are settings with the type of their base (form, MCP, archive import)', [
     Kaleta\Core\SettingsRules::checkable('cookies_text_de'), Kaleta\Core\SettingsRules::checkable('cookies_policy_url_en'), Kaleta\Core\SettingsRules::checkable('cookies_mode_de'),
     Kaleta\Core\SettingsRules::verifyValue('cookies_policy_url_de', '/de/datenschutz'), Kaleta\Core\SettingsRules::verifyValue('cookies_policy_url_de', 'javascript:alert(1)'),
-    Kaleta\Core\SettingsRules::verifyValue('cookies_text_de', ' Wir verwenden Cookies. '), in_array('cookies_text', Kaleta\Core\Settings::PER_LANGUAGE, true)],
+    Kaleta\Core\SettingsRules::verifyValue('cookies_text_de', ' Wir verwenden Cookies. '), in_array('cookies_text', Kaleta\Core\Settings::keysWith('per_language'), true)],
     [true, true, false, '/de/datenschutz', null, 'Wir verwenden Cookies.', true]);
 
 $wpTmp = sys_get_temp_dir() . '/kaleta-wp-' . bin2hex(random_bytes(4));

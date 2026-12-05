@@ -17,10 +17,11 @@ check('3.59 Arabic folding: taa marbuta as ha, one alef, no harakat or tatweel �
     [Search::normalize('نصيحة التمرين رقم 1'), Search::normalize('نَصِيحَـــة'), Search::normalize('ٱلجودة إلى أعلى')],
     ['نصيحه التمرين رقم 1', 'نصيحه', 'الجوده الي اعلي']);
 
-// the smoke section that checks migration 0089 holds the background jobs while it reads the emptied index
+// 4.0: migration 0089 is part of the baseline, so the smoke section no longer runs it – it empties the Arabic news index
+// itself and only then lets the search_index job fill it, before the search that must find the post
 $f359Smoke = (string) file_get_contents(KALETA_ROOT . '/tools/tests/smoke/1320-right-to-left-an-arabic-language-version-data.sh');
-$f359Hold = strpos($f359Smoke, 'background_jobs hold; background_jobs settle');
-$f359Read = strpos($f359Smoke, 'SC_INDEX=$(sq ');
-$f359Resume = strpos($f359Smoke, 'background_jobs resume');
-check('3.59 the 0089 smoke check holds the background jobs before the admin request and resumes them only after reading the index',
-    $f359Hold !== false && $f359Read !== false && $f359Resume !== false && $f359Hold < $f359Read && $f359Read < $f359Resume, true);
+$f359Empty = strpos($f359Smoke, "hledani = NULL WHERE idc = \$SC_NEWS");
+$f359Fill = $f359Empty === false ? false : strpos($f359Smoke, 'fill_search_index', $f359Empty);
+$f359Search = $f359Fill === false ? false : strpos($f359Smoke, '--data-urlencode "q=نصيحه"', $f359Fill);
+check('4.0 the Arabic index check empties the news index, fills it through the search_index job and only then searches (no 0089 data migration)',
+    $f359Empty !== false && $f359Fill !== false && $f359Search !== false && !str_contains($f359Smoke, '0089-arabic-search-index'), true);

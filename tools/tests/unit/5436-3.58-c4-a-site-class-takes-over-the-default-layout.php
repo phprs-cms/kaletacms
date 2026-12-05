@@ -25,7 +25,6 @@ if (extension_loaded('pdo_sqlite')) {
     $c5436Pdo->exec("INSERT INTO ka_tridy VALUES ('karta', '{\"zaklad\":{\"zobrazeni\":\"grid\"}}', '', ''), ('obal', '{}', 'padding: 1rem;', ''), ('prazdna', '{}', '', '')");
     $c5436Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
     (new ReflectionProperty(Kaleta\Core\Db::class, 'pdo'))->setValue($c5436Db, $c5436Pdo);
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'english'))->setValue($c5436Db, false);
     $c5436Saved = HtmlConverter::saveToSite($c5436Db, '<section><div class="karta"><p>a</p><p>b</p></div><div class="obal"><p>c</p></div><div class="prazdna"><p>d</p></div></section>', false);
     $c5436Inner = $c5436Saved['stavba']['deti'][0]['deti'] ?? [];
     check('3.58 C4: saveToSite – .karta (style) and .obal (custom CSS) give the layout, the unstyled .prazdna keeps the container default; said once', [

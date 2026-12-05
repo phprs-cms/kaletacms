@@ -30,7 +30,7 @@ check('3.45 A CPO 6: the office\'s first steps – a colleague, the signature, a
 $a345Lists = A345Kernel::FIRST_STEP_LISTS;
 check('3.45 A: Hide knows three lists – the website\'s, the office\'s and the quotes\' – each its own setting with the default 0, none in a site export', [
     array_keys($a345Lists), array_map(fn (array $l): string => A345Settings::DEFAULTS[$l[0]] ?? 'missing', $a345Lists), $a345Lists['quotes'][1],
-    array_values(array_intersect(array_column($a345Lists, 0), Kaleta\Core\SiteExport::SETTINGS)), in_array('hide_first_steps', A345Kernel::SITE_NEUTRAL_ACTIONS[''], true)],
+    array_values(array_intersect(array_column($a345Lists, 0), Kaleta\Core\Settings::keysWith('export'))), in_array('hide_first_steps', A345Kernel::SITE_NEUTRAL_ACTIONS[''], true)],
     [['', 'office', 'quotes'], ['' => '0', 'office' => '0', 'quotes' => '0'], 'admin.php?module=quotes', [], true]);
 
 // CPO 6: "Office / sales" (was "Enquiries only") with Bookings and Quotes, never prices or content; the base level has a neutral name

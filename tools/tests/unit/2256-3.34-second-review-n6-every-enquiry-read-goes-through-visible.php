@@ -97,11 +97,11 @@ foreach ($n6Exempt as $n6Rel => $n6Needles) {
 }
 check('3.34 second review N6: every SELECT of enquiry rows carries Enquiries::visible() or a named exemption; no exemption is stale', [$n6Seen > 30, $n6Missing, $n6Stale], [true, [], []]);
 
-// the condition itself: a moved twin for everyone, the enquiries still to move for a person without Applications; the table name or alias
+// the condition itself: a moved twin for everyone (4.0: nothing is still moving); the table name or alias
 $n6Settings = new Kaleta\Core\Settings(new Kaleta\Core\Db('mysql:host=127.0.0.1;dbname=none', '', ''));
-(new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '120', 'applications_move_until' => '']);
+(new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '120']);
 $n6Twin = Kaleta\Core\EnquiryVisibility::visible($n6Settings->db(), $n6Settings, true, 'p');
-(new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '118', 'applications_move_until' => '']);
+(new ReflectionProperty(Kaleta\Core\Settings::class, 'values'))->setValue($n6Settings, ['db_version' => '118']);
 check('3.34 second review N6: visible() – a twin is an application with the enquiry\'s idp and date (by the given alias); before migration 0119 nothing to hide', [
     $n6Twin, Kaleta\Core\EnquiryVisibility::visible($n6Settings->db(), $n6Settings, false)],
     ['NOT EXISTS (SELECT 1 FROM {applications} twin WHERE twin.source_enquiry_id = p.idp AND twin.received_at = p.datum)', '1 = 1']);

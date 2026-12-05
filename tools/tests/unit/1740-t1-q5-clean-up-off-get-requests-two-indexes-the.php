@@ -18,8 +18,7 @@ check('[source-pin] T1 Q5: the Enquiries list, the Pages list and the admin kern
     isset($adminCs[Kaleta\Core\Scheduler::JOBS['trash'][2]], $adminDe[Kaleta\Core\Scheduler::JOBS['trash'][2]], $a3312Es[Kaleta\Core\Scheduler::JOBS['trash'][2]]),
     isset(Kaleta\Core\Notifications::cleanups(new Kaleta\Core\App([]))['enquiries'])], // 3.48 B: the clean-up's steps by name (Enquiries::deleteExpired is 'enquiries')
     [false, false, false, 86400, 'any', true, true, true]);
-check('[source-pin] T1 Q5: migration 0118 and the schema add ix_poptavky_datum and ix_notifications_target; the customers sort by activity without a filesort term', [
-    str_contains($t5Schema, 'KEY ix_poptavky_datum (datum)'), str_contains($t5Schema, 'KEY ix_notifications_target (target)'),
-    substr_count((string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0118-cleanup-indexes.sql'), 'ADD KEY'), KALETA_DB_VERSION >= 118, Kaleta\Core\Contacts::SORTS['activity']],
-    [true, true, 2, true, 'c.last_activity_at DESC, c.id DESC']); // 3.34: later releases add migrations of their own
+check('[source-pin] T1 Q5: the schema has ix_poptavky_datum and ix_notifications_target (migration 0118, part of the 4.0 baseline); the customers sort by activity without a filesort term', [
+    str_contains($t5Schema, 'KEY ix_poptavky_datum (datum)'), str_contains($t5Schema, 'KEY ix_notifications_target (target)'), Kaleta\Core\Contacts::SORTS['activity']],
+    [true, true, 'c.last_activity_at DESC, c.id DESC']);
 

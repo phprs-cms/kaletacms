@@ -28,17 +28,17 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - **Tabulky v kódu přes `{novinky}`** (nebo `{news}`, `Core\Names`); nová tabulka = záznam v `system/sql/names.php` (unit test).
   Některé tabulky smí jmenovat jen vyjmenované třídy (unit 2800, 3550).
 - **Změna databáze = dva zápisy:** úplné `system/sql/schema.sql` + migrace `system/sql/migrace/NNNN-popis.sql` + zvýšit
-  `KALETA_DB_VERSION` v `system/bootstrap.php` (hlídá `tools/test.sh`), pak `php tools/schema-doc.php`. Datová migrace je `.php`
-  (vrací funkci `(Db, Settings)`) a má nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`. Běží se starými
+  `KALETA_DB_VERSION` v `system/bootstrap.php` (od 4.0 nad `Migration::BASELINE`), pak `php tools/schema-doc.php`. Datová migrace je `.php`
+  (vrací funkci `(Db, Settings)`, doběhne v jednom běhu) a má nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`. Běží se starými
   třídami (unit 5492): z `Db` a `Settings` jen metody 3.0.0, novější člen jen za `method_exists`/`defined` či
   `KALETA_MIGRATION_AS_OLD_CODE`. Přenositelně pro MySQL i MariaDB, bez odkazu na cílovou tabulku v ON DUPLICATE KEY UPDATE;
   každá migrace projde `php tools/check-migrations.php` a `tools/test-migrations.sh` (čistá instalace je nespouští).
 - **Nastavení:** klíč v `Settings::DEFAULTS` + řádek v `Settings::DECLARATIONS` (záložka, typ, příznaky) + `$field(...)`
-  ve `views/admin/settings/<záložka>.php`; staré seznamy jen zrcadlí (unit 4541). Výchozí texty webu v `Settings::TRANSLATED_DEFAULTS`.
+  ve `views/admin/settings/<záložka>.php`. Výchozí texty webu v `Settings::TRANSLATED_DEFAULTS`.
 - **Vrstvy kódu:** Core neodkazuje na Admin/Front/Builder/Fleet/Mcp, Mcp ne na `Admin\Modules`; pravidlo dat patří do Core
-  (unit 3100, zmrazené výjimky jen ubývají). Přesun do Core nechá starý veřejný název jako přeposlání (unit 4632).
+  (unit 3100, zmrazené výjimky jen ubývají). Po přesunu do Core volající jmenují Core (unit 4632).
 - **Rozšíření** (`Core\Extensions::CATALOG`, `Module::EXTENSION`, `Element::EXTENSION`) jsou vestavěná; vypnuté = modul, prvek,
-  sekce knihovny i trasy zmizí (404). Nové rozšíření zapnuté ve výchozím stavu potřebuje migraci (viz 0016). **Doplňky** jiných vývojářů jen v `extensions/<slug>/` přes `Kaleta\Extension\Api` (`docs/EXTENSIONS.md`);
+  sekce knihovny i trasy zmizí (404). Nové rozšíření zapnuté ve výchozím stavu potřebuje migraci (vzor 0016 v gitu). **Doplňky** jiných vývojářů jen v `extensions/<slug>/` přes `Kaleta\Extension\Api` (`docs/EXTENSIONS.md`);
   kód se nikdy nenahrává z administrace ani nestahuje z internetu.
 - **Role:** správce (2), editor (1 – veškerý obsah, vydává), autor novinek (0 – jen své, nevydává); `Auth::canPublish()`,
   `managedAuthors()`, `articleScope()`; práva k sekcím `ka_uzivatele_prava` (`Users::defaultModules()`); vlastní role (`ka_role`)
@@ -104,7 +104,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - **Pošta vždy přes `Core\Mail::send()`** (fronta `ka_posta`; osoba v předmětu jen do e-mailu, ne do logu); newslettery jen SMTP
   a z cronu; komu jen `Core\Audience::where` (nikdy vlastní `stav = 1`; neznámá hodnota se odmítne,
   nikdy nerozšíří), start s potvrzeným počtem `send(…, $expected)`. Nikdy skutečný e-mail z testu.
-- **Kratší doba uchování** jen přes potvrzení v Nastavení (`Retention::saveOrHold`).
+- **Kratší doba uchování** jen přes potvrzení v Nastavení (`action=retention`).
 - **Nahrávání:** obrázky `Core\Images`, přílohy `Core\Files` (povolené přípony), SVG přes `Svg::sanitize`.
 - **Čas:** databáze drží čas webu; nový kód přes `Core\Clock` (`now()`, `toDb()`, `fromDb()`, `at('-1 hour')`, nikdy `NOW() - INTERVAL`).
 - **Tajné hodnoty** (příznak `secret`, typ `tajne`, TOTP semínka) zapečetěné klíčem z `config.php` – čti a zapisuj přes

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * 3.59 (TESTS-16): the Vydání workflow no longer runs the suites again on a tag. Kontrola runs on every push – a tag too – with
- * the same suites (tools/test.sh on every PHP, test-migrations from v1.0.0, test-update on MySQL and MariaDB); Vydání waits for
+ * the same suites (tools/test.sh on every PHP, test-migrations from v3.61.0 – v1.0.0 before 4.0 –, test-update on MySQL and MariaDB); Vydání waits for
  * it (workflow_run) and makes the draft release only when Kontrola of the tag's own commit succeeded. Pinned here so a later
  * edit of either file cannot leave a tag that is released untested.
  */
@@ -20,7 +20,7 @@ check('3.59 TESTS-16: Vydání runs no test suite itself (Kontrola of the tag do
 check('3.59 TESTS-16: Kontrola runs on every push, tags included, with the suites Vydání used to run', [
     preg_match('/^on:\n  push:\n  pull_request:/m', $r359Checks),
     str_contains($r359Checks, 'smoke) script=tools/test.sh'),
-    str_contains($r359Checks, 'run: tools/test-migrations.sh') && str_contains($r359Checks, 'FROM: v1.0.0'),
+    str_contains($r359Checks, 'run: tools/test-migrations.sh') && str_contains($r359Checks, 'FROM: v3.61.0'),
     str_contains($r359Checks, 'run: tools/test-update.sh'),
 ], [1, true, true, true]);
 check('3.59 TESTS-16: the draft is made only after a successful Kontrola of the commit the tag points to', [

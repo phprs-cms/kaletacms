@@ -1,8 +1,7 @@
 <?php
 /**
  * The "General" tab: the site, the time zone, the home page and news, maintenance and screen mode, sharing and more options.
- * Languages, Security and Agency were part of it until 3.22 (C12) – Settings::SPLIT_FROM_GENERAL. For the variables and the
- * $field function see list.php.
+ * Languages, Security and Agency were part of it until 3.22 (C12). For the variables and the $field function see list.php.
  */
 ?>
 <fieldset>

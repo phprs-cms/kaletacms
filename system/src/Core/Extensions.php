@@ -14,7 +14,8 @@ namespace Kaleta\Core;
  *
  * A feature that is new and switched on by default needs a migration that adds it to sites with a saved choice (0016);
  * one that is off by default needs a migration that switches it on where a site already uses it (0073: bookings and
- * whistleblowing, 3.2; 0135: customers and pipeline, 3.48).
+ * whistleblowing, 3.2; 0135: customers and pipeline, 3.48). These 3.x migrations went in 4.0 (Migration::BASELINE) –
+ * the git history keeps them as the pattern.
  *
  * 3.48 (decision 3): three profiles – cumulative sets a person picks at install or in Features. A profile is derived from
  * the fourth column of CATALOG (the lowest profile that includes the key), so it can never list a key that does not exist,

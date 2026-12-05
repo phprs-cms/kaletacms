@@ -8,12 +8,9 @@ namespace Kaleta\Core;
  * English names of the data model (3.10), read from the map system/sql/names.php.
  *
  * Nothing is renamed: the tables and columns keep their Czech names (owner decisions of 21 and 22 October 2026, docs/ROADMAP.md
- * "Path to 4.0"). physical() lets SQL name a table either way ({news} and {novinky} are both `ka_novinky`), english() gives
- * the English alias. New code may write the English placeholders; old code and add-ons keep working.
- *
- * 3.15 left a bridge for databases whose tables carry the English names: Core\Db finds out which names the database has
- * (setRenamed()) and physical() then gives the English one. No release renames a database, so the bridge only waits for a
- * major release to remove it (docs/design/4.0-data-model.md §4). table() stays the name the code knows a table by.
+ * "Path to 4.0"). table() lets SQL name a table either way ({news} and {novinky} are both `ka_novinky`), english() gives
+ * the English alias. New code may write the English placeholders; old code and add-ons keep working. 4.0 removed the 3.15
+ * bridge for databases with English table names (no release ever renamed one): table() is the name in every database.
  */
 final class Names
 {
@@ -22,9 +19,6 @@ final class Names
 
     /** @var array<string, string>|null English name => today's name, only where they differ */
     private static ?array $aliases = null;
-
-    /** 3.15: the tables of this database carry their English names (renamed by 4.0) – set by Core\Db when it connects or finds out. */
-    private static bool $renamed = false;
 
     /** @return array<string, array{0: string, 1: array<string, string>}> table (without the prefix) => [English name, [column => English column]] */
     public static function map(): array
@@ -36,30 +30,17 @@ final class Names
     }
 
     /**
-     * The name of a table in this database for a placeholder name (3.15): today's name ({news} → novinky), or – in a database
-     * whose tables 4.0 already renamed – the English one ({novinky} → news). $renamed null = what the connected Db found.
+     * The name of a table for a placeholder name: today's name ({news} → novinky). Kept until 4.1 with its 3.15 signature,
+     * because the Migration::statements of 3.61 calls it in the request that installs 4.0 (unit 5522); $renamed is ignored.
      */
     public static function physical(string $name, ?bool $renamed = null): string
     {
-        $table = self::table($name);
-
-        return ($renamed ?? self::$renamed) ? self::english($table) : $table;
-    }
-
-    /** 3.15: whether the tables of the connected database carry their English names (Core\Db sets it, tests may too). */
-    public static function setRenamed(bool $renamed): void
-    {
-        self::$renamed = $renamed;
-    }
-
-    public static function renamed(): bool
-    {
-        return self::$renamed;
+        return self::table($name);
     }
 
     /**
-     * The name 3.x code knows a table by, whatever the database calls it: an English name of a renamed table ({news} →
-     * novinky), anything else as it is. The agent journal, the export and the backup compare tables by it.
+     * The name of a table in the database: an English alias ({news} → novinky), anything else as it is. The agent journal,
+     * the export and the backup compare tables by it.
      */
     public static function table(string $name): string
     {

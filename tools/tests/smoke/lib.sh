@@ -20,7 +20,7 @@ stats_feature() {
 sq() { "${MYSQL[@]}" --default-character-set=utf8mb4 "$DB_NAME" -N -e "$1"; }
 csrf() { grep -o -m1 'name="_csrf" value="[a-f0-9]*"' "$WORK/response" | head -1 | sed 's/.*value="//;s/"//'; }
 # 3.19: slugs_global plays a site the update could not switch (the global keys back through Slug::switchPerLanguage, kept
-# for the manual schema rollback); slugs_everywhere switches it on again through migration 0106 (Slug::enableEverywhere)
+# for the manual schema rollback); slugs_everywhere switches it on again with the checks of migration 0106 (Slug::enableEverywhere)
 slugs_global() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); echo json_encode(Kaleta\Core\Slug::switchPerLanguage($app->db(), $app->settings(), false), JSON_UNESCAPED_SLASHES);'); }
 slugs_everywhere() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); echo json_encode(Kaleta\Core\Slug::enableEverywhere($app->db(), $app->settings()), JSON_UNESCAPED_SLASHES);') > /dev/null; }
 # publish_look: the administrator publishes the draft look (design system, classes, menus – Core\Look) from Site appearance

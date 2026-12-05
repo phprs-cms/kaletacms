@@ -2,27 +2,13 @@
 
 declare(strict_types=1);
 
-/* ---------- 3.50 B2b (Q9): the code reads Settings::DECLARATIONS; the four public lists stay as mirrors for older code during an update ---------- */
+/* ---------- 3.50 B2b (Q9): the code reads Settings::DECLARATIONS; 4.0 (SCHEMA-3) dropped the four mirrors of 3.49 ---------- */
 use Kaleta\Core\Settings as B2bSettings;
 
-// a mirror that drifted from the declaration: the message prints the line to paste (in the order of the declaration)
-$b2bMirrors = [
-    'Kaleta\Core\Vault::SECRET_SETTINGS' => ['secret', Kaleta\Core\Vault::SECRET_SETTINGS],
-    'Kaleta\Core\SiteExport::SETTINGS' => ['export', Kaleta\Core\SiteExport::SETTINGS],
-    'Kaleta\Core\Settings::PER_LANGUAGE' => ['per_language', B2bSettings::PER_LANGUAGE],
-    'Kaleta\Core\Settings::LAZY' => ['lazy', B2bSettings::LAZY],
-];
-$b2bDrift = [];
-foreach ($b2bMirrors as $b2bName => [$b2bFlag, $b2bList]) {
-    $b2bDeclared = B2bSettings::keysWith($b2bFlag);
-    if (array_diff($b2bDeclared, $b2bList) !== [] || array_diff($b2bList, $b2bDeclared) !== [] || count($b2bList) !== count(array_unique($b2bList))) {
-        $b2bDrift[$b2bName] = 'public const array ' . substr($b2bName, strrpos($b2bName, '::') + 2) . " = ['" . implode("', '", $b2bDeclared) . "'];";
-    }
-}
-check('3.50 B2b: the mirrors Vault::SECRET_SETTINGS, SiteExport::SETTINGS, Settings::PER_LANGUAGE and LAZY hold the keys of their flag (a drifted one prints the line to paste)', $b2bDrift, []);
+check('4.0 SCHEMA-3: the mirrors Vault::SECRET_SETTINGS, SiteExport::SETTINGS, Settings::PER_LANGUAGE and LAZY are gone (the oldest update source, 3.61, reads none of them)', [
+    defined('Kaleta\Core\Vault::SECRET_SETTINGS'), defined('Kaleta\Core\SiteExport::SETTINGS'), defined('Kaleta\Core\Settings::PER_LANGUAGE'), defined('Kaleta\Core\Settings::LAZY')], [false, false, false, false]);
 
-// nothing new reads a mirror: a rule over the tree (code only, comments aside) – the mirrors are for the classes of an older
-// release that are in memory during an update, never for new code
+// nothing brings a mirror back: a rule over the tree (code only, comments aside)
 $b2bReads = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYSTEM, FilesystemIterator::SKIP_DOTS)) as $b2bFile) {
     if ($b2bFile->getExtension() !== 'php') {

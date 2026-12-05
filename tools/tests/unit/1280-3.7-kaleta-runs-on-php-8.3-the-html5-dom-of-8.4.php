@@ -160,8 +160,7 @@ check('3.7 N37-1: no sanitizer lets xml:/xlink:/xmlns:/x: or uppercase prefixed 
 check('3.7 N37-1: the sanitizers judge the qualified name and remove that very attribute (the safe href stays), the same on 8.3 and 8.4', [
     Kaleta\Core\Html::safe('<img xml:onerror="a" src="/x.png">'), Kaleta\Core\WpContent::safeHtml('<p><a xml:href="javascript:alert(1)" href="/ok">a</a></p>'),
     Kaleta\Builder\Build::code('<svg><a xlink:href="javascript:alert(1)" xlink:title="t">q</a></svg>'),
-    Kaleta\Core\ImportRecheck::risk('<img xml:onerror=x src=y>'), Kaleta\Core\ImportRecheck::risk('<img onerror=x>'),
-], ['<img src="/x.png">', '<p><a href="/ok">a</a></p>', '<svg><a xlink:title="t">q</a></svg>', 0, 2]);
+], ['<img src="/x.png">', '<p><a href="/ok">a</a></p>', '<svg><a xlink:title="t">q</a></svg>']);
 // the same class in the uploaded-SVG cleaner (XML, every PHP version): iterator_to_array() keyed the attributes by local name,
 // so x:onload hid onload and href hid xlink:href – the live one was never checked
 check('3.7: Svg::sanitize checks every attribute, also one whose local name another attribute shares',

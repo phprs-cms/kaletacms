@@ -5,9 +5,11 @@
  * Core\Migration::files() keys the migrations by their number, so a duplicate number silently drops a file, and a number
  * merged below one a release already shipped never runs on the sites past it. This fails when:
  *  - two files in system/sql/migrace share a number, or a file there is not named NNNN-name.sql|php;
- *  - KALETA_DB_VERSION is not the highest number;
+ *  - KALETA_DB_VERSION is not the highest number – or, while the folder is empty, not the baseline (Core\Migration::BASELINE);
+ *  - a file there has a number at or below the baseline (4.0, BASE: schema.sql is the baseline, the folder starts after it);
  *  - compared with the previous release tag (the newest v* tag reachable from HEAD, or the tag given): a shipped migration
  *    is gone or renamed, or a new migration has a number at or below the highest shipped one.
+ * The migrations at or below the baseline that the previous tag shipped may be gone (4.0 deleted them); nothing above it may.
  * Without git tags (a shallow clone) the tag comparison is skipped and says so; CI fetches the full history.
  *
  * 3.61 (NEW-7): the 3.x line is frozen at FROZEN_3X_RELEASE. After it, a 3.x release (a security patch built on the 3.x
@@ -38,6 +40,37 @@ function by_number(array $names, array &$errors, string $where): array
     ksort($numbers);
 
     return $numbers;
+}
+
+/**
+ * 4.0 (BASE): the rules between the folder, KALETA_DB_VERSION and the baseline. The folder holds only migrations above the
+ * baseline; KALETA_DB_VERSION is the highest of them, or the baseline itself while the folder is empty.
+ *
+ * @param array<int, list<string>> $current number => file names
+ * @return list<string> errors
+ */
+function baseline_errors(array $current, int $dbVersion, int $baseline): array
+{
+    $errors = [];
+    foreach ($current as $number => $names) {
+        if ($number <= $baseline) {
+            $errors[] = sprintf('%s: number %04d is not above the baseline %04d – schema.sql holds everything up to it, a migration starts after it', implode(', ', $names), $number, $baseline);
+        }
+    }
+    $expected = $current === [] ? $baseline : max($baseline, max(array_keys($current)));
+    if ($dbVersion !== $expected) {
+        $errors[] = "KALETA_DB_VERSION ($dbVersion) is not " . ($current === [] ? "the baseline ($expected) – the migration folder is empty" : "the highest migration number ($expected)");
+    }
+
+    return $errors;
+}
+
+/** The baseline Core\Migration::BASELINE names (read from the source, so this tool needs no bootstrap). */
+function migration_baseline(string $root): int
+{
+    preg_match('/const int BASELINE = (\d+);/', (string) file_get_contents("$root/system/src/Core/Migration.php"), $m);
+
+    return (int) ($m[1] ?? 0);
 }
 
 /** NEW-7: true for a 3.x version past FROZEN_3X_RELEASE (never for 3.61 itself or for 4.x). */
@@ -85,12 +118,11 @@ foreach ($current as $number => $names) {
         $errors[] = sprintf('migration number %04d is used twice: %s', $number, implode(', ', $names));
     }
 }
-$latest = $current === [] ? 0 : max(array_keys($current));
+$baseline = migration_baseline($root);
 $bootstrap = (string) file_get_contents("$root/system/bootstrap.php");
 preg_match('/const KALETA_DB_VERSION = (\d+);/', $bootstrap, $m);
-if ((int) ($m[1] ?? -1) !== $latest) {
-    $errors[] = 'KALETA_DB_VERSION (' . ($m[1] ?? '?') . ") is not the highest migration number ($latest)";
-}
+$latest = (int) ($m[1] ?? -1);
+array_push($errors, ...baseline_errors($current, $latest, $baseline));
 
 $git = static function (string $args) use ($root): string {
     return trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' ' . $args . ' 2>/dev/null'));
@@ -115,7 +147,7 @@ if ($tag === '') {
     $shippedLatest = $shipped === [] ? 0 : max(array_keys($shipped));
     foreach ($shipped as $number => $names) {
         foreach ($names as $name) {
-            if (!in_array($name, $current[$number] ?? [], true)) {
+            if ($number > $baseline && !in_array($name, $current[$number] ?? [], true)) {
                 $errors[] = "$name shipped in $tag and is gone or renamed – a shipped migration never changes its number or name";
             }
         }

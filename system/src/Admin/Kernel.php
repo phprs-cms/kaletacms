@@ -189,6 +189,10 @@ final class Kernel
     {
         $app = $this->app;
         $request = $app->request;
+        // 4.0 (CORE-13): a database older than the baseline gets one clear page – no sign-in, no add-on, no migration
+        if (Migration::belowBaseline($app->db()) !== null) {
+            return $this->belowBaseline();
+        }
         \Kaleta\Extension\Registry::boot($app); // add-ons (3.0): their admin pages and tools
         // 3.46 review M2, 3.46.1 (re-audit M2): before any sign-in is read – a restore whose request died is finished first
         // (and the account row read before it forgotten); while another request restores, the accounts are the backup's,
@@ -255,7 +259,7 @@ final class Kernel
             return Response::redirect($app->url('admin.php'));
         }
 
-        // after moving to a new version, clean up the known removed files once (see Updater::REMOVED_FILES)
+        // after moving to a new version, clean up the legacy copies of removed classes once (see Updater::cleanUpRemoved)
         $newVersion = $app->auth()->isAdmin() && $app->settings()->get('cleaned_version') !== KALETA_VERSION;
         if ($newVersion) {
             \Kaleta\Core\Updater::cleanUpRemoved(KALETA_ROOT);
@@ -273,11 +277,6 @@ final class Kernel
                 Migration::writeError($e);
                 $app->session->flash('chyba', t('The database update failed: %s. The site keeps running; install the fix in Settings → Backups and updates, or write to info@kaletacms.com.', $e->getMessage()));
             }
-        }
-
-        // 3.46 review N2: the private files a visitor's request left to seal (migration 0134) – the administrator's requests seal them
-        if ($app->auth()->isAdmin() && $app->settings()->get(\Kaleta\Core\SealedFiles::UNSEALED) === '1') {
-            \Kaleta\Core\SealedFiles::sealAll($app->settings(), 10.0);
         }
 
         // 3.39 (N106): the first administrator request of a new version seals the secrets still in plain text (the daily
@@ -453,6 +452,24 @@ final class Kernel
         return new Response('<!doctype html><html lang="' . e(\Kaleta\Core\Language::code()) . '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
             . '<title>' . e($text) . '</title><p style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">' . e($text) . '</p></html>',
             503, ['Content-Type' => 'text/html; charset=utf-8', 'Retry-After' => '60']);
+    }
+
+    /**
+     * 4.0 (CORE-13): the only page of the administration on a database below the baseline (a manual upload of 4.0 over an
+     * older site, an unfinished 3.x data migration or check of imported content). In the site's language.
+     */
+    private function belowBaseline(): Response
+    {
+        $code = \Kaleta\Core\Language::base(\Kaleta\Core\Language::defaults($this->app->settings()));
+        \Kaleta\Core\Language::set(isset(\Kaleta\Core\Language::ADMIN_LANGUAGES[$code]) ? $code : 'cs', 'admin-');
+        $text = t('Kaleta 4.0 cannot run on this database yet. Install the newest Kaleta 3.x first, let it finish updating the database, then 4.0.');
+        if (str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
+            return new Response((string) json_encode(['ok' => false, 'chyba' => $text], JSON_UNESCAPED_UNICODE), 503, ['Content-Type' => 'application/json', 'Retry-After' => '3600']);
+        }
+
+        return new Response('<!doctype html><html lang="' . e(\Kaleta\Core\Language::code()) . '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+            . '<title>Kaleta</title><p style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">' . e($text) . '</p></html>',
+            503, ['Content-Type' => 'text/html; charset=utf-8', 'Retry-After' => '3600']);
     }
 
     /** Wraps the content in the common admin frame (menu, sign-in bar, messages). */

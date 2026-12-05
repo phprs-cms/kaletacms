@@ -24,11 +24,21 @@ foreach (['Core/Booking.php', 'Core/Menu.php', 'Admin/Modules/Pages.php', 'Admin
     }
 }
 check('3.12 §1.2: lists of names sort through Db::sortText', $plainSort312, []);
-// §1.3: tokens and hashes in utf8mb4_bin – migration 0092 and schema.sql say the same for every column
-preg_match_all('/MODIFY (\w+) ([A-Z]+\(\d+\) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin (?:NOT )?NULL(?: DEFAULT \'\')?)/', (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0092-token-collation.sql'), $m312, PREG_SET_ORDER);
+// §1.3: tokens and hashes in utf8mb4_bin – the 20 columns migration 0092 changed (part of the 4.0 baseline) say so in schema.sql
 $schema312 = (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql');
-check('[source-pin] 3.12 §1.3: the 20 token and hash columns of migration 0092 are utf8mb4_bin in schema.sql too', [count($m312), array_values(array_filter(array_map(
-    fn (array $c): string => preg_match('/\n\s+' . $c[1] . '\s+' . str_replace(' ', '\s+', preg_quote($c[2], '/')) . '[\s,]/', $schema312) === 1 ? '' : $c[1], $m312)))], [20, []]);
+$binary312 = ['uzivatele' => ['obnova_otisk'], 'stat_navstevnici' => ['otisk'], 'api_tokeny' => ['klient', 'otisk'], 'uzivatele_klice' => ['otisk_id'], 'souhlasy' => ['id_souhlasu'],
+    'odberatele' => ['token'], 'oauth_klienti' => ['client_id', 'tajemstvi'], 'oauth_kody' => ['otisk', 'client_id'], 'oauth_rotated' => ['hash', 'client_id', 'salt'],
+    'fleet_sites' => ['public_key'], 'fleet_pairing' => ['code_hash'], 'fleet_kits' => ['sha256'], 'testimonial_requests' => ['token_hash'], 'whistleblowing_cases' => ['code_hash'], 'bookings' => ['token_hash']];
+$notBinary312 = [];
+foreach ($binary312 as $table => $columns) {
+    $block = preg_match('/CREATE TABLE ka_' . $table . ' \((.*?)\n\)/s', $schema312, $t) === 1 ? $t[1] : '';
+    foreach ($columns as $column) {
+        if (preg_match('/\n\s+' . $column . '\s+[A-Z]+\(\d+\) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin/', $block) !== 1) {
+            $notBinary312[] = $table . '.' . $column;
+        }
+    }
+}
+check('3.12 §1.3: the 20 token and hash columns are utf8mb4_bin in schema.sql', [array_sum(array_map('count', $binary312)), $notBinary312], [20, []]);
 // §6: every DATETIME and DATE column is either a moment (converted with the time zone) or a civil date or time (kept)
 $dateColumns312 = [];
 foreach (preg_split('/(?=CREATE TABLE )/', $schema312) ?: [] as $tableSql) {

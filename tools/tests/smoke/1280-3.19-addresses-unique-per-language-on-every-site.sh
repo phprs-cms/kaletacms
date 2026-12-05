@@ -1,9 +1,9 @@
 echo "== 3.19: addresses unique per language on every site, tags per language, redirects by the exact address (migration 0106)"
 # an upgraded site as 3.18.3 left it: the setting off and the global keys in place, a tag shared by a Czech and an English
 # news item, a tag from before 3.14 ('') used only by an English one, redirects the background job has not reached (two
-# of them count as one under the Czech collation) – then the data migration runs by name, as on the first admin visit
-mig319() { sq "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0106-addresses-per-language,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
-  curl -s -b "$JAR" -c "$JAR" -o "$WORK/mig319.html" "$B/admin.php"; rm -f "$WORK"/web/storage/cache/stranky/*.html; }
+# of them count as one under the Czech collation) – then the checks of migration 0106 run (4.0: Core\Slug::switchEverywhere,
+# through enableEverywhere as Settings → Languages runs them; the migration itself is part of the baseline)
+mig319() { slugs_everywhere; rm -f "$WORK"/web/storage/cache/stranky/*.html; }
 slugs_global > /dev/null
 sq "INSERT INTO ka_kategorie (nazev, seo_link, popis, jazyk) VALUES ('News 319', 'news-319', '', 'en')" > /dev/null
 mcp create_news '{"title":"Fair EN 319","category":"News 319","text":"<p>Fair in English 319</p>","tags":"Veletrh 319","publish":true}' > /dev/null

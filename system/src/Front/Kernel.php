@@ -76,10 +76,22 @@ final class Kernel
     /** A preview of the whole site with all drafts and the draft look (signed link, target "web"). */
     private bool $sitePreview = false;
 
+    /** 4.0 (CORE-13): the database is below the baseline – every answer is the maintenance page (handle()). */
+    private bool $belowBaseline = false;
+
     public function __construct(private readonly App $app)
     {
         $app->request->setOrigin($app->settings()->get('site_url'));
         $app->applyTimezone();
+        // 4.0 (CORE-13): on a database older than the baseline (a manual upload over an older site) nothing runs – no add-on,
+        // no migration, no query of a table that may not be there yet
+        if (\Kaleta\Core\Migration::belowBaseline($app->db()) !== null) {
+            $this->belowBaseline = true;
+            $this->view = new View([KALETA_SYSTEM . '/views/front']);
+            $this->news = new NewsRepository($app->db(), $app->settings(), $app->request->basePath());
+
+            return;
+        }
         \Kaleta\Extension\Registry::boot($app); // add-ons (3.0)
         // 3.46 review M2: a restore whose request died is finished before anything else; one under way in another request
         // makes this request send nothing and accept no token (handle())
@@ -87,10 +99,6 @@ final class Kernel
         // after a system update (automatic too) the database is updated right on the first visit, not only after the
         // administrator signs in
         if (\Kaleta\Core\Migration::pending($app->settings())) {
-            if (!in_array($app->request->path(), ['/tasks', '/ulohy'], true)) {
-                \Kaleta\Core\Migration::$seconds = \Kaleta\Core\Migration::VISITOR_SECONDS; // 3.34 third review F2: a visitor waits ~2 s at most, cron does the rest
-                \Kaleta\Core\Migration::$visitor = true; // 3.46 review H1: no file work in a visitor's request
-            }
             // a failed migration must not bring down the whole site: it is logged and the site keeps running (database
             // changes are additive only); the administrator sees it in the administration and can install a fix
             \Kaleta\Core\Migration::safe($app->db(), $app->settings());
@@ -217,6 +225,9 @@ final class Kernel
     public function handle(): Response
     {
         $request = $this->app->request;
+        if ($this->belowBaseline) {
+            return $this->routeBelowBaseline();
+        }
         if ($this->redirect !== null) {
             // a stored redirect of the requested address wins over the generic one: /blog/old-post from a WordPress import
             // still leads to its target after the news slug changed from blog to another one
@@ -310,6 +321,23 @@ final class Kernel
         return new Response('<!doctype html><html lang="' . e(Language::tag(Language::code())) . '"' . Language::dirAttribute(Language::code()) . '><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . e($this->app->settings()->get('site_name')) . '</title>'
             . '<body style="font:18px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div><h1 style="font-size:28px">' . e($this->app->settings()->get('site_name'))
             . '</h1><p>' . e($this->app->settings()->get('maintenance_text')) . '</p></div>', $selfCheck ? 200 : 503, ['Content-Type' => 'text/html; charset=utf-8', 'Retry-After' => '3600', 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * 4.0 (CORE-13): the answer on a database below the baseline. A client of the Claude connection (/mcp, OAuth) gets a clear
+     * JSON-RPC error, everyone else the maintenance page – with 200 for the update's own check of the home page, as always.
+     */
+    private function routeBelowBaseline(): Response
+    {
+        $text = 'Kaleta 4.0 cannot run on this database yet. Install the newest Kaleta 3.x first, let it finish updating the database, then 4.0.';
+        if (preg_match('#^/(mcp|oauth|\.well-known/oauth|\.well-known/openid)#', $this->app->request->path()) === 1) {
+            $message = json_decode((string) file_get_contents('php://input'), true);
+            $id = is_array($message) ? $message['id'] ?? null : null;
+
+            return Response::json(['jsonrpc' => '2.0', 'id' => is_int($id) || is_string($id) ? $id : null, 'error' => ['code' => -32000, 'message' => $text]], 503, ['Retry-After' => '3600']);
+        }
+
+        return $this->routeMaintenance();
     }
 
     /** The stored redirect of an old WordPress parameter address (?p=123, ?page_id=123, ?lang=en), or null to go on. */
@@ -2043,7 +2071,7 @@ final class Kernel
             // never in previews (a single draft, the whole-site preview of drafts, a draft build shown through a shared
             // preview link – ?build=koncept&preview_key, N329-3) or the builder (noindex), and not for signed-in users (their
             // own visits, the editing bar). Real-user speed (2.8) is measured on the same page views.
-            $meta['vitals'] = Stats::isOn($this->app) && $this->app->request->get('preview') === '' && !$this->wantsDraft() && $this->app->auth()->user() === null;
+            $meta['vitals'] = \Kaleta\Core\StatsGate::isOn($this->app) && $this->app->request->get('preview') === '' && !$this->wantsDraft() && $this->app->auth()->user() === null;
         }
 
         if (($meta['obrazek'] ?? '') !== '' && !preg_match('#^https?://#', $meta['obrazek'])) {

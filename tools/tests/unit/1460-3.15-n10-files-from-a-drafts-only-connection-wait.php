@@ -102,15 +102,6 @@ check('3.15 N315-5: only the sections that show content on the site look for wai
     array_values(array_diff(Kaleta\Admin\Kernel::PUBLISHING_MODULES, $n315Idents)), array_values(array_intersect(['enquiries', 'connectors', 'whistleblowing', 'subscribers', 'stats', 'notebook', 'requests'], Kaleta\Admin\Kernel::PUBLISHING_MODULES)),
     Staging315::CHECK_SECONDS >= 60],
     [[], [], true]);
-// N315-12: after a restore, tables left under the other naming scheme are renamed; a table under both names is left and named
-[$n315Renames, $n315Both] = Kaleta\Core\Backup::alignment(['ka_novinky' => true, 'ka_stranky' => true, 'ka_pages' => true, 'ka_settings' => true, 'ka_media' => true, 'ka_ext_shop_orders' => true], 'ka_', false);
-[$n315RenamesEn, $n315BothEn] = Kaleta\Core\Backup::alignment(['ka_novinky' => true, 'ka_stranky' => true, 'ka_pages' => true, 'ka_settings' => true], 'ka_', true);
-check('3.15 N315-12: Backup::alignment – a table only under the other scheme is renamed to the one the site uses, one under both names stays (and is named); unmapped and add-on tables are left alone', [
-    $n315Renames, $n315Both, $n315RenamesEn, $n315BothEn],
-    [['ka_settings' => 'ka_nastaveni'], ['ka_stranky'], ['ka_novinky' => 'ka_news'], ['ka_pages']]);
-check('3.15 N315-12: an add-on install.sql on a renamed database names the English core table (the Migration::statements rewrite)',
-    Kaleta\Core\Migration::statements("CREATE TABLE IF NOT EXISTS ka_ext_shop_orders (id INT, page INT, CONSTRAINT fk_ext_shop_page FOREIGN KEY (page) REFERENCES ka_stranky (ids));", 'ka_', true),
-    ['CREATE TABLE IF NOT EXISTS ka_ext_shop_orders (id INT, page INT, CONSTRAINT ka_fk_ext_shop_page FOREIGN KEY (page) REFERENCES ka_pages (ids))']);
 check('3.15 N315-10: the Enquiries badge and the Dashboard leave spam out, as the list does', Kaleta\Core\EnquiryVisibility::NOT_SPAM, "kategorie <> 'spam'");
 $n42Old = Kaleta\Core\Vault::derive('legacy-secret', 'connectors');
 $n42Sealed = Kaleta\Core\Vault::seal($n42Old, 'client-secret');

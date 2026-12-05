@@ -83,7 +83,7 @@ final class Jobs
             return 0;
         }
         $db = $app->db();
-        // 3.34 second review N6: never a job enquiry migration 0120 is still to move, never a moved twin
+        // 3.34 second review N6: never a moved twin
         $expired = self::expiredApplications($db->all('SELECT idp, zdroj, datum, data FROM {poptavky} WHERE datum < ? AND ' . EnquiryVisibility::visible($db, $app->settings(), false), [Clock::monthsAgo($months)]), self::sources($db), $months, date('Y-m-d H:i:s'));
         if ($expired === []) {
             return 0;

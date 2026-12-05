@@ -5,7 +5,7 @@ declare(strict_types=1);
 /* ---------- 3.50.1 B2 (CODE-c1, CPO-l12): four helpers moved to Core ---------- */
 // Core stopped calling into the administration and Front for page slugs, the edit stamp, enquiry spam and files, the
 // redirect store and the statistics switch. 3.60 (ADMIN-1): the admin modules' forwarders are gone too – every caller names
-// Core (Routes, Clock, EnquiryVisibility, EnquiryFiles, RedirectStore); Front\Stats still forwards to Core\StatsGate.
+// Core (Routes, Clock, EnquiryVisibility, EnquiryFiles, RedirectStore); 4.0 (COMPAT-3): Front\Stats no longer forwards to Core\StatsGate.
 use Kaleta\Admin\Modules\Enquiries as B632Enquiries;
 use Kaleta\Admin\Modules\Pages as B632Pages;
 use Kaleta\Admin\Modules\Redirects as B632Redirects;
@@ -18,21 +18,7 @@ use Kaleta\Core\StatsGate as B632Gate;
 use Kaleta\Core\TeamSummary as B632Team;
 use Kaleta\Front\Stats as B632Stats;
 
-// the signature as text: static, parameters with their types, defaults and by-reference flags, and the return type
-$b632Signature = static function (string $class, string $method): string {
-    $m = new ReflectionMethod($class, $method);
-    $params = array_map(static fn (ReflectionParameter $p): string => (string) $p->getType() . ($p->isPassedByReference() ? ' &' : ' ') . '$' . $p->getName()
-        . ($p->isDefaultValueAvailable() ? ' = ' . var_export($p->getDefaultValue(), true) : ''), $m->getParameters());
-
-    return ($m->isStatic() ? 'static ' : '') . ($m->isPublic() ? 'public ' : 'non-public ') . '(' . implode(', ', $params) . '): ' . (string) $m->getReturnType();
-};
-$b632Mismatch = [];
-foreach (['isOn', 'enabled', 'isBot'] as $b632Method) {
-    if ($b632Signature(B632Stats::class, $b632Method) !== $b632Signature(B632Gate::class, $b632Method)) {
-        $b632Mismatch[] = 'Stats::' . $b632Method;
-    }
-}
-check('3.50.1 B2: Front\\Stats::isOn/enabled/isBot forward with the very signature of Core\\StatsGate', $b632Mismatch, []);
+check('4.0 COMPAT-3: Front\\Stats no longer forwards isOn/enabled/isBot – callers name Core\\StatsGate', array_values(array_filter(['isOn', 'enabled', 'isBot'], static fn (string $m): bool => method_exists(B632Stats::class, $m))), []);
 
 $b632Gone = [];
 foreach ([[B632Pages::class, 'slugReserved'], [B632Pages::class, 'edited'], [B632Pages::class, 'publish'], [B632Enquiries::class, 'deleteAttachments'], [B632Enquiries::class, 'visible'],
@@ -61,16 +47,16 @@ $b632Settings = static function (string $extensions): Kaleta\Core\Settings {
 
     return $s;
 };
-check('3.50.1 B2: the Core helpers answer – reserved slugs (a word of the system, an English system path, a language code; a subpage and a plain slug are free), the edit stamp; Front\\Stats answers what StatsGate answers – the bot rule and the statistics switch', [
+check('3.50.1 B2: the Core helpers answer – reserved slugs (a word of the system, an English system path, a language code; a subpage and a plain slug are free), the edit stamp; StatsGate – the bot rule and the statistics switch', [
     array_map(static fn (string $s): bool => B632Routes::slugReserved($s, null), $b632Slugs),
     [B632Clock::edited(7)['zmenil'], B632Clock::edited(0)['zmenil'], array_keys(B632Clock::edited(3))],
-    array_map(B632Stats::isBot(...), $b632Agents), array_map(B632Gate::isBot(...), $b632Agents),
-    [B632Stats::enabled($b632Settings('statistika')), B632Stats::enabled($b632Settings('-')), B632Gate::enabled($b632Settings('statistika')), B632Gate::enabled($b632Settings('-'))],
+    array_map(B632Gate::isBot(...), $b632Agents),
+    [B632Gate::enabled($b632Settings('statistika')), B632Gate::enabled($b632Settings('-'))],
 ], [
     [true, true, true, true, false, false, true, false],
     [7, null, ['zmeneno', 'zmenil']],
-    [false, true, true, true, false], [false, true, true, true, false],
-    [true, false, true, false],
+    [false, true, true, true, false],
+    [true, false],
 ]);
 
 // the attachment clean-up keeps a file whenever it cannot ask whether an application still lists it (any database error

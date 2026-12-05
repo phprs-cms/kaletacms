@@ -1,6 +1,6 @@
 # Vydání: když Kontrola tagu vX.Y.Z projde, založí se KONCEPT vydání na GitHubu.
 # 3.59 (TESTS-16): testy se tu znovu nepouštějí – Kontrola (kontrola.yml) běží na každý push včetně tagu a pouští tytéž sady
-# (tools/test.sh na všech PHP, test-migrations z v1.0.0 a test-update na MySQL i MariaDB). Tohle workflow čeká na její výsledek
+# (tools/test.sh na všech PHP, test-migrations z v3.61.0 a test-update na MySQL i MariaDB). Tohle workflow čeká na její výsledek
 # (workflow_run) a koncept založí jen tehdy, když Kontrola PRO TENTÝŽ COMMIT TAGU skončila úspěchem; jinak selže a nic nezaloží.
 # Ručně (Run workflow s tagem) jde spustit znovu – i pak jen po úspěšné Kontrole toho tagu.
 # Balíček se tady nepodepisuje – soukromý klíč nepatří do CI (docs/RELEASING.md). Vydavatel pak lokálně spustí

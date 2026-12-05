@@ -13,12 +13,15 @@
  * 3.15: every major version has its own manifest (Core\Updater::manifestFile): a 3.x release writes dist/aktualizace.json,
  * a 4.x release dist/aktualizace-4.json (the stable channel: aktualizace-4-stable.json). The file follows from the version –
  * a 4.0 release can never land in aktualizace.json, which sites before 3.15 read. --major says the release is meant to be
- * a new major version and stops when it is not (a typo in the version would otherwise go to the regular channel).
+ * a new major version and stops when it is not (a typo in the version would otherwise go to the regular channel); an X.0.0
+ * release and its pre-releases (4.0.0-beta.1) need it.
  *   php tools/release.php 4.0.0 --major --url=…/v4.0.0/kaleta-4.0.0.zip --zmena="…"     → dist/aktualizace-4.json
+ *   php tools/release.php 4.0.0-beta.1 --major --url=…/v4.0.0-beta.1/kaleta-4.0.0-beta.1.zip --zmena="…" → dist/aktualizace-4.json
  * Instead of a file, the private key can be passed in the KALETA_KLIC environment variable (base64) - for releasing from GitHub Actions.
  *
  * Creates dist/kaleta-<version>.zip (files tracked by git) and dist/aktualizace.json signed with the private key – with both
- * manifest signatures (3.9): v1 for the installed versions up to 3.8, v2 over every field for 3.9 and later. Never edit
+ * manifest signatures (3.9): v1 ("podpis", still checked at installation by every release from 3.15 on), v2 over every
+ * field (required by 4.0). Never edit
  * the manifest by hand afterwards (not even the URL or a change line): v2 would no longer hold – run this again instead.
  * Keys: tools/klice/vydavatel.key (primary) and tools/klice/zalozni.key (backup, should be kept offline) are PRIVATE - never into git.
  * system/aktualizace.pub carries the public keys (one per line), it is part of the system. Key rotation and revocation: docs/RELEASING.md.
@@ -84,7 +87,7 @@ $releaseMajor = Kaleta\Core\Updater::majorOf($version);
 if ($options['major'] && $releaseMajor <= 3) {
     exit("--major: {$version} is not a new major version (4.0 and later have their own manifest).\n");
 }
-if (!$options['major'] && $releaseMajor > 3 && str_ends_with($version, '.0.0')) {
+if (!$options['major'] && $releaseMajor > 3 && Kaleta\Core\Updater::startsMajor($version)) {
     exit("{$version} starts a new major line – add --major to confirm (it is published in " . Kaleta\Core\Updater::manifestFile($releaseMajor) . ", never in aktualizace.json).\n");
 }
 // the files of the release: the working tree, or (--package) the package that was already built – read from inside the ZIP
@@ -156,14 +159,15 @@ if ($options['package'] === '') {
         }
     }
     // classes of older releases that this one renamed or removed ride along unchanged: an older release installs this package
-    // and, in the same request, may still load its own classes after its cleanup. Every earlier release counts, not only the
-    // previous one – a site may skip releases (1.3 straight to 1.4.1). Each file comes from the newest release that had it.
-    // The new version deletes them on the first admin load (Updater::cleanUpRemoved, 'legacy' list).
+    // and, in the same request, may still load its own classes after its cleanup. Every earlier release of the line counts,
+    // not only the previous one – a site may skip releases. Each file comes from the newest release that had it. A major
+    // release (4.0, PKG) walks only its own line and the final release of the previous major, which keeps its place in the
+    // walk: that is the only release that installs it (Updater::legacyTags). The new version deletes them on the first admin
+    // load (Updater::cleanUpRemoved, 'legacy' list).
     $legacy = [];
     $git = fn (string $args): string => (string) shell_exec('cd ' . escapeshellarg($root) . ' && git ' . $args . ' 2>/dev/null');
-    foreach (array_filter(explode("\n", $git('tag --sort=-v:refname --merged HEAD^ "v*"'))) as $release) {
-        // system/class-aliases.php (1.4–2.0): the autoloader of 1.x requires it on a class it cannot find
-        foreach (array_filter(explode("\n", $git('ls-tree -r --name-only ' . escapeshellarg($release) . ' -- system/src/ system/class-aliases.php'))) as $old) {
+    foreach (Kaleta\Core\Updater::legacyTags(array_values(array_filter(explode("\n", $git('tag --sort=-v:refname --merged HEAD^ "v*"')))), $version) as $release) {
+        foreach (array_filter(explode("\n", $git('ls-tree -r --name-only ' . escapeshellarg($release) . ' -- system/src/'))) as $old) {
             if (!in_array($old, $files, true) && !isset($legacy[$old])) {
                 $content = $git('show ' . escapeshellarg($release . ':' . $old));
                 $zip->addFromString($old, $content);
@@ -191,8 +195,9 @@ $extensions = [
     'recommended' => Kaleta\Core\PhpExtensions::packageList($releaseFile('system/bootstrap.php'), 'KALETA_RECOMMENDED_EXTENSIONS') ?? [],
 ];
 $sha = hash_file('sha256', $zipFile);
-// two signatures (3.9): "podpis" (v1: version|sha256|security flag – the only one installed versions up to 3.8 check) and
-// "podpis2" (v2: every field below, the channel and min_php included – checked by 3.9 and later, Core\Signature::manifestMessage)
+// two signatures (3.9): "podpis" (v1: version|sha256|security flag – every release from 3.15 on, 4.x included, still checks it
+// at installation, so it stays in aktualizace-4.json) and "podpis2" (v2: every field below, the channel and min_php included –
+// checked by 3.9 and later and required by 4.0, Core\Signature::manifestMessage)
 $manifest = Kaleta\Core\Signature::signManifest([
     'verze' => $version, 'vydano' => date('Y-m-d'), 'url' => $options['url'], 'sha256' => $sha,
     'podpis' => '', // filled in by signManifest

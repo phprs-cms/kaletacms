@@ -119,10 +119,8 @@ $check = static function (string $json, string $label, bool $stableManifest = fa
         } else {
             echo "$label: published $published ($age days ago)\n";
         }
-    } elseif ($stableManifest || Updater::needsSignatureV2($m['verze'])) {
-        $errors[] = "$label: chybí podpis v2 (podpis2) – weby od 3.9 manifest odmítnou; podepište ho znovu nástrojem tools/release.php z větve main";
     } else {
-        echo "$label: bez podpisu v2 – vydání před " . Updater::SIGNED_V2_SINCE . ", platí podpis v1 (tak ho čtou weby do 3.8)\n";
+        $errors[] = "$label: chybí podpis v2 (podpis2) – weby od 3.9 manifest odmítnou; podepište ho znovu nástrojem tools/release.php z větve main";
     }
     // 3.57 (review): signature v3 ("podpis3") over the PHP extensions a release needs ("rozsireni") – what installations from 3.57
     // on check (Core\Updater::verified); release.php signs it into every manifest of 3.57.0 or later

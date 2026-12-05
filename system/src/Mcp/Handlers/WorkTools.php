@@ -55,7 +55,7 @@ trait WorkTools
         $results = [];
         $totals = [];
         // never the user accounts (login names, blocked accounts – list_colleagues is what Claude knows of people); job
-        // applications, the job enquiries still moving and the tasks about applications only while the site lets Claude
+        // applications and the tasks about applications only while the site lets Claude
         // read them (applications_claude), as every other tool
         $modules = array_values(array_diff(array_keys((new \Kaleta\Admin\Kernel($this->app))->modules()), ['users']));
         $applications = $this->app->settings()->bool('applications_claude');

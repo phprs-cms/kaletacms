@@ -49,6 +49,8 @@ mkdir -p "$WORK/web/layout/vlastni" && echo '<?php echo "VLASTNI SABLONA";' > "$
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 check "themeless: the site uses the built-in frame, never a custom layout" 200 / "image/sablona.css"
 grep -q "VLASTNI SABLONA" "$WORK/response" && { echo "  CHYBA  a custom layout was used"; ERRORS=$((ERRORS+1)); } || echo "  ok     a custom layout in layout/ is ignored"
+# 4.0: the old 'layout' row goes again – migration 0029 deleted it on every real site, and 4.0 no longer re-runs it (3650 checks no unknown key is stored)
+"${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_nastaveni WHERE promenna = 'layout'"
 "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_nastaveni SET hodnota='0' WHERE promenna='home_page'"
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 check "bez úvodní stránky je úvodem výpis novinek" 200 / "Vítejte v Kaletě"

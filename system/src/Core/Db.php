@@ -23,13 +23,6 @@ final class Db
     /** While a Claude connection runs a tool that changes the site: every content write is journaled for undo (2.17). */
     public ?AgentJournal $journal = null;
 
-    /**
-     * 3.15: whether the tables carry their English names (renamed by 4.0, then rolled back to 3.15). Read when the
-     * connection opens from a marker file in storage/cache (no query), and found out again – one query – only when a
-     * statement names a table the database does not have (tableNamesChanged()). null = not connected yet.
-     */
-    private ?bool $english = null;
-
     /** MySQL/MariaDB "Table … doesn't exist". */
     private const int MISSING_TABLE = 1146;
 
@@ -90,74 +83,18 @@ final class Db
             } catch (\PDOException) {
                 // any database error: the server's mode stays; Backup::create refuses to write an empty backup in that case
             }
-            // 3.15: today's names unless this database was found renamed before (the marker) – no query on a normal site
-            $this->english = $this->marker() !== null && is_file($this->marker());
-            Names::setRenamed($this->english);
         }
 
         return $this->pdo;
     }
 
     /**
-     * 3.15: asks the database which names its tables have – the settings table under today's name (`ka_nastaveni`) or under
-     * its English one (`ka_settings`, after 4.0 renamed the tables) – and remembers the answer in the marker file. Today's
-     * name wins when both exist (a backup from before 4.0 restored over a renamed database). Called when a statement
-     * misses a table, by migrations and after a backup is restored; returns whether the tables carry the English names.
-     */
-    public function detectTableNames(): bool
-    {
-        $pdo = $this->pdo();
-        $today = $this->prefix . Names::physical('nastaveni', false);
-        $english = $this->prefix . Names::physical('nastaveni', true);
-        $stmt = $pdo->prepare('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (?, ?)');
-        $stmt->execute([$today, $english]);
-        $found = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-        // neither (an empty database before the installation): today's names, nothing remembered
-        $this->english = !in_array($today, $found, true) && in_array($english, $found, true);
-        Names::setRenamed($this->english);
-        $marker = $this->marker();
-        if ($marker !== null) {
-            $this->english ? @touch($marker) : (is_file($marker) && @unlink($marker));
-        }
-
-        return $this->english;
-    }
-
-    /** Whether the tables of this database carry their English names (3.15); connects first. */
-    public function englishTables(): bool
-    {
-        $this->pdo();
-
-        return (bool) $this->english;
-    }
-
-    /**
      * The full name of a table in this database, prefix included, for the places that name it without a placeholder
-     * (information_schema, SHOW … LIKE): 'stranky' or 'pages' → ka_stranky, or ka_pages once 4.0 renamed the tables (3.15).
+     * (information_schema, SHOW … LIKE): 'stranky' or its English alias 'pages' → ka_stranky.
      */
     public function tableName(string $table): string
     {
-        return $this->prefix . Names::physical($table, $this->englishTables());
-    }
-
-    /** The marker of a renamed database: one file per database and prefix in storage/cache, there only while renamed. */
-    private function marker(): ?string
-    {
-        return defined('KALETA_ROOT') ? KALETA_ROOT . '/storage/cache/tables-english-' . substr(hash('sha256', $this->dsn . '|' . $this->prefix), 0, 16) : null;
-    }
-
-    /** A statement missed a table: did the names of the tables change since the connection opened (3.15)? */
-    private function tableNamesChanged(\PDOException $e): bool
-    {
-        if ((int) ($e->errorInfo[1] ?? 0) !== self::MISSING_TABLE) {
-            return false;
-        }
-        $before = $this->english;
-        try {
-            return $this->detectTableNames() !== $before;
-        } catch (\PDOException) {
-            return false; // any database error: run() throws the statement's own error
-        }
+        return $this->prefix . Names::table($table);
     }
 
     /**
@@ -185,13 +122,13 @@ final class Db
 
     /**
      * Fills in the table prefix: {novinky} -> `ka_novinky`. The English name of a table works the same (3.10, Core\Names):
-     * {news} -> `ka_novinky`; on a database with English table names (the 3.15 bridge) both give `ka_news`.
+     * {news} -> `ka_novinky`.
      */
     public function sql(string $sql): string
     {
         return preg_replace_callback(
             '/\{([a-z][a-z0-9_]*)\}/',
-            fn (array $m): string => '`' . $this->prefix . Names::physical($m[1], $this->english ?? false) . '`',
+            fn (array $m): string => '`' . $this->prefix . Names::table($m[1]) . '`',
             $sql,
         ) ?? $sql;
     }
@@ -270,17 +207,7 @@ final class Db
     public function run(string $sql, array $params = []): PDOStatement
     {
         $journaled = $this->journal?->aroundRaw($sql, $params);
-        $pdo = $this->pdo(); // connected first: the connection decides which table names sql() writes
-        try {
-            $stmt = $this->statement($pdo, $sql, $params);
-        } catch (\PDOException $e) {
-            // 3.15: a missing table after the tables were renamed (4.0, or its rollback) – once more with the names the
-            // database has now; any other error, or the same answer, is thrown as it is
-            if (!$this->tableNamesChanged($e)) {
-                throw $e;
-            }
-            $stmt = $this->statement($pdo, $sql, $params);
-        }
+        $stmt = $this->statement($this->pdo(), $sql, $params);
         $this->queryCount++;
         if ($journaled !== null) {
             $journaled();

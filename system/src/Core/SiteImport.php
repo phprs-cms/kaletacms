@@ -27,15 +27,13 @@ use Kaleta\Builder\Style;
  * line, so even a large export does not need to fit in memory); preview; data – a database backup, emptying the content
  * and the rows in batches; media – files from the archive in batches; done. The state is a file in storage/import.
  *
- * Formats (Core\ExportFormat): 2 and older as they are; format 3 (English table and column names, 3.14) is turned into
- * the shape of format 2 while it is split, so the steps after the preparation never see the difference.
+ * Formats (Core\ExportFormat): 2 as it is; format 3 (English header and table keys, the default from 4.0) is turned into
+ * the shape of format 2 while it is split, so the steps after the preparation never see the difference. An export of
+ * Kaleta 1.x is refused (refusal()): it goes through a 3.x site first, which converts what 2.0 changed.
  */
 final class SiteImport
 {
-    /**
-     * Tables in the order of import (a folder before media, a collection before its items). Pop-ups come before the builds:
-     * a 1.x export may carry the old Modal element, which becomes a new pop-up (Builder\ModalConversion) next to them.
-     */
+    /** Tables in the order of import (a folder before media, a collection before its items). */
     public const array TABLES = ['kategorie', 'stitky', 'popupy', 'stranky', 'novinky', 'presmerovani', 'tridy', 'casti', 'komponenty', 'sekce', 'menu',
         'kolekce', 'kolekce_sablony', 'kolekce_polozky', 'collection_categories', 'collection_category_texts', 'collection_category_templates', 'collection_item_categories',
         'document_versions', 'media_slozky', 'media', 'facts', 'hours_exceptions', 'notice_log', 'blueprints', 'notebook',
@@ -249,11 +247,9 @@ final class SiteImport
         }
         [$header, $counts] = self::split($json, $work);
         @unlink($json);
-        if (($header['format'] ?? '') !== 'kaleta-export') {
-            throw new \RuntimeException('The file is not a Kaleta export.');
-        }
-        if (ExportFormat::version($header) > ExportFormat::NEWEST || version_compare((string) ($header['kaleta'] ?? '0'), KALETA_VERSION, '>')) {
-            throw new \RuntimeException('The export comes from a newer version of Kaleta – update this site first (Settings → Backups and updates).');
+        $refusal = self::refusal($header);
+        if ($refusal !== null) {
+            throw new \RuntimeException($refusal);
         }
         $state['hlavicka'] = ['kaleta' => (string) ($header['kaleta'] ?? ''), 'vytvoreno' => (string) ($header['vytvoreno'] ?? ''),
             'nazev' => (string) ($header['nastaveni']['site_name'] ?? ''), 'verze_formatu' => ExportFormat::version($header)];
@@ -263,9 +259,31 @@ final class SiteImport
     }
 
     /**
+     * Why a header (with the keys of format 2) cannot be imported here, or null. A Kaleta 1.x export – format 1 of 1.0–1.7,
+     * or format 2 of 1.8 and 1.9 – may carry what 2.0 converted on every site (the per-page Modal element, the old setting
+     * keys), so it goes through a 3.x site first; an export of a newer Kaleta may carry what this one does not know.
+     *
+     * @param array<string, mixed> $header
+     */
+    public static function refusal(array $header): ?string
+    {
+        $version = (string) ($header['kaleta'] ?? '');
+
+        return match (true) {
+            ($header['format'] ?? '') !== 'kaleta-export' => 'The file is not a Kaleta export.',
+            ExportFormat::version($header) < ExportFormat::OLDEST || ($version !== '' && version_compare($version, '2.0.0', '<'))
+                => 'This export comes from Kaleta 1.x. Import it into Kaleta 3.x and export it again.',
+            ExportFormat::version($header) > ExportFormat::NEWEST || version_compare($version !== '' ? $version : '0', KALETA_VERSION, '>')
+                => 'The export comes from a newer version of Kaleta – update this site first (Settings → Backups and updates).',
+            default => null,
+        };
+    }
+
+    /**
      * obsah.json as written by SiteExport has one row per line – read as a stream. Any other layout (e.g. formatted by hand)
      * is read whole, when it is not too large. A format-3 file is written out with the keys of format 2 (ExportFormat):
      * tables under their names of today, rows with today's columns, the header with verze_formatu, vytvoreno, nastaveni.
+     * The header's time zone (format 3) joins the settings when they do not name one: the dates are that zone's wall time.
      *
      * @return array{0: array<string, mixed>, 1: array<string, int>} header with settings, rows per table
      */
@@ -336,6 +354,9 @@ final class SiteImport
             fclose($h);
         }
         $header = is_array($header) ? ExportFormat::headerIn($header) : [];
+        if (is_string($header['time_zone'] ?? null) && $header['time_zone'] !== '' && (is_array($header['nastaveni'] ?? null) || !isset($header['nastaveni']))) {
+            $header['nastaveni'] = ($header['nastaveni'] ?? []) + ['time_zone' => $header['time_zone']];
+        }
         if (is_array($header['nastaveni'] ?? null)) {
             file_put_contents($work . '/nastaveni.json', (string) json_encode($header['nastaveni'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
@@ -420,7 +441,10 @@ final class SiteImport
         $this->notes = [];
         self::$limitNotes = [];
         if ($state['tabulka'] >= count(self::TABLES)) {
-            $this->applySettings((string) $state['soubor'], (string) ($state['hlavicka']['kaleta'] ?? ''), (array) ($state['media_nazvy'] ?? []));
+            $this->applySettings((string) $state['soubor'], (array) ($state['media_nazvy'] ?? []));
+            $note = self::bookingsNote((string) ($state['hlavicka']['kaleta'] ?? ''), $this->db->value('SELECT 1 FROM {booking_services} LIMIT 1') !== null,
+                Extensions::isEnabled($this->settings, 'bookings'));
+            $state['zmeny'] = $note === null ? $state['zmeny'] : array_slice([...(array) $state['zmeny'], $note], 0, 200);
             $state['faze'] = $state['media_celkem'] > 0 ? 'media' : 'hotovo';
             if ($state['faze'] === 'hotovo') {
                 $this->finish();
@@ -428,10 +452,23 @@ final class SiteImport
         }
     }
 
+    /**
+     * 4.0: an export from before 3.2 knew Bookings as part of the core, so its settings never switch the extension on. When it
+     * brings booking services and Bookings is off after its settings, the result says how to turn it on (nothing is switched
+     * on by itself). Pure.
+     *
+     * @return list<string>|null a note of the result
+     */
+    public static function bookingsNote(string $fromVersion, bool $hasServices, bool $bookingsOn): ?array
+    {
+        return $fromVersion !== '' && version_compare($fromVersion, '3.2.0', '<') && $hasServices && !$bookingsOn
+            ? ['The export comes from Kaleta older than 3.2, where Bookings was always on. Its booking services were imported; to use them, switch Bookings on in Extensions.']
+            : null;
+    }
+
     /** One row: cleaned by the table's rules, only columns this site has; false = skipped. */
     private function insert(string $table, array $r): bool
     {
-        $r = $this->liftModals($table, $r);
         $clean = match ($table) {
             'kategorie' => $this->category($r),
             'stitky' => $this->tag($r),
@@ -504,24 +541,6 @@ final class SiteImport
         if ($this->noticeBoards[$idk] !== null) {
             Notices::log($this->db, (int) $item['idp'], 'created', Notices::changes($this->noticeBoards[$idk], null, $item), 'import');
         }
-    }
-
-    /** A 1.x build with the Modal element: the Modal becomes a site pop-up, the build links to it (as the 2.0 migration does). */
-    private function liftModals(string $table, array $r): array
-    {
-        $text = fn (mixed $v): string => is_array($v) ? (string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (string) $v;
-        if (!in_array($table, ['stranky', 'casti', 'kolekce', 'kolekce_sablony', 'komponenty', 'popupy'], true)
-            || !str_contains($text($r['stavba'] ?? null) . $text($r['stavba_koncept'] ?? null), '"typ":"okno"')) {
-            return $r;
-        }
-        $builds = [];
-        foreach (['stavba', 'stavba_koncept'] as $column) {
-            $v = $r[$column] ?? null;
-            $builds[$column] = is_array($v) ? $v : (is_string($v) && $v !== '' ? (json_decode($v, true) ?: null) : null);
-        }
-        [$builds] = \Kaleta\Builder\ModalConversion::convertRow($this->db, $table, $r, $builds);
-
-        return array_replace($r, $builds);
     }
 
     /** @return list<string> */
@@ -1099,8 +1118,7 @@ final class SiteImport
 
     private function mediaRow(array $r): ?array
     {
-        // format 1 named the columns differently (soubor, sirka, vyska, nahled)
-        $file = self::file($r['obr_poloha'] ?? ($r['soubor'] ?? ''));
+        $file = self::file($r['obr_poloha'] ?? '');
         if ((int) ($r['ido'] ?? 0) <= 0 || !str_starts_with(ltrim($file, '/'), 'media/')) {
             return null;
         }
@@ -1109,9 +1127,9 @@ final class SiteImport
         return ['ido' => (int) $r['ido'], 'vlastnik' => $this->admin,
             'sekce' => $folder > 0 && $this->db->value('SELECT 1 FROM {media_slozky} WHERE ids = ?', [$folder]) !== null ? $folder : null,
             'nazev' => self::text($r['nazev'] ?? '', 150), 'popis' => self::text($r['popis'] ?? '', 500), 'autor' => self::text($r['autor'] ?? '', 120),
-            'obr_poloha' => ltrim($file, '/'), 'obr_width' => max(0, min(65535, (int) ($r['obr_width'] ?? ($r['sirka'] ?? 0)))),
-            'obr_height' => max(0, min(65535, (int) ($r['obr_height'] ?? ($r['vyska'] ?? 0)))), 'obr_vel' => max(0, (int) ($r['obr_vel'] ?? 0)),
-            'nahl_poloha' => ltrim(self::file($r['nahl_poloha'] ?? ($r['nahled'] ?? '')), '/'), 'nahl_width' => max(0, min(65535, (int) ($r['nahl_width'] ?? 0))),
+            'obr_poloha' => ltrim($file, '/'), 'obr_width' => max(0, min(65535, (int) ($r['obr_width'] ?? 0))),
+            'obr_height' => max(0, min(65535, (int) ($r['obr_height'] ?? 0))), 'obr_vel' => max(0, (int) ($r['obr_vel'] ?? 0)),
+            'nahl_poloha' => ltrim(self::file($r['nahl_poloha'] ?? ''), '/'), 'nahl_width' => max(0, min(65535, (int) ($r['nahl_width'] ?? 0))),
             'nahl_height' => max(0, min(65535, (int) ($r['nahl_height'] ?? 0))), 'barva' => is_string($r['barva'] ?? null) && preg_match('/^(#[0-9a-f]{6}|-)?$/iD', $r['barva']) ? $r['barva'] : '',
             'ohnisko' => is_string($r['ohnisko'] ?? null) && preg_match('/^(\d{1,3}% \d{1,3}%)?$/D', $r['ohnisko']) ? $r['ohnisko'] : '', 'datum' => self::date($r['datum'] ?? null) ?? date('Y-m-d H:i:s')];
     }
@@ -1121,7 +1139,7 @@ final class SiteImport
      *
      * @param array<string, string> $renamedMedia archive name => saved name of the media files (renameMedia)
      */
-    private function applySettings(string $file, string $fromVersion, array $renamedMedia = []): void
+    private function applySettings(string $file, array $renamedMedia = []): void
     {
         $values = json_decode((string) @file_get_contents(self::workFolder($file) . '/nastaveni.json'), true);
         $values = is_array($values) ? self::renameMedia($values, $renamedMedia) : $values; // the logo media/x.PNG became media/x.png
@@ -1163,11 +1181,6 @@ final class SiteImport
         }
         $this->settings->set('look_draft', '');
         $this->settings->set(StarterPages::SETTING, '{}'); // 3.33 review H1: an export's pages are never sample pages
-        // an export from before 3.2 knew Bookings as part of the core: a site that brings its booking set-up keeps the
-        // feature switched on (as migration 0073 does for an updated site)
-        if (version_compare($fromVersion, '3.2.0', '<') && $this->db->value('SELECT 1 FROM {booking_services} LIMIT 1') !== null) {
-            Extensions::save($this->settings, array_values(array_unique([...Extensions::enabled($this->settings), 'bookings'])));
-        }
     }
 
     /* ---------- 3. media ---------- */

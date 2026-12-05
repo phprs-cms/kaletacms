@@ -75,7 +75,6 @@ final class Scheduler
         'agent_runs' => [3600, 'any', 'Scheduled Claude runs: noticing runs nobody picked up'],
         'booking_reminders' => [3600, 'any', 'Online booking: reminders before the appointment'],
         'quotes' => [3600, 'any', 'Quotes: expired after their validity, the customer\'s links ended, reminders'], // 3.38 (Core\QuoteDelivery::run)
-        'import_recheck' => [0, 'any', 'Imported content checked again with today\'s sanitizers'],
         'media_staging' => [3600, 'any', 'Files waiting for approval: public with the content that uses them, deleted after 30 days'],
         'inbox' => [3600, 'any', 'Notifications: the daily e-mail summary at 8:00, kept 90 days'], // 3.26 (Core\Inbox)
     ];
@@ -236,11 +235,6 @@ final class Scheduler
             'quotes' => fn (App $app): string => QuoteDelivery::run($app), // 3.38: never an amount in the bell
             'media_staging' => fn (App $app): string => MediaStaging::cleanup($app->db()), // 3.15 (N10)
             'inbox' => fn (App $app): string => Inbox::run($app), // 3.26: the daily summary and the clean-up, once a day after 8:00
-            'import_recheck' => function (App $app, string $source): string {
-                $state = ImportRecheck::run($app->db(), $app->settings(), $source === 'cron' ? 20.0 : 2.0); // nothing to do once done (3.3.3, N63)
-
-                return $state === null ? 'not needed' : ($state['done'] ? 'done' : 'checked ' . $state['checked']) . ', changed ' . $state['changed'];
-            },
         ];
         $all = [];
         foreach (self::JOBS as $name => [$interval, $where, $label]) {

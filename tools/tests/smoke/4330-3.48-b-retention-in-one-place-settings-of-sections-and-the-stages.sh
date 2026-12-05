@@ -55,7 +55,7 @@ expect "3.48 review: the ticked confirmation in a save with an invalid field con
 b348_post 'module=settings&tab=cookies' 'module=settings&action=save' -d tab=cookies -d applications_months=6 -d applications_retention_confirm=1 $(b348_switches) > /dev/null
 expect "3.48 review: the ticked confirmation confirms the moved applications" "$(b348_get applications_retention_confirmed)" "$B348_MAXAPP"
 
-# the four old forms: saved without their retention fields they leave every period as it is
+# the four section forms: saved without retention fields they leave every period as it is
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('enquiries_months', '18'), ('job_applications_months', '9'), ('contacts_months', '30'), ('quotes_months', '12'), ('applications_months', '7'), ('applications_pool_months', '20'), ('whistleblowing_retention_months', '60'), ('enquiries_expiry', 'anonymise')" > /dev/null
 B348_BEFORE=$(b348_periods)
 b348_post 'module=enquiries' 'module=enquiries&action=settings' -d triage_assistant=1 > /dev/null
@@ -65,15 +65,12 @@ b348_post 'module=whistleblowing' 'module=whistleblowing&action=settings' $([ "$
 expect "3.48 B2: Enquiries, Applications, Quotes and Whistleblowing saved without their retention fields leave every period unchanged" "$(b348_periods)|$(b348_get triage_assistant)" "$B348_BEFORE|1"
 expect "3.48 B2: the four screens show the period as a line that links to the Privacy tab" \
   "$(admin_page 'module=enquiries' > /dev/null; response_has 'data-retention="enquiries"')$(admin_page 'module=quotes&action=settings' > /dev/null; response_has 'data-retention="quotes"')$(admin_page 'module=applications&action=settings' > /dev/null; response_has 'data-retention="talent_pool"')$(admin_page 'module=whistleblowing' > /dev/null; response_has 'data-retention="whistleblowing"')|$(response_has 'module=settings&amp;tab=cookies#whistleblowing_retention_months')" "1111|1"
-# a page of 3.47 still open posts the old fields: 3.50.1 (D1) – a longer period is saved at once, a shorter one is held for the
-# confirmation screen of Settings (not saved, nothing in the change log until it is confirmed there)
-B348_ELOG=$(b348_logged enquiries)
-B348_HELD=$(b348_post 'module=enquiries' 'module=enquiries&action=settings' -d mesice=6 -d mesice_uchazeci=9 -d po_uplynuti=anonymise -d contacts_months=30)
+# 4.0: the old field names of a page of 3.47 are no longer read – posted to a section's form they change nothing
+b348_post 'module=enquiries' 'module=enquiries&action=settings' -d mesice=6 -d po_uplynuti=delete -d triage_assistant=1 > /dev/null
 b348_post 'module=quotes&action=settings' 'module=quotes&action=settings_save' -d quote_number_format='{YYYY}-{NNNN}' -d quote_valid_days=30 -d quote_vat_rate=21 -d quote_vat_rates=21 -d quote_max_discount=20 -d quote_link_days=30 -d quote_vat_payer=1 -d quotes_months=24 > /dev/null
-expect "3.50.1 D1: a legacy POST saves the longer quotes period; the shorter enquiries period is held for the confirmation screen, not saved and not logged" \
-  "$(b348_get enquiries_months)|$(b348_get quotes_months)|$(( $(b348_logged enquiries) - B348_ELOG ))|$(printf '%s' "$B348_HELD" | grep -c 'module=settings&action=retention&enquiries_months=6$')" "18|24|0|1"
+expect "4.0: the old retention fields posted to Enquiries and Quotes leave every period unchanged" "$(b348_periods)" "$B348_BEFORE"
 retention_apply enquiries_months=6
-expect "3.50.1 D1: confirmed on the screen the shorter enquiries period is saved" "$(b348_get enquiries_months)" "6"
+expect "3.48 B2: a shorter enquiries period confirmed on the confirmation screen of Settings is saved" "$(b348_get enquiries_months)" "6"
 
 # update_settings: cookies_log_months stays settable; a shorter value is logged with both values
 B348_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")

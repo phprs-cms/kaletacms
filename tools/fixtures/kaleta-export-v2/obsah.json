@@ -1,0 +1,25 @@
+{"format":"kaleta-export","verze_formatu":2,"kaleta":"3.61.0","vytvoreno":"2026-12-01T10:00:00+01:00","nastaveni":{"additional_languages":"en","design_system":"{\"barvy\":{\"primarni\":\"#1d4ed8\"}}","site_description":"Malá firma z fixtures","site_language":"cs","site_name":"Fixture 2","site_name_en":"Fixture two","time_zone":"Europe/Prague"},
+"stranky":[
+{"ids":1,"titulek":"Úvod","seo_link":"uvod","popis":"Úvodní stránka","seo_titulek":"","obrazek":"","noindex":0,"canonical_url":"","text":"<p>Vítejte</p>","zobrazit":1,"zverejnit_od":null,"v_menu":1,"poradi":0,"zmeneno":"2026-11-30 09:00:00","jazyk":"","preklad_z":null,"nadrazena":null,"stavba":"{\"v\":1,\"deti\":[{\"id\":\"sek001\",\"typ\":\"sekce\",\"tridy\":[\"karta\"],\"deti\":[{\"id\":\"nad001\",\"typ\":\"nadpis\",\"znacka\":\"h1\",\"obsah\":{\"text\":\"Vítejte ve fixture\"}}]}]}","stavba_koncept":null}
+],
+"kategorie":[
+{"idt":1,"nazev":"Aktuality","seo_link":"aktuality","popis":"","hodnost":0,"jazyk":"","preklad_z":null}
+],
+"stitky":[
+{"ids":1,"nazev":"Trh","seo_link":"trh","jazyk":"","popis":null,"obrazek":""}
+],
+"novinky":[
+{"idc":1,"titulek":"Otevíráme","seo_link":"otevirame","uvod":"<p>Krátce</p>","text":"<p>Otevíráme novou provozovnu.</p>","obrazek":"","obrazek_popis":"","obrazek_autor":"","tema":1,"datum":"2026-11-20 08:30:00","visible":1,"t_slova":"","seo_titulek":"","seo_popis":"","noindex":0,"canonical_url":"","visit":3,"zmeneno":null,"aktualizovano":null,"jazyk":"","preklad_z":null,"autor":"Jana","stitky":[1]}
+],
+"presmerovani":[
+{"idp":1,"z_adresy":"stara-stranka","na_adresu":"uvod","typ":301,"auto_score":null}
+],
+"tridy":[
+{"nazev":"karta","styl":"{\"zaklad\":{\"zobrazeni\":\"flex\",\"smer\":\"column\"}}","css":""}
+],
+"media_slozky":[
+{"ids":1,"nazev":"Fotky"}
+],
+"media":[
+{"ido":1,"sekce":1,"nazev":"Provozovna","popis":"","autor":"","obr_poloha":"media/2026/11/provozovna.jpg","obr_width":4,"obr_height":4,"obr_vel":631,"nahl_poloha":"","nahl_width":0,"nahl_height":0,"barva":"","ohnisko":"","datum":"2026-11-20 08:00:00"}
+]}

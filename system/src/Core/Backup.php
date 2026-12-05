@@ -84,7 +84,7 @@ final class Backup
                 continue; // 3.46 (N156): the restore ledger outlives every restore
             }
             // temporary data is not backed up
-            $structureOnly = in_array(Names::table(substr($table, strlen($db->prefix))), ['stat_navstevnici', 'kontrola_ip'], true); // also under the English names (3.15)
+            $structureOnly = in_array(Names::table(substr($table, strlen($db->prefix))), ['stat_navstevnici', 'kontrola_ip'], true);
             $create = $pdo->query('SHOW CREATE TABLE `' . $table . '`')->fetch(\PDO::FETCH_NUM)[1];
             $write("DROP TABLE IF EXISTS `{$table}`;\n{$create};\n\n");
             if ($structureOnly) {
@@ -372,91 +372,13 @@ final class Backup
         @set_time_limit(300);
         $pdo = $db->pdo();
         try {
-            self::walk($path, $gz, $db->prefix, function (string $statement) use ($pdo, $db): mixed {
-                // 3.15: a table restored under one name replaces its twin under the other – a backup from before 4.0 restored
-                // over the renamed tables (the rollback) leaves no English copy behind, and the other way round
-                $twin = self::twin($statement, $db->prefix);
-                if ($twin !== null) {
-                    $pdo->exec('DROP TABLE IF EXISTS `' . $twin . '`');
-                }
-
-                return $pdo->exec($statement);
-            });
+            self::walk($path, $gz, $db->prefix, fn (string $statement): mixed => $pdo->exec($statement));
         } finally {
             $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-            $db->detectTableNames(); // the restored tables decide which names the site uses now
-            // N315-12: tables the backup did not have (an older backup) or did not reach (a restore that failed half-way)
-            // still carry the other naming scheme – they are renamed to the one the site uses now; a table under both names
-            // stays as it is (nothing is dropped) and the event says which
-            $both = self::alignTableNames($db);
-            if ($both !== []) {
-                Events::record($db, 'backup.tables_both_names', 'warning', t('After the restore, these tables exist under both their old and their English name: %s. Nothing was deleted – ask your developer which copy to keep.', implode(', ', $both)), ['tables' => $both]);
-            }
+            Migration::forgetBaseline(); // the settings it was read from are gone – the migrations after the restore read them again
         }
 
         return $count;
-    }
-
-    /**
-     * After a restore (3.15, N315-12): every table of the map that exists only under the naming scheme the site does not use
-     * now (Db::detectTableNames – the settings table decides) is renamed to the one it uses, in one RENAME TABLE. A table
-     * under both names is left as it is (nothing is dropped – which copy holds the data is for a person to say) and is
-     * returned, so the caller can report it; Status lists tables a migration would recreate empty.
-     *
-     * @return list<string> tables found under both names
-     */
-    public static function alignTableNames(Db $db): array
-    {
-        $english = $db->englishTables();
-        $existing = array_fill_keys(array_map('strval', array_column($db->all('SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?',
-            [addcslashes($db->prefix, '%_\\') . '%']), 't')), true);
-        [$renames, $both] = self::alignment($existing, $db->prefix, $english);
-        if ($renames !== []) {
-            $db->pdo()->exec('RENAME TABLE ' . implode(', ', array_map(fn (string $from, string $to): string => '`' . $from . '` TO `' . $to . '`', array_keys($renames), $renames)));
-        }
-
-        return $both;
-    }
-
-    /**
-     * Which tables to rename after a restore, and which exist under both names (alignTableNames, testable without a database).
-     *
-     * @param array<string, true> $existing table names in the database, prefix included
-     * @return array{0: array<string, string>, 1: list<string>} [old name => new name], tables under both names
-     */
-    public static function alignment(array $existing, string $prefix, bool $english): array
-    {
-        $renames = [];
-        $both = [];
-        foreach (Names::map() as $table => [$englishName]) {
-            if ($englishName === $table) {
-                continue;
-            }
-            [$wanted, $other] = $english ? [$prefix . $englishName, $prefix . $table] : [$prefix . $table, $prefix . $englishName];
-            if (isset($existing[$other]) && isset($existing[$wanted])) {
-                $both[] = $wanted;
-            } elseif (isset($existing[$other])) {
-                $renames[$other] = $wanted;
-            }
-        }
-
-        return [$renames, $both];
-    }
-
-    /**
-     * The other name of the table a DROP TABLE statement of a backup restores (3.15): `ka_news` for `ka_novinky` and back,
-     * null for a table 4.0 does not rename (or any other statement).
-     */
-    public static function twin(string $statement, string $prefix): ?string
-    {
-        if (preg_match('/^DROP TABLE IF EXISTS `([^`]+)`;/', $statement, $m) !== 1 || !str_starts_with($m[1], $prefix)) {
-            return null;
-        }
-        $name = substr($m[1], strlen($prefix));
-        $today = Names::table($name);
-        $twin = $today === $name ? Names::english($name) : $today;
-
-        return $twin !== $name ? $prefix . $twin : null;
     }
 
     /** @param (callable(string): mixed)|null $apply null = check only */
@@ -473,6 +395,7 @@ final class Backup
         $statement = '';
         $count = 0;
         $tables = 0;
+        $settings = [];
         while (($row = $gz ? gzgets($f) : fgets($f)) !== false) {
             if ($statement === '' && (trim($row) === '' || str_starts_with($row, '--'))) {
                 continue;
@@ -484,6 +407,7 @@ final class Backup
                     throw new \RuntimeException(t('The backup contains a foreign table %s – the restore was stopped.', $m[2]));
                 }
                 $tables += str_starts_with($statement, 'CREATE TABLE ') ? 1 : 0;
+                $settings += $apply === null ? self::settingsValues($statement, $prefix) : [];
                 // 3.46 (N156): a restore never touches the restore ledger, even when a file names it – review L7: in any statement
                 // (DELETE, UPDATE, TRUNCATE, RENAME … of a file made by hand), not only the three shapes create() writes
                 if ($apply !== null && !self::namesLedger($statement, $prefix)) {
@@ -501,8 +425,99 @@ final class Backup
             // 3.19.1 (N81): an empty backup (made under NO_BACKSLASH_ESCAPES before 3.19.1) "restored" nothing and said so as a success
             throw new \RuntimeException(t('The backup contains no table – it was made empty, so there is nothing to restore. The restore was stopped.'));
         }
+        $problem = $apply === null ? Migration::baselineProblem($settings) : null;
+        if ($problem === 'database') {
+            // 4.0 (BASE): the migrations up to the baseline are gone, so an older backup could not be brought up to date here
+            throw new \RuntimeException(t('This backup comes from an older Kaleta than 4.0 can restore. Restore it in Kaleta 3.61, then update to 4.0. Nothing was restored.'), self::UNTOUCHED);
+        }
+        if ($problem !== null) {
+            // 4.0 (BASE): a backup at the baseline made while 3.x work was unfinished (a data migration, the recheck of imported
+            // content) – 4.0 has none of that work, so the 4.x migrations after the restore would silently drop it
+            throw new \RuntimeException(t('This backup was made while Kaleta 3.x was still finishing work on the site. Restore it in Kaleta 3.61, let that work finish, then update to 4.0. Nothing was restored.'), self::UNTOUCHED);
+        }
 
         return $count;
+    }
+
+    /**
+     * 4.0 (BASE): the database version a backup's statement records – the row db_version of its settings table – or null when
+     * the statement is something else. Pure.
+     */
+    public static function databaseVersion(string $statement, string $prefix): ?int
+    {
+        $version = self::settingsValues($statement, $prefix, ['db_version'])['db_version'] ?? '';
+
+        return preg_match('/^\d+$/D', $version) === 1 ? (int) $version : null;
+    }
+
+    /**
+     * 4.0 (BASE): the settings ($keys, by default the ones Migration::baselineProblem() reads) that a statement of a backup
+     * inserts into its settings table, setting => value with the SQL literals unescaped; [] for any other statement. Reads
+     * what create() writes – INSERT INTO `<prefix>nastaveni` VALUES (…),(…); with values quoted by PDO::quote (backslash
+     * escapes, or a doubled quote under NO_BACKSLASH_ESCAPES), NULL or a number. Pure.
+     *
+     * @param list<string> $keys
+     * @return array<string, string>
+     */
+    public static function settingsValues(string $statement, string $prefix, array $keys = Migration::BASELINE_KEYS): array
+    {
+        $head = 'INSERT INTO `' . $prefix . 'nastaveni`';
+        if (!str_starts_with($statement, $head) || preg_match('/\G\s*VALUES\b/i', $statement, $m, 0, strlen($head)) !== 1) {
+            return [];
+        }
+        $found = [];
+        $length = strlen($statement);
+        $row = null; // the values of the open tuple
+        for ($i = strlen($head) + strlen($m[0]); $i < $length;) {
+            $char = $statement[$i];
+            if ($row === null) {
+                $row = $char === '(' ? [] : null;
+                $i++;
+            } elseif ($char === "'") {
+                [$row[], $i] = self::sqlString($statement, $i);
+            } elseif ($char === ')') {
+                if (count($row) >= 2 && is_string($row[0]) && in_array($row[0], $keys, true) && !isset($found[$row[0]])) {
+                    $found[$row[0]] = (string) $row[1];
+                }
+                $row = null;
+                $i++;
+            } elseif ($char === ',' || ctype_space($char)) {
+                $i++;
+            } else {
+                $end = strcspn($statement, ',)', $i); // NULL or a number
+                $literal = trim(substr($statement, $i, $end));
+                $row[] = strcasecmp($literal, 'NULL') === 0 ? null : $literal;
+                $i += $end;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The quoted SQL string starting at $at (its opening quote) unescaped, and the position after its closing quote.
+     *
+     * @return array{0: string, 1: int}
+     */
+    private static function sqlString(string $sql, int $at): array
+    {
+        $out = '';
+        $length = strlen($sql);
+        for ($i = $at + 1; $i < $length; $i++) {
+            $char = $sql[$i];
+            if ($char === '\\' && $i + 1 < $length) {
+                $out .= match ($sql[++$i]) { '0' => "\0", 'n' => "\n", 'r' => "\r", 't' => "\t", 'b' => "\x08", 'Z' => "\x1a", default => $sql[$i] };
+            } elseif ($char === "'" && ($sql[$i + 1] ?? '') === "'") {
+                $out .= "'";
+                $i++;
+            } elseif ($char === "'") {
+                return [$out, $i + 1];
+            } else {
+                $out .= $char;
+            }
+        }
+
+        return [$out, $length];
     }
 
     /**

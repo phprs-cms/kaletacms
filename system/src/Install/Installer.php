@@ -234,8 +234,8 @@ final class Installer
             return self::connectionError($e);
         }
         $exists = $db->value(
-            'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (?, ?)',
-            [$d['db_prefix'] . 'uzivatele', $d['db_prefix'] . \Kaleta\Core\Names::physical('uzivatele', true)], // 3.15: also a site 4.0 renamed
+            'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
+            [$d['db_prefix'] . 'uzivatele'],
         );
         if ((int) $exists > 0) {
             return ['db_prefix' => t('Tables with this prefix already exist in the database. Choose another prefix or remove them first.')];
@@ -317,7 +317,7 @@ final class Installer
             if ($d['web'] === 'export') {
                 // "Start from an export" (1.8): an empty site – the content, look and settings come with the import (Import and export)
                 $settings = ['site_name' => $d['nazev_webu'], 'site_url' => $this->request->origin(), 'site_email' => $d['email'], 'site_language' => $siteLanguage, 'german_register' => $this->register,
-                    'time_zone' => $d['casove_pasmo'], 'tasks_token' => $this->tasksToken, 'db_version' => (string) Migration::latest(), 'data_migrations' => implode(',', Migration::DATA), 'extensions' => $extensions === [] ? '-' : implode(',', $extensions),
+                    'time_zone' => $d['casove_pasmo'], 'tasks_token' => $this->tasksToken, 'db_version' => (string) Migration::latest(), 'data_migrations' => implode(',', [...Migration::BASELINE_DATA, ...Migration::DATA]), 'extensions' => $extensions === [] ? '-' : implode(',', $extensions),
                     'slugs_per_language' => '1', // 3.19: schema.sql has no global slug keys – the same address once in each language version
                     \Kaleta\Core\SearchIndex::STATE => \Kaleta\Core\Search::VERSION . ':0', // 3.53: no index of an older version to re-make
                     // 3.33 review H1: an empty record – the pages an export brings are never sample pages (no legacy rule)
@@ -369,7 +369,7 @@ final class Installer
 
             $settings = ['site_name' => $d['nazev_webu'], 'site_url' => $this->request->origin(), 'site_email' => $d['email'], 'site_language' => $siteLanguage, 'german_register' => $this->register,
                 'design_system' => (string) json_encode(\Kaleta\Builder\DesignSystem::preset($siteSettings['predvolba']), JSON_UNESCAPED_SLASHES),
-                'time_zone' => $d['casove_pasmo'], 'tasks_token' => $this->tasksToken, 'home_page' => (string) $home, 'db_version' => (string) Migration::latest(), 'data_migrations' => implode(',', Migration::DATA),
+                'time_zone' => $d['casove_pasmo'], 'tasks_token' => $this->tasksToken, 'home_page' => (string) $home, 'db_version' => (string) Migration::latest(), 'data_migrations' => implode(',', [...Migration::BASELINE_DATA, ...Migration::DATA]),
                 'extensions' => $extensions === [] ? '-' : implode(',', $extensions), 'cookies_policy_url' => $this->request->basePath() . '/' . slugify($privacyPolicy),
                 'slugs_per_language' => '1', // 3.19: schema.sql has no global slug keys – the same address once in each language version
                 \Kaleta\Core\SearchIndex::STATE => \Kaleta\Core\Search::VERSION . ':0', // 3.53: no index of an older version to re-make

@@ -121,9 +121,9 @@ final class Heartbeat
             'update_channel' => $update['channel'], // 3.8 (D3): latest | stable | custom
             'enquiries_unanswered' => Extensions::isEnabled($s, 'poptavky') ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0') : null,
             'enquiries_7_days' => Extensions::isEnabled($s, 'poptavky') ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE datum > ?', [\Kaleta\Core\Clock::at('-7 days')]) : null,
-            'visits_7_days' => \Kaleta\Front\Stats::enabled($s) ? (int) $db->value('SELECT COALESCE(SUM(navstevy), 0) FROM {stat_dny} WHERE den > ?', [\Kaleta\Core\Clock::day('-7 days')]) : null,
+            'visits_7_days' => \Kaleta\Core\StatsGate::enabled($s) ? (int) $db->value('SELECT COALESCE(SUM(navstevy), 0) FROM {stat_dny} WHERE den > ?', [\Kaleta\Core\Clock::day('-7 days')]) : null,
             // 3.29.1: the day browser-confirmed counting started, when there are older numbers it changed (see the class description)
-            'stats_confirmed_since' => \Kaleta\Front\Stats::enabled($s) ? self::part(fn (): ?string => \Kaleta\Front\Stats::confirmedSince($s, $db)) : null,
+            'stats_confirmed_since' => \Kaleta\Core\StatsGate::enabled($s) ? self::part(fn (): ?string => \Kaleta\Front\Stats::confirmedSince($s, $db)) : null,
             'audit' => $audit,
             'problems_7_days' => self::withoutWhistleblowing(Events::problems($db, 168)),
             'claude' => Extensions::isEnabled($s, 'claude'),

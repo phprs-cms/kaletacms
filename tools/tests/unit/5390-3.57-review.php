@@ -124,8 +124,8 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
     ], [json_encode([['required' => ['pdo_mysql', 'no_such_ext_5390'], 'recommended' => []], true]), json_encode([null, false]), json_encode([null, false]), 'refused', 'refused']);
     $u5390Old = array_diff_key(Signature::signManifest(['verze' => '3.8.0', 'vydano' => '2026-11-30', 'url' => 'https://example.invalid/k.zip', 'sha256' => str_repeat('cd', 32),
         'kanal' => 'latest', 'rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => []]], $u5390Sk), ['podpis2' => 1]);
-    check('3.57 review (4): a manifest read under v1 (no podpis2, before 3.9) ignores a v3 – v3 extends v2 – instead of refusing it', [
+    check('4.0 (SIG): a manifest without podpis2 is refused even with a v3 – the pre-3.9 v1 reading is gone, v3 only extends v2', [
         $u5390Verified($u5390Old),
-    ], [json_encode([null, false])]);
+    ], ['refused']);
     @unlink($u5390Pub);
 }

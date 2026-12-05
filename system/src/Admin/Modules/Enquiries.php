@@ -42,7 +42,7 @@ final class Enquiries extends Module
         return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
     }
 
-    /** visible() for the signed-in person: the job enquiries still moving only when they may open Applications. */
+    /** visible() for the signed-in person (never a moved twin). */
     private function visibleHere(): string
     {
         return EnquiryVisibility::visible($this->db, $this->app->settings(), isset($this->kernel->modules()[\Kaleta\Core\Applications::SECTION]));
@@ -677,30 +677,13 @@ final class Enquiries extends Module
     }
 
     /**
-     * The settings of Enquiries (administrator only): the writing assistant. 3.48 B (U40): the retention periods moved to
-     * Settings → Privacy and cookies – a page of 3.47 still open posts them under their old names (mesice, mesice_uchazeci,
-     * po_uplynuti, contacts_months); 3.50.1 (D1): a longer period or the same rule is saved at once, a shorter one waits on
-     * the confirmation screen of Settings (Retention::saveOrHold); a form without them leaves every period as it is.
+     * The settings of Enquiries (administrator only): the writing assistant. The retention periods are set in Settings →
+     * Privacy and cookies (3.48 B).
      */
     protected function actionSettings(): Response
     {
         if ($this->request->isPost() && $this->app->auth()->isAdmin()) {
-            $legacy = [];
-            foreach (['mesice' => 'enquiries_months', 'mesice_uchazeci' => 'job_applications_months', 'contacts_months' => 'contacts_months'] as $field => $setting) {
-                if ($this->request->hasPost($field)) {
-                    $legacy[$setting] = (string) max(0, min(120, $this->request->postInt($field)));
-                }
-            }
-            if ($this->request->hasPost('po_uplynuti')) {
-                $legacy['enquiries_expiry'] = $this->request->post('po_uplynuti') === 'anonymise' ? 'anonymise' : 'delete';
-            }
-            $held = \Kaleta\Core\Retention::saveOrHold($this->app, $legacy);
             $this->app->settings()->set('triage_assistant', $this->request->postBool('triage_assistant') ? '1' : '0');
-            if ($held !== []) {
-                $this->app->session->flash('info', t('Settings saved. A shorter retention period makes data go sooner – confirm it below.'));
-
-                return Response::redirect(\Kaleta\Core\Retention::confirmationUrl($this->app, $held));
-            }
         }
 
         return $this->back('Enquiry settings saved.');
@@ -735,7 +718,7 @@ final class Enquiries extends Module
         // after it closed (Contacts::heldByDeals → Core\Deals::heldEnquiries)
         $before = \Kaleta\Core\Clock::monthsAgo($months);
         $anonymise = $siteSettings->get('enquiries_expiry') === 'anonymise';
-        // N6: never a job enquiry migration 0120 is still to move (it becomes an application with its own retention), never a moved twin
+        // N6: never a moved twin
         $visible = ' AND ' . EnquiryVisibility::visible($db, $siteSettings, false);
         $expired = array_map('intval', array_column($db->all('SELECT idp FROM {poptavky} WHERE datum < ?' . ($anonymise ? ' AND anonymizovano IS NULL' : '') . $visible, [$before]), 'idp'));
         $held = \Kaleta\Core\Contacts::heldByDeals($db, $expired, $months);

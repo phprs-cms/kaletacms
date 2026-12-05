@@ -97,11 +97,12 @@ check('3.47 U65: on "All positions" each card names its position; the columns ca
     [true, 2, true, 6, 6, 6, 2, 1, true, 1, 6]);
 
 // U66: several files, the preview
+$b347Uploads = static fn (?array $field): array => $field === null ? [] : (new \Kaleta\Core\Request([], [], [], ['field' => $field]))->fileList('field'); // 4.0: Request::fileList, the module's forwarder is gone
 check('3.47 U66: the upload field of several files becomes one entry per file; a single field stays one; an empty slot and a missing field give none', [
-    InternalFilesModule::uploadsOf(['name' => ['a.pdf', 'b.png', ''], 'type' => ['application/pdf', 'image/png', ''], 'tmp_name' => ['/tmp/a', '/tmp/b', ''], 'error' => [0, 0, UPLOAD_ERR_NO_FILE], 'size' => [10, 20, 0]]),
-    InternalFilesModule::uploadsOf(['name' => 'c.txt', 'type' => 'text/plain', 'tmp_name' => '/tmp/c', 'error' => 0, 'size' => 3]),
-    InternalFilesModule::uploadsOf(['name' => '', 'type' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0]), InternalFilesModule::uploadsOf(null),
-    count(InternalFilesModule::uploadsOf(['name' => ['x.pdf'], 'type' => ['a'], 'tmp_name' => ['/tmp/x'], 'error' => [UPLOAD_ERR_INI_SIZE], 'size' => [0]]))],
+    $b347Uploads(['name' => ['a.pdf', 'b.png', ''], 'type' => ['application/pdf', 'image/png', ''], 'tmp_name' => ['/tmp/a', '/tmp/b', ''], 'error' => [0, 0, UPLOAD_ERR_NO_FILE], 'size' => [10, 20, 0]]),
+    $b347Uploads(['name' => 'c.txt', 'type' => 'text/plain', 'tmp_name' => '/tmp/c', 'error' => 0, 'size' => 3]),
+    $b347Uploads(['name' => '', 'type' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0]), $b347Uploads(null),
+    count($b347Uploads(['name' => ['x.pdf'], 'type' => ['a'], 'tmp_name' => ['/tmp/x'], 'error' => [UPLOAD_ERR_INI_SIZE], 'size' => [0]]))],
     [[['name' => 'a.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/a', 'error' => 0, 'size' => 10], ['name' => 'b.png', 'type' => 'image/png', 'tmp_name' => '/tmp/b', 'error' => 0, 'size' => 20]],
         [['name' => 'c.txt', 'type' => 'text/plain', 'tmp_name' => '/tmp/c', 'error' => 0, 'size' => 3]], [], [], 1]);
 check('3.47 U66: a preview shows a raster image up to 10 MB and a text document – never PDF, SVG, an office file or a larger image', array_map(fn (array $f): ?string => InternalFilesModule::previewKind($f), [

@@ -14,11 +14,5 @@ check('3.60 ADMIN-10: Request::fileList – one entry per chosen file with its o
     $a10Request->fileList('soubory'), $a10Request->fileList('one'), $a10Request->fileList('missing')],
     [$a10Expected, [['name' => 'd.txt', 'type' => 'text/plain', 'tmp_name' => '/tmp/d', 'error' => 0, 'size' => 3]], []]);
 
-// the old helpers forward: InternalFiles::uploadsOf takes the field, Media::uploadedFiles reads $_FILES and keeps its limit
-$a10Files = $_FILES;
-$_FILES = ['soubory' => $a10Field, 'prilohy' => $a10Field];
-$a10Media = [\Kaleta\Admin\Modules\Media::uploadedFiles(), \Kaleta\Admin\Modules\Media::uploadedFiles('prilohy', 2), \Kaleta\Admin\Modules\Media::uploadedFiles('none')];
-$_FILES = $a10Files;
-check('3.60 ADMIN-10: Media::uploadedFiles and InternalFiles::uploadsOf give what Request::fileList gives (Media at most $max files)', [
-    $a10Media, \Kaleta\Admin\Modules\InternalFiles::uploadsOf($a10Field), \Kaleta\Admin\Modules\InternalFiles::uploadsOf(null)],
-    [[$a10Expected, array_slice($a10Expected, 0, 2), []], $a10Expected, []]);
+check('4.0 COMPAT-3: the forwarders Media::uploadedFiles and InternalFiles::uploadsOf are gone – the modules call Request::fileList', [
+    method_exists(\Kaleta\Admin\Modules\Media::class, 'uploadedFiles'), method_exists(\Kaleta\Admin\Modules\InternalFiles::class, 'uploadsOf')], [false, false]);

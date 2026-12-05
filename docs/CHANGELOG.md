@@ -4,6 +4,52 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.0-beta.1 – the structural cut: 3.x migrations folded into the schema, the update floor at 3.61, export format 3, signature v2 required, the legacy bridge removed (5 December 2026)
+
+The first pre-release of Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). It removes what 3.x kept only for older releases;
+a site keeps its addresses, its content and its Claude connections. **Database 146** (migration 0146).
+**MCP:** no changes for clients – tool names, parameters, Czech aliases, output keys, OAuth connections and personal
+tokens stay as they are.
+
+1. **Update from 3.61 only.** Install the newest 3.x (3.61) first and let it finish updating the database, then 4.0.
+   The migrations 0001–0145 are gone: `schema.sql` is the starting point (`Migration::BASELINE = 145`). A database
+   older than that, or one with a 3.x data migration or check of imported content still unfinished, is refused: the
+   site answers 503 (the update's own home-page check still gets 200), the administration shows one page saying what
+   to do, and MCP answers with an error – nothing is migrated or changed. A 4.0 offer reaches a site only from 3.61,
+   as before.
+2. **Older backups are refused.** A backup from a database below 4.0's starting point is not restored – restore it in
+   Kaleta 3.61, then update to 4.0. Nothing is touched. The same holds for a 3.61 backup made while 3.x was still
+   finishing work on the site (a data migration or the check of imported content).
+3. **Exports of Kaleta 1.x are refused.** An export without a format version (Kaleta 1.0–1.7) or from 1.8/1.9 is
+   refused with the advice to import it into 3.x and export it again. Exports of 2.0–3.61 import as before; a 2.x–3.1
+   export that names no Bookings feature now imports with Bookings switched off (the data is kept); the import says to
+   switch Bookings on in Extensions.
+4. **Export format 3 by default.** The header and the table keys are English (`format_version`, `pages`, `news` …) and
+   the header carries the site's time zone; column names stay as in the database. Format 2 is still read, and still
+   written on request. Kaleta 3.61 refuses a 4.0 export as "from a newer version".
+5. **Every update manifest needs signature v2 and a valid `min_php`.** A manifest signed with v1 alone, or without
+   `min_php`, is refused as not signed or not valid; `tools/check-channel.php` reports it. `tools/release.php` needs
+   `--major` for a pre-release of a major too, and the legacy copies in a 4.x package come only from the final 3.x.
+6. **The bridge for English table names is removed.** No release ever renamed a database: `{news}` and `{novinky}` both
+   name `ka_novinky`, and a restore no longer looks for twin tables. `Names::physical` stays until 4.1 for the 3.61
+   update request.
+7. **What admins see:** Settings → General saves only its own tab (an old page that still sends the combined form
+   saves nothing else); a shorter retention is set only through its confirmation; the old fields that set retention in
+   Enquiries, Quotes, Applications and Whistleblowing are gone. Job enquiries no longer wait to move to Applications
+   and private files from before 3.46 are sealed by the daily clean-up – both finished under 3.x.
+8. **Removed for developers:** the 1.x Modal conversion (`Builder\ModalConversion`), `Core\ImportRecheck`, resumable data
+   migrations (a 4.x data migration finishes in one run), the mirror constants `Settings::PER_LANGUAGE`/`LAZY`,
+   `Vault::SECRET_SETTINGS` and `SiteExport::SETTINGS` (use `Settings::keysWith()`), the forwarders `Front\Stats::isOn`/
+   `enabled`/`isBot` (use `Core\StatsGate`), `Media::uploadedFiles` and `InternalFiles::uploadsOf`, the builder's Czech
+   POST field fallbacks and `Retention::saveOrHold`. `OldSettingsKeys::adopt()` and the old after-response entry points
+   stay until 4.1, because the 3.61 update request calls them.
+9. **Database:** migration 0146 deletes the settings and the job row left by the 3.x migrations. The update stays
+   additive: the unused relay columns of `ka_fleet_sites` go in 4.1 (its first migration), because 3.61 code put back
+   by a failed update probe still reads them.
+10. **Tests:** `tools/test-migrations.sh` starts at v3.61.0 and also checks that the database of 3.60 is refused;
+    `tools/test-update.sh` runs the 3.61 → 4.0 major update (Claude connections, unsubscribe links, system paths and the
+    sitemap the same before and after) and, with `REFUSAL=1`, that 3.15, 3.31 and 3.60 are sent to 3.61 first.
+
 ## 3.61.0 – the final 3.x: unused dictionary entries gone, one page trash, one after-response queue, the older site identity folded into the design system, and the 3.x line frozen (3 December 2026)
 
 The last 3.x release and the third towards Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). **Kaleta 4.0 installs only over

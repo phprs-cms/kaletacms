@@ -54,7 +54,6 @@ check('3.56: a builder inline field keeps it through <mark>', $nb5220Build['deti
 check('3.56: a collection HTML field keeps it', Collections::sanitizeData([['klic' => 'popis', 'popisek' => 'Popis', 'typ' => 'html']], ['popis' => '<p>Dodání do 2&nbsp;dnů</p>'])['popis'], '<p>Dodání do 2&nbsp;dnů</p>');
 check('3.56: a plain text field keeps a raw no-break space as it did', Collections::sanitizeData([['klic' => 'm', 'popisek' => 'M', 'typ' => 'text']], ['m' => "10\u{00A0}kg"])['m'], "10\u{00A0}kg");
 
-// ImportRecheck re-sanitizes risky imported texts and compares them with the stored text: a text stored before 3.56 has no
-// no-break spaces left, so the new sanitizer gives the same string and nothing is rewritten
+// a text stored before 3.56 has no no-break spaces left, so sanitizing it again gives the same string and nothing is rewritten
 $nb5220Stored = WpContent::safeHtml(str_replace('&nbsp;', ' ', '<p>Hotel v&nbsp;Praze, <strong>10&nbsp;kg</strong></p><ul><li>a&nbsp;&nbsp;b</li></ul>'));
-check('3.56: a text stored before 3.56 re-sanitizes to itself (ImportRecheck finds nothing to change)', WpContent::safeHtml($nb5220Stored), $nb5220Stored);
+check('3.56: a text stored before 3.56 re-sanitizes to itself (a second pass changes nothing)', WpContent::safeHtml($nb5220Stored), $nb5220Stored);

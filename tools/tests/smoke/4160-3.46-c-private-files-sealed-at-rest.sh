@@ -36,33 +36,9 @@ expect "3.46 N165: an internal file is sealed on the disk (KCV1, no text), its o
 expect "3.46 N165: the person with the folder downloads the original; the text opens for MCP (versionContent); the web server never serves it" \
   "$(curl -s -b "$JAR" -o "$WORK/c346-down.txt" -w '%{http_code}' "$B/admin.php?module=internal_files&action=download&id=$C346_FILE")|$(cmp -s "$WORK/c346-down.txt" "$WORK/c346-contract.txt" && echo same)|$(app_db_settings_php 'echo Kaleta\Core\InternalFiles::versionContent($s, $db->one("SELECT * FROM {internal_file_versions} WHERE file_id = ? AND version = 1", [(int) $a[0]]) ?? []) === file_get_contents($a[1]) ? "text" : "no";' "$C346_FILE" "$WORK/c346-contract.txt" 2>/dev/null)|$(curl -s -o /dev/null -w '%{http_code}' "$B/storage/internal-files/$C346_PATH")" "200|same|text|403"
 
-# --- migration 0134: files from before 3.46 (a plain whistleblowing attachment, a plain internal file version) are sealed in
-# place – first a run killed after the files were sealed and before the rows were updated, then the next run, then one more
-C346_OLD_WB="$C346_YEAR/$(php -r 'echo bin2hex(random_bytes(16));').pdf"; cp "$WORK/c346-evidence.pdf" "$WORK/web/storage/oznameni/$C346_OLD_WB"
-C346_OLD_IF="$(date +%Y/%m)/$(php -r 'echo bin2hex(random_bytes(16));').bin"; mkdir -p "$(dirname "$WORK/web/storage/internal-files/$C346_OLD_IF")"; cp "$WORK/c346-contract.txt" "$WORK/web/storage/internal-files/$C346_OLD_IF"
-C346_OLD_CASE=$(app_db_settings_php '$db->insert("whistleblowing_cases", ["number" => "1998-0346", "created_at" => Kaleta\Core\Clock::now(), "status" => "received", "feedback_due" => Kaleta\Core\Clock::now(), "text" => Kaleta\Core\Whistleblowing::encrypt($s, "Old report"),
-  "attachments" => Kaleta\Core\Whistleblowing::encrypt($s, json_encode([["name" => "evidence.pdf", "path" => $a[0], "size" => filesize(Kaleta\Core\Whistleblowing::FOLDER . "/" . $a[0])]])), "code_hash" => str_repeat("c", 64)]); echo $db->value("SELECT id FROM {whistleblowing_cases} WHERE number = ?", ["1998-0346"]);' "$C346_OLD_WB")
-sq "INSERT INTO ka_internal_files (folder_id, name, description, tags, status, extension, size, version, created_at, updated_at) VALUES ($C346_FOLDER, 'old-contract.txt', '', '', 'ready', 'txt', $(wc -c < "$WORK/c346-contract.txt" | tr -d ' '), 1, '$(site_time)', '$(site_time)');
-  INSERT INTO ka_internal_file_versions (file_id, version, path, original_name, extension, size, sha256, file_key, uploaded_at) VALUES (LAST_INSERT_ID(), 1, '$C346_OLD_IF', 'old-contract.txt', 'txt', $(wc -c < "$WORK/c346-contract.txt" | tr -d ' '), '$(php -r 'echo hash_file("sha256", $argv[1]);' -- "$WORK/c346-contract.txt")', NULL, '$(site_time)')" > /dev/null
-C346_OLD_FILE=$(sq "SELECT id FROM ka_internal_files WHERE name = 'old-contract.txt' AND folder_id = $C346_FOLDER")
-c346_migrate() { (cd "$WORK/web" && php -r "$1"' require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); Kaleta\Core\Migration::apply($app->db(), $app->settings());'); }
-c346_state() { echo "$(head -c 4 "$WORK/web/storage/oznameni/$C346_OLD_WB")/$(head -c 4 "$WORK/web/storage/internal-files/$C346_OLD_IF")|$(app_db_settings_php 'echo json_encode(array_map(fn ($x) => !empty($x["sealed"]), Kaleta\Core\Whistleblowing::contents($s, $db->one("SELECT * FROM {whistleblowing_cases} WHERE id = ?", [(int) $a[0]]))["attachments"]));' "$C346_OLD_CASE")|$(sq "SELECT file_key IS NOT NULL FROM ka_internal_file_versions WHERE file_id = $C346_OLD_FILE")|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'data_migrations_unfinished'")"; }
-c346_downloads() { echo "$(curl -s -b "$JAR" -o "$WORK/c346-d1" -w '%{http_code}' "$B/admin.php?module=whistleblowing&action=attachment&id=$C346_OLD_CASE&index=0")$(cmp -s "$WORK/c346-d1" "$WORK/c346-evidence.pdf" && echo =)/$(curl -s -b "$JAR" -o "$WORK/c346-d2" -w '%{http_code}' "$B/admin.php?module=internal_files&action=download&id=$C346_OLD_FILE")$(cmp -s "$WORK/c346-d2" "$WORK/c346-contract.txt" && echo =)"; }
-expect "3.46 0134: before the migration the old files are plain and download as they are" "$(c346_state)|$(c346_downloads)" "%PDF/C346|[false]|0||200=/200="
-sq "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0134-seal-private-files,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
-c346_migrate 'define("KALETA_MIGRATION_STOP_AFTER", 2);'
-expect "3.46 0134 interrupted: killed after sealing, before the rows – the files are sealed, the rows still call them plain, the migration is unfinished, and the downloads still work (the header key)" \
-  "$(c346_state)|$(c346_downloads)" "KCV1/KCV1|[false]|0|0134-seal-private-files|200=/200="
-C346_SUM1=$(cat "$WORK/web/storage/oznameni/$C346_OLD_WB" "$WORK/web/storage/internal-files/$C346_OLD_IF" | php -r 'echo hash("sha256", stream_get_contents(STDIN));')
-c346_migrate ''
-C346_SUM2=$(cat "$WORK/web/storage/oznameni/$C346_OLD_WB" "$WORK/web/storage/internal-files/$C346_OLD_IF" | php -r 'echo hash("sha256", stream_get_contents(STDIN));')
-expect "3.46 0134 resumed: the next request finishes – the rows take the keys from the headers, the files are not sealed a second time, the migration is done" \
-  "$(c346_state)|$(c346_downloads)|$([ "$C346_SUM1" = "$C346_SUM2" ] && echo unchanged)" "KCV1/KCV1|[true]|1||200=/200=|unchanged"
-sq "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0134-seal-private-files,', ',')) WHERE promenna = 'data_migrations'" > /dev/null
-c346_migrate ''
-expect "3.46 0134 run again: nothing changes, nothing is lost, nothing is left beside the files" \
-  "$(c346_state)|$(c346_downloads)|$(cat "$WORK/web/storage/oznameni/$C346_OLD_WB" "$WORK/web/storage/internal-files/$C346_OLD_IF" | php -r 'echo hash("sha256", stream_get_contents(STDIN));' | grep -c "$C346_SUM1")|$(find "$WORK/web/storage" -name '*.sealing' | wc -l | tr -d ' ')|$(sq "SELECT COUNT(*) > 0 FROM ka_events WHERE type = 'files.sealed'")" \
-  "KCV1/KCV1|[true]|1||200=/200=|1|0|1"
+# --- migration 0134 (sealing the files of before 3.46 in place) is part of the 4.0 baseline – every 4.0 site ran it; the
+# off-site copy below is checked on the report attachment and the internal file this section sealed above
+C346_OLD_WB="$C346_YEAR/$C346_NEW"; C346_OLD_IF="$C346_PATH"; C346_OLD_CASE=0
 
 # --- owner decision 5: a request's attachment is private and sealed; a colleague with the section downloads it; the web never serves it
 TOKEN=$(admin_csrf "module=requests&action=new")

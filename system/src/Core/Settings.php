@@ -125,18 +125,11 @@ final class Settings
         'url_slash' => 'bez',         // bez (/path) | s (/path/) | html (/path.html) – the preferred form is canonical, the others redirect
         'llms_txt' => '1',
         'data_migrations' => '',       // PHP data migrations that have run, by name (Core\Migration, 2.2)
-        'data_migrations_unfinished' => '', // 3.34 review M3: data migrations that ran out of time and go on with the next request, by name (Core\Migration)
         'applications_seal_after' => '0', // 3.34 review M1: the id cursor of Core\ApplicationFiles::sealPending (the moved CVs are sealed in daily batches)
-        'applications_move_until' => '', // 3.34 review M3: migration 0120 moves the job enquiries up to this id; '' = not moving (Core\ApplicationMove::movingCondition)
-        'applications_move_deferred' => '', // 3.34 second review N5: '1' = an older release's update request wrote the state of migration 0120, the 3.34 code moves
-        'applications_probe_seen' => '', // 3.34 third review F3: sha256 of an update probe without update_probe_at (an older release's updater)|unix time 0120 first saw it
-        'private_files_probe_seen' => '', // 3.46: the same for migration 0134 (sealing the private files waits while an update checks itself)
         'private_files_sealing' => '', // 3.46 review H1: the private file a run seals right now (Core\SealedFiles::SEALING) – left set only by a run that died on it
-        'private_files_unsealed' => '', // 3.46 review N2: '1' = private files of before 3.46 may still wait for sealing (SealedFiles::UNSEALED) – the admin's requests and the daily job seal and clear it
         'private_files_skipped' => '', // 3.46 review H1: files a run died on, "id|memory_limit" per line – skipped until the limit is raised (SealedFiles::SKIPPED)
         'applications_swept_on' => '', // 3.34 third review F2: the day the clean-up last swept storage/applications for orphans (once a day)
         'applications_files_since' => '', // 3.34 second review N9: unix time of the first sealed CV or move of applications – the restore screen warns about older backups
-        'imported_recheck' => '',      // imported content checked again with today's sanitizers, JSON state (Core\ImportRecheck, 3.3.3)
         'agency_name' => '',           // who built the site and looks after it – on the sign-in screen and in the admin (2.4)
         'agency_url' => '',
         'agency_email' => '',
@@ -202,7 +195,6 @@ final class Settings
         'firewall_rate' => '0',        // requests per minute from one address (0 = no limit)
         'firewall_probes' => '1',      // block for a day an address probing for other systems
         'update_probe' => '',          // one-time code while an update checks that the new version runs (internal, 2.8)
-        'update_probe_at' => '',       // unix time the probe above was set (3.34 third review F3: a stale one no longer holds migration 0120 back)
         'site_key_secret' => '',       // this site's Ed25519 key (2.9, Fleet\Keys) – internal, never exported or shown
         'fleet_console_url' => '',     // the fleet console this site reports to (2.9, Fleet\Link)
         'fleet_console_key' => '',     // its public key: the console's answers must be signed by it
@@ -325,24 +317,6 @@ final class Settings
     ];
 
     /**
-     * Settings that can be filled in separately for each additional language version of the site (key_en, key_de…); the
-     * visitor's version reads its own value, an empty one falls back to the default language's. 3.9 (UXM-11): the cookie
-     * bar text and the privacy policy link too. 3.50: a mirror of keysWith('per_language') kept for code of older releases
-     * during an update (unit 4541) – read the declaration.
-     * Removed by the first release whose oldest supported update source is 3.50 or later.
-     */
-    public const array PER_LANGUAGE = ['site_name', 'site_description', 'cookies_text', 'cookies_policy_url', 'mail_identity', 'newsletter_reason', 'mail_refuse_text'];
-
-    /**
-     * Large values only one feature reads (3.42, audit Q9): they are left out of the query that loads all settings and
-     * read on first use, so a page that never needs them (every public page, the cache hits included) does not carry them.
-     * Not the update manifests (update_cache, update_seen…): the background check after every response reads them, so
-     * loading them apart would add queries instead of saving them. 3.50: a mirror of keysWith('lazy') (unit 4541).
-     * Removed by the first release whose oldest supported update source is 3.50 or later.
-     */
-    public const array LAZY = ['look_draft', 'domain_watch', 'application_forms_watch', 'list_filters_watch'];
-
-    /**
      * The tabs of the settings forms, in their order (3.50: from Admin\Modules\Settings::FIELDS). vzhled, presmerovani, claude
      * and extensions are saved by screens of their own (Site appearance, Redirects, Claude settings, Extensions) – their
      * types also check values from the Claude connection; sections (links to the settings that live in the sections,
@@ -376,9 +350,8 @@ final class Settings
      *   per_language  has a value per language version, key_en, key_de… (an empty one falls back to the default language)
      *   lazy          left out of the query that loads all settings, read on first use
      * Every key of a settings form has a row (in the order of the forms), the others only when a flag is true. A new
-     * setting: its default in DEFAULTS, its row here and, with a tab, a $field() row in views/admin/settings/<tab>.php. The
-     * lists Vault::SECRET_SETTINGS, SiteExport::SETTINGS, PER_LANGUAGE and LAZY are kept equal to keysWith() for code of
-     * older releases that runs during an update (unit 4541); nothing new reads them.
+     * setting: its default in DEFAULTS, its row here and, with a tab, a $field() row in views/admin/settings/<tab>.php.
+     * keysWith() is the one list per flag (4.0: the mirrors kept for the code of 3.49 and older during an update are gone).
      */
     public const array DECLARATIONS = [
         'site_name' => ['tab' => 'general', 'type' => 'text', 'export' => true, 'mcp' => true, 'per_language' => true],

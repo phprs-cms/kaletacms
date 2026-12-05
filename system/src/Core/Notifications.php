@@ -117,10 +117,10 @@ final class Notifications
                     // no storage/import folder and none can be made: nothing to clean
                 }
             },
-            // 3.46 (N165): internal files migration 0134 could not seal yet, and leftovers of an interrupted run – last (review H1):
-            // the retention deletions above never wait for it
+            // 3.46 (N165): internal file versions still without their own key, and leftovers of an interrupted run – last (review
+            // H1): the retention deletions above never wait for it (the whistleblowing attachments: Whistleblowing::run)
             'sealing' => function () use ($app): void {
-                SealedFiles::sealAll($app->settings(), 10.0); // review N2: clears private_files_unsealed once a pass got through
+                InternalFiles::sealPending($app->settings(), microtime(true) + 10.0);
                 SealedFiles::sweepLeftovers(InternalFiles::FOLDER);
             },
         ];

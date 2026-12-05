@@ -36,10 +36,13 @@ b2_replay() { # b2_replay <query of the form page>: posts the settings form of t
 # b2_settings <file>: what the site reads for every declared setting (a missing row reads its default) and every other row that
 # is not empty (a language variant saved empty reads the default language's). Two forms normalise a value they never showed, as
 # in 3.49: the passkey-only switch is stored as 0 instead of an empty default, the mail service as its first choice "other",
-# an empty cookie policy link as the address of the privacy policy page the form offers (3.20)
+# an empty cookie policy link as the address of the privacy policy page the form offers (3.20). The e-mail wordings
+# (Settings::WORDINGS, 3.51) are read as the site reads them, wording(): the Mail form shows the stored value, empty = the
+# default wording, so saving it unchanged writes an empty row where none was – get() would then read '' instead of the
+# translated default (a partial run, where no earlier section saved Settings → Mail; the same on 3.61.0)
 b2_settings() {
   (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $s = $app->settings(); $out = []; $privacy = Kaleta\Core\SettingsRules::privacyPolicyPage($app->db(), $s);
-    foreach (array_keys(Kaleta\Core\Settings::DEFAULTS) as $k) { $out[] = $k . "=" . md5(match ($k) { "signin_passkey_only" => $s->bool($k) ? "1" : "0", "smtp_provider" => $s->get($k) === "" ? "other" : $s->get($k), "cookies_policy_url" => $s->get($k) === "" && $privacy !== null ? "/" . $privacy["seo_link"] : (string) preg_replace("#^.*(/" . preg_quote((string) ($privacy["seo_link"] ?? "\0"), "#") . ")$#D", "$1", $s->get($k)), default => $s->get($k) }); }
+    foreach (array_keys(Kaleta\Core\Settings::DEFAULTS) as $k) { $out[] = $k . "=" . md5(match ($k) { "signin_passkey_only" => $s->bool($k) ? "1" : "0", "smtp_provider" => $s->get($k) === "" ? "other" : $s->get($k), "cookies_policy_url" => $s->get($k) === "" && $privacy !== null ? "/" . $privacy["seo_link"] : (string) preg_replace("#^.*(/" . preg_quote((string) ($privacy["seo_link"] ?? "\0"), "#") . ")$#D", "$1", $s->get($k)), default => in_array($k, Kaleta\Core\Settings::WORDINGS, true) ? $s->wording($k, "") : $s->get($k) }); }
     foreach ($app->db()->pairs("SELECT promenna, hodnota FROM {nastaveni} ORDER BY promenna") as $k => $v) { if (!array_key_exists((string) $k, Kaleta\Core\Settings::DEFAULTS) && (string) $v !== "") { $out[] = $k . " row=" . md5((string) $v); } }
     echo implode("\n", $out), "\n";') > "$1"
 }
@@ -56,8 +59,10 @@ expect "3.50 B2: the fifteen settings forms (the tabs, Business details, Claude 
 # notification_check and link_check_time are clocks of background work (Notifications::process, Links) that a request may run
 # during the fifteen posts – on a loaded full run more than a minute passes (3.50.1 release review: no longer a timing flake)
 # 3.56 (D3): list_filters_watch is the scan System status itself stores with its time on every visit (Builder\ListFilters::refresh)
+# search_index_checked is the progress the background job search_index stores after a run (Core\SearchIndex::run, 3.53) –
+# on a full run earlier sections leave rows waiting and a visit-triggered run during the posts rewrites it
 expect "3.50 B2: saving every settings form unchanged leaves every setting reading what it read before (a row written with its default included)" \
-  "$(diff "$WORK/b2-before" "$WORK/b2-after" | grep '^[<>]' | grep -vE '^[<>] (notification_check|link_check_time|list_filters_watch)=' | sed 's/=.*//' | tr '\n' ' ')" ""
+  "$(diff "$WORK/b2-before" "$WORK/b2-after" | grep '^[<>]' | grep -vE '^[<>] (notification_check|link_check_time|list_filters_watch|search_index_checked)=' | sed 's/=.*//' | tr '\n' ' ')" ""
 
 # update_settings: an allowed key is stored, a key only for the administration is refused, an undeclared company_ key is an invalid value
 B2_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")

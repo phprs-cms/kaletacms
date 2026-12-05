@@ -14,9 +14,9 @@ namespace Kaleta\Core;
  * That is why settings are picked from an allowlist (the flag export of Settings::DECLARATIONS), not by exclusion.
  * It is not a backup for restoring Kaleta (the database backup is that), but a portable open format.
  *
- * The format of obsah.json is versioned (Core\ExportFormat): 3.14 writes format 2 – Czech table and column names, which
- * every 3.x since 1.8 imports – unless format 3 is asked for (create(…, 3)), the same content under the English names of
- * system/sql/names.php that 4.0 will write by default. SiteImport reads both.
+ * The format of obsah.json is versioned (Core\ExportFormat): 4.0 writes format 3 – an English header (with the site's
+ * time zone) and English table keys, the column names as keys; format 2 (Czech header and table keys, 1.8–3.61) only on
+ * request (create(…, 2)). SiteImport reads both.
  */
 final class SiteExport
 {
@@ -24,22 +24,8 @@ final class SiteExport
     public const int MAX_MEDIA = 1024 * 1024 * 1024;
     private const int KEEP = 3;
 
-    /**
-     * Version of obsah.json written by default: 2 (1.8) adds the drafts of builds, whole media rows, media folders and
-     * redirect types. Format 3 (English keys, 3.14) only on request – see Core\ExportFormat.
-     */
+    /** Version of obsah.json written by default: 3 (4.0, English header and table keys) – see Core\ExportFormat. */
     public const int FORMAT_VERSION = ExportFormat::DEFAULT;
-
-    /**
-     * The only settings that are exported: the site's name, description, identity, languages and public texts. 3.50: the flag
-     * export of Settings::DECLARATIONS (SiteImport reads the same); this list is its mirror for older code (unit 4541).
-     * Removed by the first release whose oldest supported update source is 3.50 or later.
-     */
-    public const array SETTINGS = ['site_name', 'site_description', 'keywords', 'site_url', 'logo', 'favicon', 'design_system', 'company_name', 'company_type', 'company_id', 'company_vat_id', 'company_register', 'company_representative', 'company_street', 'company_city', 'company_postcode', 'company_country', 'company_phone', 'company_hours', 'company_map', 'company_gps', 'email_signature_template', 'dark_mode',
-        'footer_text', 'social_facebook', 'social_instagram', 'social_x', 'social_youtube', 'social_linkedin',
-        'time_zone', 'site_language', 'german_register', 'additional_languages', 'home_page', 'news_slug', 'news_slug_previous', 'news_title', 'company_email', 'theme_switcher', 'news_per_page', 'extensions', 'share_image', 'share_image_auto',
-        'cookies_policy_url', 'cookies_text', 'mail_identity', 'newsletter_reason', 'mail_refuse_text', 'schema_org', 'robots_extra', 'llms_txt', 'url_slash', 'maintenance_text', 'share_buttons', 'article_outline', 'related_news_auto',
-        'screen_mode', 'screen_seconds', 'screen_collections', 'screen_news', 'screen_hours', 'screen_clock']; // the screen mode without its secret (2.11)
 
     /** News item columns that are only operational (search index, link check…) and do not belong in the export. */
     private const array EXCLUDED_ARTICLE_COLUMNS = ['hledani', 'odkazy_cas', 'oznameno', 'autor', 'autor_jmeno'];
@@ -48,13 +34,13 @@ final class SiteExport
     public const array EXCLUDED_PAGE_COLUMNS = ['hledani'];
 
     /**
-     * @param int $format the version of obsah.json: FORMAT_VERSION (2), or 3 with English keys (ExportFormat) – tests and 4.0
+     * @param int $format the version of obsah.json: FORMAT_VERSION (3), or 2 with the Czech header and table keys of 1.8–3.61 (ExportFormat)
      * @return array{soubor:string, media:bool, duvod:string} name of the created file; media = false when it contains only data (duvod says why)
      * @throws \RuntimeException
      */
     public static function create(Db $db, Settings $settings, int $format = self::FORMAT_VERSION): array
     {
-        if ($format < self::FORMAT_VERSION || $format > ExportFormat::NEWEST) {
+        if ($format < ExportFormat::OLDEST || $format > ExportFormat::NEWEST) {
             throw new \InvalidArgumentException('Unknown export format ' . $format);
         }
         if (!is_dir(Backup::FOLDER) && !mkdir(Backup::FOLDER, 0775, true)) {
@@ -132,8 +118,10 @@ final class SiteExport
         if ($f === false) {
             throw new \RuntimeException('Cannot write to storage/zalohy – check write permissions.');
         }
-        // the header on the first line (SiteImport reads it alone), each table after it: its key, then one row per line
-        $header = ExportFormat::headerOut(['format' => 'kaleta-export', 'verze_formatu' => $format, 'kaleta' => KALETA_VERSION, 'vytvoreno' => date('c'), 'nastaveni' => self::settings($db)], $format);
+        // the header on the first line (SiteImport reads it alone), each table after it: its key, then one row per line;
+        // format 3 names the zone of the wall time every date of the export is written in (App::applyTimezone set it)
+        $header = ExportFormat::headerOut(['format' => 'kaleta-export', 'verze_formatu' => $format, 'kaleta' => KALETA_VERSION, 'vytvoreno' => date('c'), 'nastaveni' => self::settings($db)]
+            + ($format >= 3 ? ['time_zone' => date_default_timezone_get()] : []), $format);
         fwrite($f, substr(self::json($header), 0, -1));
 
         $authors = "(SELECT NULLIF(u.jmeno, '') FROM {uzivatele} u WHERE u.idu = c.autor) AS autor_jmeno";
@@ -298,43 +286,56 @@ final class SiteExport
 
     private static function readme(bool $withMedia, int $format = self::FORMAT_VERSION): string
     {
+        // the key of a table in this format: "pages (stranky)" in format 3, "stranky" in format 2
+        $t = fn (string $table): string => $format >= 3 && ExportFormat::tableKey($table, 3) !== $table ? ExportFormat::tableKey($table, 3) . ' (' . $table . ')' : $table;
+        $line = fn (string $tables, string $text): string => match (true) {
+            $text === '' => $tables . "\n",
+            strlen($tables) < 17 => str_pad($tables, 17) . $text . "\n",
+            default => $tables . "\n" . str_repeat(' ', 17) . $text . "\n", // a long key: its text on the next line
+        };
+
         return "Site export from Kaleta " . KALETA_VERSION . " (" . date('Y-m-d H:i') . ")\n"
             . "==========================================\n\n"
             . "obsah.json  all content of the site, UTF-8\n"
             . ($withMedia ? "media/      uploaded images and files; the paths match the \"obrazek\" columns and the media rows\n" : "media/      NOT in the archive (too large or too little disk space) – download the media/ folder from the site over FTP\n")
             . "\nobsah.json (format version " . $format . ")\n------------------------------\n"
-            . ($format >= 3 ? "Format 3 holds the same as format 2 below, under English names: the header is format, format_version, kaleta,\n"
-                . "created, settings; tables and the columns listed in Kaleta's rename map (system/sql/names.php) have their English\n"
-                . "name (stranky = pages, novinky = news, seo_link = slug, jazyk = language, ...), other columns keep theirs; a news\n"
-                . "item's autor is author and stitky is tag_ids. Dates are the site's local time, as in format 2.\n\n" : '')
-            . "format, verze_formatu, kaleta, vytvoreno   header (format \"kaleta-export\", format version, Kaleta version, created)\n"
-            . "nastaveni        site name and description, identity (logo, colours, fonts, networks), time zone, languages, home page\n"
-            . "stranky          pages: ids, seo_link, titulek, popis, text (HTML), stavba and stavba_koncept (builder JSON), jazyk, preklad_z, nadrazena\n"
-            . "kategorie        news categories: idt, nazev, seo_link, popis, jazyk, preklad_z\n"
-            . "stitky           tags: ids, nazev, seo_link, jazyk (3.14), popis, obrazek\n"
-            . "novinky          news: titulek, uvod and text (HTML), datum, visible (1 = published), tema (= kategorie.idt), jazyk,\n"
-            . "                 preklad_z (= idc of the news item it translates), autor (a name), stitky (list of stitky.ids) and more\n"
-            . "presmerovani     redirects: z_adresy -> na_adresu, typ (301 or 302), auto_score (NULL = by hand; 0-100 = created by the site itself)\n"
-            . "tridy            shared classes of the builder: nazev, styl (JSON), css\n"
-            . "casti            site parts (header, footer, wrappers): typ, jazyk, varianta, stranky, pravidla, stavba, stavba_koncept\n"
-            . "komponenty       components: idm, nazev, vlastnosti, stavba, stavba_koncept (the \"komponenta\" element refers to idm), kit_key (from a fleet kit, 2.16)\n"
-            . "sekce            saved sections: idx, nazev, prvek, kit_key (from a fleet kit, 2.16)\n"
-            . "menu             menus: umisteni, jazyk, polozky (JSON; a page item refers to stranky.ids)\n"
-            . "kolekce, kolekce_sablony, kolekce_polozky   collections, their templates and items\n"
+            . "The first line is the header, then one key per table holding its rows, one JSON object per line. The keys of a row\n"
+            . "are the column names of Kaleta's database (Czech: seo_link = slug, jazyk = language, titulek = title, ...).\n"
+            . "Dates are the site's local time" . ($format >= 3 ? " in the zone named by time_zone in the header" : '') . ". Builds, menus and other JSON\n"
+            . "inside a column keep Kaleta's own keys. Tables are listed with their key" . ($format >= 3 ? " and, in brackets, the database table" : '') . ".\n\n"
+            . ($format >= 3
+                ? $line('format, format_version, kaleta, created, time_zone', '') . str_repeat(' ', 17) . "header (format \"kaleta-export\", format version, Kaleta version, created, time zone of the dates)\n"
+                    . $line('settings', 'site name and description, identity (logo, colours, fonts, networks), time zone, languages, home page')
+                : $line('format, verze_formatu, kaleta, vytvoreno', '') . str_repeat(' ', 17) . "header (format \"kaleta-export\", format version, Kaleta version, created)\n"
+                    . $line('nastaveni', 'site name and description, identity (logo, colours, fonts, networks), time zone, languages, home page'))
+            . $line($t('stranky'), 'pages: ids, seo_link, titulek, popis, text (HTML), stavba and stavba_koncept (builder JSON), jazyk, preklad_z, nadrazena')
+            . $line($t('kategorie'), 'news categories: idt, nazev, seo_link, popis, jazyk, preklad_z')
+            . $line($t('stitky'), 'tags: ids, nazev, seo_link, jazyk, popis, obrazek')
+            . $line($t('novinky'), "news: titulek, uvod and text (HTML), datum, visible (1 = published), tema (= category idt), jazyk,\n"
+                . str_repeat(' ', 17) . 'preklad_z (= idc of the news item it translates), autor (a name), stitky (list of tag ids) and more')
+            . $line($t('presmerovani'), 'redirects: z_adresy -> na_adresu, typ (301 or 302), auto_score (NULL = by hand; 0-100 = created by the site itself)')
+            . $line($t('tridy'), 'shared classes of the builder: nazev, styl (JSON), css')
+            . $line($t('casti'), 'site parts (header, footer, wrappers): typ, jazyk, varianta, stranky, pravidla, stavba, stavba_koncept')
+            . $line($t('komponenty'), 'components: idm, nazev, vlastnosti, stavba, stavba_koncept (the "komponenta" element refers to idm), kit_key')
+            . $line($t('sekce'), 'saved sections: idx, nazev, prvek, kit_key')
+            . $line($t('menu'), 'menus: umisteni, jazyk, polozky (JSON; a page item refers to the page ids)')
+            . $line($t('kolekce') . ', ' . $t('kolekce_sablony') . ', ' . $t('kolekce_polozky'), '')
+            . str_repeat(' ', 17) . "collections, their templates and items\n"
             . "collection_categories, collection_category_texts, collection_category_templates, collection_item_categories\n"
-            . "                 collection categories (3.7): the tree (id, idk, parent_id, image, sort_order, visible), the texts per language\n"
-            . "                 (name, slug, description, SEO), the category page templates and the items in each category (idp, category_id)\n"
-            . "document_versions  previous files of documents (a document library): idp (= kolekce_polozky.idp), file, version, replaced_at, replaced_by\n"
-            . "popupy           pop-ups with rules and builds\n"
-            . "media_slozky     media folders: ids, nazev\n"
-            . "media            media library: obr_poloha (path in media/), nazev (alternative text), popis, autor, sizes, sekce (= folder)\n"
-            . "facts            business facts: fact_key ({{fact.<key>}} in texts), language, label, type, value, schema_prop, source\n"
-            . "hours_exceptions exceptions to the opening hours still to come: date_from, date_to, closed, hours, note, notice_days\n"
-            . "booking_services online booking (3.0): services – id, name, duration_min, buffer_min, price_text, description, active, requires_confirmation, sort_order\n"
-            . "booking_staff    people who take bookings: id, name, email, active, sort_order; booking_staff_services links them (staff_id, service_id)\n"
-            . "booking_hours    weekly hours of a person: staff_id, service_id (null = general hours, else only for that service), weekday (1–7), time_from, time_to; booking_off days off still to come (staff_id or null = everyone, off_from, off_to, note). The bookings themselves never travel – personal data.\n"            . "blueprints       industry blueprints applied: bkey, nazev, manifest (JSON: presets, facts, questions, audit, claude)\n"
-            . "notebook         agent notebook (2.15): notes for whoever works on the site next – topic, title, text, pinned, author, via and access (3.39: the connection it was written through)\n"
-            . "notice_log       audit trail of official notice boards (2.11): idp (= kolekce_polozky.idp), action, at, by, fields (JSON) – append-only\n"
+            . str_repeat(' ', 17) . "collection categories: the tree (id, idk, parent_id, image, sort_order, visible), the texts per language\n"
+            . str_repeat(' ', 17) . "(name, slug, description, SEO), the category page templates and the items in each category (idp, category_id)\n"
+            . $line('document_versions', 'previous files of documents (a document library): idp (= collection item idp), file, version, replaced_at, replaced_by')
+            . $line($t('popupy'), 'pop-ups with rules and builds')
+            . $line($t('media_slozky'), 'media folders: ids, nazev')
+            . $line($t('media'), 'media library: obr_poloha (path in media/), nazev (alternative text), popis, autor, sizes, sekce (= folder)')
+            . $line('facts', 'business facts: fact_key ({{fact.<key>}} in texts), language, label, type, value, schema_prop, source')
+            . $line('hours_exceptions', 'exceptions to the opening hours still to come: date_from, date_to, closed, hours, note, notice_days')
+            . $line('booking_services', 'online booking: services – id, name, duration_min, buffer_min, price_text, description, active, requires_confirmation, sort_order')
+            . $line('booking_staff', 'people who take bookings: id, name, email, active, sort_order; booking_staff_services links them (staff_id, service_id)')
+            . $line('booking_hours', 'weekly hours of a person: staff_id, service_id (null = general hours, else only for that service), weekday (1–7), time_from, time_to; booking_off days off still to come (staff_id or null = everyone, off_from, off_to, note). The bookings themselves never travel – personal data.')
+            . $line('blueprints', 'industry blueprints applied: bkey, nazev, manifest (JSON: presets, facts, questions, audit, claude)')
+            . $line('notebook', 'agent notebook: notes for whoever works on the site next – topic, title, text, pinned, author, via and access')
+            . $line('notice_log', 'audit trail of official notice boards: idp (= collection item idp), action, at, by, fields (JSON) – append-only')
             . "\nAddresses on the site: page /<seo_link>; other language versions have the prefix /<language>/.\n"
             . "\nNot in the export on purpose: user accounts and passwords, keys and tokens, mail and backup settings, enquiries,\n"
             . "subscribers and visit statistics. Another Kaleta site imports this file in Import and export -> Import from Kaleta.\n"

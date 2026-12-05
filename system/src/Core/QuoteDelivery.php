@@ -60,7 +60,7 @@ final class QuoteDelivery
 
     /**
      * A default text of a quote in a language (the quote's language column: '' = the site's default language): its own
-     * variant quote_<key>_<code>, an empty one falls back to the default language's (the Settings::PER_LANGUAGE rule).
+     * variant quote_<key>_<code>, an empty one falls back to the default language's (the rule of the per_language settings).
      */
     public static function defaultText(Settings $s, string $key, string $language): string
     {

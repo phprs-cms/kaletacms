@@ -361,7 +361,7 @@ final class Inbox
         $out = [];
         if (isset($ids['enquiry'])) {
             // 3.32: 'name' = who and what (RecordTitle::enquiry) – shown only on screens of people with Enquiries, never e-mailed
-            // 3.34 second review N6: a job enquiry still moving to Applications (its entries follow it there) and a moved twin have no place
+            // 3.34 second review N6: a moved twin has no place
             foreach ($db->all('SELECT idp, formular, tema, zdroj, email, data, anonymizovano FROM {poptavky} WHERE idp IN (' . implode(',', array_unique($ids['enquiry'])) . ') AND '
                 . EnquiryVisibility::visible($db, null, false)) as $r) {
                 $out['enquiry:' . (int) $r['idp']] = ['kind' => 'enquiry', 'id' => (int) $r['idp'], 'title' => (string) $r['formular'], 'name' => RecordTitle::enquiry($r),

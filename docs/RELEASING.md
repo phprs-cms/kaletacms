@@ -51,16 +51,17 @@ Všechno, co jde na GitHub a s vydáním do instalací, je **anglicky**: commit,
 i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace).
 
 
-0. Pusťte `tools/test.sh`, `tools/test-english.sh`, `tools/test-browser.sh` a `tools/test-migrations.sh` (aktualizace databáze z v1.0.0; Kontrola ji na tagu pouští taky).
+0. Pusťte `tools/test.sh`, `tools/test-english.sh`, `tools/test-browser.sh` a `tools/test-migrations.sh` (aktualizace databáze z v3.61.0, dna 4.x, a odmítnutá databáze 3.60.0; Kontrola ji na tagu pouští taky).
    U úklidového vydání navíc obě brány níže (*Brány úklidového vydání*).
 1. V `system/bootstrap.php` zvyšte `KALETA_VERSION` a stejnou verzi zapište do `docs/server.json` a `integrations/claude-plugin/.claude-plugin/plugin.json`
    (od 3.56 `tools/release.php` bez `--package` vydání se starší verzí v nich odmítne), změnu commitněte, označte tagem `vX.Y.Z` a pushněte. Tag spustí
-   Kontrolu (`kontrola.yml`: kouřový test na všech PHP, `test-migrations` z v1.0.0 a `test-update` na MySQL i MariaDB, i s `FAIL_MIGRATION=1` – selhaná migrace musí aktualizaci vrátit); workflow Vydání na ni od 3.59 čeká
+   Kontrolu (`kontrola.yml`: kouřový test na všech PHP, `test-migrations` z v3.61.0 a `test-update` na MySQL i MariaDB, i s `FAIL_MIGRATION=1` – selhaná migrace musí aktualizaci vrátit – a s `REFUSAL=1` z v3.15.0, v3.31.1 a v3.60.0 – starší aktualizátor 4.x nenainstaluje); workflow Vydání na ni od 3.59 čeká
    (`workflow_run`), testy znovu nepouští a koncept vydání založí, **jen když Kontrola stejného commitu tagu prošla** – jinak selže a koncept nevznikne.
    Po opravě nového běhu Kontroly (Re-run) se koncept založí sám; ručně Actions → Vydání → Run workflow s tagem (i to jen po úspěšné Kontrole).
 2. `php tools/release.php X.Y.Z --url=https://github.com/phprs-cms/kaletacms/releases/download/vX.Y.Z/kaleta-X.Y.Z.zip --zmena="…" [--bezpecnostni]`
    Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání: `PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`
-   (a třeba `FROM=v1.2.0` pro starší) – starý web ověří skutečný podpis, nainstaluje a projde administraci i web.
+   (od 4.0 začíná z v3.61.0 hlavní aktualizací přes `aktualizace-4.json`, ručně a se zálohou napřed; starší `FROM` je jen `REFUSAL=1`) – starý web
+   ověří skutečný podpis, nainstaluje a projde administraci i web.
 3. `gh release upload vX.Y.Z dist/kaleta-X.Y.Z.zip dist/aktualizace.json` a koncept zveřejněte jako **latest**
    (`gh release edit vX.Y.Z --draft=false --latest`).
 4. Víc nic: `https://kaletacms.com/aktualizace.json` je na webu projektu přesměrování (Kaleta → Přesměrování, 302) na
@@ -201,7 +202,7 @@ až 3.8 poběží na Latest bez regresí a vyjde 3.9:
 Manifest (`aktualizace.json` i `aktualizace-stable.json`) nese od 3.9 **dva podpisy** stejným klíčem:
 
 - `podpis` (v1, beze změny od 1.0): řetězec `verze|sha256|bezne nebo bezpecnostni`. Instalované verze 1.0–3.8 čtou jen
-  tenhle, proto zůstává v každém manifestu, dokud takové weby existují.
+  tenhle a každá verze (4.x také) ho ověřuje při instalaci, proto zůstává v každém manifestu, i v `aktualizace-4.json`.
 - `podpis2` (v2): přes všechna pole, podle kterých web jedná – `verze`, `vydano`, `url`, `sha256`, `min_php`,
   `bezpecnostni`, `kanal`, `klic` a `zmeny` (`Core\Signature::MANIFEST_FIELDS`). Podepisuje se hlavička
   `kaleta-manifest-v2\n` a pak pro každé pole v tomhle pořadí řádek `jméno=<délka v bajtech>:<hodnota>\n`; hodnota je ta,
@@ -215,7 +216,8 @@ Manifest (`aktualizace.json` i `aktualizace-stable.json`) nese od 3.9 **dva podp
   odmítne. Seznam, který tahle verze přečíst neumí (nový klíč nebo jméno z pozdějšího vydání), se zahodí, neodmítne.
   `tools/check-channel.php` (i denní kontrola) chce platný `podpis3` u každého manifestu verze 3.57.0 a novější.
 
-Web od 3.9 manifest ověří hned po stažení, dřív než cokoli nabídne (`Core\Updater::verified`):
+Web od 3.9 manifest ověří hned po stažení, dřív než cokoli nabídne (`Core\Updater::verified`). Od 4.0 platí jen body 1
+a 4: manifest bez `podpis2` (i starší verze) nebo bez platného `min_php` odmítne. Body 2–3 popisují weby 3.9–3.61:
 
 1. **Manifest s `podpis2`**: podpis musí platit. Neplatí-li, web manifest odmítne – nic nenabídne, nic nenainstaluje
    a v administraci napíše proč.
@@ -255,7 +257,8 @@ and nothing is offered or installed from it (`Core\Updater::admit`, `isStale`):
 - the signed `vydano` (YYYY-MM-DD, written by `release.php`) decides first: an earlier date is stale;
 - on the same date the version decides: a lower version is stale (3.9.1 and 3.9.2 came out on the same day);
 - a later date wins even with a lower version – a deliberate re-signing by the publisher is accepted;
-- a manifest without `podpis2` after one with it is stale (it comes from before 3.9; its date is not signed);
+- a manifest without `podpis2` after one with it is stale (it comes from before 3.9; its date is not signed) – 4.0
+  refuses such a manifest outright;
 - a version lower than the installed one is never offered, as before.
 
 What it means for the publisher:
@@ -278,9 +281,8 @@ What it means for the publisher:
   manifest, a restored backup): Settings → Backups and updates → **Forget remembered update information** (admin only,
   logged in the change log). The next check accepts any manifest the publisher signed. Without the admin: clear the
   setting `update_seen` in `ka_nastaveni`.
-- A pre-release of 3.9.0 (`3.9.0-rc1`, `3.9.0-dev`, any suffix) needs signature v2 like 3.9.0 itself: only the numeric
-  X.Y.Z is compared against `SIGNED_V2_SINCE` (`Core\Updater::needsSignatureV2`) – in `version_compare()` such tags are
-  lower than `3.9.0`. Never publish a pre-release manifest without v2.
+- Every manifest needs signature v2, pre-releases included (4.0 refuses one without it; 3.9–3.61 compared only the
+  numeric X.Y.Z with 3.9.0). Never publish a manifest without v2.
 
 ## Major versions: their own manifest (3.15, the bridge to 4.0)
 
@@ -300,15 +302,16 @@ since 3.15, and the roadmap of 3.59 makes 3.61 the last 3.x). So every major lin
   4.0 offer but is told to install the newest 3.x first. **Never put a 4.x release into `aktualizace.json`**: an old
   site would install it like any minor.
 - `tools/release.php` picks the file from the version: `X.Y.Z` with X ≥ 4 is written to `dist/aktualizace-X.json` (with
-  `--channel=stable` to `dist/aktualizace-X-stable.json`). A version `X.0.0` with X ≥ 4 needs `--major` as a confirmation,
-  and `--major` with a 3.x version stops – a typo cannot send a major to the regular channel or the other way round.
+  `--channel=stable` to `dist/aktualizace-X-stable.json`). A version `X.0.0` with X ≥ 4, and its pre-releases
+  (`4.0.0-beta.1`), needs `--major` as a confirmation, and `--major` with a 3.x version stops – a typo cannot send a major to the regular channel or the other way round.
   Same keys, same format, signatures v1 and v2, `"kanal": "latest"`:
 
       php tools/release.php 4.0.0 --major --url=https://github.com/phprs-cms/kaletacms/releases/download/v4.0.0/kaleta-4.0.0.zip \
           --zmena="Installs only over the final 3.x release" --zmena="…"
 
   Upload `dist/aktualizace-4.json` like `aktualizace.json` (the project website: a redirect to the release asset, as for
-  the stable manifest). The change lines are what 3.15 shows under "read what changes" – write them for the owner.
+  the stable manifest). The package of a major carries legacy copies of removed classes only from the final release of the
+  previous major onwards (`Updater::legacyTags`) – that release installs it and still loads them in the same request. The change lines are what 3.15 shows under "read what changes" – write them for the owner.
 - **What 3.15 does with it** (`Core\Updater`, `new Updater($settings, major: true)`): the address is the twin of the
   configured source (`…/aktualizace.json` → `…/aktualizace-4.json`, `Updater::lineUrl`; a custom source with another file
   name has none). It is checked with the regular check (background job `updates`), remembered 12 hours in

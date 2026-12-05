@@ -30,7 +30,7 @@ $u5522Pinned = [
     'Kaleta\Core\Events::record' => ['Kaleta\Core\Db', 'string', 'string', 'string', 'array'],
     // Core\Migration::apply and ::statements of the old release
     'Kaleta\Core\OldSettingsKeys::adopt' => ['Kaleta\Core\Db'],
-    'Kaleta\Core\Names::physical' => ['string', '?bool'],
+    'Kaleta\Core\Names::physical' => ['string', '?bool'], // 4.0 no longer calls it (BRIDGE), the 3.61 statements() does
     // Core\Updater::runInBackground after install() (a security release installed by a visitor's request or cron)
     'Kaleta\Core\Mail::send' => ['Kaleta\Core\Settings', 'string', 'string', 'string'],
     // admin.php after Admin\Kernel::handle() – the request that clicked Update
@@ -119,7 +119,7 @@ check('3.59 CORE-14: the code after the copy calls only the pinned methods (a ne
     array_values(array_diff($u5522Found, array_keys($u5522Pinned))), []);
 check('3.59 CORE-14: the reader of the code finds the calls it should (Migration::apply, Events::record, OldSettingsKeys::adopt, Mail::send, the after-response calls of admin.php and index.php)',
     array_values(array_diff(['Kaleta\Core\Events::record', 'Kaleta\Core\OldSettingsKeys::adopt', 'Kaleta\Core\Mail::send', 'Kaleta\Core\Webhook::afterResponse',
-        'Kaleta\Core\Notifications::afterAdminResponse', 'Kaleta\Core\Names::physical', 'Kaleta\Core\QuoteIntake::afterResponse',
+        'Kaleta\Core\Notifications::afterAdminResponse', 'Kaleta\Core\QuoteIntake::afterResponse',
         'Kaleta\Core\Notifications::runInBackground'], $u5522Found)), []);
 
 // the old Migration::apply calls each data migration as (require $file)($db, $settings)

@@ -8,7 +8,7 @@ $reportSettings = unit_settings(...);
 use Kaleta\Admin\Modules\Settings as S323;
 use Kaleta\Core\SettingsRules;
 $fields323 = Kaleta\Core\Settings::fields();
-$split323 = ['general', ...S323::SPLIT_FROM_GENERAL];
+$split323 = ['general', 'languages', 'security', 'agency'];
 $templates323 = array_map(fn (string $tab): string => (string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/' . $tab . '.php'), array_combine($split323, $split323));
 $inTemplate323 = fn (string $key, string $tpl): bool => str_contains($tpl, "'" . $key . "'") || str_contains($tpl, 'name="' . $key) || isset(S323::SOCIAL_NETWORKS[$key]) && str_contains($tpl, 'SOCIAL_NETWORKS');
 $misplaced323 = [];
@@ -32,14 +32,12 @@ check('3.23 (C12): General, Languages, Security and Agency – each field in the
     [SettingsRules::verifyValue('require_2fa', 'spravci'), SettingsRules::verifyValue('agency_email', 'x'), SettingsRules::verifyValue('site_language', 'de'), SettingsRules::verifyValue('screen_mode', 'true'), SettingsRules::checkable('agency_name')],
 ], [[], [], ['site_language', 'german_register', 'additional_languages', 'slugs_per_language'], ['require_2fa', 'signin_passkey_only', 'auto_suspend'],
     ['agency_name', 'agency_url', 'agency_email', 'agency_phone', 'agency_logo'], ['spravci', null, 'de', '1', true]]);
-check('[source-pin] 3.23 (C12): the old single General form (no marker) still saves every field it showed; the split form sends the marker; old links move on', [
-    (bool) preg_match("/tab === 'general'.*!\\\$this->request->postBool\('general_split'\).*SPLIT_FROM_GENERAL/s", (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php')),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/list.php'), 'name="general_split" value="1"'),
+check('[source-pin] 3.23 (C12): old links to a field that left General move on (4.0: the single General form of 3.22 is no longer saved whole)', [
     array_intersect_key(S323::movedFields($reportSettings(['additional_languages' => 'de', 'extensions' => 'jazyky'])), array_flip(['additional_languages', 'require_2fa', 'auto_suspend', 'agency_logo', 'nazev_webu_de', 'site_name', 'time_zone'])),
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/admin.js'), "querySelector('[data-pole-jinde]')"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/extensions.php'), 'module=settings&tab=languages#additional_languages'),
     Kaleta\Core\Demo::blocksAdmin('settings', 'save', 'languages', true), Kaleta\Core\Demo::blocksAdmin('settings', 'save', 'security', true),
-], [true, true, ['additional_languages' => 'languages', 'require_2fa' => 'security', 'auto_suspend' => 'security', 'agency_logo' => 'agency', 'nazev_webu_de' => 'languages'], true, true, false, true]);
+], [['additional_languages' => 'languages', 'require_2fa' => 'security', 'auto_suspend' => 'security', 'agency_logo' => 'agency', 'nazev_webu_de' => 'languages'], true, true, false, true]);
 check('[source-pin] 3.23 (C8): "Reporting to a console" is the last tab, shown with a named agency or a pairing – never hidden while paired', [
     array_slice(array_keys(array_diff_key(S323::TABS, S323::MOVED_TABS)), -3), S323::TABS['console'],
     isset(S323::visibleTabs($reportSettings([]))['console']), isset(S323::visibleTabs($reportSettings(['agency_name' => '  ']))['console']),

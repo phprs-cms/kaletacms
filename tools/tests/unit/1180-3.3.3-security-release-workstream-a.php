@@ -45,24 +45,4 @@ check('[source-pin] 3.3.3 N55: imported company_map and social_* must be web add
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value)')],
     [true, true, false, null, null, 'https://www.linkedin.com/company/x', '', true]);
 
-// N63: imported content checked again – only risky markup changes
-$n63Wp = Kaleta\Core\WpContent::safeHtml(...);
-check('3.3.3 N63: ImportRecheck::risk – script, handlers, script addresses and plugins are risky (2), a raw < or > in an attribute value is (1), the rest is fine (0)', array_map(Kaleta\Core\ImportRecheck::risk(...), [
-    '<p>Hi <a href="https://x.example/">x</a></p>', '<p class="lead">Fine&nbsp;text</p>', '<p><img alt="<b>x</b>" src="a.jpg"></p>', '<p title="a > b">x</p>', '<img src=x onerror=alert(1)>',
-    '<a href=" java&#10;script:alert(1)">x</a>', '<script>x()</script>', '<object data="x.swf"></object>', '<iframe srcdoc="<b>x</b>"></iframe>', '<img src="data:image/png;base64,AAAA">',
-    '<a href="data:text/html,x">x</a>', '<img srcset="/a.jpg 1x, javascript:x 2x">', '<meta http-equiv="refresh" content="0;url=/">', 'plain text']),
-    [0, 0, 1, 1, 2, 2, 2, 2, 2, 0, 2, 2, 2, 0]);
-check('3.3.3 N63: ImportRecheck::html keeps safe HTML byte for byte, writes raw attribute text out again, and sanitizes risky HTML the way the import did', [
-    Kaleta\Core\ImportRecheck::html('<p class="lead">v&nbsp;Praze <a href="/x">x</a></p>', $n63Wp), Kaleta\Core\ImportRecheck::html('<p><img alt="<b>x</b>" src="a.jpg"></p>', $n63Wp),
-    Kaleta\Core\ImportRecheck::html('<p>Hi<img src="a.jpg" onerror="alert(1)"></p>', Kaleta\Core\Html::safe(...)), Kaleta\Core\ImportRecheck::html('<p><a href="javascript:alert(1)">x</a> ok</p>', $n63Wp)],
-    ['<p class="lead">v&nbsp;Praze <a href="/x">x</a></p>', '<p><img alt="&lt;b&gt;x&lt;/b&gt;" src="a.jpg"></p>', '<p>Hi<img src="a.jpg"></p>', '<p>x ok</p>']);
-$n63Safe = '{"v":1,"deti":[{"id":"txt001","typ":"text","znacka":"div","obsah":{"html":"<p>Fine</p>"}},{"id":"htm001","typ":"html","znacka":"div","obsah":{"html":"<script>own()</script>"}}]}';
-$n63Risky = Kaleta\Core\ImportRecheck::build('{"v":1,"deti":[{"id":"txt001","typ":"text","znacka":"div","obsah":{"html":"<p onclick=\"x()\">T</p>"}},{"id":"btn001","typ":"tlacitko","obsah":{"text":"Go","odkaz":"javascript:alert(1)"}},{"id":"htm001","typ":"html","znacka":"div","obsah":{"html":"<script>own()</script>"}}]}');
-check('3.3.3 N63: ImportRecheck::build leaves a safe build as it is (Custom HTML is the administrator\'s), sanitizes a risky one and keeps its Custom HTML; a second pass changes nothing', [
-    Kaleta\Core\ImportRecheck::build($n63Safe) === $n63Safe, str_contains((string) $n63Risky, 'onclick'), str_contains((string) $n63Risky, 'javascript:'), str_contains((string) $n63Risky, '<script>own()</script>'),
-    Kaleta\Core\ImportRecheck::build((string) $n63Risky) === $n63Risky, Kaleta\Core\ImportRecheck::build('not json')],
-    [true, false, false, true, true, null]);
-check('[source-pin] 3.3.3 N63: migration 0074 is a data migration of this release, its background job finishes large sites, System status reports it', [
-    in_array('0074-imported-content-recheck', Kaleta\Core\Migration::DATA, true), KALETA_DB_VERSION >= 74, Kaleta\Core\Scheduler::JOBS['import_recheck'][0] ?? null,
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Health.php'), 'ImportRecheck::state('), Kaleta\Core\Settings::DEFAULTS['imported_recheck'] ?? null],
-    [true, true, 0, true, '']);
+// N63 (the check of imported content, ImportRecheck): gone in 4.0 – every 4.0 database finished it under 3.x (Migration::baselineProblem)

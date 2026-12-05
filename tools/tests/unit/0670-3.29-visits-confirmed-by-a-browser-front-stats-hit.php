@@ -59,9 +59,9 @@ $people329 = [
     'Mozilla/5.0 (Linux; Android 14; SM-S921B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.82 Mobile Safari/537.36 [Pinterest/Android]',
 ];
 check('3.29: the bot list matches crawlers, AI fetchers, HTTP libraries, headless browsers, link previews and speed and uptime tools by their real user agents',
-    array_values(array_filter($bots329, fn (string $ua): bool => !Stats329::isBot($ua))), []);
+    array_values(array_filter($bots329, fn (string $ua): bool => !\Kaleta\Core\StatsGate::isBot($ua))), []);
 check('3.29: … and never Chrome, Safari, Firefox, Edge, Samsung Internet, an Android WebView, Chrome on iOS, the Facebook in-app browser, Opera or the Pinterest app\'s browser',
-    array_values(array_filter($people329, Stats329::isBot(...))), []);
+    array_values(array_filter($people329, \Kaleta\Core\StatsGate::isBot(...))), []);
 $person329 = ['HTTP_USER_AGENT' => $people329[0], 'HTTP_HOST' => 'www.firma.cz'];
 check('3.29: Stats::refusal – a person\'s beacon from this site passes; a bot, no browser, a prefetch or prerender, another site and a cross-site fetch are refused', [
     Stats329::refusal($person329, 'https://www.firma.cz'),
@@ -100,7 +100,7 @@ $kernel329 = (string) file_get_contents(KALETA_SYSTEM . '/src/Front/Kernel.php')
 check('[source-pin] 3.29: rendering a page or serving it from the page cache counts nothing; the beacon (and so the counting) is only on indexable pages outside previews and for nobody signed in', [
     str_contains($kernel329, 'Stats::record('), str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/PageCache.php'), 'Stats::record('),
     preg_match('/visit = visit \+ 1/', $kernel329 . file_get_contents(KALETA_SYSTEM . '/src/Core/PageCache.php')),
-    str_contains($kernel329, "\$meta['vitals'] = Stats::isOn(\$this->app) && \$this->app->request->get('preview') === '' && !\$this->wantsDraft() && \$this->app->auth()->user() === null;"),
+    str_contains($kernel329, "\$meta['vitals'] = \\Kaleta\\Core\\StatsGate::isOn(\$this->app) && \$this->app->request->get('preview') === '' && !\$this->wantsDraft() && \$this->app->auth()->user() === null;"),
     in_array('hit', Kaleta\Core\Routes::RESERVED_SLUGS, true), in_array('hit', Kaleta\Core\Routes::NEWS_RESERVED, true), Kaleta\Core\Routes::pageLike('/hit'), Kaleta\Core\Settings::DEFAULTS['stats_confirmed_since']],
     [false, false, 0, true, true, true, false, '']);
 

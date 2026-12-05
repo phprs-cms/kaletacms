@@ -26,7 +26,7 @@ namespace Kaleta\Core;
  *  - Core\ApplicationRetention – how long an application stays (deletionDate, expired), the warning to its responsible
  *    person, the confirmation for moved applications and the daily clean-up (purge);
  *  - Core\ApplicationReplies – the templates, the "received" confirmation, a reply and the bulk rejection;
- *  - Core\ApplicationMove (moves either way, movingCondition) and Core\ApplicationCounts (the monthly counts).
+ *  - Core\ApplicationMove (moves either way) and Core\ApplicationCounts (the monthly counts).
  *
  * Statuses (STATUSES): any may follow any; hired and rejected decide (decided_at), reopening clears it; every change is in
  * the history column (HISTORY_MAX) and counts as activity. Deleting removes the files first, then the row and the

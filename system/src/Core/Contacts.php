@@ -835,7 +835,7 @@ final class Contacts
         $limit = max(1, min(self::TIMELINE_MAX, $limit));
         $out = [];
         try {
-            // 3.34 second review N6: $withApplications – the viewer may open Applications (the job enquiries still moving there are theirs)
+            // 3.34 second review N6: never a moved twin
             foreach ($db->all('SELECT idp, datum, formular, tema, stav, replies, anonymizovano FROM {poptavky} WHERE contact_id = ? AND ' . EnquiryVisibility::visible($db, null, $withApplications)
                 . ' ORDER BY datum DESC, idp DESC LIMIT ' . $limit, [$id]) as $r) {
                 $path = 'admin.php?module=enquiries&action=detail&id=' . (int) $r['idp'];
@@ -1386,7 +1386,7 @@ final class Contacts
             return null;
         }
         if ($kind === 'enquiry') {
-            // 3.34 second review N6: a job enquiry still moving to Applications never makes a customer record, nor a moved twin
+            // 3.34 second review N6: a moved twin never makes a customer record
             $r = $db->one('SELECT idp, datum, zdroj, stranka, email, data, contact_id, anonymizovano FROM {poptavky} WHERE idp = ? AND ' . EnquiryVisibility::visible($db, null, false), [$id]);
             if ($r === null || $r['anonymizovano'] !== null) {
                 return null;

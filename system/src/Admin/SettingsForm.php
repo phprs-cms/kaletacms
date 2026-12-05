@@ -27,16 +27,6 @@ abstract class SettingsForm extends Module
     abstract protected function tab(string $tab): string;
 
     /**
-     * The tabs a save of the form covers: the tab itself (Settings adds the parts of the old single General form).
-     *
-     * @return list<string>
-     */
-    protected function savedTabs(string $tab): array
-    {
-        return [$tab];
-    }
-
-    /**
      * Fields of a tab. The Languages tab also has the site name and description for each additional language version
      * (nazev_webu_en, popis_webu_de…) - an empty value means "the same as in the default language".
      *
@@ -77,10 +67,7 @@ abstract class SettingsForm extends Module
     /** Invalid values: a message with the field names as the user sees them, and the entered values back into the highlighted fields. */
     private function rejectInvalid(string $tab, array $errors, array $given, string $reason = ''): Response
     {
-        $template = '';
-        foreach ($this->savedTabs($tab) as $view) { // with the single General form of 3.22 (Settings::savedTabs)
-            $template .= (string) @file_get_contents(KALETA_SYSTEM . '/views/admin/settings/' . $view . '.php');
-        }
+        $template = (string) @file_get_contents(KALETA_SYSTEM . '/views/admin/settings/' . $tab . '.php');
         // the label of a $field() row, or (3.35 re-review N1) of a row written by hand – <label for="key"> or the row id="key" with its caption
         $names = array_map(fn (string $key): string => preg_match('/\$(?:pole|field)\(\s*\'' . preg_quote($key, '/') . '\',\s*\'([^\']+)\'/', $template, $m)
             || preg_match('/(?:<label for="' . preg_quote($key, '/') . '">|id="' . preg_quote($key, '/') . '">\s*<span class="popisek">)<\?= e\(t\(\'([^\']+)\'\)\) \?>/', $template, $m)
@@ -203,10 +190,7 @@ abstract class SettingsForm extends Module
         $instructionsBefore = $settings->get('claude_instructions'); // 3.15 (N44): a change goes to the change log and the dashboard
         $newZone = ''; // 3.12: a new time zone is confirmed on its own screen (actionTimeZone)
         $retention = []; // 3.48 B: the retention periods posted – compared with the stored ones after the loop (Core\Retention)
-        $fields = [];
-        foreach ($this->savedTabs($tab) as $part) {
-            $fields += $this->fields($part);
-        }
+        $fields = $this->fields($tab);
         // 3.35 review M3: the changes that decide how people sign in need a confirmation and a fresh proof first; without
         // them those fields are not saved (the others are) and the reason says what is missing
         [$refused, $refusedReason] = $this->signInChangeRefusal($fields);

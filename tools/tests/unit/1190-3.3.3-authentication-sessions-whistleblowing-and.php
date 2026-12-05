@@ -60,9 +60,9 @@ check('[source-pin] 3.3.3 (N57): the hourly cap marks reports instead of refusin
     str_contains($acceptsSource[0] ?? '', 'REPORTS_PER_HOUR'), str_contains($wbSource, "'flood' => \$flood ? 1 : 0"),
     str_contains($wbSource, 'Attachments cannot be accepted right now'), str_contains($wbSource, 'GET_LOCK(?, 10)') && str_contains($wbSource, 'RELEASE_LOCK'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql'), 'flood           TINYINT(1) NOT NULL DEFAULT 0'),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0075-whistleblowing-flood.sql'), 'ADD COLUMN flood'), KALETA_DB_VERSION >= 75,
     isset($adminCs['received during a flood'], $adminDe['received during a flood'])],
-    [false, true, false, true, true, true, true, true]);
+    [false, true, false, true, true, true]);
+
 $pageLockSource = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/PageLock.php');
 check('[source-pin] 3.3.3 (N58): the page cap is checked only after a wrong password – the right one always opens the page', [
     strpos($pageLockSource, "'page-lock-all'") > strpos($pageLockSource, 'password_verify('), str_contains($pageLockSource, ", 'page-lock-all', self::WINDOW, false)")], [true, false]);

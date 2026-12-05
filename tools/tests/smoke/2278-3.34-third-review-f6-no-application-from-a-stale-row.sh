@@ -11,7 +11,7 @@ F6_OUT=$(boot_php '$rows = $app->db()->all("SELECT * FROM {poptavky} WHERE idp I
 expect "3.34 third review F6: the deleted one is rolled back and skipped, the other moves" \
   "$F6_OUT|$(sq "SELECT CONCAT_WS('|', (SELECT COUNT(*) FROM ka_applications WHERE source_enquiry_id = $F6_E), (SELECT COUNT(*) FROM ka_applications WHERE source_enquiry_id = $F6_KEEP), (SELECT COUNT(*) FROM ka_poptavky WHERE idp IN ($F6_E, $F6_KEEP)))")" \
   "1|1|0|1|0"
-expect "3.34 third review F6: the move by form and of one enquiry read their rows under the lock; migration 0120 checks its delete too" \
-  "$(grep -c 'F6: the rows are read under the lock' "$WORK/web/system/src/Core/ApplicationMove.php")|$(grep -c 'F6: read under the lock' "$WORK/web/system/src/Core/ApplicationMove.php")|$(grep -c "if (\$db->delete('poptavky', \['idp' => \$idp\]) !== 1) {" "$WORK/web/system/sql/migrace/0120-applications-move.php")" "1|1|1"
+expect "3.34 third review F6: the move by form and of one enquiry read their rows under the lock" \
+  "$(grep -c 'F6: the rows are read under the lock' "$WORK/web/system/src/Core/ApplicationMove.php")|$(grep -c 'F6: read under the lock' "$WORK/web/system/src/Core/ApplicationMove.php")" "1|1"
 boot_php 'Kaleta\Core\Applications::delete($app, array_map("intval", array_column($app->db()->all("SELECT id FROM {applications} WHERE source_enquiry_id = '"$F6_KEEP"'"), "id")), false);' > /dev/null
 r334_off

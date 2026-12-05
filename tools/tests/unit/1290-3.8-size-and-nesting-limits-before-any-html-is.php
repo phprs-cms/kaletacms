@@ -109,17 +109,10 @@ check('3.8: sanitizers, conversions, imports and the SVG cleaner refuse patholog
     $limitTimed(fn () => Kaleta\Core\WebImport::sitemap('<urlset>' . str_repeat('<url>', 300) . '</urlset>')),
     $limitTimed(fn () => Kaleta\Core\Svg::sanitize('<svg xmlns="http://www.w3.org/2000/svg">' . str_repeat('<g>', 300) . str_repeat('</g>', 300) . '</svg>')),
     $limitTimed(fn () => Kaleta\Core\Svg::sanitize('<svg xmlns="http://www.w3.org/2000/svg"><path ' . implode(' ', array_map(fn (int $i): string => 'a' . $i . '="1"', range(1, 300))) . '/></svg>')),
-    $limitTimed(function () use ($limitDeepHtml): int {
-        $log = ini_set('error_log', '/dev/null'); // the recheck logs the refusal
-        try {
-            return Kaleta\Core\ImportRecheck::risk($limitDeepHtml);
-        } finally {
-            ini_set('error_log', (string) $log);
-        }
-    }), [$limitItem, $limitTooLarge['limit'] ?? null],
+    [$limitItem, $limitTooLarge['limit'] ?? null],
 ], ['', 'refused: depth', 'refused: depth', '', '', '', '', '', [
         'Kód je vnořený do 4000 úrovní, nejvýš smí do 512 – obsah pole vynechán.', 'Kód je vnořený do 1000 úrovní, nejvýš smí do 512 – obsah pole vynechán.'],
-    'refused: depth', '', 'refused: depth', 'refused: depth', 'refused: depth', 'refused: depth', 'refused: attributes', 2, [['popis' => ''], 'depth']]);
+    'refused: depth', '', 'refused: depth', 'refused: depth', 'refused: depth', 'refused: depth', 'refused: attributes', [['popis' => ''], 'depth']]);
 check('3.8: the builder note over a limit has its English for Claude and the editor', Kaleta\Mcp\Translator::message(Kaleta\Builder\Build::limitNote(['limit' => 'depth', 'value' => 4000, 'max' => 512])),
     'The markup is nested 4000 levels deep; the limit is 512 – the field was left empty.');
 
@@ -299,7 +292,7 @@ check('3.8 channels: latest offers the newest minor, stable only its own line, n
 check('3.8 channels: the stable manifest is the twin of aktualizace.json, wherever the source is; another file has none', [
     Kaleta\Core\Updater::stableUrl(Kaleta\Core\Updater::DEFAULT_URL), Kaleta\Core\Updater::stableUrl('https://mirror.example/kaleta/aktualizace.json?t=1'),
     Kaleta\Core\Updater::stableUrl('https://mirror.example/updates.php'), Kaleta\Core\Updater::stableUrl('https://mirror.example/aktualizace.json.bak'),
-    Kaleta\Core\Settings::DEFAULTS['update_channel'], Kaleta\Core\Updater::CHANNELS, in_array('update_channel', Kaleta\Core\SiteExport::SETTINGS, true),
+    Kaleta\Core\Settings::DEFAULTS['update_channel'], Kaleta\Core\Updater::CHANNELS, in_array('update_channel', Kaleta\Core\Settings::keysWith('export'), true),
     Kaleta\Core\SettingsRules::verifyValue('update_channel', 'stable'), Kaleta\Core\SettingsRules::verifyValue('update_channel', 'beta')],
     ['https://kaletacms.com/aktualizace-stable.json', 'https://mirror.example/kaleta/aktualizace-stable.json?t=1', null, null, 'latest', ['latest', 'stable'], false, 'stable', null]);
 check('3.7 updates: response headers of file_get_contents() on 8.3 come from the calling scope, on 8.4 from PHP',
@@ -351,7 +344,7 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
         Kaleta\Core\Signature::manifestValid(['klic' => $v2BackupSigned['klic'], 'podpis2' => base64_encode(sodium_crypto_sign_detached((string) Kaleta\Core\Signature::manifestMessage(['klic' => $v2BackupSigned['klic']] + $v2Fixed), $v2Sk))] + $v2Fixed, $v2Pub),
         Kaleta\Core\Signature::manifestValid(['podpis2' => 'AAAA'] + $v2Signed, $v2Pub)],
         [true, true, true, false, false, false]);
-    // what a 3.9 site acts on (Updater::verified, then Updater::choose): v2 decides; without v2 only an older release, without its channel
+    // what a site acts on (Updater::verified, then Updater::choose): v2 decides; since 4.0 a manifest without v2 or min_php is refused
     $v2Verdict = static function (array $manifest, string $channel = 'stable', string $current = '3.8.0') use ($v2Pub): string {
         try {
             $c = Kaleta\Core\Updater::choose(Kaleta\Core\Updater::verified($manifest, $v2Pub), $channel, $current, '8.4.5');
@@ -362,36 +355,34 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
         return $c['nova'] !== null ? 'offer ' . $c['nova']['verze'] : ($c['vyzaduje_php'] !== null ? 'needs php ' . $c['vyzaduje_php']['min_php'] : ($c['chyba'] !== null ? 'error' : 'nothing'));
     };
     $v1Only = static fn (array $m): array => array_diff_key(Kaleta\Core\Signature::signManifest($m, $v2Sk), ['podpis2' => 1]);
-    check('3.9 manifest v2: a signed stable manifest is offered; a forged channel or min_php, a stripped v2 or a v1-only newer release are refused', [
+    check('3.9 manifest v2: a signed stable manifest is offered; a forged channel or min_php, a stripped v2 or a v1-only release are refused', [
         $v2Verdict($v2Signed), $v2Verdict(['kanal' => 'stable'] + Kaleta\Core\Signature::signManifest(['kanal' => 'latest'] + $v2Fixed, $v2Sk)),
         $v2Verdict(['min_php' => '8.2'] + Kaleta\Core\Signature::signManifest(['min_php' => '99.0'] + $v2Fixed, $v2Sk), 'latest'),
         $v2Verdict(Kaleta\Core\Signature::signManifest(['min_php' => '99.0'] + $v2Fixed, $v2Sk), 'latest'),
         $v2Verdict(array_diff_key($v2Signed, ['podpis2' => 1])), $v2Verdict($v1Only(['verze' => '3.10.0'] + $v2Fixed), 'latest'),
         $v2Verdict(['verze' => 3.8] + $v1Only($v2Fixed), 'latest')],
         ['offer 3.9.0', 'refused', 'refused', 'needs php 99.0', 'refused', 'refused', 'refused']);
-    check('3.9 manifest v2: a v1-only manifest of an older release is read as before, but its unsigned channel never makes it stable', [
-        $v2Verdict($v1Only(['verze' => '3.8.5'] + $v2Fixed), 'stable', '3.8.0'), $v2Verdict($v1Only(['verze' => '3.8.5'] + $v2Fixed), 'latest', '3.8.0'),
-        array_key_exists('kanal', Kaleta\Core\Updater::verified($v1Only(['verze' => '3.8.5'] + $v2Fixed), $v2Pub)),
+    // 4.0 (SIG): the pre-3.9 path is gone – a v1-only manifest is refused whatever its version (pre-releases and 3.8 included),
+    // and min_php is required: a signed manifest without it, or with an odd one, is refused too
+    check('4.0 manifest v2 (SIG): every manifest needs v2 and a valid signed min_php; v3 stays optional', [
+        $v2Verdict($v1Only(['verze' => '3.8.5'] + $v2Fixed), 'latest', '3.8.0'), $v2Verdict($v1Only(['verze' => '3.9.0-rc1'] + $v2Fixed), 'latest'),
+        $v2Verdict($v1Only(['verze' => '3.8.9-rc1'] + $v2Fixed), 'latest'), $v2Verdict(Kaleta\Core\Signature::signManifest(['verze' => '3.9.0-rc1'] + $v2Fixed, $v2Sk)),
+        $v2Verdict(Kaleta\Core\Signature::signManifest(array_diff_key($v2Fixed, ['min_php' => 1]), $v2Sk)),
+        $v2Verdict(Kaleta\Core\Signature::signManifest(['min_php' => '8.4; rm'] + $v2Fixed, $v2Sk)),
+        defined(Kaleta\Core\Updater::class . '::SIGNED_V2_SINCE'), method_exists(Kaleta\Core\Updater::class, 'needsSignatureV2'),
         array_key_exists('kanal', Kaleta\Core\Updater::verified($v2Signed, $v2Pub))],
-        ['error', 'offer 3.8.5', false, true]);
-    // 3.10 (N39-8): pre-release tags of 3.9.0 need v2 – version_compare() alone would read them as "before 3.9.0"
-    check('3.10 manifest v2 (N39-8): only the numeric X.Y.Z decides whether v2 is required, so no 3.9.0 pre-release passes on v1 alone', [
-        version_compare('3.9.0-rc1', Kaleta\Core\Updater::SIGNED_V2_SINCE, '<'), version_compare('3.9.0-x', '3.9.0-dev', '<'),
-        array_map(Kaleta\Core\Updater::needsSignatureV2(...), ['3.8.5', '3.8.99-rc1', '3.9.0', '3.9.0-rc1', '3.9.0-dev', '3.9.0-x', '3.9.0.1', '3.10.0', '10.0.0', '3.9', '']),
-        $v2Verdict($v1Only(['verze' => '3.9.0-rc1'] + $v2Fixed), 'latest'), $v2Verdict($v1Only(['verze' => '3.9.0-dev'] + $v2Fixed), 'latest'),
-        $v2Verdict($v1Only(['verze' => '3.8.9-rc1'] + $v2Fixed), 'latest'), $v2Verdict(Kaleta\Core\Signature::signManifest(['verze' => '3.9.0-rc1'] + $v2Fixed, $v2Sk))],
-        [true, true, [false, false, true, true, true, true, true, true, true, true, true], 'refused', 'refused', 'offer 3.8.9-rc1', 'offer 3.9.0-rc1']);
+        ['refused', 'refused', 'refused', 'offer 3.9.0-rc1', 'refused', 'refused', false, false, true]);
     // 3.10 (N39-7): freshness – a manifest older than the newest one the source gave before is stale (signed date, then version)
     $v2At = static fn (string $version, ?string $date): array => Kaleta\Core\Signature::signManifest(array_merge($v2Fixed, ['verze' => $version, 'vydano' => $date]), $v2Sk);
     $v2Seen = ['verze' => '3.9.2', 'vydano' => '2026-10-09'];
-    check('3.10 freshness (N39-7): the signed date decides, then the version on the same day; a later re-signing wins; a v1-only or undated one after a v2 one is stale', [
+    check('3.10 freshness (N39-7): the signed date decides, then the version on the same day; a later re-signing wins; an undated one after a dated one is stale', [
         Kaleta\Core\Updater::isStale($v2At('3.9.1', '2026-10-01'), null),
         Kaleta\Core\Updater::isStale($v2At('3.9.2', '2026-10-09'), $v2Seen), Kaleta\Core\Updater::isStale($v2At('3.10.0', '2026-10-16'), $v2Seen),
         Kaleta\Core\Updater::isStale($v2At('3.9.3', '2026-10-09'), $v2Seen), Kaleta\Core\Updater::isStale($v2At('3.9.1', '2026-10-17'), $v2Seen),
         Kaleta\Core\Updater::isStale($v2At('3.9.1', '2026-10-09'), $v2Seen), Kaleta\Core\Updater::isStale($v2At('3.9.2-rc1', '2026-10-09'), $v2Seen),
         Kaleta\Core\Updater::isStale($v2At('3.9.3', '2026-10-08'), $v2Seen), Kaleta\Core\Updater::isStale($v2At('3.10.0', null), $v2Seen),
-        Kaleta\Core\Updater::isStale($v1Only(['verze' => '3.8.4'] + $v2Fixed), $v2Seen), Kaleta\Core\Updater::isStale($v2At('3.9.0', null), ['verze' => '3.8.9', 'vydano' => ''])],
-        [false, false, false, false, false, true, true, true, true, true, false]);
+        Kaleta\Core\Updater::isStale($v2At('3.9.0', null), ['verze' => '3.8.9', 'vydano' => ''])],
+        [false, false, false, false, false, true, true, true, true, false]);
     check('3.10 freshness: the release date is read only as a real YYYY-MM-DD; a date changed after signing breaks v2', [
         Kaleta\Core\Updater::releaseDate(['vydano' => '2026-10-09']), Kaleta\Core\Updater::releaseDate(['vydano' => '2026-02-30']), Kaleta\Core\Updater::releaseDate(['vydano' => '2026-10-09T10:00']),
         Kaleta\Core\Updater::releaseDate(['vydano' => 20261009]), Kaleta\Core\Updater::releaseDate([]),
@@ -413,13 +404,13 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
     };
     [$L, $S, $C] = ['https://x.example/aktualizace.json', 'https://x.example/aktualizace-stable.json', 'https://mirror.example/kaleta.json'];
     check('3.10 freshness (N310-1): the other channel\'s genuine manifest is refused before it is remembered – no freeze on Latest, no block on Stable', [
-        // A: Latest – latest 3.10.1, the stable manifest (newer date) served once, latest 3.10.1 again, then a v1-only replay
-        $v2Run([$v2Ch('3.10.1', '2026-10-01', 'latest'), $v2Ch('3.9.2', '2026-10-05', 'stable'), $v2Ch('3.10.1', '2026-10-01', 'latest'), Kaleta\Core\Updater::verified($v1Only(['verze' => '3.8.4'] + $v2Fixed), $v2Pub)], 'latest', $L),
+        // A: Latest – latest 3.10.1, the stable manifest (newer date) served once, latest 3.10.1 again, then an older replay
+        $v2Run([$v2Ch('3.10.1', '2026-10-01', 'latest'), $v2Ch('3.9.2', '2026-10-05', 'stable'), $v2Ch('3.10.1', '2026-10-01', 'latest'), $v2Ch('3.8.4', '2026-09-01', 'latest')], 'latest', $L),
         // B: Stable – stable 3.10.0, the latest manifest served once, then a genuine new stable 3.10.2 (older than that latest one)
         $v2Run([$v2Ch('3.10.0', '2026-09-20', 'stable'), $v2Ch('3.10.3', '2026-10-08', 'latest'), $v2Ch('3.10.2', '2026-10-06', 'stable')], 'stable', $S),
         // a custom source without a stable twin takes both channels, each remembered on its own (the one used last goes last)
         $v2Run([$v2Ch('3.10.1', '2026-10-01', 'latest'), $v2Ch('3.9.2', '2026-10-05', 'stable'), $v2Ch('3.10.1', '2026-10-01', 'latest'), $v2Ch('3.9.1', '2026-10-04', 'stable')], 'custom', $C),
-        $v2Run([Kaleta\Core\Updater::verified($v1Only(['verze' => '3.8.4'] + $v2Fixed), $v2Pub)], 'stable', $S)],
+        $v2Run([$v2Ch('3.8.4', '2026-09-01', 'latest')], 'stable', $S)],
         [[['ok', 'channel', 'ok', 'stale'], [$L . '#latest' => '3.10.1 2026-10-01']],
          [['ok', 'channel', 'ok'], [$S . '#stable' => '3.10.2 2026-10-06']],
          [['ok', 'ok', 'ok', 'stale'], [$C . '#stable' => '3.9.2 2026-10-05', $C . '#latest' => '3.10.1 2026-10-01']],
@@ -446,8 +437,8 @@ if (function_exists('sodium_crypto_sign_verify_detached')) {
         [true, true, true, false, false, true]);
 }
 check('3.10 freshness: the threshold of System status, the setting, and the daily check warns two weeks earlier', [
-    Kaleta\Core\Updater::FRESHNESS_DAYS, array_key_exists('update_seen', Kaleta\Core\Settings::DEFAULTS), in_array('update_seen', Kaleta\Core\SiteExport::SETTINGS, true),
-    str_contains((string) file_get_contents(KALETA_ROOT . '/tools/check-channel.php'), 'Updater::needsSignatureV2($m[\'verze\'])'),
+    Kaleta\Core\Updater::FRESHNESS_DAYS, array_key_exists('update_seen', Kaleta\Core\Settings::DEFAULTS), in_array('update_seen', Kaleta\Core\Settings::keysWith('export'), true),
+    str_contains((string) file_get_contents(KALETA_ROOT . '/tools/check-channel.php'), 'chybí podpis v2 (podpis2)'),
     str_contains((string) file_get_contents(KALETA_ROOT . '/tools/release.php'), "'vydano' => date('Y-m-d')")],
     [60, true, false, true, true]);
 check('[source-pin] 3.9 updates: the PHP a package needs is read from its own bootstrap (none before 3.7)', [

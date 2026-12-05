@@ -18,12 +18,10 @@ check('3.20 (C11) Pages::listOrder: last edited first, pages without a date afte
 $edited320 = Kaleta\Core\Clock::edited(7);
 check('3.20 (C11) Clock::edited (Pages::edited before 3.60): the stamp of a person\'s edit – when, and who (0 = nobody → NULL)', [
     array_keys($edited320), $edited320['zmenil'], Kaleta\Core\Clock::edited(0)['zmenil'], preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $edited320['zmeneno'])], [['zmeneno', 'zmenil'], 7, null, 1]);
-$migration107 = (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0107-page-last-editor.sql');
-check('[source-pin] 3.20 (C11): migration 0107 adds zmenil as the schema does, fills it from the history only where empty; the installer stamps zmeneno and First steps count a person\'s edit', [
-    KALETA_DB_VERSION >= 107, str_contains($migration107, 'ADD COLUMN zmenil INT UNSIGNED NULL AFTER zmeneno'), str_contains($migration107, 'WHERE s.zmeneno IS NOT NULL AND s.zmenil IS NULL'),
+check('[source-pin] 3.20 (C11): the schema has zmenil (migration 0107, part of the 4.0 baseline); the installer stamps zmeneno and First steps count a person\'s edit', [
     preg_match('/zmeneno  DATETIME NULL,\n    zmenil   INT UNSIGNED NULL,/', (string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql')),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Install/Installer.php'), "'zmeneno' => \$installed"),
-    str_contains($kernel320, 'AND zobrazit = 1 AND zmenil IS NOT NULL LIMIT 1'), str_contains($kernel320, 'AND zobrazit = 1 AND zmeneno IS NOT NULL LIMIT 1')], [true, true, true, 1, 2, true, false]);
+    str_contains($kernel320, 'AND zobrazit = 1 AND zmenil IS NOT NULL LIMIT 1'), str_contains($kernel320, 'AND zobrazit = 1 AND zmeneno IS NOT NULL LIMIT 1')], [1, 2, true, false]);
 // every place that stamps zmeneno on a page by a person's action stamps who as well: a behaviour check since 3.50.1 (smoke 4636)
 $pagesList320 = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/pages/list.php');
 check('[source-pin] 3.20 (C1, C11) pages list: the tabs carry the count and the search keeps the tab; Edited always, Language only with language versions', [

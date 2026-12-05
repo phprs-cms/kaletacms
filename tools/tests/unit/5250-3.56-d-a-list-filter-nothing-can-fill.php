@@ -78,6 +78,6 @@ check('3.56 D3: Health ignores what is not a stored result – an empty or broke
     ['at' => 5, 'count' => 2, 'places' => [['kind' => 'item', 'title' => 'Tým', 'link' => 'module=collections&action=builder&id=3&language=en']]],
 ]);
 check('3.56 D3: the internal setting is declared lazy, in no settings form, MCP or export', [
-    Kaleta\Core\Settings::DEFAULTS[ListFilters::SETTING] ?? null, in_array(ListFilters::SETTING, Kaleta\Core\Settings::LAZY, true),
-    in_array(ListFilters::SETTING, Kaleta\Core\SiteExport::SETTINGS, true), in_array(ListFilters::SETTING, Kaleta\Core\Settings::keysWith('mcp'), true),
+    Kaleta\Core\Settings::DEFAULTS[ListFilters::SETTING] ?? null, in_array(ListFilters::SETTING, Kaleta\Core\Settings::keysWith('lazy'), true),
+    in_array(ListFilters::SETTING, Kaleta\Core\Settings::keysWith('export'), true), in_array(ListFilters::SETTING, Kaleta\Core\Settings::keysWith('mcp'), true),
 ], ['', true, false, false]);

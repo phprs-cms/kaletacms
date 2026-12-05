@@ -48,24 +48,6 @@ final class Stats
         };
     }
 
-    /** The built-in statistics are on (3.2) – 3.50.1: Core\StatsGate::isOn, this name stays for callers. */
-    public static function isOn(App $app): bool
-    {
-        return \Kaleta\Core\StatsGate::isOn($app);
-    }
-
-    /** The same, from the settings alone – 3.50.1: Core\StatsGate::enabled. */
-    public static function enabled(\Kaleta\Core\Settings $settings): bool
-    {
-        return \Kaleta\Core\StatsGate::enabled($settings);
-    }
-
-    /** A crawler, a monitoring tool or a test browser by its own description – never counted (Core\StatsGate::BOTS since 3.50.1). */
-    public static function isBot(string $userAgent): bool
-    {
-        return \Kaleta\Core\StatsGate::isBot($userAgent);
-    }
-
     /**
      * The path of the page being rendered as the statistics store it (ka_stat_stranky.cesta): with the installation's folder
      * and the language version, without the query string, at most 255 characters.
@@ -101,7 +83,7 @@ final class Stats
     public static function refusal(array $server, string $siteOrigin): ?string
     {
         $ua = (string) ($server['HTTP_USER_AGENT'] ?? '');
-        if (trim($ua) === '' || self::isBot($ua)) {
+        if (trim($ua) === '' || \Kaleta\Core\StatsGate::isBot($ua)) {
             return 'agent';
         }
         if (preg_match('/prefetch|prerender/i', (string) ($server['HTTP_SEC_PURPOSE'] ?? '') . ' ' . (string) ($server['HTTP_PURPOSE'] ?? '') . ' ' . (string) ($server['HTTP_X_PURPOSE'] ?? '') . ' ' . (string) ($server['HTTP_X_MOZ'] ?? ''))) {
@@ -131,7 +113,7 @@ final class Stats
         $server = $request->serverValues();
         $path = $request->post('path');
         $idc = max(0, $request->postInt('news'));
-        if (!self::isOn($app) || self::refusal($server, $request->origin()) !== null || \Kaleta\Core\Conversions::path($path) !== $path
+        if (!\Kaleta\Core\StatsGate::isOn($app) || self::refusal($server, $request->origin()) !== null || \Kaleta\Core\Conversions::path($path) !== $path
             || !hash_equals(self::pageKey($app, $path, $idc), $request->post('key')) || $app->auth()->user() !== null) {
             return $none;
         }

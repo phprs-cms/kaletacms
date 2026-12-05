@@ -12,7 +12,9 @@ $app = Kaleta\Core\App::boot();
 $response = (new Kaleta\Admin\Kernel($app))->handle();
 // 3.15 (N10): after a change that can put content on the site, files waiting for approval that published content now uses
 // go public (Core\MediaStaging) – only for the sections that show content (N315-5: never after every POST)
-if ($app->request->isPost() && $app->auth()->user() !== null && !in_array($app->request->get('action'), Kaleta\Admin\Kernel::DRAFT_ACTIONS, true)
+// 4.0 (CORE-13): on a database below the baseline Admin\Kernel answered with one page and nothing runs after it either
+$belowBaseline = Kaleta\Core\Migration::belowBaseline($app->db()) !== null;
+if (!$belowBaseline && $app->request->isPost() && $app->auth()->user() !== null && !in_array($app->request->get('action'), Kaleta\Admin\Kernel::DRAFT_ACTIONS, true)
     && (in_array($app->request->get('module'), Kaleta\Admin\Kernel::PUBLISHING_MODULES, true) || $app->request->get('action') === 'account')) {
     Kaleta\Core\MediaStaging::promotePublished($app->db());
 }
@@ -27,7 +29,9 @@ unset($headers['X-Kaleta-Form-Action']);
     'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; "
         . "frame-src 'self' https:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action {$formTargets}; frame-ancestors 'self'",
 ] + ($app->request->isHttps() ? ['Strict-Transport-Security' => 'max-age=15552000'] : []) + Kaleta\Core\TestSeams::headers($app->db())))->send();
-Kaleta\Core\Webhook::afterResponse($app); // e.g. a just-published news item
-Kaleta\Core\Mail::afterResponse($app); // e.g. the password reset link – queued, so the answer's timing reveals no account (3.3.3)
-Kaleta\Core\Contacts::afterResponse($app); // 3.28: a booking entered by hand joins its customer
-Kaleta\Core\Notifications::afterAdminResponse($app); // 3.24: the light background jobs, as a visit runs them – reminders on a site without cron
+if (!$belowBaseline) {
+    Kaleta\Core\Webhook::afterResponse($app); // e.g. a just-published news item
+    Kaleta\Core\Mail::afterResponse($app); // e.g. the password reset link – queued, so the answer's timing reveals no account (3.3.3)
+    Kaleta\Core\Contacts::afterResponse($app); // 3.28: a booking entered by hand joins its customer
+    Kaleta\Core\Notifications::afterAdminResponse($app); // 3.24: the light background jobs, as a visit runs them – reminders on a site without cron
+}

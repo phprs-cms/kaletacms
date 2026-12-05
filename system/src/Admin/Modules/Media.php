@@ -624,15 +624,4 @@ final class Media extends Module
             'soubor' => $o['nahl_poloha'] === '', 'pripona' => strtoupper(pathinfo($o['obr_poloha'], PATHINFO_EXTENSION)), 'velikost' => \Kaleta\Core\Files::size((int) ($o['obr_vel'] ?? 0)),
         ];
     }
-
-    /**
-     * A file input of $_FILES (multiple too) converted to a list of individual files, at most $max of them. Forwarder
-     * (3.60, ADMIN-10): Request::fileList does the work; the module itself reads its own request.
-     *
-     * @return list<array{name: string, type: string, tmp_name: string, error: int, size: int}>
-     */
-    public static function uploadedFiles(string $field = 'soubory', int $max = 30): array
-    {
-        return array_slice(\Kaleta\Core\Request::fromGlobals()->fileList($field), 0, $max);
-    }
 }

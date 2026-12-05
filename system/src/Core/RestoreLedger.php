@@ -128,11 +128,7 @@ final class RestoreLedger
         if ($email === '' || !in_array($kind, ['erased', 'unsubscribed', ...SendRegister::KINDS], true)) {
             return;
         }
-        try {
-            $db->run('INSERT INTO {restore_ledger} (kind, hash, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = VALUES(created_at)', [$kind, self::fingerprint($db, $email), Clock::now()]);
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e); // before migration 0133
-        }
+        $db->run('INSERT INTO {restore_ledger} (kind, hash, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = VALUES(created_at)', [$kind, self::fingerprint($db, $email), Clock::now()]);
     }
 
     /** 3.46.1 (re-audit M1): an application deleted at its applicant's request (TalentPool::remove) – a restore deletes it again. */
@@ -141,12 +137,8 @@ final class RestoreLedger
         if ($id <= 0 || PersonalData::cleanAddress($email) === '') {
             return;
         }
-        try {
-            $db->run('INSERT INTO {restore_ledger} (kind, hash, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = VALUES(created_at)',
-                [self::APPLICATION_DELETED, self::applicationFingerprint($db, $id, $email), Clock::now()]);
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e); // before migration 0133
-        }
+        $db->run('INSERT INTO {restore_ledger} (kind, hash, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = VALUES(created_at)',
+            [self::APPLICATION_DELETED, self::applicationFingerprint($db, $id, $email), Clock::now()]);
     }
 
     /** The keyed fingerprint of a deleted application (its number and address) – what recordApplication() stores. */
@@ -295,7 +287,7 @@ final class RestoreLedger
     {
         $site = self::siteKeys($db);
         foreach ($site as $hash) {
-            self::attempt(fn () => self::insert($db, 'site', $hash), null); // before migration 0133 the keys are compared in memory only
+            self::attempt(fn () => self::insert($db, 'site', $hash), null); // a failed write: the keys are still compared in memory
         }
         $queues = [];
         foreach (self::QUEUES as $table => [$id, $waiting, , $sign]) {
@@ -334,12 +326,9 @@ final class RestoreLedger
             'settings' => $settings,
             // 3.57 review (6): the off-site connection, only when the backup came from the off-site copy (null = not carried)
             'offsite' => $offsite ? self::attempt(fn (): array => $db->pairs('SELECT promenna, hodnota FROM {nastaveni} WHERE promenna IN (' . implode(',', array_fill(0, count(self::OFFSITE_SETTINGS), '?')) . ')', self::OFFSITE_SETTINGS), null) : null,
-            // 3.51: with the state of a paused send (D10: a structure before 0138 gives the columns of 3.50); 3.54: and the
-            // audience (A3: a structure before 0142 gives the columns of 3.51)
+            // 3.51: with the state of a paused send; 3.54: and the audience
             'newsletters' => self::attempt(fn (): array => $db->all('SELECT id, status, scheduled_at, started_at, finished_at, recipients, sent_count, failed_count, ' . implode(', ', self::NEWSLETTER_COLUMNS_351)
-                    . ', ' . implode(', ', self::NEWSLETTER_COLUMNS_354) . ', language AS audience_language FROM {newsletters}'), null)
-                ?? self::attempt(fn (): array => $db->all('SELECT id, status, scheduled_at, started_at, finished_at, recipients, sent_count, failed_count, ' . implode(', ', self::NEWSLETTER_COLUMNS_351) . ' FROM {newsletters}'), null)
-                ?? self::attempt(fn (): array => $db->all('SELECT id, status, scheduled_at, started_at, finished_at, recipients, sent_count, failed_count FROM {newsletters}'), []),
+                . ', ' . implode(', ', self::NEWSLETTER_COLUMNS_354) . ', language AS audience_language FROM {newsletters}'), []),
             'flags' => $flags,
             'queues' => $queues,
         ];
@@ -463,6 +452,7 @@ final class RestoreLedger
     /** The pending migrations of a restored older backup (its settings read fresh). */
     public static function migrate(App $app): void
     {
+        Migration::forgetBaseline(); // 4.0: a verdict of this request from before the restore must not decide for the restored database
         $app->settings()->reload();
         try {
             if (Migration::pending($app->settings(), Migration::latest())) {
@@ -994,9 +984,8 @@ final class RestoreLedger
      *
      * 3.54 (A3): and never to a wider audience. A newsletter scheduled today keeps today's audience but the backup's content;
      * it stays scheduled only when the restored row has the same audience (Audience::key – audience, filter and, for
-     * the audience "language", the language). Otherwise it goes back to a draft: when the audiences differ, when the
-     * restored row has no audience columns (a backup before 0142 – after the migration it is the default) and today's is
-     * not the default, or when today's audience is not known.
+     * the audience "language", the language). Otherwise it goes back to a draft: when the audiences differ, or when today's
+     * audience is not known. (4.0: a backup older than the baseline is never restored, so every restored row has the columns.)
      *
      * @param list<array<string, mixed>> $today
      */
@@ -1007,8 +996,7 @@ final class RestoreLedger
             $byId[(int) $n['id']] = $n;
         }
         $changed = 0;
-        $rows = self::attempt(fn (): array => $db->all('SELECT id, status, recipients, sent_count, failed_count, finished_at, language, ' . implode(', ', self::NEWSLETTER_COLUMNS_354) . ' FROM {newsletters}'), null)
-            ?? $db->all('SELECT id, status, recipients, sent_count, failed_count, finished_at, language FROM {newsletters}'); // a backup before 0142: the defaults after the migration
+        $rows = $db->all('SELECT id, status, recipients, sent_count, failed_count, finished_at, language, ' . implode(', ', self::NEWSLETTER_COLUMNS_354) . ' FROM {newsletters}');
         foreach ($rows as $row) {
             $id = (int) $row['id'];
             if (isset($byId[$id])) {
@@ -1064,26 +1052,13 @@ final class RestoreLedger
     }
 
     /**
-     * Writes a newsletter row; a restored structure older than 0142 (A3) or 0138 (D10: the restore runs before the
-     * migrations) takes it without the columns of 3.54, then also without those of 3.51.
+     * Writes a newsletter row (4.0: every restored structure is at the baseline, so it has the columns of 3.51 and 3.54).
      *
      * @param array<string, mixed> $data
      */
     private static function updateNewsletter(Db $db, int $id, array $data): int
     {
-        try {
-            return $db->update('newsletters', $data, ['id' => $id]);
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e);
-        }
-        $data = array_diff_key($data, array_flip(self::NEWSLETTER_COLUMNS_354));
-        try {
-            return $db->update('newsletters', $data, ['id' => $id]);
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e);
-
-            return $db->update('newsletters', array_diff_key($data, array_flip(self::NEWSLETTER_COLUMNS_351)), ['id' => $id]);
-        }
+        return $db->update('newsletters', $data, ['id' => $id]);
     }
 
     /**

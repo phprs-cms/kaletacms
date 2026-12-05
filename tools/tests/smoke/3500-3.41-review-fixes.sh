@@ -1,17 +1,6 @@
-echo "== 3.41 review: sign-in before migration 0130, redirecting site address, epochs, team totals, update source, fleet pairing, reset links"
+echo "== 3.41 review: redirecting site address, epochs, team totals, update source, fleet pairing, reset links"
 
-# M1: files of 3.41 on a database without migration 0130 (a manual upload, a failed migration) – an administrator whose
-# session expired can still sign in, and that first administrator request applies the migration
-sq "ALTER TABLE ka_uzivatele DROP COLUMN sign_in_epoch; UPDATE ka_nastaveni SET hodnota = '129' WHERE promenna = 'db_version'" > /dev/null
-R341_JAR="$WORK/jar-r341"; curl -s -c "$R341_JAR" -o "$WORK/response" "$B/admin.php"
-R341_SIGNIN=$(curl -s -b "$R341_JAR" -c "$R341_JAR" -o /dev/null -w '%{http_code}' -X POST "$B/admin.php" -d "_csrf=$(csrf_of "$WORK/response")" -d user=admin --data-urlencode "password=$PASSWORD")
-curl -s -b "$R341_JAR" -c "$R341_JAR" -o "$WORK/response" "$B/admin.php"
-expect "3.41 review M1: without sign_in_epoch the sign-in succeeds and the next administrator request migrates the column back" \
-  "$R341_SIGNIN|$(grep -c 'name="password"' "$WORK/response")|$(sq "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ka_uzivatele' AND COLUMN_NAME = 'sign_in_epoch'")|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")" \
-  "302|0|1|$(sed -nE 's/^const KALETA_DB_VERSION = ([0-9]+);/\1/p' "$ROOT/system/bootstrap.php")" # the current version (3.42: no longer 130)
-if [ "$(sq "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ka_uzivatele' AND COLUMN_NAME = 'sign_in_epoch'")" = "0" ]; then
-  sq "ALTER TABLE ka_uzivatele ADD COLUMN sign_in_epoch INT UNSIGNED NOT NULL DEFAULT 0; UPDATE ka_nastaveni SET hodnota = '130' WHERE promenna = 'db_version'" > /dev/null
-fi
+# M1 (sign-in before migration 0130): gone with the 4.0 baseline – 4.0 never runs on a database without it (smoke 5800)
 
 # L1: a check that met a redirect to another host is a warning "couldn't check", never "the web server refuses them"
 sq "UPDATE ka_nastaveni SET hodnota = '{\"at\":$(date +%s),\"open\":[],\"error\":\"\",\"redirect\":\"https://elsewhere.example/\"}' WHERE promenna = 'server_rules'" > /dev/null

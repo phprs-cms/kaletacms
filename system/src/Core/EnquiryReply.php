@@ -170,7 +170,7 @@ final class EnquiryReply
     {
         $db = $app->db();
         $s = $app->settings();
-        // 3.34 second review N6: not an enquiry still moving to Applications for a person without them, never a moved twin
+        // 3.34 second review N6: never a moved twin
         $enquiry = $db->one('SELECT idp, datum, email, formular, stranka, tema, data, stav, prirazeno, replies, anonymizovano, contact_id FROM {poptavky} WHERE idp = ? AND '
             . EnquiryVisibility::visible($db, $s, $app->auth()->hasModule(Applications::SECTION)), [$idp]);
         if ($enquiry === null) {

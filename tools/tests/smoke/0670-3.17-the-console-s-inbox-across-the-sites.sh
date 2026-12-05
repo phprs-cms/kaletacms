@@ -55,7 +55,7 @@ grep -qF "== Acme 317 Ltd ==" "$WORK/response" && grep -qF "module=fleet&amp;act
 # the new version for one customer's sites only (this site decides itself since the test above; Beta lets the console decide)
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" "$B3/admin.php?module=fleet&action=customers"
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o /dev/null -X POST "$B3/admin.php?module=fleet&action=allow" -d "_csrf=$(csrf)" -d "customer=$ACME317"
-expect "allow the new version for one customer: Beta (Acme) yes, Gamma (another customer) no" "$(sq3 "SELECT CONCAT((SELECT update_allowed FROM ka_fleet_sites WHERE id = $BETA317), '|', (SELECT update_allowed FROM ka_fleet_sites WHERE id = $GAMMA317))")" "3.99.9|"
+expect "allow the new version for one customer: Beta (Acme) yes, Gamma (another customer) no" "$(sq3 "SELECT CONCAT((SELECT update_allowed FROM ka_fleet_sites WHERE id = $BETA317), '|', (SELECT update_allowed FROM ka_fleet_sites WHERE id = $GAMMA317))")" "${NEWER_V}|"
 # MCP on the console: fleet_inbox (read-only, filters) and list_sites with the customer
 curl -s -X POST "$B3/mcp" -H "Authorization: Bearer $CON_TOKEN" -H 'Content-Type: application/json' --data-binary '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"fleet_inbox","arguments":{"customer":"Acme 317 Ltd"}}}' > "$WORK/response"
 contains -qF 'Fleet317 price list' "$WORK/response" && contains -q 'written_on_the_site' "$WORK/response" && contains -q "module=requests&action=detail&id=$REQ317" "$WORK/response" && ! contains -qF 'Fleet317 Gamma' "$WORK/response" && ! contains -q 'jana317' "$WORK/response" \

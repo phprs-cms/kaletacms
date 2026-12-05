@@ -46,30 +46,20 @@ check('3.10 (N310-5) AgentJournal::journaled – every English name of a journal
     [array_values(array_filter(Kaleta\Core\AgentJournal::TABLES, fn (string $t): bool => !Kaleta\Core\AgentJournal::journaled(Kaleta\Core\Names::english($t)))),
         Kaleta\Core\AgentJournal::journaled('pages'), Kaleta\Core\AgentJournal::journaled('news'), Kaleta\Core\AgentJournal::journaled('audit_log'), Kaleta\Core\AgentJournal::journaled('api_tokens')],
     [[], true, true, false, false]);
-// 3.15 (the bridge to 4.0): a database whose tables 4.0 renamed – both placeholders name the English table, the code keeps
-// knowing the table by today's name, and migrations, the backup and the journal follow
-$renamedBefore315 = Kaleta\Core\Names::renamed();
-Kaleta\Core\Names::setRenamed(true);
-check('3.15 Names: in a renamed database {novinky} and {news} are both `news`; table() stays today\'s name; tables 4.0 does not rename stay', [
-    Kaleta\Core\Names::physical('novinky'), Kaleta\Core\Names::physical('news'), Kaleta\Core\Names::physical('newsletters'), Kaleta\Core\Names::physical('ext_shop_orders'),
-    Kaleta\Core\Names::physical('stranky', false), Kaleta\Core\Names::table('pages'), Kaleta\Core\Names::table('stranky'), Kaleta\Core\Names::columns('pages')['ids'] ?? null,
-    Kaleta\Core\AgentJournal::journaled('pages'), Kaleta\Core\ExportFormat::tableFromKey('news', 3)],
-    ['news', 'news', 'newsletters', 'ext_shop_orders', 'stranky', 'stranky', 'stranky', 'id', true, 'novinky']);
-Kaleta\Core\Names::setRenamed($renamedBefore315);
-check('3.15 Names: every table 4.0 renames maps back to its name of today (the map is the only source both directions use)',
-    array_values(array_filter(array_keys(Kaleta\Core\Names::map()), fn (string $t): bool => Kaleta\Core\Names::table(Kaleta\Core\Names::physical($t, true)) !== $t)), []);
-check('3.15 Migration::statements: on a renamed database the files\' Czech names become the English ones, the rest (keys, add-on tables) stays', [
-    Kaleta\Core\Migration::statements("ALTER TABLE ka_novinky ADD COLUMN x INT;\nCREATE TABLE ka_ext_a_b (id INT, CONSTRAINT fk_x FOREIGN KEY (id) REFERENCES ka_stranky (ids));\nUPDATE ka_nastaveni SET hodnota = 'ka_nahled' WHERE promenna = 'x';\n", 'w_', true),
-    Kaleta\Core\Migration::statements("ALTER TABLE ka_novinky_stitky ADD KEY k (idc);\n", 'ka_', false)],
-    [['ALTER TABLE w_news ADD COLUMN x INT', 'CREATE TABLE w_ext_a_b (id INT, CONSTRAINT w_fk_x FOREIGN KEY (id) REFERENCES w_pages (ids))', "UPDATE w_settings SET hodnota = 'w_nahled' WHERE promenna = 'x'"],
+// 4.0 (BRIDGE): no database has English table names – both placeholders name today's table, and Names::physical keeps the
+// signature the 3.61 Migration::statements calls in the request that installs 4.0 (unit 5522), whatever it passes
+check('4.0 Names: {novinky} and {news} both name `novinky`; physical() ignores its old $renamed; tables without an alias stay', [
+    Kaleta\Core\Names::physical('novinky'), Kaleta\Core\Names::physical('news'), Kaleta\Core\Names::physical('news', true), Kaleta\Core\Names::physical('ext_shop_orders', true),
+    Kaleta\Core\Names::table('pages'), Kaleta\Core\Names::columns('pages')['ids'] ?? null, Kaleta\Core\AgentJournal::journaled('pages'), Kaleta\Core\ExportFormat::tableFromKey('news', 3),
+    method_exists(Kaleta\Core\Names::class, 'setRenamed'), method_exists(Kaleta\Core\Db::class, 'englishTables'), method_exists(Kaleta\Core\Db::class, 'detectTableNames')],
+    ['novinky', 'novinky', 'novinky', 'ext_shop_orders', 'stranky', 'id', true, 'novinky', false, false, false]);
+check('4.0 Migration::statements: the files\' ka_ prefix becomes the installation\'s, constraint names get it too, the rest stays', [
+    Kaleta\Core\Migration::statements("ALTER TABLE ka_novinky ADD COLUMN x INT;\nCREATE TABLE ka_ext_a_b (id INT, CONSTRAINT fk_x FOREIGN KEY (id) REFERENCES ka_stranky (ids));\nUPDATE ka_nastaveni SET hodnota = 'ka_nahled' WHERE promenna = 'x';\n", 'w_'),
+    Kaleta\Core\Migration::statements("ALTER TABLE ka_novinky_stitky ADD KEY k (idc);\n", 'ka_')],
+    [['ALTER TABLE w_novinky ADD COLUMN x INT', 'CREATE TABLE w_ext_a_b (id INT, CONSTRAINT w_fk_x FOREIGN KEY (id) REFERENCES w_stranky (ids))', "UPDATE w_nastaveni SET hodnota = 'w_nahled' WHERE promenna = 'x'"],
         ['ALTER TABLE ka_novinky_stitky ADD KEY k (idc)']]);
-check('3.15 Backup::twin: a restored table replaces its twin under the other name; tables 4.0 does not rename have none', [
-    Kaleta\Core\Backup::twin("DROP TABLE IF EXISTS `ka_novinky`;\n", 'ka_'), Kaleta\Core\Backup::twin("DROP TABLE IF EXISTS `ka_news`;\n", 'ka_'),
-    Kaleta\Core\Backup::twin("DROP TABLE IF EXISTS `ka_newsletters`;\n", 'ka_'), Kaleta\Core\Backup::twin("CREATE TABLE `ka_novinky` (\n", 'ka_'),
-    Kaleta\Core\Backup::twin("DROP TABLE IF EXISTS `x_novinky`;\n", 'ka_')],
-    ['ka_news', 'ka_novinky', null, null, null]);
-// raw SQL in core that names a table without a placeholder would miss the renamed tables: no `ka_<table>` in code strings,
-// and a table name put together with the prefix goes through Db::tableName() (the one place that knows the names)
+// raw SQL in core that names a table without a placeholder would miss a site with another prefix: no `ka_<table>` in code
+// strings, and a table name put together with the prefix goes through Db::tableName() (the one place that knows the names)
 $rawTables315 = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYSTEM . '/src', FilesystemIterator::SKIP_DOTS)) as $file315) {
     if ($file315->getExtension() !== 'php') {
@@ -94,7 +84,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(KALETA_SYS
         }
     }
 }
-check('3.15 no table name in core bypasses the placeholders or Db::tableName() (renamed tables after a rollback from 4.0)', $rawTables315, []);
+check('3.15 no table name in core bypasses the placeholders or Db::tableName() (a site with another table prefix)', $rawTables315, []);
 // the update sources of the major lines (3.15): aktualizace.json is the 3.x line for good, 4.x has its own manifest
 check('3.15 updates: each major line has its own manifest next to aktualizace.json, with a stable twin; another file name has none', [
     Kaleta\Core\Updater::manifestFile(3), Kaleta\Core\Updater::manifestFile(1), Kaleta\Core\Updater::manifestFile(4), Kaleta\Core\Updater::manifestFile(4, 'stable'), Kaleta\Core\Updater::manifestFile(3, 'stable'),
@@ -127,7 +117,7 @@ check('3.15 updates: the prompt counts the days since the site first saw the new
     Kaleta\Core\Updater::behindDays(['nova' => ['verze' => '3.15.1', 'vydano' => ''], 'behind_since' => 0], $now315),
     Kaleta\Core\Updater::behindDays(['nova' => ['verze' => '3.15.1', 'vydano' => '2099-01-01'], 'behind_since' => $now315 - 3 * 86400], $now315),
     Kaleta\Core\Updater::BEHIND_DAYS, Kaleta\Core\Settings::DEFAULTS['update_behind_since'] ?? null, array_key_exists('update_major_cache', Kaleta\Core\Settings::DEFAULTS),
-    in_array('update_major_cache', Kaleta\Core\SiteExport::SETTINGS, true) || in_array('update_behind_since', Kaleta\Core\SiteExport::SETTINGS, true)],
+    in_array('update_major_cache', Kaleta\Core\Settings::keysWith('export'), true) || in_array('update_behind_since', Kaleta\Core\Settings::keysWith('export'), true)],
     [null, 20, 19, 0, 3, 14, '0', true, false]);
 check('3.15 updates: release.php writes the manifest of the release\'s own line and needs --major for X.0.0; the daily check knows the major lines', [
     str_contains((string) file_get_contents(KALETA_ROOT . '/tools/release.php'), '$manifestName = Kaleta\Core\Updater::manifestFile($releaseMajor, $options[\'channel\'])'),

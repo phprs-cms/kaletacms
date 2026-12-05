@@ -14,8 +14,8 @@ namespace Kaleta\Core;
  * verified by one of the public keys in system/aktualizace.pub (operational + backup, see docs/RELEASING.md). Only the
  * publisher has the private key (tools/release.php).
  * 3.9: the manifest also carries signature v2 ("podpis2", Core\Signature::manifestMessage) over every field the site acts
- * on – the channel and min_php too. It is checked as soon as the manifest is read (verified(), which also says what
- * happens to a manifest without it).
+ * on – the channel and min_php too. It is checked as soon as the manifest is read (verified()); since 4.0 a manifest
+ * without it, or without min_php, is refused.
  * 3.10: freshness (audit N39-7) – the site remembers the newest signed manifest each update source gave it per channel
  * (setting update_seen) and refuses an older one, or one of the other channel, as an error, not as "no update" (admit(),
  * N310-1); System status warns when the newest one is older than FRESHNESS_DAYS (Core\Health). A date in the future is
@@ -46,9 +46,6 @@ final class Updater
     public const array CHANNELS = ['latest', 'stable'];
 
     public const string STABLE_FILE = 'aktualizace-stable.json';
-
-    /** 3.9: the first version whose manifest carries signature v2 – a manifest of this or a later version without it is refused. */
-    public const string SIGNED_V2_SINCE = '3.9.0';
 
     /**
      * 3.10 (N39-7): System status warns when the newest signed update information the site has received was published
@@ -271,6 +268,46 @@ final class Updater
     }
 
     /**
+     * Whether a version starts a major line (X.0.0, a pre-release such as 4.0.0-beta.1 too): tools/release.php wants --major
+     * for it. Pure.
+     */
+    public static function startsMajor(string $version): bool
+    {
+        return preg_match('/^[1-9]\d*\.0\.0(?:[.-]|$)/', $version) === 1;
+    }
+
+    /**
+     * The release tags ("v<version>", newest first) whose removed classes a package carries as legacy copies (tools/release.php,
+     * Updater::cleanUpRemoved). A 3.x release walks every tag; from 4.0 on (PKG) only the tags of its own major line and the
+     * newest tag before them – the final release of the previous major, the only one that installs a major (majorBlocker,
+     * Migration::BASELINE) and that still loads the classes the major deleted in the request that installs it. A tag that is
+     * not a version is skipped. Pure.
+     *
+     * @param list<string> $tags
+     * @return list<string>
+     */
+    public static function legacyTags(array $tags, string $version): array
+    {
+        $major = self::majorOf($version);
+        if ($major <= 3) {
+            return $tags;
+        }
+        $walk = [];
+        foreach ($tags as $tag) {
+            $tagMajor = self::majorOf(substr($tag, 0, 1) === 'v' ? substr($tag, 1) : $tag);
+            if ($tagMajor === 0) {
+                continue;
+            }
+            $walk[] = $tag;
+            if ($tagMajor < $major) {
+                break;
+            }
+        }
+
+        return $walk;
+    }
+
+    /**
      * The manifest of a major line next to an update source (3.15): …/aktualizace.json (or …/aktualizace-N.json) →
      * …/aktualizace-4.json for 4. Null for a source with another file name (it has no twins).
      */
@@ -371,8 +408,8 @@ final class Updater
     }
 
     /**
-     * The oldest PHP a release runs on, from its manifest. A manifest without min_php counts as 8.4 – the releases before
-     * 3.7 needed it.
+     * The oldest PHP a release runs on, from its manifest. verified() refuses a manifest without a valid min_php (4.0); the
+     * 8.4 here only answers for a remembered check of an older release.
      *
      * @param array<string, mixed> $manifest
      */
@@ -529,8 +566,8 @@ final class Updater
 
     /**
      * 3.60 (CORE-2 3.x half, SCHEMA-3 conditions, NEW-4): what this site has not finished yet and a new major version must not
-     * inherit half-done – the database behind the files or data migrations still running, the check of imported content, job
-     * enquiries still moving (migration 0120), private files of before 3.46 still to seal, any import in progress, a restore
+     * inherit half-done – the database behind the files or data migrations not run yet, a run sealing private files of
+     * before 3.46 that died on a file, any import in progress, a restore
      * running, saved dates still being converted to a new time zone, a newsletter in the middle of sending. One translated sentence per reason, empty when nothing is left. This is
      * what the last 3.x release runs when 4.0 is offered, so it never throws: a check that fails is itself a reason (fails
      * closed). Minor 3.x updates never ask it. $root only for tests (storage/import and storage/zalohy under it).
@@ -545,22 +582,12 @@ final class Updater
         };
         $databaseReady = false;
         try {
-            if ($settings->get('data_migrations_unfinished') !== '') {
-                $reasons[] = t('Data migrations of this site have not finished yet – they go on with the next requests. Open the administration or wait for cron, then try again.');
-            } elseif (Migration::pending($settings, Migration::latest())) {
+            if (Migration::pending($settings, Migration::latest())) {
                 $reasons[] = t('The database of this site is not up to date with version %s yet. Open the administration once so the migrations finish, then try again.', KALETA_VERSION);
             } else {
                 $databaseReady = true;
             }
-            $recheck = ImportRecheck::state($settings);
-            if ($recheck !== null && !$recheck['done']) {
-                $reasons[] = t('The check of imported content with today\'s rules has not finished yet. Open the administration or wait for cron, then try again.');
-            }
-            $until = $settings->get('applications_move_until');
-            if (ctype_digit($until) && (int) $until > 0) {
-                $reasons[] = t('Job applications are still being moved out of Enquiries. Open the administration or wait for cron, then try again.');
-            }
-            if ($settings->get(SealedFiles::UNSEALED) !== '' || $settings->get(SealedFiles::SEALING) !== '') {
+            if ($settings->get(SealedFiles::SEALING) !== '') {
                 $reasons[] = t('Private files from before version 3.46 are still being sealed. Open the administration or wait for cron, then try again.');
             }
         } catch (\Throwable $e) {
@@ -859,8 +886,8 @@ final class Updater
                 throw new \RuntimeException(t('The package signature is not valid – the package does not come from the Kaleta publisher.'));
             }
             $files = $this->extract($zip, $workDir);
-            // 3.9 (N37-4): the PHP the package itself needs, before a file is written – the manifest's min_php is unsigned
-            // in a manifest without signature v2
+            // 3.9 (N37-4): the PHP the package itself needs, before a file is written – the package decides, whatever the
+            // manifest says
             $packageMinPhp = self::packageMinPhp((string) file_get_contents($workDir . '/system/bootstrap.php'));
             if ($packageMinPhp !== null && version_compare(PHP_VERSION, $packageMinPhp, '<')) {
                 throw new \RuntimeException(t('The new version requires PHP %s; the server runs %s.', $packageMinPhp, PHP_VERSION));
@@ -1124,7 +1151,6 @@ final class Updater
             return null;
         }
         $code = bin2hex(random_bytes(12));
-        $this->settings->set('update_probe_at', (string) time()); // 3.34 third review F3: a probe a killed request leaves behind is known as stale
         $this->settings->set('update_probe', $code);
         // the web server must run the new files, not the cached old ones (a mix of both can fail where nothing is broken)
         $reset = function_exists('opcache_reset') && @opcache_reset();
@@ -1134,7 +1160,6 @@ final class Updater
                 sleep(min(10, max(0, (int) ini_get('opcache.revalidate_freq'))) + 1);
             } elseif (!$reset) {
                 $this->settings->set('update_probe', '');
-                $this->settings->set('update_probe_at', '');
 
                 return null; // files are never checked again and the cache cannot be cleared – the answers would say nothing
             }
@@ -1170,7 +1195,6 @@ final class Updater
             ];
         } finally {
             $this->settings->set('update_probe', '');
-            $this->settings->set('update_probe_at', '');
         }
 
         return self::probeVerdict($answers, $version, $this->settings->bool('maintenance'));
@@ -1208,30 +1232,21 @@ final class Updater
     /**
      * What of a downloaded manifest the site may act on (3.9, manifest signature v2; audit findings N38-3 and N37-4).
      *
-     * - With "podpis2": it must be valid (Signature::manifestValid), so every field the site acts on is the publisher's,
-     *   the channel and min_php included. An invalid one refuses the manifest: nothing is offered or installed.
-     * - Without it (a manifest from before 3.9): only a version older than SIGNED_V2_SINCE is read this way – a newer one
-     *   without v2 was tampered with (the signature removed to get around it) and is refused. Pre-releases of 3.9.0 need v2
-     *   too (needsSignatureV2, 3.10, N39-8). An old manifest is read
-     *   under the v1 rules, except that its unsigned "kanal" is dropped: it never makes a stable-channel manifest (the
-     *   stable channel offers nothing from it). Its unsigned min_php decides only what is offered; install() checks the
-     *   requirement of the package itself (its KALETA_MIN_PHP) before it writes a file.
-     *
-     * The v1 signature ("podpis") is checked at installation as before, in both cases.
+     * "podpis2" must be there and valid (Signature::manifestValid), so every field the site acts on is the publisher's, the
+     * channel and min_php included; a manifest without it, with an invalid one, or (4.0) without a valid min_php is refused:
+     * nothing is offered or installed. The manifests from before 3.9, read under the v1 rules, are gone with 4.0 (SIG).
+     * The v1 signature ("podpis") is checked at installation as before.
      *
      * @param array<array-key, mixed> $manifest the decoded manifest, before anything in it is changed
      * @return array<array-key, mixed>
      */
     public static function verified(array $manifest, string $keyFile): array
     {
-        $version = $manifest['verze'] ?? null;
-        $signed = array_key_exists('podpis2', $manifest) ? Signature::manifestValid($manifest, $keyFile)
-            : is_string($version) && !self::needsSignatureV2($version);
-        if (!$signed) {
+        if (!array_key_exists('podpis2', $manifest) || !Signature::manifestValid($manifest, $keyFile)) {
             throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
         }
-        if (!array_key_exists('podpis2', $manifest)) {
-            unset($manifest['kanal'], $manifest['podpis3']); // 3.57 review: v3 extends v2 – without v2 there is nothing for it to cover
+        if (!is_string($manifest['min_php'] ?? null) || preg_match('/^\d+\.\d+(\.\d+)?$/D', $manifest['min_php']) !== 1) {
+            throw new \RuntimeException(t('The update information file is not in a valid format.'));
         }
         // 3.57: the extensions a release needs only under a valid signature v3; one that is there but does not match refuses the
         // manifest like v2, a manifest without it states no extensions (install() still reads the package's own list).
@@ -1251,25 +1266,13 @@ final class Updater
     }
 
     /**
-     * Must a manifest of this version carry signature v2 (3.10, audit N39-8)? Only the numeric release (X.Y.Z) counts: in
-     * version_compare() "3.9.0-rc1" and "3.9.0-dev" are lower than "3.9.0" and an unknown suffix ("3.9.0-x") lower still,
-     * so a pre-release of 3.9.0 would pass as a release from before 3.9. Every 3.9.0 build needs v2; a version that does not
-     * start with X.Y.Z needs it too (there is nothing older to read it as).
-     */
-    public static function needsSignatureV2(string $version): bool
-    {
-        return preg_match('/^(\d+\.\d+\.\d+)/', $version, $release) !== 1 || version_compare($release[1], self::SIGNED_V2_SINCE, '>=');
-    }
-
-    /**
      * Is a verified manifest older than the newest signed one the same update source already gave this site (3.10, audit
      * N39-7)? A host or mirror that serves an older, validly signed manifest would otherwise freeze the site on it, or – on
      * a site that has not updated yet – offer an older release than the source really has.
      *
      * Order: the signed release date ("vydano", YYYY-MM-DD) first, the version on the same day (tools/release.php writes the
      * day only, and a patch can follow on the same day). A newer date wins even with a lower version: the publisher may
-     * deliberately re-sign (docs/RELEASING.md). A manifest without signature v2 after a v2 one is stale by definition (it
-     * comes from before 3.9, and its date is not signed); without a valid date a v2 manifest sorts below any dated one.
+     * deliberately re-sign (docs/RELEASING.md). Without a valid date a manifest sorts below any dated one.
      *
      * @param array<array-key, mixed> $manifest the verified manifest (verified())
      * @param array{verze: string, vydano: string, at?: int}|null $seen the newest one the source gave before (null = none yet)
@@ -1278,9 +1281,6 @@ final class Updater
     {
         if ($seen === null) {
             return false;
-        }
-        if (!array_key_exists('podpis2', $manifest)) {
-            return true;
         }
         $date = self::releaseDate($manifest);
         if ($date !== $seen['vydano']) {
@@ -1324,13 +1324,12 @@ final class Updater
      * Whether a site may act on a verified manifest, and what it then remembers (pure, 3.10; audit N39-7, N310-1, N310-3).
      *
      * 1. The channel first, before anything is remembered (N310-1): on the stable channel only a manifest that says
-     *    "kanal": "stable" counts, on the latest channel never one that says "stable" (a manifest without signature v2 has
-     *    no channel left after verified(), so it counts as latest). A custom source without a stable twin takes both, as
-     *    before. Otherwise the other channel's genuine manifest, served once at the wrong address, would make the right one
+     *    "kanal": "stable" counts, on the latest channel never one that says "stable". A custom source without a stable twin
+     *    takes both, as before. Otherwise the other channel's genuine manifest, served once at the wrong address, would make the right one
      *    look stale – a lasting block on Stable, a silent freeze on Latest.
      * 2. Freshness (N39-7): the newest one remembered for this source AND its channel (key "<url>#<kanal>") must not be
-     *    newer (isStale). A manifest without v2 is stale when anything is remembered for the source.
-     * 3. Only a v2 manifest is remembered, and not one dated more than FUTURE_DAYS after today (N310-3): a wrong date (a
+     *    newer (isStale).
+     * 3. A manifest is remembered, but not one dated more than FUTURE_DAYS after today (N310-3): a wrong date (a
      *    typo, the clock of the signing machine – or of this server) would otherwise lock out every later release. It is
      *    still offered; System status reports the date.
      *
@@ -1347,16 +1346,6 @@ final class Updater
         $kanal = is_string($manifest['kanal'] ?? null) && $manifest['kanal'] !== '' ? $manifest['kanal'] : 'latest';
         if ($channel !== 'custom' && ($channel === 'stable') !== ($kanal === 'stable')) {
             $result['refused'] = 'channel';
-
-            return $result;
-        }
-        if (!array_key_exists('podpis2', $manifest)) {
-            // from before 3.9 (its date and channel are not signed): stale after any signed one of this source
-            foreach ($seen as $key => $entry) {
-                if (str_starts_with($key, $url . '#')) {
-                    return ['refused' => 'stale', 'newest' => $entry] + $result;
-                }
-            }
 
             return $result;
         }
@@ -1739,42 +1728,21 @@ final class Updater
     }
 
     /**
-     * Files that left the package before the update could clean up after itself (or the site skipped them): path => hashes
-     * of all released versions. The core file list no longer knows about them, so they are cleaned up by this list.
-     */
-    private const array REMOVED_FILES = [
-        // 'path/to/file.php' => ['sha256 of a released version', …] – files the new version removed
-        // 3.39 (T5): the English table rename is not planned – Ready for 4.0 and the legacy-name watch are gone
-        'system/src/Core/Readiness.php' => [
-            '2c73c4f490e25e1dee97c4605864fa3f3014015d0b0b0ff750ebdca19446fef2',
-            'a685449baa5d85306c7219d856f2230ddcea302770f6fc97940ff99462751b98',
-            'bddace9b5e903f51a830f2d2ea37aee962cccd29db45e6201779ddc6114fc04d',
-        ],
-        'system/src/Core/LegacyNames.php' => ['036e95528ff3ee15f2f9f7a91de024d3b95c08d2b3d4faea943249dfcd76b2bd'],
-    ];
-
-    /**
-     * One-time cleanup after moving to a new version: deletes known removed files, but only when they are exactly as we
-     * released them. A file the administrator edited is left alone.
+     * One-time cleanup after moving to a new version: deletes the legacy copies the package carried, but only when they are
+     * exactly as released. A file the administrator edited is left alone. (4.0, PKG: the list of files 3.39 removed and the
+     * 1.x class-aliases.php went – every site 4.0 installs over is a 3.61 that cleaned them up long ago.)
      *
      * @return int number of deleted files
      */
     public static function cleanUpRemoved(string $root): int
     {
         $deleted = 0;
-        foreach (self::REMOVED_FILES as $relativePath => $hashes) {
-            $file = $root . '/' . $relativePath;
-            if (is_file($file) && in_array(hash_file('sha256', $file), $hashes, true) && @unlink($file)) {
-                $deleted++;
-                @rmdir(dirname($file)); // the folder disappears only if it was left empty
-            }
-        }
         // files of the previous release that the package carries only for the update to run: the old code that installs it
         // still loads its classes in the same request (renamed classes would otherwise be missing) – the new version then deletes them
         $legacy = json_decode((string) @file_get_contents($root . '/system/soubory.json'), true)['legacy'] ?? [];
         foreach (is_array($legacy) ? $legacy : [] as $relativePath => $hash) {
             $file = $root . '/' . $relativePath;
-            if ((str_starts_with((string) $relativePath, 'system/src/') || $relativePath === 'system/class-aliases.php') && !str_contains((string) $relativePath, '..') && is_file($file)
+            if (str_starts_with((string) $relativePath, 'system/src/') && !str_contains((string) $relativePath, '..') && is_file($file)
                 && hash_equals((string) $hash, (string) hash_file('sha256', $file)) && @unlink($file)) {
                 $deleted++;
                 for ($folder = dirname($file); $folder !== $root . '/system/src' && @rmdir($folder); $folder = dirname($folder));

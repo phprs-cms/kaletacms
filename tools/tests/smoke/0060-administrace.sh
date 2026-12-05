@@ -32,26 +32,15 @@ grep -q 'Claude není připojený' "$WORK/response" && grep -q 'class="hlaska cl
 check "3.5: My account has the address with Copy" 200 "/admin.php?action=account&tab=claude" 'data-kopirovat="#mcp-adresa-ucet"'
 check "3.9.1: the admin footer links to the support page (Buy Me a Coffee)" 200 "/admin.php?action=account" 'href="https://buymeacoffee.com/Kaletacms"'
 check "3.29: the support link in the admin footer asks to support the development of Kaleta CMS" 200 "/admin.php?action=account" 'Podpořte vývoj Kaleta CMS</a></footer>'
-# 3.9.2 N67: an update never touches media/, so migration 0084 does – it replaces a media/.htaccess Kaleta shipped (here the
-# one of 3.9.1, rebuilt from today's file) and keeps a customised one, with the new version next to it and a warning
-# (3.15 N72: migration 0098 then brings the header rules that match an upper-case extension – both run again here)
-n67_rerun() { "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', hodnota, ','), ',0084-media-htaccess,', ','), ',0098-media-htaccess-case,', ',')) WHERE promenna = 'data_migrations'"; curl -s -o /dev/null "$B/?n67=$RANDOM"; }
+# 3.9.2 N67: an update never touches media/ – a customised media/.htaccess stays and the new one waits next to it (migrations
+# 0084 and 0098 put it there; they are part of the 4.0 baseline): System status asks to carry it over
 cp "$WORK/web/media/.htaccess" "$WORK/media-htaccess-new"
-{ echo '# Uploaded files are only served – never run.'; sed -e '1,2d' -e '/case of the extension, as Apache/d' -e 's/ – in any$//' -e 's/"(?i)/"/' -e 's/|pht|phtml|phar|pl|py|cgi|sh|shtml|html?|js)(\\.|\$)/|phtml|phar|pl|py|cgi|sh|html?|js)$/' "$WORK/media-htaccess-new"; } > "$WORK/web/media/.htaccess"
-expect "3.9.2 N67: the test rebuilds the media/.htaccess of 3.9.1 exactly" "$(php -r 'echo hash_file("sha256", $argv[1]);' -- "$WORK/web/media/.htaccess")" "e20dd912d8066f36f5d967ee462497fca1dcbcd5b53f19d6f77e6bff7ceec708"
-n67_rerun
-expect "3.9.2 N67, 3.15 N72: migrations 0084 and 0098 replace the media/.htaccess of an earlier release" "$(cmp -s "$WORK/web/media/.htaccess" "$WORK/media-htaccess-new" && echo same)|$([ -f "$WORK/web/media/.htaccess.kaleta-nova" ] && echo nova)" "same|"
-printf '# my own rules\nRequire all granted\n' > "$WORK/web/media/.htaccess"
-n67_rerun
-expect "3.9.2 N67: a customised media/.htaccess stays, the new one waits next to it" "$(head -1 "$WORK/web/media/.htaccess")|$(cmp -s "$WORK/web/media/.htaccess.kaleta-nova" "$WORK/media-htaccess-new" && echo nova)" "# my own rules|nova"
+printf '# my own rules\nRequire all granted\n' > "$WORK/web/media/.htaccess"; cp "$WORK/media-htaccess-new" "$WORK/web/media/.htaccess.kaleta-nova"
 check "3.9.2 N67: System status asks to carry the new media/.htaccess over" 200 "/admin.php?module=status" "media/.htaccess.kaleta-nova"
-# 3.15 N72: the file of 3.9.2–3.14 (header rules for lower-case extensions only) is replaced by 0098 alone; System status
-# names a file without the new rules
+# 3.15 N72: System status names a file without the header rules for an upper-case extension (the file of 3.9.2–3.14)
 sed -e '/case of the extension, as Apache/d' -e 's/ – in any$//' -e 's/<FilesMatch "(?i)\\.svg\$">/<FilesMatch "\\.svg$">/' -e 's/<FilesMatch "(?i)\\.(docx/<FilesMatch "\\.(docx/' "$WORK/media-htaccess-new" > "$WORK/web/media/.htaccess"; rm -f "$WORK/web/media/.htaccess.kaleta-nova"
 expect "3.15 N72: the test rebuilds the media/.htaccess of 3.9.2 exactly" "$(php -r 'echo hash_file("sha256", $argv[1]);' -- "$WORK/web/media/.htaccess")" "1901ef144717137b305ae54dcead8641c3552c35ee8c36a8e334ae37716a5669"
 check "3.15 N72: System status names a media/.htaccess without the rules of 3.15" 200 "/admin.php?module=status" "nemá pravidla Kalety 3.15"
-"${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_nastaveni SET hodnota = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', hodnota, ','), ',0098-media-htaccess-case,', ',')) WHERE promenna = 'data_migrations'"; curl -s -o /dev/null "$B/?n72=$RANDOM"
-expect "3.15 N72: migration 0098 replaces the media/.htaccess of 3.9.2" "$(cmp -s "$WORK/web/media/.htaccess" "$WORK/media-htaccess-new" && echo same)|$([ -f "$WORK/web/media/.htaccess.kaleta-nova" ] && echo nova)" "same|"
 cp "$WORK/media-htaccess-new" "$WORK/web/media/.htaccess"; rm -f "$WORK/web/media/.htaccess.kaleta-nova"
 TOKEN=$(csrf)
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=save" -d "_csrf=$TOKEN" -d quick=1 -d from=dashboard -d "text=Zkouška před připojením."
@@ -140,19 +129,23 @@ sq "DROP TABLE nastaveni3231; CREATE TABLE nastaveni3231 AS SELECT * FROM ka_nas
 expect "3.23.1: saving each of the $(echo "$TABS3231" | wc -w | tr -d ' ') Settings tabs unchanged, one after another, keeps every value of the other tabs – and a second round changes nothing at all" \
   "$PASS1_3231|$(diff3231 LEFT)" "none|none"
 sq "DROP TABLE nastaveni3231" > /dev/null; background_jobs resume
-grep -q 'name="general_split" value="1"' <(curl -s -b "$JAR" "$B/admin.php?module=settings&tab=general") && ! grep -q 'name="auto_suspend\[\]"\|name="agency_name"\|name="additional_languages\[\]"' <(curl -s -b "$JAR" "$B/admin.php?module=settings&tab=general") \
-  && echo "  ok     3.23: the General form carries the marker and none of the moved fields" || { echo "  CHYBA  3.23: the General form still has moved fields or no marker"; ERRORS=$((ERRORS+1)); }
+! grep -q 'name="auto_suspend\[\]"\|name="agency_name"\|name="additional_languages\[\]"' <(curl -s -b "$JAR" "$B/admin.php?module=settings&tab=general") \
+  && echo "  ok     3.23: the General form has none of the moved fields" || { echo "  CHYBA  3.23: the General form still has moved fields"; ERRORS=$((ERRORS+1)); }
 check "3.23: Settings → Languages has the languages" 200 "/admin.php?module=settings&tab=languages" 'id="additional_languages"'
 grep -q 'name="site_language"' "$WORK/response" && grep -q 'aria-current="page">Jazyky<' "$WORK/response" && echo "  ok     3.23: … and the site language, on the tab Jazyky" || { echo "  CHYBA  3.23: the Languages tab"; ERRORS=$((ERRORS+1)); }
 check "3.23: Settings → Security has two-factor sign-in, the suspension and the way to the firewall" 200 "/admin.php?module=settings&tab=security" 'name="require_2fa"'
 grep -q 'name="auto_suspend\[\]"' "$WORK/response" && grep -q 'href="/admin.php?module=settings&amp;tab=firewall">Nastavení → Firewall</a>' "$WORK/response" && echo "  ok     3.23: … the suspension and the link to Nastavení → Firewall" || { echo "  CHYBA  3.23: the Security tab"; ERRORS=$((ERRORS+1)); }
 check "3.23: Settings → Agency has the agency" 200 "/admin.php?module=settings&tab=agency" 'name="agency_logo"'
+# 4.0 (ADMIN-5): the 3.22 combined form is gone – a General form that still posts the moved fields saves only General
+# (its own unticked box included) and leaves Languages, Security and Agency exactly as they were
+MOVED323="SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) ORDER BY promenna SEPARATOR ';') FROM ka_nastaveni WHERE promenna IN ('additional_languages', 'require_2fa', 'agency_name', 'auto_suspend')"
+MOVED323_BEFORE=$(sq "$MOVED323")
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=save" --data-urlencode "_csrf=$(grep -o 'name="_csrf" value="[a-f0-9]*"' "$WORK/settings-form.html" | head -1 | sed 's/.*value="//;s/"//')" -d tab=general \
   --data-urlencode "site_name=$(setting_stored site_name)" --data-urlencode "site_url=$(setting_stored site_url)" --data-urlencode "time_zone=$(setting_stored time_zone)" --data-urlencode "home_page=$(setting_stored home_page)" \
   -d site_language="$(setting_stored site_language)" -d 'additional_languages[]=en' -d 'additional_languages[]=de' -d require_2fa= --data-urlencode "agency_name=Studio 3.22" -d page_cache=1
-expect "3.23: a 3.22 General form without the marker still saves the languages, security and agency it showed – and its unticked boxes, as before" \
-  "$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) ORDER BY promenna SEPARATOR ';') FROM ka_nastaveni WHERE promenna IN ('additional_languages', 'require_2fa', 'agency_name', 'auto_suspend', 'share_buttons', 'page_cache')")" \
-  "additional_languages=en,de;agency_name=Studio 3.22;auto_suspend=;page_cache=1;require_2fa=;share_buttons=0"
+expect "4.0: a 3.22-style General form with the moved fields saves General only (page_cache, the unticked share_buttons) – the languages, security and agency stay as they were" \
+  "$(sq "$MOVED323")|$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) ORDER BY promenna SEPARATOR ';') FROM ka_nastaveni WHERE promenna IN ('share_buttons', 'page_cache')")" \
+  "$MOVED323_BEFORE|page_cache=1;share_buttons=0"
 sq "CREATE TEMPORARY TABLE changed323 AS SELECT n.* FROM nastaveni323 n JOIN ka_nastaveni k USING (promenna) WHERE NOT (k.hodnota <=> n.hodnota); REPLACE INTO ka_nastaveni SELECT * FROM changed323;
   CREATE TEMPORARY TABLE added323 AS SELECT k.promenna FROM ka_nastaveni k LEFT JOIN nastaveni323 n USING (promenna) WHERE n.promenna IS NULL; DELETE k FROM ka_nastaveni k JOIN added323 USING (promenna); DROP TABLE nastaveni323" > /dev/null
 # 3.23 (C8): the console tab is in the row only with an agency named or a pairing; its address works anyway

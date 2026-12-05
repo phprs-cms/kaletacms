@@ -54,5 +54,5 @@ foreach (Kaleta\Core\Settings::fields() as $n106Fields) {
     }
 }
 check('3.39 N106: every secret field of the settings is sealed, none is in the site export, and secret_key (it signs links and is the base key in the database) is not among them', [
-    array_values(array_diff($n106Typed, Vault::SECRET_SETTINGS)), array_values(array_intersect(Vault::SECRET_SETTINGS, Kaleta\Core\SiteExport::SETTINGS)), in_array('secret_key', Vault::SECRET_SETTINGS, true),
+    array_values(array_diff($n106Typed, Settings::keysWith('secret'))), array_values(array_intersect(Settings::keysWith('secret'), Kaleta\Core\Settings::keysWith('export'))), in_array('secret_key', Settings::keysWith('secret'), true),
 ], [[], [], false]);

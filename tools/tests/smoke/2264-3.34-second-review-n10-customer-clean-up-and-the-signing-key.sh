@@ -11,8 +11,8 @@ sq "INSERT INTO ka_contacts (id, email, email_norm, name, source, created_at, up
 boot_php 'Kaleta\Core\ApplicationMove::forgetLoneContacts($app->db());' > /dev/null
 expect "3.34 second review N10: a record an enquiry links (meanwhile, too) stays; one whose other enquiry already expired goes; both lose the link" \
   "$(sq "SELECT IFNULL(GROUP_CONCAT(id ORDER BY id), '-') FROM ka_contacts WHERE id IN (926401, 926402)")|$(sq "SELECT COUNT(*) FROM ka_applications WHERE source_contact_id IN (926401, 926402)")" "926401|0"
-expect "3.34 second review N10: the check is the delete itself, inside the transaction that unlinks the record – in the move by form and in 0120" \
-  "$(grep -c 'self::LONE_DELETE' "$WORK/web/system/src/Core/ApplicationMove.php")|$(grep -c 'if ($db->run("DELETE FROM {contacts} WHERE id = ? AND source' "$WORK/web/system/sql/migrace/0120-applications-move.php")" "1|1"
+expect "3.34 second review N10: the check is the delete itself, inside the transaction that unlinks the record – in the move by form" \
+  "$(grep -c 'self::LONE_DELETE' "$WORK/web/system/src/Core/ApplicationMove.php")" "1"
 sq "DELETE FROM ka_poptavky WHERE contact_id = 926401; DELETE FROM ka_contacts WHERE id = 926401; DELETE FROM ka_applications WHERE form = 'N10'" > /dev/null
 # a CV list held under the key in the database (the key of config.php was missing): a new signing key reseals it first
 N10_CHECK=$(sq "SELECT IFNULL(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'vault_check'")

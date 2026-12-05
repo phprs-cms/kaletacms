@@ -572,7 +572,6 @@ function unit_people_collection(): ?array
     }
     $db = new Kaleta\Core\Db('sqlite::memory:', '', '');
     (new ReflectionProperty(Kaleta\Core\Db::class, 'pdo'))->setValue($db, $pdo);
-    (new ReflectionProperty(Kaleta\Core\Db::class, 'english'))->setValue($db, false);
     $columns = new ReflectionProperty(Kaleta\Core\SearchIndex::class, 'columns');
     $columns->setValue(null, ['ka_kolekce_polozky' => 'idp, idk, nazev, seo_link, data, datum, poradi, zobrazit, jazyk, obrazek'] + $columns->getValue());
     $collection = Kaleta\Builder\Collections::bySlug($db, 'lide');

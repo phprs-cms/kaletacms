@@ -21,10 +21,10 @@ check('3.46 N156: the fingerprint is HMAC-SHA256 of the cleaned address under th
 ], [true, 64, true, false, false]);
 
 // the ledger table: in the names map under one name, never in a backup (smoke 4100 reads a backup file and restores one)
-check('3.46 N156: the ledger table is in the names map; the migration of its own; the database version', [
+check('[source-pin] 3.46 N156: the ledger table is in the names map and in schema.sql (migration 0133, part of the 4.0 baseline)', [
     Kaleta\Core\Backup::LEDGER, Kaleta\Core\Names::map()['restore_ledger'][0] ?? null, Kaleta\Core\Names::table('restore_ledger'),
-    is_file(KALETA_SYSTEM . '/sql/migrace/0133-restore-ledger.sql'), KALETA_DB_VERSION >= 133,
-], ['restore_ledger', 'restore_ledger', 'restore_ledger', true, true]);
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/sql/schema.sql'), 'CREATE TABLE ka_restore_ledger'),
+], ['restore_ledger', 'restore_ledger', 'restore_ledger', true]);
 
 // the queues a restore stops: the same five, each with the condition its own sender uses
 check('3.46 N156: the restored queues that are stopped – mail, webhooks, connector deliveries, newsletters, the mailing-service sync', [

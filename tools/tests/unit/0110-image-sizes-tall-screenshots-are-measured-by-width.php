@@ -445,7 +445,6 @@ foreach (glob(KALETA_SYSTEM . '/views/admin/settings/*.php') as $view) {
             'applications_retention_confirm', // 3.48 review: the checkbox beside the waiting moved applications – it confirms their retention (Settings::confirmsApplications)
             'site_url_confirm', 'soucasne', // 3.35 review M3: a new host of the site address – the confirmation and the fresh proof (Settings::signInChangeRefusal)
             'month', // 3.16: the month of an archived report on its Send and Rebuild buttons (Settings::actionReportSend, actionReportRebuild)
-            'general_split', // 3.23 (C12): the marker of the split General form – Settings::actionSave then saves only the General fields
             'module', // 3.23.1 (N-C12): the tab select on a phone is its own GET form (module=settings&tab=…), never posted to the save
             'recovery_key', 'saved', // 3.28 (D-W12): the recovery key for a restore or to put back (never saved as a setting), "I have saved it" of its confirmation
             'screen_collections', 'novy_token_obrazovka'], true)) { // 2.11 screen mode: the collections list is added by fields() from the site's collections, the button makes a new address

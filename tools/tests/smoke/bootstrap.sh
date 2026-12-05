@@ -30,8 +30,13 @@ SITE_TZ=Europe/Prague; export TZ="$SITE_TZ"
 php() { command php -d date.timezone="$SITE_TZ" "$@"; }
 site_time() { php -r 'echo date($argv[2], strtotime($argv[1]));' -- "${1:-now}" "${2:-Y-m-d H:i:s}"; } # site_time ['-1 hour'|tomorrow…] [format]
 site_date() { site_time "$1" Y-m-d; }
-# retention_apply <setting=value>…: 3.50.1 (D1) – a shorter retention posted through a section's old field names waits on the
-# confirmation screen of Settings; this confirms it there (choice=apply), as the administrator does
+# 4.0: a version newer than the running one for the console's staged updates and the release checks (0640, 0670, 0700, 5310) –
+# N.99.9 of the running major N (Updater::majorOf), as 1370 builds UPD_V9; a hard-coded 3.99.9 is older than 4.0.0
+RUN_MAJOR="$(sed -n "s/^const KALETA_VERSION = '\([0-9]*\)\..*/\1/p" "$ROOT/system/bootstrap.php")"; NEWER_V="$RUN_MAJOR.99.9"
+# … and the manifest file of that line the updater reads next to a configured …/aktualizace.json (Updater::manifestFile)
+LINE_MANIFEST="aktualizace.json"; [ "$RUN_MAJOR" -le 3 ] || LINE_MANIFEST="aktualizace-$RUN_MAJOR.json"
+# retention_apply <setting=value>…: sets retention periods through the confirmation screen of Settings (choice=apply), as the
+# administrator confirms a shorter one there
 retention_apply() {
   local fields=() kv
   for kv in "$@"; do fields+=(-d "$kv"); done

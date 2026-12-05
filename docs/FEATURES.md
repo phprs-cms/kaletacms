@@ -60,7 +60,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   a stavba_* s parametrem `popup`): obsah je stavba (verze pod `popup:<id>`, podepsaný náhled `popup:<id>`), plátno builderu `/_popup/<id>?build=koncept&editor=1`.
   `Kernel::popups()` vloží zapnutá publikovaná okna podle pravidel serveru (`Popups::matches` – místa, jazyk, období; okno s obdobím vypne cache stránky)
   na konec `<body>`; spouštěč, zařízení, kampaň, odkud, počet stránek a četnost řeší `image/web.js` (sessionStorage/localStorage, bez cookies).
-  Počitadla `POST /popup` (zobrazeni|zavreni|konverze), formulář v okně má zdroj `popup:<id>`. Starý prvek `okno` (okno uvnitř jedné stránky) převedla 2.0 na pop-up okna webu (`Builder\ModalConversion`, migrace 0034, i při importu).
+  Počitadla `POST /popup` (zobrazeni|zavreni|konverze), formulář v okně má zdroj `popup:<id>`. Starý prvek `okno` (okno uvnitř jedné stránky) převedla 2.0 na pop-up okna webu (migrace 0034); export z Kalety 1.x 4.0 odmítne – nejdřív přes 3.x.
 - **Mailingové služby** (`Core\Newsletter`, Rozšíření → Newsletter: `newsletter_sluzba|klic|seznam|webhook`): potvrzení a odhlášení odběru (`Front\Subscription`)
   a smazání v Odběratelích zařadí úlohu do `ka_odber_fronta`, odešle ji `Notifications::runInBackground` (opakování 5 min → 12 h, pak `ka_odberatele.sync = chyba`).
   Adaptéry Brevo, MailerLite, Mailchimp, Ecomail, SmartEmailing a webhook jsou v `Newsletter::apply()`; testy je přesměrují na falešný server
@@ -174,7 +174,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Strukturovaná data kolekce `ka_kolekce.schema_org` (`Builder\CollectionSchema`, uzel v `Seo::structuredData` přes `$meta['polozka']`).
 - **Audit webu** (1.9, `Core\Audit`, modul `audit`, MCP `site_audit`): interní odkazy přes `Audit::resolves`, popisy, titulky, menu, `Check::builds`, 404.
 - **Statistika bez cookies** (`Front\Stats`; od 3.29 počítá jen zobrazení potvrzená prohlížečem: `image/vitals.js` pošle po zviditelnění stránky `POST /hit` s cestou podepsanou serverem, `Stats::hit` znovu ověří roboty, prefetch, původ, přihlášení a limit `DAILY_VIEWS`/`BURST_VIEWS` – vykreslení ani cache nic nepočítají; od 3.29.1 je `Front\Stats::spansSwitch`/`recentSwitch` jediné pravidlo všude, kde se návštěvy porovnávají nebo kreslí (přehled, měsíční report, MCP, konzole Flotily): pokles přes přechod na počítání potvrzené prohlížečem se označí („počítání se změnilo …“), nikdy šipka dolů ani upozornění; heartbeat nese `stats_confirmed_since` (ohraničené `Fleet\Console::day`); `Core\Report` je jeden přehled pro admin Statistiky i MCP `get_stats`): žádné
-  identifikátory, jen součty po dnech, zapnutí = rozšíření `statistika` + nastavení `stats` (`Core\StatsGate::isOn`, dříve `Stats::isOn`). **Rychlost u návštěvníků** (2.8, `Core\WebVitals`,
+  identifikátory, jen součty po dnech, zapnutí = rozšíření `statistika` + nastavení `stats` (`Core\StatsGate::isOn`). **Rychlost u návštěvníků** (2.8, `Core\WebVitals`,
   `image/vitals.js`): LCP, CLS a INP přes `PerformanceObserver`, jeden beacon na zobrazení (`navigator.sendBeacon` na `POST /vitals`) jen se zapnutou statistikou,
   nikdy v náhledech (noindex) ani pro přihlášené; skript je samostatný a `defer` (ne `web.js`, který se na stránkách bez prvků s JS vynechává). Ukládá se histogram
   s pevnými přihrádkami – `ka_web_vitals` (den, cesta, metrika, přihrádka, počet; `WebVitals::BUCKETS`, hranice Googlu jsou hranami přihrádek), p75 = horní hrana
@@ -184,7 +184,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   (cache sdílená mezi stránkami); Lighthouse na startovacích webech ukázal úsporu inliningu 0–40 ms při skóre 99–100, kritické CSS ani build krok se proto
   nezavádí. Vlastní písma (`vlastni_pisma`, WOFF2 z médií) mají `font-display: swap` a `Seo::head()` předem načítá (`DesignSystem::fontPreloads`) jen soubor
   textového a titulkového řezu (titulky = tučný soubor, když existuje); systémová písma se nenačítají, žádný jiný řez se předem nenačítá.
-- **2.0 bez vrstev kompatibility:** žádné aliasy tříd (`class-aliases.php` je od 2.0.1 pryč; balíček ho nese jen jako „legacy“ pro aktualizace z 1.4–2.0), žádné staré adresy administrace ani
+- **2.0 bez vrstev kompatibility:** žádné aliasy tříd (`class-aliases.php` je od 2.0.1 pryč, od 4.0 ho nenese ani balíček), žádné staré adresy administrace ani
   pomocné funkce, veřejné API pryč. Staré klíče nastavení jen v `Core\OldSettingsKeys` (migrace, MCP `update_settings`, import). **Datová migrace** je
   `system/sql/migrace/NNNN-*.php` (vrací funkci `(Db, Settings)`) a musí mít nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`.
 - **Obchody** (3.31, `Core\Deals`, tabulky `ka_deals` + `ka_deal_stage_history`, migrace 0117, admin `Modules\Pipeline` ve skupině Workspace, MCP
@@ -228,9 +228,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   („Přesunout do žádostí o místo“ pro toho, kdo má obě sekce) jen přes `Core\ApplicationMove` (opakovatelné díky `source_enquiry_id`;
   zpět jen po ověřené kopii životopisu a jen se stejným seznamem, jaký se přečetl, jinak žádost zůstane; zpět nikdy to, co by retence
   poptávek hned smazala, přijaté a se souhlasem pro budoucí místa jen po zaškrtnutí – `backReason`, potvrzení s počty předem). Migrace 0120
-  běží po dávkách (řádek = vlastní transakce, nejvýš `Migration::$seconds` – 15 s z cronu a administrace, 2 s při návštěvě webu, zbytek další požadavky přes `data_migrations_unfinished` v `Core\Migration`;
-  starý kód aktualizace jen zapíše stav a nic nepřesune – `applications_move_deferred`, ani během kontroly aktualizace – `update_probe` starší 10 minut se nebere); dosud nepřesunuté
-  skryje lidem bez sekce, retencím i asistentovi `EnquiryVisibility::visible` – jediná podmínka každého čtení řádků poptávek (i dvojčete žádosti
+  (3.x, i s pokračováním po dávkách) je od 4.0 pryč; přesunuté skryje lidem, retencím i asistentovi `EnquiryVisibility::visible` – jediná podmínka každého čtení řádků poptávek (i dvojčete žádosti
   po obnově zálohy – smaže ho `Applications::forgetTwins` se žádostí i v denním úklidu; unit test hlídá každý dotaz); zákazníka jen z žádostí maže podle dat (`source_contact_id`) po dávkách, kontrolou je
   sám DELETE v transakci (záznam, jehož jiná poptávka už prošla retencí, se smaže).
   MCP `list_applications`, `get_application`, `update_application`, `reply_to_application` (mimo ESSENTIALS) jen pro uživatele se sekcí
@@ -344,11 +342,12 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - Dávky (`WpImport::BATCH`, `SECONDS`) se stavem v `storage/import/`, idempotence přes `ka_import_mapa` (převedené se nepřepisuje).
 - **Bezpečnost, která se nesmí rozvolnit** (hlídá `tools/unit-tests.php`): XML s DOCTYPE/entitou se odmítá, `LIBXML_NONET`; obsah projde jen povolovacím seznamem
   značek; `ImageDownloader` jen z domény starého webu, jen veřejné IP, připnuté spojení, limity velikosti a času, SVG nikdy.
-- Export vybírá nastavení z povolovacího seznamu `SiteExport::SETTINGS`; účty, hesla ani klíče do něj nikdy nepatří. Formát `obsah.json` má verzi
-  `SiteExport::FORMAT_VERSION` (2 od 1.8: koncepty staveb, celé řádky médií, `media_slozky`, typ přesměrování); jeden řádek = jeden záznam.
+- Export vybírá nastavení z povolovacího seznamu `Settings::keysWith('export')`; účty, hesla ani klíče do něj nikdy nepatří. Formát `obsah.json` má verzi
+  `SiteExport::FORMAT_VERSION` (3 od 4.0: anglická hlavička s `time_zone` a anglické klíče tabulek, sloupce česky; formát 2 z 1.8–3.61 se dál čte,
+  formát 1 z 1.0–1.7 a export z 1.x se odmítne – `ExportFormat`, `SiteImport::refusal`); jeden řádek = jeden záznam.
 - **Import exportu Kalety** (1.8, `Core\SiteImport`, Import a export → Import z Kalety, v instalátoru „Začít z exportu“ = prázdný web): jen do prázdného
   webu (`SiteImport::siteContent`), záznamy si nechají svá čísla (žádné přemapování), každý řádek prochází sanitizéry (`Build::sanitize`, `Style`,
-  `Menu::sanitize`, `Collections`, `Popups`, `DesignSystem`), nastavení jen ze `SiteExport::SETTINGS` (bez `site_url`). Kroky: příprava (rozdělení
+  `Menu::sanitize`, `Collections`, `Popups`, `DesignSystem`), nastavení jen z `Settings::keysWith('export')` (bez `site_url`). Kroky: příprava (rozdělení
   `obsah.json` po tabulkách do `storage/import/kaleta-<hash>/`), náhled, data (první dávka = záloha `predimportem` + vyprázdnění obsahu), média
   (`SiteImport::mediaTarget` – jen do `media/`, jen povolené typy, SVG přes `Svg::sanitize`). Dávky posílá formulář s `data-auto-odeslat` (image/admin.js).
 - **Ukázkové stránky (3.33, `Core\StarterPages`):** instalátor zapíše otisk každé ukázkové stránky do nastavení `starter_pages`;
@@ -464,7 +463,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - **Flotila 3.39:** Dnes po kontrolách (`Fleet\Health::groups`); přijetí stavu (`Fleet\Acceptances`, `ka_fleet_acceptances`, migrace 0125):
   jedna kontrola jednoho webu, poznámka + poslední den, jen v konzoli; platí do dne nebo do změny stavu; upozornění, připomínky a souhrn
   ho přeskočí; MCP značí `accepted` aditivně. Šest sekcí `Fleet::SECTIONS`, dřívější záložky zůstávají jako pohledy.
-- **Bezpečnost 3.39:** tajná nastavení `Vault::SECRET_SETTINGS` a TOTP semínka jsou zapečetěná (`kaleta-sealed:`) jen s klíčem
+- **Bezpečnost 3.39:** tajná nastavení (`Settings::keysWith('secret')`) a TOTP semínka jsou zapečetěná (`kaleta-sealed:`) jen s klíčem
   v config.php – čti a zapisuj přes Settings / `Vault::openSecret`/`sealSecret`; nové pole typu `tajne` má v `Settings::DECLARATIONS` příznak `secret` (unit 3050, 4541).
   Nástroj MCP, který posílá e-mail mimo tým nebo trvale maže, patří do `Mcp\Confirmation::TOOLS` (první volání vrátí kód, druhé nese
   `confirmation`); smoke používá `mcp_call`. Poznámky ze spojení jen na koncepty jsou návrhy (`via`/`access`), nikdy připnuté.
@@ -521,8 +520,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   allow/block, without/with, none/built_in/external; ano/ne i yes/on), uloží a vrátí české.
 - **Dluhy a měření (3.50):** každé nastavení je deklarované jednou – `Settings::DECLARATIONS` vedle `DEFAULTS` (záložka, typ formuláře
   a příznaky `secret`, `export`, `mcp`, `per_language`, `lazy`; čte se přes `Settings::fields()`, `keysWith()`, `claudeMaySet()`); dřívější
-  seznamy `Vault::SECRET_SETTINGS`, `SiteExport::SETTINGS`, `Settings::PER_LANGUAGE` a `LAZY` zůstávají jen jako zrcadla pro kód starší
-  verze během aktualizace (unit 4541). `Html::safe` má povolovací seznam prvků: neznámý prvek se rozbalí a jeho text zůstane
+  zrcadla `Vault::SECRET_SETTINGS`, `SiteExport::SETTINGS`, `Settings::PER_LANGUAGE` a `LAZY` jsou od 4.0 pryč (unit 4541). `Html::safe` má povolovací seznam prvků: neznámý prvek se rozbalí a jeho text zůstane
   (`src`/`poster` jen u médií, `href` jen u `a`/`area`). Import webu: stránka, na které dvakrát skončí dávka bez postupu, se přeskočí a vyjmenuje;
   kontejner s víc než `HtmlWidgets::MAX_TRIGGERS` spouštěči zůstane textem; stará adresa, kterou tu už něco používá, nedostane
   přesměrování (`WpImport::redirectRefusal`). Konzole Flotily má ke každé kontrole stránku opravy jen ke čtení

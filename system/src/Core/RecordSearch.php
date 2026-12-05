@@ -196,7 +196,7 @@ final class RecordSearch
 
     /**
      * Enquiries as the Enquiries list shows them: spam left out, and only what the person may see there (EnquiryVisibility::visible
-     * – the job enquiries still moving only with Applications); the sender, the form, its topic and page, the note, the data.
+     * – never a moved twin); the sender, the form, its topic and page, the note, the data.
      */
     private static function enquiries(App $app, string $q, array $modules): array
     {

@@ -1585,7 +1585,7 @@ Keys: `PRIMARY KEY (id)`; `KEY ix_firewall_log_created (created_at)`.
 
 ## ka_fleet_sites
 
-Fleet console (2.9, Kaleta\Fleet): a Kaleta install with the extension "fleet" keeps the sites paired with it – each site's public key (it signs its heartbeat), the latest heartbeat, the uptime the console checks itself, the update ring, and the site's token for relaying Claude's calls. One-time pairing codes are stored as hashes.
+Fleet console (2.9, Kaleta\Fleet): a Kaleta install with the extension "fleet" keeps the sites paired with it – each site's public key (it signs its heartbeat), the latest heartbeat, the uptime the console checks itself, the update ring, and the customer it belongs to. One-time pairing codes are stored as hashes. The relay_* columns are never written or read; they stay until 4.1 (its first migration drops them), because 3.61 code restored by a failed 4.0 update still reads them.
 
 | Column | English | Type | Note |
 |---|---|---|---|

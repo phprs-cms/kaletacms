@@ -42,30 +42,15 @@ foreach ($schemaTables39 as [, $table, $body]) {
         }
     }
 }
-preg_match_all('/ALTER TABLE (\w+) MODIFY (\w+) VARCHAR\(35\) CHARACTER SET ascii/', (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0083-language-tags-and-slugs.sql'), $widened39, PREG_SET_ORDER);
-$widened39 = array_map(fn (array $m): string => $m[1] . '.' . $m[2], $widened39);
-$widened39[] = 'ka_stitky.jazyk'; // 3.14: migration 0095 adds the tags' language column in the same type
-$widened39[] = 'ka_contacts.language'; // 3.28: migration 0114 creates the contacts' language column in the same type
-$widened39[] = 'ka_applications.language'; // 3.34: migration 0119 creates the applications' language column in the same type
-$widened39[] = 'ka_quotes.language'; // 3.38: migration 0123 creates the quotes' language column in the same type
-$widened39[] = 'ka_saved_replies.language'; // 3.49 A: migration 0137 creates the saved replies' language column in the same type
-$widened39[] = 'ka_odberatele.language'; // 3.51: migration 0138 adds the subscribers' language column in the same type
-$widened39[] = 'ka_search_queries.language'; // 3.52 B5: migration 0140 creates the search queries' language column in the same type
-sort($widened39);
-$schemaLanguageColumns39 = array_keys($languageColumns39);
-sort($schemaLanguageColumns39);
-check('[source-pin] 3.9: every language column is VARCHAR(35) CHARACTER SET ascii in schema.sql (18 of them with the tags\' of 3.14, the contacts\' of 3.28, the applications\' of 3.34 and the quotes\' of 3.38) and migrations 0083, 0095, 0114, 0119 and 0123 make the same ones', [
-    array_unique(array_values($languageColumns39)), count($languageColumns39), $widened39 === $schemaLanguageColumns39, str_contains($schema39, 'CHAR(2)')],
-    [['VARCHAR(35) CHARACTER SET ascii'], 21, true, false]); // 3.49 A: 19 with the saved replies' of migration 0137, 3.51: 20 with the subscribers' of 0138, 3.52 B5: 21 with the search queries' of 0140
-$slugMigrations39 = (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0083-language-tags-and-slugs.sql') . (string) file_get_contents(KALETA_SYSTEM . '/sql/migrace/0095-tag-language.sql');
-// 3.19: schema.sql has no global key any more (migration 0106 drops it on every site that can switch), only the per-language
-// one and a plain key on seo_link for the lookups in any version (migration 0105)
+check('[source-pin] 3.9: every language column is VARCHAR(35) CHARACTER SET ascii in schema.sql (21 of them: the 4.0 baseline holds what migrations 0083, 0095, 0114, 0119, 0123, 0137, 0138 and 0140 made)', [
+    array_unique(array_values($languageColumns39)), count($languageColumns39), str_contains($schema39, 'CHAR(2)')],
+    [['VARCHAR(35) CHARACTER SET ascii'], 21, false]);
+// 3.19: schema.sql has no global key any more (Core\Slug::switchEverywhere drops it on every site that can switch), only the
+// per-language one and a plain key on seo_link for the lookups in any version
 $plainKeys319 = ['stranky' => 'ix_stranky_seo', 'novinky' => 'ix_clanky_seo', 'kategorie' => 'ix_topic_seo', 'stitky' => 'ix_stitky_seo'];
-$keyMigration319 = (string) @file_get_contents(KALETA_SYSTEM . '/sql/migrace/0105-slug-lookup-keys.sql');
-check('[source-pin] 3.9/3.19: pages, news, categories and tags have the per-language slug key (schema, migrations 0083, 0095), no global one in schema.sql, and a plain key on seo_link (0105)', array_map(
-    fn (array $t): bool => !str_contains($schema39, 'UNIQUE KEY ' . $t[1] . ' (seo_link)') && str_contains($schema39, 'UNIQUE KEY ' . $t[2] . ' (jazyk, seo_link)')
-        && str_contains($slugMigrations39, 'ADD UNIQUE KEY ' . $t[2] . ' (jazyk, seo_link)'), Kaleta\Core\Slug::TABLES)
-    + array_map(fn (string $key): bool => (bool) preg_match('/^\s+KEY ' . $key . ' \(seo_link\)/m', $schema39) && str_contains($keyMigration319, ' ADD KEY ' . $key . ' (seo_link);'), $plainKeys319),
+check('[source-pin] 3.9/3.19: pages, news, categories and tags have the per-language slug key in schema.sql, no global one, and a plain key on seo_link', array_map(
+    fn (array $t): bool => !str_contains($schema39, 'UNIQUE KEY ' . $t[1] . ' (seo_link)') && str_contains($schema39, 'UNIQUE KEY ' . $t[2] . ' (jazyk, seo_link)'), Kaleta\Core\Slug::TABLES)
+    + array_map(fn (string $key): bool => (bool) preg_match('/^\s+KEY ' . $key . ' \(seo_link\)/m', $schema39), $plainKeys319),
     ['stranky' => true, 'novinky' => true, 'kategorie' => true, 'stitky' => true]);
 // the "is the slug taken?" checks and the lookups by slug follow the setting
 Kaleta\Core\Slug::setPerLanguage(false);

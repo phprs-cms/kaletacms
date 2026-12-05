@@ -2,11 +2,11 @@
 /**
  * 3.60 (CORE-2 3.x half, SCHEMA-3 conditions, NEW-4): Core\Updater::majorBlocker refuses a new major version not only while
  * the site does not run the newest 3.x release but also while work of the site is unfinished – the database behind the
- * files, data migrations still running, the check of imported content, job enquiries still moving (0120), private files
- * of before 3.46 still to seal, any import in progress, a restore running, a time-zone conversion running, a newsletter in
+ * files, a run sealing private files of before 3.46 that died on a file, any import in progress, a restore running, a time-zone conversion running, a newsletter in
  * the middle of sending. Each
  * reason is one translated sentence; a check that fails is a reason too (fails closed), never an exception. Minor 3.x
  * updates are not affected (majorBlocker without Settings keeps its 3.15 answer; install() asks only for a major).
+ * 4.0 (SCHEMA-3): the resumable data migrations, the move of 0120 and the pass of 0134 left no state to wait for.
  */
 
 declare(strict_types=1);
@@ -54,17 +54,11 @@ $u5620Says = static fn (array $reasons, string $part): bool => count($reasons) =
 [$u5620Clean, $u5620CleanDb] = $u5620Site();
 check('3.60 CORE-2: a fully migrated site with nothing in progress has no unfinished work', $u5620Work($u5620Clean, $u5620CleanDb), []);
 
-check('3.60 CORE-2/SCHEMA-3: the database behind the files, data migrations still running, the import recheck, job enquiries moving and unsealed private files each refuse', [
+check('3.60 CORE-2/SCHEMA-3: the database behind the files and a sealing run that died on a file each refuse; the settings of the 3.x data migrations no longer count (4.0)', [
     $u5620Says($u5620Work($u5620Site(['db_version' => '1'])[0]), 'is not up to date with version ' . KALETA_VERSION),
-    $u5620Says($u5620Work($u5620Site(['data_migrations' => ''])[0]), 'is not up to date with version'),
-    $u5620Says($u5620Work($u5620Site(['data_migrations_unfinished' => '0120-applications-move'])[0]), 'Data migrations of this site have not finished yet'),
-    $u5620Says($u5620Work($u5620Site(['imported_recheck' => '{"after":null,"checked":100,"changed":0,"done":false}'])[0]), 'The check of imported content'),
-    $u5620Work($u5620Site(['imported_recheck' => '{"after":null,"checked":100,"changed":0,"done":true}'])[0]),
-    $u5620Says($u5620Work($u5620Site(['applications_move_until' => '42'])[0]), 'Job applications are still being moved'),
-    $u5620Work($u5620Site(['applications_move_until' => '0'])[0]),
-    $u5620Says($u5620Work($u5620Site(['private_files_unsealed' => '1'])[0]), 'Private files from before version 3.46'),
     $u5620Says($u5620Work($u5620Site(['private_files_sealing' => 'internal_files:7'])[0]), 'Private files from before version 3.46'),
-], [true, true, true, true, [], true, [], true, true]);
+    $u5620Work($u5620Site(['data_migrations_unfinished' => '0120-applications-move', 'applications_move_until' => '42', 'private_files_unsealed' => '1'])[0]),
+], [true, true, []]);
 
 // NEW-4: an import whose phase writes to the site; a preview, a finished one, the rows of an item import and a migration report do not count
 $u5620Import = static function (string $name, string $content) use ($u5620Root, $u5620Clean, $u5620CleanDb, $u5620Work): array {
@@ -170,14 +164,14 @@ check('3.60 CORE-2: a check that fails refuses with a reason instead of throwing
 ], [true, true]);
 
 // several at once: one sentence each, in a fixed order
-check('3.60 CORE-2: several unfinished things give one sentence each', count($u5620Work($u5620Site(['applications_move_until' => '5', 'private_files_unsealed' => '1', 'data_migrations_unfinished' => 'x'])[0])), 3);
+check('3.60 CORE-2: several unfinished things give one sentence each', count($u5620Work($u5620Site(['db_version' => '1', 'private_files_sealing' => 'internal_files:7'])[0])), 2);
 
 // majorBlocker: the release comes first; without Settings it answers as in 3.15 (what minor updates and old callers see)
 $u5620State = ['nastaveno' => true, 'nova' => null, 'vyzaduje_php' => null, 'vyzaduje_rozsireni' => null, 'chyba' => null, 'stale' => false, 'refused' => false];
-[$u5620Busy] = $u5620Site(['applications_move_until' => '5']);
+[$u5620Busy] = $u5620Site(['private_files_sealing' => 'internal_files:7']);
 check('3.60 CORE-2: majorBlocker – a newer 3.x release still comes first; with the site\'s Settings unfinished work refuses; without them (3.15 callers) only the release counts', Language::runWith('en', static fn (): array => [
     str_starts_with((string) Updater::majorBlocker(['nova' => ['verze' => '3.61.0']] + $u5620State, '3.60.0', $u5620Busy), 'Install version 3.61.0 first'),
-    str_contains((string) Updater::majorBlocker($u5620State, '3.60.0', $u5620Busy), 'Job applications are still being moved'),
+    str_contains((string) Updater::majorBlocker($u5620State, '3.60.0', $u5620Busy), 'Private files from before version 3.46'),
     Updater::majorBlocker($u5620State, '3.60.0', $u5620Clean, $u5620CleanDb),
     Updater::majorBlocker($u5620State, '3.60.0'),
 ], 'admin-'), [true, true, null, null]);
@@ -191,22 +185,19 @@ if (class_exists(ZipArchive::class) && function_exists('sodium_crypto_sign_verif
         $u5620Refused = $e->getMessage();
     }
 } else {
-    $u5620Refused = 'Job applications are still being moved'; // no zip or sodium: install() stops even earlier
+    $u5620Refused = 'Private files from before version 3.46'; // no zip or sodium: install() stops even earlier
 }
-check('3.60 CORE-2: Updater::install of a major version throws the unfinished work before it downloads anything', str_contains((string) $u5620Refused, 'Job applications are still being moved'), true);
+check('3.60 CORE-2: Updater::install of a major version throws the unfinished work before it downloads anything', str_contains((string) $u5620Refused, 'Private files from before version 3.46'), true);
 
 // every sentence is translated into Czech, German (both registers) and Spanish: each case that gives one reason, run in each
-// language, says something else than in English – ten different sentences
+// language, says something else than in English – seven different sentences
 $u5620Reasons = static function () use ($u5620Site, $u5620Work, $u5620Import, $u5620Root, $u5620Clean, $u5620CleanDb, $u5620ZoneDb, $u5620Zone, $u5620Mail, $u5620MailDb): array {
     file_put_contents($u5620Root . '/storage/zalohy/.restore-state', 'x');
     $restore = $u5620Work($u5620Clean, $u5620CleanDb);
     unlink($u5620Root . '/storage/zalohy/.restore-state');
     $all = [
         $u5620Work($u5620Site(['db_version' => '1'])[0]),
-        $u5620Work($u5620Site(['data_migrations_unfinished' => 'x'])[0]),
-        $u5620Work($u5620Site(['imported_recheck' => '{"after":null,"checked":1,"changed":0,"done":false}'])[0]),
-        $u5620Work($u5620Site(['applications_move_until' => '42'])[0]),
-        $u5620Work($u5620Site(['private_files_unsealed' => '1'])[0]),
+        $u5620Work($u5620Site(['private_files_sealing' => 'internal_files:7'])[0]),
         $u5620Import('sources/stav-0123456789abcdef.json', '{"soubor":"ghost-blog.json","faze":"import"}'),
         $restore,
         $u5620Work($u5620Zone, $u5620ZoneDb),
@@ -226,8 +217,8 @@ foreach (['cs', 'de', 'de-du', 'es'] as $u5620Language) {
     }
 }
 $u5620Language = 'en';
-check('3.60 CORE-2: the ten sentences of the major gate are distinct and translated (cs, de formal and informal, es)',
-    [count(array_unique(array_filter($u5620English, static fn (string $t): bool => !str_starts_with($t, 'not one reason')))), $u5620Untranslated], [10, []]);
+check('3.60 CORE-2: the seven sentences of the major gate are distinct and translated (cs, de formal and informal, es)',
+    [count(array_unique(array_filter($u5620English, static fn (string $t): bool => !str_starts_with($t, 'not one reason')))), $u5620Untranslated], [7, []]);
 
 foreach (['/storage/import/sources', '/storage/import', '/storage/zalohy', '/storage', ''] as $u5620Dir) {
     @rmdir($u5620Root . $u5620Dir);

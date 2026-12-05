@@ -22,4 +22,4 @@ check('2.11 Screen::card – without a preset the first three short fields: a nu
     [['X-200', 'Weight: 1200'], true, true, '']);
 check('2.11 Screen::plain – formatted text as one line', Kaleta\Front\Screen::plain("<p>Open&nbsp;day</p>\n<ul><li>at  9</li></ul>"), 'Open day at 9');
 check('2.11 screen: the reserved address, the settings and their export without the secret', [in_array('screen', Kaleta\Core\Routes::RESERVED_SLUGS, true), Kaleta\Core\Settings::DEFAULTS['screen_seconds'], Kaleta\Core\Settings::DEFAULTS['screen_mode'],
-    in_array('screen_collections', Kaleta\Core\SiteExport::SETTINGS, true), in_array('screen_secret', Kaleta\Core\SiteExport::SETTINGS, true)], [true, '10', '0', true, false]);
+    in_array('screen_collections', Kaleta\Core\Settings::keysWith('export'), true), in_array('screen_secret', Kaleta\Core\Settings::keysWith('export'), true)], [true, '10', '0', true, false]);
