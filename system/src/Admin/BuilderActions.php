@@ -526,8 +526,8 @@ trait BuilderActions
             if (!preg_match(Build::CLASS_PATTERN, $new) || $this->db->value('SELECT 1 FROM {tridy} WHERE nazev = ?', [$new]) !== null) {
                 return Response::json(['ok' => false, 'chyba' => t('The new name must be unused and written in lowercase without accents (e.g. card-large).')], 400);
             }
+            \Kaleta\Core\Look::renameClass($this->app->settings(), $name, $new); // first: a full draft refuses before anything is renamed
             $this->db->update('tridy', ['nazev' => $new, 'zmeneno' => date('Y-m-d H:i:s')], ['nazev' => $name]);
-            \Kaleta\Core\Look::renameClass($this->app->settings(), $name, $new);
             foreach (self::BUILD_SOURCES as $table => [$key, $columns]) {
                 foreach ($this->db->all('SELECT ' . $key . ', ' . implode(', ', $columns) . ' FROM {' . $table . '} WHERE ' . implode(' OR ', array_map(fn (string $s): string => $s . ' LIKE ?', $columns)), array_fill(0, count($columns), '%"' . $name . '"%')) as $r) {
                     $change = [];
@@ -549,7 +549,7 @@ trait BuilderActions
         } else {
             $errors = [];
             $discarded = [];
-            $style = Style::sanitize(json_decode((string) ($_POST['styl'] ?? ''), true), $name, $errors);
+            $style = Style::sanitize(json_decode((string) ($_POST['styl'] ?? ''), true), $name, $errors, true);
             $css = Style::customCss($this->request->post('css'), $discarded);
             \Kaleta\Core\Look::setClass($this->app->settings(), $name, ['styl' => $style, 'css' => $css]);
             if ($errors !== [] || $discarded !== []) {

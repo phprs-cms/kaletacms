@@ -2675,4 +2675,5 @@ return [
     'We only send news and offers. We will e-mail you a link to confirm the subscription; you can unsubscribe with one click in every e-mail.' => 'Pošleme vám jen novinky a nabídky. E-mailem vám pošleme odkaz k potvrzení odběru; odhlásit se můžete jedním kliknutím v každém e-mailu.',
     'dom extension' => 'Rozšíření dom',
     'reading and cleaning the HTML of pages, news and imports' => 'čtení a čištění HTML stránek, novinek a importů',
+    'Extra declarations only in the state you are editing (property: value;)' => 'Deklarace navíc jen v upravovaném stavu (vlastnost: hodnota;)',
 ];

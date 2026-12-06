@@ -350,11 +350,15 @@ final class Vocabulary
 
     /* ---------- style ---------- */
 
-    /** @param array<string, mixed> $style {state: {property: value}} */
+    /** @param array<string, mixed> $style {state: {property: value}}; in a class also {css: {state: declarations}} (4.0.2) */
     public static function styleToEnglish(array $style): array
     {
         $out = [];
         foreach ($style as $state => $properties) {
+            if ($state === \Kaleta\Builder\Style::STATE_CSS && is_array($properties)) {
+                $out[$state] = self::stateKeys($properties, self::STATES);
+                continue;
+            }
             $props = [];
             foreach (is_array($properties) ? $properties : [] as $k => $v) {
                 $props[self::STYLE[$k] ?? $k] = is_string($v) ? self::styleValue((string) $k, $v, true) : $v;
@@ -369,6 +373,10 @@ final class Vocabulary
     {
         $out = [];
         foreach ($style as $state => $properties) {
+            if ($state === \Kaleta\Builder\Style::STATE_CSS && is_array($properties)) {
+                $out[$state] = self::stateKeys($properties, self::reverse('STATES'));
+                continue;
+            }
             $props = [];
             foreach (is_array($properties) ? $properties : [] as $k => $v) {
                 $cs = self::reverse('STYLE')[$k] ?? $k;
@@ -378,6 +386,12 @@ final class Vocabulary
         }
 
         return $out;
+    }
+
+    /** The own declarations per state: only the state is translated, the CSS stays as it is. */
+    private static function stateKeys(array $css, array $names): array
+    {
+        return array_combine(array_map(fn (string|int $state): string|int => $names[$state] ?? $state, array_keys($css)), $css);
     }
 
     private static function styleValue(string $czechProperty, string $v, bool $toEnglish): string

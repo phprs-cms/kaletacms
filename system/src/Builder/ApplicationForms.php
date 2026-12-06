@@ -286,7 +286,11 @@ final class ApplicationForms
             }
         }
 
-        return preg_match('/(^|[\s;])display\s*:\s*none\b/i', (string) ($class['css'] ?? '')) === 1;
+        // 4.0.2: the own declarations of a state (Style::STATE_CSS) hide as well as the base ones
+        $inStates = $class['styl'][Style::STATE_CSS] ?? null;
+        $css = implode('; ', [(string) ($class['css'] ?? ''), ...array_filter(is_array($inStates) ? $inStates : [], is_string(...))]);
+
+        return preg_match('/(^|[\s;])display\s*:\s*none\b/i', $css) === 1;
     }
 
     /**

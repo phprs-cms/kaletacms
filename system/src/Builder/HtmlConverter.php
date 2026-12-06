@@ -39,6 +39,9 @@ final class HtmlConverter
     /** @var array<string, array<string, array<string, string>>> class => state (tablet, mobil, hover…) => style properties */
     private array $classStyles = [];
 
+    /** @var array<string, array<string, list<string>>> class => state => the style properties a transform became (Style::TRANSFORM_KEYS) */
+    private array $transforms = [];
+
     /** @var list<array{html: string, kind: string}> widgets an import took out of the page, in place of <kaleta-widget title="N"> */
     private array $widgets = [];
 
@@ -562,7 +565,8 @@ final class HtmlConverter
 
     /**
      * Rules ".class { … }" from <style> become shared classes. ".class:hover" and @media (max-width: …) are converted to class
-     * states (hover, tablet up to 1023 px, mobile up to 767 px) – the declarations that have a counterpart in the builder style. The rest is reported.
+     * states (hover, tablet up to 1023 px, mobile up to 767 px): style properties, and what has no property as the state's own declarations
+     * (4.0.2). What is not allowed is reported.
      */
     private function styles(string $css): void
     {
@@ -577,9 +581,10 @@ final class HtmlConverter
             }
             preg_match_all('/([^{}]+)\{([^{}]*)\}/', $m[2], $rules, PREG_SET_ORDER);
             foreach ($rules as [, $selectors, $declarations]) {
+                $done = [];
                 foreach (array_map('trim', explode(',', $selectors)) as $selector) {
                     if (preg_match('/^\.([a-z][a-z0-9_-]*)(:hover|:focus-visible)?$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
-                        $this->addClassState($t[1], isset($t[2]) ? 'hover_' . $state : $state, $declarations);
+                        $this->addClassState($t[1], isset($t[2]) ? 'hover_' . $state : $state, $declarations, $done);
                     } elseif ($selector !== '') {
                         $this->messages[] = 'V @media se převádějí jen selektory jedné třídy; vynecháno: ' . mb_substr($selector, 0, 60) . '.';
                     }
@@ -598,6 +603,7 @@ final class HtmlConverter
         preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
         $other = [];
         foreach ($rules as [, $selectors, $declarations]) {
+            $done = [];
             foreach (array_map('trim', explode(',', $selectors)) as $selector) {
                 if (preg_match('/^\.([a-z][a-z0-9_-]*)$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
                     $discarded = [];
@@ -608,11 +614,14 @@ final class HtmlConverter
                         $this->dropped[] = Dropped::classDeclaration($t[1], null, $d);
                     }
                 } elseif (preg_match('/^\.([a-z][a-z0-9_-]*)(:hover|:focus-visible|:active)$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
-                    $this->addClassState($t[1], $t[2] === ':active' ? 'aktivni' : 'hover', $declarations);
+                    $this->addClassState($t[1], $t[2] === ':active' ? 'aktivni' : 'hover', $declarations, $done);
                 } elseif ($selector !== '') {
                     $other[] = $selector;
                 }
             }
+        }
+        foreach ($this->transforms as $className => $moved) {
+            $this->classStyles[$className] = Style::withTransformResets($this->classStyles[$className], $moved, $this->classStyles[$className], $moved);
         }
         if ($other !== []) {
             $this->messages[] = 'Převádějí se jen selektory jedné třídy (.karta, .karta:hover); vynecháno: ' . mb_substr(implode(', ', array_unique($other)), 0, 200) . '.';
@@ -634,9 +643,18 @@ final class HtmlConverter
         };
     }
 
-    /** Declarations into a class state (hover, tablet…) as style properties; what cannot be converted is reported. */
-    private function addClassState(string $className, string $state, string $declarations): void
+    /**
+     * Declarations into a class state (hover, tablet…) as style properties; a safe one without a property stays as it is in the
+     * state's own declarations (4.0.2, Style::STATE_CSS), what is not allowed is reported.
+     *
+     * @param array<string, true> $done the states this rule already went to: ".a:hover, .a:focus-visible" is one state of the builder
+     */
+    private function addClassState(string $className, string $state, string $declarations, array &$done): void
     {
+        if (isset($done[$className . ':' . $state])) {
+            return;
+        }
+        $done[$className . ':' . $state] = true;
         if (!isset(Style::STATUSES[$state])) {
             return;
         }
@@ -646,12 +664,37 @@ final class HtmlConverter
             }
             [$property, $value] = array_map('trim', explode(':', $d, 2));
             $properties = Style::fromCss($property, $value);
+            $isTransform = strtolower($property) === 'transform';
+            if (preg_match('/^(.*?)\s*!\s*important$/isD', trim($d), $m) && ($properties !== null || Style::stateCss($d) !== '')) {
+                $this->messages[] = 'Třída .' . $className . ' (' . $state . '): u deklarace „' . mb_substr($m[1], 0, 60) . '“ bylo odebráno !important – stav třídy nepřebíjí vlastní styl prvku.';
+            }
+            $own = $this->classStyles[$className][Style::STATE_CSS][$state] ?? '';
+            if ($properties === null || Style::overlaps($property, $own)) {
+                $discarded = [];
+                // the same declaration again (a rule repeated for :focus-visible) is kept once, in its last place – the result is the same
+                $same = Style::stateCss($d);
+                $safe = Style::stateCss(implode(' ', array_filter(preg_split('/(?<=;) /', $own) ?: [], fn (string $o): bool => $o !== $same)) . ' ' . $d, $discarded);
+                if ($discarded === []) {
+                    $this->classStyles[$className][Style::STATE_CSS][$state] = $safe;
+                    if ($isTransform) { // it replaces an earlier transform of this state that became properties
+                        $this->classStyles[$className][$state] = array_diff_key($this->classStyles[$className][$state] ?? [], array_flip($this->transforms[$className][$state] ?? []));
+                        unset($this->transforms[$className][$state]);
+                        if ($this->classStyles[$className][$state] === []) {
+                            unset($this->classStyles[$className][$state]);
+                        }
+                    }
+                    continue;
+                }
+            }
             if ($properties === null) {
-                $this->messages[] = 'Třída .' . $className . ' (' . $state . '): deklaraci „' . mb_substr(trim($d), 0, 60) . '“ builder ve stavu neumí – vynechána.';
+                $this->messages[] = 'Třída .' . $className . ' (' . $state . '): nepovolená deklarace „' . mb_substr(trim($d), 0, 60) . '“ vynechána.';
                 $this->dropped[] = Dropped::classDeclaration($className, $state, trim($d));
                 continue;
             }
             $this->classStyles[$className][$state] = array_merge($this->classStyles[$className][$state] ?? [], $properties);
+            if ($isTransform) {
+                $this->transforms[$className][$state] = array_values(array_unique([...$this->transforms[$className][$state] ?? [], ...array_keys($properties)]));
+            }
         }
     }
 

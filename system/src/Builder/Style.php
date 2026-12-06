@@ -8,6 +8,7 @@ namespace Kaleta\Builder;
  * Style of an element or class: {"zaklad": {...}, "tablet": {...}, "mobil": {...}, "hover": {...}}.
  * The properties are curated (PROPERTIES) and prefer design system tokens (spacing „l“, color „primarni“, step „2“);
  * a free value works too, but only in a safe form. Editing one breakpoint never touches another.
+ * A shared class can also carry declarations without a property, per state: "css": {"hover": "filter: …;", "mobil": …} (STATE_CSS).
  */
 final class Style
 {
@@ -24,6 +25,17 @@ final class Style
         'aktivni_tablet' => '@media (max-width: 1023px)',
         'aktivni_mobil' => '@media (max-width: 767px)',
     ];
+
+    /**
+     * 4.0.2: the key of a class style that holds the state's own declarations: {"css": {"mobil": "float: none;"}} – the base state's
+     * are in the column css. It stands beside the states, not inside them: 4.0.1 (after a rollback) skips a key it does not know
+     * there, while an unknown property inside a state would fail the page.
+     */
+    public const string STATE_CSS = 'css';
+    /** The most bytes of own declarations one state keeps – the whole style has to fit the column (TEXT). */
+    private const int STATE_CSS_LENGTH = 2000;
+    /** The properties fromCss() makes of a transform: translate and scale. */
+    public const array TRANSFORM_KEYS = ['posun', 'meritko'];
 
     /**
      * key => [CSS property, type, group, label, enumeration options]
@@ -161,12 +173,19 @@ final class Style
      * Sanitizes a style: it knows only the states from STATUSES and the properties from PROPERTIES; an invalid value is discarded and written to $errors.
      *
      * @param array<string, string> $errors path => error text (for the editor's and MCP's message)
+     * @param bool $ofClass the style of a shared class: the own declarations of its states (STATE_CSS) are kept too, cleaned
      * @return array<string, array<string, string>>
      */
-    public static function sanitize(mixed $style, string $path = '', array &$errors = []): array
+    public static function sanitize(mixed $style, string $path = '', array &$errors = [], bool $ofClass = false): array
     {
         $clean = [];
         foreach (is_array($style) ? $style : [] as $state => $properties) {
+            if ($ofClass && $state === self::STATE_CSS) {
+                if (($css = self::sanitizeStateCss($properties, $path . '.' . $state, $errors)) !== []) {
+                    $clean[$state] = $css;
+                }
+                continue;
+            }
             if (!isset(self::STATUSES[$state]) || !is_array($properties)) {
                 $errors[$path . '.' . $state] = 'Neznámý breakpoint nebo stav (povolené: ' . implode(', ', array_keys(self::STATUSES)) . ').';
                 continue;
@@ -189,6 +208,107 @@ final class Style
         }
 
         return $clean;
+    }
+
+    /**
+     * 4.0.2: the own declarations of a class's states (STATE_CSS), cleaned; the base state has the column css for them.
+     *
+     * @param array<string, string> $errors
+     * @return array<string, string>
+     */
+    private static function sanitizeStateCss(mixed $states, string $path, array &$errors): array
+    {
+        $clean = [];
+        $allowed = array_diff(array_keys(self::STATUSES), ['zaklad']);
+        foreach (is_array($states) ? $states : [] as $state => $css) {
+            if (!in_array($state, $allowed, true) || !is_string($css)) {
+                $errors[$path . '.' . $state] = 'Neznámý breakpoint nebo stav (povolené: ' . implode(', ', $allowed) . ').';
+                continue;
+            }
+            $discarded = [];
+            $unforced = [];
+            if (($safe = self::stateCss($css, $discarded, $unforced)) !== '') {
+                $clean[$state] = $safe;
+            }
+            if ($unforced !== []) {
+                $errors[$path . '.' . $state] = 'Odebráno !important – stav třídy nepřebíjí vlastní styl prvku: ' . mb_substr(implode('; ', $unforced), 0, 60);
+            }
+            foreach ($discarded as $d) {
+                $errors[$path . '.' . $state] = 'Nepovolená deklarace: ' . mb_substr($d, 0, 60);
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * 4.0.2: a class style from CSS over the stored one (save_classes): a state the new style says anything about – a property or
+     * an own declaration – is taken anew as a whole, the other states stay.
+     *
+     * @param array<string, mixed> $new
+     * @param array<string, mixed> $previous
+     * @return array<string, mixed>
+     */
+    public static function mergeStates(array $new, array $previous): array
+    {
+        $own = fn (array $style): array => is_array($style[self::STATE_CSS] ?? null) ? $style[self::STATE_CSS] : [];
+        $keptCss = array_diff_key($own($previous), $new, $own($new));
+        $kept = array_diff_key($previous, $new, $own($new), [self::STATE_CSS => true]);
+        // a stored state no longer says whether its scale and offset came from a transform – the rule that changes it is taken at its word
+        $moved = fn (array $style): array => array_map(fn (mixed $p): array => array_values(array_intersect(self::TRANSFORM_KEYS, array_keys((array) $p))), array_diff_key($style, ['zaklad' => true, self::STATE_CSS => true]));
+        $new = self::withTransformResets($new, $moved($new), $kept + [self::STATE_CSS => $keptCss], $moved($kept));
+        $css = $own($new) + $keptCss;
+        unset($new[self::STATE_CSS]);
+
+        return $new + $kept + ($css !== [] ? [self::STATE_CSS => $css] : []);
+    }
+
+    /**
+     * 4.0.2: fromCss() turns "transform: scale(…)" and "translate(…)" into the CSS properties scale and translate, which a transform
+     * in another state (none, rotate(…)) does not undo, and the other way round. In CSS the winning transform replaces the whole
+     * one before it, so a state with its own transform also resets what the states under it set, and a state with a mapped one
+     * resets their own transform.
+     *
+     * @param array<string, mixed> $style the class style whose states are completed
+     * @param array<string, list<string>> $moved state => the TRANSFORM_KEYS a transform set in $style
+     * @param array<string, mixed> $under the style the states can lie over (the same one, or what the class has stored)
+     * @param array<string, list<string>> $movedUnder the same as $moved for $under
+     * @return array<string, mixed>
+     */
+    public static function withTransformResets(array $style, array $moved, array $under, array $movedUnder): array
+    {
+        $hasOwn = fn (array $s, string $state): bool => preg_match('/(^|; )transform:/', (string) ($s[self::STATE_CSS][$state] ?? '')) === 1;
+        // whether the rule of $state wins over the one of $lower where both apply (Style::css: a pseudo-class first, then the order)
+        $order = array_flip(['hover', 'aktivni', 'tablet', 'hover_tablet', 'aktivni_tablet', 'mobil', 'hover_mobil', 'aktivni_mobil']);
+        $rank = fn (string $state): int => (in_array($state, ['tablet', 'mobil'], true) ? 0 : 100) + ($order[$state] ?? 0);
+        $completed = $style;
+        foreach (array_keys($order) as $state) {
+            $resets = [];
+            foreach (array_keys($order) as $lower) {
+                if ($rank($lower) >= $rank($state)) {
+                    continue;
+                }
+                if ($hasOwn($style, $state)) {
+                    foreach (array_diff($movedUnder[$lower] ?? [], array_keys((array) ($style[$state] ?? []))) as $key) {
+                        $resets[self::PROPERTIES[$key][0]] = self::value($key, (string) ($under['zaklad'][$key] ?? '')) ?? 'none';
+                    }
+                } elseif (($moved[$state] ?? []) !== [] && $hasOwn($under, $lower)) {
+                    $resets['transform'] = 'none';
+                }
+            }
+            $css = (string) ($style[self::STATE_CSS][$state] ?? '');
+            foreach ($resets as $property => $value) {
+                if (!preg_match('/(^|; )' . $property . ':/', $css)) {
+                    $css = trim($property . ': ' . $value . '; ' . $css);
+                }
+            }
+            $discarded = [];
+            if ($css !== '' && ($css = self::stateCss($css, $discarded)) !== '' && $discarded === []) {
+                $completed[self::STATE_CSS][$state] = $css;
+            }
+        }
+
+        return $completed;
     }
 
     /** CSS value for a stored property value; null = invalid. */
@@ -405,6 +525,7 @@ final class Style
 
     /**
      * CSS for a selector from the style: base, :hover, then breakpoints (from larger to smaller, so that the smaller wins).
+     * The own declarations of a state (STATE_CSS) follow its properties in the same rule, as $customCss does in the base.
      *
      * @param array<string, array<string, string>> $style
      */
@@ -509,21 +630,24 @@ final class Style
             $css .= '@media (prefers-reduced-motion: no-preference) { ' . $selector . ' { transition: translate 0.2s ease, scale 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease; } }' . "\n"
                 . $selector . ':is(:hover, :focus-visible) { ' . $effect . " }\n";
         }
-        if (($hover = $declarations($style['hover'] ?? [])) !== '') {
+        // 4.0.2: cleaned again here, as Build::css() does with the class's base declarations
+        $inState = fn (string $state): string => trim($declarations($style[$state] ?? []) . ' '
+            . (is_string($style[self::STATE_CSS][$state] ?? null) ? self::stateCss($style[self::STATE_CSS][$state]) : ''));
+        if (($hover = $inState('hover')) !== '') {
             $css .= $selector . ':is(:hover, :focus-visible) { ' . $hover . " }\n";
         }
-        if (($active = $declarations($style['aktivni'] ?? [])) !== '') {
+        if (($active = $inState('aktivni')) !== '') {
             $css .= $selector . ':active { ' . $active . " }\n";
         }
         foreach (['tablet', 'mobil'] as $state) {
             $block = '';
-            if (($d = $declarations($style[$state] ?? [])) !== '') {
+            if (($d = $inState($state)) !== '') {
                 $block .= $selector . ' { ' . $d . ' } ';
             }
-            if (($d = $declarations($style['hover_' . $state] ?? [])) !== '') {
+            if (($d = $inState('hover_' . $state)) !== '') {
                 $block .= $selector . ':is(:hover, :focus-visible) { ' . $d . ' } ';
             }
-            if (($d = $declarations($style['aktivni_' . $state] ?? [])) !== '') {
+            if (($d = $inState('aktivni_' . $state)) !== '') {
                 $block .= $selector . ':active { ' . $d . ' } ';
             }
             if ($block !== '') {
@@ -553,8 +677,71 @@ final class Style
     /**
      * Custom CSS of a class (entered by the administrator, or created by converting HTML from AI): only "property: value;" declarations
      * without blocks, url(), imports and script constructs. Disallowed lines are discarded.
+     *
+     * @param list<string> $discarded
      */
     public static function customCss(string $css, array &$discarded = []): string
+    {
+        return implode(' ', self::safeDeclarations($css, $discarded));
+    }
+
+    /**
+     * 4.0.2: the own declarations of one state (hover, tablet…) of a shared class – what customCss() allows, without !important
+     * (fromCss() leaves it out of the states too; it would turn the order of the layers around and beat the elements' own style)
+     * and at most STATE_CSS_LENGTH bytes, cut between declarations.
+     *
+     * @param list<string> $discarded
+     * @param list<string> $unforced the kept declarations that lost their !important
+     */
+    public static function stateCss(string $css, array &$discarded = [], array &$unforced = []): string
+    {
+        $kept = '';
+        foreach (self::safeDeclarations($css, $discarded) as $declaration) {
+            $plain = (string) preg_replace('/(\s*!\s*important)+\s*;$/iD', ';', $declaration);
+            if (str_ends_with($plain, ':;') || strlen($kept) + strlen($plain) >= self::STATE_CSS_LENGTH) {
+                $discarded[] = rtrim($declaration, ';');
+                continue;
+            }
+            if ($plain !== $declaration) {
+                $unforced[] = rtrim($plain, ';');
+            }
+            $kept .= ($kept === '' ? '' : ' ') . $plain;
+        }
+
+        return $kept;
+    }
+
+    /**
+     * 4.0.2: whether the declarations already set something $property sets too (background and background-color, inset and left):
+     * then the later one has to follow them, or the shorthand written after the state's properties would win.
+     */
+    public static function overlaps(string $property, string $declarations): bool
+    {
+        $family = static function (string $p): string {
+            $p = strtolower(trim($p));
+            if (str_starts_with($p, '--')) {
+                return $p; // a token overlaps only with itself
+            }
+            $first = explode('-', (string) preg_replace('/^-(webkit|moz|ms|o)-/', '', $p))[0];
+
+            return ['top' => 'inset', 'right' => 'inset', 'bottom' => 'inset', 'left' => 'inset', 'line' => 'font', 'place' => 'align', 'justify' => 'align',
+                'row' => 'grid', 'column' => 'grid', 'gap' => 'grid'][$first] ?? $first;
+        };
+        foreach (explode('; ', $declarations) as $declaration) {
+            $set = strstr($declaration, ':', true);
+            if ($set !== false && in_array($family($set), [$family($property), 'all'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<string> $discarded
+     * @return list<string> the safe declarations, each as "property: value;"
+     */
+    private static function safeDeclarations(string $css, array &$discarded): array
     {
         $output = [];
         foreach (preg_split('/;(?![^(]*\))/', str_replace(["\r", "\n"], ' ', $css)) ?: [] as $declarations) {
@@ -562,16 +749,42 @@ final class Style
             if ($declarations === '') {
                 continue;
             }
-            // forbidden: loading external resources (url, image-set, image, src), comments and unclosed quotes – they would break the CSS of the rest of the page
+            // forbidden: loading external resources (url, image-set, image, src), comments and unclosed quotes or brackets – they would break the CSS of the rest of the page
             if (preg_match('/^(--ka-[a-z0-9-]{1,40}|-?[a-z][a-z-]{1,40})\s*:\s*([^;{}<>\\\\@]{1,200})$/iD', $declarations, $m)
                 && !preg_match('/url\s*\(|image-set|image\s*\(|src\s*\(|cross-fade|element\s*\(|expression|javascript|behavior|-moz-binding|\/\*|\*\//i', $m[2])
-                && substr_count($m[2], '"') % 2 === 0 && substr_count($m[2], "'") % 2 === 0) {
+                && self::isClosed($m[2])) {
                 $output[] = strtolower($m[1]) . ': ' . trim($m[2]) . ';';
             } else {
                 $discarded[] = $declarations;
             }
         }
 
-        return implode(' ', $output);
+        return $output;
+    }
+
+    /**
+     * 4.0.2: every quote and bracket of the value is closed in it, in order. An open "calc(" or a quote hidden in the other kind
+     * of quotes ("a'" 'b) takes in the end of the rule and the rules after it; a form feed ends a string like a line break does.
+     */
+    private static function isClosed(string $value): bool
+    {
+        if (!mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $value)) {
+            return false;
+        }
+        $quote = '';
+        $open = [];
+        foreach (str_split($value) as $ch) {
+            if ($quote !== '') {
+                $quote = $ch === $quote ? '' : $quote;
+            } elseif ($ch === '"' || $ch === "'") {
+                $quote = $ch;
+            } elseif ($ch === '(' || $ch === '[') {
+                $open[] = $ch === '(' ? ')' : ']';
+            } elseif (($ch === ')' || $ch === ']') && array_pop($open) !== $ch) {
+                return false;
+            }
+        }
+
+        return $quote === '' && $open === [];
     }
 }

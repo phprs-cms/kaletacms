@@ -9115,4 +9115,6 @@ return [
     '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => 'Nepodařilo se odeslat zprávy za posledních 7 dní: %d, viz Nastavení → Pošta',
     '%s – the file could not be stored' => '%s – soubor se nepodařilo uložit',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Soubor odeslaný formulářem se nepodařilo uložit; poptávka se uložila bez něj. Zkontrolujte, že do složky storage/prilohy jde zapisovat.',
+    'Extra declarations only in the state you are editing (property: value;)' => 'Deklarace navíc jen v upravovaném stavu (vlastnost: hodnota;)',
+    'The change does not fit in the draft look (64 kB at most), so it was not saved. Publish or discard the draft and try again, or make the change smaller.' => 'Změna se do konceptu vzhledu nevejde (nejvýš 64 kB), proto se neuložila. Publikujte nebo zahoďte koncept a zkuste to znovu, nebo změnu zmenšete.',
 ];

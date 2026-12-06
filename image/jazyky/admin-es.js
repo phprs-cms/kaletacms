@@ -2892,4 +2892,5 @@ window.KALETA_PREKLAD = {
 	"Bold": "Negrita",
 	"Italic": "Cursiva",
 	"Highlight in the accent colour": "Resaltar con el color de acento",
+	"Extra declarations only in the state you are editing (property: value;)": "Declaraciones adicionales solo en el estado que estás editando (propiedad: valor;)",
 };

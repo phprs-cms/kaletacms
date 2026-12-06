@@ -1113,9 +1113,9 @@
 	// the style clipboard of the Style tab ("Copy style" / "Paste style"): the same browser key, so both places share it
 	const STYLE_CLIPBOARD = 'ka-st-styl';
 	function styleClipboard() { try { return JSON.parse(localStorage.getItem(STYLE_CLIPBOARD) || 'null'); } catch (e) { return null; } }
-	/** Copies the style of an element (or a class record); the Style tab is redrawn, so its „Paste style“ is enabled at once. */
+	/** Copies the style of an element (or a class record, without the own declarations of its states – only a class has them); the Style tab is redrawn, so its „Paste style“ is enabled at once. */
 	function copyStyle(p) {
-		try { localStorage.setItem(STYLE_CLIPBOARD, JSON.stringify({ styl: p.styl && !Array.isArray(p.styl) ? p.styl : {}, tridy: p.tridy || [] })); setState(T('Style copied.')); } catch (e) { return; /* private mode */ }
+		try { localStorage.setItem(STYLE_CLIPBOARD, JSON.stringify({ styl: p.styl && !Array.isArray(p.styl) ? { ...p.styl, css: undefined } : {}, tridy: p.tridy || [] })); setState(T('Style copied.')); } catch (e) { return; /* private mode */ }
 		redrawRight();
 	}
 	function pasteStyle(p) {
@@ -3032,14 +3032,19 @@
 			return;
 		}
 		stylePanel(panel, record, 'trida:' + name, saveClass);
-		const css = el('textarea', { rows: 5, placeholder: 'transition: transform .2s;', oninput: (e) => { record.css = e.target.value; saveClass(); } });
-		css.value = record.css || '';
+		// 4.0.2: the declarations belong to the state being edited – the base ones in record.css, the others in record.styl.css (Style::STATE_CSS)
+		const s = currentState();
+		const css = el('textarea', { rows: 5, placeholder: 'transition: transform .2s;', oninput: (e) => {
+			if (s === 'zaklad') { record.css = e.target.value; } else { record.styl.css = { ...record.styl.css, [s]: e.target.value }; }
+			saveClass();
+		} });
+		css.value = (s === 'zaklad' ? record.css : (record.styl.css || {})[s]) || '';
 		const whereParts = el('p', { class: 'st-prazdno', style: 'text-align:left;padding:0' }, T('Checking where the class is used…'));
 		query(D.adresy.trida, { name, pouziti: '1' }).then((j) => {
 			whereParts.textContent = j.ok ? (j.pouziti.length ? T('Used in: ') + j.pouziti.join(', ') : T('The class is not used in any published or draft build yet.')) : '';
 		});
 		const newName = el('input', { type: 'text', value: name, 'aria-label': T('New class name') });
-		panel.append(el('h3', {}, T('Custom CSS')), el('label', { class: 'st-pole' }, el('span', {}, T('Extra declarations (property: value;)')), css),
+		panel.append(el('h3', {}, T('Custom CSS')), el('label', { class: 'st-pole' }, el('span', {}, s === 'zaklad' ? T('Extra declarations (property: value;)') : T('Extra declarations only in the state you are editing (property: value;)')), css),
 			el('h3', {}, T('Where it is used')), whereParts);
 		if (D.adresy.smazSekci) { // renaming and deleting is allowed to an administrator (the change affects the whole site)
 			panel.append(el('h3', {}, T('Rename')), el('span', { class: 'st-pole-radek' }, newName, el('button', { type: 'button', class: 'st-tl', onclick: () => {

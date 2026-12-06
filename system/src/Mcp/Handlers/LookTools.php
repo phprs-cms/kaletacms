@@ -73,7 +73,7 @@ trait LookTools
         foreach (array_unique(array_merge(array_keys($conversion['tridy']), array_keys($conversion['tridy_styl']))) as $className) {
             // merged: a rule only for :hover or @media keeps the class base and the other states (nahradit: true = the whole class anew)
             $previous = empty($a['nahradit']) ? (\Kaleta\Core\Look::classes($db, $siteSettings, true)[$className] ?? null) : null; // the draft, when there is one
-            $style = ($conversion['tridy_styl'][$className] ?? []) + (array) ($previous['styl'] ?? []);
+            $style = \Kaleta\Builder\Style::mergeStates($conversion['tridy_styl'][$className] ?? [], (array) ($previous['styl'] ?? []));
             $css = $conversion['tridy'][$className] ?? (string) ($previous['css'] ?? '');
             // a change of an existing class goes to the draft look, a new class is live at once (it changes nothing published)
             \Kaleta\Core\Look::setClass($siteSettings, $className, ['styl' => $style, 'css' => $css]) ? $inDraft[] = $className : $stored[] = $className;

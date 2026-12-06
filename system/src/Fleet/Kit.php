@@ -86,7 +86,7 @@ final class Kit
             }
             $errors = [];
             $discarded = [];
-            $style = Style::sanitize($class['styl'] ?? [], $name, $errors);
+            $style = Style::sanitize($class['styl'] ?? [], $name, $errors, true);
             $css = Style::customCss(mb_substr((string) ($class['css'] ?? ''), 0, 4000), $discarded);
             if ($style !== [] || $css !== '') {
                 $clean['classes'][$name] = ['styl' => $style, 'css' => $css];

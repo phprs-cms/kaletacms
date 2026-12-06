@@ -2825,4 +2825,5 @@ window.KALETA_PREKLAD = {
 	"Bold": "Tučně",
 	"Italic": "Kurzíva",
 	"Highlight in the accent colour": "Zvýraznit doplňkovou barvou",
+	"Extra declarations only in the state you are editing (property: value;)": "Deklarace navíc jen v upravovaném stavu (vlastnost: hodnota;)",
 };

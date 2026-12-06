@@ -745,7 +745,8 @@ final class Build
         };
         $style = $p['styl'] ?? [];
         // behaviour of a content property (a header transparent at the top): after the element's own style, so that the style cannot undo it
-        $customCss = trim((string) ($p['css'] ?? '') . ' ' . $className::behaviourCss($p, $k));
+        // 4.0.2: the element's own CSS is cleaned again, as css() does with a class – a build stored before a check existed keeps no open bracket
+        $customCss = trim((is_string($p['css'] ?? null) ? Style::customCss($p['css']) : '') . ' ' . $className::behaviourCss($p, $k));
         $hasStyle = $style !== [] || $customCss !== '';
         // inside a Collection list the element repeats: style through the class s-<id>, not through the id (an id must be on the page only once)
         $isRepeated = $k->inLoop > 0;

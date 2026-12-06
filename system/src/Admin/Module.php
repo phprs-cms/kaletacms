@@ -138,7 +138,11 @@ abstract class Module
             return $this->back(self::LIVE_REFUSAL, type: 'chyba');
         }
 
-        return $this->$method();
+        try {
+            return $this->$method();
+        } catch (\Kaleta\Core\LookDraftFull $e) { // 4.0.2: the builder talks JSON, the other forms come back with the message
+            return str_starts_with($action, 'build_') ? Response::json(['ok' => false, 'chyba' => t($e->getMessage())], 400) : $this->back($e->getMessage(), type: 'chyba');
+        }
     }
 
     /**

@@ -61,7 +61,7 @@ final class PagePackage
             }
             $errors = [];
             $discarded = [];
-            Look::setClass($s, $name, ['styl' => Style::sanitize(is_array($t['styl'] ?? null) ? $t['styl'] : [], $name, $errors), 'css' => Style::customCss((string) ($t['css'] ?? ''), $discarded)]);
+            Look::setClass($s, $name, ['styl' => Style::sanitize(is_array($t['styl'] ?? null) ? $t['styl'] : [], $name, $errors, true), 'css' => Style::customCss((string) ($t['css'] ?? ''), $discarded)]);
             $created['tridy']++;
         }
         // components: a component used inside another one goes first, so the outer one can point at its final ID

@@ -9374,4 +9374,6 @@ return [
     '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => 'No se pudieron enviar %d mensaje(s) de los últimos 7 días, consulta Ajustes → Correo',
     '%s – the file could not be stored' => '%s – no se pudo guardar el archivo',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'No se pudo guardar un archivo enviado con un formulario; la consulta se guardó sin él. Comprueba que se pueda escribir en la carpeta storage/prilohy.',
+    'Extra declarations only in the state you are editing (property: value;)' => 'Declaraciones adicionales solo en el estado que estás editando (propiedad: valor;)',
+    'The change does not fit in the draft look (64 kB at most), so it was not saved. Publish or discard the draft and try again, or make the change smaller.' => 'El cambio no cabe en el borrador de la apariencia (64 kB como máximo), así que no se guardó. Publica o descarta el borrador e inténtalo de nuevo, o reduce el cambio.',
 ];

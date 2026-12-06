@@ -9356,4 +9356,6 @@ return [
     '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => '%d Nachricht(en) der letzten 7 Tage konnten nicht gesendet werden, siehe Einstellungen → E-Mail',
     '%s – the file could not be stored' => '%s – die Datei konnte nicht gespeichert werden',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Eine mit einem Formular gesendete Datei konnte nicht gespeichert werden; die Anfrage wurde ohne sie gespeichert. Bitte prüfen, ob der Ordner storage/prilohy beschreibbar ist.',
+    'Extra declarations only in the state you are editing (property: value;)' => 'Zusätzliche Deklarationen nur im bearbeiteten Zustand (Eigenschaft: Wert;)',
+    'The change does not fit in the draft look (64 kB at most), so it was not saved. Publish or discard the draft and try again, or make the change smaller.' => 'Die Änderung passt nicht in den Entwurf des Erscheinungsbilds (höchstens 64 kB) und wurde deshalb nicht gespeichert. Veröffentlichen oder verwerfen Sie den Entwurf und versuchen Sie es erneut, oder verkleinern Sie die Änderung.',
 ];

@@ -20,6 +20,9 @@ final class Look
 {
     public const int VERSIONS = 20;
 
+    /** The most bytes of the draft: ka_nastaveni.hodnota is TEXT. */
+    public const int DRAFT_LENGTH = 65535;
+
     /** Design system settings in words for the summary (colours come from DesignSystem::COLORS). */
     private const array DS_LABELS = ['pismo_titulky' => 'Heading font', 'pismo_text' => 'Text font', 'zaklad_min' => 'Base font size on phones',
         'zaklad_max' => 'Base font size on monitors', 'pomer_min' => 'Headings on phones', 'pomer_max' => 'Headings on monitors', 'sirka' => 'Content width',
@@ -106,7 +109,7 @@ final class Look
         if ($identity !== []) {
             $d['identity'] = $identity;
         }
-        $s->set('look_draft', $d === [] ? '' : (string) json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        self::store($s, $d);
 
         return isset($identity[$key]);
     }
@@ -133,7 +136,7 @@ final class Look
             $d = self::draft($s);
             if (isset($d['classes']) && array_key_exists($name, $d['classes'])) {
                 unset($d['classes'][$name]);
-                $s->set('look_draft', $d === ['classes' => []] || $d === [] ? '' : (string) json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                self::store($s, $d === ['classes' => []] ? [] : $d);
             }
             \Kaleta\Core\PageCache::clear();
 
@@ -165,13 +168,28 @@ final class Look
         if (isset($d['classes']) && array_key_exists($old, $d['classes'])) {
             $d['classes'][$new] = $d['classes'][$old];
             unset($d['classes'][$old]);
-            $s->set('look_draft', (string) json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            self::store($s, $d);
         }
     }
 
     private static function write(Settings $s, callable $change): void
     {
-        $s->set('look_draft', (string) json_encode($change(self::draft($s)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        self::store($s, $change(self::draft($s)));
+    }
+
+    /**
+     * 4.0.2: every write of the draft. The column is TEXT: a longer draft would fail with an SQL error, or on a server without a
+     * strict sql_mode be cut and lost as a whole – it is refused and the draft stays as it was.
+     *
+     * @param array<string, mixed> $draft
+     */
+    private static function store(Settings $s, array $draft): void
+    {
+        $json = $draft === [] ? '' : (string) json_encode($draft, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (strlen($json) > self::DRAFT_LENGTH) {
+            throw new LookDraftFull();
+        }
+        $s->set('look_draft', $json);
     }
 
     public static function discard(Settings $s): void
@@ -371,7 +389,7 @@ final class Look
             Menu::save($app->db(), $location, $language, $items);
         }
         unset($draft['menus']);
-        $s->set('look_draft', $draft === [] ? '' : (string) json_encode($draft, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        self::store($s, $draft);
         \Kaleta\Core\PageCache::clear();
         \Kaleta\Core\ChangeLog::write($app, 'appearance', 'publish menus', mb_substr($summary[0], 0, 255));
 
@@ -539,7 +557,7 @@ final class Look
         if ($draft['menus'] === []) {
             unset($draft['menus']);
         }
-        $s->set('look_draft', $draft === [] ? '' : (string) json_encode($draft, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        self::store($s, $draft);
         \Kaleta\Core\PageCache::clear();
         \Kaleta\Core\ChangeLog::write($app, 'appearance', 'publish menu', mb_substr($summary[0], 0, 255));
 
@@ -577,10 +595,16 @@ final class Look
             throw new \InvalidArgumentException('The look version does not exist.');
         }
         $classes = [];
-        foreach (array_keys(self::classes($db, $s, false)) as $name) {
+        $published = self::classes($db, $s, false);
+        foreach (array_keys($published) as $name) {
             $classes[$name] = null;
         }
         foreach ((array) ($version['classes'] ?? []) as $name => $class) {
+            // 4.0.2: a class that is published just so is no change – the look of a site with many classes fits the draft
+            if (isset($published[$name]) && json_encode([$published[$name]['styl'], $published[$name]['css']]) === json_encode([(array) ($class['styl'] ?? []), (string) ($class['css'] ?? '')])) {
+                unset($classes[$name]);
+                continue;
+            }
             $classes[$name] = ['styl' => $class['styl'] ?? new \stdClass(), 'css' => (string) ($class['css'] ?? '')];
         }
         $menus = [];
@@ -590,7 +614,7 @@ final class Look
         $menus = array_merge($menus, (array) ($version['menus'] ?? []));
         // the logo and the icon (versions from 3.12 on): only what differs from the published ones
         $identity = array_filter(array_intersect_key((array) ($version['identity'] ?? []), self::IDENTITY), fn (mixed $v, string $k): bool => is_string($v) && $v !== $s->get($k), ARRAY_FILTER_USE_BOTH);
-        $s->set('look_draft', (string) json_encode(['design_system' => $version['design_system'] ?? DesignSystem::DEFAULTS, 'classes' => $classes ?: new \stdClass(),
-            'menus' => $menus ?: new \stdClass()] + ($identity !== [] ? ['identity' => $identity] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        self::store($s, ['design_system' => $version['design_system'] ?? DesignSystem::DEFAULTS, 'classes' => $classes ?: new \stdClass(),
+            'menus' => $menus ?: new \stdClass()] + ($identity !== [] ? ['identity' => $identity] : []));
     }
 }

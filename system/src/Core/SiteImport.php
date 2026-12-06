@@ -908,7 +908,7 @@ final class SiteImport
         }
         $errors = [];
         $discarded = [];
-        $style = Style::sanitize(is_array($r['styl'] ?? null) ? $r['styl'] : json_decode((string) ($r['styl'] ?? ''), true), $name, $errors);
+        $style = Style::sanitize(is_array($r['styl'] ?? null) ? $r['styl'] : json_decode((string) ($r['styl'] ?? ''), true), $name, $errors, true);
 
         return ['nazev' => $name, 'styl' => (string) json_encode($style ?: new \stdClass(), JSON_UNESCAPED_UNICODE), 'css' => Style::customCss((string) ($r['css'] ?? ''), $discarded), 'zmeneno' => date('Y-m-d H:i:s')];
     }
