@@ -59,8 +59,8 @@ i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace
    (`workflow_run`), testy znovu nepouští a koncept vydání založí, **jen když Kontrola stejného commitu tagu prošla** – jinak selže a koncept nevznikne.
    Po opravě nového běhu Kontroly (Re-run) se koncept založí sám; ručně Actions → Vydání → Run workflow s tagem (i to jen po úspěšné Kontrole).
 2. `php tools/release.php X.Y.Z --url=https://github.com/phprs-cms/kaletacms/releases/download/vX.Y.Z/kaleta-X.Y.Z.zip --zmena="…" [--bezpecnostni]`
-   Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání: `PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`
-   (od 4.0 začíná z v3.61.0 hlavní aktualizací přes `aktualizace-4.json`, ručně a se zálohou napřed; starší `FROM` je jen `REFUSAL=1`) – starý web
+   Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání (`PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`)
+   i posledního 3.x (totéž s `FROM=v3.61.0`; ten začíná hlavní aktualizací přes `aktualizace-4.json`, ručně a se zálohou napřed; starší `FROM` je jen `REFUSAL=1`) – starý web
    ověří skutečný podpis, nainstaluje a projde administraci i web.
 3. Každé vydání 4.x, i beta, se zveřejňuje jako **Latest**, nikdy jako pre-release, a nese **tři soubory**: balíček, `aktualizace-4.json`
    (weby 4.x a nabídka 4.0 na 3.x) a `aktualizace.json` (weby 3.x – viz [The 3.x manifest](#the-3x-manifest-every-4x-release-carries-40-rel-4)).

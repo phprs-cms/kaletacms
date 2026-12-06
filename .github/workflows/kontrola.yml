@@ -85,11 +85,15 @@ jobs:
       - name: Aktualizace databáze z 3.61.0 (dno 4.x) na současnou verzi, databáze 3.60.0 odmítnutá
         run: tools/test-migrations.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, FROM: v3.61.0 }
-      - name: Update from the previous release through the admin (3.61.0 → 4.x is the major path, TESTS-17)
+      # both ways a site reaches this release: from the final 3.x (the default would stop testing it once a 4.x tag exists) and from the tag before it
+      - name: Major update from 3.61.0 through the admin (TESTS-17)
+        run: FROM=v3.61.0 tools/test-update.sh
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
+      - name: Update from the previous release through the admin
         run: tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
-      - name: Update from the previous release with a failing migration rolls back
-        run: FAIL_MIGRATION=1 tools/test-update.sh
+      - name: An update with a failing migration rolls back, from 3.61.0 and from the previous release
+        run: FAIL_MIGRATION=1 FROM=v3.61.0 tools/test-update.sh && FAIL_MIGRATION=1 tools/test-update.sh
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
       - name: Updaters of 3.15.0, 3.31.1 and 3.60.0 refuse the new major, a manual upload stops cleanly (NEW-2)
         run: for from in v3.15.0 v3.31.1 v3.60.0; do REFUSAL=1 FROM=$from tools/test-update.sh || exit 1; done
