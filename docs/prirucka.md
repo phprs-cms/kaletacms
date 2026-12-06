@@ -548,7 +548,8 @@ rezervační osobu, jejíž e-mail patří právě jednomu účtu.
 ## 8. Údaje o firmě
 
 **Nastavení → Firma:** obchodní firma, druh podniku, IČO, DIČ, adresa, telefon, **otevírací doba** (po řádcích, např.
-„Po–Pá 8:00–17:00“, „So 9–12“, „Ne zavřeno“), odkaz na mapu a souřadnice. Prvek **Údaje firmy** je vypíše kdekoli
+„Po–Pá 8:00–17:00“, „So 9–12“, „Ne zavřeno“; web s výchozím jazykem slovenština, němčina, polština nebo maďarština rozumí
+i vlastním názvům dnů: „Po–Pi“, „Št“, „So geschlossen“, „Pn–Pt“, „H–P“), odkaz na mapu a souřadnice. Prvek **Údaje firmy** je vypíše kdekoli
 na webu a vyhledávače je dostanou jako strukturovaná data – Google tak ukáže otevírací dobu i adresu.
 Pro **tiráž** (právní informace o provozovateli, v Německu Impressum) vyplňte zápis v rejstříku a kdo firmu zastupuje
 a založte stránku podle šablony **Tiráž** (Stránky → Nová stránka) – prvek Údaje firmy v režimu *Tiráž* vypíše všechny
@@ -835,9 +836,11 @@ a export → Export celého webu**, na novém hostingu nainstalujte Kaletu a v i
 Přihlaste se, otevřete **Import a export → Import z Kalety** a nahrajte `.zip` (větší přes FTP do `storage/import/`).
 Náhled ukáže, co export obsahuje; po potvrzení se vytvoří záloha databáze a import proběhne sám po dávkách – stránky,
 novinky, kolekce, komponenty, sdílené třídy, části webu, menu, pop-upy, přesměrování, knihovna médií i její soubory, název
-webu, údaje o firmě, jazyky a vzhled. Každý záznam si nechá své číslo, takže odkazy mezi stránkami, menu a komponentami
+webu, údaje o firmě, jazyky, vzhled, cookie lišta a lišta přístupnosti. Každý záznam si nechá své číslo, takže odkazy mezi stránkami, menu a komponentami
 platí dál, a každá stavba projde stejnou kontrolou jako uložení v builderu. Uživatelské účty, hesla, klíče, tokeny ani
-nastavení pošty a záloh v exportu nikdy nejsou, nový web si nechá své; naimportované novinky budou vaše. Import jde jen do
+nastavení pošty a záloh v exportu nikdy nejsou, nový web si nechá své; naimportované novinky budou vaše. Nepřenášejí se ani
+identifikátory analytiky a měřicí kódy, aby kopie webu neměřila do účtu ostrého webu. Co je potřeba nastavit ručně, vypíše
+poslední obrazovka importu. Import jde jen do
 prázdného webu – čerstvé instalace, případně se startovacím webem.
 
 Soubor s obsahem `obsah.json` v archivu má verzi formátu a popisuje ho přiložený `README.txt`. Kaleta 4.0 zapisuje formát 3:

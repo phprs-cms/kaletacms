@@ -50,6 +50,9 @@ $field('email_signature_template', 'Signature of people without a Team record', 
 <?php endif ?>
 <fieldset>
 <legend><?= e(t('Opening hours and map')) ?></legend>
+<?php if (!Kaleta\Core\Hours::understood($app->settings())): // 4.0.2: the site language changed, the day names did not ?>
+<p class="hlaska hlaska-varovani" id="hours-not-understood"><?= e(t(Kaleta\Core\Hours::NOT_UNDERSTOOD)) ?></p>
+<?php endif ?>
 <?php
 $field('company_hours', 'Opening hours', 'radky', 'One day or range of days per line: “Mo–Fr 8:00–17:00”, “Sa 9–12”, “Su closed”, lunch break “Tu 8–12, 13–17”. Empty = no opening hours.', 'rows="5" spellcheck="false"');
 $field('company_map', 'Map link', 'url', 'Link to the place on Google Maps, OpenStreetMap or another map – the Business details element turns it into a “Show on map” link.');

@@ -85,6 +85,11 @@ $rowsDone = array_sum(array_map(fn (array $v): int => (int) ($v['ok'] ?? 0) + (i
 <?php endforeach ?>
 </ul></details>
 <?php endif ?>
+<div class="hlaska" id="import-not-carried"><p><?= e(t('An export never carries the following – set up on this site what you need:')) ?></p><ul>
+<?php foreach (array_keys(Kaleta\Core\SiteImport::NOT_CARRIED) as $text): // 4.0.2 ?>
+	<li><?= $module->hint(t($text)) ?></li>
+<?php endforeach ?>
+</ul></div>
 <p><?= $module->hint(t('The state before the import is in backup %s (Settings → Backups and updates). Check the site, then delete the export file – it is no longer needed.', $state['zaloha'])) ?></p>
 <p class="navigace-radek"><a class="navigace" href="<?= e($app->url('')) ?>"><?= e(t('View site')) ?></a> <a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to Import and export')) ?></a></p>
 <?php endif ?>

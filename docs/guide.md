@@ -577,7 +577,8 @@ exactly one account.
 ## 8. Company details
 
 **Business details:** registered name, business type, company ID, VAT ID, address, phone, **opening hours** (one per
-line, e.g. “Mo–Fr 8:00–17:00”, “Sa 9–12”, “Su closed”), map link and coordinates. The **Company details** element shows
+line, e.g. “Mo–Fr 8:00–17:00”, “Sa 9–12”, “Su closed”; on a site whose default language is Slovak, German, Polish or
+Hungarian also its own day names: “Po–Pi”, “Št”, “So geschlossen”, “Pn–Pt”, “H–P”), map link and coordinates. The **Company details** element shows
 them anywhere on the site and search engines receive them as structured data – so Google shows your hours and address.
 For an **imprint** (legal notice, Impressum) fill in the commercial register entry and who represents the company, then
 create a page from the **Imprint** template (Pages → New page) – the Company details element in *Imprint* mode lists all
@@ -875,10 +876,12 @@ arrives in 14 batches (about 7 seconds), the 396 images in another 14, each requ
 in the installer. Sign in, open **Import and export → Import from Kaleta** and upload the `.zip` (a larger one over FTP
 into `storage/import/`). The preview shows what the export holds; after you confirm, a database backup is made and the
 import runs in batches on its own – pages, news, collections, components, shared classes, site parts, menus, pop-ups,
-redirects, the media library and its files, the site name, company details, languages and the look. Every row keeps its
+redirects, the media library and its files, the site name, company details, languages, the look, the cookie bar and the
+accessibility toolbar. Every row keeps its
 number, so all links between pages, menus and components stay valid, and every build goes through the same checks as
 a save in the builder. User accounts, passwords, keys, tokens and the mail and backup settings are never in an export,
-so the new site keeps its own; imported news belong to you. The import works only on an empty site – a fresh install,
+so the new site keeps its own; imported news belong to you. Analytics IDs and tracking codes do not move either, so a copy
+never measures into the account of the live site. The last screen of the import lists what to set by hand. The import works only on an empty site – a fresh install,
 optionally with a starter site.
 
 The content file `obsah.json` in the archive is versioned, and its `README.txt` describes it. Kaleta 4.0 writes format 3:

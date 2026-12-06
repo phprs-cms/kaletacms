@@ -337,8 +337,9 @@ final class SiteExport
             . $line('notebook', 'agent notebook: notes for whoever works on the site next – topic, title, text, pinned, author, via and access')
             . $line('notice_log', 'audit trail of official notice boards: idp (= collection item idp), action, at, by, fields (JSON) – append-only')
             . "\nAddresses on the site: page /<seo_link>; other language versions have the prefix /<language>/.\n"
-            . "\nNot in the export on purpose: user accounts and passwords, keys and tokens, mail and backup settings, enquiries,\n"
-            . "subscribers and visit statistics. Another Kaleta site imports this file in Import and export -> Import from Kaleta.\n"
+            . "\nNot in the export on purpose: user accounts and passwords, keys and tokens, mail and backup settings, analytics\n"
+            . "IDs and tracking codes of the site, enquiries, subscribers and visit statistics.\n"
+            . "Another Kaleta site imports this file in Import and export -> Import from Kaleta.\n"
             . "To restore this same site, use the database backup (Settings -> Backups and updates).\n";
     }
 }

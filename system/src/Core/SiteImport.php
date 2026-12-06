@@ -33,6 +33,31 @@ use Kaleta\Builder\Style;
  */
 final class SiteImport
 {
+    /**
+     * What an export never carries, shown on the result of the import (4.0.2): text => the settings it stands for. The same for
+     * every export – the archive does not say what the old site had set. Measuring stays out on purpose: a copy of a site must
+     * never count into the account of the live one.
+     */
+    public const array NOT_CARRIED = [
+        'Analytics IDs and tracking codes – Google Analytics, Tag Manager, Matomo, Plausible, marketing codes, custom code in the head of the site or of one page – so that a copy never measures into the account of the live site (Settings → Analytics, Settings → Privacy and cookies)'
+            => ['ga4_id', 'gtm_id', 'matomo_url', 'matomo_id', 'plausible_domain', 'head_code', 'marketing_code'],
+        'The code of an external cookie service, the CAPTCHA and how long personal data is kept (Settings → Privacy and cookies)'
+            => ['cookies_external_code', 'captcha_provider', 'captcha_site_key', 'captcha_secret', 'captcha_fail_open', 'enquiries_months', 'job_applications_months', 'contacts_months', 'quotes_months',
+                'applications_months', 'enquiries_expiry', 'applications_pool_months', 'whistleblowing_retention_months'],
+        'Search engine indexing, verification codes and the access of AI crawlers (Settings → SEO and GEO)'
+            => ['indexing', 'verification_google', 'verification_bing', 'ai_crawlers', 'markdown_news', 'indexnow', 'security_contact'],
+        'The site e-mail and how mail is sent (Settings → General, Settings → Mail)'
+            => ['site_email', 'mail_mode', 'mail_from', 'mail_reply_to', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'smtp_password', 'newsletter_hourly_limit', 'smtp_provider'],
+        'Connected services and their keys: AI, the mailing service, webhooks, off-site backups'
+            => ['ai_provider', 'ai_key', 'ai_model', 'newsletter_service', 'newsletter_key', 'newsletter_list', 'newsletter_webhook', 'webhook_enquiries', 'webhook_url', 'webhook_secret',
+                'remote_backup', 'backup_host', 'backup_user', 'backup_password', 'backup_folder', 'backup_region'],
+        'Instructions and guardrails for Claude, booking rules, agency details, reports, sign-in rules and the firewall'
+            => ['claude_instructions', 'claude_change_limit', 'claude_destructive', 'claude_apps_only', 'claude_protected_pages', 'booking_lead_hours', 'booking_horizon_days', 'booking_cancel_hours',
+                'agency_name', 'agency_url', 'agency_email', 'agency_phone', 'agency_logo', 'report_monthly', 'report_recipients', 'require_2fa', 'signin_passkey_only', 'auto_suspend',
+                'firewall_enabled', 'firewall_proxy', 'firewall_ips', 'firewall_countries', 'firewall_rate', 'firewall_probes'],
+        'User accounts and passwords, enquiries, contacts, quotes, bookings, subscribers and visit statistics' => [],
+    ];
+
     /** Tables in the order of import (a folder before media, a collection before its items). */
     public const array TABLES = ['kategorie', 'stitky', 'popupy', 'stranky', 'novinky', 'presmerovani', 'tridy', 'casti', 'komponenty', 'sekce', 'menu',
         'kolekce', 'kolekce_sablony', 'kolekce_polozky', 'collection_categories', 'collection_category_texts', 'collection_category_templates', 'collection_item_categories',
@@ -1155,7 +1180,10 @@ final class SiteImport
                 $this->settings->set('appearance_saved', '1');
             }
         }
-        foreach (is_array($values) ? $values : [] as $key => $value) {
+        $values = is_array($values) ? $values : [];
+        // 4.0.2: the language first – the opening hours are checked with the day names of the imported site's language
+        uksort($values, fn (int|string $a, int|string $b): int => (OldSettingsKeys::current((string) $b) === 'site_language') <=> (OldSettingsKeys::current((string) $a) === 'site_language'));
+        foreach ($values as $key => $value) {
             $key = OldSettingsKeys::current((string) $key); // an export of 1.4.0 and older has the old keys
             if (!is_scalar($value) || $key === 'site_url' || (!in_array($key, Settings::keysWith('export'), true) && Language::settingKey($key, Settings::keysWith('per_language')) === null)) {
                 continue;
@@ -1173,7 +1201,7 @@ final class SiteImport
                 'extensions' => $value === '-' ? '-' : implode(',', array_intersect(explode(',', $value), array_keys(Extensions::CATALOG))),
                 // a field of the admin form is validated like the form and MCP do (3.3.3, N55): company_map or social_*
                 // "javascript:…" from a crafted archive is dropped and the setting keeps its value
-                default => SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value) : mb_substr($value, 0, 20_000),
+                default => SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value, Language::defaults($this->settings)) : mb_substr($value, 0, 20_000),
             };
             if ($value !== null) {
                 $this->settings->set($key, $value);

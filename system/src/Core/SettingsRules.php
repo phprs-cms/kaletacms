@@ -58,8 +58,10 @@ final class SettingsRules
     /**
      * A settings value validated the same way as in the admin form (for MCP). null = unknown key or invalid value.
      * Switches (type ano) take 1/0, true/false.
+     *
+     * @param string $language the site's default language: the day names opening hours may use (4.0.2, Hours::parseOpeningHours)
      */
-    public static function verifyValue(string $key, string $value): ?string
+    public static function verifyValue(string $key, string $value, string $language = ''): ?string
     {
         $type = self::fieldType($key);
         if ($type === null && ($m = Language::settingKey($key, ['nazev_webu', 'popis_webu'])) !== null) {
@@ -69,14 +71,14 @@ final class SettingsRules
             return null;
         }
 
-        return self::sanitize($type, trim($value), in_array(strtolower(trim($value)), self::SWITCH_ON, true)); // 3.45: yes/on from an English MCP call
+        return self::sanitize($type, trim($value), in_array(strtolower(trim($value)), self::SWITCH_ON, true), $language); // 3.45: yes/on from an English MCP call
     }
 
     /**
      * One value of a field of the given type, cleaned the way the admin form saves it. null = invalid. $checked is the
-     * state of a yes/no checkbox (type ano), the value itself is not read for it.
+     * state of a yes/no checkbox (type ano), the value itself is not read for it; $language as in verifyValue().
      */
-    public static function sanitize(string $type, string $value, bool $checked): ?string
+    public static function sanitize(string $type, string $value, bool $checked, string $language = ''): ?string
     {
         [$kind, $parameter] = explode(':', $type, 2) + [1 => ''];
 
@@ -103,7 +105,7 @@ final class SettingsRules
             'vyber' => in_array($value, explode('|', $parameter), true) ? $value : null,
             'pasmo' => in_array($value, \DateTimeZone::listIdentifiers(), true) ? $value : null,
             'vzor' => preg_match($parameter, $value) ? $value : null,
-            'hodiny' => Hours::parseOpeningHours($value) !== null ? mb_substr(trim($value), 0, 1000) : null,
+            'hodiny' => Hours::parseOpeningHours($value, $language) !== null ? mb_substr(trim($value), 0, 1000) : null,
             default => null,
         };
     }

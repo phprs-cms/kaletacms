@@ -42,7 +42,7 @@ check('[source-pin] 3.3.3 N55: imported company_map and social_* must be web add
     Kaleta\Core\SettingsRules::checkable('company_map'), Kaleta\Core\SettingsRules::checkable('social_facebook'), Kaleta\Core\SettingsRules::checkable('design_system'),
     Kaleta\Core\SettingsRules::verifyValue('company_map', 'javascript:alert(1)'), Kaleta\Core\SettingsRules::verifyValue('social_x', ' JavaScript:alert(2)'),
     Kaleta\Core\SettingsRules::verifyValue('social_linkedin', 'https://www.linkedin.com/company/x'), Kaleta\Core\SettingsRules::verifyValue('company_map', ''),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value)')],
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'SettingsRules::checkable($key) ? SettingsRules::verifyValue($key, $value, ')],
     [true, true, false, null, null, 'https://www.linkedin.com/company/x', '', true]);
 
 // N63 (the check of imported content, ImportRecheck): gone in 4.0 – every 4.0 database finished it under 3.x (Migration::baselineProblem)
