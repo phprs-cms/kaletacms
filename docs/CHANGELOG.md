@@ -4,6 +4,38 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration
+
+**Database 147** (no migration). **MCP:** tools and parameters unchanged; saving and publishing a build can report two more
+findings about a form's recipients, and the values of `get_stats` and `get_monthly_report` leave spam out.
+
+**Nothing gets lost silently**
+
+1. **An attachment the server cannot store no longer costs the enquiry.** When the folder for attachments was not writable (typically after
+   a move to another server), the visitor got an error and the whole enquiry was lost. It is now saved and e-mailed, names
+   the file that could not be stored, and the problem is in the error log and among the events.
+2. **A form that notifies nobody says so.** An invalid notification address is reported on save, in the check before
+   publishing, over MCP and in the site audit.
+3. **Mail that did not leave is visible.** System status → Mail delivery turns to a warning when messages of the last 7 days
+   could not be sent, with their number and the mail server's last answer.
+4. **Spam is not an enquiry.** Enquiries marked as spam no longer count in Statistics, in the monthly report or towards an
+   event's capacity. Stored monthly reports keep their numbers; a report built again may show a lower one.
+
+**Daily work**
+
+5. **Readable lists.** Pages, News and collection items keep the name column wide enough and wrap the row actions instead of
+   cutting them off; the list of pages no longer loads the content of every page.
+6. **Collections:** type the order right in the list and save it with one button; the item form has Save and add another,
+   Save and continue and View on site.
+7. **Quick search (Ctrl/⌘ K)** finds sections by the words people use – footer, favicon, trash, phone, photos – in every
+   language of the administration.
+8. **Menu editor** asks before leaving with unsaved changes.
+9. **Dashboard:** Recently edited lists collection items too, and a page made in the builder opens in the builder.
+10. **Browser tabs** name the open record and the site.
+11. **Media:** a file without a name shows its file name; the text editor's buttons are large enough for a finger.
+12. **Phone:** the builder's "needs a larger screen" notice links to the settings and the page instead of sending people
+    back to itself.
+
 ## 4.0.0 – the first stable release of Kaleta 4 (6 December 2026)
 
 Kaleta 4.0 is 4.0.0-beta.1 (below) with the findings of a security and upgrade review and safer updates. **It installs only
