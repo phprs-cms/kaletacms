@@ -316,12 +316,19 @@ final class Forms
         $r = $this->app->request;
         // attachments outside public folders (storage/ is not reachable from the web); only a signed-in user can download
         // them in Enquiries
+        $notStored = 0;
         foreach ($attachments as $index => [$tmp, $extension]) {
             $path = date('Y/m') . '/' . bin2hex(random_bytes(12)) . '.' . $extension;
-            $target = KALETA_ROOT . '/storage/prilohy/' . $path;
-            if ((is_dir(dirname($target)) || mkdir(dirname($target), 0775, true)) && move_uploaded_file($tmp, $target)) {
+            if (self::storeFile($tmp, KALETA_ROOT . '/storage/prilohy/' . $path)) {
                 $data[$index][2] = $path;
+            } else {
+                // 4.0.1: the enquiry is kept and says so – in its detail, the notification and everything that gets its fields
+                $data[$index][1] = t('%s – the file could not be stored', $data[$index][1]);
+                $notStored++;
             }
+        }
+        if ($notStored > 0) {
+            self::fileStoreFailed($this->app, (string) $element['id'], $notStored);
         }
 
         // 3.54: the news consent – only the tick comes from the request; the wording is the published form's, and only where
@@ -374,6 +381,27 @@ final class Forms
         }
 
         return $this->finish($element, $email, $redirectUri);
+    }
+
+    /**
+     * Moves an uploaded file to its place in storage/; false when the folder cannot be made or written to. Silenced on
+     * purpose: the error handler turns a warning into an exception, and the whole enquiry would be lost with its file.
+     */
+    public static function storeFile(string $tmp, string $target): bool
+    {
+        return (is_dir(dirname($target)) || @mkdir(dirname($target), 0775, true) || is_dir(dirname($target))) && @move_uploaded_file($tmp, $target);
+    }
+
+    /**
+     * Files of a stored enquiry could not be written to storage/prilohy (4.0.1, typically wrong ownership after a move to
+     * another server): one line in the error log and an error event – the form and how many, never the sender or a file's name.
+     */
+    public static function fileStoreFailed(\Kaleta\Core\App $app, string $formId, int $files): void
+    {
+        \Kaleta\Core\ErrorLog::write($files . ' file(s) sent with form ' . mb_substr($formId, 0, 40) . ' could not be stored – check that storage/prilohy is writable');
+        \Kaleta\Core\Events::record($app->db(), 'form.file_store_failed', 'error', // never throws
+            t('A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.'),
+            ['form' => $formId, 'files' => $files]);
     }
 
     /**
@@ -675,10 +703,8 @@ final class Forms
     {
         $list = function (string $field): array {
             $valid = [];
-            foreach (preg_split('/[\s,;]+/', $field, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $address) {
-                if (Mail::addresses($address) !== []) {
-                    $valid[strtolower($address)] ??= $address;
-                }
+            foreach (array_diff(self::splitRecipients($field), self::invalidRecipients($field)) as $address) {
+                $valid[strtolower($address)] ??= $address;
             }
 
             return $valid;
@@ -693,5 +719,21 @@ final class Forms
         }
 
         return [array_slice(array_values($to), 0, 5), array_slice(array_values($bcc), 0, 5)];
+    }
+
+    /** @return list<string> the parts of a recipient field, separated by commas, semicolons or spaces */
+    private static function splitRecipients(string $field): array
+    {
+        return preg_split('/[\s,;]+/', $field, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    /**
+     * The parts of a recipient field that are no e-mail address, so recipients() skips them (4.0.1, Builder\Check).
+     *
+     * @return list<string>
+     */
+    public static function invalidRecipients(string $field): array
+    {
+        return array_values(array_unique(array_filter(self::splitRecipients($field), static fn (string $part): bool => Mail::addresses($part) === [])));
     }
 }

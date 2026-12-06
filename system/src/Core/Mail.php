@@ -204,6 +204,22 @@ final class Mail
         }
     }
 
+    /**
+     * Messages since $since the queue gave up on after the last attempt (4.0.1, the Mail delivery row of System status): how
+     * many and the error of the newest. Not a one-off test e-mail (its failure is shown on the spot), nor a message dropped
+     * for an expired link, withdrawn or left out of a backup – those never got to the last attempt.
+     *
+     * @return array{count: int, error: string}
+     */
+    public static function givenUp(Db $db, string $since): array
+    {
+        $where = 'FROM {posta} WHERE odeslano IS NULL AND dalsi_pokus IS NULL AND pokusu > ? AND vytvoreno > ?';
+        $params = [count(self::RETRY_DELAYS), $since];
+        $count = (int) $db->value('SELECT COUNT(*) ' . $where, $params);
+
+        return ['count' => $count, 'error' => $count > 0 ? (string) $db->value('SELECT chyba ' . $where . ' ORDER BY idp DESC LIMIT 1', $params) : ''];
+    }
+
     /** 3.41 (N114): the error a queued message gets when the link in it expired before it could be sent. */
     public const string LINK_EXPIRED = 'The link in the message expired before the message could be sent.';
 

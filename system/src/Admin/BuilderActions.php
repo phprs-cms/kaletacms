@@ -100,6 +100,8 @@ trait BuilderActions
             'stavba' => Build::fromJson($target['koncept'] ?? $target['stavba']),
             // sample content from a starter site or a template (3.11, UX310-1) – the pre-publish check lists it
             'vzory' => \Kaleta\Builder\SampleContent::findings(Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []]),
+            // 4.0.1: forms whose notification reaches nobody or not everyone named – the pre-publish check lists them first
+            'prijemci' => \Kaleta\Builder\Check::formRecipients(Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []], $app->settings()->get('site_email')),
             'zmeny' => $target['koncept'] !== null && $target['koncept'] !== $target['stavba'],
             'verze' => self::computeBuildVersion($target['koncept'] ?? $target['stavba']),
             'schema' => $schema,
@@ -260,7 +262,7 @@ trait BuilderActions
         \Kaleta\Builder\DraftHistory::record($this->app, $target['revize'], $json); // 3.25 (U17): draft history
 
         return Response::json(['ok' => true, 'stavba' => $build, 'chyby' => self::builderNotes($errors), 'zmeny' => $json !== $target['stavba'], 'verze' => self::computeBuildVersion($json),
-            'vzory' => \Kaleta\Builder\SampleContent::findings($build), 'koncept' => $this->draftAuthor($target, $json)]);
+            'vzory' => \Kaleta\Builder\SampleContent::findings($build), 'prijemci' => \Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), 'koncept' => $this->draftAuthor($target, $json)]);
     }
 
     /** Publishing: the draft becomes the build; the previous published version goes to the history. */

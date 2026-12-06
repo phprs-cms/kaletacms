@@ -9109,4 +9109,10 @@ return [
     'AI, MCP, assistant, token, connector' => 'AI, umělá inteligence, MCP, asistent, token, konektor',
     'more websites, client sites, console' => 'více webů, weby klientů, konzole',
     'translations, language versions, English, multilingual' => 'překlady, jazykové verze, jazyky, angličtina, vícejazyčný web',
+    'The form sends no notification to %s – not a valid e-mail address. Correct Notification e-mails or Hidden copy (Bcc).' => 'Formulář neposílá upozornění na %s – není to platná e-mailová adresa. Opravte E-maily pro upozornění nebo Skrytou kopii (Bcc).',
+    'Nobody gets an e-mail about what the form sends: it has no valid notification e-mail and the site has no e-mail. Fill in Notification e-mails, or the site e-mail in Settings → General.' => 'O tom, co formulář odešle, se nikdo nedozví e-mailem: nemá platný e-mail pro upozornění a chybí i e-mail webu. Vyplňte E-maily pro upozornění, nebo e-mail webu v Nastavení → Základní.',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s' => 'Nepodařilo se odeslat zprávy za posledních 7 dní: %d, viz Nastavení → Pošta – poslední chyba: %s',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => 'Nepodařilo se odeslat zprávy za posledních 7 dní: %d, viz Nastavení → Pošta',
+    '%s – the file could not be stored' => '%s – soubor se nepodařilo uložit',
+    'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Soubor odeslaný formulářem se nepodařilo uložit; poptávka se uložila bez něj. Zkontrolujte, že do složky storage/prilohy jde zapisovat.',
 ];

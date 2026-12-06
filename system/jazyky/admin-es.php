@@ -9368,4 +9368,10 @@ return [
     'AI, MCP, assistant, token, connector' => 'IA, inteligencia artificial, MCP, asistente, token, conector',
     'more websites, client sites, console' => 'varios sitios, sitios de clientes, consola',
     'translations, language versions, English, multilingual' => 'traducciones, versiones de idioma, inglés, multilingüe',
+    'The form sends no notification to %s – not a valid e-mail address. Correct Notification e-mails or Hidden copy (Bcc).' => 'El formulario no envía notificaciones a %s: no es una dirección de correo válida. Corrige Correos de notificación o Copia oculta (CCO).',
+    'Nobody gets an e-mail about what the form sends: it has no valid notification e-mail and the site has no e-mail. Fill in Notification e-mails, or the site e-mail in Settings → General.' => 'Nadie recibe un correo sobre lo que envía el formulario: no tiene un correo de notificación válido y falta el correo del sitio. Rellena Correos de notificación, o el correo del sitio en Ajustes → General.',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s' => 'No se pudieron enviar %d mensaje(s) de los últimos 7 días, consulta Ajustes → Correo – último error: %s',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => 'No se pudieron enviar %d mensaje(s) de los últimos 7 días, consulta Ajustes → Correo',
+    '%s – the file could not be stored' => '%s – no se pudo guardar el archivo',
+    'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'No se pudo guardar un archivo enviado con un formulario; la consulta se guardó sin él. Comprueba que se pueda escribir en la carpeta storage/prilohy.',
 ];

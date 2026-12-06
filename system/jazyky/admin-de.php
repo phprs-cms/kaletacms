@@ -9350,4 +9350,10 @@ return [
     'AI, MCP, assistant, token, connector' => 'KI, MCP, Assistent, Token, Konnektor',
     'more websites, client sites, console' => 'mehrere Websites, Kundenwebsites, Konsole',
     'translations, language versions, English, multilingual' => 'Übersetzungen, Sprachversionen, Englisch, mehrsprachig',
+    'The form sends no notification to %s – not a valid e-mail address. Correct Notification e-mails or Hidden copy (Bcc).' => 'Das Formular sendet keine Benachrichtigung an %s – keine gültige E-Mail-Adresse. Bitte Benachrichtigungs-E-Mails oder Blindkopie (Bcc) korrigieren.',
+    'Nobody gets an e-mail about what the form sends: it has no valid notification e-mail and the site has no e-mail. Fill in Notification e-mails, or the site e-mail in Settings → General.' => 'Niemand erhält eine E-Mail über das, was das Formular sendet: Es hat keine gültige Benachrichtigungs-E-Mail, und die E-Mail-Adresse der Website fehlt. Bitte Benachrichtigungs-E-Mails ausfüllen oder die E-Mail-Adresse der Website unter Einstellungen → Allgemein.',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s' => '%d Nachricht(en) der letzten 7 Tage konnten nicht gesendet werden, siehe Einstellungen → E-Mail – letzter Fehler: %s',
+    '%d message(s) of the last 7 days could not be sent, see Settings → Mail' => '%d Nachricht(en) der letzten 7 Tage konnten nicht gesendet werden, siehe Einstellungen → E-Mail',
+    '%s – the file could not be stored' => '%s – die Datei konnte nicht gespeichert werden',
+    'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Eine mit einem Formular gesendete Datei konnte nicht gespeichert werden; die Anfrage wurde ohne sie gespeichert. Bitte prüfen, ob der Ordner storage/prilohy beschreibbar ist.',
 ];
