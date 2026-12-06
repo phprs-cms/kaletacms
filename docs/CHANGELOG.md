@@ -4,6 +4,32 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.2 – building and moving sites: classes keep their states, a move carries the cookie bar, opening hours in the site's language
+
+**Database 147** (no migration). **MCP:** tools and parameters unchanged; `list_classes` can return `css` by state inside
+`style`, and `save_classes` and `build_from_html` report less as left out.
+
+1. **Hover, pressed, tablet and phone states of a shared class keep CSS the builder has no field for** (`filter`, `float`,
+   `clip-path`, an overridden colour token). Safe declarations stay and travel with the draft look, its versions, page
+   packages, the site export and fleet kits; what is not allowed is named. In the builder, Custom CSS of a class belongs to
+   the state being edited. A `transform` in one state replaces the zoom or offset of another.
+2. **Custom CSS is checked more strictly:** an unclosed bracket or quote in the CSS of a class or an element no longer breaks
+   the styles after it, also on pages saved earlier. A change that does not fit in the draft look is refused with an
+   explanation.
+3. **A site move carries the cookie bar and the accessibility toolbar**, the consent log settings and how long it is kept. The
+   import's last screen lists what it did not carry and where to set it. Analytics IDs and tracking codes stay out on
+   purpose, so a copy never measures into the account of the live site; accounts, passwords and keys are never exported.
+4. **Opening hours in the site's own language.** On a site whose default language is Slovak, German, Polish or Hungarian its
+   day names and its word for closed are understood. German "So" is now Sunday (was read as Saturday) and Slovak "Št"
+   Thursday (was Wednesday) in the structured data, in open now, in bookings and on Google Business. Hours that cannot be
+   read are named in Business details and no longer clear the hours on Google.
+5. **Images:** a transparent WebP has no coloured box behind it; images in news cards, the timeline, hotspots, before and
+   after and previous/next item load in a size that fits the screen.
+6. **The News element** on the page of a news item leaves out the item being read.
+
+Going back to 4.0.1: a class works there without the declarations of point 1 and loses them when it is saved; opening hours
+with Slovak, German, Polish or Hungarian day names have to be written with English or Czech ones before the rollback.
+
 ## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration
 
 **Database 147** (no migration). **MCP:** tools and parameters unchanged; saving and publishing a build can report two more
