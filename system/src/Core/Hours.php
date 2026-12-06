@@ -27,6 +27,24 @@ final class Hours
         'mo' => 'Monday', 'tu' => 'Tuesday', 'we' => 'Wednesday', 'th' => 'Thursday', 'fr' => 'Friday', 'sa' => 'Saturday', 'su' => 'Sunday',
     ];
 
+    /**
+     * 4.0.2: day names of the site's own language, Monday first: the whole word and its usual abbreviations, lower case. A word is
+     * compared as it is written and only then without diacritics, so Slovak „Št“ is Thursday and „St“ Wednesday. The same two
+     * letters mean another day elsewhere (German „So“ is Sunday, Czech „So“ Saturday), so a list is read only on a site in
+     * its language. Other forms of a name are recognised by dayNamed() („Sonntags“, „Sonnt.“); Slovak and Polish plurals change
+     * the end of the word, so they are listed. Slovak also knows the Czech names – lines of both stay right; Hungarian „Sz“ is left out, it
+     * stands for both Wednesday and Saturday.
+     */
+    private const array DAY_NAMES = [
+        'sk' => ['pondelok pondelky pond pon po pondělí', 'utorok utorky utor uto út úterý', 'streda stredy stred str st středa stř', 'štvrtok štvrtky štvr štv št čtvrtek čtvrt čt', 'piatok piatky piat pia pi pátek pá', 'sobota soboty sob so', 'nedeľa nedele ned ne neděle'], // the Czech names too: Czech on purpose
+        'de' => ['montag mon mo', 'dienstag die di', 'mittwoch mit mi', 'donnerstag don do', 'freitag fre fr', 'samstag sonnabend sam sa', 'sonntag son so'],
+        'pl' => ['poniedziałek poniedziałki pon pn po', 'wtorek wtorki wto wt', 'środa środy śro śr', 'czwartek czwartki czw cz', 'piątek piątki pią pt', 'sobota soboty sob sb so', 'niedziela niedziele niedz nie ndz nd'],
+        'hu' => ['hétfő hét hé h', 'kedd ked ke k', 'szerda szer sze', 'csütörtök csüt csü cs', 'péntek pént pén pé p', 'szombat szomb szo', 'vasárnap vas va v'], // not a text for people (find-czech: Czech on purpose)
+    ];
+
+    /** „Closed“ after a day name in the same languages, without diacritics; zavreno, closed and a dash work in every language. */
+    private const array CLOSED_WORDS = ['sk' => 'zatvorene|zavrete', 'de' => 'geschlossen|ruhetag', 'pl' => 'zamkniete|nieczynne', 'hu' => 'zarva'];
+
     /** A range of hours: 9:00-12:00 (also 9-12, 9.00–12.00). */
     private const string RANGE = '/^(\d{1,2})(?:[:.](\d{2}))?\s*[-–—]\s*(\d{1,2})(?:[:.](\d{2}))?$/u';
 
@@ -38,13 +56,36 @@ final class Hours
     public static function week(Settings $s): array
     {
         $week = array_fill_keys(self::DAYS, []);
-        foreach (self::parseOpeningHours($s->get('company_hours')) ?? [] as $row) {
+        foreach (self::parseOpeningHours($s->get('company_hours'), Language::defaults($s)) ?? [] as $row) {
             foreach ($row['dny'] as $day) {
                 $week[$day][] = [$row['od'], $row['do']];
             }
         }
 
         return $week;
+    }
+
+    /** 4.0.2: shown when the site cannot read its opening hours (understood) – after a change of the site language and in Business details. */
+    public const string NOT_UNDERSTOOD = 'The site does not understand the day names in the opening hours, so it works as if there were none: “open now”, bookings and search engines have no hours, Google keeps the last ones. Write them again in Business details – in the site language or as Mo, Tu, We, Th, Fr, Sa, Su.';
+
+    /** 4.0.2: shown when the same text means other days in a new site language. */
+    public const string OTHER_DAYS = 'In the new site language the opening hours mean other days – “So” is Sunday in German and Saturday in Czech. Check the day names in Business details.';
+
+    /** What to tell whoever changed the site language about the opening hours (4.0.2); '' = they mean the same. */
+    public static function languageChangeWarning(string $hours, string $before, string $after): string
+    {
+        $read = self::parseOpeningHours($hours, $after);
+
+        return $read === self::parseOpeningHours($hours, $before) ? '' : ($read === null ? self::NOT_UNDERSTOOD : self::OTHER_DAYS);
+    }
+
+    /**
+     * 4.0.2: false when Business details hold opening hours this site cannot read – after a change of its language, whose day
+     * names they used. The week is then empty like without any hours, but nothing may be deleted elsewhere because of it.
+     */
+    public static function understood(Settings $s): bool
+    {
+        return self::parseOpeningHours($s->get('company_hours'), Language::defaults($s)) !== null;
     }
 
     /**
@@ -271,51 +312,138 @@ final class Hours
      * OpeningHoursSpecification rows with the days, opens and closes. [] when the text is empty or a line does not parse
      * (parseOpeningHours): rather no hours than wrong ones. Shared by the company and a branch (2.11).
      *
+     * @param string $language the language the text is written in (4.0.2)
      * @return list<array<string, mixed>>
      */
-    public static function specification(string $text): array
+    public static function specification(string $text, string $language = ''): array
     {
         return array_map(fn (array $h): array => ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => $h['dny'], 'opens' => $h['od'], 'closes' => $h['do']],
-            self::parseOpeningHours($text) ?? []);
+            self::parseOpeningHours($text, $language) ?? []);
     }
 
     /**
      * Parses opening hours as written in Business details, one rule per line („Po–Pá 8:00–17:00“, „Út 8-12, 13-17“,
      * „Ne zavřeno“). An unknown line = null (Settings rejects it with a message). Moved here from Front\Company in 3.60.
      *
+     * 4.0.2: on a site in one of DAY_NAMES the day names of its language come first. They count only when every line reads
+     * in that language; otherwise the whole text is read with the Czech and English abbreviations as before, so one
+     * text never mixes two meanings of „So“. A text with a mistyped name of the site's language is refused there when its first
+     * two letters would make it another day (misread).
+     *
+     * @param string $language the language the text is written in – the site's default language for Business details
      * @return list<array{dny: list<string>, od: string, do: string}>|null
      */
-    public static function parseOpeningHours(string $text): ?array
+    public static function parseOpeningHours(string $text, string $language = ''): ?array
+    {
+        $language = Language::base($language);
+        $rows = array_filter(array_map('trim', preg_split('/\R/u', $text) ?: []));
+
+        if (!isset(self::DAY_NAMES[$language])) {
+            return self::parseRows($rows, '');
+        }
+
+        return self::parseRows($rows, $language) ?? (self::misread($rows, $language) ? null : self::parseRows($rows, ''));
+    }
+
+    /**
+     * Would the Czech and English abbreviations take a word that looks like a day of the site's language for another day? German
+     * „Sonntga“ is no Saturday, Slovak „Štrvtok“ no Wednesday. A word looks like the names it shares the longest beginning with,
+     * at least three bytes: three plain letters, or two with a diacritic („št“). Czech „Sobota“ on a German site shares only „so“.
+     *
+     * @param array<string> $rows
+     * @param string $language a key of DAY_NAMES
+     */
+    private static function misread(array $rows, string $language): bool
+    {
+        foreach ($rows as $row) {
+            preg_match('/^(\p{L}++)\.?\s*(?:[-–—−]\s*(\p{L}++))?/u', mb_strtolower($row), $words);
+            foreach (array_slice($words, 1) as $word) {
+                $read = self::dayNamed(substr(remove_diacritics($word), 0, 2), '');
+                $alike = [];
+                foreach (self::DAY_NAMES[$language] as $day => $names) {
+                    foreach ([[$word, $names], [Search::fold($word), Search::fold($names)]] as [$w, $list]) {
+                        foreach (explode(' ', $list) as $name) {
+                            $alike[strspn($w ^ $name, "\0")][$day] = true; // the number of equal bytes at the beginning
+                        }
+                    }
+                }
+                $longest = max(array_keys($alike));
+                if ($read !== null && $longest >= 3 && array_keys($alike[$longest]) !== [$read]) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string> $rows
+     * @param string $language a key of DAY_NAMES, '' = DAY_ABBREVIATIONS
+     * @return list<array{dny: list<string>, od: string, do: string}>|null
+     */
+    private static function parseRows(array $rows, string $language): ?array
     {
         $result = [];
-        foreach (array_filter(array_map('trim', preg_split('/\R/u', $text) ?: [])) as $row) {
-            $r = mb_strtolower(remove_diacritics(str_replace(['–', '—', '−'], '-', $row)));
-            if (!preg_match('/^([a-z]{2})[a-z.]*\s*(?:-\s*([a-z]{2})[a-z.]*)?\s*:?\s+(.+)$/', $r, $m) || !isset(self::DAY_ABBREVIATIONS[$m[1]]) || ($m[2] !== '' && !isset(self::DAY_ABBREVIATIONS[$m[2]]))) {
+        foreach ($rows as $row) {
+            $r = mb_strtolower(str_replace(['–', '—', '−'], '-', $row));
+            $r = $language === '' ? remove_diacritics($r) : $r;
+            $pattern = $language === '' ? '/^([a-z]{2})[a-z.]*\s*(?:-\s*([a-z]{2})[a-z.]*)?\s*:?\s+(.+)$/' : '/^(\p{L}++)\.?\s*(?:-\s*(\p{L}++)\.?)?\s*:?\s+(.+)$/u';
+            if (!preg_match($pattern, $r, $m)) {
                 return null;
             }
-            $days = self::dayRange($m[1], $m[2]);
-            if (preg_match('/^(zavreno|closed|-)$/', trim($m[3]))) {
+            $from = self::dayNamed($m[1], $language);
+            $to = $m[2] === '' ? $from : self::dayNamed($m[2], $language);
+            if ($from === null || $to === null) {
+                return null;
+            }
+            $hours = trim(Search::fold($m[3]));
+            if (preg_match('/^(zavreno|closed|-' . ($language === '' ? '' : '|' . self::CLOSED_WORDS[$language]) . ')$/', $hours)) {
                 continue;
             }
-            foreach (preg_split('/\s*[,;]\s*/', trim($m[3])) ?: [] as $segment) {
+            foreach (preg_split('/\s*[,;]\s*/', $hours) ?: [] as $segment) {
                 if (!preg_match('/^(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?$/', $segment, $c) || (int) $c[1] > 24 || (int) $c[3] > 24) {
                     return null;
                 }
-                $result[] = ['dny' => $days, 'od' => sprintf('%02d:%s', $c[1], $c[2] !== '' ? $c[2] : '00'), 'do' => sprintf('%02d:%s', $c[3], ($c[4] ?? '') !== '' ? $c[4] : '00')];
+                $result[] = ['dny' => self::dayRange($from, $to), 'od' => sprintf('%02d:%s', $c[1], $c[2] !== '' ? $c[2] : '00'), 'do' => sprintf('%02d:%s', $c[3], ($c[4] ?? '') !== '' ? $c[4] : '00')];
             }
         }
 
         return $result;
     }
 
-    /** @return list<string> the days from one abbreviation to another (a range may wrap past Sunday) */
-    private static function dayRange(string $from, string $to): array
+    /**
+     * The index in DAYS of a day name in a language of DAY_NAMES ('' = DAY_ABBREVIATIONS); null = not a day there. A listed word
+     * first; then a longer form of a name („Sonntags“, at least five letters of it) or its beginning („Sonnt“, at least
+     * three), when only one day has it.
+     */
+    private static function dayNamed(string $word, string $language): ?int
     {
-        $order = self::DAYS;
-        $a = array_search(self::DAY_ABBREVIATIONS[$from], $order, true);
-        $b = $to === '' ? $a : array_search(self::DAY_ABBREVIATIONS[$to], $order, true);
+        if ($language === '') {
+            return isset(self::DAY_ABBREVIATIONS[$word]) ? (int) array_search(self::DAY_ABBREVIATIONS[$word], self::DAYS, true) : null;
+        }
+        foreach ([false, true] as $plain) { // as written first: „st“ is Wednesday, only „št“ is Thursday
+            foreach (self::DAY_NAMES[$language] as $day => $names) {
+                if (in_array($word, explode(' ', $plain ? Search::fold($names) : $names), true)) {
+                    return $day;
+                }
+            }
+        }
+        foreach ([false, true] as $plain) {
+            $days = array_keys(array_filter(self::DAY_NAMES[$language], fn (string $names): bool => array_filter(explode(' ', $plain ? Search::fold($names) : $names),
+                fn (string $name): bool => (mb_strlen($name) >= 5 && str_starts_with($word, $name)) || (mb_strlen($word) >= 3 && str_starts_with($name, $word))) !== []));
+            if ($days !== []) {
+                return count($days) === 1 ? $days[0] : null;
+            }
+        }
 
-        return $b >= $a ? array_slice($order, (int) $a, (int) $b - (int) $a + 1) : array_merge(array_slice($order, (int) $a), array_slice($order, 0, (int) $b + 1));
+        return null;
+    }
+
+    /** @return list<string> the days from one to another, by their index in DAYS (a range may wrap past Sunday) */
+    private static function dayRange(int $from, int $to): array
+    {
+        return $to >= $from ? array_slice(self::DAYS, $from, $to - $from + 1) : array_merge(array_slice(self::DAYS, $from), array_slice(self::DAYS, 0, $to + 1));
     }
 
     /**

@@ -187,6 +187,7 @@ abstract class SettingsForm extends Module
         $given = [];
         $reason = ''; // why the news URL was refused (Core\Routes::slugError)
         $zoneBefore = $settings->get('time_zone');
+        $languageBefore = \Kaleta\Core\Language::defaults($settings);
         $instructionsBefore = $settings->get('claude_instructions'); // 3.15 (N44): a change goes to the change log and the dashboard
         $newZone = ''; // 3.12: a new time zone is confirmed on its own screen (actionTimeZone)
         $retention = []; // 3.48 B: the retention periods posted – compared with the stored ones after the loop (Core\Retention)
@@ -233,7 +234,7 @@ abstract class SettingsForm extends Module
                 }
                 continue;
             }
-            $clean = \Kaleta\Core\SettingsRules::sanitize($type, $value, $this->request->postBool($key));
+            $clean = \Kaleta\Core\SettingsRules::sanitize($type, $value, $this->request->postBool($key), \Kaleta\Core\Language::defaults($settings));
             if ($key === 'signin_passkey_only' && $clean === '1' && $settings->get($key) !== '1' && !$this->canRequirePasskeys()) {
                 // 3.35: whoever requires passkeys of the site proves first that one works here for them – so the setting
                 // never starts with an administrator who could not sign in with it (it applies to an account only once
@@ -351,6 +352,9 @@ abstract class SettingsForm extends Module
             // 3.12 (UX310-12): a language Kaleta has no visitor texts for – said right after saving, not only in a help line
             $this->app->session->flash('info', t('Visitors of %s see the site texts (Search, Read more, the cookie bar…) in English – Kaleta has no translation of them yet. Your pages and news are in the language you write them in.',
                 implode(', ', $english)));
+        }
+        if (($warning = \Kaleta\Core\Hours::languageChangeWarning($settings->get('company_hours'), $languageBefore, \Kaleta\Core\Language::defaults($settings))) !== '') {
+            $this->app->session->flash('info', t($warning)); // 4.0.2: the day names are read in the site language
         }
         if ($errors === [] && $retentionPending !== []) {
             return $this->back(t('Settings saved. A shorter retention period makes data go sooner – confirm it below.'), 'retention', $retentionPending, 'info');

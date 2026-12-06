@@ -160,6 +160,18 @@ final class GoogleBusiness
         return ['specialHourPeriods' => $periods];
     }
 
+    /**
+     * What a gbp.hours delivery changes on the profile; its keys are the update mask. 4.0.2: opening hours the site does not
+     * understand (Hours::understood) are no empty week – the regular hours on Google then stay as they are.
+     *
+     * @param list<array{from: string, to: string, closed: bool, hours: string}> $exceptions Core\Hours::exceptions
+     * @return array{regularHours?: array<string, mixed>, specialHours: array<string, mixed>}
+     */
+    public static function hoursBody(Settings $s, array $exceptions, \DateTimeImmutable $today): array
+    {
+        return (Hours::understood($s) ? ['regularHours' => self::regularHours(Hours::week($s))] : []) + ['specialHours' => self::specialHours($exceptions, $today)];
+    }
+
     /** "09:30" → TimeOfDay {hours, minutes}; "24:00" is how Google writes midnight at the end of a day. @return array{hours: int, minutes: int} */
     private static function time(string $hhmm): array
     {
@@ -227,8 +239,8 @@ final class GoogleBusiness
             return ''; // disconnected or the location unset in the meantime: nothing to deliver any more
         }
         if ($action === 'gbp.hours') {
-            $body = ['regularHours' => self::regularHours(Hours::week($app->settings())), 'specialHours' => self::specialHours(Hours::exceptions($db), new \DateTimeImmutable('today'))];
-            $answer = Connectors::request($app, Google::KEY, 'PATCH', self::INFORMATION_URL . (string) substr($location, (int) strpos($location, '/locations/') + 1) . '?updateMask=regularHours,specialHours', $body, [], 'gbp.hours');
+            $body = self::hoursBody($app->settings(), Hours::exceptions($db), new \DateTimeImmutable('today'));
+            $answer = Connectors::request($app, Google::KEY, 'PATCH', self::INFORMATION_URL . (string) substr($location, (int) strpos($location, '/locations/') + 1) . '?updateMask=' . implode(',', array_keys($body)), $body, [], 'gbp.hours');
 
             return $answer['error'];
         }
