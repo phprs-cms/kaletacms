@@ -27,7 +27,9 @@ fi
 
 # the database version and the data migrations a release's own installer records (Install\Installer: db_version, data_migrations)
 db_version_of() { git -C "$ROOT" show "${1}:system/bootstrap.php" | sed -nE 's/^const KALETA_DB_VERSION = ([0-9]+);/\1/p'; }
-data_migrations_of() { git -C "$ROOT" ls-tree --name-only "$1" system/sql/migrace/ | sed -n 's#.*/\([0-9]\{4\}-.*\)\.php$#\1#p' | paste -sd, -; }
+data_migrations_of() { # from 4.0 the installer also records the data migrations of 3.x whose files are gone (Migration::BASELINE_DATA)
+  { case "$1" in v[123].*) ;; *) php -r 'require $argv[1] . "/system/bootstrap.php"; echo implode("\n", Kaleta\Core\Migration::BASELINE_DATA), "\n";' -- "$ROOT" ;; esac
+    git -C "$ROOT" ls-tree --name-only "$1" system/sql/migrace/ | sed -n 's#.*/\([0-9]\{4\}-.*\)\.php$#\1#p'; } | paste -sd, -; }
 # a site as its release left it: the settings the floor reads (Migration::baselineProblem) and two of the site's own
 seed_site() { # <database> <release>
   "${MYSQL[@]}" "$1" -e "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('db_version', '$(db_version_of "$2")'), ('data_migrations', '$(data_migrations_of "$2")'),
@@ -94,7 +96,7 @@ expect_sql "the data migrations of $FROM stay recorded as done (the floor reads 
   "SELECT CONCAT((SELECT hodnota LIKE '$OLD_DATA%' FROM ka_nastaveni WHERE promenna = 'data_migrations'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_email'), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_name'))" "1|owner@example.com|Northfield"
 expect_sql "4.0: the paired fleet site keeps its row and its three relay columns (a rollback to 3.61 still finds them; 4.1 drops them)" \
   "SELECT CONCAT((SELECT COUNT(*) FROM ka_fleet_sites WHERE id = 9146 AND url = 'https://paired.example'), '|', (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ka_fleet_sites' AND COLUMN_NAME LIKE 'relay%'))" "1|3"
-if [ "$LAST_MIGRATION" -ge 146 ]; then
+if [ "$LAST_MIGRATION" -ge 146 ] && [ "$OLD_DB_VERSION" -lt 146 ]; then # a 4.x FROM ran 0146 already
   expect_sql "4.0 (0146): the settings and the job row of the 3.x data migrations are gone, the other jobs stay" \
     "SELECT CONCAT((SELECT COUNT(*) FROM ka_nastaveni WHERE promenna IN ('imported_recheck', 'applications_move_until', 'applications_move_deferred', 'applications_probe_seen', 'private_files_probe_seen', 'private_files_unsealed', 'data_migrations_unfinished', 'update_probe_at')),
       '|', (SELECT GROUP_CONCAT(name ORDER BY name) FROM ka_jobs WHERE name IN ('import_recheck', 'updates')))" "0|updates"
