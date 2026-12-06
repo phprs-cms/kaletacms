@@ -1,0 +1,32 @@
+{
+    "verze": "3.61.0",
+    "vydano": "2026-12-03",
+    "url": "https://github.com/phprs-cms/kaletacms/releases/download/v3.61.0/kaleta-3.61.0.zip",
+    "sha256": "be3bb8eecca42a04705f0bef5d4a8c44c3045b4b5474894ecbe50994f6515456",
+    "podpis": "kP8JhTOnarI3Z6kdg79gfP2ST+2yQcbh6hk5nsycgiJc84F2GJk1JGsunlscHNZNhrHSGfAKgl5eozm2K9w5AA==",
+    "klic": "3c68e740",
+    "min_php": "8.3",
+    "bezpecnostni": false,
+    "zmeny": [
+        "The final 3.x: unused dictionary entries gone, one page trash, one after-response queue, the older site identity folded into the design system; Kaleta 4.0 installs only over 3.61."
+    ],
+    "kanal": "latest",
+    "rozsireni": {
+        "required": [
+            "pdo_mysql",
+            "mbstring",
+            "sodium",
+            "dom"
+        ],
+        "recommended": [
+            "gd",
+            "fileinfo",
+            "curl",
+            "zip",
+            "exif",
+            "intl"
+        ]
+    },
+    "podpis2": "Znro4RCHwduZemDVmBpWgDLgCfbcQQ5AWmk70uArKiE0QBh0rXRLqjbu8K0JxzEljnS+jRAzNkTkVdRNvk17Aw==",
+    "podpis3": "KNVjdk1yEQR0XA9hBmhYabDwE4493h/c6V7csrUSCcMD9jINbLlZfZG5FRBDVlVxi/aSRKDvI6HPiUaU0OaGDw=="
+}

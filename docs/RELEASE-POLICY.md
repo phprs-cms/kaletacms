@@ -1,6 +1,7 @@
 # Release and support policy
 
-This is what you can rely on when you build sites on Kaleta – for yourself or for clients. It applies from Kaleta 2.1.
+This is what you can rely on when you build sites on Kaleta – for yourself or for clients. It applies from Kaleta
+2.1; what changed with 4.0 is said in its place.
 
 ## Versions and pace
 
@@ -8,32 +9,60 @@ Kaleta versions are `MAJOR.MINOR.PATCH`.
 
 | Release | What it brings | How often |
 | --- | --- | --- |
-| **Minor** (2.1, 2.2…) | New features and improvements. Nothing you use stops working. | Every week on the Latest channel; about once a month on the Stable channel (from 3.8) |
-| **Patch** (2.1.1…) | Fixes only. | When needed |
+| **Minor** (4.1, 4.2…) | New features and improvements. Nothing you use stops working. | When it is tested; the Stable channel follows later (from 3.8) |
+| **Patch** (4.0.1…) | Fixes, and from 4.0 also small improvements of what is there. Nothing you use stops working. | When it is tested |
 | **Security** (a patch marked as security) | A fix for a vulnerability. Installs itself unless the administrator turned that off. | When needed, as fast as possible |
-| **Major** (3.0…) | Removes what was deprecated earlier (see below). No surprise removals. | At most once a year |
+| **Major** (4.0, 5.0…) | Removes what was deprecated earlier (see below). No surprise removals. Started by the administrator, from the final release of the previous major (see [Major versions](#major-versions)). | At most once a year |
 
 Every release is announced in the [GitHub releases](https://github.com/phprs-cms/kaletacms/releases) and in the
 [changelog on kaletacms.com](https://kaletacms.com/changelog), in English, Czech and German.
 
 ## Which versions are supported
 
-**The latest release.** A site on any earlier version reaches it in one step from **Settings → Backups and updates** –
-there are no required stops in between. Every release is tested by updating real installations of older releases
-(from 1.2 onward) on MySQL and MariaDB.
+**The latest release.** Within its major version a site reaches it in one step from **Settings → Backups and updates** –
+there are no required stops in between. Only a new major version has one: the final release of the previous major. Every
+4.x release is tested by updating a real installation of 3.61 on MySQL and MariaDB.
+
+**3.x after 4.0:** 3.61 is the final 3.x release. It gets security and update fixes only (3.61.1, 3.61.2 …), never new
+features or changes of the database, for sites that have not moved to 4.x yet. No end date and no minimum period is
+promised – plan the move.
+
+**Server:** PHP 8.3 or newer and MySQL 8 or MariaDB 10.6 and newer. A release that needs a newer PHP or a PHP extension the
+server lacks is not offered to that site, and the site says what is missing.
 
 **Release channels (from 3.8).** In **Settings → Backups and updates** a site follows one of two channels:
 
-- **Latest** (the default for every site) – a new minor version every week.
-- **Stable** – the stable line: security fixes only, and a move to a newer minor about once a month, after that minor
-  has run on Latest. The current stable line is the version in the stable manifest (`aktualizace-stable.json`); it gets
-  security patches too, until the channel moves on. A site on Stable is never offered an older version than it runs.
+- **Latest** (the default for every site) – every new release of the site's major version.
+- **Stable** – the stable line: security fixes only, and a move to a newer minor after that minor has run on
+  Latest. The current stable line is the version in the stable manifest of the major version (`aktualizace-stable.json` for
+  3.x, `aktualizace-4-stable.json` for 4.x, once the first 4.x release moves to Stable); it gets security patches too, until
+  the channel moves on. A site on Stable is never offered an older version than it runs.
 
 Details are in [SECURITY.md](../SECURITY.md#release-channels).
 
-Security releases install themselves by default: the site backs up its database, verifies the publisher's signature and
-the checksum, and replaces the system files. The administrator gets an e-mail. How vulnerabilities are reported and fixed
-is in [SECURITY.md](../SECURITY.md).
+Security releases of the site's own major version install themselves by default: the site backs up its database, verifies
+the publisher's signature and the checksum, and replaces the system files. The administrator gets an e-mail. How
+vulnerabilities are reported and fixed is in [SECURITY.md](../SECURITY.md).
+
+## Major versions
+
+A major version is never installed by itself – not by automatic updates and not by the fleet console. The way from 3.x to
+4.0:
+
+1. **Update to 3.61 first**, in one step from an older 3.x release, and let it finish updating the database. 4.0 refuses an
+   older database and changes nothing in it – also when its files are copied over an older site by FTP.
+2. **Finish what is in progress.** The update waits while an import, a restore, a change of the time zone or a newsletter is
+   half-done; **Settings → Backups and updates** says what to finish.
+3. **Back up.** The update makes a database backup before it starts. Keep a copy of the files and of that backup outside the
+   server as well: there is no downgrade by a click. Going back means the 3.61 files and the backup made under 3.61.
+4. **Start it** in **Settings → Backups and updates**, after reading what changes. When the site does not answer after the
+   update, the previous files are put back.
+
+Older backups and exports have to take the same way: 4.0 does not restore a backup made before 3.61 finished updating the
+database (restore it in 3.61, then update) and does not import an export of Kaleta 1.x (import it into 3.x and export it
+again).
+
+Claude connections, addresses, content and links in e-mails already sent keep working over a major update.
 
 ## Deprecation
 
@@ -57,7 +86,9 @@ any of them is removed or changed outside a deprecation:
 - **Design tokens** – both the stored names (`--ka-barva-primarni`) and the English ones (`--ka-color-primary`) – so
   custom CSS in shared classes keeps working.
 - **Builder elements** and their content properties, so every saved page keeps rendering.
-- **The site export** (Administration → Import and export): an export can be imported into the same or any later release.
+- **The site export** (Administration → Import and export): an export can be imported into the same or a later release. Only a
+  major version may stop reading very old exports, and it says which release still converts them (4.0: exports of 1.x go
+  through 3.x).
 - **Addresses of your content:** an update never changes the address of a page, news item, collection item or feed.
   When you change the address of a page, news item or category yourself, Kaleta adds a redirect from the old one
   (Redirects extension).

@@ -837,10 +837,11 @@ platí dál, a každá stavba projde stejnou kontrolou jako uložení v builderu
 nastavení pošty a záloh v exportu nikdy nejsou, nový web si nechá své; naimportované novinky budou vaše. Import jde jen do
 prázdného webu – čerstvé instalace, případně se startovacím webem.
 
-Soubor s obsahem `obsah.json` v archivu má verzi formátu a popisuje ho přiložený `README.txt`. Kaleta 3.14 zapisuje formát 2
-(české názvy tabulek a sloupců), který naimportuje každá Kaleta od 1.8, a přečte i formát 3: stejný obsah pod anglickými
-názvy z mapy přejmenování (`pages`, `news`, `tags`, `slug`, `language`…), který bude zapisovat Kaleta 4.0. Data a časy zůstávají
-v obou v čase webu.
+Soubor s obsahem `obsah.json` v archivu má verzi formátu a popisuje ho přiložený `README.txt`. Kaleta 4.0 zapisuje formát 3:
+hlavička a názvy tabulek jsou anglicky (`pages`, `news`, `tags`…), sloupce se jmenují jako v databázi a hlavička říká časové
+pásmo dat a časů, které zůstávají v čase webu. Přečte i formát 2, takže exporty z Kalety 2.0 až 3.61 se naimportují jako
+dřív; export z Kalety 1.x je potřeba nejdřív naimportovat do webu na 3.x a vyexportovat znovu. Starší Kaleta export z novější
+nenaimportuje.
 
 **Jedna stránka** se přenese také: **Stránky → Exportovat** stáhne JSON se stavbou stránky, sdílenými třídami, které používá,
 a jejími komponentami (i komponentami v komponentách). **Stránky → Importovat** na jiném webu založí stránku skrytou,
@@ -922,7 +923,8 @@ odemčené chráněné stránky (návštěvníci zadají heslo znovu), formulá�
 znovu), Vlastní HTML v prvcích zkopírovaných dříve do schránky builderu, obrázky pro sdílení dostanou nové adresy (`/og/…`,
 sociální sítě si je stáhnou znovu) a dnešní limity odesílatelů whistleblowingu i dnešní počet návštěvníků ve statistice
 začnou znovu. Napojení na Clauda se to nedotkne – jejich tokeny na tomto klíči nezávisí. Obnova zálohy z doby před novým
-klíčem vrátí starý klíč. Zapíše se do protokolu změn. Dokud šifrovací klíč není přesunutý do config.php, uložená tajemství konektorů a oznámení
+klíčem nový klíč ponechá (od 3.46). Zapíše se do protokolu změn.
+Dokud šifrovací klíč není přesunutý do config.php, uložená tajemství konektorů a oznámení
 whistleblowingu se v tomtéž kroku zašifrují novým klíčem; během nedokončeného přesunu nový podpisový klíč počká.
 
 **config.php (3.19.1):** obsahuje heslo k databázi a šifrovací klíč, proto ho instalátor nastaví tak, aby ho mohl číst jen
@@ -961,6 +963,13 @@ a zapečetěné soukromé soubory).
 
 Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sql.gz.enc` přes FTP do `storage/zalohy/` a složku
 `media/` do kořene webu a zálohu obnovte s obnovovacím klíčem.
+
+**Nová hlavní verze (3.61 → 4.0)** se nikdy nenainstaluje sama. Nejdřív aktualizujte na 3.61 – 4.0 jde nainstalovat jen na ni –
+a nechte ji dokončit aktualizaci databáze. Nastavení → Zálohy a aktualizace pak ukáže, co 4.0 mění: přečtěte si to,
+zaškrtněte **Přečetl(a) jsem si, co se mění** a zvolte **Zazálohovat a aktualizovat na 4.0…**. Nejdřív se vytvoří záloha
+databáze; její kopii i kopii souborů si uložte i mimo server, protože zpátky se jedním kliknutím vrátit nedá. Dokud je něco
+rozdělané (import, obnova, odesílaný newsletter), záložka řekne, co dokončit. Zálohu z doby před 3.61 v 4.0 obnovit nejde –
+obnovte ji v 3.61 a pak aktualizujte. Adresy, obsah i napojení na Clauda zůstávají, jak jsou.
 
 **Rozšíření PHP (3.57):** Kaleta potřebuje `pdo_mysql`, `mbstring`, `sodium` a od 3.59 `dom` (bez nich instalátor instalaci
 odmítne) a používá `gd`, `fileinfo`, `curl`, `zip`, `exif` a `intl`, když je server má. Každé vydání uvádí svůj seznam
@@ -1176,6 +1185,8 @@ webů** je ukáže všechny na jedné obrazovce. **Dnes** ukáže nejdřív, co 
 čekající aktualizaci, certifikát před vypršením; schránka sbírá, co čeká na každém webu, a každý web má svou historii
 a úkoly. Weby patří zákazníkům: konzole pro každého zákazníka udělá měsíční zprávu a posílá upozornění podle vašich
 pravidel. Nové verze se k webům dostávají po vlnách, takže je vaše testovací weby dostanou první.
+Na novou hlavní verzi aktualizujte nejdřív konzoli. Weby na starší hlavní verzi pak mají stav „Čeká na novou hlavní verzi“:
+hlavní verzi konzole nikdy neinstaluje, spouští ji správce na webu po záloze. Ostatní weby tím nebrzdí.
 
 **Hlášení do konzole.** Na každém webu ho Nastavení → Hlášení do konzole spáruje s konzolí: v Konzoli webů → Přidat web
 vytvořte párovací klíč a vložte ho sem (platí 24 hodin a jen jednou). Web pak každou hodinu pošle podepsané hlášení – verzi,

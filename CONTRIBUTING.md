@@ -29,7 +29,7 @@ php tools/unit-tests.php          # unit tests, no database
 tools/test.sh                # clean install and a walk through site, admin, builder and MCP (needs MySQL;
                              # the database kaleta_test is dropped and created again)
 tools/test-english.sh        # the English installer, site and admin must contain no Czech
-tools/test-migrations.sh     # database upgrade from 1.0.0 (MySQL and MariaDB in CI)
+tools/test-migrations.sh     # database upgrade from 3.61.0 (MySQL and MariaDB in CI)
 php tools/contracts.php      # the MCP contract (tools/contracts/) may only grow
 ```
 

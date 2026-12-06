@@ -6,18 +6,18 @@ HTML + trocha vanilla JS. Mapa kódu a „jak přidat …“: `docs/ARCHITECTURE
 funkce: `docs/FEATURES.md`; testy: `tools/tests/README.md`.
 Návrh a rozhodnutí: `../kaleta-interni/NAVRH.md`; co bude: `docs/ROADMAP.md`.
 
-Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/ARCHITECTURE.
+Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITECTURE.
 
 **Veřejně (README, texty, commity) se na projekt, ze kterého jádro vzniklo, neodkazuje.**
 
 ## Zásady
 
-- **Jednoduchost nad abstrakcí.** Kód přečte i poučený laik. Žádné DI kontejnery, ORM, buildu ani npm. Závislost = silný důvod. Dělená třída = bez přeposílačů.
+- **Jednoduchost nad abstrakcí.** Kód přečte i laik. Žádné DI kontejnery, ORM, buildu ani npm. Závislost = silný důvod. Dělená i přesunutá třída bez přeposílačů.
 - **Firemní web, ne magazín.** Žádné komentáře čtenářů, rubriky, předplatné, reklama ani push; žádný schvalovací ani
   korektorský krok (týmové komentáře ano; odpovědná osoba = jen odpovědnost). Newsletter = jedna šablona design
   systému. Produkt je jen „Kaleta“ (žádná podznačka).
 - **Standardy webu 2026/2027:** CSS vrstvy, `clamp()`, container queries, `color-mix()`/OKLCH, `:has()`, Popover API, `<dialog>`,
-  `<details>`, View Transitions. Interaktivita raději bez JavaScriptu. Žádné polyfilly, CDN ani cizí písma.
+  `<details>`, View Transitions. Raději bez JavaScriptu. Žádné polyfilly, CDN ani cizí písma.
 - **Co se nevypisuje, nemá styl ani skript** (selektor ani `[data-…]`, co nikde nevzniká – unit test).
 - **Anglicky:** identifikátory, komentáře, commity, dokumentace a zdrojové texty rozhraní. **Česky zůstává datový model** –
   starší tabulky a sloupce (`idc` = novinka, `tema`/`idt` = kategorie, `ido` = médium, `idu` = uživatel), klíče staveb (JSON)
@@ -32,13 +32,15 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
   (vrací funkci `(Db, Settings)`, doběhne v jednom běhu) a má nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`. Běží se starými
   třídami (unit 5492): z `Db` a `Settings` jen metody 3.0.0, novější člen jen za `method_exists`/`defined` či
   `KALETA_MIGRATION_AS_OLD_CODE`. Přenositelně pro MySQL i MariaDB, bez odkazu na cílovou tabulku v ON DUPLICATE KEY UPDATE;
-  každá migrace projde `php tools/check-migrations.php` a `tools/test-migrations.sh` (čistá instalace je nespouští).
+  každá projde `php tools/check-migrations.php` a `tools/test-migrations.sh` (z v3.61.0; čistá instalace je nespouští).
+  4.0.x schéma jen rozšiřuje (po nezdaru na něm běží starý kód).
 - **Nastavení:** klíč v `Settings::DEFAULTS` + řádek v `Settings::DECLARATIONS` (záložka, typ, příznaky) + `$field(...)`
   ve `views/admin/settings/<záložka>.php`. Výchozí texty webu v `Settings::TRANSLATED_DEFAULTS`.
 - **Vrstvy kódu:** Core neodkazuje na Admin/Front/Builder/Fleet/Mcp, Mcp ne na `Admin\Modules`; pravidlo dat patří do Core
-  (unit 3100, zmrazené výjimky jen ubývají). Po přesunu do Core volající jmenují Core (unit 4632).
+  (unit 3100, zmrazené výjimky jen ubývají).
 - **Rozšíření** (`Core\Extensions::CATALOG`, `Module::EXTENSION`, `Element::EXTENSION`) jsou vestavěná; vypnuté = modul, prvek,
-  sekce knihovny i trasy zmizí (404). Nové rozšíření zapnuté ve výchozím stavu potřebuje migraci (vzor 0016 v gitu). **Doplňky** jiných vývojářů jen v `extensions/<slug>/` přes `Kaleta\Extension\Api` (`docs/EXTENSIONS.md`);
+  sekce knihovny i trasy zmizí (404). Nové zapnuté předem chce migraci (weby s uloženým výběrem).
+  **Doplňky** jiných vývojářů jen v `extensions/<slug>/` přes `Kaleta\Extension\Api` (`docs/EXTENSIONS.md`);
   kód se nikdy nenahrává z administrace ani nestahuje z internetu.
 - **Role:** správce (2), editor (1 – veškerý obsah, vydává), autor novinek (0 – jen své, nevydává); `Auth::canPublish()`,
   `managedAuthors()`, `articleScope()`; práva k sekcím `ka_uzivatele_prava` (`Users::defaultModules()`); vlastní role (`ka_role`)
@@ -149,7 +151,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - Po změně: `tools/test.sh` (smaže `kaleta_test`), `tools/test-english.sh`, `tools/test-migrations.sh`,
   `tools/test-browser.sh`, `php tools/contracts.php`; jen unit: `php tools/unit-tests.php [číslo|část názvu]`. Část sady
   `ONLY=`/`START=` není brána.
-- **Příručka:** `docs/guide.md` a `docs/prirucka.md` mají stejné kapitoly; každý modul menu a záložka Nastavení má text (unit 4650).
+- **Příručka:** `docs/guide.md` a `docs/prirucka.md` mají stejné kapitoly, text má každý modul i záložka (unit 4650).
 - Nové téma = nový soubor `tools/tests/unit|smoke/NNNN-tema` s dalším volným číslem, nikdy připisovat do cizího.
 - **Žádné nové kontroly zdrojového textu** (`[source-pin]`, strop v unit 2610) – testuj chování. `catch (\PDOException $e)` volá
   `Db::rethrowUnlessMissing($e)` nebo řekne proč (unit 2600). Testovací přepínače jen `Core\TestSeams`; unit testy
@@ -161,4 +163,5 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy funkcí do FEATURES/
 - Vývoj: `php -S 127.0.0.1:8095 system/dev-router.php`, DB `kaleta_dev`, `config.php` není v gitu.
 - **Vydání:** `KALETA_VERSION` v `system/bootstrap.php`, `php tools/release.php` (`docs/RELEASING.md`), záznam
   nahoru do `docs/CHANGELOG.md`. Veřejné klíče `system/aktualizace.pub`, soukromé jen mimo repozitář. Co starý
-  aktualizační požadavek volá po kopii, nemizí ani nemění podpis (unit 5522).
+  aktualizační požadavek volá po kopii, nemizí ani nemění podpis (unit 5522). 4.x jen přes 3.61; **3.x zmrazená**
+  (opravy 3.61.N bez migrací).

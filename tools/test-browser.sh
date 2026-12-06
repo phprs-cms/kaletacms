@@ -113,8 +113,8 @@ LAST="$(php -r 'echo (new DateTimeImmutable("first day of last month"))->format(
   }
   $at = fn (string $m): string => date("Y-m-d H:i:s", strtotime($m));
   $db->insert("fleet_sites", ["id" => 900, "name" => "Smile Dental – shop", "url" => "https://shop.smile.example", "public_key" => "browser-test-317", "paired_at" => $at("-120 days"),
-    "last_seen" => $at("now"), "version" => "3.17.0", "version_since" => $at("-20 days"), "status" => "ok", "up" => 1, "up_checked" => $at("now"), "customer_id" => $customer,
-    "heartbeat" => json_encode(["version" => "3.17.0", "last_backup" => time() - 3600, "cron_last_run" => time() - 300, "enquiries_new_not_spam" => 1])]);
+    "last_seen" => $at("now"), "version" => (int) KALETA_VERSION . ".0.0-alpha.1", "version_since" => $at("-20 days"), "status" => "ok", "up" => 1, "up_checked" => $at("now"), "customer_id" => $customer,
+    "heartbeat" => json_encode(["version" => (int) KALETA_VERSION . ".0.0-alpha.1", "last_backup" => time() - 3600, "cron_last_run" => time() - 300, "enquiries_new_not_spam" => 1])]);
   for ($i = 0; $i < 95; $i++) {
     $failed = $i === 12 ? 9 : ($i === 40 ? 1 : 0);
     $db->insert("fleet_history", ["site_id" => 900, "day" => date("Y-m-d", strtotime("-$i days")), "checks_ok" => 288 - $failed, "checks_failed" => $failed,
@@ -123,8 +123,8 @@ LAST="$(php -r 'echo (new DateTimeImmutable("first day of last month"))->format(
   }
   // 3.29: a site that sends the parts of the health checks – some red and amber, the workload counts (Today, Health, Workload)
   $db->insert("fleet_sites", ["id" => 901, "name" => "Northwind Architects", "url" => "https://northwind-architects.example", "public_key" => "browser-test-329", "paired_at" => $at("-60 days"),
-    "last_seen" => $at("now"), "version" => "3.29.0", "version_since" => $at("-1 days"), "status" => "ok", "up" => 1, "up_checked" => $at("now"),
-    "heartbeat" => json_encode(["version" => "3.29.0", "last_backup" => time() - 3600, "cron_last_run" => time() - 5 * 3600, "auto_updates" => false, "jobs_failing" => [],
+    "last_seen" => $at("now"), "version" => (int) KALETA_VERSION . ".0.0-alpha.1", "version_since" => $at("-1 days"), "status" => "ok", "up" => 1, "up_checked" => $at("now"),
+    "heartbeat" => json_encode(["version" => (int) KALETA_VERSION . ".0.0-alpha.1", "last_backup" => time() - 3600, "cron_last_run" => time() - 5 * 3600, "auto_updates" => false, "jobs_failing" => [],
       "offsite" => ["status" => "paused", "at" => date("Y-m-d", strtotime("-3 days")), "recovery_key" => "unconfirmed"], "mail_setup" => ["mode" => "smtp", "tested" => false, "tested_at" => null],
       "twofa" => ["required" => "none", "admins_without" => 2], "cookie_scan" => ["at" => date("Y-m-d", strtotime("-20 days")), "error" => false, "cookies" => 3], "privacy_page" => "published",
       "accessibility_statement" => "draft", "handover" => ["done" => 12, "total" => 18, "failing" => ["smtp", "two_step"]],

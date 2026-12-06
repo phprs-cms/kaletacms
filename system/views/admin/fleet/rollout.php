@@ -3,7 +3,8 @@
  * The rollout of the fleet console (3.30, Fleet\Rollout): where the newest release has reached in each ring – updated,
  * may update now, waiting (until when), held back by the pilot sites, failed, decides itself – each site with its ring
  * and window, the delay of each ring and the maintenance window of each customer. 3.31.1: when sites are held back, a
- * note says how the rollout goes on (Today links here after 3 days).
+ * note says how the rollout goes on (Today links here after 3 days). 4.0 (REL-1): a site on an older major version waits for
+ * the update its administrator starts there.
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Fleet $module
@@ -20,7 +21,9 @@ use Kaleta\Fleet\Rollout;
 
 $ringLabel = fn (string $ring): string => t(Rollout::RING_LABELS[$ring]);
 $stateLabel = fn (string $state): string => t(Rollout::STATE_LABELS[$state]);
-$chip = ['updated' => 'ok', 'allowed' => 'ok', 'waiting' => 'unknown', 'blocked' => 'warn', 'failed' => 'bad', 'self' => 'unknown'];
+$chip = ['updated' => 'ok', 'allowed' => 'ok', 'waiting' => 'unknown', 'blocked' => 'warn', 'failed' => 'bad', 'major' => 'unknown', 'self' => 'unknown'];
+$major = array_sum(array_column($overview['rings'], 'major')); // 4.0 (REL-1): the column only while a site runs an older major version
+$states = array_values(array_filter(Rollout::STATES, fn (string $state): bool => $state !== 'major' || $major > 0));
 $moment = fn (?int $ts): string => $ts !== null ? format_date((new DateTimeImmutable())->setTimestamp($ts), true) : '–';
 $hours = fn (int $h): string => $h % 24 === 0 && $h > 0 ? t('%d days', intdiv($h, 24)) : t('%d h', $h);
 ?>
@@ -34,13 +37,13 @@ $hours = fn (int $h): string => $h % 24 === 0 && $h > 0 ? t('%d days', intdiv($h
 <div class="tab-obal"><table class="vypis vypis-karty flotila-okruhy">
 <caption class="navod-skryte"><?= e(t('Where version %s has reached, by ring', $overview['version'])) ?></caption>
 <thead><tr><th scope="col"><?= e(t('Ring')) ?></th><th scope="col" class="cislo"><?= e(t('Delay')) ?></th>
-<?php foreach (Rollout::STATES as $state): ?><th scope="col" class="cislo"><?= e($stateLabel($state)) ?></th><?php endforeach ?></tr></thead>
+<?php foreach ($states as $state): ?><th scope="col" class="cislo"><?= e($stateLabel($state)) ?></th><?php endforeach ?></tr></thead>
 <tbody>
 <?php foreach (Rollout::RINGS as $ring): ?>
 <tr>
 	<th scope="row"><?= e($ringLabel($ring)) ?></th>
 	<td class="cislo" data-popisek="<?= e(t('Delay')) ?>"><?= e($hours($delays[$ring])) ?></td>
-<?php foreach (Rollout::STATES as $state): $n = $overview['rings'][$ring][$state]; ?>
+<?php foreach ($states as $state): $n = $overview['rings'][$ring][$state]; ?>
 	<td class="cislo" data-popisek="<?= e($stateLabel($state)) ?>"><?= $n ?><?php if ($state === 'waiting' && $overview['next'][$ring] !== null): ?><br><span class="smltxt"><?= e(t('from %s', $moment($overview['next'][$ring]))) ?></span><?php endif ?></td>
 <?php endforeach ?>
 </tr>
@@ -48,6 +51,9 @@ $hours = fn (int $h): string => $h % 24 === 0 && $h > 0 ? t('%d days', intdiv($h
 </tbody></table></div>
 <?php if (array_sum(array_column($overview['rings'], 'blocked')) > 0): /* 3.31.1: how a held rollout goes on (Today links here) */ ?>
 <p class="napoveda" data-rollout-held><?= e(t('Held back: a pilot site does not run the new version without errors, outages or a failed update yet. Fix the pilot site and the rollout goes on by itself, or allow the version by hand on a site\'s page.')) ?></p>
+<?php endif ?>
+<?php if ($major > 0): ?>
+<p class="napoveda" data-rollout-major><?= e(t('Waits for the major update: the console never installs a new major version. An administrator starts it on the site itself, in its Backups and updates; after that the site follows its ring again.')) ?></p>
 <?php endif ?>
 <h2><?= e(t('Sites')) ?></h2>
 <div class="tab-obal"><table class="vypis vypis-karty flotila-rollout">

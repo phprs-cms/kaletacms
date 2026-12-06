@@ -1,14 +1,19 @@
 # Denní bezpečnostní kontrola. Nic nevydává ani nepodepisuje - jen včas řekne, že je potřeba záplata (opravné vydání):
-#  1) kanál aktualizací na kaletacms.com je podepsaný naším klíčem a balíček odpovídá otisku (odhalí podvržení),
+#  1) kanál aktualizací na kaletacms.com je podepsaný naším klíčem a balíček odpovídá otisku (odhalí podvržení)
+#     a vydání Latest nese balíček, svůj manifest i manifest řady 3.x (REL-4),
 #  2) testy na všech podporovaných verzích PHP a na připravované verzi (odhalí, co rozbije příští PHP),
 #  3) statická bezpečnostní analýza s denně aktualizovanými pravidly - nálezy jdou do Security → Code scanning,
 #     kam vidí jen správci repozitáře (veřejný záznam běhu je záměrně tichý),
 #  4) web projektu a demo posílají bezpečnostní hlavičky a neukazují soubory, které ukazovat nemají.
+# 1) a 4) běží i hned po zveřejnění, úpravě nebo smazání vydání. GitHub k tomu bere workflow z commitu tagu: vydání z větve 3.x,
+# která tenhle spouštěč nemá, ohlídá až noční běh (nebo ruční spuštění).
 # Když něco selže, založí se (nebo oživí) úkol „Denní kontrola selhala“ a GitHub pošle e-mail.
 name: Denní kontrola
 on:
   schedule:
     - cron: '23 3 * * *'
+  release:
+    types: [published, edited, deleted]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,12 +23,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # a release event checks out its tag; the current copy of the 3.x manifest (tools/channel) is on the default branch
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with: { php-version: '8.4', extensions: 'sodium, zip', coverage: none }
+      - name: The Latest release is a 4.x release with all its update files
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name, .assets[].name')
+          tag=$(head -n 1 <<< "$latest"); version="${tag#v}"
+          echo "Latest: $tag"
+          grep -Eq '^v([4-9]|[1-9][0-9]+)\.' <<< "$tag" || { echo "::error::Latest is $tag – it must be a 4.x release (gh release edit <4.x tag> --latest)"; exit 1; }
+          errors=0
+          for asset in "kaleta-$version.zip" "aktualizace-${version%%.*}.json" aktualizace.json; do
+            grep -Fxq "$asset" <<< "$latest" || { echo "::error::$tag does not carry $asset"; errors=1; }
+          done
+          exit "$errors"
       - run: php tools/check-channel.php
+        if: ${{ !cancelled() }} # also after the step above failed – it says what the sites see
 
   testy:
     name: Testy na PHP ${{ matrix.php }}
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.php == 'nightly' }}
     env: { TZ: Europe/Prague } # PHP in a zone with summer time, the MySQL service in UTC – as in kontrola.yml (INV-36)
@@ -48,6 +71,7 @@ jobs:
 
   analyza:
     name: Statická analýza
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,6 +113,7 @@ jobs:
           # the admin: CSP and HSTS
           for h in content-security-policy strict-transport-security; do header https://kaletacms.com/admin.php "$h"; done
           code https://kaletacms.com/aktualizace.json "200 302"
+          code https://kaletacms.com/aktualizace-4.json "200 302"
           for path in .htaccess config.php system/bootstrap.php system/soubory.json storage/log/chyby.log .git/config tools/release.php; do code "https://kaletacms.com/$path" "403 404"; done
           exit "$errors"
 

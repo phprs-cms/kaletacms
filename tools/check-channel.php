@@ -26,6 +26,16 @@
  * 3.57 (review): signature v3 ("podpis3", over the v2 fields and the PHP extensions "rozsireni" – Core\Signature::manifestValidV3)
  * must hold when it is there, and must be there on any manifest of SIGNED_V3_SINCE or later.
  *
+ * 4.0 (REL-4): every 4.x release is the GitHub release marked Latest, and both fixed addresses on the project website lead to its
+ * assets – so it must also carry the signed manifest of the 3.x line. The repository keeps that file, byte for byte, as
+ * tools/channel/aktualizace.json, and the check above requires the published aktualizace.json to be the same file. A 404 of the
+ * manifest of the running code's own major (or an older one) is an error; the next major and a stable twin may be missing.
+ *
+ *   php tools/check-channel.php --copy[=<file>]          only the committed copy, offline: a fresh, validly signed 3.x manifest
+ *   php tools/check-channel.php [url] --copy --live      … and the published aktualizace.json is the same file
+ *   php tools/check-channel.php --release=v4.0.1         a release that is to become Latest, also a draft (needs gh): exactly the
+ *                                                        package, its own manifest for that package and the 3.x copy
+ *
  * Signs nothing and needs no private key.
  */
 
@@ -39,6 +49,10 @@ use Kaleta\Core\Updater;
 $arguments = array_slice($argv, 1);
 $stableArgument = null;
 $majorArgument = null;
+$committedCopy = dirname(__DIR__) . '/tools/channel/aktualizace.json'; // 4.0 (REL-4): the signed 3.x manifest every 4.x release carries
+$copyArgument = null;
+$withLive = false;
+$releaseTag = null;
 foreach ($arguments as $i => $argument) {
     if (str_starts_with($argument, '--stable=')) {
         $stableArgument = substr($argument, 9);
@@ -46,6 +60,18 @@ foreach ($arguments as $i => $argument) {
     } elseif (str_starts_with($argument, '--major=')) {
         $majorArgument = substr($argument, 8);
         unset($arguments[$i]);
+    } elseif ($argument === '--copy' || str_starts_with($argument, '--copy=')) {
+        $copyArgument = $argument === '--copy' ? $committedCopy : substr($argument, 7);
+        unset($arguments[$i]);
+    } elseif ($argument === '--live') {
+        $withLive = true;
+        unset($arguments[$i]);
+    } elseif (str_starts_with($argument, '--release=')) {
+        $releaseTag = substr($argument, 10);
+        unset($arguments[$i]);
+    } elseif (str_starts_with($argument, '--')) {
+        fwrite(STDERR, "Unknown option $argument (the header of tools/check-channel.php lists them).\n");
+        exit(2);
     }
 }
 /** The check fails this many days before sites warn about old update information – two weeks to re-sign it. */
@@ -81,11 +107,11 @@ $download = static function (string $url) use ($fetch): string {
 };
 
 /**
- * One manifest: the signature, the package behind it and the keys inside the package.
+ * One manifest by itself, without its package: the fields, the signatures v1, v2 and v3, the signed date.
  *
  * @return array<string, mixed> the manifest
  */
-$check = static function (string $json, string $label, bool $stableManifest = false) use ($download, $keys, $local, &$errors): array {
+$verify = static function (string $json, string $label) use ($keys, $local, &$errors): array {
     $m = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
     if (!is_array($m)) {
         throw new RuntimeException("$label: soubor není objekt JSON");
@@ -131,9 +157,20 @@ $check = static function (string $json, string $label, bool $stableManifest = fa
     } elseif (preg_match('/^(\d+\.\d+\.\d+)/', $m['verze'], $release) !== 1 || version_compare($release[1], SIGNED_V3_SINCE, '>=')) {
         $errors[] = "$label: signature v3 (podpis3) with the PHP extensions (rozsireni) is missing – every release from " . SIGNED_V3_SINCE . " carries it; sign it again with tools/release.php";
     }
+
+    return $m;
+};
+
+/**
+ * One manifest with the package behind it (or $package, its content already downloaded) and the keys inside the package.
+ *
+ * @return array<string, mixed> the manifest
+ */
+$check = static function (string $json, string $label, ?string $package = null) use ($verify, $download, $keys, &$errors): array {
+    $m = $verify($json, $label);
     $zip = (string) tempnam(sys_get_temp_dir(), 'kaleta');
-    file_put_contents($zip, $download($m['url']));
-    if (!hash_equals(strtolower($m['sha256']), (string) hash_file('sha256', $zip))) {
+    file_put_contents($zip, $package ?? $download((string) $m['url']));
+    if (!hash_equals(strtolower((string) $m['sha256']), (string) hash_file('sha256', $zip))) {
         $errors[] = "$label: otisk staženého balíčku neodpovídá podepsanému otisku";
     }
     // the package must not slip installations public keys other than those in the repository
@@ -155,9 +192,133 @@ $check = static function (string $json, string $label, bool $stableManifest = fa
     return $m;
 };
 
+/** 4.0 (REL-4): the 3.x manifest a 4.x release carries – valid, of the 3.x line, of the latest channel. */
+$verifyCopy = static function (string $json, string $label) use ($verify, &$errors): void {
+    $m = $verify($json, $label);
+    if (Updater::majorOf((string) $m['verze']) !== 3) {
+        $errors[] = "$label: offers {$m['verze']} – aktualizace.json is the manifest of the 3.x line only (sites before 3.15 read no other file and would take it)";
+    }
+    if (($m['kanal'] ?? 'latest') !== 'latest') {
+        $errors[] = "$label: the manifest says \"kanal\": \"" . (is_scalar($m['kanal']) ? (string) $m['kanal'] : '?') . '" – aktualizace.json is the latest channel';
+    }
+};
+
+/** 4.0 (REL-4): the published aktualizace.json must be the committed copy – the next 4.x release publishes the copy. */
+$sameAsCopy = static function (string $published, string $copy) use (&$errors): void {
+    if ($published === $copy) {
+        echo "aktualizace.json: the published file is the committed copy (tools/channel/aktualizace.json).\n";
+
+        return;
+    }
+    $order = static function (string $json): array {
+        $m = json_decode($json, true);
+
+        return is_array($m) ? [Updater::releaseDate($m), is_string($m['verze'] ?? null) ? $m['verze'] : ''] : ['', ''];
+    };
+    [$publishedDate, $publishedVersion] = $order($published);
+    [$copyDate, $copyVersion] = $order($copy);
+    $versions = version_compare($copyVersion, $publishedVersion);
+    $dates = $copyDate <=> $publishedDate;
+    $errors[] = "aktualizace.json: the published manifest ($publishedVersion of $publishedDate) and the committed copy ($copyVersion of $copyDate) differ – " . match (true) {
+        // an older release signed again carries a newer date: sites would take it and lose the offer of the newer one
+        $versions < 0 && $dates > 0 => "the copy would take $publishedVersion away from the sites that do not have it yet: never upload it, commit the published manifest as tools/channel/aktualizace.json",
+        $versions > 0 && $dates < 0 => "sites are no longer offered $copyVersion, and they refuse the copy as stale: sign $copyVersion again (docs/RELEASING.md, The 3.x manifest) and upload that",
+        $dates > 0 || ($dates === 0 && $versions > 0) => 'the copy is newer: gh release upload <the Latest 4.x tag> tools/channel/aktualizace.json --clobber',
+        default => 'commit the published one as tools/channel/aktualizace.json; never publish an older manifest, sites refuse it as stale (docs/RELEASING.md, Freshness)',
+    };
+};
+$finish = static function (string $ok) use (&$errors): never {
+    if ($errors !== []) {
+        fwrite(STDERR, "KANÁL AKTUALIZACÍ NENÍ V POŘÁDKU:\n- " . implode("\n- ", $errors) . "\n");
+        exit(1);
+    }
+    echo $ok . "\n";
+    exit(0);
+};
+
+// 4.0 (REL-4): only the committed copy – what tools/release.php and the guards job of kontrola.yml ask
+if ($copyArgument !== null) {
+    try {
+        $copy = is_file($copyArgument) ? (string) file_get_contents($copyArgument) : throw new RuntimeException("$copyArgument is missing – it is the signed manifest of the newest 3.x release, byte for byte");
+        $verifyCopy($copy, 'tools/channel/aktualizace.json');
+        if ($withLive) {
+            $sameAsCopy($download($manifestUrl), $copy);
+        }
+    } catch (Throwable $e) {
+        $errors[] = $e->getMessage();
+    }
+    $finish('The copy of the 3.x manifest is in order.');
+}
+
+// 4.0 (REL-4): the assets of one release before it becomes Latest (a draft too)
+if ($releaseTag !== null) {
+    if (preg_match('/^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/', $releaseTag, $found) !== 1) {
+        fwrite(STDERR, "--release wants a release tag (vX.Y.Z).\n");
+        exit(2);
+    }
+    $version = $found[1];
+    $major = Updater::majorOf($version);
+    $package = "kaleta-$version.zip";
+    $folder = sys_get_temp_dir() . '/kaleta-release-' . bin2hex(random_bytes(6));
+    $gh = static function (string $arguments) use ($releaseTag): string {
+        exec('cd ' . escapeshellarg(dirname(__DIR__)) . ' && gh release ' . $arguments, $lines, $code);
+
+        return $code === 0 ? implode("\n", $lines) : throw new RuntimeException("$releaseTag: gh release failed (is gh installed and signed in, and does the release exist?)");
+    };
+    try {
+        $release = json_decode($gh('view ' . escapeshellarg($releaseTag) . ' --json assets,isDraft,isPrerelease'), true, 32, JSON_THROW_ON_ERROR);
+        $assets = array_column($release['assets'] ?? [], 'name');
+        sort($assets);
+        echo "$releaseTag (" . (!empty($release['isDraft']) ? 'draft' : 'published') . '): ' . implode(', ', $assets) . "\n";
+        if ($major <= 3) {
+            // a 3.x patch holds only its package for sites: its manifest is published by the Latest 4.x release
+            if (!in_array($package, $assets, true)) {
+                $errors[] = "$releaseTag: the asset $package is missing";
+            }
+            $finish("$releaseTag carries its package. Publish it with --latest=false – Latest is always a 4.x release (docs/RELEASING.md).");
+        }
+        $wanted = [$package, Updater::manifestFile($major), Updater::manifestFile(3)];
+        foreach (array_diff($wanted, $assets) as $missing) {
+            $errors[] = "$releaseTag: the asset $missing is missing";
+        }
+        foreach (array_diff($assets, $wanted) as $extra) {
+            $errors[] = "$releaseTag: the asset $extra does not belong to a release";
+        }
+        if (!empty($release['isPrerelease'])) {
+            $errors[] = "$releaseTag: marked as a pre-release – GitHub never makes one Latest; a beta of 4.x is published as a normal release too";
+        }
+        if (array_diff($wanted, $assets) === []) {
+            mkdir($folder, 0700);
+            $gh('download ' . escapeshellarg($releaseTag) . ' --dir ' . escapeshellarg($folder));
+            $m = $check((string) file_get_contents("$folder/{$wanted[1]}"), $wanted[1], (string) file_get_contents("$folder/$package"));
+            if ($m['verze'] !== $version || !str_ends_with((string) $m['url'], "/releases/download/$releaseTag/$package")) {
+                $errors[] = "{$wanted[1]}: offers {$m['verze']} at {$m['url']} – not the package of $releaseTag";
+            }
+            if (($m['kanal'] ?? 'latest') !== 'latest') {
+                $errors[] = "{$wanted[1]}: the manifest is not of the latest channel";
+            }
+            $published = (string) file_get_contents("$folder/{$wanted[2]}");
+            $verifyCopy($published, $wanted[2]);
+            if ($published !== (string) @file_get_contents($committedCopy)) {
+                $errors[] = "{$wanted[2]}: is not the committed copy tools/channel/aktualizace.json – upload that file (--clobber)";
+            }
+        }
+    } catch (Throwable $e) {
+        $errors[] = $e->getMessage();
+    } finally {
+        array_map(unlink(...), glob($folder . '/*') ?: []);
+        is_dir($folder) && rmdir($folder);
+    }
+    $finish("$releaseTag carries everything a Latest release must.");
+}
+
 $latest = null;
 try {
-    $latest = $check($download($manifestUrl), 'aktualizace.json');
+    $latestJson = $download($manifestUrl);
+    $latest = $check($latestJson, 'aktualizace.json');
+    if ($manifestUrl === Updater::DEFAULT_URL) { // a mirror or a test channel may serve another release
+        $sameAsCopy($latestJson, (string) @file_get_contents($committedCopy));
+    }
     if (($latest['kanal'] ?? 'latest') !== 'latest') {
         $errors[] = 'aktualizace.json: manifest říká "kanal": "' . (is_scalar($latest['kanal']) ? (string) $latest['kanal'] : '?') . '" – na kanálu Latest smí být jen "latest" (nebo nic)';
     }
@@ -173,7 +334,7 @@ if ($stableUrl !== null) {
         } elseif ($status !== 200) {
             throw new RuntimeException("nelze stáhnout $stableUrl" . ($status > 0 ? " (HTTP $status)" : ''));
         } else {
-            $stable = $check($body, 'aktualizace-stable.json', true);
+            $stable = $check($body, 'aktualizace-stable.json');
             if (($stable['kanal'] ?? null) !== 'stable') {
                 $errors[] = 'aktualizace-stable.json: manifest neříká "kanal": "stable" – weby na stabilním kanálu by nic nedostaly (přesměrování ukazuje na jiný soubor?)';
             }
@@ -205,12 +366,15 @@ foreach ($majorUrls as $major => $line) {
     $label = Updater::manifestFile($major);
     try {
         [$status, $body] = $fetch($line);
-        if ($status === 404) {
+        if ($status === 404 && $major <= Updater::majorOf(KALETA_VERSION)) {
+            // 4.0 (REL-4): this code is a release of that line, so the line is out – its sites would get no update
+            $errors[] = "$label: $line answers 404 – the Latest release on GitHub does not carry it (or the redirect on the project website is gone); sites on Kaleta $major get no update";
+        } elseif ($status === 404) {
             echo "$label: Kaleta $major is not published yet ($line answers 404).\n";
         } elseif ($status !== 200) {
             throw new RuntimeException("nelze stáhnout $line" . ($status > 0 ? " (HTTP $status)" : ''));
         } else {
-            $m = $check($body, $label, true); // a major line is 4.0 or later: signature v2 is required
+            $m = $check($body, $label); // a major line is 4.0 or later: signature v2 is required
             if (Updater::majorOf((string) $m['verze']) !== $major) {
                 $errors[] = "$label: offers {$m['verze']} – this file is the manifest of Kaleta $major only";
             }
@@ -230,13 +394,14 @@ foreach ($majorUrls as $major => $line) {
     try {
         [$status, $body] = $fetch($lineStable);
         if ($status === 404) {
-            echo "$stableLabel: the stable channel of Kaleta $major is not published yet ($lineStable answers 404).\n";
+            // a note, never an error: the owner moves the Stable channel to a new major later than Latest
+            echo "Note: $stableLabel: the stable channel of Kaleta $major is not published yet ($lineStable answers 404).\n";
             continue;
         }
         if ($status !== 200) {
             throw new RuntimeException("nelze stáhnout $lineStable" . ($status > 0 ? " (HTTP $status)" : ''));
         }
-        $m = $check($body, $stableLabel, true);
+        $m = $check($body, $stableLabel);
         if (Updater::majorOf((string) $m['verze']) !== $major) {
             $errors[] = "$stableLabel: offers {$m['verze']} – this file is the stable manifest of Kaleta $major only";
         }
@@ -248,8 +413,4 @@ foreach ($majorUrls as $major => $line) {
     }
 }
 
-if ($errors !== []) {
-    fwrite(STDERR, "KANÁL AKTUALIZACÍ NENÍ V POŘÁDKU:\n- " . implode("\n- ", $errors) . "\n");
-    exit(1);
-}
-echo "Kanál aktualizací je v pořádku: podpis platí, balíček odpovídá otisku, klíče sedí.\n";
+$finish('Kanál aktualizací je v pořádku: podpis platí, balíček odpovídá otisku, klíče sedí.');

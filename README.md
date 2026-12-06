@@ -99,6 +99,8 @@ content and free stock photos ([all 18](docs/screenshots/examples), one on each 
 3. Open `https://your-site.com/install.php`, fill in the form and choose a starter site.
 
 Later versions are downloaded and installed by the site itself (Settings → Backups and updates); packages are signed by the publisher.
+A new major version waits for you to start it: 4.0 installs only over 3.61, after a backup
+([release policy](docs/RELEASE-POLICY.md#major-versions)).
 Nginx does not read `.htaccess` – use the example in `system/nginx.example.conf`. The user guide is in [docs/guide.md](docs/guide.md).
 
 ### Locked out of the admin

@@ -91,7 +91,7 @@ $yes = fn (mixed $v): string => $v ? t('yes') : t('no');
 	<?php if ($watch !== null): ?><tr><th scope="row"><?= e(t('Certificate')) ?></th><td><?= e($day($watch['certificate'] ?? null)) ?></td></tr>
 	<tr><th scope="row"><?= e(t('Domain')) ?></th><td><?= e($day($watch['domain'] ?? null)) ?><?php if (is_array($watch['mail'] ?? null)): ?> · <?= e(implode(', ', array_map(fn (string $k): string => strtoupper($k) . ' ' . ($watch['mail'][$k] ? t('found') : t('not found')), array_filter(['spf', 'dmarc', 'dkim'], fn (string $k): bool => is_bool($watch['mail'][$k] ?? null))))) ?><?php endif ?></td></tr><?php endif ?>
 	<?php if ($runs !== null): ?><tr><th scope="row"><?= e(t('Claude runs in 7 days')) ?></th><td><?= e($counts((array) ($runs['runs_7_days'] ?? []), AgentSchedules::STATUSES)) ?> · <?= e(t('%d sessions', (int) ($runs['sessions_7_days'] ?? 0))) ?><?= ($runs['next_due'] ?? null) !== null ? ' · ' . e(t('next %s (%s)', $moment($runs['next_due']), t($taskLabels[(string) ($runs['next_task'] ?? '')] ?? (string) ($runs['next_task'] ?? '')))) : '' ?></td></tr><?php endif ?>
-	<?php if (($beat['updates']['behind_days'] ?? null) !== null || ($beat['updates']['major_available'] ?? null) !== null): ?><tr><th scope="row"><?= e(t('Updates')) ?></th><td><?= ($beat['updates']['behind_days'] ?? null) !== null ? e(t('a newer version has waited %d days', (int) $beat['updates']['behind_days'])) : '' ?><?= ($beat['updates']['major_available'] ?? null) !== null ? ' ' . e(t('Version %s is available (a new major version).', (string) $beat['updates']['major_available'])) : '' ?></td></tr><?php endif ?>
+	<?php if (($beat['updates']['behind_days'] ?? null) !== null || ($beat['updates']['major_available'] ?? null) !== null): ?><tr><th scope="row"><?= e(t('Updates')) ?></th><td><?= ($beat['updates']['behind_days'] ?? null) !== null ? e(t('a newer version has waited %d days', (int) $beat['updates']['behind_days'])) : '' ?><?= ($beat['updates']['major_available'] ?? null) !== null ? ' ' . e(t('Version %s is available (a new major version).', Kaleta\Core\Updater::versionLabel((string) $beat['updates']['major_available']))) : '' ?></td></tr><?php endif ?>
 	<?php if (($beat['report_month'] ?? null) !== null): ?><tr><th scope="row"><?= e(t('Last monthly report')) ?></th><td><?= e((string) $beat['report_month']) ?></td></tr><?php endif ?>
 </tbody></table></div>
 <?php endif ?>
@@ -141,7 +141,7 @@ $windowMode = !is_string($site['update_window'] ?? null) ? 'customer' : ($own ==
 <?= $app->view->render('admin/fleet/window', ['window' => $own, 'prefix' => 'site-' . (int) $site['id']]) ?>
 </fieldset>
 <p><button class="tl" type="submit"><?= e(t('Save')) ?></button>
-<?php if (version_compare($latest, (string) $site['version'], '>')): ?>
+<?php if (version_compare($latest, (string) $site['version'], '>') && Rollout::reaches((string) $site['version'], $latest)): ?>
 <button class="navigace" type="submit" formaction="<?= e($module->url('allow')) ?>"><?= e(t('Allow version %s now', $latest)) ?></button>
 <?php endif ?></p>
 <?php endif ?>

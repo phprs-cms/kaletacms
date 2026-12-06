@@ -421,6 +421,7 @@ final class Health
             !$update['nastaveno'] => t('no update source is set'),
             $update['refused'] => (string) $update['chyba'] . ' ' . t('If the publisher really published this, reset the update history in Settings → Backups and updates.'), // 3.10 (N39-7, N310-1): the message says what happened
             $update['source_refused'] => (string) $update['chyba'] . ' ' . t('Change the update source in Settings → Backups and updates, or leave it empty for the official one.'), // 3.41 review L4: refused, not unreachable
+            $update['no_stable'] => (string) $update['chyba'], // 4.0 (REL-7): the source answers, the Stable channel has no release of this major yet
             $update['chyba'] !== null => t('the update source is not responding: %s', (string) $update['chyba'])
                 . ($update['failing_since'] > 0 && time() - $update['failing_since'] >= 86400 ? ' ' . t('The checks have been failing for %d days.', intdiv(time() - $update['failing_since'], 86400)) : ''),
             $update['vyzaduje_php'] !== null => t('version %s needs PHP %s or newer, the server runs PHP %s – ask the hosting for a newer PHP to update', $update['vyzaduje_php']['verze'], $update['vyzaduje_php']['min_php'], PHP_VERSION),
@@ -431,7 +432,7 @@ final class Health
             $staleDays !== null => self::staleText($staleDays),
             default => t('the system is up to date (%s)', KALETA_VERSION) . ($update['overeno'] > 0 ? ', ' . t('checked %s', format_date((new \DateTimeImmutable())->setTimestamp((int) $update['overeno']), true)) : '')
                 // 3.15: the next major version is offered on its own – never installed by itself
-                . (($major = Updater::nextMajor($siteSettings)) !== null ? '. ' . t('Kaleta %s is available – read what changes, back up, then update.', (string) $major['verze']) : ''),
+                . (($major = Updater::nextMajor($siteSettings)) !== null ? '. ' . t('Kaleta %s is available – read what changes, back up, then update.', Updater::versionLabel((string) $major['verze'])) : ''),
         });
         // 3.57: the PHP extensions of the offered version (its signed list) that this server lacks – a required one holds the update
         // back (the Updates row says so too), a recommended one only says what the new version will do without

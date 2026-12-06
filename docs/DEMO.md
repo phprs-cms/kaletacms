@@ -31,6 +31,9 @@ a saved state every hour. kaletacms.com runs one at **demo.kaletacms.com** (2.6)
 
 To change the starting state later, edit the site and run `snapshot` again.
 
+Before updating the demo from 3.61 to 4.0 run `snapshot` on 3.61, and again after the update: 4.0 refuses to reset to a
+snapshot older than 3.61.
+
 ## What the demo mode does
 
 - The sign-in screen shows and fills in the shared account; the admin shows when the next reset comes.

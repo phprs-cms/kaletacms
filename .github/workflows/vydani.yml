@@ -5,8 +5,9 @@
 # Ručně (Run workflow s tagem) jde spustit znovu – i pak jen po úspěšné Kontrole toho tagu.
 # Balíček se tady nepodepisuje – soukromý klíč nepatří do CI (docs/RELEASING.md). Vydavatel pak lokálně spustí
 #   php tools/release.php X.Y.Z --url=https://github.com/phprs-cms/kaletacms/releases/download/vX.Y.Z/kaleta-X.Y.Z.zip --zmena="…"
-# nahraje dist/kaleta-X.Y.Z.zip ke konceptu (gh release upload vX.Y.Z dist/kaleta-X.Y.Z.zip), koncept zveřejní
-# a dist/aktualizace.json vystaví na https://kaletacms.com/aktualizace.json.
+# a podle příkazů, které vypíše, nahraje balíček a manifest ke konceptu, zkontroluje ho (tools/check-channel.php --release=vX.Y.Z)
+# a zveřejní jako Latest. 4.0 (REL-4): obě adresy na kaletacms.com vedou na soubory vydání Latest, proto každé 4.x nese i podepsaný
+# manifest řady 3.x. Koncept ho dostane hned tady z tools/channel/aktualizace.json; jeho podpisy ověřila Kontrola tagu (job guards).
 name: Vydání
 
 on:
@@ -63,7 +64,10 @@ jobs:
             echo "$TAG is already published – nothing to do"; echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "Kontrola of $TAG passed: $url" | tee -a "$GITHUB_STEP_SUMMARY"
-          { echo "release=true"; echo "tag=$TAG"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+          # 4.0 (REL-4): 4.x and later carry the manifest of the 3.x sites; a 3.x patch does not (it is never Latest)
+          files=''; major="${TAG#v}"; major="${major%%.*}"
+          if [ "$major" -ge 4 ]; then files=tools/channel/aktualizace.json; fi
+          { echo "release=true"; echo "tag=$TAG"; echo "sha=$sha"; echo "files=$files"; } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.tag.outputs.release == 'true'
         with: { ref: '${{ steps.tag.outputs.sha }}' }
@@ -74,4 +78,4 @@ jobs:
       - name: Koncept vydání
         if: steps.tag.outputs.release == 'true'
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with: { tag_name: '${{ steps.tag.outputs.tag }}', draft: true, generate_release_notes: true }
+        with: { tag_name: '${{ steps.tag.outputs.tag }}', draft: true, generate_release_notes: true, files: '${{ steps.tag.outputs.files }}', fail_on_unmatched_files: true }

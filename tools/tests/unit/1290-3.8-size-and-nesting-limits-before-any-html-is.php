@@ -366,7 +366,7 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
     // and min_php is required: a signed manifest without it, or with an odd one, is refused too
     check('4.0 manifest v2 (SIG): every manifest needs v2 and a valid signed min_php; v3 stays optional', [
         $v2Verdict($v1Only(['verze' => '3.8.5'] + $v2Fixed), 'latest', '3.8.0'), $v2Verdict($v1Only(['verze' => '3.9.0-rc1'] + $v2Fixed), 'latest'),
-        $v2Verdict($v1Only(['verze' => '3.8.9-rc1'] + $v2Fixed), 'latest'), $v2Verdict(Kaleta\Core\Signature::signManifest(['verze' => '3.9.0-rc1'] + $v2Fixed, $v2Sk)),
+        $v2Verdict($v1Only(['verze' => '3.8.9-rc1'] + $v2Fixed), 'latest'), $v2Verdict(Kaleta\Core\Signature::signManifest(['verze' => '3.9.0-rc1'] + $v2Fixed, $v2Sk), 'stable', '3.9.0-beta1'), // 4.0 (REL-8): a pre-release is offered only to a site on one
         $v2Verdict(Kaleta\Core\Signature::signManifest(array_diff_key($v2Fixed, ['min_php' => 1]), $v2Sk)),
         $v2Verdict(Kaleta\Core\Signature::signManifest(['min_php' => '8.4; rm'] + $v2Fixed, $v2Sk)),
         defined(Kaleta\Core\Updater::class . '::SIGNED_V2_SINCE'), method_exists(Kaleta\Core\Updater::class, 'needsSignatureV2'),

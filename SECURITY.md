@@ -18,7 +18,7 @@ are fixed as soon as possible.
 4. After the fix is released we publish a security advisory (GitHub Security Advisory) with a description
    and credit to the reporter.
 
-Every earlier version updates to a supported one in one step. Release pace, deprecation and what stays compatible:
+Versions 1.0 to 3.60 update to 3.61 in one step, and from there the administrator starts the update to 4.x by hand. Release pace, deprecation and what stays compatible:
 [docs/RELEASE-POLICY.md](docs/RELEASE-POLICY.md).
 
 ## Release channels
@@ -28,18 +28,19 @@ the same publisher key and verified the same way.
 
 | Channel | What the site is offered | Default |
 | --- | --- | --- |
-| **Latest** | the newest release (`aktualizace.json`): a new minor version every week, and security releases | yes – every site, unless the owner switches |
-| **Stable** | only the release in the stable manifest (`aktualizace-stable.json`): security patches of the stable line, and a move to a newer minor about once a month | no |
+| **Latest** | the newest release of the site's major version (`aktualizace.json` for 3.x, `aktualizace-4.json` for 4.x), and security releases | yes – every site, unless the owner switches |
+| **Stable** | only the release in the stable manifest (`aktualizace-stable.json` for 3.x, `aktualizace-4-stable.json` for 4.x – not published yet): security patches of the stable line, and a move to a newer minor about once a month | no |
 
 ### Supported versions
 
 | Version | Security fixes |
 | --- | --- |
-| The latest minor (Latest channel) | yes |
+| The latest 4.x (Latest channel) | yes |
+| 3.61.x, the final 3.x | security and update fixes only |
 | The current stable line – the minor named in `aktualizace-stable.json` (Stable channel) | yes, as patch releases of that line |
 | Any other version | no – update to a supported one |
 
-Until the first stable manifest is published, only the latest minor is supported.
+Until a line has a stable manifest, only its release on Latest is supported.
 
 A site on Stable is never offered a version older than the one it runs. A site that switches from Latest while it runs a
 newer minor than the stable line is offered nothing until the stable line passes its version; System status says so,

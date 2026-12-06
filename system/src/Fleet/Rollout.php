@@ -6,6 +6,7 @@ namespace Kaleta\Fleet;
 
 use Kaleta\Core\Db;
 use Kaleta\Core\Settings;
+use Kaleta\Core\Updater;
 
 /**
  * Update rings and maintenance windows of the fleet console (3.30). The site still asks (its hourly heartbeat) and the
@@ -27,6 +28,12 @@ use Kaleta\Core\Settings;
  *    its ring and window; so is a version an administrator allowed by hand ("Allow version now"). A site also installs a
  *    security release itself when its automatic security updates are on (Core\Updater) – the console never delays that.
  *  - A site that decides about its updates itself (manage_updates off) is told nothing.
+ *  - 4.0 (REL-1): a site on an older major version than the release is told nothing either, not even for a security release –
+ *    its administrator starts a major update on the site itself (state major); only pilots of the release's own major version
+ *    hold the others back, so a 3.x pilot does not stop the 4.x sites. The console offers releases of its own line, so it is
+ *    updated to a new major version first.
+ *  - 4.0 (REL-8): a pre-release (a console that runs one) goes only to the sites already on a pre-release (Core\Updater does
+ *    not install one over a final version); a site on a final version counts as updated.
  *
  *  - Today (3.31.1, heldItem): a rollout held back by the pilot sites for more than HELD_DAYS – counted from the moment the
  *    first held site would otherwise have been allowed (the console first saw the release + its ring's delay) – is one
@@ -55,12 +62,12 @@ final class Rollout
     public const array SETTINGS = ['pilot' => 'fleet_ring_pilot_hours', 'normal' => 'fleet_ring_normal_hours', 'careful' => 'fleet_ring_careful_hours'];
 
     /** What a site's update is doing (the rollout view, MCP): the order of the summary. */
-    public const array STATES = ['updated', 'allowed', 'waiting', 'blocked', 'failed', 'self'];
+    public const array STATES = ['updated', 'allowed', 'waiting', 'blocked', 'failed', 'major', 'self'];
 
     /** The names of the rings and of the states on the screens (English, through t()). */
     public const array RING_LABELS = ['pilot' => 'Pilot', 'normal' => 'Normal', 'careful' => 'Careful'];
     public const array STATE_LABELS = ['updated' => 'Updated', 'allowed' => 'May update now', 'waiting' => 'Waiting', 'blocked' => 'Held back by the pilot sites',
-        'failed' => 'Update failed', 'self' => 'Updates on its own'];
+        'failed' => 'Update failed', 'major' => 'Waits for the major update', 'self' => 'Updates on its own'];
 
     /** A rollout held back longer than this many days is an item of Today (3.31.1, heldItem). */
     public const int HELD_DAYS = 3;
@@ -269,13 +276,23 @@ final class Rollout
     }
 
     /**
+     * Whether a release is one a site on $siteVersion can get from the console at all (4.0, REL-1 and REL-8): of the same major
+     * version, and not a pre-release over an older final version. A site that has not reported a version yet can. Pure.
+     */
+    public static function reaches(string $siteVersion, string $latest): bool
+    {
+        return $siteVersion === '' || (Updater::majorOf($siteVersion) === Updater::majorOf($latest)
+            && (!Updater::heldPreRelease($latest, $siteVersion) || !version_compare($latest, $siteVersion, '>')));
+    }
+
+    /**
      * Which version a site may install now and why (see the class description). Pure.
      *
      * @param array{id: int, version: string, ring: string, manage_updates: bool, update_allowed: string, status: string, up: ?bool, version_since: ?int, update_problem: bool, last_seen?: ?int} $site Console::row
      * @param list<array{id: int, version: string, ring: string, manage_updates: bool, update_allowed: string, status: string, up: ?bool, version_since: ?int, update_problem: bool, last_seen?: ?int}> $sites
      * @param array{pilot: int, normal: int, careful: int} $delays hours
      * @param array{days: list<int>, from: int, to: int}|null $window
-     * @return array{version: string, state: string, from: ?int} state updated | allowed | waiting (from = when) | blocked (the pilots) | self
+     * @return array{version: string, state: string, from: ?int} state updated | allowed | waiting (from = when) | blocked (the pilots) | major (its administrator starts it on the site) | self
      */
     public static function decide(array $site, array $sites, string $latest, bool $security, int $firstSeen, int $now, array $delays, ?array $window, \DateTimeZone $tz): array
     {
@@ -284,6 +301,9 @@ final class Rollout
         }
         if ($latest === '' || ($site['version'] !== '' && !version_compare($latest, $site['version'], '>'))) {
             return ['version' => '', 'state' => 'updated', 'from' => null];
+        }
+        if (!self::reaches($site['version'], $latest)) {
+            return ['version' => '', 'state' => Updater::majorOf($site['version']) !== Updater::majorOf($latest) ? 'major' : 'updated', 'from' => null];
         }
         if ($site['update_allowed'] === $latest || $security) {
             return ['version' => $latest, 'state' => 'allowed', 'from' => $now];
@@ -294,7 +314,7 @@ final class Rollout
             $start = max(0, $firstSeen) + $hours('pilot') * 3600;
         } else {
             $pilots = array_filter($sites, static fn (array $p): bool => self::ring($p['ring']) === 'pilot' && $p['manage_updates'] && $p['id'] !== $site['id']
-                && !self::silentPilot($p, $latest, $now));
+                && self::reaches($p['version'], $latest) && !self::silentPilot($p, $latest, $now));
             if ($pilots === []) {
                 if ($firstSeen <= 0) {
                     return ['version' => '', 'state' => 'blocked', 'from' => null];

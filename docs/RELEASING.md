@@ -62,11 +62,21 @@ i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace
    Pak podepsaný balíček vyzkoušejte jako aktualizaci předchozího vydání: `PACKAGE=dist/kaleta-X.Y.Z.zip tools/test-update.sh`
    (od 4.0 začíná z v3.61.0 hlavní aktualizací přes `aktualizace-4.json`, ručně a se zálohou napřed; starší `FROM` je jen `REFUSAL=1`) – starý web
    ověří skutečný podpis, nainstaluje a projde administraci i web.
-3. `gh release upload vX.Y.Z dist/kaleta-X.Y.Z.zip dist/aktualizace.json` a koncept zveřejněte jako **latest**
-   (`gh release edit vX.Y.Z --draft=false --latest`).
-4. Víc nic: `https://kaletacms.com/aktualizace.json` je na webu projektu přesměrování (Kaleta → Přesměrování, 302) na
-   `https://github.com/phprs-cms/kaletacms/releases/latest/download/aktualizace.json`, instalace si novou verzi najdou samy.
-   Soubor `aktualizace.json` proto ve `www` webu projektu **nesmí ležet** – server by ho podal místo přesměrování.
+3. Každé vydání 4.x, i beta, se zveřejňuje jako **Latest**, nikdy jako pre-release, a nese **tři soubory**: balíček, `aktualizace-4.json`
+   (weby 4.x a nabídka 4.0 na 3.x) a `aktualizace.json` (weby 3.x – viz [The 3.x manifest](#the-3x-manifest-every-4x-release-carries-40-rel-4)).
+   Příkazy vypíše i `release.php`:
+
+       gh release upload vX.Y.Z dist/kaleta-X.Y.Z.zip dist/aktualizace-4.json dist/aktualizace.json --clobber
+       php tools/check-channel.php --release=vX.Y.Z
+       gh release edit vX.Y.Z --draft=false --latest
+
+   `aktualizace.json` už na konceptu leží (přiložilo ho workflow Vydání), proto `--clobber`. Kontrola uprostřed ověří koncept:
+   tři soubory a nic navíc, podpisy, že manifest patří k balíčku tohoto tagu, a že manifest 3.x je ten z repozitáře.
+4. Víc nic: `https://kaletacms.com/aktualizace.json` a `https://kaletacms.com/aktualizace-4.json` jsou na webu projektu pevná
+   přesměrování (Kaleta → Přesměrování, 302) na `https://github.com/phprs-cms/kaletacms/releases/latest/download/` a stejné
+   jméno souboru; nikdy se nepřepisují na jiný cíl a instalace si novou verzi najdou samy. Ani jeden z těch souborů proto ve
+   `www` webu projektu **nesmí ležet** – server by ho podal místo přesměrování. Po zveřejnění se sama spustí Denní kontrola
+   (kanál a web zvenku); musí projít.
 5. Na kaletacms.com ověřte, že se aktualizace nabídne a nainstaluje.
 6. Na kaletacms.com přidejte vydání do kolekce **Releases** (stránka `/changelog`), anglicky: přes Clauda
    `uloz_polozku_kolekce` s `kolekce: "releases"`, název „Kaleta X.Y.Z“ a poli `version`, `released` („25 September 2026“),
@@ -74,6 +84,7 @@ i popis změn `--zmena` (správci ho vidí v administraci u nabídky aktualizace
    a `number` (X·10000 + Y·100 + Z, podle něj se řadí), `zobrazit: true`.
 
 `--bezpecnostni` používejte jen pro skutečné bezpečnostní opravy: taková vydání se instalují sama a správci dostanou e-mail.
+Předběžnou verzi (`4.0.0-beta.2`) s ním `release.php` odmítne.
 
 ### Brány úklidového vydání (3.59, TESTS-13)
 
@@ -167,7 +178,8 @@ Každá stabilní řada má udržovací větev `stable-X.Y` z tagu, který je ve
    `PACKAGE=dist/kaleta-3.8.1.zip MANIFEST=dist/aktualizace-stable.json FROM=v3.8.0 tools/test-update.sh`.
 3. `gh release upload v3.8.1 dist/kaleta-3.8.1.zip` a vydání zveřejněte **bez** označení latest:
    `gh release edit v3.8.1 --draft=false --latest=false`. **Pozor:** kdyby se v3.8.1 stalo „latest“, přesměrování
-   `aktualizace.json` (`releases/latest/download/…`) by vedlo na vydání bez manifestu a všechny weby na Latest by hlásily chybu.
+   `aktualizace.json` i `aktualizace-4.json` (`releases/latest/download/…`) by vedla na vydání bez manifestů a weby 3.x i 4.x
+   by hlásily chybu. Platí pro každé vydání 3.x: Latest je vždy vydání 4.x. Náprava: `gh release edit <poslední tag 4.x> --latest`.
 4. `gh release upload stable-channel dist/aktualizace-stable.json --clobber`, pak `php tools/check-channel.php`.
 5. Stejnou opravu vydejte i na Latest jako běžnou bezpečnostní záplatu z `main` (např. 3.10.1 `--bezpecnostni`).
    Je-li stabilní řada zrovna stejná minor jako Latest, stačí jeden balíček: vydat ho na Latest a pak ho podepsat i pro
@@ -270,7 +282,9 @@ What it means for the publisher:
   releases refresh `aktualizace.json` anyway; the **stable manifest** may sit still longer. `tools/check-channel.php`
   (and the daily check) fails 14 days before that limit, so you get two weeks' notice. Re-signing changes nothing but
   the date: `php tools/release.php X.Y.Z [--channel=stable] --package=dist/kaleta-X.Y.Z.zip --url=… --zmena="…"` with the
-  same version, URL, flags and change lines as the published manifest, then upload it as usual.
+  same version, URL, flags and change lines as the published manifest, then upload it as usual. Since 4.0 the weekly
+  releases refresh only `aktualizace-4.json`; `aktualizace.json` (3.x) has to be re-signed by hand, see
+  [The 3.x manifest](#the-3x-manifest-every-4x-release-carries-40-rel-4).
 - There is deliberately **no hard expiry** in the manifest: the keys are offline with the publisher, nothing re-signs
   automatically, and an expired manifest would stop the very update that fixes the problem. Sites only warn.
 - `check-channel.php` requires a valid signed `vydano` on every manifest with `podpis2`, not in the future.
@@ -309,8 +323,8 @@ since 3.15, and the roadmap of 3.59 makes 3.61 the last 3.x). So every major lin
       php tools/release.php 4.0.0 --major --url=https://github.com/phprs-cms/kaletacms/releases/download/v4.0.0/kaleta-4.0.0.zip \
           --zmena="Installs only over the final 3.x release" --zmena="…"
 
-  Upload `dist/aktualizace-4.json` like `aktualizace.json` (the project website: a redirect to the release asset, as for
-  the stable manifest). The package of a major carries legacy copies of removed classes only from the final release of the
+  Publish it as Latest with its three assets (*Běžné vydání*, steps 3 and 4): both names on the project website are fixed
+  302 redirects to `releases/latest/download/` and are never repointed. The package of a major carries legacy copies of removed classes only from the final release of the
   previous major onwards (`Updater::legacyTags`) – that release installs it and still loads them in the same request. The change lines are what 3.15 shows under "read what changes" – write them for the owner.
 - **What 3.15 does with it** (`Core\Updater`, `new Updater($settings, major: true)`): the address is the twin of the
   configured source (`…/aktualizace.json` → `…/aktualizace-4.json`, `Updater::lineUrl`; a custom source with another file
@@ -328,9 +342,51 @@ since 3.15, and the roadmap of 3.59 makes 3.61 the last 3.x). So every major lin
   (`Updater::choose`, `install`) – a 4.x manifest served at `aktualizace.json` by mistake offers nothing on 3.15 and is
   refused with a message. The next-major update installs only the next major.
 - The daily check (`tools/check-channel.php`) fails when `aktualizace.json` offers a major version above 3, and checks
-  `aktualizace-4.json` (signature v2 required, its own major only, `"kanal": "latest"`); 404 = not published yet.
+  `aktualizace-4.json` (signature v2 required, its own major only, `"kanal": "latest"`). A 404 of a line the running code
+  belongs to is an error (since 4.0); a 404 of the next major means not published yet, and a missing
+  `aktualizace-4-stable.json` is only a note – the Stable channel moves to 4.x later, when the owner decides.
 - **Keep re-signing `aktualizace.json` after 4.0** (freshness, 60 days): 3.15 sites warn when the update information of
-  their line gets old. Re-sign the final 3.x release (3.61) with `--package` as described under Freshness.
+  their line gets old. How: the next section.
+
+### The 3.x manifest every 4.x release carries (4.0, REL-4)
+
+Both addresses of the project website lead to the assets of the release marked Latest, and that is always a 4.x release.
+A 4.x release without `aktualizace.json` would take the update source away from every 3.x site, one without
+`aktualizace-4.json` from every 4.x site. The repository therefore keeps the signed manifest of the newest 3.x release as
+**`tools/channel/aktualizace.json`** – the published file, byte for byte, never edited and never encoded again:
+
+- `tools/release.php` checks it before it builds a 4.x release (signatures v1, v2 and v3, the 3.x line, the date, and that
+  it is the file published now) and copies it to `dist/aktualizace.json`. While the published and the committed file
+  differ, the release is refused: it would publish an older manifest, which sites refuse as stale. `--offline` skips only
+  the comparison with the published file (a dry run).
+- Kontrola (the guards job) runs `php tools/check-channel.php --copy` on every push; Vydání then attaches the file to the
+  draft of a 4.x tag.
+- The daily check requires Latest to be a 4.x release with all three assets and the published `aktualizace.json` to be the
+  committed file. It also runs right after a release is published, edited or deleted.
+
+**Re-sign it at least every 46 days** (`FRESHNESS_DAYS` less two weeks; after that Kontrola and the daily check fail). From
+an up-to-date `main` (`git pull` first), with the version, URL, flags and change lines of the committed manifest –
+`release.php` refuses a version older than the committed one, because 3.x sites would no longer be offered the newer patch:
+
+1. `gh release download v3.61.N -p kaleta-3.61.N.zip -D dist` and
+   `php tools/release.php 3.61.N --package=dist/kaleta-3.61.N.zip --url=… --zmena="…"` – it writes the new manifest to
+   `tools/channel/aktualizace.json` too.
+2. Commit that file to `main` and take it over into every live 4.x maintenance branch (below).
+3. `gh release upload <the Latest 4.x tag> tools/channel/aktualizace.json --clobber`. The address answers 404 for a few
+   seconds meanwhile; a site that asks just then tries again an hour later.
+4. `php tools/check-channel.php`.
+
+**Every 4.x maintenance branch has its own copy** (`stable-4.0`, cut from a 4.x tag), and Kontrola checks the copy of the
+commit it runs on. After each re-sign and each 3.61.N patch, in every such branch that still gets fixes:
+
+    git switch stable-4.0 && git pull && git fetch origin main
+    git restore --source=origin/main tools/channel/aktualizace.json
+    git commit -m "The re-signed 3.x manifest" tools/channel/aktualizace.json && git push
+
+A guards job that fails there on *The 3.x update manifest* means exactly this – nothing needs signing on the branch. Do it
+before tagging a patch: without a passed Kontrola of the tag, Vydání makes no draft. Vydání attaches the file to the draft of
+such a patch too; it does no harm there, because sites read only the assets of Latest and the patch is published with
+`--latest=false`. The branches `3.x` and `stable-3.*` have neither the file nor the check.
 
 ### The 3.x maintenance branch (3.61, NEW-7)
 
@@ -343,8 +399,17 @@ security fixes are built on a branch of their own, **`3.x`**, once 4.0.0 is out:
 2. **A fix** is made on `main` first when 4.x needs it too and cherry-picked into `3.x` (`git cherry-pick -x`); a fix only
    for 3.x is a pull request into `3.x`. It ships as `3.61.N` from a checkout of `3.x`, into the 3.x manifest
    (`aktualizace.json`, never `--major`), with `--bezpecnostni` for a security fix:
-   `php tools/release.php 3.61.N --url=… --zmena="Security fix: …" --bezpecnostni`. Re-signing `aktualizace.json` for
-   freshness (above) uses the newest `3.61.N`.
+   `php tools/release.php 3.61.N --url=… --zmena="Security fix: …" --bezpecnostni`. Publish it in this order:
+   1. `gh release upload v3.61.N dist/kaleta-3.61.N.zip`, then `gh release edit v3.61.N --draft=false --latest=false` –
+      **never Latest** (both update addresses would break).
+   2. On `main`: `cp dist/aktualizace.json tools/channel/aktualizace.json` (the file `release.php` of the branch wrote;
+      git does not track `dist/`) and commit it; then take it over into every live 4.x maintenance branch (above).
+   3. `gh release upload <the Latest 4.x tag> tools/channel/aktualizace.json --clobber` – from now on 3.x sites see the patch.
+   4. `php tools/check-channel.php`. Do not leave this one out: GitHub runs a release event with the workflow files of the
+      tag, and the branch `3.x` does not have the release trigger of the daily check – only the nightly run would notice.
+
+   The next 4.x release carries the new manifest by itself. Re-signing `aktualizace.json` for freshness (above) uses the
+   newest `3.61.N`.
 3. **CI** is the existing `.github/workflows/kontrola.yml`: it runs on `push` and `pull_request` of every branch (it has
    no branch filter), so `3.x` and pull requests into it get the same jobs as `main`. If a branch filter is ever added,
    list `3.x` under both `push` and `pull_request`. The weekly `schedule` run and the daily check run only from the
@@ -398,7 +463,7 @@ jen včas řekne, že je potřeba jednat:
 
 | kontrola | co odhalí |
 | --- | --- |
-| **Kanál aktualizací** (`tools/check-channel.php`) | `aktualizace.json` na kaletacms.com není podepsaný naším klíčem, balíček neodpovídá otisku nebo nese cizí veřejný klíč – tedy podvržení nebo poškození toho, co si instalace stahují |
+| **Kanál aktualizací** (`tools/check-channel.php`) | `aktualizace.json` na kaletacms.com není podepsaný naším klíčem, balíček neodpovídá otisku nebo nese cizí veřejný klíč, vydání Latest nenese všechny tři soubory nebo manifest 3.x není ten z `tools/channel` – tedy podvržení nebo poškození toho, co si instalace stahují |
 | **Testy** na podporovaných verzích PHP a na připravované (`nightly`, smí selhat) | změnu v PHP, která systém rozbije, dřív než dorazí na hostingy |
 | **Statická analýza** (Semgrep s denně čerstvými pravidly, Gitleaks) | nově popsané zranitelné vzory v našem kódu; nálezy jdou do *Security → Code scanning*, kam vidí jen správci – záznam běhu je záměrně tichý, protože je u veřejného repozitáře veřejný |
 | **Web a demo zvenku** | chybějící bezpečnostní hlavičky, otevřený `config.php`, `system/`, `storage/`, `.git/` |
@@ -415,7 +480,7 @@ Spustit ji jde i ručně: *Actions → Denní kontrola → Run workflow*.
 3. **Opravit a otestovat** – `tools/test.sh`, k chybě přidat test, který by ji příště chytil.
 4. **Vydat záplatu** z udržované řady: číslo `1.0.x`, a pokud jde o bezpečnost, s příznakem, který ji instalacím nainstaluje samu:
    `php tools/release.php 1.0.x --url=… --zmena="Bezpečnostní oprava: …" --bezpecnostni`
-   Podpis je lokální; potom ZIP do GitHub Releases a `aktualizace.json` na web (viz Běžné vydání).
+   Podpis je lokální; potom vydání na GitHubu se všemi soubory (viz Běžné vydání; záplata 3.x viz The 3.x maintenance branch).
 5. **Ověřit** na demu, že se záplata nainstalovala sama, a ručně pustit Denní kontrolu – musí projít kanál aktualizací.
 6. **Zveřejnit oznámení** (advisory) s popisem, zasaženými verzemi a poděkováním nálezci.
 

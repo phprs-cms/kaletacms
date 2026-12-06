@@ -70,7 +70,7 @@ trait HealthTools
             // 3.14–3.38 listed the checks of Ready for 4.0 here; 3.39 dropped them (the rename is not planned). The key stays
             // so an existing connection that reads it is not broken – MCP output is additive only.
             // 3.39 review L5: the 3.14–3.38 shape (status, checks) stays next to planned, so a reader of status or checks keeps working
-            'ready_for_4_0' => ['status' => 'ok', 'checks' => [], 'planned' => false, 'note' => 'The English renaming of tables is not planned; there is nothing to prepare.'],
+            'ready_for_4_0' => ['status' => 'ok', 'checks' => [], 'planned' => false, 'note' => 'Always ok from 4.0: this site already runs Kaleta 4, there is nothing to prepare.'],
             'next' => 'Fix what you can (e.g. with update_settings or the site audit) and tell the user what needs them: hosting, DNS or a password are theirs. list_events shows what happened.',
         ];
     }

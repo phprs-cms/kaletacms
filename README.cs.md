@@ -89,6 +89,8 @@ pracovat přes MCP – připraví koncepty a bez vašeho souhlasu nic neodešle.
 3. Otevřete `https://vas-web.cz/install.php`, vyplňte formulář a vyberte ukázkový web.
 
 Další verze si web stáhne a nainstaluje sám (Nastavení → Zálohy a aktualizace); balíčky jsou podepsané vydavatelem.
+Novou hlavní verzi spouštíte vy: 4.0 se instaluje jen na 3.61 a po záloze
+([pravidla vydávání](docs/RELEASE-POLICY.md#major-versions), anglicky).
 Nginx nečte `.htaccess` – použijte ukázku `system/nginx.example.conf` (anglicky). Návod k používání je v [příručce](docs/prirucka.md).
 
 ## Vývoj

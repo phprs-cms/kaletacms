@@ -41,7 +41,7 @@ Since 3.3.2 the web server serves only `extensions/<slug>/public/` to visitors (
 }
 ```
 
-`requires.api` must equal the API version Kaleta offers (`Kaleta\Extension\Api::VERSION`, now 1). `requires.kaleta` accepts `3.0`, `>=3.0`, `>=3.0 <4.0` or `^3`.
+`requires.api` must equal the API version Kaleta offers (`Kaleta\Extension\Api::VERSION`, now 1). `requires.kaleta` accepts `3.0`, `>=3.0`, `>=3.0 <4.0` or `^3`. An add-on limited to 3.x (`<4.0`, `^3`) is not loaded on Kaleta 4: the extension API is the same there, so after testing it widen the requirement, for example to `>=3.0`.
 
 ### install.sql
 
@@ -97,7 +97,7 @@ Rules for failures:
 
 `tools/contracts/extension-api.json` records the API version, the methods with their parameters, the filters and the tool access levels. The contract tests compare it on every build.
 
-These names keep working through every 3.x release. Breaking them needs Kaleta 4.0.
+4.0 changed nothing here: the API is still version 1. These names keep working through every 4.x release; breaking them needs another major version of Kaleta.
 
 Everything else in Kaleta is internal and may change in any release: classes, tables, columns, views and CSS classes.
 

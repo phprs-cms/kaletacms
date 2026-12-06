@@ -102,7 +102,7 @@ curl -s -b "$JAR_CON" -c "$JAR_CON" -o /dev/null -X POST "$B3/admin.php?module=f
 expect "3.30 calendar link: revoked – the feed is gone" "$(curl -s -o /dev/null -w '%{http_code}' "$B3/fleet/calendar.ics?token=$TOKEN330")|$(sq3 "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'fleet_calendar_feeds'")" "404|"
 # the update gate: what the console answers a site's own signed heartbeat, by ring, window and release
 hb330() { sleep 1; php -r 'chdir($argv[1]); require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $s = $app->settings();
-  $body = json_encode(["action" => "heartbeat", "site_id" => $s->int("fleet_site_id"), "ts" => time(), "version" => "3.29.0", "manage_updates" => true]);
+  $body = json_encode(["action" => "heartbeat", "site_id" => $s->int("fleet_site_id"), "ts" => time(), "version" => (int) KALETA_VERSION . ".0.0-alpha.1", "manage_updates" => true]);
   file_put_contents($argv[2], $body); echo Kaleta\Fleet\Keys::sign($s, $body);' -- "$WORK/web" "$WORK/hb330.json" > "$WORK/hb330.sig"
   curl -s -X POST "$B3/fleet/heartbeat" -H 'Content-Type: application/json' -H "X-Kaleta-Signature: $(cat "$WORK/hb330.sig")" --data-binary @"$WORK/hb330.json" | php -r '$d = json_decode(stream_get_contents(STDIN), true); echo is_array($d) && array_key_exists("update_allowed", $d) ? ($d["update_allowed"] === "" ? "-" : $d["update_allowed"]) : "error";'; }
 CLOSED330=$(php -r 'echo date("N", strtotime("+3 days"));')

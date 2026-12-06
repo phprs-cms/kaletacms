@@ -70,6 +70,9 @@ seed_site "$OLD" "$FROM"
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('imported_recheck', '{\"after\":null,\"checked\":3,\"changed\":0,\"done\":true}'), ('applications_move_until', ''), ('applications_move_deferred', '1'),
     ('applications_probe_seen', ''), ('private_files_probe_seen', ''), ('private_files_unsealed', ''), ('data_migrations_unfinished', ''), ('update_probe_at', '');
   INSERT INTO ka_jobs (name, last_run, runs) VALUES ('import_recheck', '$(site_time '-1 day')', 4), ('updates', '$(site_time '-1 hour')', 9)"
+# a database made by loading a Kaleta backup with another tool has no ka_restore_ledger (a backup never holds it): 0147 brings
+# it back – the comparison with a fresh install below fails without it
+"${MYSQL[@]}" "$OLD" -e "DROP TABLE ka_restore_ledger"
 
 if OUTPUT=$(migrate "$OLD" 2>&1); then
   expect_value "the floor admits the database of $FROM, and the migrations of the working tree ran: ${OUTPUT%|*}" "${OUTPUT##*|}" "ok"

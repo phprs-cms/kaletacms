@@ -76,6 +76,12 @@ final class Updater
      */
     public const int RESTORE_FAILED = 3912;
 
+    /**
+     * 4.0 (REL-7): the exception code of a site on the Stable channel whose line has no stable manifest yet (the source answers
+     * 404 and never gave one) – the message says that Latest carries the version, not that the source is unreachable.
+     */
+    public const int NO_STABLE = 3915;
+
     /** The exception code of install() when another installation holds the lock: nothing was tried (3.31.2). */
     public const int BUSY = 3913;
 
@@ -251,6 +257,31 @@ final class Updater
         return preg_match('/^(\d+)\./', $version, $m) === 1 ? (int) $m[1] : 0;
     }
 
+    /**
+     * Whether a version is a pre-release (4.0.0-beta.1, 4.1.0-rc1): anything after X.Y.Z with a letter or a hyphen. A fourth
+     * number (3.3.2.1) is not one, nor is a text that is no version. Pure (4.0, REL-8).
+     */
+    public static function isPreRelease(string $version): bool
+    {
+        return preg_match('/^\d+\.\d+\.\d+[0-9.]*[A-Za-z-]/', $version) === 1;
+    }
+
+    /**
+     * Whether a site running $current is kept from $version because that is a pre-release and the site runs a final version
+     * (4.0, REL-8). A site already on a pre-release gets the next one, and the final. Only within the site's own line – the
+     * next major is offered as a pre-release too, with the word next to it (versionLabel). Pure.
+     */
+    public static function heldPreRelease(string $version, string $current): bool
+    {
+        return self::isPreRelease($version) && !self::isPreRelease($current);
+    }
+
+    /** A version as the offer of the next major shows it: "5.0.0", "5.0.0-beta.1 (pre-release)" (4.0, REL-8). */
+    public static function versionLabel(string $version): string
+    {
+        return $version . (self::isPreRelease($version) ? ' (' . t('pre-release') . ')' : '');
+    }
+
     /** The major version whose manifest this updater reads: the running one, or the next one (3.15, $major). */
     public function line(): int
     {
@@ -360,6 +391,9 @@ final class Updater
      * 3.57: nor is a release that needs a PHP extension the server lacks (the signed field "rozsireni", Core\PhpExtensions) –
      * vyzaduje_rozsireni names the version and the missing extensions instead. $loaded only for tests.
      *
+     * 4.0 (REL-8): a site on a final version is not offered a pre-release of its own line (heldPreRelease) – so neither the
+     * automatic security updates nor the fleet console install one there; the next major is offered as a pre-release too.
+     *
      * @param array<string, mixed>|null $manifest
      * @param (callable(string): bool)|null $loaded
      * @return array{nova: ?array<string, mixed>, vyzaduje_php: ?array{verze: string, min_php: string, bezpecnostni: bool}, vyzaduje_rozsireni: ?array{verze: string, rozsireni: list<string>, bezpecnostni: bool}, ahead_of: ?string, chyba: ?string}
@@ -384,6 +418,9 @@ final class Updater
 
             return $choice;
         }
+        if (!$nextMajor && self::heldPreRelease($version, $current)) {
+            return $choice;
+        }
         if (version_compare($version, $current, '>')) {
             // 3.7: a release that needs a newer PHP than the server runs is not offered (nor installed in the background
             // or by the fleet console) – the site says which PHP it needs instead
@@ -400,6 +437,12 @@ final class Updater
         }
 
         return $choice;
+    }
+
+    /** 4.0 (REL-7): what NO_STABLE means to the administrator. */
+    private function noStableMessage(): string
+    {
+        return t('The Stable channel has no release of Kaleta %d yet, so nothing is offered, not even security fixes. The Latest channel carries it – switch to Latest to get updates.', $this->line());
     }
 
     private static function notStableMessage(): string
@@ -448,14 +491,16 @@ final class Updater
      * newest = the newest signed manifest this source gave the site (version, release date); future_date = the signed date
      * of the manifest just read when it lies in the future, so it was not remembered (N310-3).
      *
+     * 4.0 (REL-7): no_stable = the Stable channel has no release of this major version yet (NO_STABLE).
+     *
      * 3.15: behind_since = since when a newer release of the site's line has been offered (0 = none; behindDays()).
      *
-     * @return array{nastaveno:bool, aktualni:string, nova:?array<string, mixed>, vyzaduje_php:?array{verze:string, min_php:string, bezpecnostni:bool}, vyzaduje_rozsireni:?array{verze:string, rozsireni:list<string>, bezpecnostni:bool}, chyba:?string, overeno:int, channel:string, ahead_of:?string, stale:bool, refused:bool, source_refused:bool, failing_since:int, newest:?array{verze:string, vydano:string, at:int}, future_date:string, behind_since:int}
+     * @return array{nastaveno:bool, aktualni:string, nova:?array<string, mixed>, vyzaduje_php:?array{verze:string, min_php:string, bezpecnostni:bool}, vyzaduje_rozsireni:?array{verze:string, rozsireni:list<string>, bezpecnostni:bool}, chyba:?string, overeno:int, channel:string, ahead_of:?string, stale:bool, refused:bool, source_refused:bool, no_stable:bool, failing_since:int, newest:?array{verze:string, vydano:string, at:int}, future_date:string, behind_since:int}
      */
     public function state(bool $force = false): array
     {
         $state = ['nastaveno' => $this->url() !== '', 'aktualni' => KALETA_VERSION, 'nova' => null, 'vyzaduje_php' => null, 'vyzaduje_rozsireni' => null, 'chyba' => null, 'overeno' => 0,
-            'channel' => $this->effectiveChannel(), 'ahead_of' => null, 'stale' => false, 'refused' => false, 'source_refused' => false, 'failing_since' => 0, 'newest' => null, 'future_date' => '', 'behind_since' => 0];
+            'channel' => $this->effectiveChannel(), 'ahead_of' => null, 'stale' => false, 'refused' => false, 'source_refused' => false, 'no_stable' => false, 'failing_since' => 0, 'newest' => null, 'future_date' => '', 'behind_since' => 0];
         if (!$state['nastaveno']) {
             return $state;
         }
@@ -470,6 +515,7 @@ final class Updater
             $state['stale'] = ($cache['stale'] ?? false) === true;
             $state['refused'] = ($cache['refused'] ?? false) === true;
             $state['source_refused'] = ($cache['source_refused'] ?? false) === true;
+            $state['no_stable'] = ($cache['no_stable'] ?? false) === true;
             $state['failing_since'] = (int) ($cache['failing_since'] ?? 0);
             $state['future_date'] = is_string($cache['future_date'] ?? null) ? $cache['future_date'] : '';
         } else {
@@ -481,13 +527,17 @@ final class Updater
                 $state['stale'] = $e->getCode() === self::STALE;
                 $state['refused'] = in_array($e->getCode(), [self::STALE, self::WRONG_CHANNEL], true);
                 $state['source_refused'] = $e->getCode() === self::SOURCE_REFUSED;
+                $state['no_stable'] = $e->getCode() === self::NO_STABLE;
                 // 3.10: since when the checks fail – carried over while they keep failing (System status says how long)
                 $state['failing_since'] = is_array($cache) && ($cache['chyba'] ?? null) !== null && (int) ($cache['failing_since'] ?? 0) > 0 ? (int) $cache['failing_since'] : time();
             }
             $state['overeno'] = time();
             $state['future_date'] = $this->futureDate;
             $this->settings->set($this->cacheKey(), (string) json_encode(['url' => $this->url(), 'overeno' => time(), 'manifest' => $manifest, 'chyba' => $state['chyba'],
-                'stale' => $state['stale'], 'refused' => $state['refused'], 'source_refused' => $state['source_refused'], 'failing_since' => $state['failing_since'], 'future_date' => $state['future_date']], JSON_UNESCAPED_UNICODE));
+                'stale' => $state['stale'], 'refused' => $state['refused'], 'source_refused' => $state['source_refused'], 'no_stable' => $state['no_stable'], 'failing_since' => $state['failing_since'], 'future_date' => $state['future_date']], JSON_UNESCAPED_UNICODE));
+        }
+        if ($state['no_stable']) {
+            $state['chyba'] = $this->noStableMessage(); // in this request's language: the check mostly runs after a visitor's page, where admin texts have no translation
         }
         $state['newest'] = self::newestOf($this->seen(), $this->url());
         $choice = self::choose(is_array($manifest) ? $manifest : null, $state['channel'], KALETA_VERSION, PHP_VERSION, $this->major);
@@ -836,7 +886,7 @@ final class Updater
                 ? t('The update source of Kaleta %d offers version %s – nothing was installed.', $this->line(), (string) $m['verze'])
                 : t('Version %s is a new major version of Kaleta. It is never installed as a regular update – Settings → Backups and updates offers it on its own, with a backup first.', (string) $m['verze']));
         }
-        if (!version_compare((string) $m['verze'], KALETA_VERSION, '>')) {
+        if (!version_compare((string) $m['verze'], KALETA_VERSION, '>') || (!$this->major && self::heldPreRelease((string) $m['verze'], KALETA_VERSION))) {
             throw new \RuntimeException(t('No newer version is available.'));
         }
         // the manifest is checked again against what was decided on; the signature below covers the version and the flag
@@ -1456,7 +1506,14 @@ final class Updater
     /** @return array<string, mixed> */
     private function manifest(): array
     {
-        $json = $this->http($this->url(), 200 * 1024, 6); // short limit: the check runs after the page is sent, but not every server can detach it
+        try {
+            $json = $this->http($this->url(), 200 * 1024, 6); // short limit: the check runs after the page is sent, but not every server can detach it
+        } catch (\RuntimeException $e) {
+            if ($e->getCode() === 404 && !$this->major && $this->effectiveChannel() === 'stable' && self::newestOf($this->seen(), $this->url()) === null) {
+                throw new \RuntimeException($this->noStableMessage(), self::NO_STABLE, $e);
+            }
+            throw $e;
+        }
         $m = json_decode($json, true);
         if (!is_array($m) || !isset($m['verze'], $m['url'], $m['sha256'], $m['podpis']) || !preg_match('/^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$/D', (string) $m['verze'])) {
             throw new \RuntimeException(t('The update information file is not in a valid format.'));
@@ -1497,7 +1554,7 @@ final class Updater
                 continue;
             }
             if ($data === false || $data === '' || $status >= 300) {
-                throw new \RuntimeException(t('The update source is not reachable (%s).', $host));
+                throw new \RuntimeException(t('The update source is not reachable (%s).', $host), $status === 404 ? 404 : 0); // 4.0 (REL-7): manifest() tells a missing file apart
             }
             if (strlen($data) > $maxBytes) {
                 throw new \RuntimeException(t('The downloaded file is unexpectedly large.'));

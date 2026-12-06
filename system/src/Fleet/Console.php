@@ -224,14 +224,15 @@ final class Console
 
     /**
      * Allows the newest version now: one site, or every site that lets the console decide. Each picks it up with its next
-     * heartbeat (within an hour). Returns how many sites.
+     * heartbeat (within an hour). A site on another major version is left out (Rollout::reaches, 4.0). Returns how many sites.
      */
     public static function allowNow(App $app, ?int $siteId = null): int
     {
         [$latest] = self::latest($app);
         $count = 0;
         foreach (self::sites($app->db()) as $site) {
-            if (($siteId === null || (int) $site['id'] === $siteId) && (int) $site['manage_updates'] === 1 && version_compare($latest, (string) $site['version'], '>')) {
+            if (($siteId === null || (int) $site['id'] === $siteId) && (int) $site['manage_updates'] === 1 && version_compare($latest, (string) $site['version'], '>')
+                && Rollout::reaches((string) $site['version'], $latest)) {
                 $app->db()->update('fleet_sites', ['update_allowed' => $latest], ['id' => (int) $site['id']]);
                 $count++;
             }

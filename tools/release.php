@@ -5,7 +5,8 @@
  *   php tools/release.php 1.0.1 --url=https://github.com/phprs-cms/kaletacms/releases/download/v1.0.1/kaleta-1.0.1.zip \
  *       --zmena="Oprava ..." --zmena="Nové ..." [--bezpecnostni]
  *
- * --bezpecnostni marks the release as a security fix: installations update to it by themselves and the administrator gets an e-mail.
+ * --bezpecnostni marks the release as a security fix: installations update to it by themselves and the administrator gets an
+ * e-mail. A pre-release (4.0.0-beta.2) is refused with it: no site may install a beta by itself.
  * --channel=stable (3.8, D3) writes dist/aktualizace-stable.json instead of dist/aktualizace.json: the manifest of the stable
  * channel (same key, same format, "kanal": "stable"). With --package=dist/kaleta-X.Y.Z.zip the package already built and
  * uploaded for the latest channel is signed for the stable channel as it is (a promotion) instead of building a new one.
@@ -17,9 +18,14 @@
  * release and its pre-releases (4.0.0-beta.1) need it.
  *   php tools/release.php 4.0.0 --major --url=…/v4.0.0/kaleta-4.0.0.zip --zmena="…"     → dist/aktualizace-4.json
  *   php tools/release.php 4.0.0-beta.1 --major --url=…/v4.0.0-beta.1/kaleta-4.0.0-beta.1.zip --zmena="…" → dist/aktualizace-4.json
+ * 4.0 (REL-4): a 4.x release is published as Latest on GitHub and carries three assets – the package, aktualizace-4.json and the
+ * signed manifest of the newest 3.x release. The last one is the committed file tools/channel/aktualizace.json, copied byte for
+ * byte to dist/aktualizace.json; nothing is signed when that copy is invalid, old, or not the published file (--offline skips
+ * only the comparison with the published one). Signing a 3.x release here (--package, docs/RELEASING.md) refreshes the copy; one
+ * older than the copy offers is refused.
  * Instead of a file, the private key can be passed in the KALETA_KLIC environment variable (base64) - for releasing from GitHub Actions.
  *
- * Creates dist/kaleta-<version>.zip (files tracked by git) and dist/aktualizace.json signed with the private key – with both
+ * Creates dist/kaleta-<version>.zip (files tracked by git) and the manifest in dist/ signed with the private key – with both
  * manifest signatures (3.9): v1 ("podpis", still checked at installation by every release from 3.15 on), v2 over every
  * field (required by 4.0). Never edit
  * the manifest by hand afterwards (not even the URL or a change line): v2 would no longer hold – run this again instead.
@@ -36,7 +42,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $root = dirname(__DIR__);
 $version = $argv[1] ?? '';
-$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false];
+$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false, 'offline' => false];
 foreach (array_slice($argv, 2) as $arg) {
     if (str_starts_with($arg, '--url=')) {
         $options['url'] = substr($arg, 6);
@@ -52,6 +58,8 @@ foreach (array_slice($argv, 2) as $arg) {
         $options['package'] = substr($arg, 10);
     } elseif ($arg === '--major') {
         $options['major'] = true;
+    } elseif ($arg === '--offline') {
+        $options['offline'] = true;
     }
 }
 if (str_starts_with($version, '--novy-klic=')) {
@@ -76,6 +84,9 @@ if (str_starts_with($version, '--novy-klic=')) {
 }
 if (!preg_match('/^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$/', $version)) {
     exit("Použití: php tools/release.php <verze> --url=<adresa ZIPu> [--zmena=\"...\"]\n");
+}
+if ($options['bezpecnostni'] && preg_match('/[-A-Za-z]/', $version) === 1) {
+    exit("{$version} is a pre-release – it cannot be a security release (--bezpecnostni): sites would install it by themselves.\n");
 }
 if (!in_array($options['channel'], ['latest', 'stable'], true)) {
     exit("--channel must be latest or stable.\n");
@@ -133,6 +144,26 @@ if ($sk === false || strlen($sk) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
 $keyId = Kaleta\Core\Signature::id(sodium_crypto_sign_publickey_from_secretkey($sk));
 if (!isset(Kaleta\Core\Signature::keys($publicKeyFile)[$keyId])) {
     exit("Klíč {$keyId} není uveden v system/aktualizace.pub - instalace by jeho podpis odmítly.\n");
+}
+// 4.0 (REL-4): the 3.x manifest this release must carry, checked before anything is built
+$channelCopy = $root . '/tools/channel/' . Kaleta\Core\Updater::manifestFile(3);
+$carriesCopy = $releaseMajor > 3 && $options['channel'] === 'latest';
+if ($carriesCopy) {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/check-channel.php') . ' --copy' . ($options['offline'] ? '' : ' --live') . ' 2>&1', $copyStatus);
+    if ($copyStatus !== 0) {
+        echo "{$version} carries tools/channel/aktualizace.json, the manifest of the 3.x sites – put it right first (docs/RELEASING.md, The 3.x manifest). Nothing was built.\n";
+        exit(1);
+    }
+}
+// 4.0 (REL-4): a 3.x release signed from main becomes that copy – never an older one than the copy offers: it would carry a newer
+// date, so sites would take it and those without the newer patch would no longer be offered it
+$refreshesCopy = $releaseMajor <= 3 && $options['channel'] === 'latest' && is_dir(dirname($channelCopy));
+if ($refreshesCopy) {
+    $copied = json_decode((string) @file_get_contents($channelCopy), true)['verze'] ?? null;
+    if (is_string($copied) && version_compare($copied, $version, '>')) {
+        echo "tools/channel/aktualizace.json already offers {$copied} – {$version} is older and 3.x sites would no longer be offered {$copied}. Sign the newest 3.x release instead (docs/RELEASING.md, The 3.x manifest). Nothing was signed.\n";
+        exit(1);
+    }
 }
 
 if ($options['package'] === '') {
@@ -212,13 +243,31 @@ if ($releaseMajor > 3 && in_array($manifestName, [Kaleta\Core\Updater::manifestF
 }
 @mkdir($root . '/dist');
 file_put_contents($root . '/dist/' . $manifestName, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
+if ($carriesCopy && !copy($channelCopy, $root . '/dist/' . basename($channelCopy))) { // the signed file itself, never encoded again
+    echo "tools/channel/aktualizace.json cannot be copied to dist/.\n";
+    exit(1);
+}
 echo "Hotovo: " . ($options['package'] !== '' ? $options['package'] : "dist/kaleta-{$version}.zip") . " (" . round(filesize($zipFile) / 1024) . " kB) a dist/{$manifestName}\n";
 if ($options['url'] === '') {
     echo "POZOR: nezadali jste --url, doplňte adresu ZIPu do dist/{$manifestName} PŘED podpisem (spusťte znovu s --url).\n";
 } elseif ($options['channel'] === 'stable') {
     echo "1) The ZIP must be at {$options['url']} (its release on GitHub)\n2) gh release upload stable-channel dist/{$manifestName} --clobber (docs/RELEASING.md, Release channels)\n";
 } elseif ($releaseMajor > 3) {
-    echo "1) The ZIP must be at {$options['url']}\n2) Upload dist/{$manifestName} next to aktualizace.json on the project website – only 3.15 and later read it, and none installs it by itself (docs/RELEASING.md, Major versions).\n";
+    // --clobber: the workflow Vydání has already put aktualizace.json on the draft
+    echo "Publish it as Latest with all three assets (docs/RELEASING.md):\n"
+        . "1) gh release upload v{$version} " . ($options['package'] !== '' ? escapeshellarg($options['package']) : "dist/kaleta-{$version}.zip") . " dist/{$manifestName} dist/" . basename($channelCopy) . " --clobber\n"
+        . "2) php tools/check-channel.php --release=v{$version}\n"
+        . "3) gh release edit v{$version} --draft=false --latest\n";
+} elseif ($refreshesCopy) {
+    // 4.0 (REL-4): a 3.x release signed from main – the copy every 4.x release carries is now this one
+    if (!copy($root . '/dist/' . $manifestName, $channelCopy)) {
+        echo "dist/{$manifestName} cannot be copied to tools/channel/.\n";
+        exit(1);
+    }
+    echo "1) The ZIP must be at {$options['url']} (its release is published with --latest=false)\n"
+        . "2) tools/channel/aktualizace.json is now this manifest – commit it to main and to every live 4.x maintenance branch\n"
+        . "3) gh release upload <the Latest 4.x tag> tools/channel/aktualizace.json --clobber\n"
+        . "4) php tools/check-channel.php\n";
 } else {
     echo "1) ZIP nahrajte na {$options['url']}\n2) aktualizace.json nahrajte na web projektu.\n";
 }

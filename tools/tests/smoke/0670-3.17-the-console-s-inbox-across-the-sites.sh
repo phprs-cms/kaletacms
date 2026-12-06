@@ -1,8 +1,8 @@
 echo "== 3.17: the console's inbox across the sites, customers (Fleet\Inbox, Fleet\Customers)"
 # two more sites in the console: Beta reports like a 3.15 site (no 3.16 parts) and has been silent for 30 hours, Gamma has bookings to confirm
 sq3 "INSERT INTO ka_fleet_sites (name, url, public_key, paired_at, last_seen, version, version_since, manage_updates, up, heartbeat) VALUES
-  ('Fleet317 Beta', 'http://beta317.test', 'beta317key', '$(site_time)', '$(site_time '-30 hours')', '3.0.0', '$(site_time)', 1, 1, '{\"last_backup\":$(date +%s),\"enquiries_unanswered\":4}'),
-  ('Fleet317 Gamma', 'http://gamma317.test', 'gamma317key', '$(site_time)', '$(site_time)', '3.0.0', '$(site_time)', 1, 1, '{\"last_backup\":$(date +%s),\"bookings_pending\":2}')" > /dev/null
+  ('Fleet317 Beta', 'http://beta317.test', 'beta317key', '$(site_time)', '$(site_time '-30 hours')', '${RUN_MAJOR}.0.0-alpha.1', '$(site_time)', 1, 1, '{\"last_backup\":$(date +%s),\"enquiries_unanswered\":4}'),
+  ('Fleet317 Gamma', 'http://gamma317.test', 'gamma317key', '$(site_time)', '$(site_time)', '${RUN_MAJOR}.0.0-alpha.1', '$(site_time)', 1, 1, '{\"last_backup\":$(date +%s),\"bookings_pending\":2}')" > /dev/null
 BETA317=$(sq3 "SELECT id FROM ka_fleet_sites WHERE public_key = 'beta317key'"); GAMMA317=$(sq3 "SELECT id FROM ka_fleet_sites WHERE public_key = 'gamma317key'")
 # this site: a request waiting for three days, its title with a phone number and an address
 sq "INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, about, status) SELECT '$(site_time '-3 days')', '$(site_time '-3 days')', idu, 'Fleet317 price list – call +420 777 317 317 or jana317@example.cz', 'Secret text 317', '', 'new' FROM ka_uzivatele WHERE user = 'admin'" > /dev/null

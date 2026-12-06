@@ -149,6 +149,29 @@ file_put_contents(dirname($site) . '/kanal/velka5/aktualizace.json', json_encode
 file_put_contents(dirname($site) . '/kanal/velka5/aktualizace-stable.json', json_encode(Kaleta\Core\Signature::signManifest(['kanal' => 'stable'] + $m4, $sk)));
 file_put_contents(dirname($site) . '/kanal/velka5/' . $nextFile, json_encode($m4));
 file_put_contents(dirname($site) . '/kanal/velka5/' . $nextStable, json_encode($signed('3.99.9', 'stable')));
+// 4.0 (REL-4): the running major's own manifest is gone (a Latest release without it) while the 3.x line is fine
+@mkdir(dirname($site) . '/kanal/bezrady');
+file_put_contents(dirname($site) . '/kanal/bezrady/aktualizace.json', json_encode($signed('3.99.9', 'latest')));
+// 4.0 (REL-4): the signed 3.x manifest a 4.x release carries (tools/channel/aktualizace.json) in a small release tree of its own,
+// the packages of a 4.x and a 3.x release, and the throwaway key for tools/release.php
+$tree = dirname($site) . '/release-tree';
+mkdir($tree . '/tools/channel', 0777, true);
+copy($site . '/tools/release.php', $tree . '/tools/release.php');
+copy($site . '/tools/check-channel.php', $tree . '/tools/check-channel.php');
+file_put_contents(dirname($site) . '/release-test.key', base64_encode($sk));
+$copyOf = fn (array $changes): string => json_encode(Kaleta\Core\Signature::signManifest($changes + ['verze' => '3.99.8', 'kanal' => 'latest', 'url' => 'https://example.invalid/k3.zip'] + $m, $sk), JSON_PRETTY_PRINT) . "\n";
+@mkdir(dirname($site) . '/kanal/kopie');
+foreach (['good' => $copyOf([]), 'major' => $copyOf(['verze' => $nextVersion]), 'tampered' => str_replace('k3.zip', 'k9.zip', $copyOf([])), 'old' => $copyOf(['vydano' => date('Y-m-d', strtotime('-50 days'))]),
+    'stable' => $copyOf(['kanal' => 'stable']), 'patch' => $copyOf(['verze' => '3.99.9', 'vydano' => date('Y-m-d', strtotime('-2 days'))])] as $name => $json) {
+    file_put_contents(dirname($site) . '/kanal/kopie/' . $name . '.json', $json);
+}
+copy(dirname($site) . '/kanal/kopie/good.json', $tree . '/tools/channel/aktualizace.json');
+foreach (['k3.zip' => '3.99.9', 'k3-older.zip' => '3.99.8'] as $file => $version) {
+    $three = new ZipArchive();
+    $three->open(dirname($site) . '/kanal/' . $file, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $three->addFromString('system/bootstrap.php', str_replace("const KALETA_VERSION = '" . $v(9) . "';", "const KALETA_VERSION = '$version';", $bootstrap));
+    $three->close();
+}
 PHP
 # the channel on its own server: the built-in PHP server handles only one request at a time, it could not download from itself
 CHANNEL_PORT=$((PORT + 1))
@@ -304,6 +327,64 @@ expect "3.10 check-channel: a manifest signed 50 days ago fails (re-sign two wee
   "$(tail -1 "$WORK/channel-zastaraly.txt")|$(contains -F 'sign the manifest again' "$WORK/channel-zastaraly.txt" && echo why)|$(tail -1 "$WORK/channel-nedatovany.txt")|$(contains -F 'release date (vydano' "$WORK/channel-nedatovany.txt" && echo why)|$(contains -E "published [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[01] days ago\)" "$WORK/channel-kanaly.txt" && echo dated)" \
   "failed|why|failed|why|dated"
 expect "3.10 check-channel (N310-3): a signed date in the future fails" "$(tail -1 "$WORK/channel-budouci.txt")|$(contains -F 'lies in the future' "$WORK/channel-budouci.txt" && echo why)" "failed|why"
+# 4.0 (REL-4): the release rule of 4.x – the line's own manifest must be there, the 3.x manifest is the committed copy
+if php "$WORK/web/tools/check-channel.php" "http://127.0.0.1:$CHANNEL_PORT/bezrady/aktualizace.json" > "$WORK/channel-bezrady.txt" 2>&1; then echo ok >> "$WORK/channel-bezrady.txt"; else echo failed >> "$WORK/channel-bezrady.txt"; fi
+expect "4.0 REL-4 check-channel: a 404 of the running major's manifest fails; the next major and the stable twins may be missing" \
+  "$(tail -1 "$WORK/channel-bezrady.txt")|$(contains -F "sites on Kaleta $UPD_MAJOR get no update" "$WORK/channel-bezrady.txt" && echo why)|$(contains -F "$UPD_NEXT_FILE: Kaleta $UPD_NEXT is not published yet" "$WORK/channel-bezrady.txt" && echo next)|$(contains -F "Note: $UPD_LINE_STABLE: the stable channel" "$WORK/channel-bezrady.txt" && echo note)|$(grep -c '^- ' "$WORK/channel-bezrady.txt")" \
+  "failed|why|next|note|1"
+REL_TREE="$WORK/release-tree"; cp -R "$WORK/web/system" "$REL_TREE/system"
+rel_check() { if php "$REL_TREE/tools/check-channel.php" "$@" > "$WORK/release-check.txt" 2>&1; then echo ok; else echo failed; fi; }
+expect "4.0 REL-4 check-channel --copy: a fresh signed 3.x manifest passes; a new major, a changed file, an old date, the stable channel and a missing file fail" \
+  "$(rel_check --copy)|$(for c in major tampered old stable none; do rel_check "--copy=$WORK/kanal/kopie/$c.json"; done | tr '\n' ' ')" "ok|failed failed failed failed failed "
+cp "$WORK/kanal/kopie/good.json" "$WORK/kanal/kopie/aktualizace.json"
+REL_LIVE="$(rel_check "http://127.0.0.1:$CHANNEL_PORT/kopie/aktualizace.json" --copy --live)"
+cp "$WORK/kanal/kopie/old.json" "$WORK/kanal/kopie/aktualizace.json"
+REL_LIVE="$REL_LIVE|$(rel_check "http://127.0.0.1:$CHANNEL_PORT/kopie/aktualizace.json" --copy --live)|$(contains -F 'the copy is newer' "$WORK/release-check.txt" && echo upload)"
+expect "4.0 REL-4 check-channel --copy --live: the published file must be the copy, byte for byte; it says which one is newer" "$REL_LIVE" "ok|failed|upload"
+# an older 3.x release signed again has a newer date than the patch that replaced it: never the one to publish
+cp "$WORK/kanal/kopie/patch.json" "$WORK/kanal/kopie/aktualizace.json"
+REL_LIVE="$(rel_check "http://127.0.0.1:$CHANNEL_PORT/kopie/aktualizace.json" "--copy=$WORK/kanal/kopie/good.json" --live)|$(contains -F 'the copy would take 3.99.9 away' "$WORK/release-check.txt" && echo downgrade)|$(contains -F 'gh release upload' "$WORK/release-check.txt" || echo 'no upload')"
+cp "$WORK/kanal/kopie/good.json" "$WORK/kanal/kopie/aktualizace.json"
+REL_LIVE="$REL_LIVE|$(rel_check "http://127.0.0.1:$CHANNEL_PORT/kopie/aktualizace.json" "--copy=$WORK/kanal/kopie/patch.json" --live)|$(contains -F 'sign 3.99.9 again' "$WORK/release-check.txt" && echo resign)|$(contains -F 'commit the published' "$WORK/release-check.txt" || echo 'no commit')"
+expect "4.0 REL-4 check-channel: an older version with a newer date is a downgrade – the copy is not to be uploaded, a published one not to be committed" "$REL_LIVE" "failed|downgrade|no upload|failed|resign|no commit"
+# release.php with the throwaway key on ready packages (--offline: never asks the project website)
+rel_sign() { KALETA_KLIC="$(cat "$WORK/release-test.key")" php "$REL_TREE/tools/release.php" "$@" --offline > "$WORK/release-sign.txt" 2>&1 || true; }
+REL_TAG="v$UPD_V9"; REL_URL="https://example.invalid/releases/download/$REL_TAG/kaleta-$UPD_V9.zip"
+cp "$WORK/kanal/kopie/tampered.json" "$REL_TREE/tools/channel/aktualizace.json"; rel_sign "$UPD_V9" "--package=$WORK/kanal/k.zip" "--url=$REL_URL"
+REL_REFUSED="$([ -d "$REL_TREE/dist" ] || echo nothing)|$(contains -F 'Nothing was built' "$WORK/release-sign.txt" && echo why)"
+cp "$WORK/kanal/kopie/good.json" "$REL_TREE/tools/channel/aktualizace.json"; rel_sign "$UPD_V9" "--package=$WORK/kanal/k.zip" "--url=$REL_URL"
+expect "4.0 REL-4 release.php: refuses a damaged 3.x copy before it signs; with a valid one dist/ holds the line's manifest and the copy byte for byte, and it prints the upload of all three" \
+  "$REL_REFUSED|$(cmp "$WORK/kanal/kopie/good.json" "$REL_TREE/dist/aktualizace.json" && echo same)|$([ -f "$REL_TREE/dist/$UPD_LINE_FILE" ] && echo line)|$(contains -F "dist/$UPD_LINE_FILE dist/aktualizace.json --clobber" "$WORK/release-sign.txt" && echo upload)" "nothing|why|same|line|upload"
+rel_sign "$UPD_MAJOR.99.12-beta.1" --bezpecnostni "--url=$REL_URL"
+expect "4.0 REL-4 release.php: a pre-release is never a security release (sites would install it by themselves)" "$(contains -F 'is a pre-release' "$WORK/release-sign.txt" && echo refused)" "refused"
+# the assets of a release, through a stand-in for gh that serves a folder
+mkdir -p "$WORK/release-bin" "$WORK/release-assets"
+cat > "$WORK/release-bin/gh" <<'SH'
+#!/usr/bin/env bash
+if [ "$2" = view ]; then
+  (cd "$REL_ASSETS" && php -r 'echo json_encode(["isDraft" => true, "isPrerelease" => getenv("REL_PRE") === "1", "assets" => array_map(fn ($f) => ["name" => $f], glob("*"))]);')
+else cp "$REL_ASSETS"/* "$5"/; fi
+SH
+chmod +x "$WORK/release-bin/gh"
+rel_assets() { PATH="$WORK/release-bin:$PATH" REL_ASSETS="$WORK/release-assets" REL_PRE="${2:-0}" rel_check "--release=$1"; }
+cp "$WORK/kanal/k.zip" "$WORK/release-assets/kaleta-$UPD_V9.zip"; cp "$REL_TREE/dist/$UPD_LINE_FILE" "$REL_TREE/dist/aktualizace.json" "$WORK/release-assets/"
+REL_RESULT="$(rel_assets "$REL_TAG")"; [ "$REL_RESULT" = ok ] || cat "$WORK/release-check.txt"
+REL_RESULT="$REL_RESULT|$(rel_assets "$REL_TAG" 1)"
+cp "$WORK/kanal/kopie/old.json" "$WORK/release-assets/aktualizace.json"; REL_RESULT="$REL_RESULT|$(rel_assets "$REL_TAG")|$(contains -F 'is not the committed copy' "$WORK/release-check.txt" && echo copy)"
+cp "$REL_TREE/dist/aktualizace.json" "$WORK/release-assets/"; echo x >> "$WORK/release-assets/kaleta-$UPD_V9.zip"; REL_RESULT="$REL_RESULT|$(rel_assets "$REL_TAG")|$(contains -F 'otisk' "$WORK/release-check.txt" && echo hash)"
+rm "$WORK/release-assets/$UPD_LINE_FILE"; REL_RESULT="$REL_RESULT|$(rel_assets "$REL_TAG")|$(contains -F "the asset $UPD_LINE_FILE is missing" "$WORK/release-check.txt" && echo missing)"
+expect "4.0 REL-4 check-channel --release: the three assets pass; a pre-release, another 3.x manifest, another package and a missing manifest fail" "$REL_RESULT" "ok|failed|failed|copy|failed|hash|failed|missing"
+# last: signing a 3.x release here makes its manifest the new copy
+rel_sign 3.99.9 "--package=$WORK/kanal/k3.zip" "--url=https://example.invalid/releases/download/v3.99.9/kaleta-3.99.9.zip"
+expect "4.0 REL-4 release.php: a 3.x release signed from main becomes the committed copy" \
+  "$(cmp "$REL_TREE/dist/aktualizace.json" "$REL_TREE/tools/channel/aktualizace.json" && echo same)|$(contains -F '"verze": "3.99.9"' "$REL_TREE/tools/channel/aktualizace.json" && echo new)|$(rel_check --copy)" "same|new|ok"
+# … but never an older one: 3.x sites without 3.99.9 would stop being offered it
+cp "$REL_TREE/tools/channel/aktualizace.json" "$WORK/release-copy.json"
+rel_sign 3.99.8 "--package=$WORK/kanal/k3-older.zip" "--url=https://example.invalid/releases/download/v3.99.8/kaleta-3.99.8.zip"
+REL_OLDER="$(contains -F 'already offers 3.99.9' "$WORK/release-sign.txt" && echo refused)|$(cmp "$WORK/release-copy.json" "$REL_TREE/tools/channel/aktualizace.json" && echo copy)|$(cmp -s "$WORK/release-copy.json" "$REL_TREE/dist/aktualizace.json" && echo dist || echo changed)"
+rel_sign 3.99.9 "--package=$WORK/kanal/k3.zip" "--url=https://example.invalid/resigned/kaleta-3.99.9.zip"
+expect "4.0 REL-4 release.php: an older 3.x release than the copy is refused and nothing is written; the same version is signed again" \
+  "$REL_OLDER|$(contains -F 'example.invalid/resigned' "$REL_TREE/tools/channel/aktualizace.json" && echo again)" "refused|copy|dist|again"
 sq "UPDATE ka_nastaveni SET hodnota = 'latest' WHERE promenna = 'update_channel'" > /dev/null
 # 3.10 (N39-7): manifest freshness – the source first gives N.99.10, then replays an older, validly signed N.99.9 (and a
 # v1-only one – 4.0: refused as unsigned): refused, said so, nothing offered or installed; the newer one is accepted again

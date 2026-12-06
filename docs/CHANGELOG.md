@@ -4,6 +4,29 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.0 – the first stable release of Kaleta 4 (6 December 2026)
+
+Kaleta 4.0 is 4.0.0-beta.1 (below) with the findings of a security and upgrade review and safer updates. **It installs only
+over 3.61**, started by an administrator after a backup – never by itself. The minimum stays **PHP 8.3**. **Database 147**
+(migrations 0146 and 0147). **MCP:** no changes for clients; the fleet tools can answer one more state, `major`.
+
+1. **Pre-releases stay with those who test them.** A site on a final version is no longer offered or automatically given a
+   pre-release of its own line; a site on a beta still gets the next beta and the final release. The offer of a new major
+   version says when it is a pre-release.
+2. **A fleet with 3.x and 4.x sites.** The console shows sites on the older major version as "Waits for the major update":
+   it does not allow them a version they cannot install, and they no longer hold back the rollout to the others. Update the
+   console to 4.0 first.
+3. **The Stable channel says what is going on.** A site on Stable whose major version has no stable release yet is told so,
+   in the administrator's language, and pointed to Latest, instead of "the update source is not reachable".
+4. **A site built by loading a Kaleta backup with another tool** (phpMyAdmin, the mysql client) may lack the table of
+   withdrawn consents and erasures, which no backup holds. Migration 0147 creates it where it is missing; without it an
+   unsubscription or an erasure failed on 4.0.0-beta.1.
+5. **Publishing:** every 4.x release carries the signed manifest of the 3.x line, attached by CI and checked byte for byte;
+   the release tool refuses a damaged, old or different one, and a pre-release cannot be marked as a security release. The
+   channel check treats a missing 4.x manifest as an error and runs right after a release is published.
+6. **Documentation:** the release policy, the roadmap and both guides describe the move from 3.61 to 4.0; the Czech guide
+   says, as the English one, that a restore keeps the new signing key.
+
 ## 4.0.0-beta.1 – the structural cut: 3.x migrations folded into the schema, the update floor at 3.61, export format 3, signature v2 required, the legacy bridge removed (5 December 2026)
 
 The first pre-release of Kaleta 4.0 (docs/ROADMAP.md, "Path to 4.0"). It removes what 3.x kept only for older releases;

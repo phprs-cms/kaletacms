@@ -878,10 +878,11 @@ a save in the builder. User accounts, passwords, keys, tokens and the mail and b
 so the new site keeps its own; imported news belong to you. The import works only on an empty site – a fresh install,
 optionally with a starter site.
 
-The content file `obsah.json` in the archive is versioned, and its `README.txt` describes it. Kaleta 3.14 writes format 2
-(Czech table and column names), which every Kaleta since 1.8 imports, and reads format 3 too: the same content under the
-English names of the rename map (`pages`, `news`, `tags`, `slug`, `language`…), which Kaleta 4.0 will write. Dates stay in
-the site's own time in both.
+The content file `obsah.json` in the archive is versioned, and its `README.txt` describes it. Kaleta 4.0 writes format 3:
+the header and the names of the tables are English (`pages`, `news`, `tags`…), the columns are named as in the database, and
+the header says the time zone of the dates, which stay in the site's own time. It also reads format 2, so exports of Kaleta
+2.0 to 3.61 import as before; an export of Kaleta 1.x has to be imported into a 3.x site first and exported again. An older
+Kaleta does not import an export of a newer one.
 
 **One page** travels too: **Pages → Export** downloads a JSON file with the page's build, the shared classes it uses and
 its components (including components inside components). **Pages → Import** on another site creates the page hidden,
@@ -1008,6 +1009,13 @@ and the sealed private files).
 
 Without a connection to the storage the manual way still works: upload `kaleta-….sql.gz.enc` over FTP into
 `storage/zalohy/` and the `media/` folder into the site's root, then restore it with the recovery key.
+
+**A new major version (3.61 → 4.0)** never installs itself. Update to 3.61 first – 4.0 installs only over it – and let it finish
+updating the database. Then Settings → Backups and updates shows what 4.0 changes: read it, tick **I have read what
+changes** and choose **Back up and update to 4.0…**. A database backup is made first; keep a copy of it and of the files
+outside the server too, because there is no way back by a click. While something is half-done (an import, a restore, a
+newsletter being sent), the tab says what to finish. A backup from before 3.61 cannot be restored in 4.0 – restore it in
+3.61, then update. Addresses, content and Claude connections stay as they are.
 
 **PHP extensions (3.57):** Kaleta needs `pdo_mysql`, `mbstring`, `sodium` and, from 3.59, `dom` (the installer refuses
 to install without them) and uses `gd`, `fileinfo`, `curl`, `zip`, `exif` and `intl` when the server has them. Every
@@ -1232,6 +1240,9 @@ The fleet console is for agencies and IT teams who look after several Kaleta sit
 an update waiting, a certificate about to expire; the inbox collects what waits on every site, and each site keeps its
 history and its tasks. Sites belong to customers: the console makes a monthly report for each customer and sends alerts by
 your rules. New versions reach the sites in rings, so your test sites get them first.
+Update the console to a new major version first. Sites still on the older major version then show "Waits for the major
+update": the console never installs a major version, its administrator starts it on the site after a backup. Such sites do
+not hold back the others.
 
 **Reporting to a console.** On each site, Settings → Reporting to a console pairs it with the console: make a pairing key
 in Fleet → Add a site and paste it here (it is valid for 24 hours and only once). The site then sends a signed report every

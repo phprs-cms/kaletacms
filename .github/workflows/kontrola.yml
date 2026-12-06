@@ -133,11 +133,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with: { php-version: '8.4', coverage: none }
+        with: { php-version: '8.4', extensions: 'sodium, zip', coverage: none }
       - name: JavaScript syntax (node --check)
         run: git ls-files -z '*.js' '*.mjs' | xargs -0 -n1 node --check
       - name: Migration numbers
         run: php tools/check-migrations.php
+      - name: The 3.x update manifest every 4.x release carries
+        # 4.0 (REL-4): tools/channel/aktualizace.json is validly signed, of the 3.x line and fresh (offline) – Vydání attaches it
+        # to the draft of a tag only after this passed. It starts to fail 46 days after signing: docs/RELEASING.md, The 3.x manifest.
+        # Every branch is checked by its own copy: a 4.x maintenance branch takes the re-signed file over from main
+        run: |
+          php tools/check-channel.php --copy || { echo "::error::tools/channel/aktualizace.json: on main sign it again; on a maintenance branch take the file over from main (docs/RELEASING.md, The 3.x manifest)"; exit 1; }
   bezpecnost:
     runs-on: ubuntu-latest
     steps:

@@ -15,7 +15,7 @@ $u5520Codes = array_filter((new ReflectionClass(Updater::class))->getConstants()
 ksort($u5520Codes);
 check('3.59 CORE-10: the exception codes of Core\Updater are known and every one is distinct', [
     array_keys($u5520Codes), count(array_unique($u5520Codes)) === count($u5520Codes), Updater::SOURCE_REFUSED,
-], [['BUSY', 'RESTORE_FAILED', 'SOURCE_REFUSED', 'STALE', 'WRONG_CHANNEL'], true, 3914]);
+], [['BUSY', 'NO_STABLE', 'RESTORE_FAILED', 'SOURCE_REFUSED', 'STALE', 'WRONG_CHANNEL'], true, 3914]);
 
 // what the administrator reads: a refused source changed nothing, a rollback that left files behind says what to do
 $u5520Failure = new ReflectionMethod(Kaleta\Admin\Modules\Settings::class, 'updateFailure');

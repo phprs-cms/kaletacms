@@ -48,7 +48,7 @@ uasort($problems, fn (array $a, array $b): int => ($b['stav'] === 'chyba') <=> (
 <?php if (($major ?? null) !== null): // 3.15: the next major version is on its own update source ?>
 <fieldset id="major-update">
 <legend><?= e(t('New major version')) ?></legend>
-<p class="hlaska hlaska-ok"><?= e(t('Kaleta %s is available – read what changes, back up, then update.', (string) $major['verze'])) ?> <a href="<?= e($app->url('admin.php?module=settings&tab=backups#major-update')) ?>"><?= e(t('Backups and updates')) ?></a></p>
+<p class="hlaska hlaska-ok"><?= e(t('Kaleta %s is available – read what changes, back up, then update.', Kaleta\Core\Updater::versionLabel((string) $major['verze']))) ?> <a href="<?= e($app->url('admin.php?module=settings&tab=backups#major-update')) ?>"><?= e(t('Backups and updates')) ?></a></p>
 </fieldset>
 <?php endif ?>
 <fieldset>

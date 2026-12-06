@@ -15,6 +15,8 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 <p class="hlaska"><?= e(t('No update source is set yet. Upload a new version via FTP (overwrite all files except config.php, media/ and storage/); the database will be adjusted automatically.')) ?></p>
 <?php elseif ($update['refused']): ?>
 <div class="hlaska hlaska-chyba"><p><?= e(t('Kaleta refused the update information it received, so nothing is offered or installed. Usually this clears itself within a day; if it is still here after a week, write to info@kaletacms.com (include this message).')) ?></p><?= $developer((string) $update['chyba']) ?></div>
+<?php elseif ($update['no_stable']): // 4.0 (REL-7): the source answers, its Stable channel has no release of this major yet ?>
+<p class="hlaska hlaska-varovani"><?= e($update['chyba']) ?></p>
 <?php elseif ($update['chyba'] !== null): ?>
 <p class="hlaska hlaska-chyba"><?= e($update['chyba']) ?></p>
 <?php elseif ($update['vyzaduje_php'] !== null): ?>
@@ -64,11 +66,11 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 <?php $field('auto_updates', 'Install security updates automatically', 'ano', 'Recommended. Applies only to releases marked as security releases; you install regular versions yourself. The system checks for updates twice a day, backs up the database before installing and e-mails the result to the site e-mail.'); ?>
 <?php $field('update_url', 'Custom update source', 'url', 'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.', 'placeholder="https://"'); ?>
 </fieldset>
-<?php if (($major ?? null) !== null): $majorVersion = (string) $major['verze']; // 3.15: the next major version, from its own update source ?>
+<?php if (($major ?? null) !== null): $majorVersion = (string) $major['verze']; $majorLabel = Kaleta\Core\Updater::versionLabel($majorVersion); // 3.15: the next major version, from its own update source; 4.0 (REL-8): a pre-release says so ?>
 <fieldset id="major-update">
 <legend><?= e(t('New major version')) ?></legend>
 <div class="hlaska">
-	<p><strong><?= e(t('Kaleta %s is available – read what changes, back up, then update.', $majorVersion)) ?></strong><?= !empty($major['vydano']) ? ' (' . e(format_date((string) $major['vydano'])) . ')' : '' ?></p>
+	<p><strong><?= e(t('Kaleta %s is available – read what changes, back up, then update.', $majorLabel)) ?></strong><?= !empty($major['vydano']) ? ' (' . e(format_date((string) $major['vydano'])) . ')' : '' ?></p>
 <?php if (($major['zmeny'] ?? []) !== []): ?>
 	<ul><?php foreach ($major['zmeny'] as $change): ?><li><?= e($change) ?></li><?php endforeach ?></ul>
 <?php endif ?>
@@ -81,7 +83,7 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 	<p class="napoveda"><?= e(Kaleta\Core\Updater::missingExtensionsText($majorVersion, $majorMissing)) ?></p>
 <?php else: ?>
 	<p><label><input type="checkbox" name="precteno" value="1"> <?= e(t('I have read what changes')) ?></label></p>
-	<p><button class="navigace" type="submit" name="verze" value="<?= e($majorVersion) ?>" formaction="<?= e($module->url('update_major')) ?>" data-potvrdit="<?= e(t('Update to Kaleta %s? A database backup is created first; the update cannot be undone by a click – going back means restoring that backup and the files of this version.', $majorVersion)) ?>"><?= e(t('Back up and update to %s', $majorVersion)) ?></button></p>
+	<p><button class="navigace" type="submit" name="verze" value="<?= e($majorVersion) ?>" formaction="<?= e($module->url('update_major')) ?>" data-potvrdit="<?= e(t('Update to Kaleta %s? A database backup is created first; the update cannot be undone by a click – going back means restoring that backup and the files of this version.', $majorLabel)) ?>"><?= e(t('Back up and update to %s', $majorVersion)) ?></button></p>
 <?php endif ?>
 </div>
 </fieldset>
