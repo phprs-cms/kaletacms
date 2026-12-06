@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kaleta\Builder\Elements;
 
-use Kaleta\Core\Images;
 use Kaleta\Builder\Context;
 use Kaleta\Builder\Element;
 
@@ -48,7 +47,7 @@ final class Image extends Element
             return $k->editor ? '<div' . $a . ' style="display:grid;place-items:center;min-height:10rem;background:var(--ka-barva-plocha);color:var(--ka-barva-tlumeny)">' . e(t('Choose an image')) . '</div>' : '';
         }
         $src = $k->image($o['src']);
-        $srcset = Images::srcset(ltrim(preg_replace('#^' . preg_quote($k->app->request->basePath(), '#') . '/#', '', $src) ?? $src, '/'), $k->app->request->basePath());
+        $srcset = $k->srcset($src);
         $labelText = $o['popisek'] !== '';
         $priority = match ($o['priorita']) {
             true, '1' => true,

@@ -101,7 +101,7 @@ final class ItemNavigation extends Element
 
             return '<a class="ka-pd-' . ($rel === 'prev' ? 'predchozi' : 'dalsi') . '" href="' . e($url) . '" rel="' . $rel . '"'
                 . (empty($o['nazvy']) ? ' aria-label="' . e($label . ': ' . $row['nazev']) . '"' : '') . '>'
-                . ($image !== '' ? '<img src="' . e($k->image($image)) . '" alt="" loading="lazy" decoding="async">' : '') . $text . '</a>';
+                . ($image !== '' ? '<img' . $k->lazySource($image, '72px') . ' alt="" loading="lazy" decoding="async">' : '') . $text . '</a>';
         };
 
         $rtl = \Kaleta\Core\Language::isRtl(\Kaleta\Core\Language::code()); // the previous item lies to the right in Arabic

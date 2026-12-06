@@ -86,7 +86,7 @@ final class Hotspots extends Element
             $list .= '<li><strong>' . e($point['nazev']) . '</strong>' . ($text !== '' ? ' – ' . $text : '') . '</li>';
         }
 
-        return '<div' . Text::withClass($a, 'ka-hotspoty') . '><div class="ka-hotspoty-obraz"><img src="' . e($k->image($o['src'])) . '" alt="' . e($o['alt']) . '" loading="lazy">' . $points . '</div>'
+        return '<div' . Text::withClass($a, 'ka-hotspoty') . '><div class="ka-hotspoty-obraz"><img' . $k->lazySource($o['src'], '(max-width: 900px) 100vw, 900px') . ' alt="' . e($o['alt']) . '" loading="lazy">' . $points . '</div>'
             . ($list !== '' ? '<ol class="ka-hotspoty-seznam">' . $list . '</ol>' : '') . '</div>';
     }
 }

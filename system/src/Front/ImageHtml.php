@@ -87,9 +87,14 @@ final class ImageHtml
         }
         $computed = 0;
         foreach ($known as $path => $o) {
-            if ($o['barva'] === '' && $computed < self::PER_REQUEST) {
+            $file = KALETA_ROOT . '/' . ($o['nahl_poloha'] !== '' ? $o['nahl_poloha'] : $path);
+            if (str_ends_with($path, '.webp') && str_starts_with((string) $o['barva'], '#') && Images::transparentWebp($file)) {
+                // 4.0.2: before, a WebP with transparency got a color too – it is taken back the first time the image is shown
+                $known[$path]['barva'] = '-';
+                $db->update('media', ['barva' => '-'], ['ido' => $o['ido']]);
+            } elseif ($o['barva'] === '' && $computed < self::PER_REQUEST) {
                 $computed++;
-                $known[$path]['barva'] = Images::color(KALETA_ROOT . '/' . ($o['nahl_poloha'] !== '' ? $o['nahl_poloha'] : $path)) ?: '-';
+                $known[$path]['barva'] = Images::color($file) ?: '-';
                 $db->update('media', ['barva' => $known[$path]['barva']], ['ido' => $o['ido']]); // „-“ = cannot be determined, do not try again
             }
         }
@@ -105,7 +110,7 @@ final class ImageHtml
                 $toAdd .= ' width="' . (int) $o['obr_width'] . '" height="' . (int) $o['obr_height'] . '"';
             }
             // background color only for photos: a PNG is often a logo or an illustration with transparency and a colored
-            // rectangle would show through behind it;
+            // rectangle would show through behind it (a transparent WebP has no color, Images::color);
             // focal point: where the crop centers when the photo fills a different shape (object-fit: cover)
             $style = (strtolower($m[4]) !== 'png' && preg_match('/^#[0-9a-f]{6}$/D', (string) $o['barva']) ? 'background-color:' . $o['barva'] . ';' : '')
                 . (preg_match('/^\d{1,3}% \d{1,3}%$/D', (string) ($o['ohnisko'] ?? '')) ? 'object-position:' . $o['ohnisko'] . ';' : '');

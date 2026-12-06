@@ -50,12 +50,14 @@ final class News extends Element
         $reader = new NewsRepository($k->app->db(), $k->app->settings(), $k->app->request->basePath());
         // with slugs per language (3.9) two versions may share a category slug: the version shown comes first
         $idt = $o['kategorie'] === '' ? null : $k->app->db()->value('SELECT idt FROM {kategorie} WHERE seo_link = ? ORDER BY jazyk = ? DESC LIMIT 1', [$o['kategorie'], \Kaleta\Core\Language::siteColumn()]);
-        [$news] = $idt === null ? $reader->listPublished(1, (int) $o['pocet']) : $reader->inCategory((int) $idt, 1, (int) $o['pocet']);
+        [$news] = $idt === null ? $reader->listPublished(1, (int) $o['pocet'] + 1) : $reader->inCategory((int) $idt, 1, (int) $o['pocet'] + 1);
+        // 4.0.2: on the page of a news item the list leaves out the item being read – one more was asked for, so the count stays
+        $news = array_filter($news, fn (array $n): bool => !self::isShown($k->url('novinky/' . $n['seo_link']), $k->path));
         $html = '';
-        foreach ($news as $n) {
+        foreach (array_slice($news, 0, (int) $o['pocet']) as $n) {
             $url = $k->url('novinky/' . $n['seo_link']);
             $html .= '<article class="ka-novinka">'
-                . ($o['obrazky'] && $n['obrazek'] !== '' ? '<img src="' . e($n['obrazek']) . '" alt="" loading="lazy">' : '')
+                . ($o['obrazky'] && $n['obrazek'] !== '' ? '<img' . $k->lazySource($n['obrazek'], '(max-width: 700px) 100vw, 400px') . ' alt="" loading="lazy">' : '')
                 . '<time datetime="' . e(date('c', strtotime($n['datum']))) . '">' . e(format_date($n['datum'])) . '</time>'
                 . '<h3><a href="' . e($url) . '">' . e($n['titulek']) . '</a></h3>'
                 . '<p>' . e(mb_strimwidth(trim(html_entity_decode(strip_tags($n['uvod']), ENT_QUOTES | ENT_HTML5)), 0, 180, '…')) . '</p></article>';
@@ -65,5 +67,11 @@ final class News extends Element
         }
 
         return '<div' . $a . '>' . $html . '</div>';
+    }
+
+    /** Is the address of a news item the page being shown (Context::$path)? A trailing slash does not matter. */
+    public static function isShown(string $url, string $path): bool
+    {
+        return $path !== '' && rtrim($url, '/') === rtrim($path, '/');
     }
 }
