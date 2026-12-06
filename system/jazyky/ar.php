@@ -720,7 +720,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => 'لا يستطيع الخادم استخدام FTP المشفّر (FTPS). أرسل النسخ الاحتياطية إلى تخزين S3، أو نزّلها يدويًا.',
     'to an FTP server with FTPS encryption (another host, home NAS)' => 'إلى خادم FTP بتشفير FTPS (استضافة أخرى، أو جهاز NAS منزلي)',
     'The builder needs a larger screen.' => 'تحتاج أداة البناء إلى شاشة أكبر.',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => 'أنشئ الصفحات على حاسوب أو جهاز لوحي. على الهاتف، عدّل النصوص بزر “عدّل هنا” مباشرة على الموقع.',
     'Back to the administration' => 'العودة إلى لوحة الإدارة',
     'Please confirm that you want to receive news at %s.' => 'يرجى تأكيد رغبتك في تلقي الأخبار على %s.',
     'Do you really no longer want to receive news at %s?' => 'هل تريد حقًا التوقف عن تلقي الأخبار على %s؟',

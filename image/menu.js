@@ -26,6 +26,9 @@ document.addEventListener('DOMContentLoaded', function () {
 	const BASE = adminUrl.replace(/\/admin\.php(?:[?#].*)?$/, '');
 	const withoutBase = (url) => (BASE !== '' && url.startsWith(BASE + '/') ? url.slice(BASE.length) : url);
 	let dragged = null;
+	// 4.0.1: the guard of unsaved changes (image/admin.js, form[data-unsaved]) hears typing and choosing itself; what changes the
+	// items without an input event (arrows, dragging, adding, removing) says so here
+	const changed = () => { formEl.kaletaChanged = true; formEl.setAttribute('data-unsaved-changed', ''); };
 
 	function el(tag, attributes, ...children) {
 		const e = document.createElement(tag);
@@ -54,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		const j = i + direction;
 		if (j < 0 || j >= p.length) { return; }
 		[p[i], p[j]] = [p[j], p[i]];
+		changed();
 		render([...path.slice(0, -1), j]);
 	}
 	function indent(path) {
@@ -62,6 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (!canIndent(arr[i], path)) { return; }
 		const [p] = arr.splice(i, 1);
 		arr[i - 1].deti.push(p);
+		changed();
 		render([...path.slice(0, -1), i - 1, arr[i - 1].deti.length - 1]);
 	}
 	function outdent(path) {
@@ -70,6 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		const [p] = field(path).splice(path[path.length - 1], 1);
 		const target = field(parentPath);
 		target.splice(parentPath[parentPath.length - 1] + 1, 0, p);
+		changed();
 		render([...parentPath.slice(0, -1), parentPath[parentPath.length - 1] + 1]);
 	}
 	function remove(path) {
@@ -78,6 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		const [p] = arr.splice(i, 1);
 		// the submenu of a removed item moves one level up, it does not disappear
 		arr.splice(i, 0, ...p.deti);
+		changed();
 		render(null);
 	}
 
@@ -131,6 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (path.length > 1) { p2.deti = []; }
 			destination.splice(destination.indexOf(target), 0, p2);
 			dragged = null;
+			changed();
 			render(null);
 		});
 		if (p.deti.length) {
@@ -159,6 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		}
 		if (type === 'odkaz') { newVersion.url = ''; newVersion.nove_okno = false; }
 		items.push(newVersion);
+		changed();
 		render([items.length - 1]);
 	}));
 

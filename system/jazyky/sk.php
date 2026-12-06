@@ -700,7 +700,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => 'Server nepodporuje šifrované FTP (FTPS). Zálohu posielajte do úložiska S3 alebo si ju sťahujte ručne.',
     'to an FTP server with FTPS encryption (another host, home NAS)' => 'na FTP server so šifrovaním FTPS (iný hosting, domáci NAS)',
     'The builder needs a larger screen.' => 'Builder potrebuje väčšiu obrazovku.',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => 'Stránky skladajte na počítači alebo tablete. Na telefóne upravíte texty tlačidlom „Upraviť tu“ priamo na webe.',
     'Back to the administration' => 'Späť do administrácie',
     'Please confirm that you want to receive news at %s.' => 'Potvrďte, prosím, že chcete dostávať novinky na %s.',
     'Do you really no longer want to receive news at %s?' => 'Naozaj už nechcete dostávať novinky na %s?',

@@ -720,7 +720,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => 'O servidor não suporta FTP criptografado (FTPS). Envie os backups para um armazenamento S3 ou baixe-os manualmente.',
     'to an FTP server with FTPS encryption (another host, home NAS)' => 'para um servidor FTP com criptografia FTPS (outra hospedagem, NAS doméstico)',
     'The builder needs a larger screen.' => 'O builder precisa de uma tela maior.',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => 'Monte as páginas em um computador ou tablet. No celular, edite os textos com o botão “Editar aqui” diretamente no site.',
     'Back to the administration' => 'Voltar para a administração',
     'Please confirm that you want to receive news at %s.' => 'Confirme que deseja receber novidades em %s.',
     'Do you really no longer want to receive news at %s?' => 'Tem certeza de que não deseja mais receber novidades em %s?',

@@ -107,7 +107,11 @@ $readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::
 <?php endif ?>
 </details>
 <?= $app->view->render('admin/owner_field', ['owners' => $owners, 'owner' => $p['owner_id'] ?? null]) /* 3.24 */ ?>
-<p class="tlacitka"><?php if (!$readOnly): ?><input class="tl" type="submit" value="<?= e(t('Save item')) ?>"> <?php endif ?><a class="navigace" href="<?= e($module->url('items', ['id' => $k['idk']])) ?>"><?= e(t('Back')) ?></a><?php if ($p['idp'] > 0 && Kaleta\Builder\EmailSignature::isPeople($k)): ?>
+<p class="tlacitka"><?php if (!$readOnly): ?><input class="tl" type="submit" value="<?= e(t('Save item')) ?>">
+	<button class="navigace" type="submit" name="po_ulozeni" value="dalsi"><?= e(t('Save and add another')) ?></button>
+	<button class="navigace" type="submit" name="po_ulozeni" value="zustat"><?= e(t('Save and continue')) ?></button>
+	<?php endif ?><?php if ($k['detail'] && $p['idp'] > 0 && $p['zobrazit']): ?><a class="navigace" href="<?= e($app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link'])) ?>" target="_blank" rel="noopener" data-item-on-site><?= e(t('View on site')) ?></a>
+	<?php endif ?><a class="navigace" href="<?= e($module->url('items', ['id' => $k['idk']])) ?>"><?= e(t('Back')) ?></a><?php if ($p['idp'] > 0 && Kaleta\Builder\EmailSignature::isPeople($k)): ?>
 	<a class="navigace" href="<?= e($module->url('signature', ['id' => (int) $k['idk'], 'item' => (int) $p['idp']])) ?>"><?= e(t('E-mail signature')) ?></a><?php endif ?></p>
 </form>
 <?php if (($internalPrices ?? null) !== null): ?>

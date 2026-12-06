@@ -29,7 +29,7 @@ enquiries and what was edited recently; each row opens its record.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
 media, enquiries, customers, deals, quotes, your tasks, job applications, internal files – together with sections,
-settings tabs and actions. Words may come in any order and without diacritics ("dvorak" finds Dvořák); results come in
+settings tabs and actions. A section is also found by what people call it: *footer*, *favicon*, *trash*, *phone*. Words may come in any order and without diacritics ("dvorak" finds Dvořák); results come in
 groups of five, the exact name first, and **+ N more** opens the section's list with the same search. An empty palette
 shows what you opened recently on this sign-in. The **lists** search the same way: a word of the text finds a news item,
 a name in the form an enquiry, phone digits ("777-123") a customer; the list says **Found: N**, marks the words and keeps
@@ -72,7 +72,8 @@ admin warns on every page until the line is removed – register a passkey again
 ## 2. Page builder
 
 Open the builder from **Pages → Builder** (or the “Edit here” link on the site). The middle is the **canvas – the real
-page**, on the left the **Add / Structure** panel, on the right the properties of the selected element.
+page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
+a computer or a tablet; on a phone it offers the page settings and the page itself.
 
 - **Adding:** click an element or a ready-made section in the Add panel, or **drag it onto the canvas** – a blue line shows
   where it will land (a frame means inside a container). Hover over a ready-made section to see its preview. The
@@ -235,7 +236,9 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
 **Content → Collections** are lists of similar things with their own fields – testimonials, team, products, branches, a price list.
 
 1. Create a collection and its fields (short text, longer text, formatted text, image, link, number, date).
-2. Add items.
+2. Add items. *Save and add another* opens the next empty one, *Save and continue* keeps the item open and *View on site*
+   shows it when the collection has item pages. The list has a number field in its **Order** column: type the numbers and
+   press **Save order** once (a smaller number comes earlier).
 3. In the builder, insert a **Collection list**. Its inside is the template for one card – put `{{nazev}}` (name),
    `{{url}}` (item page) or your own field tags into texts, images and links. The Content panel shows the available tags.
    **A row's class by a field (3.58):** under More options, *Class of a row by a field* and lines `value = class`

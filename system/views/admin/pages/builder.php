@@ -9,6 +9,7 @@
  */
 $version = rawurlencode(KALETA_VERSION);
 $language = Kaleta\Core\Language::code();
+$siteUrl = $data['stranka']['adresa'] . ($data['stranka']['zobrazena'] || str_contains($data['stranka']['adresa'], 'build=koncept') ? '' : '?build=koncept');
 ?>
 <!doctype html>
 <html lang="<?= e($language) ?>">
@@ -26,10 +27,12 @@ $language = Kaleta\Core\Language::code();
 <body class="stavitel-telo">
 <?= $app->session->csrfField() ?>
 <noscript><p class="hlaska hlaska-chyba"><?= e(t('The builder needs JavaScript. The page content can also be edited without it in the page form.')) ?></p></noscript>
-<div class="st-uzky" role="note"><p><strong><?= e(t('The builder needs a larger screen.')) ?></strong> <?= e(t('Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.')) ?></p>
-<?php if ($data['adresy']['nastaveni'] !== null): /* 4.0.1: the dashboard opens a page here – a phone still gets to its settings */ ?>
-	<p><a href="<?= e($data['adresy']['nastaveni']) ?>"><?= e($data['textNastaveni'] ?? t('Page settings')) ?></a></p>
+<div class="st-uzky" role="note"><p><strong><?= e(t('The builder needs a larger screen.')) ?></strong> <?= e(t('The content can be changed on a computer or tablet.')) ?></p>
+<?php /* 4.0.1: no word of "Edit here" – on a built page it leads back to this notice. What has no public address (a hidden page, a component, a pop-up) opens as a draft */ ?>
+<?php if ($data['adresy']['nastaveni'] !== null): ?>
+	<p><a href="<?= e($data['adresy']['nastaveni']) ?>"><?= e($data['textNastaveni'] ?? t($data['stranka']['nadpisy'] ? 'Page settings' : 'Settings')) ?></a></p>
 <?php endif ?>
+	<p><a href="<?= e($siteUrl) ?>"><?= e(t(str_contains($siteUrl, 'build=koncept') ? 'Preview' : 'View on site')) ?></a></p>
 	<p><a href="<?= e($app->url('admin.php')) ?>"><?= e(t('Back to the administration')) ?></a></p></div>
 <div class="st" id="stavitel" hidden></div>
 <script type="application/json" id="stavitel-data"><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

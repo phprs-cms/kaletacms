@@ -610,7 +610,6 @@ window.KALETA_PREKLAD = {
 	"The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.": "El servidor no puede usar FTP cifrado (FTPS). Envía las copias de seguridad a un almacenamiento S3 o descárgalas manualmente.",
 	"to an FTP server with FTPS encryption (another host, home NAS)": "a un servidor FTP con cifrado FTPS (otro hosting, NAS doméstico)",
 	"The builder needs a larger screen.": "El builder necesita una pantalla más grande.",
-	"Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.": "Crea las páginas en un equipo de escritorio o una tableta. En el móvil, edita los textos con el botón “Editar aquí” directamente en el sitio web.",
 	"Back to the administration": "Volver a la administración",
 	"Please confirm that you want to receive news at %s.": "Confirma que quieres recibir noticias en %s.",
 	"Do you really no longer want to receive news at %s?": "¿De verdad ya no quieres recibir noticias en %s?",
