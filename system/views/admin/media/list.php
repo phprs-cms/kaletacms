@@ -95,15 +95,15 @@ $canPublish = $app->auth()->canPublish();
 <form method="post" action="<?= e($module->url('bulk')) ?>">
 <?= $csrf ?>
 <div class="galerie-mrizka">
-<?php foreach ($images as $o): ?>
+<?php foreach ($images as $o): $fileName = basename((string) $o['obr_poloha']); // 4.0.1: a fresh upload has no name (it is the alt text) – the file name tells the tiles apart ?>
 	<figure class="galerie-polozka">
 <?php if ($o['nahl_poloha'] === ''): ?>
-		<a class="galerie-soubor" href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener"><span><?= e(strtoupper(pathinfo($o['obr_poloha'], PATHINFO_EXTENSION))) ?></span></a>
+		<a class="galerie-soubor" href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('Open file %s', $fileName)) ?>"><span><?= e(strtoupper(pathinfo($o['obr_poloha'], PATHINFO_EXTENSION))) ?></span></a>
 <?php else: ?>
-		<a href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener"><img src="<?= e($app->url($o['nahl_poloha'])) ?>" alt="<?= e($o['nazev']) ?>" loading="lazy" width="<?= (int) $o['nahl_width'] ?>" height="<?= (int) $o['nahl_height'] ?>"></a>
+		<a href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('Open file %s', $o['nazev'] !== '' ? $o['nazev'] : $fileName)) ?>"><img src="<?= e($app->url($o['nahl_poloha'])) ?>" alt="<?= e($o['nazev']) ?>" loading="lazy" width="<?= (int) $o['nahl_width'] ?>" height="<?= (int) $o['nahl_height'] ?>"></a>
 <?php endif ?>
 		<figcaption>
-			<strong title="<?= e($o['nazev']) ?>"><?= $o['nazev'] !== '' ? mark_words((string) $o['nazev'], $filter['search']) : e(t('untitled')) ?></strong>
+			<strong<?= $o['nazev'] !== '' ? '' : ' class="galerie-nazev-souboru"' ?> title="<?= e($o['nazev'] !== '' ? $o['nazev'] : $fileName) ?>"><?= mark_words($o['nazev'] !== '' ? (string) $o['nazev'] : $fileName, $filter['search']) ?></strong>
 			<span><?= $o['nahl_poloha'] === '' ? '' : (int) $o['obr_width'] . '&times;' . (int) $o['obr_height'] . ' &middot; ' ?><?= e(Kaleta\Core\Files::size((int) $o['obr_vel'])) ?> &middot; <span><?= e((int) $o['pouzito'] > 0 ? t('used %s×', (int) $o['pouzito']) : t('unused')) ?></span></span>
 <?php if ($o['kde_odkazy'] !== []): // 3.20 (C22): the places as links, not a tooltip ?>
 			<details class="media-pouziti"><summary><?= e(t('Used in')) ?></summary><ul>
@@ -113,7 +113,7 @@ $canPublish = $app->auth()->canPublish();
 			</ul></details>
 <?php endif ?>
 <?php if ($o['nahl_poloha'] !== ''): ?>
-			<input class="galerie-popis" type="text" value="<?= e((string) $o['nazev']) ?>" maxlength="150" placeholder="<?= e(t('Description for screen readers (alt)')) ?>" aria-label="<?= e(t('Description of image %s', $o['nazev'])) ?>" data-popis-media="<?= (int) $o['ido'] ?>" data-adresa="<?= e($module->url('save_caption')) ?>" form="">
+			<input class="galerie-popis" type="text" value="<?= e((string) $o['nazev']) ?>" maxlength="150" placeholder="<?= e(t('Description for screen readers (alt)')) ?>" aria-label="<?= e(t('Description of image %s', $o['nazev'] !== '' ? $o['nazev'] : $fileName)) ?>" data-popis-media="<?= (int) $o['ido'] ?>" data-adresa="<?= e($module->url('save_caption')) ?>" form="">
 <?php endif ?>
 			<span><label><input type="checkbox" name="oznacene[]" value="<?= (int) $o['ido'] ?>"> <?= e(t('označit')) ?></label> &middot; <a href="<?= e($module->url('list', $params + ['edit' => $o['ido'], 'page' => $pageNumber])) ?>#uprav"><?= e(t('description')) ?></a></span>
 <?php if ($o['staged_at'] !== null): ?>

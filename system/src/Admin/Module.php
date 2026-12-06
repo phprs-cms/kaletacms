@@ -177,11 +177,11 @@ abstract class Module
     }
 
     /** @param array<string, mixed> $data */
-    protected function view(string $template, string $heading, array $data = []): Response
+    protected function view(string $template, string $heading, array $data = [], string $record = ''): Response
     {
         $data += ['app' => $this->app, 'module' => $this, 'csrf' => $this->app->session->csrfField()];
 
-        return $this->kernel->page($heading, $this->hubTabs() . $this->app->view->render('admin/' . static::IDENT . '/' . $template, $data));
+        return $this->kernel->page($heading, $this->hubTabs() . $this->app->view->render('admin/' . static::IDENT . '/' . $template, $data), record: $record);
     }
 
     /**

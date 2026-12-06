@@ -4,6 +4,7 @@
  *
  * @var Kaleta\Core\App $app
  * @var string $heading
+ * @var string $record  4.0.1: the open record for the browser tab, before the heading ('' = none)
  * @var string $content  ready-made HTML of the module
  * @var array<string, class-string<Kaleta\Admin\Module>> $modules
  * @var string $active
@@ -85,7 +86,7 @@ if ($user !== null && (isset($modules['requests']) || isset($modules['claude_set
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <script src="<?= e($app->url('image/tema.js')) ?>?v=<?= e(KALETA_VERSION) ?>"></script>
-<title><?= $heading !== '' ? e($heading) . ' – ' : '' ?>Kaleta</title>
+<title><?= $record !== '' ? e($record) . ' · ' : '' ?><?= $heading !== '' ? e($heading) . ' – ' : '' ?><?= e($app->siteTitle()) ?></title>
 <link rel="icon" type="image/svg+xml" href="<?= e($app->url('')) ?>image/kaleta-znacka.svg">
 <link rel="alternate icon" type="image/png" sizes="32x32" href="<?= e($app->url('')) ?>image/kaleta-znacka-32.png">
 <link rel="apple-touch-icon" href="<?= e($app->url('')) ?>image/kaleta-znacka-180.png">

@@ -80,11 +80,11 @@ abstract class SettingsForm extends Module
     }
 
     /** Settings and the screens built on it (Features, Business details, Claude settings, System status) share the templates in admin/settings/. */
-    protected function view(string $template, string $heading, array $data = []): Response
+    protected function view(string $template, string $heading, array $data = [], string $record = ''): Response
     {
         $data += ['app' => $this->app, 'module' => $this, 'csrf' => $this->app->session->csrfField()];
 
-        return $this->kernel->page(static::IDENT === 'settings' ? $heading : static::NAME, $this->hubTabs() . $this->app->view->render('admin/settings/' . $template, $data));
+        return $this->kernel->page(static::IDENT === 'settings' ? $heading : static::NAME, $this->hubTabs() . $this->app->view->render('admin/settings/' . $template, $data), record: $record);
     }
 
     protected function actionList(): Response
@@ -173,7 +173,7 @@ abstract class SettingsForm extends Module
             'cookieScan' => $tab === 'cookies' ? \Kaleta\Core\Privacy::lastScan($settings) : [],
             'statementPage' => $tab === 'cookies' && $settings->int('accessibility_statement_page') > 0
                 ? $this->db->one('SELECT ids, titulek, seo_link, zobrazit, zmeneno FROM {stranky} WHERE ids = ? AND smazano IS NULL', [$settings->int('accessibility_statement_page')]) : null,
-        ]);
+        ], static::IDENT === 'settings' ? t(Modules\Settings::TABS[$tab] ?? '') : '');
     }
 
     protected function actionSave(): Response

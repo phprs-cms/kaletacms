@@ -9077,4 +9077,5 @@ return [
     'Waits for the major update' => 'Čeká na novou hlavní verzi',
     'Waits for the major update: the console never installs a new major version. An administrator starts it on the site itself, in its Backups and updates; after that the site follows its ring again.' => 'Čeká na novou hlavní verzi: konzole novou hlavní verzi nikdy neinstaluje. Spustí ji správce přímo na daném webu, v jeho Zálohách a aktualizacích; potom se web zase řídí svým okruhem.',
     'The Stable channel has no release of Kaleta %d yet, so nothing is offered, not even security fixes. The Latest channel carries it – switch to Latest to get updates.' => 'Stabilní kanál zatím nemá žádné vydání Kalety %d, proto se nic nenabízí, ani bezpečnostní opravy. Vydává ji kanál Nejnovější – přepněte na něj, abyste dostávali aktualizace.',
+    'Open file %s' => 'Otevřít soubor %s',
 ];

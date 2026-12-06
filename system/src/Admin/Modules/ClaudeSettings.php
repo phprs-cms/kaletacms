@@ -25,7 +25,7 @@ final class ClaudeSettings extends SettingsForm
         return 'claude';
     }
 
-    protected function view(string $template, string $heading, array $data = []): Response
+    protected function view(string $template, string $heading, array $data = [], string $record = ''): Response
     {
         // every connector and personal token of every user, newest use first (the secrets themselves are never stored); a
         // connected application is one row per user and client – its last use is that of its access tokens, as in My account (3.11, UX310-19)
@@ -44,7 +44,7 @@ final class ClaudeSettings extends SettingsForm
             \Kaleta\Core\ClaudeInstructions::seen($this->app->settings());
         }
 
-        return parent::view($template, $heading, $data);
+        return parent::view($template, $heading, $data, $record);
     }
 
     /** The dashboard notice about changed instructions for Claude is dismissed without opening the settings (3.15, N44). */

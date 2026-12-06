@@ -71,6 +71,12 @@ final class App
         return $this->settings ??= new Settings($this->db());
     }
 
+    /** The end of every browser tab title in the administration (4.0.1): the name of the site, so tabs of several sites differ. */
+    public function siteTitle(): string
+    {
+        return trim($this->settings()->get('site_name')) ?: 'Kaleta';
+    }
+
     /**
      * The site time zone from Settings applies to PHP and to the database session (PHP writes the dates, queries compare them with NOW()).
      * Both kernels call it right after start; until then the default zone from the bootstrap applies.

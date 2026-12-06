@@ -627,6 +627,28 @@ table.vypis td.stred {
 table.vypis td a {
 	font-weight: 500;
 }
+/* 4.0.1: a list of records keeps room for the name (td.vypis-nazev – the first column may be a checkbox) and a long address
+   breaks; in a wrapper too narrow for one line of actions they wrap instead of leaving it on the right. On a tablet the
+   columns between also get narrower. Below 641 px the rows are cards. */
+@media (min-width: 641px) {
+	table.vypis td.vypis-nazev { min-width: 220px; }
+	table.vypis td.vypis-adresa { min-width: 120px; overflow-wrap: anywhere; }
+	.tab-obal:has(> table.vypis td.akce) { container: vypis / inline-size; }
+	@container vypis (max-width: 1180px) {
+		table.vypis td.akce { white-space: normal; }
+		table.vypis td.akce > :is(button, form) { margin-block: 2px; }
+		table.vypis:has(td.vypis-nazev) :is(th, td) { padding-inline: 12px; }
+		table.vypis td.vypis-nazev ~ td.akce { width: 280px; }
+		table.vypis td.vypis-nazev ~ td.akce > * { margin-left: 0; } /* a dot stands between them – no indent on the next line */
+	}
+	@container vypis (max-width: 880px) {
+		table.vypis:has(td.vypis-nazev) :is(th, td) { padding-inline: 8px; }
+		table.vypis:has(td.vypis-nazev) :is(th, td.cislo) { white-space: normal; }
+		table.vypis td.vypis-nazev { min-width: 180px; }
+		table.vypis td.vypis-adresa { min-width: 90px; }
+		table.vypis td.vypis-nazev ~ td.akce { width: auto; }
+	}
+}
 /* phone: a listing row as a card, each cell with its column label (data-popisek is added by admin.js) – actions are visible without horizontal scrolling */
 @media (max-width: 640px) {
 	.tab-obal:has(> table.vypis-karty) { overflow: visible; border: 0; border-radius: 0; background: none; }

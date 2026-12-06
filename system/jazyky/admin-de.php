@@ -9318,4 +9318,5 @@ return [
     'Waits for the major update' => 'Wartet auf Hauptversion',
     'Waits for the major update: the console never installs a new major version. An administrator starts it on the site itself, in its Backups and updates; after that the site follows its ring again.' => 'Wartet auf Hauptversion: Die Konsole installiert nie eine neue Hauptversion. Ein Administrator startet sie auf der Website selbst, dort unter Backups und Updates; danach folgt die Website wieder ihrem Update-Ring.',
     'The Stable channel has no release of Kaleta %d yet, so nothing is offered, not even security fixes. The Latest channel carries it – switch to Latest to get updates.' => 'Der Kanal „Stabil“ hat noch keine Version von Kaleta %d, daher wird nichts angeboten, auch keine Sicherheitskorrekturen. Sie erscheint im Kanal „Neueste“ – wechseln Sie dorthin, um Updates zu erhalten.',
+    'Open file %s' => 'Datei %s öffnen',
 ];

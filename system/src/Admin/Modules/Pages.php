@@ -111,7 +111,7 @@ final class Pages extends Module
             array_push($params, ...$words);
         }
 
-        $pages = $this->db->all('SELECT ' . \Kaleta\Core\SearchIndex::columns($this->db, 'stranky') . ' FROM {stranky} WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . self::listOrder($trash, $this->db->sortText('titulek')), $params);
+        $pages = $this->db->all('SELECT ' . self::listColumns($this->db) . ' FROM {stranky} WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . self::listOrder($trash, $this->db->sortText('titulek')), $params);
 
         // column "V navigaci" (In navigation): with a custom menu by the menu items (the page or a link to its URL), otherwise the flag v_menu
         foreach ($pages as &$s) {
@@ -136,6 +136,17 @@ final class Pages extends Module
             'waiting' => $waiting,
             'inTrash' => $counts['kos'] ?? 0,
         ]);
+    }
+
+    /**
+     * The columns of the list (4.0.1): every column but the content – the text is not read and a build is only 1 or NULL,
+     * so the list, its labels and DraftAttribution still ask "!== null" without carrying every build of the site.
+     */
+    private static function listColumns(\Kaleta\Core\Db $db): string
+    {
+        $columns = array_diff(explode(', ', \Kaleta\Core\SearchIndex::columns($db, 'stranky')), ['`text`', '`stavba`', '`stavba_koncept`']);
+
+        return implode(', ', $columns) . ', IF(stavba IS NULL, NULL, 1) AS stavba, IF(stavba_koncept IS NULL, NULL, 1) AS stavba_koncept';
     }
 
     /**
@@ -927,6 +938,6 @@ final class Pages extends Module
             // 3.27: the page's tasks (a saved page only), with one click for its review date
             'tasks' => $page['ids'] ? $this->taskPanel(\Kaleta\Core\Comments::page((int) $page['ids']), ['ids' => (int) $page['ids']],
                 ['review' => ($page['review_by'] ?? null) ? (string) $page['review_by'] : null, 'title' => (string) $page['titulek']]) : null,
-        ]);
+        ], $page['ids'] ? (string) $page['titulek'] : '');
     }
 }
