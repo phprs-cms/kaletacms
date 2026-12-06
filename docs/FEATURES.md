@@ -31,7 +31,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   nástroj MCP = zařazení do jednoho z nich (hlídá `tools/unit-tests.php`), v pochybnostech maže. `Auth::user()` nesmí na webu
   založit session anonymnímu návštěvníkovi. Lehké úlohy na pozadí spouští po odpovědi i `admin.php` (`Notifications::afterAdminResponse`).
 - **Adresa webu je nastavení `site_url`,** ne hlavička Host – absolutní adresy ber z `$app->request->origin()`.
-- **Obrázky:** varianty a WebP vznikají v `Core\Images::save()`, `srcset` doplňuje `Front\NewsRepository::prepare()`, rozměry `Front\ImageHtml::complete()`.
+- **Obrázky:** varianty a WebP vznikají v `Core\Images::save()`, `srcset` doplňuje `Front\NewsRepository::prepare()`, v prvcích builderu `Context::lazySource()` (4.0.2), rozměry `Front\ImageHtml::complete()`.
 - **Výpisy novinek nenačítají dlouhé texty** (`Front\NewsRepository::LIST_COLUMNS`) – nový sloupec pro výpis doplň i tam.
 - **Úprava přímo na webu** (`Kernel::editInPlace()`, `views/front/upravit.php`): „Upravit zde“ pro přihlášené s právem; ukládají akce
   `uloz_text` v `Modules\News` a `Modules\Pages`.

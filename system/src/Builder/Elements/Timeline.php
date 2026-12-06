@@ -67,7 +67,7 @@ final class Timeline extends Element
             $html .= '<li class="ka-casova-osa-polozka"><div class="ka-casova-osa-karta">'
                 . ($item['datum'] !== '' ? '<span class="ka-casova-osa-datum">' . e($item['datum']) . '</span>' : '')
                 . ($item['nazev'] !== '' ? '<h3>' . e($item['nazev']) . '</h3>' : '')
-                . ($item['src'] !== '' ? '<img src="' . e($k->image($item['src'])) . '" alt="' . e($item['alt']) . '" loading="lazy">' : '')
+                . ($item['src'] !== '' ? '<img' . $k->lazySource($item['src'], '(max-width: 767px) 100vw, 600px') . ' alt="' . e($item['alt']) . '" loading="lazy">' : '')
                 . $item['obsah'] . '</div></li>';
         }
         if ($html === '') {

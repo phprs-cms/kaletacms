@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Kaleta\Builder;
 
 use Kaleta\Core\App;
+use Kaleta\Core\Files;
+use Kaleta\Core\Images;
 
 /**
  * Render state of one page of the site: what was used (so that the CSS covers only what is needed) across the page build and
@@ -124,5 +126,44 @@ final class Context
     public function image(string $src): string
     {
         return preg_match('#^(https?:)?//|^/#', $src) ? $src : $this->app->request->basePath() . '/' . $src;
+    }
+
+    /** The srcset of an image address that image() gave: the variants made on upload; '' for a foreign, small or unknown image. */
+    public function srcset(string $url): string
+    {
+        if (!preg_match('#media/\d{4}/\d{2}/#', $url)) {
+            return '';
+        }
+
+        return Images::srcset($this->mediaPath($url), $this->app->request->basePath());
+    }
+
+    /**
+     * 4.0.2: src, srcset and sizes of a lazy image inside an element. An image without variants gets only its src. "auto" (the
+     * browser takes the laid-out width) goes with width and height: the browser then leaves the natural size of the image out of
+     * the layout, so height: auto needs the proportions from the attributes.
+     *
+     * @param string $sizes the sizes for browsers that do not know "auto"
+     */
+    public function lazySource(string $src, string $sizes): string
+    {
+        $url = $this->image($src);
+        $html = ' src="' . e($url) . '"';
+        if (($srcset = $this->srcset($url)) === '') {
+            return $html;
+        }
+        $file = KALETA_ROOT . '/' . $this->mediaPath($url);
+        $size = Files::isFile($file) ? @getimagesize($file) : false;
+
+        return $html . ' srcset="' . e($srcset) . '" sizes="' . ($size !== false ? 'auto, ' : '') . $sizes . '"'
+            . ($size !== false ? ' width="' . $size[0] . '" height="' . $size[1] . '"' : '');
+    }
+
+    /** An address of the site without the installation path and the leading slash (media/2026/09/photo.jpg). */
+    private function mediaPath(string $url): string
+    {
+        $base = $this->app->request->basePath();
+
+        return ltrim(str_starts_with($url, $base . '/') ? substr($url, strlen($base)) : $url, '/');
     }
 }

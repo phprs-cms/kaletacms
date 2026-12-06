@@ -65,7 +65,7 @@ final class BeforeAfter extends Element
         if ($o['obrazek_pred'] === '' || $o['obrazek_po'] === '') {
             return $k->editor ? '<div' . $a . ' style="padding:2rem;text-align:center;background:var(--ka-barva-plocha)">' . e(t('Choose the before and after images in the Content panel.')) . '</div>' : '';
         }
-        $figure = fn (string $className, string $src, string $alt, string $label): string => '<figure class="' . $className . '"><img src="' . e($k->image($src)) . '" alt="' . e($alt) . '" loading="lazy">'
+        $figure = fn (string $className, string $src, string $alt, string $label): string => '<figure class="' . $className . '"><img' . $k->lazySource($src, '(max-width: 900px) 100vw, 900px') . ' alt="' . e($alt) . '" loading="lazy">'
             . ($label !== '' ? '<figcaption>' . e($label) . '</figcaption>' : '') . '</figure>';
         $position = (int) $o['delic'];
 

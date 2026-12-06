@@ -290,13 +290,32 @@ final class Images
     }
 
     /**
-     * The srcset attribute for an image from media/ according to the existing variants; an empty string when there are none.
-     *
-     * @param string $path path from the site root without a leading slash (media/2026/09/foto.jpg)
+     * 4.0.2: a WebP with transparency, told from the first bytes of the file (the alpha flag of VP8X and VP8L) – nothing is decoded,
+     * and the encoder sets the flag only when the image really has a transparent pixel. Every other or missing file: false.
      */
-    /** The dominant color of the image as #rrggbb (average over the whole area); null when the file cannot be loaded. */
+    public static function transparentWebp(string $file): bool
+    {
+        $head = Files::isFile($file) ? (string) @file_get_contents($file, false, null, 0, 25) : '';
+        if (strlen($head) < 25 || !str_starts_with($head, 'RIFF') || substr($head, 8, 4) !== 'WEBP') {
+            return false;
+        }
+
+        return match (substr($head, 12, 4)) {
+            'VP8X' => (ord($head[20]) & 0x10) !== 0,
+            'VP8L' => (ord($head[24]) & 0x10) !== 0,
+            default => false,
+        };
+    }
+
+    /**
+     * The dominant color of the image as #rrggbb (average over the whole area); null when the file cannot be loaded or is a WebP with
+     * transparency (4.0.2 – the color is a placeholder behind the image and would show through).
+     */
     public static function color(string $file): ?string
     {
+        if (self::transparentWebp($file)) {
+            return null;
+        }
         $type = is_file($file) ? @getimagesize($file) : false;
         $image = match ($type[2] ?? 0) {
             IMAGETYPE_JPEG => @imagecreatefromjpeg($file),
@@ -348,6 +367,11 @@ final class Images
         return true;
     }
 
+    /**
+     * The srcset attribute for an image from media/ according to the existing variants; an empty string when there are none.
+     *
+     * @param string $path path from the site root without a leading slash (media/2026/09/foto.jpg)
+     */
     public static function srcset(string $path, string $base): string
     {
         // the same image is often on a page several times (lead image, list, block): disk lookups once per request are enough

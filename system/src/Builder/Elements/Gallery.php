@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kaleta\Builder\Elements;
 
-use Kaleta\Core\Images;
 use Kaleta\Builder\Context;
 use Kaleta\Builder\Element;
 
@@ -43,14 +42,13 @@ final class Gallery extends Element
     public static function render(array $p, string $a, string $children, Context $k): string
     {
         $o = $p['obsah'];
-        $base = $k->app->request->basePath();
         $html = '';
         foreach ($o['fotky'] as $f) {
             if ($f['src'] === '') {
                 continue;
             }
             $src = $k->image($f['src']);
-            $srcset = Images::srcset(ltrim(preg_replace('#^' . preg_quote($base, '#') . '/#', '', $src) ?? $src, '/'), $base);
+            $srcset = $k->srcset($src);
             $html .= '<img src="' . e($src) . '"' . ($srcset !== '' ? ' srcset="' . e($srcset) . '" sizes="auto, (max-width: 700px) 50vw, 400px"' : '')
                 . ' alt="' . e($f['alt']) . '" loading="lazy" style="aspect-ratio:' . e($o['pomer']) . '">';
         }
