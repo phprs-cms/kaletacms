@@ -2,8 +2,9 @@ echo "== 4.0.1: the record lists, Recently edited with collection items, browser
 u5861_get() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php${1:+?$1}"; }
 u5861_title() { grep -o -m1 '<title>[^<]*</title>' "$WORK/response" | sed 's/<[^>]*>//g'; }
 u5861_row() { grep -F "$1" "$WORK/response" | head -1; }
-U5861_SITE=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_name'")
-sq "UPDATE ka_nastaveni SET hodnota = 'Acme & Sons 5861' WHERE promenna = 'site_name'" > /dev/null
+# the row may be missing (an earlier section left the default name), so it is kept aside and written whole
+sq "DROP TABLE IF EXISTS ka_u5861_name; CREATE TABLE ka_u5861_name AS SELECT * FROM ka_nastaveni WHERE promenna = 'site_name'; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('site_name', 'Acme & Sons 5861')" > /dev/null
+echo "  (site_name rows before: $(sq "SELECT COUNT(*) FROM ka_u5861_name"))"
 
 # a text page, a page with a published build, a page with a draft only, a collection with a live, a hidden and a trashed item
 U5861_AT=$(site_time '+2 hours')
@@ -36,8 +37,8 @@ u5861_phone() { sed -n '/<div class="st-uzky"/,/<\/div>/p' "$WORK/response"; }
 U5861_PHONE=$(u5861_phone); u5861_get 'module=parts&action=builder&type=hlavicka'
 expect "4.0.1 tab titles: the open page (escaped) and the site's name, the heading of the form unchanged; a new page has no record; the builder names its page first" \
   "$(printf '%s' "$U5861_T1" | grep -c '^Text &amp; &lt;b&gt;5861&lt;/b&gt; · .* – Acme &amp; Sons 5861$')|$U5861_H1|$(printf '%s' "$U5861_T2" | grep -c ' · ')|$(printf '%s' "$U5861_T2" | grep -c ' – Acme &amp; Sons 5861$')|$(printf '%s' "$U5861_T3" | grep -c '^Build 5861 · .* – Acme &amp; Sons 5861$')" "1|0|0|1|1"
-expect "4.0.1 builder on a phone: the notice links to the page's settings next to the way back; a site part, which has no settings, only back" \
-  "$(printf '%s' "$U5861_PHONE" | grep -c "admin\.php?module=pages&amp;action=edit&amp;id=$U5861_BUILD\">")|$(printf '%s' "$U5861_PHONE" | grep -o '<a ' | grep -c .)|$(u5861_phone | grep -o '<a ' | grep -c .)" "1|2|1"
+expect "4.0.1 builder on a phone: the notice links to the page's settings, the page and the way back; a site part, which has no settings, to the site and back" \
+  "$(printf '%s' "$U5861_PHONE" | grep -c "admin\.php?module=pages&amp;action=edit&amp;id=$U5861_BUILD\">")|$(printf '%s' "$U5861_PHONE" | grep -o '<a ' | grep -c .)|$(u5861_phone | grep -o '<a ' | grep -c .)" "1|3|2"
 u5861_get 'module=settings&tab=general'; U5861_T1=$(u5861_title); u5861_get 'module=settings&tab=mail'; U5861_T2=$(u5861_title)
 U5861_NEWS=$(sq "SELECT idc FROM ka_novinky WHERE smazano IS NULL ORDER BY idc LIMIT 1"); u5861_get "module=news&action=edit&id=$U5861_NEWS"; U5861_T3=$(u5861_title)
 curl -s -o "$WORK/response" "$B/admin.php"; U5861_T4=$(u5861_title)
@@ -51,5 +52,5 @@ u5861_get 'module=media&search=img-5861'
 expect "4.0.1 Media: an upload without a name shows its file name (the searched words marked), its link says which file it opens, the alt text stays empty" \
   "$(grep -c "class=\"galerie-nazev-souboru\" title=\"$U5861_FILE\"" "$WORK/response")|$(grep -c "aria-label=\"[^\"]* $U5861_FILE[^\"]*\"><img src=\"[^\"]*\" alt=\"\"" "$WORK/response")" "1|1"
 
-sq "UPDATE ka_nastaveni SET hodnota = '$(printf '%s' "$U5861_SITE" | sed "s/'/''/g")' WHERE promenna = 'site_name'; DELETE FROM ka_stranky WHERE seo_link IN ('text-5861', 'build-5861', 'draft-5861'); DELETE FROM ka_kolekce WHERE seo_link = 'houses-5861'" > /dev/null
+sq "DELETE FROM ka_nastaveni WHERE promenna = 'site_name'; INSERT INTO ka_nastaveni SELECT * FROM ka_u5861_name; DROP TABLE ka_u5861_name; DELETE FROM ka_stranky WHERE seo_link IN ('text-5861', 'build-5861', 'draft-5861'); DELETE FROM ka_kolekce WHERE seo_link = 'houses-5861'" > /dev/null
 mcp delete_media "{\"id\":$(sq "SELECT ido FROM ka_media WHERE obr_poloha LIKE '%img-5861%' LIMIT 1")}" > /dev/null
