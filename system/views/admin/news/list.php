@@ -85,7 +85,7 @@ $trash = $filter['status'] === 'kos';
 <tbody>
 <?php foreach ($news as $c): ?>
 <tr class="nevydany">
-	<td><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></td>
+	<td class="vypis-nazev"><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></td>
 	<td><?= bdi($c['tema_jm']) ?></td>
 	<td class="cislo"><?= e(format_date($c['smazano'], true)) ?></td>
 	<td class="akce"><button class="navigace" type="submit" form="obnov-jeden" name="smaz[]" value="<?= (int) $c['idc'] ?>"><?= e(t('Restore')) ?></button></td>
@@ -114,7 +114,7 @@ $trash = $filter['status'] === 'kos';
 <tbody>
 <?php foreach ($news as $c): ?>
 <tr<?= $c['visible'] ? '' : ' class="nevydany"' ?>>
-	<td><a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>"><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></a><?= $c['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($c['valid_until']))) . '</span>' : '' ?><?= $c['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($c['review_by']))) . '</span>' : '' ?></td>
+	<td class="vypis-nazev"><a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>"><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></a><?= $c['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($c['valid_until']))) . '</span>' : '' ?><?= $c['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($c['review_by']))) . '</span>' : '' ?></td>
 	<td><?= bdi($c['tema_jm']) ?></td>
 	<td><?= bdi($c['autor_jm'] ?: $c['autor_login']) ?></td>
 	<td class="cislo"><?= e(format_date($c['datum'], true)) ?></td>

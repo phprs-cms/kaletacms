@@ -9073,4 +9073,5 @@ return [
     'This backup comes from an older Kaleta than 4.0 can restore. Restore it in Kaleta 3.61, then update to 4.0. Nothing was restored.' => 'Tato záloha pochází ze starší Kalety, než jakou umí 4.0 obnovit. Obnovte ji v Kaletě 3.61 a pak aktualizujte na 4.0. Nic nebylo obnoveno.',
     'This backup was made while Kaleta 3.x was still finishing work on the site. Restore it in Kaleta 3.61, let that work finish, then update to 4.0. Nothing was restored.' => 'Tato záloha vznikla, když Kaleta 3.x ještě dokončovala práci na webu. Obnovte ji v Kaletě 3.61, nechte tu práci dokončit a pak aktualizujte na 4.0. Nic nebylo obnoveno.',
     'The export comes from Kaleta older than 3.2, where Bookings was always on. Its booking services were imported; to use them, switch Bookings on in Extensions.' => 'Export pochází z Kalety starší než 3.2, kde byly Rezervace vždy zapnuté. Jeho rezervační služby se naimportovaly; abyste je mohli používat, zapněte Rezervace v Rozšířeních.',
+    'Open file %s' => 'Otevřít soubor %s',
 ];

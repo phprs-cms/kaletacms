@@ -752,7 +752,7 @@ final class News extends Module
                  FROM {novinky_revize} r LEFT JOIN {uzivatele} u ON u.idu = r.kdo WHERE r.idc = ? ORDER BY r.idr DESC",
                 [(int) $newsItem['idc']],
             ),
-        ]);
+        ], $newsItem['idc'] ? (string) $newsItem['titulek'] : '');
     }
 
     /** Saves the previous form of the news item; the last 20 versions are kept. */

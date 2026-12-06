@@ -7,6 +7,7 @@
 .editor-nastroje { position: sticky; top: var(--ed-lista-top, 0); z-index: 3; display: flex; flex-wrap: wrap; gap: 3px; padding: 5px; border-bottom: 1px solid var(--ed-linka); border-radius: var(--ed-radius) var(--ed-radius) 0 0; background: var(--ed-lista); }
 .editor-nastroje button { min-width: 28px; padding: 3px 8px; border: 1px solid var(--ed-linka); border-radius: var(--ed-radius-maly); background: var(--ed-plocha); color: var(--ed-text); font: inherit; font-size: 12px; cursor: pointer; }
 .editor-nastroje button:hover { border-color: var(--ed-akcent); color: var(--ed-akcent); }
+@media (pointer: coarse) { .editor-nastroje button { min-width: 40px; min-height: 40px; } } /* 4.0.1: a finger, as the list buttons of image/admin.css */
 .editor-html { margin-left: auto; }
 .editor-html[aria-pressed="true"] { background: var(--ed-akcent) !important; color: var(--ed-na-akcentu, #FFFFFF) !important; }
 .editor-plocha { min-height: 380px; max-height: 75vh; overflow-y: auto; padding: 14px 18px; color: var(--ed-text); font: 17px/1.65 Georgia, "Times New Roman", serif; outline: 0; }
@@ -41,6 +42,7 @@
 .galerie-polozka img { display: block; width: 100%; height: 130px; object-fit: cover; background: var(--ed-lista); }
 .galerie-polozka figcaption, .galerie-polozka > span { display: block; padding: 7px 9px; }
 .galerie-polozka figcaption strong, .galerie-polozka > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.galerie-polozka figcaption .galerie-nazev-souboru { color: var(--ed-text-slaby); font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 400; }
 .galerie-polozka figcaption span { display: block; color: var(--ed-text-slaby); }
 /* 3.20 (C22): "Used in" – the places a file is used, as links */
 .galerie-polozka figcaption .media-pouziti { color: var(--ed-text-slaby); }

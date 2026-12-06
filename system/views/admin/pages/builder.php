@@ -17,7 +17,7 @@ $language = Kaleta\Core\Language::code();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <script src="<?= e($app->url('image/tema.js')) ?>?v=<?= $version ?>"></script>
-<title><?= e(t('Builder')) ?>: <?= e($title) ?> – Kaleta</title>
+<title><?= e($title) ?> · <?= e(t('Builder')) ?> – <?= e($app->siteTitle()) ?></title>
 <link rel="icon" type="image/svg+xml" href="<?= e($app->url('')) ?>image/kaleta-znacka.svg">
 <link rel="stylesheet" href="<?= e($app->url('image/admin.css')) ?>?v=<?= $version ?>">
 <link rel="stylesheet" href="<?= e($app->url('image/editor.css')) ?>?v=<?= $version ?>">
@@ -27,6 +27,9 @@ $language = Kaleta\Core\Language::code();
 <?= $app->session->csrfField() ?>
 <noscript><p class="hlaska hlaska-chyba"><?= e(t('The builder needs JavaScript. The page content can also be edited without it in the page form.')) ?></p></noscript>
 <div class="st-uzky" role="note"><p><strong><?= e(t('The builder needs a larger screen.')) ?></strong> <?= e(t('Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.')) ?></p>
+<?php if ($data['adresy']['nastaveni'] !== null): /* 4.0.1: the dashboard opens a page here – a phone still gets to its settings */ ?>
+	<p><a href="<?= e($data['adresy']['nastaveni']) ?>"><?= e($data['textNastaveni'] ?? t('Page settings')) ?></a></p>
+<?php endif ?>
 	<p><a href="<?= e($app->url('admin.php')) ?>"><?= e(t('Back to the administration')) ?></a></p></div>
 <div class="st" id="stavitel" hidden></div>
 <script type="application/json" id="stavitel-data"><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

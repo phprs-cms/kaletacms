@@ -9332,4 +9332,5 @@ return [
     'This backup comes from an older Kaleta than 4.0 can restore. Restore it in Kaleta 3.61, then update to 4.0. Nothing was restored.' => 'Esta copia de seguridad procede de una Kaleta más antigua de lo que la 4.0 puede restaurar. Restáurela en Kaleta 3.61 y después actualice a la 4.0. No se ha restaurado nada.',
     'This backup was made while Kaleta 3.x was still finishing work on the site. Restore it in Kaleta 3.61, let that work finish, then update to 4.0. Nothing was restored.' => 'Esta copia de seguridad se hizo mientras Kaleta 3.x aún terminaba trabajos en el sitio. Restáurela en Kaleta 3.61, deje que esos trabajos terminen y después actualice a la 4.0. No se ha restaurado nada.',
     'The export comes from Kaleta older than 3.2, where Bookings was always on. Its booking services were imported; to use them, switch Bookings on in Extensions.' => 'La exportación procede de una Kaleta anterior a la 3.2, en la que las Reservas estaban siempre activadas. Sus servicios de reserva se han importado; para usarlos, active Reservas en Extensiones.',
+    'Open file %s' => 'Abrir el archivo %s',
 ];

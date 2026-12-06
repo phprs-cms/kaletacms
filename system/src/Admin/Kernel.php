@@ -472,8 +472,11 @@ final class Kernel
             503, ['Content-Type' => 'text/html; charset=utf-8', 'Retry-After' => '3600']);
     }
 
-    /** Wraps the content in the common admin frame (menu, sign-in bar, messages). */
-    public function page(string $heading, string $content, int $status = 200): Response
+    /**
+     * Wraps the content in the common admin frame (menu, sign-in bar, messages). $record (4.0.1) is what the browser tab
+     * names before the heading – the title of the open page or news item, the tab of Settings; printed as it is, never translated.
+     */
+    public function page(string $heading, string $content, int $status = 200, string $record = ''): Response
     {
         $app = $this->app;
         // 3.19 (N3183-2): a user held at the required two-factor gate sees My account only – no module menu, no collection
@@ -483,6 +486,7 @@ final class Kernel
         return Response::html($app->view->render('admin/layout', [
             'app' => $app,
             'heading' => t($heading),
+            'record' => $record,
             'content' => $content,
             'modules' => $app->auth()->user() !== null && !$gated ? $this->modules() : [],
             'gated' => $gated,
@@ -533,11 +537,11 @@ final class Kernel
                 $warnings[] = [$backup === 0 ? t('The site has no database backup yet.') : t('The last database backup is from %s.', format_date(date('Y-m-d H:i:s', $backup))), $this->app->url('admin.php?module=settings&tab=backups')];
             }
         }
-        // recently edited content: pages and news together
+        // recently edited content: pages, news and collection items together; a page with a build opens in the builder (4.0.1)
         $edited = [];
         if (isset($modules['pages'])) {
-            foreach ($db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 6') as $r) {
-                $edited[] = ['druh' => t('Page'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['zmeneno'], 'url' => $this->app->url('admin.php?module=pages&action=edit&id=' . (int) $r['ids']),
+            foreach ($db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept, stavba IS NOT NULL OR stavba_koncept IS NOT NULL AS builder FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 6') as $r) {
+                $edited[] = ['druh' => t('Page'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['zmeneno'], 'url' => $this->app->url('admin.php?module=pages&action=' . ($r['builder'] ? 'builder' : 'edit') . '&id=' . (int) $r['ids']),
                     'stav' => !$r['zobrazit'] ? t('hidden') : ($r['koncept'] ? t('unpublished changes') : '')];
             }
         }
@@ -545,6 +549,12 @@ final class Kernel
             foreach ($db->all('SELECT c.idc, c.titulek, COALESCE(c.zmeneno, c.datum) AS kdy, c.visible, c.datum > ? AS plan FROM {novinky} c WHERE 1 = 1' . $aliasedScope . ' ORDER BY COALESCE(c.zmeneno, c.datum) DESC LIMIT 6', [\Kaleta\Core\Clock::now()]) as $r) {
                 $edited[] = ['druh' => t('News item'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['kdy'], 'url' => $this->app->url('admin.php?module=news&action=edit&id=' . (int) $r['idc']),
                     'stav' => !$r['visible'] ? t('draft') : ($r['plan'] ? t('naplánovaná') : '')];
+            }
+        }
+        if (isset($modules['collections'])) {
+            foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.zobrazit, k.nazev AS kolekce, COALESCE(p.zmeneno, p.datum) AS kdy FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY COALESCE(p.zmeneno, p.datum) DESC LIMIT 6') as $r) {
+                $edited[] = ['druh' => $r['kolekce'], 'titulek' => $r['nazev'], 'kdy' => (string) $r['kdy'], 'url' => $this->app->url('admin.php?module=collections&action=item&id=' . (int) $r['idk'] . '&item=' . (int) $r['idp']),
+                    'stav' => !$r['zobrazit'] ? t('hidden') : ''];
             }
         }
         usort($edited, fn (array $a, array $b): int => strcmp($b['kdy'], $a['kdy']));
