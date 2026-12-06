@@ -367,6 +367,10 @@
 		};
 		form.addEventListener('input', mark);
 		form.addEventListener('change', mark);
+		// 4.0.1: fields that belong to the form by form="…" from outside it (the Order column of collection items)
+		Array.prototype.forEach.call(form.elements, function (field) {
+			if (!form.contains(field)) { field.addEventListener('input', mark); field.addEventListener('change', mark); }
+		});
 	});
 	if (guardedForms.length) {
 		// registered after the confirmation dialog's listener: a submit it (or another check) stopped keeps the changes marked

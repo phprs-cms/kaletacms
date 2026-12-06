@@ -720,7 +720,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => '伺服器無法使用加密 FTP（FTPS）。請將備份傳送到 S3 儲存空間，或手動下載。',
     'to an FTP server with FTPS encryption (another host, home NAS)' => '傳送到使用 FTPS 加密的 FTP 伺服器（其他主機、家用 NAS）',
     'The builder needs a larger screen.' => 'builder 需要較大的螢幕。',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => '請在電腦或平板上建立頁面。在手機上，可直接在網站上使用「在此編輯」按鈕修改文字。',
     'Back to the administration' => '返回後台',
     'Please confirm that you want to receive news at %s.' => '請確認您要在 %s 收到最新消息。',
     'Do you really no longer want to receive news at %s?' => '確定不想再於 %s 收到最新消息嗎？',

@@ -720,7 +720,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => '服务器无法使用加密 FTP（FTPS）。请将备份发送到 S3 存储，或手动下载。',
     'to an FTP server with FTPS encryption (another host, home NAS)' => '发送到使用 FTPS 加密的 FTP 服务器（其他主机、家用 NAS）',
     'The builder needs a larger screen.' => 'Builder 需要更大的屏幕。',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => '请在电脑或平板上搭建页面。在手机上，您可以直接在网站上点击“在此编辑”按钮修改文字。',
     'Back to the administration' => '返回后台',
     'Please confirm that you want to receive news at %s.' => '请确认您希望通过 %s 接收新闻。',
     'Do you really no longer want to receive news at %s?' => '确定不再通过 %s 接收新闻吗？',

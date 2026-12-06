@@ -1557,6 +1557,7 @@ label.galerie-vyfotit { display: none; }
 .kolega-foto { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
 .volby-pod-sebou label { display: block; margin-bottom: 6px; }
 input[type="number"].textpole.cislo-kratke { width: 4.5em; }
+input[type="number"].textpole.cislo-poradi { width: 5.5em; }
 
 /* content hygiene (2.14): bulk actions under lists, the content check in the editor, the media clean-up and the translation overview */
 .hromadne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }

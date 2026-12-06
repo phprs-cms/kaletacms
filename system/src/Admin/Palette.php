@@ -50,7 +50,8 @@ final class Palette
 
     /**
      * 3.52 (A9): words a section or a settings tab is found by besides its name – searched, never shown. Palette entry
-     * (its query) => keywords; the palette searches them translated and in English.
+     * (its query) => keywords; the palette searches them translated and in English. 4.0.1: every section has them, except the few
+     * whose name says it (the list in tools/tests/unit/5910).
      */
     public const array KEYWORDS = [
         'module=settings&tab=mail' => 'SMTP, e-mail, mail server, sender',
@@ -60,7 +61,32 @@ final class Palette
         'module=settings&tab=seo' => 'Google, search engines, sitemap, robots.txt',
         'module=settings&tab=analytics' => 'Google Analytics, measuring, tracking code',
         'module=settings&tab=company' => 'company details, address, opening hours, registration number',
-        'module=appearance' => 'logo, colours, fonts, styles, look',
+        'module=pages' => 'trash, subpages, home page, publish, hide',
+        'module=news' => 'blog, articles, posts, trash',
+        'module=collections' => 'items, references, team, products, events, trash',
+        'module=media' => 'photos, pictures, images, files, documents, gallery, upload',
+        'module=newsletters' => 'mailing, e-mail campaign, bulk e-mail',
+        'module=business' => 'phone, e-mail, address, opening hours, holidays, branches',
+        'module=enquiries' => 'forms, messages, inbox, contact form, leads',
+        'module=contacts' => 'customers, clients, companies, CRM',
+        'module=bookings' => 'reservations, appointments, calendar, time slots',
+        'module=internal_files' => 'documents, staff, intranet, download',
+        'module=appearance' => 'logo, colours, fonts, styles, look, favicon, site icon',
+        'module=parts' => 'header, footer, 404 page, news template',
+        'module=menu' => 'navigation, links, submenu, footer menu',
+        'module=components' => 'reusable blocks, shared sections, cards',
+        'module=popups' => 'pop-up window, banner, announcement, campaign',
+        'module=stats' => 'visits, visitors, traffic, speed, analytics',
+        'module=changelog' => 'history, log, who changed what',
+        'module=status' => 'health, cron, PHP, database, errors, version',
+        'module=transfer' => 'WordPress, migration, export, download of the site',
+        'module=roles' => 'permissions, access rights, editor, author',
+        'module=extensions' => 'modules, switch on, switch off, plugins',
+        'module=addons' => 'plugins, extensions, third-party code',
+        'module=connectors' => 'Google, Microsoft, calendar, connected services',
+        'module=claude_settings' => 'AI, MCP, assistant, token, connector',
+        'module=fleet' => 'more websites, client sites, console',
+        'module=settings&tab=languages' => 'translations, language versions, English, multilingual',
         'module=redirects' => '301, 404, old addresses',
         'module=users' => 'accounts, permissions, roles',
         'action=account' => 'password, two-factor sign-in, 2FA, passkey, profile',

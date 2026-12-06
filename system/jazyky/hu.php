@@ -720,7 +720,6 @@ return [
     'The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.' => 'A szerver nem tudja használni a titkosított FTP-t (FTPS). Küldje a biztonsági mentéseket S3-tárhelyre, vagy töltse le őket kézzel.',
     'to an FTP server with FTPS encryption (another host, home NAS)' => 'FTPS-titkosítású FTP-szerverre (másik tárhelyszolgáltató, otthoni NAS)',
     'The builder needs a larger screen.' => 'A szerkesztőhöz nagyobb képernyő szükséges.',
-    'Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.' => 'Oldalakat számítógépen vagy tableten építsen. Telefonon a szövegeket a „Szerkesztés itt” gombbal szerkesztheti közvetlenül a weboldalon.',
     'Back to the administration' => 'Vissza az adminisztrációba',
     'Please confirm that you want to receive news at %s.' => 'Kérjük, erősítse meg, hogy a(z) %s címre szeretne híreket kapni.',
     'Do you really no longer want to receive news at %s?' => 'Valóban nem szeretne több hírt kapni a(z) %s címre?',

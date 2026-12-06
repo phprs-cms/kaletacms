@@ -130,7 +130,13 @@
     'action' => [$module->url('item', ['id' => $k['idk']]), t('Add item')]]) ?>
 <?php elseif ($items === []): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'kolekce', 'heading' => t('Nothing matches the filter.'), 'text' => t('Try another word or clear the filter.'), 'action' => [$module->url('items', ['id' => $k['idk']]), t('Clear filter')]]) ?>
-<?php else: ?>
+<?php else:
+    // the address of this list with its filter – for the paging and for the way back after Save order
+    $listQuery = array_filter(['id' => (int) $k['idk'], 'status' => $mine ? 'mine' : null, 'language' => $language, 'category' => $category ?: null, 'search' => $search]
+        + array_combine(array_map(fn (string $key): string => 'field_' . $key, array_keys($fieldFilter)), array_values($fieldFilter)), static fn (mixed $v): bool => $v !== null && $v !== '');
+    $mayPublish = $app->auth()->canPublish(); // 3.35 (N107): a role that does not publish moves hidden items only
+    $orderFields = 0;
+    ?>
 <div class="tab-obal">
 <table class="vypis">
 <thead><tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Název')) ?></th><th scope="col"><?= e(t('Order')) ?></th><?php if ($downloads !== null): ?><th scope="col" title="<?= e(t('Downloads of the stable address /…/latest: the last 30 days / total. Bots are not counted.')) ?>"><?= e(t('Downloads (30 days / total)')) ?></th><?php endif ?><?php if ($applicationCounts !== null): ?><th scope="col"><?= e(t('Applications (new / all)')) ?></th><?php endif ?><th scope="col"><?= e(t('Status')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
@@ -139,7 +145,7 @@
 <tr<?= $p['zobrazit'] ? '' : ' class="nevydany"' ?>>
 	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $p['nazev'])) ?>"></td>
 	<td><a href="<?= e($module->url('item', ['id' => $k['idk'], 'item' => $p['idp']])) ?>"><?= mark_words((string) $p['nazev'], $search) ?></a><?= $p['jazyk'] !== '' ? ' <span class="stitek">' . e(strtoupper($p['jazyk'])) . '</span>' : '' ?><?= $p['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($p['valid_until']))) . '</span>' : '' ?><?= $p['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($p['review_by']))) . '</span>' : '' ?></td>
-	<td><?= (int) $p['poradi'] ?></td>
+	<td><?php if ($mayPublish || Kaleta\Admin\Modules\Collections::isDraft($p)): $orderFields++; ?><input class="textpole cislo-poradi" type="number" name="poradi[<?= (int) $p['idp'] ?>]" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999" form="poradi-polozek" aria-label="<?= e(t('Order of %s', $p['nazev'])) ?>"><?php else: ?><?= (int) $p['poradi'] ?><?php endif ?></td>
 <?php if ($downloads !== null): ?>
 	<td class="cislo stazeni"><?= (int) ($downloads[(int) $p['idp']][0] ?? 0) ?> / <?= (int) ($downloads[(int) $p['idp']][1] ?? 0) ?></td>
 <?php endif ?>
@@ -156,9 +162,11 @@
 </tbody>
 </table>
 </div>
-<?= $app->view->render('admin/paging', ['module' => $module, 'action' => 'items', 'page' => $pageNumber, 'pages' => $pageCount,
-    'query' => ['id' => (int) $k['idk'], 'status' => $mine ? 'mine' : null, 'language' => $language, 'category' => $category ?: null, 'search' => $search]
-        + array_combine(array_map(fn (string $key): string => 'field_' . $key, array_keys($fieldFilter)), array_values($fieldFilter))]) ?>
+<?php if ($orderFields > 0): /* 4.0.1: the fields of the Order column carry form="poradi-polozek", so the rows keep their own small forms */ ?>
+<form id="poradi-polozek" class="hromadne" method="post" action="<?= e($module->url('save_order', $listQuery + ($pageNumber > 1 ? ['page' => $pageNumber] : []))) ?>" data-unsaved><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
+	<button class="navigace" type="submit"><?= e(t('Save order')) ?></button> <span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></form>
+<?php endif ?>
+<?= $app->view->render('admin/paging', ['module' => $module, 'action' => 'items', 'page' => $pageNumber, 'pages' => $pageCount, 'query' => $listQuery]) ?>
 <?= $app->view->render('admin/bulk_actions', ['csrf' => $csrf, 'action' => $module->url('bulk_items'), 'siteLanguages' => $siteLanguages, 'hidden' => ['idk' => (string) (int) $k['idk']],
     // 3.35 (N107): a role that does not publish only hides and trashes its hidden items
     'actions' => ($app->auth()->canPublish() ? ['zobrazit' => t('Publish')] : []) + ['skryt' => t('Hide')] + (empty($noticeBoard) ? ['kos' => t('Move to trash')] : [])]) ?>

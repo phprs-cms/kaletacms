@@ -238,7 +238,7 @@ final class Collections extends Module
             // 3.14: staff copy their own signature in My account – said on a people collection once someone is linked to a record
             'staffSignatures' => !$trash && \Kaleta\Builder\EmailSignature::isPeople($k)
                 && \Kaleta\Builder\TeamRecord::linked($this->db, $this->db->all('SELECT idu, email, team_item_id FROM {uzivatele} WHERE blokovat = 0')) !== [],
-            'items' => $this->db->all('SELECT idp, nazev, seo_link, poradi, zobrazit, jazyk, datum, smazano, valid_until, review_by FROM {kolekce_polozky} WHERE ' . $where
+            'items' => $this->db->all('SELECT idp, nazev, seo_link, poradi, zobrazit, zverejnit_od, jazyk, datum, smazano, valid_until, review_by FROM {kolekce_polozky} WHERE ' . $where
                 . ' ORDER BY ' . ($trash ? 'smazano DESC' : 'jazyk, poradi, ' . $this->db->sortText('nazev')) . ', idp LIMIT ' . self::ITEMS_PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::ITEMS_PER_PAGE), $params)]);
     }
 
@@ -418,7 +418,71 @@ final class Collections extends Module
             return $this->back(trim(t('The item was saved.') . ' ' . $priceWarning), 'item', ['id' => $k['idk'], 'item' => $idp], 'varovani');
         }
 
-        return $this->back(trim(t('The item was saved.') . ' ' . CategoryTree::shownMessage($shown)), 'items', ['id' => $k['idk']]);
+        // 4.0.1: where the button leads – the list, the saved item (zustat, as in News) or the next new one in the same language (dalsi)
+        [$action, $next] = match ($r->post('po_ulozeni')) {
+            'zustat' => ['item', ['item' => $idp]],
+            'dalsi' => ['item', $language !== '' ? ['language' => $language] : []],
+            default => ['items', []],
+        };
+
+        return $this->back(trim(t('The item was saved.') . ' ' . CategoryTree::shownMessage($shown)), $action, ['id' => $k['idk']] + $next);
+    }
+
+    /**
+     * 4.0.1: the order of the items typed right in the list, one save per page of it. Only the numbers that differ are
+     * written, and only to items of this collection outside the trash; a role that does not publish moves hidden items
+     * only (3.35, N107). The content stays as it was, so neither zmeneno (it would mark the translations as outdated) nor
+     * a version is written. The address keeps the filter and the page of the list.
+     */
+    protected function actionSaveOrder(): Response
+    {
+        $k = $this->request->isPost() ? KolekceObsahu::byId($this->db, $this->request->postInt('idk')) : null;
+        if ($k === null) {
+            return $this->back();
+        }
+        $order = self::postedOrder($_POST['poradi'] ?? null);
+        $mayPublish = $this->app->auth()->canPublish();
+        $changed = 0;
+        $items = $order === [] ? [] : $this->db->all('SELECT idp, poradi, zobrazit, zverejnit_od FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL AND idp IN ('
+            . implode(',', array_keys($order)) . ')', [$k['idk']]);
+        foreach ($items as $p) {
+            $number = $order[(int) $p['idp']];
+            if ((int) $p['poradi'] !== $number && ($mayPublish || self::isDraft($p))) {
+                $this->db->update('kolekce_polozky', ['poradi' => $number], ['idp' => (int) $p['idp']]);
+                $changed++;
+            }
+        }
+        $list = ['id' => $k['idk']];
+        foreach (['status', 'language', 'category', ...array_map(fn (array $f): string => 'field_' . $f['klic'], $k['pole']), 'search', 'page'] as $name) {
+            if ($this->request->get($name) !== '') {
+                $list[$name] = $this->request->get($name);
+            }
+        }
+        if ($changed === 0) {
+            return $this->back('No order number was changed.', 'items', $list, 'chyba'); // as the bulk actions: nothing done, nothing logged
+        }
+        \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'save_order', mb_substr($k['seo_link'], 0, 80) . ': ' . $changed);
+        \Kaleta\Core\PageCache::clear();
+
+        return $this->back('The order of the items was saved.', 'items', $list);
+    }
+
+    /**
+     * The order numbers of the list form (poradi[<item>] = number): item => number within the limits of the item form. An
+     * emptied field or one that is not a whole number is left out – it changes nothing. Pure.
+     *
+     * @return array<int, int>
+     */
+    public static function postedOrder(mixed $posted): array
+    {
+        $order = [];
+        foreach (is_array($posted) ? $posted : [] as $idp => $value) {
+            if (is_int($idp) && $idp > 0 && is_string($value) && preg_match('/^-?\d{1,9}$/', trim($value))) {
+                $order[$idp] = max(-9999, min(9999, (int) trim($value)));
+            }
+        }
+
+        return $order;
     }
 
     /** Actions the list does with ticked items (2.14): show, hide, language version, trash. A notice board keeps its notices (2.11). */

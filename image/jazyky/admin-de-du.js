@@ -100,7 +100,6 @@ Object.assign(window.KALETA_PREKLAD, {
 	"These fields have an invalid format and were not saved: %s. Please correct them (they are highlighted); the other settings are saved.": "Diese Felder haben ein ungültiges Format und wurden nicht gespeichert: %s. Bitte korrigiere sie (sie sind hervorgehoben); die übrigen Einstellungen sind gespeichert.",
 	"The state before the restore is in backup %s – please restore it.": "Der Zustand vor der Wiederherstellung befindet sich im Backup %s – bitte stelle es wieder her.",
 	"The server cannot use encrypted FTP (FTPS). Send backups to S3 storage, or download them manually.": "Der Server unterstützt kein verschlüsseltes FTP (FTPS). Sende Backups an einen S3-Speicher oder lade sie manuell herunter.",
-	"Build pages on a computer or tablet. On a phone, edit texts with the “Edit here” button right on the website.": "Erstelle Seiten am Computer oder Tablet. Auf dem Smartphone bearbeitest du Texte mit der Schaltfläche „Hier bearbeiten“ direkt auf der Website.",
 	"Please confirm that you want to receive news at %s.": "Bitte bestätige, dass du News an %s erhalten möchtest.",
 	"Do you really no longer want to receive news at %s?": "Möchtest du an %s wirklich keine News mehr erhalten?",
 	"The application did not register correctly with this website (unknown client or return address). Please connect it again.": "Die Anwendung hat sich auf dieser Website nicht korrekt registriert (unbekannter Client oder Rücksprungadresse). Bitte verbinde sie erneut.",

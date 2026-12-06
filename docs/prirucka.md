@@ -27,7 +27,7 @@ upravovalo; každý řádek otevře svůj záznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
-a akce. Slova můžete psát v libovolném pořadí a bez diakritiky („dvorak“ najde Dvořáka); výsledky přijdou ve skupinách
+a akce. Sekci najde i podle toho, jak se jí běžně říká: *patička*, *favicon*, *koš*, *telefon*. Slova můžete psát v libovolném pořadí a bez diakritiky („dvorak“ najde Dvořáka); výsledky přijdou ve skupinách
 po pěti, přesný název první, a **+ N dalších** otevře seznam sekce se stejným hledáním. Prázdná paleta ukáže, co jste
 v tomto přihlášení naposledy otevřeli. Stejně hledají i **seznamy**: slovo z textu najde novinku, jméno z formuláře
 poptávku, číslice telefonu („777-123“) zákazníka; seznam ukáže **Nalezeno: N**, hledaná slova zvýrazní a hledání drží
@@ -68,7 +68,8 @@ každé stránce, dokud řádek nezmizí – v **Mém účtu** si znovu zaregist
 ## 2. Builder stránek
 
 Builder otevřete v **Stránky → Builder** (nebo odkazem „Upravit zde“ na webu). Uprostřed je **plátno – skutečná stránka
-webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku.
+webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku. Builder potřebuje počítač nebo tablet;
+na telefonu nabídne nastavení stránky a stránku samotnou.
 
 - **Vkládání:** klepněte na prvek nebo hotovou sekci v panelu Přidat, nebo je **přetáhněte na plátno** – modrá čára
   ukáže, kam dopadnou (rámeček = dovnitř kontejneru). Po najetí na hotovou sekci uvidíte její náhled. **Knihovna sekcí**
@@ -222,7 +223,9 @@ Co se má u každého použití lišit, nastavte jako **vlastnosti** (např. Nad
 **Obsah → Kolekce** jsou seznamy podobných věcí s vlastními poli – reference, tým, produkty, pobočky, ceník.
 
 1. Založte kolekci a pole (krátký text, delší text, formátovaný text, obrázek, odkaz, číslo, datum).
-2. Přidejte položky.
+2. Přidejte položky. *Uložit a přidat další* otevře další prázdnou, *Uložit a pokračovat* nechá položku otevřenou
+   a *Zobrazit na webu* ji ukáže, když má kolekce stránky položek. V seznamu je ve sloupci **Pořadí** číselné pole: napište
+   čísla a jednou stiskněte **Uložit pořadí** (menší číslo je dřív).
 3. V builderu vložte prvek **Výpis kolekce**. Jeho vnitřek je vzor jedné karty – do textů, obrázků a odkazů vložte
    značky `{{nazev}}`, `{{url}}` (stránka položky) nebo vlastní pole. Nápověda se značkami se ukáže v panelu Obsah.
    **Třída řádku podle pole (3.58):** pod Další volby nastavíte *Třída řádku podle pole* a řádky `hodnota = třída`
