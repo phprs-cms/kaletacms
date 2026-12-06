@@ -533,7 +533,9 @@ final class Tools
             default => null,
         };
         // 3.11 (UX310-1): sample content of a starter site or a template first – placeholders and sample texts to replace
-        $findings = array_slice([...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),
+        // 4.0.1: a form that notifies nobody comes before everything else – the list is cut to Check::MAX
+        $findings = array_slice([...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')),
+            ...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),
             ...\Kaleta\Builder\Check::builds($build, $target['druh'] === 'stranka'),
             ...\Kaleta\Builder\Check::collections($this->app->db(), $build, $collection, \Kaleta\Builder\Check::MAX, $placeKeys),
             ...\Kaleta\Builder\Check::formLimits($build, \Kaleta\Core\Files::limit(), \Kaleta\Core\Files::postLimit())], 0, \Kaleta\Builder\Check::MAX); // 3.47

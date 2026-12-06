@@ -1373,4 +1373,6 @@ return [
     'We only send news and offers. We will e-mail you a link to confirm the subscription; you can unsubscribe with one click in every e-mail.' => '我們只會寄送最新消息與優惠。我們會以電子郵件寄送確認訂閱的連結；您可以在每封電子郵件中一鍵取消訂閱。',
     'You can also subscribe by ticking the optional box in our forms, which is never ticked in advance; as proof of your consent we keep its wording and the page where you gave it until you unsubscribe (for 30 days if you never confirm the subscription). The enquiry sent with the form also notes that you ticked the box; that note is kept as long as the enquiry.' => '您也可以在我們的表單中勾選選填的核取方塊來訂閱，該方塊從不預先勾選；作為您同意的證明，我們會保留其文字以及您表示同意的頁面，直到您取消訂閱為止（若您從未確認訂閱，則保留 30 天）。透過表單送出的詢問也會記錄您勾選了該方塊，此記錄的保留期限與詢問相同。',
     'Some pages are still being indexed and may be missing.' => '部分頁面仍在建立索引，可能未出現在結果中。',
+    '%s – the file could not be stored' => '%s – 檔案無法儲存',
+    'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => '隨表單傳送的檔案無法儲存，詢問已在不含該檔案的情況下儲存。請檢查資料夾 storage/prilohy 是否可寫入。',
 ];

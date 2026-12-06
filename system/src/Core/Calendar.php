@@ -131,7 +131,7 @@ final class Calendar
 
     /**
      * Registrations of one occurrence: enquiries sent from the item's page (any language version) since the previous
-     * occurrence of a series ended – a weekly class counts its own week.
+     * occurrence of a series ended – a weekly class counts its own week. One sorted as spam takes no place (4.0.1).
      */
     public static function registered(Db $db, array $collection, array $item, array $fields): int
     {
@@ -144,7 +144,7 @@ final class Calendar
             $since = $previous->format(strlen($start) === 10 ? 'Y-m-d 23:59:59' : 'Y-m-d H:i:s');
         }
 
-        return (int) $db->value("SELECT COUNT(*) FROM {poptavky} WHERE zdroj = ? AND (stranka LIKE ? OR stranka LIKE ?) AND datum > ?",
+        return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE zdroj = ? AND (stranka LIKE ? OR stranka LIKE ?) AND datum > ? AND ' . EnquiryVisibility::NOT_SPAM,
             ['kolekce:' . (int) $collection['idk'], '%/' . $collection['seo_link'] . '/' . $item['seo_link'], '%/' . $collection['seo_link'] . '/' . $item['seo_link'] . '?%', $since]);
     }
 

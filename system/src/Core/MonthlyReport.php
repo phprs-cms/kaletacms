@@ -102,19 +102,20 @@ final class MonthlyReport
 
         $enquiries = null;
         if (Extensions::isEnabled($s, 'poptavky')) {
+            // 4.0.1: spam is no enquiry (as in the list, the menu and my work); how much was sorted out is in the care part
             $byPage = [];
-            foreach ($db->all('SELECT stranka AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? GROUP BY stranka ORDER BY n DESC LIMIT 20', [$from, $to]) as $r) {
+            foreach ($db->all('SELECT stranka AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? AND ' . EnquiryVisibility::NOT_SPAM . ' GROUP BY stranka ORDER BY n DESC LIMIT 20', [$from, $to]) as $r) {
                 $p = $path((string) $r['k']);
                 $byPage[$p] = ($byPage[$p] ?? 0) + (int) $r['n'];
             }
             arsort($byPage);
             $enquiries = [
-                'total' => $count('SELECT COUNT(*) FROM {poptavky} WHERE datum >= ? AND datum < ?', [$from, $to]),
-                'forms' => $top('SELECT formular AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? GROUP BY formular ORDER BY n DESC LIMIT ' . self::TOP, [$from, $to], 'form'),
+                'total' => $count('SELECT COUNT(*) FROM {poptavky} WHERE datum >= ? AND datum < ? AND ' . EnquiryVisibility::NOT_SPAM, [$from, $to]),
+                'forms' => $top('SELECT formular AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? AND ' . EnquiryVisibility::NOT_SPAM . ' GROUP BY formular ORDER BY n DESC LIMIT ' . self::TOP, [$from, $to], 'form'),
                 'pages' => array_map(fn (string $p, int $n): array => ['path' => $p, 'n' => $n], array_keys(array_slice($byPage, 0, self::TOP, true)), array_slice($byPage, 0, self::TOP, true)),
-                'unanswered' => $count('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0', []), // still "new" right now – whatever month they came in
+                'unanswered' => $count('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM, []), // still "new" right now – whatever month they came in
                 // 3.26.1: the month before, for the change on the headline tile
-                'previous_total' => $count('SELECT COUNT(*) FROM {poptavky} WHERE datum >= ? AND datum < ?', [$monthStart->modify('first day of last month')->format('Y-m-d H:i:s'), $from]),
+                'previous_total' => $count('SELECT COUNT(*) FROM {poptavky} WHERE datum >= ? AND datum < ? AND ' . EnquiryVisibility::NOT_SPAM, [$monthStart->modify('first day of last month')->format('Y-m-d H:i:s'), $from]),
             ];
             // 3.34 B: job applications left the enquiries in this month or the one it is compared with – the comparison says
             // "counting changed" instead of a drop (the rule of 3.29.1 for visits; an additive key of the stored data)
@@ -165,7 +166,7 @@ final class MonthlyReport
         };
         $claudeOn = Extensions::isEnabled($s, 'claude');
         if (is_array($enquiries)) {
-            $enquiries['categories'] = $section(fn (): array => $top("SELECT kategorie AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? AND kategorie <> '' GROUP BY kategorie ORDER BY n DESC", [$from, $to], 'category')) ?? [];
+            $enquiries['categories'] = $section(fn (): array => $top("SELECT kategorie AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND datum < ? AND kategorie <> '' AND " . EnquiryVisibility::NOT_SPAM . ' GROUP BY kategorie ORDER BY n DESC', [$from, $to], 'category')) ?? [];
         }
         $events = fn (array $types): array => $section(fn (): array => array_map('intval', $db->pairs('SELECT type, COUNT(*) FROM {events} WHERE type IN (' . implode(',', array_fill(0, count($types), '?')) . ') AND created_at >= ? AND created_at < ? GROUP BY type', [...$types, $from, $to]))) ?? [];
         $firewallFrom = Clock::at('-' . Firewall::LOG_DAYS . ' days');

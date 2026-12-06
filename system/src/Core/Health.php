@@ -469,9 +469,16 @@ final class Health
             $add(t('Operation'), t('Problems in the last 7 days'), 'varovani', implode(', ', array_map(fn (string $type, int $n): string => $type . ' ×' . $n, array_keys($problems), $problems)));
         }
         $mailService = MailServices::current($app->settings()); // 3.9: the mail service behind the SMTP server, by name
-        $add(t('Operation'), t('Mail delivery'), $smtp || function_exists('mail') ? 'ok' : 'varovani', $smtp ? ($mailService !== null
+        $transport = $smtp ? ($mailService !== null
             ? t('via %s (SMTP server %s)', MailServices::name($mailService), $app->settings()->get('smtp_host'))
-            : t('via SMTP server %s', $app->settings()->get('smtp_host'))) : (function_exists('mail') ? t('using the server\'s mail() function – SMTP is more reliable (Settings → Mail)') : t('the mail() function is disabled – set up SMTP (Settings → Mail)')));
+            : t('via SMTP server %s', $app->settings()->get('smtp_host'))) : (function_exists('mail') ? t('using the server\'s mail() function – SMTP is more reliable (Settings → Mail)') : t('the mail() function is disabled – set up SMTP (Settings → Mail)'));
+        // 4.0.1: set up is not delivered – messages the queue gave up on; the mail server's own words only on the site itself, without addresses
+        $unsent = Mail::givenUp($db, Clock::at('-7 days'));
+        $add(t('Operation'), t('Mail delivery'), ($smtp || function_exists('mail')) && $unsent['count'] === 0 ? 'ok' : 'varovani', match (true) {
+            $unsent['count'] === 0 => $transport,
+            $details && $unsent['error'] !== '' => t('%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s', $unsent['count'], ErrorLog::clean($unsent['error'])) . ' – ' . $transport,
+            default => t('%d message(s) of the last 7 days could not be sent, see Settings → Mail', $unsent['count']) . ' – ' . $transport,
+        });
         // 3.51 (B6): a newsletter must name its sender; a paused send is cancelled by itself after Mailing::PAUSED_DAYS
         if (Extensions::isEnabled($siteSettings, 'newsletter')) {
             if (SenderIdentity::line($siteSettings, Language::defaults($siteSettings)) === null) {

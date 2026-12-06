@@ -127,7 +127,8 @@ final class Audit
                 $this->add('sample', $where, t('The page text still has placeholders in square brackets (%s) – fill them in or delete them.', implode(', ', array_slice(array_unique($m[0]), 0, 3))), $edit, $url, $target);
             }
             if ($build !== null) {
-                foreach ([...Check::builds($build, true, 50), ...Check::collections($db, $build, null, 50), ...Check::formLimits($build, Files::limit(), Files::postLimit())] as $c) {
+                foreach ([...Check::builds($build, true, 50), ...Check::collections($db, $build, null, 50), ...Check::formLimits($build, Files::limit(), Files::postLimit()),
+                    ...Check::formRecipients($build, $this->app->settings()->get('site_email'))] as $c) {
                     $this->add('build', $where, $c['zprava'], 'admin.php?module=pages&action=builder&id=' . (int) $p['ids'], $url, $target, $c['id']);
                 }
             }
@@ -167,7 +168,8 @@ final class Audit
             $edit = 'admin.php?module=parts&action=builder&type=' . rawurlencode((string) $c['typ']) . ($c['varianta'] !== '' ? '&variant=' . rawurlencode((string) $c['varianta']) : '') . '&language=' . rawurlencode((string) $c['jazyk']);
             $this->links((string) $c['stavba'], $where, $edit, null, ['part' => (string) $c['typ']]);
             $partBuild = (array) Build::fromJson((string) $c['stavba']);
-            foreach ([...Check::builds($partBuild, false, 50), ...Check::formLimits($partBuild, Files::limit(), Files::postLimit())] as $f) {
+            foreach ([...Check::builds($partBuild, false, 50), ...Check::formLimits($partBuild, Files::limit(), Files::postLimit()),
+                ...Check::formRecipients($partBuild, $this->app->settings()->get('site_email'))] as $f) {
                 $this->add('build', $where, $f['zprava'], $edit, null, ['part' => (string) $c['typ']], $f['id']);
             }
         }

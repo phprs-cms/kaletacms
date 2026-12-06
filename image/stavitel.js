@@ -83,6 +83,7 @@
 		stavba: D.stavba && Array.isArray(D.stavba.deti) ? D.stavba : { v: 1, deti: [] },
 		vybrane: null, bp: 'zaklad', stavPrvku: '', levo: 'pridat', pravo: 'obsah', zpet: [], vpred: [], posledniKlic: null, posledniCas: 0,
 		zmeny: !!D.zmeny, uklada: false, skryte: {}, casovac: null, verze: D.verze || '', ulozeno: '', pokusy: 0, prihlaseni: false, konflikt: false, vycistena: null, chyby: {}, sbalene: {}, otevrene: {}, trida: null, tazeny: null, tazeno: null, upravaNaPlatne: false, dialogNaPlatne: false, umistovani: null, lupa: '', vlozeni: null,
+		prijemci: Array.isArray(D.prijemci) ? D.prijemci : [], // forms of the saved draft that notify nobody or not everyone named, found by the server (4.0.1)
 		vzory: Array.isArray(D.vzory) ? D.vzory : [], // sample content of the saved draft, found by the server (3.11, UX310-1)
 	};
 
@@ -248,6 +249,7 @@
 			state.verze = j.verze || state.verze;
 			state.chyby = j.chyby || {};
 			state.vzory = Array.isArray(j.vzory) ? j.vzory : [];
+			state.prijemci = Array.isArray(j.prijemci) ? j.prijemci : [];
 			// the server cleaned the tree (dropped invalid values) – it is taken over only when nothing changed meanwhile and the user is not typing
 			state.vycistena = JSON.stringify(j.stavba) !== sent ? { sent, stavba: j.stavba } : null;
 			adoptSanitized();
@@ -1469,8 +1471,9 @@
 		}
 		// sample content from the starter site or a template (3.11, found by the server): its summary first, the elements
 		// after the other findings, so a finding with "Fix it" is never pushed out of the list
-		const sample = state.vzory.filter((f) => !f.id || find(f.id)).map((f) => [f.id, f.zprava]);
-		return sample.length ? [sample[0], ...findings, ...sample.slice(1)] : findings;
+		const fromServer = (list) => list.filter((f) => !f.id || find(f.id)).map((f) => [f.id, f.zprava]);
+		const sample = fromServer(state.vzory);
+		return [...fromServer(state.prijemci), ...sample.slice(0, 1), ...findings, ...sample.slice(1)];
 	}
 	/**
 	 * Text contrast on the canvas (WCAG AA: 4.5 : 1, large text 3 : 1): the text color against the first opaque surface below it.

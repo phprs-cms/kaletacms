@@ -123,6 +123,44 @@ final class Check
         return $findings;
     }
 
+    /**
+     * Forms whose notification would not reach the people it names (4.0.1): the parts of the recipients and the hidden copy
+     * that are no e-mail address (Front\Forms skips them – {{tokens}} are never filled in there either), and a form with no
+     * usable recipient on a site without its e-mail: its enquiries are only stored. Pure.
+     *
+     * @param array<string, mixed> $build sanitized build
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function formRecipients(array $build, string $siteEmail): array
+    {
+        $findings = [];
+        $walk = static function (array $children) use (&$walk, &$findings, $siteEmail): void {
+            foreach ($children as $p) {
+                if (!is_array($p)) {
+                    continue;
+                }
+                if (($p['typ'] ?? '') === Elements\Form::TYPE) {
+                    $o = is_array($p['obsah'] ?? null) ? $p['obsah'] : [];
+                    $id = isset($p['id']) ? (string) $p['id'] : null;
+                    [$visible, $hidden] = array_map(static fn (string $key): string => is_string($o[$key] ?? null) ? $o[$key] : '', ['prijemce', 'skryta_kopie']);
+                    $invalid = \Kaleta\Front\Forms::invalidRecipients($visible . ' ' . $hidden);
+                    if ($invalid !== []) {
+                        $findings[] = ['id' => $id, 'zprava' => t('The form sends no notification to %s – not a valid e-mail address. Correct Notification e-mails or Hidden copy (Bcc).', implode(', ', $invalid))];
+                    }
+                    if (\Kaleta\Front\Forms::recipients($visible, $hidden, $siteEmail)[0] === []) {
+                        $findings[] = ['id' => $id, 'zprava' => t('Nobody gets an e-mail about what the form sends: it has no valid notification e-mail and the site has no e-mail. Fill in Notification e-mails, or the site e-mail in Settings → General.')];
+                    }
+                }
+                if (is_array($p['deti'] ?? null)) {
+                    $walk($p['deti']);
+                }
+            }
+        };
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : []);
+
+        return $findings;
+    }
+
     /** A server limit for people: "2 MB" for whole megabytes, otherwise as Core\Files::size writes it. */
     private static function megabytes(int $bytes): string
     {

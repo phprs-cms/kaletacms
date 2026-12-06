@@ -25,7 +25,8 @@ final class Report
         $sum = fn (string $sql, array $params = []): int => (int) $db->value($sql, $params);
 
         $traffic = $db->pairs('SELECT den, CONCAT(navstevy, ":", zobrazeni) FROM {stat_dny} WHERE den >= ?', [$since]);
-        $enquiriesByDay = $db->pairs('SELECT DATE(datum), COUNT(*) FROM {poptavky} WHERE datum >= ? GROUP BY DATE(datum)', [$sinceTime]);
+        // 4.0.1: spam is no lead – every enquiry count here leaves it out (EnquiryVisibility::NOT_SPAM)
+        $enquiriesByDay = $db->pairs('SELECT DATE(datum), COUNT(*) FROM {poptavky} WHERE datum >= ? AND ' . EnquiryVisibility::NOT_SPAM . ' GROUP BY DATE(datum)', [$sinceTime]);
         $signupsByDay = $db->pairs('SELECT DATE(datum), COUNT(*) FROM {odberatele} WHERE datum >= ? AND stav = 1 GROUP BY DATE(datum)', [$sinceTime]);
         $daysOut = [];
         for ($i = $days - 1; $i >= 0; $i--) {
@@ -40,7 +41,7 @@ final class Report
         // leads by where they came from; the page of the form counts both enquiries and sign-ups
         $leadsBy = function (string $enquiryColumn, ?string $signupColumn) use ($db, $sinceTime): array {
             $rows = [];
-            foreach ($db->all("SELECT {$enquiryColumn} AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND {$enquiryColumn} <> '' GROUP BY {$enquiryColumn}", [$sinceTime]) as $r) {
+            foreach ($db->all("SELECT {$enquiryColumn} AS k, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND " . EnquiryVisibility::NOT_SPAM . " AND {$enquiryColumn} <> '' GROUP BY {$enquiryColumn}", [$sinceTime]) as $r) {
                 $rows[$r['k']]['enquiries'] = (int) $r['n'];
             }
             if ($signupColumn !== null) {
@@ -103,7 +104,7 @@ final class Report
             'devices' => array_map(fn (array $r): array => ['device' => $r['zarizeni'], 'visits' => (int) $r['n']],
                 $db->all('SELECT zarizeni, SUM(navstevy) AS n FROM {stat_zarizeni} WHERE den >= ? GROUP BY zarizeni ORDER BY n DESC', [$since])),
             'forms' => array_map(fn (array $r): array => ['form' => $r['formular'], 'enquiries' => (int) $r['n']],
-                $db->all('SELECT formular, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? GROUP BY formular ORDER BY n DESC LIMIT 20', [$sinceTime])),
+                $db->all('SELECT formular, COUNT(*) AS n FROM {poptavky} WHERE datum >= ? AND ' . EnquiryVisibility::NOT_SPAM . ' GROUP BY formular ORDER BY n DESC LIMIT 20', [$sinceTime])),
             // pop-up counters are kept since the pop-up was made (or reset), not per day
             'popups' => array_map(fn (array $r): array => ['popup' => $r['nazev'], 'active' => (bool) $r['aktivni'], 'views' => (int) $r['zobrazeni'], 'closes' => (int) $r['zavreni'],
                 'conversions' => (int) $r['konverze'], 'conversion' => (int) $r['zobrazeni'] > 0 ? round(100 * (int) $r['konverze'] / (int) $r['zobrazeni'], 1) : null],
