@@ -245,18 +245,14 @@ final class Pipeline extends Module
         $history = self::history($this->db, $id);
         $draft = $this->takeDraft('deal_draft', $id);
         $target = Comments::deal($id);
-        $enquiry = null;
-        if ($deal['source_enquiry_id'] !== null && isset($modules['enquiries'])) {
-            $enquiry = $this->db->one('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano FROM {poptavky} WHERE idp = ? AND '
-                . EnquiryVisibility::visible($this->db, $this->app->settings(), isset($this->kernel->modules()[\Kaleta\Core\Applications::SECTION])), [$deal['source_enquiry_id']]); // 3.34 second review N6
-        }
+        $enquiry = $this->sourceEnquiry($deal);
 
         return $this->view('detail', $deal['title'], ['d' => $deal, 'stages' => $stages, 'stage' => Deals::stage($this->app->settings(), $deal['stage']),
             'lose' => in_array($lose, array_column(array_filter($stages, fn (array $s): bool => $s['kind'] === 'lost'), 'key'), true) ? $lose : '',
             'history' => $history, 'labels' => array_column($stages, 'label', 'key'),
             'names' => Assignment::labels($this->db, array_values(array_filter([$deal['owner_id'], $deal['created_by'], ...array_column($history, 'user_id')]))),
             'people' => Assignment::candidates($this->db, 'deal', (int) $deal['owner_id']),
-            'canContacts' => isset($modules[Customers::SECTION]), 'enquiry' => $enquiry,
+            'canContacts' => isset($modules[Customers::SECTION]), 'enquiry' => $enquiry, 'canResolveEnquiry' => self::resolvable($deal, $enquiry),
             'contacts' => isset($modules[Customers::SECTION]) ? self::contactChoices($this->db, (int) ($draft['contact_id'] ?? 0) > 0 ? (int) $draft['contact_id'] : $deal['contact_id']) : [],
             'companies' => isset($modules[Customers::SECTION]) ? self::companyChoices($this->db, (int) ($draft['company_id'] ?? 0) > 0 ? (int) $draft['company_id'] : $deal['company_id']) : [],
             'draft' => $draft, 'currency' => $deal['currency'] ?? Deals::defaultCurrency($this->app->settings()), 'today' => Clock::today(),
@@ -267,6 +263,62 @@ final class Pipeline extends Module
             // 3.41: since when it is in its stage and its next step (the open task due first)
             'since' => $deal['closed_at'] === null ? (Deals::stageSince($this->db, [$deal])[$id] ?? null) : null, 'next' => Tasks::nextFor($this->db, [$target])[$target] ?? null,
             'admin' => $this->app->auth()->isAdmin(), 'me' => $this->app->auth()->id()]);
+    }
+
+    /**
+     * The enquiry the deal came from, for whoever may open Enquiries and see that enquiry; null otherwise.
+     *
+     * @param array<string, mixed> $deal Deals::get
+     * @return array<string, mixed>|null
+     */
+    private function sourceEnquiry(array $deal): ?array
+    {
+        $modules = $this->kernel->modules();
+        if ($deal['source_enquiry_id'] === null || !isset($modules['enquiries'])) {
+            return null;
+        }
+
+        return $this->db->one('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav, kategorie FROM {poptavky} WHERE idp = ? AND '
+            . EnquiryVisibility::visible($this->db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])), [$deal['source_enquiry_id']]); // 3.34 second review N6
+    }
+
+    /**
+     * 4.0.6: a closed deal offers to resolve its enquiry while that one is still open (spam is nobody's work).
+     *
+     * @param array<string, mixed> $deal Deals::get
+     * @param array<string, mixed>|null $enquiry sourceEnquiry()
+     */
+    private static function resolvable(array $deal, ?array $enquiry): bool
+    {
+        return $deal['closed_at'] !== null && $enquiry !== null && (int) $enquiry['stav'] < 2 && $enquiry['kategorie'] !== 'spam';
+    }
+
+    /**
+     * 4.0.6: "Resolve enquiry #N too" on a closed deal. The form names only the deal; its enquiry, the rights and both states
+     * are read again here, so a page left open changes nothing. The change log gets the row the enquiry's own button leaves
+     * (Core\ReplyGivenUp reads it).
+     */
+    protected function actionResolveEnquiry(): Response
+    {
+        $id = $this->request->postInt('id');
+        if (!$this->request->isPost()) {
+            return $this->back();
+        }
+        if (!isset($this->kernel->modules()['enquiries'])) {
+            return $this->error('You do not have access to this module.', 403);
+        }
+        $deal = Deals::get($this->db, $id);
+        if ($deal === null) {
+            return $this->error('The deal does not exist.', 404);
+        }
+        $enquiry = $this->sourceEnquiry($deal);
+        if ($enquiry === null || !self::resolvable($deal, $enquiry)) {
+            return $this->back('Nothing changed – the deal is open again or its enquiry is no longer open.', 'detail', ['id' => $id], 'chyba');
+        }
+        Enquiries::setStatus($this->db, $enquiry, 2);
+        ChangeLog::write($this->app, Enquiries::IDENT, 'status', '#' . (int) $enquiry['idp']);
+
+        return $this->back(t('Enquiry #%d is resolved.', (int) $enquiry['idp']), 'detail', ['id' => $id]);
     }
 
     /**

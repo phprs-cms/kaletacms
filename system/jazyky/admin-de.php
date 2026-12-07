@@ -9391,4 +9391,11 @@ return [
     'answers only – AI may cite the site with a link, but not train on its content' => 'nur Antworten – KI darf die Website mit Link zitieren, aber nicht mit ihren Inhalten trainieren',
     '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '„Erlauben“ schließt das Training von KI-Modellen ein. Gemini hat für seine Antworten und das Training nur einen Schalter, „nur Antworten“ schaltet daher beides aus.',
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Die gewöhnliche Suche (Google, Bing und andere) ist von keiner der Optionen betroffen. Ein Assistent kann eine Seite trotzdem öffnen, wenn ihn jemand darum bittet.',
+    'Duplicate as a new draft' => 'Als neuen Entwurf duplizieren',
+    'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Das ist die Kopie, ein neuer Entwurf. Sie geht an alle Bestätigten, solange Sie nichts anderes wählen.',
+    'Chosen news items that are no longer published were left out of the copy.' => 'Ausgewählte News-Beiträge, die nicht mehr veröffentlicht sind, wurden nicht in die Kopie übernommen.',
+    'The site no longer has the language of the original – the copy is set to the site language.' => 'Die Website hat die Sprache des Originals nicht mehr – die Kopie ist auf die Hauptsprache der Website eingestellt.',
+    'Resolve enquiry #%d too' => 'Auch Anfrage #%d erledigen',
+    'Enquiry #%d is resolved.' => 'Anfrage #%d ist erledigt.',
+    'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nichts wurde geändert – der Deal ist wieder offen oder seine Anfrage ist nicht mehr offen.',
 ];

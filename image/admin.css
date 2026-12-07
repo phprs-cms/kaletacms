@@ -1863,6 +1863,7 @@ form.moje-predat select { max-width: 100%; }
 .zakaznik-zapis-kdy label > span { font-weight: 600; color: var(--text-slaby); }
 .zakaznik-udalosti .stitek { margin-left: 6px; }
 .zakaznik-smazat-zapis button.navigace { margin-top: 6px; padding: 2px 10px; font-size: 13px; }
+[data-deal-resolve-enquiry] { margin-top: 8px; }
 .slouceni { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 16px; margin: 0 0 16px; }
 .slouceni-karta { min-width: 0; padding: 16px 18px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
 .slouceni-zustava { border-color: color-mix(in oklch, var(--ok) 45%, var(--linka)); box-shadow: inset 3px 0 0 var(--ok); }

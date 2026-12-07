@@ -568,16 +568,25 @@ final class Enquiries extends Module
         }
     }
 
+    /**
+     * The status of one enquiry the caller may see – from its detail, and (4.0.6) from the closed deal that came from it.
+     *
+     * @param array<string, mixed> $row idp and stav as they are now
+     */
+    public static function setStatus(\Kaleta\Core\Db $db, array $row, int $state): void
+    {
+        // 3.55: resolving ends the waiting for the customer; reopening does not bring it back (review: not even a date a
+        // writer left on the resolved row), and a move back to new ends it too – a new enquiry never waits
+        $ends = $state !== 1 || (int) $row['stav'] === 2;
+        $db->update('poptavky', ['stav' => $state] + ($ends ? ['waiting_since' => null] : []), ['idp' => (int) $row['idp']]);
+    }
+
     protected function actionStatus(): Response
     {
         $row = $this->request->isPost() ? $this->findVisible($this->request->postInt('idp'), 'idp, stav') : null;
         if ($row !== null) {
             $state = $this->request->postInt('stav');
-            $state = isset(self::STATUSES[$state]) ? $state : 1;
-            // 3.55: resolving ends the waiting for the customer; reopening does not bring it back (review: not even a date a
-            // writer left on the resolved row), and a move back to new ends it too – a new enquiry never waits
-            $ends = $state !== 1 || (int) $row['stav'] === 2;
-            $this->db->update('poptavky', ['stav' => $state] + ($ends ? ['waiting_since' => null] : []), ['idp' => $this->request->postInt('idp')]);
+            self::setStatus($this->db, $row, isset(self::STATUSES[$state]) ? $state : 1);
         }
 
         return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.');

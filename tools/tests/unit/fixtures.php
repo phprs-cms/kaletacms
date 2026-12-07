@@ -121,7 +121,7 @@ function unit_admin_parity(): array
         // 3.31: the Pipeline – Claude reads and moves the same deals with list_deals, save_deal, move_deal and pipeline_summary; deleting a
         // deal and changing the stages stay with an administrator
         'pipeline' => ['list' => $dealTool('list_deals'), 'detail' => $dealTool('list_deals'), 'new' => $readOnly, 'search_json' => $readOnly, 'stages' => $readOnly,
-            'save' => $dealTool('save_deal'), 'move' => $dealTool('move_deal'), 'from_enquiry' => $dealTool('save_deal'),
+            'save' => $dealTool('save_deal'), 'move' => $dealTool('move_deal'), 'from_enquiry' => $dealTool('save_deal'), 'resolve_enquiry' => 'update_enquiry',
             'delete' => 'admin: deleting a deal for good is an administrator\'s decision', 'stages_save' => 'admin: the stages of the pipeline are the administrator\'s set-up',
             'comment' => 'admin: the team’s thread on a deal – a person writes it; Claude gets the comments over MCP with the work tools',
             'task' => 'save_task'],
@@ -167,7 +167,7 @@ function unit_admin_parity(): array
         'subscribers' => ['list' => $readOnly, 'csv' => $readOnly, 'delete' => 'admin: subscribers’ addresses stay out of MCP', 'sync' => 'admin: mailing service keys', 'retry' => 'admin: mailing service keys',
             'lift' => 'admin: a person decides that an address works again'], // 3.51
         'newsletters' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'preview' => $readOnly, 'save' => 'draft_newsletter', 'test' => 'send_test_newsletter',
-            'send' => 'send_newsletter', 'unschedule' => 'send_newsletter', 'delete' => 'delete_newsletter',
+            'send' => 'send_newsletter', 'unschedule' => 'send_newsletter', 'delete' => 'delete_newsletter', 'duplicate' => 'draft_newsletter',
             'pause' => 'send_newsletter', 'resume' => 'admin: a person decides whether a stopped send goes on or ends', 'cancel' => 'admin: a person decides whether a stopped send goes on or ends'],
         'categories' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'save' => 'update_category', 'delete' => 'delete_category'],
         'tags' => ['list' => $readOnly, 'save' => 'admin: tags are set with news items (update_news)', 'delete' => 'admin: tags are set with news items (update_news)'],

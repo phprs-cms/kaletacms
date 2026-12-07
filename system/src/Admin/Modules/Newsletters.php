@@ -84,6 +84,24 @@ final class Newsletters extends Module
         return $this->back('The newsletter was saved.', 'edit', ['id' => $id]);
     }
 
+    /** 4.0.6: "Duplicate as a new draft" of any newsletter (Mailing::duplicate) – for whoever may write drafts; opens the copy. */
+    protected function actionDuplicate(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->back();
+        }
+        try {
+            $copy = Mailing::duplicate($this->app, $this->request->postInt('id'));
+        } catch (\InvalidArgumentException $e) {
+            return $this->back(t($e->getMessage()), '', [], 'chyba');
+        }
+        if ($copy['notes'] !== []) {
+            $this->app->session->flash('info', implode(' ', array_map(t(...), $copy['notes'])));
+        }
+
+        return $this->back('This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.', 'edit', ['id' => $copy['id']]);
+    }
+
     /** The e-mail as subscribers get it, for the preview frame; links open in a new window. */
     protected function actionPreview(): Response
     {

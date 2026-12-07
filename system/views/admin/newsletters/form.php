@@ -179,6 +179,9 @@ $locked = $n['status'] === 'scheduled';
 <?php endif ?>
 <div class="navigace-radek akce-dole">
 <a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('All newsletters')) ?></a>
+<?php if ($id > 0): ?>
+<form class="vradku" method="post" action="<?= e($module->url('duplicate')) ?>" data-newsletter-duplicate><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace" type="submit"><?= e(t('Duplicate as a new draft')) ?></button></form>
+<?php endif ?>
 <?php if ($id > 0 && $n['status'] !== 'sending' && $n['status'] !== 'paused'): ?>
 <form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Delete the newsletter?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete the newsletter')) ?></button></form>
 <?php endif ?>

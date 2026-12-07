@@ -75,7 +75,8 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   jen anglicky (v `Translator::TOOLS` se stejným jménem na obou stranách). Testy: `tools/fake-smtp.php` v `tools/test.sh`.
   **Komu půjde (3.54, `Core\Audience`):** `ka_newsletters.audience` (all | language) a `audience_filter` ('' | customers – vyhraný obchod
   nebo nabídka přijatá zákazníkem, přes `contact_id`, jen se zapnutým obchodem nebo nabídkami); každý počet, stráž, pravidlo názvu kampaně
-  i fronta jdou přes `Audience::where`, neznámá hodnota se odmítne (nikdy „všem“). Nový newsletter vždy začíná „všem potvrzeným“.
+  i fronta jdou přes `Audience::where`, neznámá hodnota se odmítne (nikdy „všem“). Nový newsletter vždy začíná „všem potvrzeným“
+  – i kopie (4.0.6, `Mailing::duplicate` přes `save()`: jen obsah a jazyk, nikdy zmrazený e-mail, plán, počty ani komu).
   Stránka newsletteru ukáže počet teď a odešle ho jako `expected`; `send(…, $expected)` ho porovná před vykreslením i v transakci startu
   (`RecipientCountChanged` – nic neodejde, správce potvrdí nový počet). Naplánovaný má komu zamčené, při startu se počítá znovu (prázdný nebo
   nepovolený → zpět do konceptů s důvodem v historii změn a e-mailem autorovi); obnova zálohy ho vrátí do konceptů, když by komu rozšířila
@@ -197,6 +198,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   (hlídá `tools/unit-tests.php`). Retence: poptávka obchodu se drží, dokud je otevřený, a po uzavření ještě po dobu retence; zákazník s otevřeným
   obchodem se neanonymizuje. Smazání/anonymizace zákazníka nechá obchod bez osoby (`Deals::unlinkContacts`) a komentáře na jeho obchodech jdou stejně
   jako jeho vlastní (smazání → pryč, anonymizace → bez textu). Obchody se nežurnálují pro undo.
+  Uzavřený obchod nabídne vyřídit svou otevřenou poptávku (4.0.6, `resolve_enquiry` přes `Enquiries::setStatus`); sám ji nikdy nevyřídí.
 - **CRM pro každý den (3.32):** `Core\RecordTitle` je jediný zobrazovaný název záznamu (poptávka = kdo – co; `Inbox::places` nese `name`
   jen pro toho, kdo má sekci; e-maily, MCP `my_work` a protokol změn ho nepoužívají). Slova Workspace drží `Core\Glossary` + unit test.
   Hodnota obchodu na obrazovce jen přes `Deals::formatValue`/`moneyFormat` (MCP nechává čísla); výchozí měna `Deals::defaultCurrency`

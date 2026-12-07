@@ -9150,4 +9150,11 @@ return [
     'answers only – AI may cite the site with a link, but not train on its content' => 'jen odpovědi – AI smí web citovat s odkazem, ale ne se na jeho obsahu učit',
     '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '„Povolit“ zahrnuje i trénování modelů AI. Gemini má pro své odpovědi a trénování jediný přepínač, takže „jen odpovědi“ vypne obojí.',
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Běžného vyhledávání (Google, Bing a další) se žádná z voleb netýká. Asistent může stránku přesto otevřít, když ho o to člověk požádá.',
+    'Duplicate as a new draft' => 'Duplikovat jako nový koncept',
+    'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Tohle je kopie, nový koncept. Půjde všem potvrzeným, dokud nevyberete jinak.',
+    'Chosen news items that are no longer published were left out of the copy.' => 'Vybrané novinky, které už nejsou vydané, se do kopie nepřevzaly.',
+    'The site no longer has the language of the original – the copy is set to the site language.' => 'Web už nemá jazyk původního newsletteru – kopie je v hlavním jazyce webu.',
+    'Resolve enquiry #%d too' => 'Vyřídit i poptávku #%d',
+    'Enquiry #%d is resolved.' => 'Poptávka #%d je vyřízená.',
+    'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nic se nezměnilo – obchod je znovu otevřený, nebo už není otevřená jeho poptávka.',
 ];

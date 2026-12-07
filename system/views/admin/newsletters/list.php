@@ -36,13 +36,14 @@ use Kaleta\Core\Mailing;
             . ' · ' . e(t('cancelled on %s unless resumed', format_date((string) Mailing::cancelOn($n), true))) . '</span>',
         'cancelled' => '<span class="stitek">' . e(t('Cancelled')) . '</span> <span class="napoveda">' . e(format_date((string) $n['finished_at'], true)) . '</span>',
         'scheduled' => '<span class="stitek">' . e(t('Scheduled')) . '</span> <span class="napoveda">' . e(format_date((string) $n['scheduled_at'], true)) . '</span>',
-        default => '<span class="stitek stitek-koncept">' . e(t('Draft')) . '</span>',
+        default => '<span class="stitek stitek-koncept">' . e(t('Draft')) . '</span> <span class="napoveda">' . e(format_date((string) ($n['changed'] ?? $n['created']), true)) . '</span>', // 4.0.6: a copy has the subject of its original
     } ?></td>
 <?php $started = in_array($n['status'], ['sending', 'paused', 'sent', 'cancelled'], true) ?>
 	<td class="cislo"><?= $started ? (int) $n['recipients'] : '—' ?></td>
 	<td class="cislo"><?= $started ? (int) $n['sent_count'] : '—' ?></td>
 	<td class="cislo"><?= (int) $n['failed_count'] > 0 ? '<strong>' . (int) $n['failed_count'] . '</strong>' : (in_array($n['status'], ['sent', 'cancelled'], true) ? '0' : '—') ?></td>
 	<td class="akce"><a href="<?= e($module->url('edit', ['id' => $n['id']])) ?>"><?= e(in_array($n['status'], ['draft', 'scheduled'], true) ? t('Edit') : t('View')) ?></a>
+		· <form class="vradku" method="post" action="<?= e($module->url('duplicate')) ?>" data-newsletter-duplicate><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace" type="submit"><?= e(t('Duplicate')) ?></button></form>
 <?php if ($n['status'] !== 'sending' && $n['status'] !== 'paused'): ?>
 		· <form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Delete the newsletter?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
 <?php endif ?>
