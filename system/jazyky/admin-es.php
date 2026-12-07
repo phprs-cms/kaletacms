@@ -4814,6 +4814,7 @@ return [
     'Anyone available' => 'Cualquiera disponible',
     'Day and time' => 'Día y hora',
     'The time must be free for the person within their hours; the lead time for visitors does not apply here.' => 'La hora debe estar libre para la persona dentro de su horario; la antelación para visitantes no se aplica aquí.',
+    'The booking appears on the page of the customer with this e-mail; without an e-mail it is not linked to any customer.' => 'La reserva aparece en la página del cliente con este correo; sin correo no se vincula a ningún cliente.',
     'With an e-mail the customer gets the confirmation, the cancel link and the reminder.' => 'Con un correo, el cliente recibe la confirmación, el enlace de cancelación y el recordatorio.',
     'Save booking' => 'Guardar reserva',
     'Booked' => 'Reservado',

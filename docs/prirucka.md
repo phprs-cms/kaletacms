@@ -515,7 +515,8 @@ nastaví **Služby** (délka, přestávka po ní, text ceny, kdo ji dělá, jest
 s jejich týdenní pracovní dobou a volnem a **Nastavení** – jak daleko dopředu a jak nejdříve se smí objednat, lhůtu pro
 zrušení a připomínku. Seznam ukazuje nadcházející rezervace po dnech; v detailu rezervaci potvrdíte, odmítnete nebo
 navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal –
-**Objednat termín** u poptávky nebo zákazníka vyplní jeho jméno, e-mail a telefon. Žádosti, které čekají na vaši odpověď,
+**Objednat termín** u poptávky nebo zákazníka vyplní jeho jméno, e-mail a telefon (uložená rezervace se
+k zákazníkovi připojí podle e-mailu, bez něj k žádnému). Žádosti, které čekají na vaši odpověď,
 počítá i nástěnka a vypisuje Moje práce. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 

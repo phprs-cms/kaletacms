@@ -172,7 +172,8 @@ final class Bookings extends Module
         $refused = $this->app->session->get('booking_form');
         $this->app->session->remove('booking_form'); // never in the next customer's booking
 
-        return $this->view('new', 'New booking', ['services' => Booking::services($this->db), 'staff' => Booking::staff($this->db), 'old' => is_array($refused) ? $refused : $this->customerFromAddress()]);
+        return $this->view('new', 'New booking', ['services' => Booking::services($this->db), 'staff' => Booking::staff($this->db), 'old' => is_array($refused) ? $refused : $this->customerFromAddress(),
+            'customers' => isset($this->kernel->modules()[Contacts::IDENT])]);
     }
 
     /**

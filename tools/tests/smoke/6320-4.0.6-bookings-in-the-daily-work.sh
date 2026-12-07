@@ -64,6 +64,9 @@ K6320_DIFF=""; for jar in "$K6320_DESK" "$K6320_OFFICE"; do
   [ "$jar" = "$K6320_DESK" ] && queries="&contact=$K6320_C &enquiry=$K6320_E $queries"
   for q in $queries; do k6320_form "$jar" "$(printf %s "$q" | sed 's/\[\]/%5B%5D/')" > /dev/null; cmp -s "$WORK/k6320-form" "$WORK/k6320-plain" || K6320_DIFF="$K6320_DIFF $q"; done; done
 expect "4.0.6: somebody else's, spam, anonymised and missing records give exactly the empty form" "$(grep -c 'name="jmeno"' "$WORK/k6320-plain")|$K6320_DIFF" "1|"
+# a booking joins its customer by the e-mail only: the form says so to whoever may open Customers
+k6320_form "$K6320_OFFICE" "&contact=$K6320_C" > /dev/null; K6320_HINT=$(grep -c 'data-booking-customer' "$WORK/k6320-form" || true); k6320_form "$K6320_DESK" "" > /dev/null
+expect "4.0.6: the new booking form says that a booking joins the customer by the e-mail; not without Customers" "$K6320_HINT|$(grep -c 'data-booking-customer' "$WORK/k6320-form" || true)" "1|0"
 features --exact novinky bookings claude
 expect "4.0.6: with Customers and Enquiries switched off the address fills in nothing" "$(k6320_form "$K6320_OFFICE" "&contact=$K6320_C")|$(k6320_form "$K6320_OFFICE" "&enquiry=$K6320_E")" "///|///"
 features +bookings +poptavky +customers
@@ -80,6 +83,13 @@ k6320_link() { admin_page_as "$2" "$1" > /dev/null; grep -o 'href="[^"]*" data-r
 expect "4.0.6: Book an appointment on the customer and the enquiry; none for spam, an anonymised record or a user without Bookings" \
   "$(k6320_link "$K6320_OFFICE" "module=contacts&action=detail&id=$K6320_C")|$(k6320_link "$K6320_OFFICE" "module=enquiries&action=detail&id=$K6320_E")|$(k6320_link "$K6320_OFFICE" "module=contacts&action=detail&id=$K6320_CGONE")$(k6320_link "$K6320_OFFICE" "module=enquiries&action=detail&id=$K6320_ESPAM")$(k6320_link "$K6320_OFFICE" "module=enquiries&action=detail&id=$K6320_EGONE")|$(k6320_link "$K6320_WRITER" "module=contacts&action=detail&id=$K6320_C")$(k6320_link "$K6320_WRITER" "module=enquiries&action=detail&id=$K6320_E")" \
   "contact=$K6320_C|enquiry=$K6320_E||"
+
+# more requests than the list shows: one number everywhere, the list says it is only the nearest ones and leads to all
+sq "INSERT INTO ka_bookings (service_id, staff_id, starts_at, ends_at, name, email, status, token_hash, created_at)
+  WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 55) SELECT $K6320_SERVICE, $K6320_STAFF, '$(site_time '+20 days')', '$(site_time '+20 days +1 hour')', CONCAT('Crowd 6320 ', i), '', 'pending', SHA2(CONCAT('crowd-6320-', i), 256), '$(site_time)' FROM n" > /dev/null
+admin_page '' > /dev/null; K6320_TILE=$(k6320_tile); admin_page 'module=my_work' > /dev/null
+expect "4.0.6: above the length of the list the tile, the badge and the heading still have one number; the list names how many it shows" \
+  "$K6320_TILE|$(k6320_badge)|$(k6320_list | cut -d'|' -f2)|$(grep -c '<tr data-booking=' "$WORK/response")|$(grep -c 'data-list-more.*module=bookings&amp;status=pending' "$WORK/response" || true)" "$((K6320_N + 55))|$((K6320_N + 55))|$((K6320_N + 55))|50|1"
 
 # nothing waits: no tile; Bookings off: no tile and no list even while requests wait
 features -bookings; admin_page '' > /dev/null; K6320_OFF=$(k6320_tile); admin_page 'module=my_work' > /dev/null; K6320_OFF="$K6320_OFF|$(k6320_list)"; features +bookings

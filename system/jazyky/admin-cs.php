@@ -4575,6 +4575,7 @@ return [
     'Anyone available' => 'Kdokoli volný',
     'Day and time' => 'Den a čas',
     'The time must be free for the person within their hours; the lead time for visitors does not apply here.' => 'Čas musí být u člověka volný v rámci jeho hodin; předstih pro návštěvníky tu neplatí.',
+    'The booking appears on the page of the customer with this e-mail; without an e-mail it is not linked to any customer.' => 'Rezervace se objeví na stránce zákazníka s tímto e-mailem; bez e-mailu se k žádnému zákazníkovi nepřipojí.',
     'With an e-mail the customer gets the confirmation, the cancel link and the reminder.' => 'S e-mailem zákazník dostane potvrzení, odkaz pro zrušení a připomínku.',
     'Save booking' => 'Uložit rezervaci',
     'Booked' => 'Rezervováno',

@@ -4813,6 +4813,7 @@ return [
     'Anyone available' => 'Wer gerade frei ist',
     'Day and time' => 'Tag und Uhrzeit',
     'The time must be free for the person within their hours; the lead time for visitors does not apply here.' => 'Die Zeit muss bei der Person innerhalb ihrer Stunden frei sein; die Vorlaufzeit für Besucher gilt hier nicht.',
+    'The booking appears on the page of the customer with this e-mail; without an e-mail it is not linked to any customer.' => 'Die Buchung erscheint auf der Seite des Kunden mit dieser E-Mail-Adresse; ohne E-Mail wird sie keinem Kunden zugeordnet.',
     'With an e-mail the customer gets the confirmation, the cancel link and the reminder.' => 'Mit einer E-Mail erhält der Kunde die Bestätigung, den Stornierungslink und die Erinnerung.',
     'Save booking' => 'Buchung speichern',
     'Booked' => 'Gebucht',

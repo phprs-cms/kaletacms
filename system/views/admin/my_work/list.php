@@ -15,6 +15,7 @@
  * @var Kaleta\Admin\Modules\MyWork $module
  * @var array<string, list<array<string, mixed>>> $lists  list => rows (Core\MyWork::lists)
  * @var array<string, class-string<Kaleta\Admin\Module>> $modules
+ * @var int $bookingsWaiting  all waiting booking requests when their list is full (4.0.6); 0 = the list has them all
  */
 $headings = [
     'assigned' => 'Enquiries you are responsible for', // 3.32: one term for the responsible person (Core\Glossary)
@@ -116,8 +117,12 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php endif ?>
 <div class="dvojice">
 <?php foreach ($filled as $list => $rows): ?>
+<?php $total = $list === 'bookings' ? max($bookingsWaiting, count($rows)) : count($rows) ?>
 <section class="moje-prace" data-list="<?= e($list) ?>" aria-labelledby="moje-<?= e($list) ?>">
-<h2 id="moje-<?= e($list) ?>"><?= e(t($headings[$list])) ?> <small><?= format_count(count($rows)) ?></small></h2>
+<h2 id="moje-<?= e($list) ?>"><?= e(t($headings[$list])) ?> <small><?= format_count($total) ?></small></h2>
+<?php if ($total > count($rows)): ?>
+<p class="napoveda" data-list-more><?= e(t('Showing the first %d of %d.', count($rows), $total)) ?> <a href="<?= e($app->url('admin.php?module=bookings&status=pending&view=vse')) ?>"><?= e(t('All bookings')) ?></a></p>
+<?php endif ?>
 <div class="tab-obal">
 <table class="vypis">
 <?php if ($list === 'assigned' || $list === 'unassigned'): ?>

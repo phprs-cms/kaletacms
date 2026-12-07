@@ -542,7 +542,8 @@ element: they pick a service, a person and a free time, and get a confirmation b
 set up the **Services** (length, a break after, price text, which people do it, whether you confirm each booking first), the **People** with their weekly hours and days off, and the
 **Settings** – how far ahead and how soon people may book, the cancel deadline and the reminder. The list shows the upcoming
 bookings by day; open one to confirm, decline or propose another time, mark it done or not come, or add a booking for a
-customer who phoned – **Book an appointment** on an enquiry or a customer fills in their name, e-mail and phone. Requests
+customer who phoned – **Book an appointment** on an enquiry or a customer fills in their name, e-mail and phone
+(the saved booking joins the customer by the e-mail; without one it is not linked to any customer). Requests
 waiting for your answer are also counted on the dashboard and listed in My work. Bookings hold personal data: they follow the retention of enquiries and the customer gets them on the
 timeline.
 
