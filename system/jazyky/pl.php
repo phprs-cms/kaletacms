@@ -1362,4 +1362,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'Niektóre strony są jeszcze indeksowane i może ich brakować w wynikach.',
     '%s – the file could not be stored' => '%s – pliku nie udało się zapisać',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Pliku wysłanego formularzem nie udało się zapisać; zapytanie zapisano bez niego. Sprawdź, czy folder storage/prilohy jest zapisywalny.',
+    'Enlarge photo' => 'Powiększ zdjęcie',
+    'Enlarge photo: %s' => 'Powiększ zdjęcie: %s',
 ];

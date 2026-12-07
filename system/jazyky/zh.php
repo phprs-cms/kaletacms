@@ -1374,4 +1374,6 @@ return [
     'Some pages are still being indexed and may be missing.' => '部分页面仍在建立索引，可能未出现在结果中。',
     '%s – the file could not be stored' => '%s – 文件无法保存',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => '随表单发送的文件无法保存，咨询已在不含该文件的情况下保存。请检查文件夹 storage/prilohy 是否可写。',
+    'Enlarge photo' => '放大照片',
+    'Enlarge photo: %s' => '放大照片：%s',
 ];

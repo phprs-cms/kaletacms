@@ -1374,4 +1374,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'Néhány oldal indexelése még folyamatban van, ezért hiányozhatnak a találatok közül.',
     '%s – the file could not be stored' => '%s – a fájlt nem sikerült menteni',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Egy űrlappal küldött fájlt nem sikerült menteni; az ajánlatkérés a fájl nélkül lett mentve. Ellenőrizze, hogy a storage/prilohy mappa írható-e.',
+    'Enlarge photo' => 'Fotó nagyítása',
+    'Enlarge photo: %s' => 'Fotó nagyítása: %s',
 ];

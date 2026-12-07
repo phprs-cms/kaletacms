@@ -57,10 +57,46 @@ final class SiteIdentity
                 . '<link rel="apple-touch-icon" href="' . e($base . '/media/ikona-180.png' . $v) . "\">\n";
         }
         $html .= '<link rel="manifest" href="' . e($base . '/manifest.webmanifest') . "\">\n";
-        $colors = \Kaleta\Builder\DesignSystem::load($siteSettings)['barvy'];
-        $html .= '<meta name="theme-color" content="' . e($colors['pozadi']) . '">' . "\n";
+        if (!self::hasThemeSwitcher($siteSettings)) { // with the switcher base.php prints it first, the head script needs it
+            $html .= self::themeColor($siteSettings);
+        }
 
         return $html;
+    }
+
+    /** Whether visitors choose between light and dark themselves (the switcher only exists on a site with a dark mode). */
+    public static function hasThemeSwitcher(Settings $siteSettings): bool
+    {
+        return in_array($siteSettings->get('dark_mode'), ['auto', 'tmavy'], true) && $siteSettings->bool('theme_switcher');
+    }
+
+    /**
+     * The colour of the browser's toolbar = the background of the page (4.0.5: in the dark mode too). Without a dark mode one
+     * tag with the light background, always dark one tag with the dark one, by the device a tag for each scheme. With the
+     * switcher there are always the two tags, light first, and data-tema-barvy carries "light dark": the head script of
+     * base.php and image/web.js write the colour of the visitor's choice into both, or give each its own again.
+     */
+    public static function themeColor(Settings $siteSettings): string
+    {
+        $mode = $siteSettings->get('dark_mode');
+        [$light, $dark] = self::backgrounds($siteSettings);
+        $tag = fn (string $color, string $more = ''): string => '<meta name="theme-color" content="' . e($color) . '"' . $more . ">\n";
+        $switcher = self::hasThemeSwitcher($siteSettings);
+        if ($mode !== 'auto' && !$switcher) {
+            return $tag($mode === 'tmavy' ? $dark : $light);
+        }
+        $data = $switcher ? ' data-tema-barvy="' . e($light . ' ' . $dark) . '"' : '';
+
+        return $tag($mode === 'tmavy' ? $dark : $light, ' media="(prefers-color-scheme: light)"' . $data)
+            . $tag($dark, ' media="(prefers-color-scheme: dark)"' . $data);
+    }
+
+    /** @return array{string, string} the background of the page in the light and in the dark colours */
+    private static function backgrounds(Settings $siteSettings): array
+    {
+        $ds = \Kaleta\Builder\DesignSystem::load($siteSettings);
+
+        return [$ds['barvy']['pozadi'], \Kaleta\Builder\DesignSystem::darkColors($ds)['pozadi']];
     }
 
     /**
@@ -80,10 +116,13 @@ final class SiteIdentity
         return $ok;
     }
 
-    /** Site manifest: name, colors and icons – a phone then pins the site to the home screen with its own icon and name. */
+    /**
+     * Site manifest: name, colors and icons – a phone then pins the site to the home screen with its own icon and name.
+     * A manifest has one colour for everybody, so only a site that is always dark gives the dark one (4.0.5).
+     */
     public static function manifest(Settings $siteSettings, string $base): string
     {
-        $colors = \Kaleta\Builder\DesignSystem::load($siteSettings)['barvy'];
+        $background = self::backgrounds($siteSettings)[$siteSettings->get('dark_mode') === 'tmavy' ? 1 : 0];
         $name = $siteSettings->get('site_name') ?: 'Website';
         $icons = [];
         foreach ([192, 512] as $n) {
@@ -94,7 +133,7 @@ final class SiteIdentity
 
         return (string) json_encode(array_filter([
             'name' => $name, 'short_name' => mb_strimwidth($name, 0, 12, ''), 'start_url' => $base . '/', 'scope' => $base . '/',
-            'display' => 'browser', 'background_color' => $colors['pozadi'], 'theme_color' => $colors['pozadi'], 'icons' => $icons,
+            'display' => 'browser', 'background_color' => $background, 'theme_color' => $background, 'icons' => $icons,
         ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     }
 }

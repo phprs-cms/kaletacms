@@ -1340,4 +1340,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'Niektoré stránky sa ešte indexujú a vo výsledkoch môžu chýbať.',
     '%s – the file could not be stored' => '%s – súbor sa nepodarilo uložiť',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Súbor odoslaný formulárom sa nepodarilo uložiť; dopyt sa uložil bez neho. Skontrolujte, či sa do priečinka storage/prilohy dá zapisovať.',
+    'Enlarge photo' => 'Zväčšiť fotku',
+    'Enlarge photo: %s' => 'Zväčšiť fotku: %s',
 ];
