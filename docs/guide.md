@@ -616,9 +616,11 @@ their own settings.
 
 **Settings → SEO and GEO.** The site does most of it by itself – addresses, descriptions, the sitemap, structured data and
 `llms.txt` for AI search. The tab decides only the essentials: whether search engines may index the site at all, whether AI
-search engines and assistants may use its content (well-behaved bots respect it; it is not a technical protection), the
-form of addresses (without a trailing slash, with one, or `.html` – the other forms redirect with 301) and the verification
-codes for Google Search Console and Bing, with the address of the sitemap to submit there. Under **Advanced** is the switch
+search engines and assistants may use its content (everything, only for answers that cite the site but not for training AI,
+or not at all – well-behaved bots respect it; it is not a technical protection, and an assistant may still open a page when
+a person asks it to), the form of addresses (without a trailing slash, with one, or `.html` – the other forms redirect with
+301) and the verification codes for Google Search Console and Bing, with the address of the sitemap to submit there.
+Under **Advanced** is the switch
 for plain-text pages and news: a page or a news item with `.md` added to its address (`/contact.md`) is its text without the
 navigation, for language models; `llms.txt` links to it. A page has one only when search engines may index it –
 a hidden page, one with a password or one left out of search engines never does. A news item has one once it is published.

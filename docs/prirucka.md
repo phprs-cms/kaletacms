@@ -584,9 +584,11 @@ kategorie a položky kolekcí dostávají jazyk ve vlastním nastavení.
 
 **Nastavení → SEO a GEO.** Většinu web zařídí sám – adresy, popisy, mapu webu, strukturovaná data a `llms.txt` pro AI
 vyhledávače. Záložka rozhoduje jen o podstatném: jestli smějí vyhledávače web vůbec indexovat, jestli smějí AI vyhledávače
-a asistenti používat jeho obsah (slušní roboti pravidlo dodržují; technická ochrana to není), podobu adres (bez lomítka na
-konci, s ním, nebo `.html` – ostatní podoby přesměrují kódem 301) a ověřovací kódy pro Google Search Console a Bing
-i s adresou mapy webu, kterou tam zadáte. V části **Pro pokročilé** je přepínač čisté verze stránek a novinek: stránka nebo
+a asistenti používat jeho obsah (na všechno, jen pro odpovědi s odkazem na web, ale ne k trénování AI, nebo vůbec – slušní
+roboti pravidlo dodržují; technická ochrana to není a asistent může stránku otevřít, když ho o to člověk požádá),
+podobu adres (bez lomítka na konci, s ním, nebo `.html` – ostatní podoby přesměrují kódem 301) a ověřovací kódy pro Google
+Search Console a Bing i s adresou mapy webu, kterou tam zadáte.
+V části **Pro pokročilé** je přepínač čisté verze stránek a novinek: stránka nebo
 novinka s `.md` na konci adresy (`/kontakt.md`) je její text bez navigace, pro jazykové modely; odkazuje na ni `llms.txt`.
 Stránka ji má, jen když ji smějí vyhledávače indexovat – skrytá stránka, stránka s heslem ani stránka vynechaná
 z vyhledávačů nikdy. Novinka ji má, jakmile je vydaná.

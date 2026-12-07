@@ -121,7 +121,7 @@ final class Settings
         'verification_google' => '',
         'verification_bing' => '',
         'robots_extra' => '',
-        'ai_crawlers' => 'povolit',   // povolit | zakazat (GPTBot, ClaudeBot, PerplexityBot...)
+        'ai_crawlers' => 'povolit',   // povolit | jen_hledani (4.0.5: AI answers yes, training no) | zakazat – the robots are in Front\Seo; 4.0.4 and older read jen_hledani as povolit
         'url_slash' => 'bez',         // bez (/path) | s (/path/) | html (/path.html) – the preferred form is canonical, the others redirect
         'llms_txt' => '1',
         'data_migrations' => '',       // PHP data migrations that have run, by name (Core\Migration, 2.2)
@@ -427,7 +427,7 @@ final class Settings
         'verification_google' => ['tab' => 'seo', 'type' => 'vzor:/^[A-Za-z0-9_-]{0,100}$/', 'mcp' => true],
         'verification_bing' => ['tab' => 'seo', 'type' => 'vzor:/^[A-Za-z0-9]{0,64}$/', 'mcp' => true],
         'robots_extra' => ['tab' => 'seo', 'type' => 'radky', 'export' => true, 'mcp' => true],
-        'ai_crawlers' => ['tab' => 'seo', 'type' => 'vyber:povolit|zakazat', 'mcp' => true],
+        'ai_crawlers' => ['tab' => 'seo', 'type' => 'vyber:povolit|jen_hledani|zakazat', 'mcp' => true],
         'url_slash' => ['tab' => 'seo', 'type' => 'vyber:bez|s|html', 'export' => true, 'mcp' => true],
         'llms_txt' => ['tab' => 'seo', 'type' => 'ano', 'export' => true, 'mcp' => true],
         'markdown_news' => ['tab' => 'seo', 'type' => 'ano', 'mcp' => true],
