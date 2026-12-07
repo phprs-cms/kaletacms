@@ -9150,4 +9150,8 @@ return [
     'answers only – AI may cite the site with a link, but not train on its content' => 'jen odpovědi – AI smí web citovat s odkazem, ale ne se na jeho obsahu učit',
     '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '„Povolit“ zahrnuje i trénování modelů AI. Gemini má pro své odpovědi a trénování jediný přepínač, takže „jen odpovědi“ vypne obojí.',
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Běžného vyhledávání (Google, Bing a další) se žádná z voleb netýká. Asistent může stránku přesto otevřít, když ho o to člověk požádá.',
+    'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Termín této žádosti už uplynul, takže ji nejde přijmout – navrhněte jiné termíny, nebo žádost odmítněte.',
+    'The customer can still pick a proposed time that is ahead.' => 'Zákazník si pořád může vybrat navržený termín, který ještě nenastal.',
+    'Requests still open although their time has passed: %d' => 'Otevřené žádosti, jejichž termín už uplynul: %d',
+    'time has passed' => 'termín uplynul',
 ];

@@ -8,6 +8,7 @@ use Kaleta\Core\App;
 use Kaleta\Core\Audit;
 use Kaleta\Admin\Modules\Enquiries;
 use Kaleta\Core\Backup;
+use Kaleta\Core\Booking;
 use Kaleta\Core\Clock;
 use Kaleta\Core\Db;
 use Kaleta\Core\DomainWatch;
@@ -135,7 +136,7 @@ final class Heartbeat
             // (enquiries_unanswered above keeps its meaning – every unopened enquiry, spam included – for older consoles)
             'enquiries_new_not_spam' => Extensions::isEnabled($s, 'poptavky') ? self::part(fn (): int => Enquiries::countNew($db)) : null,
             'bookings_pending' => Extensions::isEnabled($s, 'bookings')
-                ? self::part(fn (): int => (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND ends_at > ?", [Clock::now()])) : null,
+                ? self::part(fn (): int => Booking::waitingCount($db)) : null,
             'security_7_days' => self::part(fn (): array => self::security($db)),
             'domain_watch' => self::domainWatch(DomainWatch::cached($s)),
             'agent_runs' => Extensions::isEnabled($s, 'claude') ? self::part(fn (): array => self::agentRuns($db)) : null,

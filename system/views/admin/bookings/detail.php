@@ -39,13 +39,20 @@ use Kaleta\Core\Booking;
 <?= $app->view->render('admin/contact_box', ['csrf' => $csrf, 'box' => $contactBox]) ?>
 <?php endif ?>
 <?php if ($b['status'] === 'pending'): ?>
+<?php $passed = Booking::timePassed($b); // 4.0.6: too late to accept; other times and Decline stay ?>
+<?php if ($passed): ?>
+<p class="hlaska hlaska-varovani" data-booking-passed><?= e(t('The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.')) ?><?= array_filter($proposals, fn (array $p): bool => !Booking::timePassed($p)) !== [] ? ' ' . e(t('The customer can still pick a proposed time that is ahead.')) : '' ?></p>
+<?php else: ?>
 <p class="napoveda"><?= $b['hold_until'] !== null ? e(strtotime((string) $b['hold_until']) > time() ? t('The time is held until %s.', format_date((string) $b['hold_until'], true)) : t('The hold ran out on %s – the time is free for others, but you can still answer.', format_date((string) $b['hold_until'], true))) : '' ?></p>
-<?php if ($proposals !== []): ?>
-<p><strong><?= e(t('Proposed to the customer')) ?>:</strong> <?= implode(' · ', array_map(fn (array $p, int $i): string => e(Booking::when($p['starts_at'], $p['ends_at'])) . (($away[$i + 1] ?? false) ? ' <span class="stitek stitek-koncept" data-booking-away>' . e(t('the person is away')) . '</span>' : ''), $proposals, array_keys($proposals))) ?></p>
 <?php endif ?>
+<?php if ($proposals !== []): ?>
+<p><strong><?= e(t('Proposed to the customer')) ?>:</strong> <?= implode(' · ', array_map(fn (array $p, int $i): string => e(Booking::when($p['starts_at'], $p['ends_at'])) . (($away[$i + 1] ?? false) ? ' <span class="stitek stitek-koncept" data-booking-away>' . e(t('the person is away')) . '</span>' : '') . (Booking::timePassed($p) ? ' <span class="stitek stitek-koncept" data-proposal-passed>' . e(t('time has passed')) . '</span>' : ''), $proposals, array_keys($proposals))) ?></p>
+<?php endif ?>
+<?php if (!$passed): ?>
 <form class="vradku" method="post" action="<?= e($module->url('confirm')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
 	<button class="tl" type="submit"><?= e(t('Accept')) ?></button> <span class="napoveda"><?= e(t('The customer gets the confirmation with the calendar and cancel links.')) ?></span>
 </form>
+<?php endif ?>
 <form class="formular" method="post" action="<?= e($module->url('decline')) ?>" data-potvrdit="<?= e(t('Decline the request? The customer will get an e-mail.')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
 	<div class="radek"><label for="decline-message"><?= e(t('Personal message (optional)')) ?></label><div><textarea class="textpole siroke" id="decline-message" name="message" rows="3" maxlength="1000"></textarea></div></div>
 	<p class="tlacitka"><button class="navigace nebezpecne" type="submit"><?= e(t('Decline')) ?></button></p>

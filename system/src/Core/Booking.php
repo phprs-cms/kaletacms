@@ -1058,20 +1058,49 @@ final class Booking
     }
 
     /**
+     * 4.0.6: whether a time has already started – of a request (it can no longer be accepted, only answered with other times
+     * or declined) or one the provider proposed (the customer can no longer pick it). The two are separate: a request whose own
+     * time has passed lives on while a proposed time is still ahead.
+     *
+     * @param array<string, mixed> $row a booking or a proposal
+     */
+    public static function timePassed(array $row): bool
+    {
+        return (string) $row['starts_at'] <= Clock::now();
+    }
+
+    /** Requests that can still be accepted: the badge of the menu, the notice of the Bookings screen and the fleet console. */
+    public static function waitingCount(Db $db): int
+    {
+        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at > ?", [Clock::now()]);
+    }
+
+    /** 4.0.6: requests still open although their time has passed – never in the badge, the Bookings screen says how many there are. */
+    public static function passedCount(Db $db): int
+    {
+        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at <= ?", [Clock::now()]);
+    }
+
+    /**
      * The provider accepts a pending booking: it becomes confirmed and the customer gets the regular confirmation.
-     * Returns null, or the error text (the hold ran out and somebody else took the time meanwhile).
+     * Returns null, or the error text (the time has passed, or the hold ran out and somebody else took the time meanwhile).
      */
     public static function confirm(App $app, array $booking, string $by): ?string
     {
         $db = $app->db();
+        $passed = 'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.';
         if ($booking['status'] !== 'pending') {
             return 'Only a booking waiting for confirmation can be accepted.';
+        }
+        if (self::timePassed($booking)) {
+            return $passed;
         }
         if (self::occupied($db, (int) $booking['staff_id'], (string) $booking['starts_at'], (string) $booking['ends_at'], (int) $booking['id'])) {
             return 'This time has been taken meanwhile – propose other times or decline the request.';
         }
-        if ($db->run("UPDATE {bookings} SET status = 'confirmed', hold_until = NULL WHERE id = ? AND status = 'pending'", [(int) $booking['id']])->rowCount() === 0) {
-            return 'Only a booking waiting for confirmation can be accepted.';
+        // the conditions again in the write itself: the request may have been answered, or its time may have come, since it was read
+        if ($db->run("UPDATE {bookings} SET status = 'confirmed', hold_until = NULL WHERE id = ? AND status = 'pending' AND starts_at > ?", [(int) $booking['id'], Clock::now()])->rowCount() === 0) {
+            return (self::find($db, (int) $booking['id'])['status'] ?? '') === 'pending' ? $passed : 'Only a booking waiting for confirmation can be accepted.';
         }
         $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
         $token = self::rotateToken($db, (int) $booking['id']);
@@ -1177,6 +1206,9 @@ final class Booking
         }
         $error = $db->transaction(function (Db $db) use ($app, $booking, $proposal, $service): ?string {
             $db->all('SELECT id FROM {booking_staff} WHERE id = ? FOR UPDATE', [(int) $booking['staff_id']]);
+            if (self::timePassed($proposal)) { // after the lock, which may have taken a while
+                return 'This time has already passed. Please choose another one.';
+            }
             $day = substr($proposal['starts_at'], 0, 10);
             if (!isset(self::availability($app, $service, (int) $booking['staff_id'], $day, null, true, (int) $booking['id'])[substr($proposal['starts_at'], 11, 5)])) {
                 return 'Sorry, this time has just been taken. Please choose another one.';
@@ -1333,7 +1365,7 @@ final class Booking
                 default => t('New booking: %s, %s', (string) $booking['service'], $when),
             };
             if ($what === 'pending' || $what === 'hold_expired') {
-                $text .= "\n" . t('Accept it, decline it or propose other times there.');
+                $text .= "\n" . (self::timePassed($booking) ? t('Its time has passed – propose other times or decline it there.') : t('Accept it, decline it or propose other times there.'));
             }
 
             return Mail::send($s, $recipient, $subject, $text, '', (string) $booking['email'] !== '' ? ['Reply-To' => (string) $booking['email']] : []);

@@ -514,7 +514,9 @@ službu, člověka a volný čas a dostanou potvrzení e-mailem s odkazem na zru
 nastaví **Služby** (délka, přestávka po ní, text ceny, kdo ji dělá, jestli každou rezervaci nejdřív potvrzujete), **Lidi**
 s jejich týdenní pracovní dobou a volnem a **Nastavení** – jak daleko dopředu a jak nejdříve se smí objednat, lhůtu pro
 zrušení a připomínku. Seznam ukazuje nadcházející rezervace po dnech; v detailu rezervaci potvrdíte, odmítnete nebo
-navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal. Rezervace
+navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal. Žádost, jejíž
+termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich zůstalo otevřených, a vy navrhnete jiné termíny, nebo ji
+odmítnete. Navržený termín, který ještě nenastal, si zákazník může vybrat dál. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 
 ### Oddělení, nadřízení a nepřítomnost

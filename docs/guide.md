@@ -542,8 +542,9 @@ element: they pick a service, a person and a free time, and get a confirmation b
 set up the **Services** (length, a break after, price text, which people do it, whether you confirm each booking first), the **People** with their weekly hours and days off, and the
 **Settings** – how far ahead and how soon people may book, the cancel deadline and the reminder. The list shows the upcoming
 bookings by day; open one to confirm, decline or propose another time, mark it done or not come, or add a booking for a
-customer who phoned. Bookings hold personal data: they follow the retention of enquiries and the customer gets them on the
-timeline.
+customer who phoned. A request whose time has passed can no longer be accepted (4.0.6): the list says how many are still
+open, and you propose other times or decline them. The customer can still pick a proposed time that is ahead. Bookings
+hold personal data: they follow the retention of enquiries and the customer gets them on the timeline.
 
 ### Departments, reports to and absences
 

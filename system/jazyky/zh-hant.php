@@ -1376,4 +1376,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => '隨表單傳送的檔案無法儲存，詢問已在不含該檔案的情況下儲存。請檢查資料夾 storage/prilohy 是否可寫入。',
     'Enlarge photo' => '放大相片',
     'Enlarge photo: %s' => '放大相片：%s',
+    'This time has already passed. Please choose another one.' => '此時段已過。請選擇其他時段。',
+    'The times we offered have already passed. Please contact us.' => '我們提供的時段皆已過，請與我們聯絡。',
+    'Its time has passed – propose other times or decline it there.' => '其時段已過 – 請在該處提議其他時段或拒絕。',
 ];

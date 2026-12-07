@@ -1364,4 +1364,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Pliku wysłanego formularzem nie udało się zapisać; zapytanie zapisano bez niego. Sprawdź, czy folder storage/prilohy jest zapisywalny.',
     'Enlarge photo' => 'Powiększ zdjęcie',
     'Enlarge photo: %s' => 'Powiększ zdjęcie: %s',
+    'This time has already passed. Please choose another one.' => 'Ten termin już minął. Wybierz inny.',
+    'The times we offered have already passed. Please contact us.' => 'Zaproponowane terminy już minęły. Skontaktuj się z nami.',
+    'Its time has passed – propose other times or decline it there.' => 'Jej termin już minął – zaproponuj tam inne terminy lub ją odrzuć.',
 ];

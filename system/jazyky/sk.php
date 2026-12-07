@@ -1342,4 +1342,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Súbor odoslaný formulárom sa nepodarilo uložiť; dopyt sa uložil bez neho. Skontrolujte, či sa do priečinka storage/prilohy dá zapisovať.',
     'Enlarge photo' => 'Zväčšiť fotku',
     'Enlarge photo: %s' => 'Zväčšiť fotku: %s',
+    'This time has already passed. Please choose another one.' => 'Tento čas už uplynul. Vyberte prosím iný.',
+    'The times we offered have already passed. Please contact us.' => 'Ponúknuté termíny už uplynuli. Kontaktujte nás, prosím.',
+    'Its time has passed – propose other times or decline it there.' => 'Jej termín už uplynul – navrhnite tam iné termíny, alebo ju odmietnite.',
 ];

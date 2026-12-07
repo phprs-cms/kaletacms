@@ -1369,4 +1369,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Eine mit einem Formular gesendete Datei konnte nicht gespeichert werden; die Anfrage wurde ohne sie gespeichert. Bitte prüfen, ob der Ordner storage/prilohy beschreibbar ist.',
     'Enlarge photo' => 'Foto vergrößern',
     'Enlarge photo: %s' => 'Foto vergrößern: %s',
+    'This time has already passed. Please choose another one.' => 'Dieser Termin ist bereits vorbei. Bitte wählen Sie einen anderen.',
+    'The times we offered have already passed. Please contact us.' => 'Die angebotenen Termine sind bereits vorbei. Bitte kontaktieren Sie uns.',
+    'Its time has passed – propose other times or decline it there.' => 'Ihre Zeit ist bereits vorbei – schlagen Sie dort andere Zeiten vor oder lehnen Sie sie ab.',
 ];

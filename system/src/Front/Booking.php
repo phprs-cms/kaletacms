@@ -162,6 +162,12 @@ final class Booking
         if ($proposals === []) {
             return [t('Your request'), '<p>' . e($booking['status'] === 'confirmed' ? t('Your appointment is confirmed – thank you.') : t('There is nothing to choose here any more. Please contact us.')) . '</p>', 200];
         }
+        // 4.0.6: only the times still ahead are offered; the request's own time does not matter here
+        $ahead = fn (array $times): array => array_filter($times, fn (array $p): bool => !Bookings::timePassed($p));
+        $allPassed = [t('Your request'), '<p>' . e(t('The times we offered have already passed. Please contact us.')) . '</p>', 200];
+        if ($ahead($proposals) === []) {
+            return $allPassed;
+        }
         $r = $this->app->request;
         $message = '';
         if ($r->isPost() && $r->postInt('proposal') > 0) {
@@ -174,9 +180,12 @@ final class Booking
             $message = '<p role="alert">' . e(t($error)) . '</p>';
             $booking = Bookings::byToken($db, $token) ?? $booking;
             $proposals = Bookings::proposals($db, (int) $booking['id']);
+            if ($proposals !== [] && $ahead($proposals) === []) { // the last one passed while the customer was choosing
+                return $allPassed;
+            }
         }
         $form = '<form method="post" action="' . e($this->app->url('_booking/choose/' . $token)) . '"><ul>';
-        foreach ($proposals as $p) {
+        foreach ($ahead($proposals) as $p) {
             $form .= '<li><button class="ka-tlacitko ka-tlacitko--primarni" type="submit" name="proposal" value="' . $p['id'] . '">' . e(Bookings::when($p['starts_at'], $p['ends_at'])) . '</button></li>';
         }
 

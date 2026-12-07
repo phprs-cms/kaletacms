@@ -9409,4 +9409,8 @@ return [
     'answers only – AI may cite the site with a link, but not train on its content' => 'solo respuestas – la IA puede citar el sitio con un enlace, pero no entrenarse con su contenido',
     '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '«Permitir» incluye el entrenamiento de modelos de IA. Gemini tiene un único interruptor para sus respuestas y para el entrenamiento, así que «solo respuestas» desactiva ambos.',
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'La búsqueda normal (Google, Bing y otros) no se ve afectada por ninguna de las opciones. Aun así, un asistente puede abrir una página cuando alguien se lo pide.',
+    'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'La hora de esta solicitud ya ha pasado y no se puede aceptar: propón otras horas o rechaza la solicitud.',
+    'The customer can still pick a proposed time that is ahead.' => 'El cliente todavía puede elegir una hora propuesta que no haya pasado.',
+    'Requests still open although their time has passed: %d' => 'Solicitudes aún abiertas cuya hora ya ha pasado: %d',
+    'time has passed' => 'la hora ha pasado',
 ];
