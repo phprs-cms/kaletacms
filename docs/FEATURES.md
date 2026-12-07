@@ -255,6 +255,11 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `fleet_certificate_reminders` (14,7), domény `fleet_expiry_reminders` (30,7); zadržený rollout > 3 dny = položka Dnes (`Rollout::heldItem`).
 - **Zálohy mimo server** (`Core\RemoteBackup`): záloha databáze i přírůstková kopie `media/` (`syncMedia`, manifest `storage/zalohy/media-kopie.json`)
   na FTPS nebo S3; automatická záloha denně při změně (`ka_protokol`, nové poptávky), jinak týdně. Testy: falešné S3 přes `backup_test_url`.
+  Média i soukromé soubory nahrává `copyFiles` (4.0.4): chyba jednoho souboru (výjimka s kódem `FILE_REFUSED`) frontu nezastaví, soubor jde na konec
+  a po `COPY_TRIES` pokusech se vynechá do změny velikosti nebo času (klíč manifestu `nezkopirovano`, starší verze ho ignorují); chyba spojení nebo
+  tři odmítnuté soubory po sobě běh ukončí a pokusy se počítají, jen když úložiště přijme zkušební `kaleta-check.tmp`. Stav čte `copyState`.
+- **Úlohy na pozadí bez odpovědi předem (4.0.4):** kde `Notifications::answersFirst()` neplatí (mod_php, CGI), má návštěva 2 s místo 8, pošta 2 zprávy
+  a `media_sync` běží jen z cronu (`Scheduler::leftToCron`); bez cronu varuje Stav systému a záložka Zálohy (`RemoteBackup::waitsForCron`).
 - **Obnova z kopie mimo server (3.57, `Core\OffsiteRestore`):** spojení `RemoteBackup::open()` umí i stáhnout soubor složky (`$get`, nejvýš
   `OffsiteRestore::DOWNLOAD_LIMIT`, cURL `downloadOptions`: velikost, 30 s na spojení, pod 1 kB/s minutu = konec, do `.fetch-<hex>.part`) a vypsat složku
   s velikostmi (`$scan`: '' = kopie databáze `kaleta-…`, `media`/`private` rekurzivně; S3 ListObjectsV2 `parseS3Keys`, FTPS MLSD `parseMlsd` – cURL

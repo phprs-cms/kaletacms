@@ -336,12 +336,15 @@ final class Health
         // whole error, which may carry the target's password, user name or e-mail address – System status, get_health and
         // the heartbeat's problems show it
         $remote = explode('|', $app->settings()->get('remote_backup_status'), 2);
+        // 4.0.4: the copies of the media and the private files count too – a failed one, files that could not be copied
+        $copies = RemoteBackup::copyProblems($app->settings());
+        $copiesText = $copies === [] ? '' : '; ' . implode('; ', $copies) . ' – ' . t('see Settings → Backups and updates');
         if ($app->settings()->get('remote_backup') !== 'vypnuto' && !RecoveryKey::ready($app->settings())) {
             // 3.28 (D-W12): the database leaves the server only encrypted – until the recovery key is saved nothing is copied
             $add(t('Operation'), t('Off-site backups'), 'varovani', t('paused – backups are copied off the server only encrypted, and the copies wait until an administrator saves the recovery key (Settings → Backups and updates)')
-                . (($remote[1] ?? '') === 'ok' ? '; ' . t('last copy uploaded %s', $remote[0]) : ''));
+                . (($remote[1] ?? '') === 'ok' ? '; ' . t('last copy uploaded %s', $remote[0]) : '') . $copiesText);
         } elseif ($app->settings()->get('remote_backup') !== 'vypnuto') {
-            $add(t('Operation'), t('Off-site backups'), ($remote[1] ?? '') === 'ok' ? 'ok' : 'varovani', ($remote[1] ?? '') === 'ok' ? t('last copy uploaded %s', $remote[0]) : (($remote[1] ?? '') !== '' ? t('last attempt %s failed: %s', $remote[0], RemoteBackup::failureText($remote[1], $app->settings())) : t('no copy has been made yet')));
+            $add(t('Operation'), t('Off-site backups'), ($remote[1] ?? '') === 'ok' && $copies === [] ? 'ok' : 'varovani', (($remote[1] ?? '') === 'ok' ? t('last copy uploaded %s', $remote[0]) : (($remote[1] ?? '') !== '' ? t('last attempt %s failed: %s', $remote[0], RemoteBackup::failureText($remote[1], $app->settings())) : t('no copy has been made yet'))) . $copiesText);
         } else {
             $add(t('Operation'), t('Off-site backups'), 'varovani', t('off – backups are stored only on the same server as the site (Settings → Backups and updates)'));
         }
@@ -349,10 +352,14 @@ final class Health
         // background tasks (scheduled news items, mail queue, push, newsletter) are run by site visits or cron
         $lastRun = $siteSettings->int('notification_check');
         $before = $lastRun > 0 ? (int) floor((time() - $lastRun) / 60) : null;
-        $add(t('Operation'), t('Background tasks'), $before !== null && $before <= 30 ? 'ok' : 'varovani', $before === null
+        // 4.0.4: where the server cannot answer first (mod_php, plain CGI), visitors wait for this work and the off-site copy of files is left to cron
+        $cronNeeded = Notifications::cronNeeded(Notifications::answersFirst(), $siteSettings->int('tasks_last_run'), time());
+        $add(t('Operation'), t('Background tasks'), $before !== null && $before <= 30 && !$cronNeeded ? 'ok' : 'varovani', ($before === null
             ? t('have not run yet – the first visit to the site will start them')
             : ($before <= 30 ? t('last run %d min ago', $before) : ($before < 120 ? t('last run %d min ago', $before) : t('last run %d h ago', (int) round($before / 60)))
-                . ' – ' . t('on a low-traffic site set up cron; you will find the address further down this page')));
+                . ' – ' . t('on a low-traffic site set up cron; you will find the address further down this page')))
+            . ($cronNeeded ? '; ' . t('this server cannot finish a page before the background work, so visitors wait for it – set up cron, you will find the address further down this page') : '')
+            . (RemoteBackup::waitsForCron($siteSettings) ? '; ' . t('the media and private files are copied off the server only by cron here, and no cron is running – new files are not being copied') : ''));
         // themeless since 1.6: a custom PHP layout left in layout/ is no longer used
         $leftover = array_map('basename', array_map('dirname', glob(KALETA_ROOT . '/layout/*/base.php') ?: []));
         if ($leftover !== []) {

@@ -917,6 +917,11 @@ přijímá, takže žádné napojení se nerozbije.
 změnilo, jinak jednou týdně; uchovává se posledních 10. **Kopie mimo server** nahrají každou zálohu na server FTPS nebo do
 úložiště S3 (Amazon S3, Backblaze B2, Wasabi, Cloudflare R2) a na stejné místo kopírují i složku `media/` – jen nové a
 změněné soubory, na pozadí, takže se tam postupně dostane i velká knihovna médií. Záložka ukazuje, jestli je kopie kompletní.
+Soubor, který zkopírovat nejde (úložiště odmítá jeho název, web ho nesmí číst), ostatní nezastaví (4.0.4): po třech
+pokusech ho Kaleta vynechá, dokud se nezmění, záložka ho jmenuje a Stav systému i konzole flotily ho dál hlásí jako
+problém. **Vytvořit zálohu teď** takové soubory zkusí znovu. Na serveru, který neumí odeslat stránku dřív, než udělá práci
+na pozadí (PHP jako modul Apache nebo prosté CGI), kopíruje soubory jen cron, aby na to návštěvníci nečekali – bez cronu
+záložka i Stav systému řeknou, že se nové soubory nekopírují.
 Od 3.19.1 kopie přes FTPS ověřuje certifikát FTP serveru stejně jako prohlížeč: server s certifikátem podepsaným sám sebou
 (častý u domácího NASu) odmítne, dokud nemá certifikát od uznávané autority, třeba Let's Encrypt – nebo použijte S3. Na
 vzácném serveru, jehož PHP nemá cURL s FTPS, je kopie dál šifrovaná, ale certifikát ověřit nejde, a záložka to řekne.

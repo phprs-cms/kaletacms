@@ -44,6 +44,24 @@ final class RemoteBackup
     /** Seconds between background runs of the media copy when nothing is waiting. */
     private const int MEDIA_INTERVAL = 3600;
 
+    /** 4.0.4: seconds before the next background run after one that failed while files still wait. */
+    private const int RETRY_INTERVAL = 300;
+
+    /** 4.0.4: after this many failures a file is given up – left out until its size or time changes, or an administrator clicks "Create backup now". */
+    public const int COPY_TRIES = 3;
+
+    /** 4.0.4: files refused one after another that end a run. */
+    private const int REFUSED_IN_ROW = 3;
+
+    /** 4.0.4: the code of an exception that may concern only the one file being uploaded; any other error is the target's and ends the run. */
+    public const int FILE_REFUSED = 1;
+
+    /** 4.0.4: the cURL errors of a transfer that broke: partial file, time-out, empty answer, sending, receiving. */
+    private const array BROKEN_TRANSFER = [18, 28, 52, 55, 56];
+
+    /** 4.0.4: the middle part of remote_media_status and remote_private_status when everything but the given-up files is copied. */
+    private const string SKIPPED_TEXT = 'ok, %d file(s) could not be copied';
+
     /** remote_backup_status when a backup was not copied because the recovery key has not been saved yet (3.28). */
     public const string PAUSED = 'paused';
 
@@ -230,62 +248,324 @@ final class RemoteBackup
     /**
      * Incremental copy of media/ to the same target as the database backups (1.8), into its folder media/. Only new and
      * changed files go (a manifest remembers what is there); a file deleted on the site stays in the copy. It runs for
-     * at most $seconds and continues next time. Status: remote_media_status = "Y-m-d H:i|ok or error|files waiting".
+     * at most $seconds and continues next time. Status: remote_media_status = "Y-m-d H:i|ok, "ok, N file(s) could not be
+     * copied" or error|files waiting" (copyState). $again (4.0.4) = also try the files given up before.
      *
      * @return string|null error text, null = done or nothing to do
      */
-    public static function syncMedia(Settings $s, int $seconds = 20): ?string
+    public static function syncMedia(Settings $s, int $seconds = 20, bool $again = false): ?string
     {
         if (!self::isOn($s) || !$s->bool('backup_media')) {
             return null;
         }
         $target = sha1($s->get('remote_backup') . '|' . $s->get('backup_host') . '|' . $s->get('backup_folder'));
-        $manifest = is_file(self::MEDIA_MANIFEST) ? json_decode((string) file_get_contents(self::MEDIA_MANIFEST), true) : null;
-        if (!is_array($manifest) || ($manifest['cil'] ?? '') !== $target) {
-            $manifest = ['cil' => $target, 'soubory' => []]; // a new target gets everything
+        $stored = self::manifest(self::MEDIA_MANIFEST);
+        $manifest = $stored !== null && ($stored['cil'] ?? '') === $target ? $stored : ['cil' => $target, 'soubory' => []]; // a new target gets everything
+        $run = self::copyFiles($s, $manifest, self::pending($manifest, SiteExport::mediaFiles()), 'media', $seconds, $again,
+            fn (callable $put, string $path) => $put($path, KALETA_ROOT . '/' . $path));
+        if ($run['manifest'] !== $stored) {
+            self::saveManifest(self::MEDIA_MANIFEST, $run['manifest']);
         }
+        $failing = $run['failed_before'] || in_array(self::copyState($s->get('remote_media_status'))['result'], ['failed', 'skipped'], true); // the copy before this one failed already
+        $text = $run['error'] === null ? self::doneText($run['skipped']) : self::failureText($run['error'], $s);
+        $s->set('remote_media_status', date('Y-m-d H:i') . '|' . $text . '|' . $run['waiting']);
+        if ($run['error'] !== null && !$failing) {
+            // 3.31.1: the media copy runs every hour – its failure is one event when it starts failing, not one an hour
+            Events::record($s->db(), 'backup.failed', 'error', t('The off-site copy of the media failed: %s', $text), ['offsite' => true, 'media' => true]);
+        }
+
+        return $run['error'];
+    }
+
+    /** @return array<string, mixed>|null the manifest of a copy, null when there is none or it cannot be read */
+    private static function manifest(string $file): ?array
+    {
+        $manifest = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        return is_array($manifest) ? $manifest : null;
+    }
+
+    /** @param array<string, mixed> $manifest */
+    private static function saveManifest(string $file, array $manifest): void
+    {
+        if (!is_dir(Backup::FOLDER)) {
+            @mkdir(Backup::FOLDER, 0775, true);
+        }
+        file_put_contents($file, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX);
+    }
+
+    /**
+     * The files that are not in the copy yet, or changed since: path => "size:mtime".
+     *
+     * @param array<string, mixed> $manifest
+     * @param array<string, int> $files path => size
+     * @return array<string, string>
+     */
+    private static function pending(array $manifest, array $files): array
+    {
         $pending = [];
-        foreach (SiteExport::mediaFiles() as $path => $size) {
+        foreach ($files as $path => $size) {
             $signature = $size . ':' . (int) @filemtime(KALETA_ROOT . '/' . $path);
             if (($manifest['soubory'][$path] ?? '') !== $signature) {
                 $pending[$path] = $signature;
             }
         }
+
+        return $pending;
+    }
+
+    /**
+     * 4.0.4: uploads the pending files, for syncMedia and syncPrivate. One file that cannot be uploaded no longer stops the
+     * others: it goes to the end of the queue and after COPY_TRIES failures it is given up until it changes (or $again).
+     * A target that takes nothing must not use up the tries of every file, so
+     *  - an error of the connection or of the whole target (any exception without the code FILE_REFUSED) ends the run and counts for no file,
+     *  - REFUSED_IN_ROW files refused one after another end the run,
+     *  - refused files count only when the target then takes a tiny test file in the same folder (takesFiles).
+     * The manifest's key "nezkopirovano" (path => signature and tries) remembers the failed files; 4.0.3 leaves it as it is.
+     *
+     * @param array<string, mixed> $manifest
+     * @param array<string, string> $pending path => signature
+     * @param 'media'|'private' $folder
+     * @param callable(callable, string): mixed $send uploads one file (the target's upload function, the path)
+     * @return array{manifest: array<string, mixed>, error: ?string, waiting: int, skipped: int, failed_before: bool}
+     */
+    private static function copyFiles(Settings $s, array $manifest, array $pending, string $folder, int $seconds, bool $again, callable $send): array
+    {
+        $notes = self::failedNotes($manifest, $pending);
+        $failedBefore = $notes !== [];
+        if ($again) {
+            $notes = array_map(fn (array $note): array => ['pokusu' => 0] + $note, $notes);
+        }
+        $waiting = self::copyOrder($pending, $notes);
+        $failed = []; // path => error, in this run
+        $counted = []; // path => true: the failure is the file's, not the target's
         $error = null;
-        $done = 0;
-        if ($pending !== []) {
+        if ($waiting !== []) {
+            if (!is_dir(Backup::FOLDER)) {
+                @mkdir(Backup::FOLDER, 0775, true);
+            }
             $start = microtime(true);
+            $path = '';
             try {
-                [$put, $close] = self::open($s);
+                [$put, $close, , $delete] = self::open($s);
                 try {
-                    foreach ($pending as $path => $signature) {
+                    $refused = [];
+                    $inRow = 0;
+                    foreach ($waiting as $path => $signature) {
                         if (microtime(true) - $start > $seconds) {
                             break;
                         }
-                        $put($path, KALETA_ROOT . '/' . $path);
+                        $local = KALETA_ROOT . '/' . $path;
+                        clearstatcache(true, $local);
+                        if (!is_file($local)) {
+                            unset($waiting[$path]); // deleted since the list was made
+                            continue;
+                        }
+                        if (!is_readable($local)) {
+                            $failed[$path] = t('A file of the site cannot be read – check its permissions.');
+                            $counted[$path] = true;
+                            continue;
+                        }
+                        try {
+                            $send($put, $path);
+                        } catch (\RuntimeException $e) {
+                            if ($e->getCode() !== self::FILE_REFUSED) {
+                                throw $e;
+                            }
+                            $failed[$path] = $e->getMessage();
+                            $refused[$path] = true;
+                            if (++$inRow >= self::REFUSED_IN_ROW) {
+                                break;
+                            }
+                            continue;
+                        }
+                        $inRow = 0;
                         $manifest['soubory'][$path] = $signature;
-                        $done++;
+                        unset($waiting[$path], $notes[$path]);
+                    }
+                    if ($refused !== [] && self::takesFiles($put, $delete, $folder)) {
+                        $counted += $refused;
                     }
                 } finally {
                     $close();
                 }
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
+                if ($path !== '' && isset($waiting[$path])) {
+                    $failed[$path] = $error; // not counted, but another file is first next time
+                }
             }
-            if (!is_dir(Backup::FOLDER)) {
-                @mkdir(Backup::FOLDER, 0775, true);
-            }
-            file_put_contents(self::MEDIA_MANIFEST, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX);
         }
-        $failing = !in_array(explode('|', $s->get('remote_media_status'))[1] ?? '', ['', 'ok'], true); // the copy before this one failed already
-        $text = $error === null ? 'ok' : self::failureText($error, $s);
-        $s->set('remote_media_status', date('Y-m-d H:i') . '|' . $text . '|' . (count($pending) - $done));
-        if ($error !== null && !$failing) {
-            // 3.31.1: the media copy runs every hour – its failure is one event when it starts failing, not one an hour
-            Events::record($s->db(), 'backup.failed', 'error', t('The off-site copy of the media failed: %s', $text), ['offsite' => true, 'media' => true]);
+        foreach ($failed as $path => $message) {
+            $tries = ($notes[$path]['pokusu'] ?? 0) + (isset($counted[$path]) ? 1 : 0);
+            unset($notes[$path]);
+            $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => $tries]; // to the end of the queue
+            if ($tries >= self::COPY_TRIES) {
+                unset($waiting[$path]); // given up
+            } else {
+                $error ??= $message;
+            }
+        }
+        $manifest['nezkopirovano'] = $notes;
+        if ($notes === []) {
+            unset($manifest['nezkopirovano']);
+        }
+        if ($error !== null && $folder === 'private') { // a storage may repeat the name of the file it refused
+            foreach (array_keys($failed) as $path) {
+                $error = str_replace([(string) $path, basename((string) $path)], '…', $error);
+            }
         }
 
-        return $error;
+        return ['manifest' => $manifest, 'error' => $error, 'waiting' => count($waiting), 'skipped' => count(self::givenUp($notes)), 'failed_before' => $failedBefore];
+    }
+
+    /**
+     * 4.0.4 (pure): the failed files of the manifest that are still the same file – one that changed, was copied or is gone
+     * from the site starts again with no failures.
+     *
+     * @param array<string, mixed> $manifest
+     * @param array<string, string> $pending path => signature
+     * @return array<string, array{podpis: string, pokusu: int}>
+     */
+    public static function failedNotes(array $manifest, array $pending): array
+    {
+        $notes = [];
+        foreach ((array) ($manifest['nezkopirovano'] ?? []) as $path => $note) {
+            if (is_array($note) && isset($pending[$path]) && ($note['podpis'] ?? '') === $pending[$path]) {
+                $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => max(0, (int) ($note['pokusu'] ?? 0))];
+            }
+        }
+
+        return $notes;
+    }
+
+    /**
+     * 4.0.4 (pure): the order of the upload – files that have not failed, then the failed ones, the longest waiting first;
+     * the given-up ones are left out.
+     *
+     * @param array<string, string> $pending path => signature
+     * @param array<string, array{podpis: string, pokusu: int}> $notes failedNotes()
+     * @return array<string, string>
+     */
+    public static function copyOrder(array $pending, array $notes): array
+    {
+        $again = array_diff_key($notes, self::givenUp($notes));
+
+        return array_diff_key($pending, $notes) + array_map(fn (array $note): string => $note['podpis'], $again);
+    }
+
+    /**
+     * @param array<string, array{podpis: string, pokusu: int}> $notes
+     * @return array<string, array{podpis: string, pokusu: int}>
+     */
+    private static function givenUp(array $notes): array
+    {
+        return array_filter($notes, fn (array $note): bool => $note['pokusu'] >= self::COPY_TRIES);
+    }
+
+    /** 4.0.4: does the target take a tiny file in this folder? The file is deleted again (a target that refuses deletion keeps it; a restore leaves it out). */
+    private static function takesFiles(callable $put, callable $delete, string $folder): bool
+    {
+        $local = Backup::FOLDER . '/.upload-' . bin2hex(random_bytes(6)) . '.tmp';
+        $remote = $folder . '/kaleta-check.tmp';
+        try {
+            if (@file_put_contents($local, "Kaleta checks that the storage takes files.\n") === false) {
+                return false;
+            }
+            $put($remote, $local);
+        } catch (\Throwable) {
+            return false;
+        } finally {
+            @unlink($local);
+        }
+        try {
+            $delete($remote);
+        } catch (\Throwable) {
+            // it stays there and the next check overwrites it
+        }
+
+        return true;
+    }
+
+    private static function doneText(int $skipped): string
+    {
+        return $skipped === 0 ? 'ok' : sprintf(self::SKIPPED_TEXT, $skipped);
+    }
+
+    /**
+     * 4.0.4 (pure): what remote_media_status or remote_private_status says. result: '' (no copy yet) | ok | skipped (all but
+     * the given-up files) | paused | failed.
+     *
+     * @return array{at: string, result: string, text: string, waiting: int, skipped: int}
+     */
+    public static function copyState(string $status): array
+    {
+        [$at, $text, $waiting] = explode('|', $status, 3) + [1 => '', 2 => '0'];
+        $skipped = (int) (sscanf($text, self::SKIPPED_TEXT)[0] ?? 0);
+
+        return ['at' => $at, 'result' => match (true) {
+            $text === '', $text === 'ok', $text === self::PAUSED => $text,
+            $skipped > 0 => 'skipped',
+            default => 'failed',
+        }, 'text' => $text, 'waiting' => (int) $waiting, 'skipped' => $skipped];
+    }
+
+    /** 4.0.4 (pure): seconds between two background runs – an hour when nothing waits, at once while a copy goes on, a few minutes after an error. */
+    public static function pause(string $status): int
+    {
+        $state = self::copyState($status);
+
+        return match (true) {
+            $state['waiting'] === 0, $state['result'] === self::PAUSED => self::MEDIA_INTERVAL,
+            $state['result'] === 'failed' => self::RETRY_INTERVAL,
+            default => 0,
+        };
+    }
+
+    /**
+     * 4.0.4: what is wrong with the copies of the media and the private files, for System status and the fleet heartbeat –
+     * counts only, never a file name.
+     *
+     * @return list<string>
+     */
+    public static function copyProblems(Settings $s): array
+    {
+        if (!self::isOn($s)) {
+            return [];
+        }
+        $problems = [];
+        $media = self::copyState($s->bool('backup_media') ? $s->get('remote_media_status') : '');
+        if ($media['result'] === 'skipped') {
+            $problems[] = t('media: %d file(s) could not be copied', $media['skipped']);
+        } elseif ($media['result'] === 'failed') {
+            $problems[] = t('media: the last attempt %s failed', $media['at']);
+        }
+        $private = self::copyState($s->get('remote_private_status'));
+        if ($private['result'] === 'skipped') {
+            $problems[] = t('private files: %d file(s) could not be copied', $private['skipped']);
+        } elseif ($private['result'] === 'failed') {
+            $problems[] = t('private files: the last attempt %s failed', $private['at']);
+        }
+
+        return $problems;
+    }
+
+    /** 4.0.4: the first given-up file of a copy (MEDIA_MANIFEST or PRIVATE_MANIFEST), '' = none – only for Settings → Backups, which administrators alone open. */
+    public static function firstSkipped(string $file): string
+    {
+        foreach ((array) (self::manifest($file)['nezkopirovano'] ?? []) as $path => $note) {
+            if (is_array($note) && (int) ($note['pokusu'] ?? 0) >= self::COPY_TRIES) {
+                return (string) $path;
+            }
+        }
+
+        return '';
+    }
+
+    /** 4.0.4: the copies of the media and the private files are on, this server leaves them to cron (Scheduler::leftToCron) and cron does not run. */
+    public static function waitsForCron(Settings $s): bool
+    {
+        return self::isOn($s) && Notifications::cronNeeded(Notifications::answersFirst(), $s->int('tasks_last_run'), time());
     }
 
     /**
@@ -345,11 +625,12 @@ final class RemoteBackup
      * a file deleted on the site (an erased applicant's CV, a removed internal file) is deleted from the copy too, after
      * backup_remote_days like the database copies that may still name it (0 = never); the manifest remembers since when it
      * is gone. Runs for at most $seconds. Status: remote_private_status = "Y-m-d H:i|ok,
-     * paused or error|files waiting".
+     * "ok, N file(s) could not be copied", paused or error|files waiting" (copyState). $again (4.0.4) = also try the files
+     * given up before.
      *
      * @return string|null error text, null = done, nothing to do, or paused for the recovery key
      */
-    public static function syncPrivate(Settings $s, int $seconds = 20): ?string
+    public static function syncPrivate(Settings $s, int $seconds = 20, bool $again = false): ?string
     {
         if (!self::isOn($s)) {
             return null;
@@ -362,22 +643,12 @@ final class RemoteBackup
             return null; // the database copy says why (upload()); nothing private leaves the server unencrypted
         }
         $target = sha1($s->get('remote_backup') . '|' . $s->get('backup_host') . '|' . $s->get('backup_folder') . '|' . BackupEncryption::keyId($key));
-        $manifest = is_file(self::PRIVATE_MANIFEST) ? json_decode((string) file_get_contents(self::PRIVATE_MANIFEST), true) : null;
-        if (!is_array($manifest) || ($manifest['cil'] ?? '') !== $target) {
-            $manifest = self::resetManifest(is_array($manifest) ? $manifest : null, $target, $files); // a new target or recovery key gets everything
-        }
-        $pending = [];
-        foreach ($files as $path => $size) {
-            $signature = $size . ':' . (int) @filemtime(KALETA_ROOT . '/' . $path);
-            if (($manifest['soubory'][$path] ?? '') !== $signature) {
-                $pending[$path] = $signature;
-            }
-        }
+        $stored = self::manifest(self::PRIVATE_MANIFEST);
+        $manifest = $stored !== null && ($stored['cil'] ?? '') === $target ? $stored : self::resetManifest($stored, $target, $files); // a new target or recovery key gets everything
+        $pending = self::pending($manifest, $files);
         [$gone, $due] = self::privateGone((array) ($manifest['soubory'] ?? []), (array) ($manifest['smazano'] ?? []), $files, Retention::effective($s, 'offsite_backups'), time());
-        $goneChanged = $gone !== ($manifest['smazano'] ?? []);
         $manifest['smazano'] = $gone;
         $error = null;
-        $done = 0;
         if ($due !== []) {
             try {
                 [, $close, , $delete] = self::open($s);
@@ -407,43 +678,24 @@ final class RemoteBackup
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }
-            file_put_contents(self::PRIVATE_MANIFEST, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX);
-        } elseif ($goneChanged && $pending === []) {
-            file_put_contents(self::PRIVATE_MANIFEST, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX); // since when a file is gone
+            self::saveManifest(self::PRIVATE_MANIFEST, $stored = $manifest);
         }
-        if ($pending !== []) {
-            $start = microtime(true);
-            if (!is_dir(Backup::FOLDER)) {
-                @mkdir(Backup::FOLDER, 0775, true);
-            }
+        $run = self::copyFiles($s, $manifest, $pending, 'private', $seconds, $again, function (callable $put, string $path) use ($key): void {
+            $encrypted = Backup::FOLDER . '/.upload-' . bin2hex(random_bytes(6)) . BackupEncryption::EXTENSION;
             try {
-                [$put, $close] = self::open($s);
-                try {
-                    foreach ($pending as $path => $signature) {
-                        if (microtime(true) - $start > $seconds) {
-                            break;
-                        }
-                        $encrypted = Backup::FOLDER . '/.upload-' . bin2hex(random_bytes(6)) . BackupEncryption::EXTENSION;
-                        try {
-                            BackupEncryption::encryptFile(KALETA_ROOT . '/' . $path, $encrypted, $key);
-                            $put('private/' . $path . BackupEncryption::EXTENSION, $encrypted);
-                        } finally {
-                            @unlink($encrypted);
-                        }
-                        $manifest['soubory'][$path] = $signature;
-                        $done++;
-                    }
-                } finally {
-                    $close();
-                }
-            } catch (\Throwable $e) {
-                $error ??= $e->getMessage();
+                BackupEncryption::encryptFile(KALETA_ROOT . '/' . $path, $encrypted, $key);
+                $put('private/' . $path . BackupEncryption::EXTENSION, $encrypted);
+            } finally {
+                @unlink($encrypted);
             }
-            file_put_contents(self::PRIVATE_MANIFEST, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX);
+        });
+        if ($run['manifest'] !== $stored) {
+            self::saveManifest(self::PRIVATE_MANIFEST, $run['manifest']); // also since when a file is gone
         }
-        $failing = !in_array(explode('|', $s->get('remote_private_status'))[1] ?? '', ['', 'ok', self::PAUSED], true);
-        $text = $error === null ? 'ok' : self::failureText($error, $s);
-        $s->set('remote_private_status', date('Y-m-d H:i') . '|' . $text . '|' . (count($pending) - $done));
+        $error ??= $run['error'];
+        $failing = $run['failed_before'] || in_array(self::copyState($s->get('remote_private_status'))['result'], ['failed', 'skipped'], true);
+        $text = $error === null ? self::doneText($run['skipped']) : self::failureText($error, $s);
+        $s->set('remote_private_status', date('Y-m-d H:i') . '|' . $text . '|' . $run['waiting']);
         if ($error !== null && !$failing) {
             Events::record($s->db(), 'backup.failed', 'error', t('The off-site copy of the private files failed: %s', $text), ['offsite' => true, 'private' => true]);
         }
@@ -494,27 +746,20 @@ final class RemoteBackup
         return is_array($manifest) ? count(array_filter((array) ($manifest['nesmazano'] ?? []), fn (mixed $tries): bool => (int) $tries >= self::DELETE_TRIES)) : 0;
     }
 
-    /** From background tasks: at most once an hour, or right away while files are still waiting – the media and (3.46) the private folders. */
+    /** From background tasks: at most once an hour, right away while files are still waiting, 5 minutes after an error (4.0.4, pause()) – the media and (3.46) the private folders. */
     public static function syncMediaInBackground(Settings $s, int $seconds): void
     {
         if (!self::isOn($s)) {
             return;
         }
-        $waitingPrivate = (int) (explode('|', $s->get('remote_private_status'))[2] ?? 0);
-        $paused = (explode('|', $s->get('remote_private_status'))[1] ?? '') === self::PAUSED;
-        if ((($waitingPrivate > 0 && !$paused) || time() - $s->int('private_sync_check') >= self::MEDIA_INTERVAL)) {
+        if (time() - $s->int('private_sync_check') >= self::pause($s->get('remote_private_status'))) {
             $s->set('private_sync_check', (string) time());
             self::syncPrivate($s, $seconds);
         }
-        if (!$s->bool('backup_media')) {
-            return;
+        if ($s->bool('backup_media') && time() - $s->int('media_sync_check') >= self::pause($s->get('remote_media_status'))) {
+            $s->set('media_sync_check', (string) time());
+            self::syncMedia($s, $seconds);
         }
-        $waiting = (int) (explode('|', $s->get('remote_media_status'))[2] ?? 0);
-        if ($waiting === 0 && time() - $s->int('media_sync_check') < self::MEDIA_INTERVAL) {
-            return;
-        }
-        $s->set('media_sync_check', (string) time());
-        self::syncMedia($s, $seconds);
     }
 
     /**
@@ -638,7 +883,7 @@ final class RemoteBackup
                 }
             }
             if (!@ftp_put($connection, $remote, $local, FTP_BINARY)) {
-                throw new \RuntimeException(t('The file could not be uploaded to the FTP server.'));
+                throw new \RuntimeException(t('The file could not be uploaded to the FTP server.'), self::FILE_REFUSED);
             }
         };
 
@@ -757,9 +1002,10 @@ final class RemoteBackup
             $ok = curl_exec($ch) !== false;
             $errno = curl_errno($ch);
             $error = curl_error($ch);
+            $refused = self::ftpsFileRefused($errno, (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0);
             fclose($f);
             if (!$ok) {
-                throw new \RuntimeException(self::ftpsError($errno, $error, (string) preg_replace('#^[a-z]+://|[:/].*$#iD', '', $host), $folder));
+                throw new \RuntimeException(self::ftpsError($errno, $error, (string) preg_replace('#^[a-z]+://|[:/].*$#iD', '', $host), $folder), $refused ? self::FILE_REFUSED : 0);
             }
         };
 
@@ -824,6 +1070,26 @@ final class RemoteBackup
         return [$put, fn () => null, $list, $delete, $get, $scan, OffsiteRestore::folderStep($read)]; // PHP 8: the handle (and the connection) closes when $put is released
     }
 
+    /**
+     * 4.0.4 (pure): can a failed FTPS upload be the fault of this one file – its name or folder refused (cURL 25 and 9), or the
+     * transfer broken after it had begun ($sending; a file too large for the time limits)? A failed connection, sign-in or
+     * certificate, a closing server (421) and a full disk or quota (452, 552) concern every file.
+     */
+    public static function ftpsFileRefused(int $errno, int $reply, bool $sending): bool
+    {
+        return !in_array($reply, [421, 452, 552], true) && (in_array($errno, [9, 25], true) || ($sending && in_array($errno, self::BROKEN_TRANSFER, true)));
+    }
+
+    /**
+     * 4.0.4 (pure): the same for S3 – the storage refused the request (4xx, 500), or the transfer broke after it had begun.
+     * A failed connection, a redirect, "slow down" (429), an overloaded storage (502–504) and a full one (507, a quota)
+     * concern every file. Whether a refusal was about the file (a 403 may be either) is found out by takesFiles().
+     */
+    public static function s3FileRefused(int $status, string $errorCode, int $errno, bool $sending): bool
+    {
+        return $status >= 400 ? $status <= 500 && $status !== 429 && stripos($errorCode, 'quota') === false : $status < 200 && $sending && in_array($errno, self::BROKEN_TRANSFER, true);
+    }
+
     /** What a failed FTPS upload through cURL means for the administrator (N80: a certificate that cannot be checked is named). */
     public static function ftpsError(int $errno, string $error, string $host, string $folder): string
     {
@@ -863,7 +1129,7 @@ final class RemoteBackup
             $f = fopen($local, 'rb');
             $ch = curl_init($base . $uri);
             curl_setopt_array($ch, [
-                CURLOPT_PUT => true, CURLOPT_INFILE => $f, CURLOPT_INFILESIZE => filesize($local), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 300,
+                CURLOPT_PUT => true, CURLOPT_INFILE => $f, CURLOPT_INFILESIZE => filesize($local), CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_TIMEOUT => 300,
                 CURLOPT_PROTOCOLS => str_starts_with($base, 'https://') ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
                 CURLOPT_HTTPHEADER => array_map(fn (string $k, string $v): string => $k . ': ' . $v, array_keys($headers), $headers),
             ]);
@@ -871,7 +1137,8 @@ final class RemoteBackup
             $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             fclose($f);
             if ($code < 200 || $code >= 300) {
-                throw new \RuntimeException(t('The storage refused the upload (code %s)', (string) $code) . (preg_match('#<Message>([^<]+)#', $response, $m) ? ': ' . $m[1] : ($code === 0 ? ': ' . t('could not connect') : '')) . '.');
+                $refused = self::s3FileRefused($code, preg_match('#<Code>([^<]+)</Code>#', $response, $c) === 1 ? $c[1] : '', curl_errno($ch), curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0);
+                throw new \RuntimeException(t('The storage refused the upload (code %s)', (string) $code) . (preg_match('#<Message>([^<]+)#', $response, $m) ? ': ' . $m[1] : ($code === 0 ? ': ' . t('could not connect') : '')) . '.', $refused ? self::FILE_REFUSED : 0);
             }
         };
 

@@ -962,6 +962,11 @@ ones, so no connection breaks.
 site, otherwise once a week; the last 10 are kept. **Off-site copies** upload each backup to an FTPS server or S3 storage
 (Amazon S3, Backblaze B2, Wasabi, Cloudflare R2) and copy the `media/` folder to the same place – only new and changed
 files, in the background, so even a large media library gets there bit by bit. The tab shows whether the copy is complete.
+A file that cannot be copied (the storage refuses its name, the site may not read it) does not stop the others (4.0.4):
+after three tries Kaleta leaves it out until it changes, the tab names it, and System status and the fleet console keep
+reporting it as a problem. **Create backup now** tries such files again. On a server that cannot finish a page before the
+background work (PHP as an Apache module or plain CGI), only cron copies the files, so that visitors do not wait –
+without cron the tab and System status say that new files are not being copied.
 Since 3.19.1 an FTPS copy checks the FTP server's certificate, as a browser does: a server with a self-signed certificate
 (common on a home NAS) is refused until it has a certificate from a recognised authority such as Let's Encrypt – or use S3.
 On the rare server whose PHP has no cURL with FTPS, the copy is still encrypted but the certificate cannot be checked, and

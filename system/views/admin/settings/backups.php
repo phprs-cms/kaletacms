@@ -146,17 +146,26 @@ $field('backup_region', 'Region (S3 only)', 'text', 'For example eu-central-1. F
     default => t('The last attempt %s failed: %s', $when, t($how)),
 }) ?></p>
 <?php endif ?>
-<?php if ($mediaStatus !== '' && $values['backup_media'] === '1'): [$when, $how, $waiting] = explode('|', $mediaStatus, 3) + [1 => '', 2 => '0']; ?>
-<p class="hlaska<?= $how === 'ok' ? ((int) $waiting === 0 ? ' hlaska-ok' : '') : ' hlaska-chyba' ?>"><?= e($how !== 'ok' ? t('Media: the last attempt %s failed: %s', $when, t($how)) : ((int) $waiting === 0 ? t('Media: the copy is complete (checked %s).', $when) : t('Media: %d files are still waiting – the copy continues in the background.', (int) $waiting))) ?></p>
+<?php if ($mediaStatus !== '' && $values['backup_media'] === '1'): $copy = Kaleta\Core\RemoteBackup::copyState($mediaStatus); ?>
+<p class="hlaska<?= $copy['result'] === 'ok' ? ($copy['waiting'] === 0 ? ' hlaska-ok' : '') : ' hlaska-chyba' ?>"><?= e(match (true) {
+    $copy['result'] === 'skipped' => t('Media: %d file(s) could not be copied, the first is %s (checked %s). Check the name and the permissions of the file and what the storage accepts, then click “Create backup now” to try again.', $copy['skipped'], Kaleta\Core\RemoteBackup::firstSkipped(Kaleta\Core\RemoteBackup::MEDIA_MANIFEST) ?: '–', $copy['at']),
+    $copy['result'] !== 'ok' => t('Media: the last attempt %s failed: %s', $copy['at'], t($copy['text'])),
+    $copy['waiting'] === 0 => t('Media: the copy is complete (checked %s).', $copy['at']),
+    default => t('Media: %d files are still waiting – the copy continues in the background.', $copy['waiting']),
+}) ?></p>
 <?php endif ?>
 <?php $privateStatus = $app->settings()->get('remote_private_status'); // 3.46 (N165): the private folders, encrypted
-if ($privateStatus !== '' && $remoteOn): [$when, $how, $waiting] = explode('|', $privateStatus, 3) + [1 => '', 2 => '0']; ?>
-<p class="hlaska<?= $how === 'ok' ? ((int) $waiting === 0 ? ' hlaska-ok' : '') : ($how === Kaleta\Core\RemoteBackup::PAUSED ? '' : ' hlaska-chyba') ?>"><?= e(match (true) {
-    $how === Kaleta\Core\RemoteBackup::PAUSED => t('Private files: waiting for the recovery key – nothing private leaves the server unencrypted.'),
-    $how !== 'ok' => t('Private files: the last attempt %s failed: %s', $when, t($how)),
-    (int) $waiting === 0 => t('Private files: the encrypted copy is complete (checked %s).', $when),
-    default => t('Private files: %d files are still waiting – the copy continues in the background.', (int) $waiting),
+if ($privateStatus !== '' && $remoteOn): $copy = Kaleta\Core\RemoteBackup::copyState($privateStatus); ?>
+<p class="hlaska<?= $copy['result'] === 'ok' ? ($copy['waiting'] === 0 ? ' hlaska-ok' : '') : ($copy['result'] === Kaleta\Core\RemoteBackup::PAUSED ? '' : ' hlaska-chyba') ?>"><?= e(match (true) {
+    $copy['result'] === Kaleta\Core\RemoteBackup::PAUSED => t('Private files: waiting for the recovery key – nothing private leaves the server unencrypted.'),
+    $copy['result'] === 'skipped' => t('Private files: %d file(s) could not be copied, the first is %s (checked %s). Check the name and the permissions of the file and what the storage accepts, then click “Create backup now” to try again.', $copy['skipped'], Kaleta\Core\RemoteBackup::firstSkipped(Kaleta\Core\RemoteBackup::PRIVATE_MANIFEST) ?: '–', $copy['at']),
+    $copy['result'] !== 'ok' => t('Private files: the last attempt %s failed: %s', $copy['at'], t($copy['text'])),
+    $copy['waiting'] === 0 => t('Private files: the encrypted copy is complete (checked %s).', $copy['at']),
+    default => t('Private files: %d files are still waiting – the copy continues in the background.', $copy['waiting']),
 }) ?></p>
+<?php endif ?>
+<?php if ($remoteOn && Kaleta\Core\RemoteBackup::waitsForCron($app->settings())): // 4.0.4: this server leaves the copy of files to cron ?>
+<p class="hlaska hlaska-chyba"><?= e(t('New media and private files are not being copied: this server copies them only from cron, and no cron is running. Set it up with the address in System status.')) ?></p>
 <?php endif ?>
 <?php if ($remoteOn && ($undeleted = Kaleta\Core\RemoteBackup::undeletedPrivate()) > 0): // 3.46.1 (re-audit M4) ?>
 <p class="hlaska hlaska-chyba"><?= e(t('Private files: %d files removed from the site could not be deleted from the off-site copy – the target refuses deletion. Allow deleting in the folder private/, or delete them there by hand; Kaleta keeps trying.', $undeleted)) ?></p>

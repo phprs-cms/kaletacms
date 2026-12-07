@@ -10,7 +10,7 @@ namespace Kaleta\Core;
  * Two triggers run the same list:
  *  - cron calling /tasks or the older /ulohy (every 5 minutes, the reliable way): every due job, with a larger time budget;
  *  - a visit to the site (Notifications::runInBackground, at most once a minute, after the page is sent): only jobs marked
- *    "any", with a small budget, so a site without cron still publishes on time and sends its mail.
+ *    "any", with a small budget (4.0.4: smaller, and without leftToCron(), where the visitor waits for them), so a site without cron still publishes on time and sends its mail.
  * A job is due when INTERVAL seconds passed since it last ran. Its result goes to ka_jobs (last run, last success, the
  * error, failures in a row); after FAILURES_TO_ALERT failures in a row the event task.failed is recorded (Core\Events),
  * and task.recovered when it works again. One run at a time: a database lock, so cron and a visit never run jobs twice.
@@ -131,7 +131,7 @@ final class Scheduler
             },
             'tasks' => fn (App $app): string => Tasks::run($app), // 3.27: due tasks notify their assignee once
             'mail' => function (App $app, string $source): string {
-                $sent = Mail::processQueue($app->settings(), $source === 'cron' ? 30 : 10);
+                $sent = Mail::processQueue($app->settings(), $source === 'cron' ? 30 : (Notifications::answersFirst() ? 10 : 2)); // 4.0.4: 2 where the visitor waits
                 Testimonials::settle($app->db()); // 3.51 review: a request whose queued e-mail was given up is no longer e-mailed
 
                 return 'sent ' . $sent;
@@ -269,7 +269,7 @@ final class Scheduler
                 if (microtime(true) > $end || Updater::installedNow()) {
                     break; // the rest stays due for the next run; N3261-1: after an update (the job "updates") with the new code
                 }
-                if (($where === 'cron' && $source !== 'cron') || !self::applies($name, $app->settings())) {
+                if (($source !== 'cron' && ($where === 'cron' || self::leftToCron($name, Notifications::answersFirst()))) || !self::applies($name, $app->settings())) {
                     continue;
                 }
                 $last = isset($state[$name]['last_run']) ? strtotime((string) $state[$name]['last_run']) : false;
@@ -287,6 +287,15 @@ final class Scheduler
         }
 
         return $results;
+    }
+
+    /**
+     * 4.0.4 (pure): a job of the visits that only cron runs where the server cannot answer first – the visitor would wait for
+     * uploads to another server. System status and Settings → Backups say so when no cron runs (RemoteBackup::waitsForCron).
+     */
+    public static function leftToCron(string $name, bool $answersFirst): bool
+    {
+        return $name === 'media_sync' && !$answersFirst;
     }
 
     /** Jobs of a role the site may not have: the heartbeat only on a site paired with a console, the uptime checks only on a console (2.9). */
