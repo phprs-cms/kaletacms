@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.4 – reliable operation: a cut-off update is finished, one bad file does not stop the off-site copy, an undelivered reply is told
+## 4.0.4 – reliable operation: a cut-off update is finished, one bad file does not stop the off-site copy, an undelivered reply is told (7 December 2026)
 
 **Database 147** (no migration). **MCP:** tools, parameters and results unchanged.
 
