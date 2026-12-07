@@ -24,6 +24,7 @@
  * @var array<string, mixed>|null $deals the customer's deals (3.31, Admin\Modules\Pipeline::deals); null without the Pipeline
  * @var array<string, mixed>|null $fileBox its internal files and "Link a file" (3.49 B, Admin\Modules\InternalFiles::box); null without Internal files
  * @var array<string, mixed>|null $quoteBox the customer's quotes and "New quote" (3.38 B, Admin\Modules\Quotes::box); null without Quotes
+ * @var string|null $bookUrl a new booking with this customer (4.0.6, Admin\Modules\Bookings::newUrl); null without Bookings
  * @var bool $admin
  * @var int $me
  */
@@ -47,6 +48,9 @@ $sources = ['enquiry' => 'from an enquiry', 'booking' => 'from a booking', 'subs
 <?php endif ?>
 <?php if ($phoneLink !== ''): ?>
 	<a class="navigace" href="tel:<?= e($phoneLink) ?>" data-record-call><?= e(t('Call')) ?></a>
+<?php endif ?>
+<?php if ($bookUrl !== null): ?>
+	<a class="navigace" href="<?= e($bookUrl) ?>" data-record-book><?= e(t('Book an appointment')) ?></a>
 <?php endif ?>
 <?php if ($admin): ?>
 	<details class="zaznam-vice" data-zavrit-mimo data-record-more><summary><?= e(t('More')) ?></summary><div class="zaznam-vice-menu">

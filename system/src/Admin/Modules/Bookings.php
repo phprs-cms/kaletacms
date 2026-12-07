@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
 use Kaleta\Core\Booking;
+use Kaleta\Core\EnquiryVisibility;
 use Kaleta\Core\Response;
 use Kaleta\Core\Routes;
 
@@ -28,7 +29,7 @@ final class Bookings extends Module
     /** 3.15: bookings waiting for a confirmation that have not ended yet, as the Bookings screen counts them. */
     public static function badge(\Kaleta\Core\App $app): int
     {
-        return (int) $app->db()->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND ends_at > ?", [\Kaleta\Core\Clock::now()]);
+        return Booking::waitingCount($app->db());
     }
 
     protected function actionList(): Response
@@ -58,7 +59,7 @@ final class Bookings extends Module
         return $this->view('list', 'Bookings', ['byDay' => $byDay, 'shown' => $view, 'filter' => $filter, 'services' => Booking::services($this->db, false), 'staff' => Booking::staff($this->db, false),
             'settings' => ['lead' => $s->int('booking_lead_hours'), 'horizon' => $s->int('booking_horizon_days'), 'cancel' => $s->int('booking_cancel_hours'), 'reminder' => $s->int('booking_reminder_hours'), 'hold' => $s->int('booking_hold_hours'),
                 'pendingThanks' => $s->get('booking_pending_thanks'), 'pendingMail' => $s->get('booking_pending_mail'), 'declinedMail' => $s->get('booking_declined_mail')],
-            'waiting' => (int) $this->db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND ends_at > ?", [\Kaleta\Core\Clock::now()]),
+            'waiting' => Booking::waitingCount($this->db),
             // the set-up card (3.5): person → service → booking page, and a warning when visitors could book nothing soon
             'setup' => Booking::setup($this->db), 'noFreeTime' => Booking::noFreeTime($this->app),
             'months' => $s->int('enquiries_months'), 'expiry' => $s->get('enquiries_expiry') === 'anonymise' ? 'anonymise' : 'delete', 'isAdmin' => $this->app->auth()->isAdmin()]);
@@ -162,10 +163,58 @@ final class Bookings extends Module
         return $this->back('The booking was anonymised – the row stays for statistics without the person.', 'detail', ['id' => $id]);
     }
 
-    /** A manual booking: a customer who phoned or walked in. */
+    /**
+     * A manual booking: a customer who phoned or walked in. What a refused save left in the session is shown once; without
+     * it the form starts from ?contact=<id> or ?enquiry=<id> (4.0.6). Opening the form writes nothing.
+     */
     protected function actionNew(): Response
     {
-        return $this->view('new', 'New booking', ['services' => Booking::services($this->db), 'staff' => Booking::staff($this->db), 'old' => $this->app->session->get('booking_form') ?? []]);
+        $refused = $this->app->session->get('booking_form');
+        $this->app->session->remove('booking_form'); // never in the next customer's booking
+
+        return $this->view('new', 'New booking', ['services' => Booking::services($this->db), 'staff' => Booking::staff($this->db), 'old' => is_array($refused) ? $refused : $this->customerFromAddress()]);
+    }
+
+    /**
+     * 4.0.6: the "Book an appointment" link of a customer or an enquiry for a person who may open Bookings; null otherwise.
+     *
+     * @param array<string, class-string<Module>> $modules the modules the signed-in person may open (Kernel::modules())
+     * @param 'contact'|'enquiry' $from
+     */
+    public static function newUrl(\Kaleta\Core\App $app, array $modules, string $from, int $id): ?string
+    {
+        return isset($modules[self::IDENT]) ? $app->url('admin.php?module=' . self::IDENT . '&action=new&' . $from . '=' . $id) : null;
+    }
+
+    /**
+     * The name, e-mail and phone of the customer or the enquiry in the address – only what the signed-in person may open in
+     * its own section, never a spam or an anonymised record. Anything else gives the same empty form, so a number in the
+     * address does not even tell whether the record exists.
+     *
+     * @return array{jmeno?: string, email?: string, telefon?: string}
+     */
+    private function customerFromAddress(): array
+    {
+        $modules = $this->kernel->modules();
+        $contactId = $this->request->getInt('contact');
+        if ($contactId > 0) {
+            $c = isset($modules[Contacts::IDENT]) ? \Kaleta\Core\Contacts::find($this->db, $contactId) : null;
+
+            return $c === null || $c['anonymised_at'] !== null ? [] : ['jmeno' => $c['name'], 'email' => $c['email'], 'telefon' => $c['phone']];
+        }
+        $enquiryId = $this->request->getInt('enquiry');
+        if ($enquiryId <= 0 || !isset($modules[Enquiries::IDENT])) {
+            return [];
+        }
+        $p = $this->db->one('SELECT email, data FROM {poptavky} WHERE idp = ? AND anonymizovano IS NULL AND ' . EnquiryVisibility::NOT_SPAM
+            . ' AND ' . EnquiryVisibility::visible($this->db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])), [$enquiryId]);
+        if ($p === null) {
+            return [];
+        }
+        // the fields of a form are the site's own: the name and the phone are found as for the customer record of an enquiry
+        $person = \Kaleta\Core\Contacts::fromFields(json_decode((string) $p['data'], true) ?: [], (string) $p['email']);
+
+        return ['jmeno' => $person['name'], 'email' => (string) $p['email'], 'telefon' => $person['phone']];
     }
 
     protected function actionCreate(): Response

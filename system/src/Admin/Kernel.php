@@ -601,8 +601,11 @@ final class Kernel
             'counts' => array_filter([
                 // 3.24: what waits for me (Core\MyWork) – administrators keep the Dashboard first, the tile leads them to My work
                 // – without the enquiries assigned to me, which the tile "Assigned to me" counts already, and the new ones nobody
-                // handles, which "New enquiries" counts (no two tiles for the same rows, N324-3)
-                'My work' => isset($modules['my_work']) && ($mine = \Kaleta\Core\MyWork::count($this->app, $modules, $this->app->auth()->id(), ['assigned', 'unassigned'])) > 0 ? [$mine, 'admin.php?module=my_work'] : null,
+                // handles, which "New enquiries" counts (no two tiles for the same rows, N324-3), and (4.0.6) the booking
+                // requests, which have the tile below
+                'My work' => isset($modules['my_work']) && ($mine = \Kaleta\Core\MyWork::count($this->app, $modules, $this->app->auth()->id(), ['assigned', 'unassigned', 'bookings'])) > 0 ? [$mine, 'admin.php?module=my_work'] : null,
+                // 4.0.6: only when some wait – the number of the menu badge, and the list the Bookings screen itself links to
+                'Booking requests waiting' => isset($modules['bookings']) && ($requests = \Kaleta\Core\Booking::waitingCount($db)) > 0 ? [$requests, 'admin.php?module=bookings&status=pending&view=vse'] : null,
                 // drafts of news authors wait for an editor – the tile only when there are some
                 'News from authors awaiting publication' => isset($modules['news']) && ($pending = Modules\News::countAwaitingPublication($this->app)) > 0 ? [$pending, 'admin.php?module=news&status=ke_vydani'] : null,
                 'New enquiries' => isset($modules['enquiries']) ? [Modules\Enquiries::countNew($db, $this->app->settings()), 'admin.php?module=enquiries'] : null, // spam left out, as in the list (N315-10)

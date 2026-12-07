@@ -118,7 +118,7 @@ final class Guide
             'modules' => ['my_work'],
             'online' => null,
             'steps' => [
-                'My work lists what waits for you: your tasks first, then the enquiries you handle, quotes to finish or follow up, the pages and items you are responsible for and the answers to your requests to Claude. Each row opens the place where the work is done.',
+                'My work lists what waits for you: your tasks first, then the enquiries you handle, booking requests waiting for an answer, quotes to finish or follow up, the pages and items you are responsible for and the answers to your requests to Claude. Each row opens the place where the work is done.',
                 'Add a task with New task – for yourself or for a colleague, with a due date and a reminder. Complete a task or snooze it right in the list.',
                 'Give an enquiry, a deal, a quote, a page or an item to a colleague with Responsible person. They get a notification behind the bell. Being responsible never hides the record from anybody else.',
                 'Summary shows how much the team did in a period – only counts. Administrators also have the Team tab with everybody’s open tasks and the tasks nobody has.',

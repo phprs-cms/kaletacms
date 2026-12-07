@@ -156,6 +156,8 @@ final class Enquiries extends Module
             'dealBox' => Pipeline::enquiryBox($this->app, $this->kernel->modules(), (int) $p['idp']),
             // 3.38 B: its quotes and "New quote" from the basket (for whoever may open Quotes)
             'quoteBox' => Quotes::box($this->app, $this->kernel->modules(), 'enquiry', (int) $p['idp']),
+            // 4.0.6: "Book an appointment" starts a booking with the enquiry's customer (for whoever may open Bookings)
+            'bookUrl' => ($p['anonymizovano'] ?? null) === null && $p['kategorie'] !== 'spam' ? Bookings::newUrl($this->app, $this->kernel->modules(), 'enquiry', (int) $p['idp']) : null,
             // 3.34: "Move to Applications" for a person who may open both sections (a job application sent through a general form)
             'toApplication' => isset($this->kernel->modules()[\Kaleta\Core\Applications::SECTION])]);
     }

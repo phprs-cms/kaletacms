@@ -204,6 +204,7 @@ final class Contacts extends Module
             'deals' => $contact['anonymised_at'] === null ? Pipeline::deals($this->app, $this->kernel->modules(), 'contact', $id) : null, // 3.31
             'quoteBox' => $contact['anonymised_at'] === null ? Quotes::box($this->app, $this->kernel->modules(), 'contact', $id) : null, // 3.38 B
             'fileBox' => $contact['anonymised_at'] === null ? InternalFiles::box($this->app, $this->kernel->modules(), 'contact', $id) : null, // 3.49 B
+            'bookUrl' => $contact['anonymised_at'] === null ? Bookings::newUrl($this->app, $this->kernel->modules(), 'contact', $id) : null, // 4.0.6
             'admin' => $this->app->auth()->isAdmin(), 'me' => $this->app->auth()->id()]);
     }
 

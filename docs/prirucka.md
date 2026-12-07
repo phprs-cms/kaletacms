@@ -514,7 +514,9 @@ službu, člověka a volný čas a dostanou potvrzení e-mailem s odkazem na zru
 nastaví **Služby** (délka, přestávka po ní, text ceny, kdo ji dělá, jestli každou rezervaci nejdřív potvrzujete), **Lidi**
 s jejich týdenní pracovní dobou a volnem a **Nastavení** – jak daleko dopředu a jak nejdříve se smí objednat, lhůtu pro
 zrušení a připomínku. Seznam ukazuje nadcházející rezervace po dnech; v detailu rezervaci potvrdíte, odmítnete nebo
-navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal. Rezervace
+navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal –
+**Objednat termín** u poptávky nebo zákazníka vyplní jeho jméno, e-mail a telefon. Žádosti, které čekají na vaši odpověď,
+počítá i nástěnka a vypisuje Moje práce. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 
 ### Oddělení, nadřízení a nepřítomnost
@@ -1105,8 +1107,8 @@ Dvě obrazovky patří každému přihlášenému, ať má jakoukoli roli: **Moj
 nahoře. Ani jedna není sekce, kterou by správce dával nebo bral, a ani jedna neukáže nic, co byste nesměli otevřít jinde.
 Zvonek vedle jména vede na vaše upozornění.
 
-**Moje práce.** Vypíše, co na vás čeká: nejdřív vaše úkoly, pak poptávky, které vyřizujete, nabídky k dokončení nebo
-k připomenutí, stránky a položky, za které odpovídáte, a odpovědi na vaše požadavky pro Clauda – každý řádek otevře místo,
+**Moje práce.** Vypíše, co na vás čeká: nejdřív vaše úkoly, pak poptávky, které vyřizujete, žádosti o rezervaci
+čekající na odpověď (s Rezervacemi – všech lidí, nejbližší termín první), nabídky k dokončení nebo k připomenutí, stránky a položky, za které odpovídáte, a odpovědi na vaše požadavky pro Clauda – každý řádek otevře místo,
 kde se práce dělá. **Nový úkol** přidá úkol pro vás nebo kolegu s termínem a připomínkou; dokončíte nebo odložíte ho přímo
 v seznamu. **Shrnutí** ukáže, kolik tým za období udělal, jen v počtech, a správci mají navíc záložku **Tým** s otevřenými
 úkoly všech a s úkoly, které nemá nikdo. Kdo není správce, vidí součet týmu jen tehdy, když ho sdílí dost dalších lidí, a práce,

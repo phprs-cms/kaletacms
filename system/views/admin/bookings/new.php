@@ -7,7 +7,7 @@
  * @var string $csrf
  * @var list<array<string, mixed>> $services
  * @var list<array<string, mixed>> $staff
- * @var array<string, mixed> $old what was typed before an error
+ * @var array<string, mixed> $old what was typed before an error, or the customer to start from (4.0.6, ?contact= or ?enquiry=)
  */
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All bookings')) ?></a></p>

@@ -6,6 +6,7 @@
  * the tabs Mine and Team; "New task" (folded) is the shared form views/admin/task_form.php. 3.31: the open deals the person
  * is responsible for (Core\Deals::forOwner) – title, stage, customer, expected close, overdue marked. 3.44 (CPO 2): with
  * Quotes, the person's drafts (and prepared ones nobody owns), sent ones waiting for an answer and those whose validity ends soon.
+ * 4.0.6: with Bookings, the booking requests waiting for an answer, the nearest appointment first.
  *
  * @var array{action: string, people: array<int, string>, draft: string} $newTask
  * @var string $csrf
@@ -18,6 +19,7 @@
 $headings = [
     'assigned' => 'Enquiries you are responsible for', // 3.32: one term for the responsible person (Core\Glossary)
     'unassigned' => 'Unanswered enquiries nobody is responsible for', // 3.32 (R1): read ones too – new, or from the last 30 days (MyWork::UNASSIGNED_DAYS)
+    'bookings' => 'Booking requests waiting for an answer', // 4.0.6: everybody's, as the Bookings screen
     'pages' => 'Pages you are responsible for',
     'items' => 'Collection items you are responsible for',
     'requests' => 'Your requests Claude answered',
@@ -107,7 +109,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php endif ?>
 <?php if ($filled === [] && $tasks === []): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'moje', 'heading' => t('Nothing waits for you right now.'),
-    'text' => t('Your tasks, the enquiries, deals, job applications and quotes you are responsible for, the pages and collection items when a review is due or changes wait unpublished, and your requests Claude answered appear here.'),
+    'text' => t('Your tasks, the enquiries, deals, job applications and quotes you are responsible for, booking requests waiting for an answer, the pages and collection items when a review is due or changes wait unpublished, and your requests Claude answered appear here.'),
     'action' => [$app->url('admin.php'), t('Go to the dashboard')]]) ?>
 <?php elseif ($filled !== []): ?>
 <p class="napoveda"><?= e(t('Every row opens the place where the work is done. You are responsible for a page or an item when its settings name you as the responsible person.')) ?></p>
@@ -151,6 +153,17 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 	<td><a href="<?= e($app->url($r['url'])) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : t('Application #%s', (string) $r['id'])) ?></a><br><span class="smltxt"><?= e(t('Application #%s · %s', (string) $r['id'], $r['title'] !== '' ? $r['title'] : t('no position'))) ?></span></td>
 	<td><span class="stitek<?= $r['status'] === 'new' ? ' stitek-koncept' : '' ?>"><?= e(t(Kaleta\Core\Applications::STATUS_LABELS[$r['status']] ?? $r['status'])) ?></span></td>
 	<td class="cislo"><?= e(format_date($r['date'], true)) ?></td>
+</tr>
+<?php endforeach ?>
+</tbody>
+<?php elseif ($list === 'bookings'): /* 4.0.6: who asks for what, with whom and when – the answer is given on the booking */ ?>
+<thead><tr><th scope="col"><?= e(t('Customer')) ?></th><th scope="col"><?= e(t('Person')) ?></th><th scope="col"><?= e(t('When')) ?></th></tr></thead>
+<tbody>
+<?php foreach ($rows as $r): ?>
+<tr data-booking="<?= (int) $r['id'] ?>">
+	<td><a href="<?= e($app->url($r['url'])) ?>"><?= bdi($r['name'] !== '' ? $r['name'] : t('Booking') . ' #' . (int) $r['id']) ?></a><br><span class="smltxt"><?= bdi($r['title']) ?></span></td>
+	<td><?= bdi($r['staff']) ?></td>
+	<td class="cislo"><?= e(Kaleta\Core\Booking::when($r['starts_at'], $r['ends_at'])) ?></td>
 </tr>
 <?php endforeach ?>
 </tbody>

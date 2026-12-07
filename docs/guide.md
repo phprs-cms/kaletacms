@@ -542,7 +542,8 @@ element: they pick a service, a person and a free time, and get a confirmation b
 set up the **Services** (length, a break after, price text, which people do it, whether you confirm each booking first), the **People** with their weekly hours and days off, and the
 **Settings** – how far ahead and how soon people may book, the cancel deadline and the reminder. The list shows the upcoming
 bookings by day; open one to confirm, decline or propose another time, mark it done or not come, or add a booking for a
-customer who phoned. Bookings hold personal data: they follow the retention of enquiries and the customer gets them on the
+customer who phoned – **Book an appointment** on an enquiry or a customer fills in their name, e-mail and phone. Requests
+waiting for your answer are also counted on the dashboard and listed in My work. Bookings hold personal data: they follow the retention of enquiries and the customer gets them on the
 timeline.
 
 ### Departments, reports to and absences
@@ -1158,8 +1159,8 @@ Two screens belong to every signed-in person, whatever their role: **My work** i
 your name at the top. Neither is a section an administrator gives or takes away, and neither shows anything you may not
 open elsewhere. The bell next to your name leads to your notifications.
 
-**My work.** Lists what waits for you: your tasks first, then the enquiries you handle, quotes to finish or follow up, the
-pages and items you are responsible for and the answers to your requests to Claude – each row opens the place where the
+**My work.** Lists what waits for you: your tasks first, then the enquiries you handle, booking requests waiting
+for an answer (with Bookings – everybody's, the nearest appointment first), quotes to finish or follow up, the pages and items you are responsible for and the answers to your requests to Claude – each row opens the place where the
 work is done. **New task** adds a task for yourself or a colleague, with a due date and a reminder; complete or snooze it
 right in the list. **Summary** shows how much the team did in a period, as counts only, and administrators also have the
 **Team** tab with everybody's open tasks and the tasks nobody has. Someone who is not an administrator sees a team total

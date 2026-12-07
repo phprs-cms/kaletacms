@@ -27,6 +27,7 @@
  * @var array<string, mixed> $thread the notes as a thread – names of the people mentioned, who may be mentioned, a refused text (3.26, Admin\CommentActions::commentThread)
  * @var list<array{id: int, name: string, language: string}> $savedReplies the saved replies, the enquiry's language first (3.49 A, Core\SavedReplies::forEnquiry)
  * @var bool $canEditSavedReplies may change the saved replies (administrators and editors)
+ * @var string|null $bookUrl a new booking with this customer (4.0.6, Admin\Modules\Bookings::newUrl); null without Bookings
  * @var array<string, mixed> $attachments the Attachments block (3.49 A, Admin\AttachmentBox::data)
  */
 use Kaleta\Admin\Modules\Enquiries;
@@ -48,6 +49,9 @@ $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers t
 <?php endif ?>
 <?php if ($p['email'] !== '' && ($p['anonymizovano'] ?? null) === null && (int) $p['stav'] !== 2): /* the reply starts below the conversation – one tap there, also on a phone */ ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
+<?php endif ?>
+<?php if ($bookUrl !== null): ?>
+	<a class="navigace" href="<?= e($bookUrl) ?>" data-record-book><?= e(t('Book an appointment')) ?></a>
 <?php endif ?>
 	<form method="post" action="<?= e($module->url('status')) ?>" data-record-status><?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><input type="hidden" name="stav" value="<?= (int) $p['stav'] === 2 ? 1 : 2 ?>"><button class="<?= (int) $p['stav'] === 2 ? 'navigace' : 'tl' ?>" type="submit"><?= e(t((int) $p['stav'] === 2 ? 'Reopen' : 'Označit jako vyřízenou')) ?></button></form>
 	<details class="zaznam-vice" data-zavrit-mimo data-record-more><summary><?= e(t('More')) ?></summary><div class="zaznam-vice-menu">
