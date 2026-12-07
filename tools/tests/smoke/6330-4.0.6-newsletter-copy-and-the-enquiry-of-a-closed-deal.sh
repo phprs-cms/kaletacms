@@ -45,10 +45,15 @@ expect "4.0.6: the copy of a scheduled newsletter is a draft, the schedule stays
 
 # the world moved on: one news item is in the trash, then the other one is unpublished, then English is switched off
 sq "UPDATE ka_novinky SET smazano = '$N6330_NOW' WHERE idc = $N6330_B" > /dev/null; n6330_copy "$JAR" "$N6330_SENT"
-expect "4.0.6: a chosen news item in the trash is left out and the page says so" "$(sq "SELECT CONCAT(news_mode, ' ', news_ids) FROM ka_newsletters WHERE id = $N6330_COPY")|$(response_has 'Vybrané novinky, které už nejsou vydané')" "chosen $N6330_A|1"
+expect "4.0.6: a chosen news item in the trash is left out and the page says so" "$(sq "SELECT CONCAT(news_mode, ' ', news_ids) FROM ka_newsletters WHERE id = $N6330_COPY")|$(response_has 'Vybrané novinky, které teď nejsou vydané')" "chosen $N6330_A|1"
+# chosen before they were ever published: one planned, one a draft (Claude prepares the news and the newsletter together)
+N6330_C=$(n6330_news planned '+2 days' 1); N6330_F=$(n6330_news draft '-1 day' 0)
+sq "UPDATE ka_newsletters SET news_mode = 'chosen', news_ids = '$N6330_C,$N6330_A,$N6330_F' WHERE id = $N6330_PLANNED" > /dev/null; n6330_copy "$JAR" "$N6330_PLANNED"
+expect "4.0.6: a chosen item not published yet is left out like the form would; the page does not claim it was published and says when it can be chosen" \
+  "$(sq "SELECT CONCAT(news_mode, ' ', news_ids) FROM ka_newsletters WHERE id = $N6330_COPY")|$(response_has 'které teď nejsou vydané, se do kopie nepřevzaly – půjdou vybrat, až budou vydané')|$(response_has "name=\"news_ids\[\]\" value=\"$N6330_A\" checked")$(response_has "name=\"news_ids\[\]\" value=\"$N6330_C\"")|$(response_has 'už nejsou vydané')" "chosen $N6330_A|1|10|0"
 sq "UPDATE ka_novinky SET visible = 0 WHERE idc = $N6330_A; DELETE FROM ka_novinky WHERE idc = $N6330_B" > /dev/null; setting additional_languages de; n6330_copy "$JAR" "$N6330_SENT"
 expect "4.0.6: no chosen item left and the language switched off – still a draft, without news, in the site language, and the page says both" \
-  "$(sq "SELECT CONCAT_WS('|', status, news_mode, news_ids, language, intro) FROM ka_newsletters WHERE id = $N6330_COPY")|$(response_has 'Vybrané novinky, které už nejsou vydané')|$(response_has 'Web už nemá jazyk původního newsletteru')" "draft|none|||Hello 6330|1|1"
+  "$(sq "SELECT CONCAT_WS('|', status, news_mode, news_ids, language, intro) FROM ka_newsletters WHERE id = $N6330_COPY")|$(response_has 'Vybrané novinky, které teď nejsou vydané')|$(response_has 'Web už nemá jazyk původního newsletteru')" "draft|none|||Hello 6330|1|1"
 setting additional_languages en,de
 
 # ---------- the enquiry of a closed deal ----------

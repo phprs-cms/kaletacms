@@ -9393,7 +9393,7 @@ return [
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Die gewöhnliche Suche (Google, Bing und andere) ist von keiner der Optionen betroffen. Ein Assistent kann eine Seite trotzdem öffnen, wenn ihn jemand darum bittet.',
     'Duplicate as a new draft' => 'Als neuen Entwurf duplizieren',
     'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Das ist die Kopie, ein neuer Entwurf. Sie geht an alle Bestätigten, solange Sie nichts anderes wählen.',
-    'Chosen news items that are no longer published were left out of the copy.' => 'Ausgewählte News-Beiträge, die nicht mehr veröffentlicht sind, wurden nicht in die Kopie übernommen.',
+    'Chosen news items that are not published now were left out of the copy – they can be chosen once they are published.' => 'Ausgewählte News-Beiträge, die derzeit nicht veröffentlicht sind, wurden nicht in die Kopie übernommen – sie lassen sich auswählen, sobald sie veröffentlicht sind.',
     'The site no longer has the language of the original – the copy is set to the site language.' => 'Die Website hat die Sprache des Originals nicht mehr – die Kopie ist auf die Hauptsprache der Website eingestellt.',
     'Resolve enquiry #%d too' => 'Auch Anfrage #%d erledigen',
     'Enquiry #%d is resolved.' => 'Anfrage #%d ist erledigt.',

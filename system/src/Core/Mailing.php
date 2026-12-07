@@ -193,8 +193,9 @@ final class Mailing
      * 4.0.6: a new draft with the content of a newsletter in any state – the subject, the texts, the news, the button and the
      * language, through save() like any new draft. Never copied: the audience (a new newsletter goes to everyone confirmed
      * until the author chooses, 3.54), the schedule, the frozen e-mail, the counts and the dates; the author is who copies it.
-     * Chosen news items that are no longer published are left out and a language the site no longer has becomes the site
-     * language – the notes say so.
+     * Chosen news items that are not published now (also a draft or a planned one) are left out: the form lists only published
+     * items, so its first save would drop them without a word. A language the site no longer has becomes the site language.
+     * The notes say both.
      *
      * @return array{id: int, notes: list<string>} the draft and English sentences for its author (t() in the administration)
      * @throws \InvalidArgumentException when the newsletter does not exist
@@ -208,7 +209,7 @@ final class Mailing
         $copy['news_ids'] = array_filter($chosen, fn (string $idc): bool => // at most MAX_NEWS; the condition of newsItems()
             $app->db()->value('SELECT 1 FROM {novinky} WHERE idc = ? AND visible = 1 AND datum <= ? AND smazano IS NULL', [(int) $idc, Clock::now()]) !== null);
         if ($n['news_mode'] === 'chosen' && count($copy['news_ids']) < count($chosen)) {
-            $notes[] = 'Chosen news items that are no longer published were left out of the copy.';
+            $notes[] = 'Chosen news items that are not published now were left out of the copy – they can be chosen once they are published.';
             $copy['news_mode'] = $copy['news_ids'] === [] ? 'none' : 'chosen';
         }
         $s = $app->settings();
