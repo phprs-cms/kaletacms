@@ -34,8 +34,17 @@ final class Booking
         return Extensions::isEnabled($settings, 'bookings');
     }
 
-    /** status => label (admin, translated with t()) */
-    public const array STATUSES = ['pending' => 'waiting for confirmation', 'confirmed' => 'confirmed', 'declined' => 'declined', 'done' => 'done', 'no_show' => 'did not come', 'cancelled' => 'cancelled'];
+    /** status => label (admin, translated with t()); 'expired' is never stored in the status column, see shownStatus() */
+    public const array STATUSES = ['pending' => 'waiting for confirmation', 'confirmed' => 'confirmed', 'declined' => 'declined', 'expired' => 'expired without an answer', 'done' => 'done', 'no_show' => 'did not come', 'cancelled' => 'cancelled'];
+
+    /** shownStatus() in SQL ({bookings} is b) – the monthly report, the customer's timeline, the export for the person. */
+    public const string SHOWN_STATUS = "IF(b.cancelled_by = 'expired', 'expired', b.status)";
+
+    /** A request closeExpired() closes: it ended before the first ? (a day ago) and no proposed time is after the second one (now). */
+    private const string EXPIRED = "b.status = 'pending' AND b.ends_at <= ? AND NOT EXISTS (SELECT 1 FROM {booking_proposals} p WHERE p.booking_id = b.id AND p.starts_at > ?)";
+
+    /** How many expired requests one hourly run closes; more wait for the next run. */
+    private const int CLOSE_BATCH = 200;
 
     /** How many other times a provider may propose at once. */
     public const int MAX_PROPOSALS = 3;
@@ -993,6 +1002,8 @@ final class Booking
         }
         if (($filter['status'] ?? '') === 'active') {
             $where[] = "b.status IN ('confirmed', 'pending')"; // what still has to happen
+        } elseif (($filter['status'] ?? '') === 'expired') {
+            $where[] = "b.cancelled_by = 'expired'";
         } elseif (isset(self::STATUSES[$filter['status'] ?? ''])) {
             $where[] = 'b.status = ?';
             $params[] = $filter['status'];
@@ -1094,13 +1105,56 @@ final class Booking
     }
 
     /**
-     * 4.0.6: requests still open although their time passed in the last 30 days – never in the badge, the Bookings screen says
-     * how many there are. Older ones and those without the person only stay in the list: nobody should have to decline a
-     * forgotten request, which e-mails the customer, just to clear the notice.
+     * 4.0.6: requests still open although their time has passed – never in the badge, the Bookings screen says how many there
+     * are: those of the last day and those where the customer can still pick a proposed time (closeExpired() closes the rest).
      */
     public static function passedCount(Db $db): int
     {
-        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND anonymised_at IS NULL AND starts_at <= ? AND starts_at > ?", [Clock::now(), Clock::at('-30 days')]);
+        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at <= ?", [Clock::now()]);
+    }
+
+    /**
+     * 4.0.6: the status to show. A request closed by closeExpired() is stored as declined with cancelled_by = 'expired' (a
+     * version before 4.0.6 knows that status), but nobody declined it.
+     *
+     * @param array<string, mixed> $booking
+     */
+    public static function shownStatus(array $booking): string
+    {
+        return $booking['cancelled_by'] === 'expired' ? 'expired' : (string) $booking['status'];
+    }
+
+    /**
+     * 4.0.6: the hourly job closes requests nobody answered, silently – the customer gets no e-mail, and it is no refusal, so
+     * never through decline(). Closed is a request that ended at least a day ago (the day is for the staff, to propose other
+     * times or to decline it personally) and has no proposed time ahead. One event per run, however many were closed.
+     */
+    private static function closeExpired(App $app): int
+    {
+        $db = $app->db();
+        $times = [Clock::at('-24 hours'), Clock::now()];
+        $closed = [];
+        foreach ($db->all('SELECT b.id FROM {bookings} b WHERE ' . self::EXPIRED . ' ORDER BY b.ends_at, b.id LIMIT ' . self::CLOSE_BATCH, $times) as $r) {
+            $id = (int) $r['id'];
+            $done = $db->transaction(function (Db $db) use ($id, $times): bool {
+                // the lock first: propose() takes the same one, so the conditions below see its new times
+                $db->value('SELECT id FROM {bookings} WHERE id = ? FOR UPDATE', [$id]);
+                if ($db->run("UPDATE {bookings} b SET b.status = 'declined', b.hold_until = NULL, b.cancelled_at = ?, b.cancelled_by = 'expired' WHERE b.id = ? AND " . self::EXPIRED, [Clock::now(), $id, ...$times])->rowCount() === 0) {
+                    return false;
+                }
+                $db->delete('booking_proposals', ['booking_id' => $id]);
+
+                return true;
+            });
+            if ($done) {
+                $closed[] = $id;
+            }
+        }
+        if ($closed !== []) {
+            Events::record($db, 'booking.expired', 'info', t('Booking requests closed because their time passed without an answer: %d', count($closed)), ['count' => count($closed), 'bookings' => $closed]);
+        }
+
+        return count($closed);
     }
 
     /**
@@ -1191,14 +1245,22 @@ final class Booking
             }
             $rows[] = [$slot . ':00', date('Y-m-d H:i:s', strtotime($slot . ' +' . $service['duration_min'] . ' minutes'))];
         }
-        $db->transaction(function (Db $db) use ($booking, $rows, $app): void {
+        $token = $db->transaction(function (Db $db) use ($booking, $rows, $app): ?string {
+            // 4.0.6: read again under a lock – a colleague may have answered the request, or closeExpired() closed it, meanwhile
+            if ($db->value('SELECT status FROM {bookings} WHERE id = ? FOR UPDATE', [(int) $booking['id']]) !== 'pending') {
+                return null;
+            }
             $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
             foreach ($rows as [$start, $end]) {
                 $db->insert('booking_proposals', ['booking_id' => (int) $booking['id'], 'starts_at' => $start, 'ends_at' => $end]);
             }
             $db->run('UPDATE {bookings} SET hold_until = ?, hold_reminded_at = NULL WHERE id = ?', [date('Y-m-d H:i:s', strtotime('+' . max(1, $app->settings()->int('booking_hold_hours')) . ' hours')), (int) $booking['id']]);
+
+            return self::rotateToken($db, (int) $booking['id']);
         });
-        $token = self::rotateToken($db, (int) $booking['id']);
+        if ($token === null) {
+            return 'This request has been answered or closed meanwhile – the times were not proposed and the customer got no e-mail.';
+        }
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'propose', '#' . $booking['id']);
         self::sendProposal($app, $booking, self::proposals($db, (int) $booking['id']), mb_substr(trim(strip_tags($message)), 0, 1000));
@@ -1481,7 +1543,7 @@ final class Booking
 
     /**
      * The hourly part of the reminder job: the provider is reminded once of every pending request whose hold ran out
-     * without an answer. The customer gets nothing – no automatic rejection.
+     * without an answer. The customer gets nothing, also later when closeExpired() closes the request (the owner's decision for 4.0.6).
      */
     private static function remindHolds(App $app): int
     {
@@ -1507,7 +1569,8 @@ final class Booking
 
     /**
      * The hourly reminder job (Core\Scheduler): confirmed bookings starting within the set hours, each reminded once
-     * (reminded_at). A booking made inside the window gets no reminder – the confirmation just arrived.
+     * (reminded_at). A booking made inside the window gets no reminder – the confirmation just arrived. Requests without an
+     * answer are looked after also with the reminders switched off: remindHolds(), closeExpired().
      */
     public static function remind(App $app): string
     {
@@ -1516,8 +1579,10 @@ final class Booking
             return 'off';
         }
         $held = self::remindHolds($app);
+        $closed = self::closeExpired($app);
+        $requests = ($held > 0 ? ', holds ' . $held : '') . ($closed > 0 ? ', closed ' . $closed : '');
         if ($hours <= 0) {
-            return $held > 0 ? 'holds ' . $held : 'off';
+            return $requests !== '' ? ltrim($requests, ', ') : 'off';
         }
         $db = $app->db();
         $sent = 0;
@@ -1537,7 +1602,7 @@ final class Booking
             }
         }
 
-        return 'sent ' . $sent . ($held > 0 ? ', holds ' . $held : '');
+        return 'sent ' . $sent . $requests;
     }
 
     /* ---------- personal data ---------- */

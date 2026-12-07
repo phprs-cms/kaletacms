@@ -204,7 +204,7 @@ final class MonthlyReport
                 'events' => $events(self::SECURITY_EVENTS)]),
             'audit' => $section(fn (): array => self::audit($app, $monthStart)),
             'bookings' => Extensions::isEnabled($s, 'bookings') ? $section(fn (): array => ['total' => $count('SELECT COUNT(*) FROM {bookings} WHERE created_at >= ? AND created_at < ?', [$from, $to]),
-                'statuses' => array_map('intval', $db->pairs('SELECT status, COUNT(*) FROM {bookings} WHERE created_at >= ? AND created_at < ? GROUP BY status', [$from, $to])),
+                'statuses' => array_map('intval', $db->pairs('SELECT ' . Booking::SHOWN_STATUS . ' AS shown, COUNT(*) FROM {bookings} b WHERE b.created_at >= ? AND b.created_at < ? GROUP BY shown', [$from, $to])),
                 'appointments' => $count("SELECT COUNT(*) FROM {bookings} WHERE starts_at >= ? AND starts_at < ? AND status IN ('confirmed', 'done', 'no_show')", [$from, $to])]) : null,
             'newsletter' => Extensions::isEnabled($s, 'newsletter') ? $section(fn (): array => ['signups' => (int) $signups,
                 'campaigns' => array_map(static fn (array $r): array => ['subject' => (string) $r['subject'], 'date' => self::iso($r['finished_at']), 'sent' => (int) $r['sent_count']],

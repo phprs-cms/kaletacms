@@ -21,7 +21,7 @@ use Kaleta\Core\Booking;
 	<dt><?= e(t('When')) ?></dt><dd><strong><?= e(Booking::when((string) $b['starts_at'], (string) $b['ends_at'])) ?></strong><?= $away[0] ?? false ? ' <span class="stitek stitek-koncept" data-booking-away>' . e(t('the person is away')) . '</span>' : '' ?></dd>
 	<dt><?= e(t('Service')) ?></dt><dd><?= e((string) ($b['service'] ?? '')) ?></dd>
 	<dt><?= e(t('Person')) ?></dt><dd><?= e((string) ($b['staff'] ?? '')) ?></dd>
-	<dt><?= e(t('Status')) ?></dt><dd><?= e(t(Booking::STATUSES[$b['status']] ?? $b['status'])) ?><?= $b['cancelled_at'] !== null ? ' · ' . e(format_date((string) $b['cancelled_at'], true)) . ' (' . e(t(match ((string) $b['cancelled_by']) { 'customer' => 'by the customer', 'claude' => 'by Claude', default => 'in the administration' })) . ')' : '' ?></dd>
+	<dt><?= e(t('Status')) ?></dt><dd><?= e(t(Booking::STATUSES[Booking::shownStatus($b)] ?? $b['status'])) ?><?= $b['cancelled_at'] !== null ? ' · ' . e(format_date((string) $b['cancelled_at'], true)) . ' (' . e(t(match ((string) $b['cancelled_by']) { 'customer' => 'by the customer', 'claude' => 'by Claude', 'expired' => 'closed by Kaleta, the customer got no e-mail', default => 'in the administration' })) . ')' : '' ?></dd>
 <?php if ($b['anonymised_at'] !== null): ?>
 	<dt><?= e(t('Anonymised')) ?></dt><dd><?= e(format_date((string) $b['anonymised_at'], true)) ?> · <?= e(t('the row stays for statistics without the person')) ?></dd>
 <?php else: ?>
@@ -49,7 +49,7 @@ $passedText = match (true) { // only what this page offers
 };
 ?>
 <?php if ($passed): ?>
-<p class="hlaska hlaska-varovani" data-booking-passed><?= e($passedText) ?><?= array_filter($proposals, fn (array $p): bool => !Booking::timePassed($p)) !== [] ? ' ' . e(t('The customer can still pick a proposed time that is ahead.')) : '' ?></p>
+<p class="hlaska hlaska-varovani" data-booking-passed><?= e($passedText) ?><?= array_filter($proposals, fn (array $p): bool => !Booking::timePassed($p)) !== [] ? ' ' . e(t('The customer can still pick a proposed time that is ahead.')) : ' ' . e(t('A day after its time, Kaleta closes the request without an e-mail to the customer.')) ?></p>
 <?php else: ?>
 <p class="napoveda"><?= $b['hold_until'] !== null ? e(strtotime((string) $b['hold_until']) > time() ? t('The time is held until %s.', format_date((string) $b['hold_until'], true)) : t('The hold ran out on %s – the time is free for others, but you can still answer.', format_date((string) $b['hold_until'], true))) : '' ?></p>
 <?php endif ?>

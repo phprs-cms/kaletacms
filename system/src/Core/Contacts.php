@@ -850,7 +850,7 @@ final class Contacts
             return []; // before migration 0114
         }
         try {
-            foreach ($db->all('SELECT b.id, b.created_at, b.starts_at, b.status, s.name AS service FROM {bookings} b LEFT JOIN {booking_services} s ON s.id = b.service_id WHERE b.contact_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT ' . $limit, [$id]) as $r) {
+            foreach ($db->all('SELECT b.id, b.created_at, b.starts_at, ' . Booking::SHOWN_STATUS . ' AS status, s.name AS service FROM {bookings} b LEFT JOIN {booking_services} s ON s.id = b.service_id WHERE b.contact_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT ' . $limit, [$id]) as $r) {
                 $out[] = ['at' => (string) $r['created_at'], 'kind' => 'booking', 'title' => (string) ($r['service'] ?? ''), 'text' => (string) $r['starts_at'], 'status' => (string) $r['status'],
                     'ref' => 'booking:' . (int) $r['id'], 'path' => 'admin.php?module=bookings&action=detail&id=' . (int) $r['id']];
             }

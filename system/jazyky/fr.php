@@ -1360,4 +1360,6 @@ return [
     'This time has already passed. Please choose another one.' => 'Ce créneau est déjà passé. Veuillez en choisir un autre.',
     'The times we offered have already passed. Please contact us.' => 'Les créneaux proposés sont déjà passés. Merci de nous contacter.',
     'Its time has passed – propose other times or decline it there.' => 'Son créneau est déjà passé – proposez-y d\'autres créneaux ou refusez-la.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'Le créneau de cette demande est passé et elle n\'a pas été confirmée. Si vous êtes toujours intéressé, merci de nous contacter.',
+    'Booking requests closed because their time passed without an answer: %d' => 'Demandes de rendez-vous clôturées car leur créneau est passé sans réponse : %d',
 ];

@@ -227,6 +227,13 @@ final class Newsletters extends Module
         $languages = Language::additional($s) === [] ? [] : [Language::defaults($s), ...Language::additional($s)];
         $news = \Kaleta\Core\Extensions::isEnabled($s, 'novinky')
             ? $this->db->all('SELECT idc, titulek, datum, jazyk FROM {novinky} WHERE visible = 1 AND datum <= ? AND smazano IS NULL ORDER BY datum DESC, idc DESC LIMIT 40', [\Kaleta\Core\Clock::now()]) : [];
+        // 4.0.6: the chosen items still published come first, in their order, however old they are – the browser sends the ticked
+        // boxes in the order of the list, so a save keeps the items and their order and adds newly ticked ones after them
+        $chosen = [];
+        foreach ($news === [] ? [] : array_filter(explode(',', (string) $n['news_ids'])) as $idc) { // at most Mailing::MAX_NEWS
+            $chosen[] = $this->db->one('SELECT idc, titulek, datum, jazyk FROM {novinky} WHERE idc = ? AND visible = 1 AND datum <= ? AND smazano IS NULL', [(int) $idc, \Kaleta\Core\Clock::now()]);
+        }
+        $news = array_column([...array_filter($chosen), ...$news], null, 'idc');
 
         return $this->view('form', (int) $n['id'] > 0 ? (string) $n['subject'] : 'New newsletter', [
             'n' => $n, 'news' => $news, 'languages' => $languages, 'newsEnabled' => \Kaleta\Core\Extensions::isEnabled($s, 'novinky'),

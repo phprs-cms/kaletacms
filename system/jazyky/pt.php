@@ -1379,4 +1379,6 @@ return [
     'This time has already passed. Please choose another one.' => 'Este horário já passou. Escolha outro.',
     'The times we offered have already passed. Please contact us.' => 'Os horários que oferecemos já passaram. Entre em contato conosco.',
     'Its time has passed – propose other times or decline it there.' => 'O horário dela já passou – proponha outros horários lá ou recuse-a.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'O horário desta solicitação já passou e ela não foi confirmada. Se ainda tiver interesse, entre em contato conosco.',
+    'Booking requests closed because their time passed without an answer: %d' => 'Solicitações de agendamento encerradas porque o horário passou sem resposta: %d',
 ];

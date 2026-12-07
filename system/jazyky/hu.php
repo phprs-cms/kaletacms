@@ -1379,4 +1379,6 @@ return [
     'This time has already passed. Please choose another one.' => 'Ez az időpont már elmúlt. Kérjük, válasszon másikat.',
     'The times we offered have already passed. Please contact us.' => 'A felajánlott időpontok már elmúltak. Kérjük, lépjen kapcsolatba velünk.',
     'Its time has passed – propose other times or decline it there.' => 'Az időpontja már elmúlt – ott más időpontokat javasolhat, vagy elutasíthatja.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'A kért időpont elmúlt, és nem lett visszaigazolva. Ha továbbra is érdekli, kérjük, lépjen kapcsolatba velünk.',
+    'Booking requests closed because their time passed without an answer: %d' => 'Lezárt időpontkérések, mert az időpontjuk válasz nélkül elmúlt: %d',
 ];

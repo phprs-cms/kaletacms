@@ -1379,4 +1379,6 @@ return [
     'This time has already passed. Please choose another one.' => '此時段已過。請選擇其他時段。',
     'The times we offered have already passed. Please contact us.' => '我們提供的時段皆已過，請與我們聯絡。',
     'Its time has passed – propose other times or decline it there.' => '其時段已過 – 請在該處提議其他時段或拒絕。',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => '此申請的時段已過，且未獲確認。如果您仍有興趣，請與我們聯絡。',
+    'Booking requests closed because their time passed without an answer: %d' => '因時段已過且未獲回覆而關閉的預約申請：%d',
 ];

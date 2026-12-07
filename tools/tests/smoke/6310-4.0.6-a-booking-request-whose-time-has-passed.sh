@@ -47,14 +47,15 @@ expect "4.0.6: a time that comes between reading the request and writing the ans
 h6310_post confirm "$H6310_LIVE"
 expect "4.0.6: a request ahead is accepted as before and the customer gets the confirmation" "$(h6310_status "$H6310_LIVE")|$(h6310_mails live)" "confirmed|$H6310_DAY 09:00:00|1"
 
+# other times for a passed request: proposed in the administration, the customer picks one – its own time does not matter
+h6310_post propose "$H6310_GONE" --data-urlencode "slots[]=$H6310_DAY 10:00" --data-urlencode "slots[]=$H6310_DAY 11:00"
+expect "4.0.6: other times can be proposed for a passed request" "$(h6310_status "$H6310_GONE")|$(sq "SELECT COUNT(*) FROM ka_booking_proposals WHERE booking_id = $H6310_GONE")|$(h6310_mails gone)" "pending|$H6310_OLD 10:00:00|2|1"
+
 # the provider's one reminder, when nobody answered before the start (the hold ends there at the latest): it no longer tells them to accept
 app_db_php 'Kaleta\Core\Booking::remind($app);' > /dev/null
 expect "4.0.6: the reminder of a request that has started says its time has passed; nothing goes to the customer" \
   "$(sq "SELECT CONCAT(COUNT(*), '|', IFNULL(SUM(JSON_UNQUOTE(JSON_EXTRACT(telo, '\$.text')) LIKE '%Její termín už uplynul%'), 0), '|', IFNULL(SUM(JSON_UNQUOTE(JSON_EXTRACT(telo, '\$.text')) LIKE '%Přijměte ji tam%'), 0)) FROM ka_posta WHERE komu = 'person-h6310@example.com' AND predmet LIKE 'Stále čeká%'")|$(h6310_mails now)" "1|1|0|0"
 
-# other times for a passed request: proposed in the administration, the customer picks one – its own time does not matter
-h6310_post propose "$H6310_GONE" --data-urlencode "slots[]=$H6310_DAY 10:00" --data-urlencode "slots[]=$H6310_DAY 11:00"
-expect "4.0.6: other times can be proposed for a passed request" "$(h6310_status "$H6310_GONE")|$(sq "SELECT COUNT(*) FROM ka_booking_proposals WHERE booking_id = $H6310_GONE")|$(h6310_mails gone)" "pending|$H6310_OLD 10:00:00|2|1"
 H6310_TOKEN=$(openssl rand -hex 16); sq "UPDATE ka_bookings SET token_hash = SHA2('$H6310_TOKEN', 256) WHERE id = $H6310_GONE" > /dev/null
 H6310_PICK=$(sq "SELECT id FROM ka_booking_proposals WHERE booking_id = $H6310_GONE AND starts_at = '$H6310_DAY 11:00:00'")
 # one of the two passes while the customer thinks
@@ -75,13 +76,9 @@ expect "4.0.6: all proposed times have passed – the customer's page says so an
 expect "4.0.6: … a form sent anyway is refused with the same page" \
   "$(h6310_choose "$H6310_TOKEN2" -d "proposal=$H6310_P")|$(response_has 'Nabídnuté termíny už uplynuly')|$(h6310_status "$H6310_DEAD")|$(h6310_mails dead)" "200|1|pending|$H6310_OLD 11:00:00|0"
 h6310_post decline "$H6310_DEAD"
-expect "4.0.6: a passed request can be declined, and nothing closed the other one by itself" "$(h6310_status "$H6310_DEAD")|$(sq "SELECT status FROM ka_bookings WHERE id = $H6310_NOW")" "declined|$H6310_OLD 11:00:00|pending"
+expect "4.0.6: a passed request can be declined, and nothing closes the other one on its first day" "$(h6310_status "$H6310_DEAD")|$(sq "SELECT status FROM ka_bookings WHERE id = $H6310_NOW")" "declined|$H6310_OLD 11:00:00|pending"
 
-# forgotten long ago, or without the person: in the list, but not in the notice – clearing it must not take an e-mail to the customer
-h6310_request ancient "$(site_date '-90 days') 10:00:00" "$(site_date '-90 days') 11:00:00" > /dev/null
 H6310_BLANK=$(h6310_request blank "$H6310_OLD 09:00:00" "$H6310_OLD 10:00:00"); app_db_php "Kaleta\\Core\\Booking::anonymise(\$app, $H6310_BLANK);" > /dev/null
-expect "4.0.6: the notice leaves out requests older than 30 days and anonymised ones; the list still has them" \
-  "$(app_db_php 'echo Kaleta\Core\Booking::passedCount($db);')|$(admin_page_as 'module=bookings&status=pending&view=vse')|$(response_has 'ancient H6310')|$(response_has "action=detail&amp;id=$H6310_BLANK\"")" "1|200|1|1"
 expect "4.0.6: without an e-mail address the detail names only Decline, not other times" \
   "$(admin_page_as "module=bookings&action=detail&id=$H6310_BLANK")|$(response_has 'Pořád ji můžete odmítnout')|$(response_has 'navrhněte jiné termíny')|$(response_has 'není žádný volný čas')|$(response_has 'id="propose-slots"')" "200|1|0|0|0"
 sq "DELETE FROM ka_booking_hours WHERE staff_id = $H6310_STAFF" > /dev/null

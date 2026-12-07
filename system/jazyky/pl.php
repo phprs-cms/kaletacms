@@ -1367,4 +1367,6 @@ return [
     'This time has already passed. Please choose another one.' => 'Ten termin już minął. Wybierz inny.',
     'The times we offered have already passed. Please contact us.' => 'Zaproponowane terminy już minęły. Skontaktuj się z nami.',
     'Its time has passed – propose other times or decline it there.' => 'Jej termin już minął – zaproponuj tam inne terminy lub ją odrzuć.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'Termin tej prośby już minął i nie została ona potwierdzona. Jeśli nadal chcesz się umówić, skontaktuj się z nami.',
+    'Booking requests closed because their time passed without an answer: %d' => 'Prośby o termin zamknięte, ponieważ ich czas minął bez odpowiedzi: %d',
 ];

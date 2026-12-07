@@ -77,6 +77,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   nebo nabídka přijatá zákazníkem, přes `contact_id`, jen se zapnutým obchodem nebo nabídkami); každý počet, stráž, pravidlo názvu kampaně
   i fronta jdou přes `Audience::where`, neznámá hodnota se odmítne (nikdy „všem“). Nový newsletter vždy začíná „všem potvrzeným“
   – i kopie (4.0.6, `Mailing::duplicate` přes `save()`: jen obsah a jazyk, nikdy zmrazený e-mail, plán, počty ani komu).
+  Formulář vypíše vydané vybrané novinky první v uloženém pořadí, pak 40 nejnovějších – uložení je tak neztratí ani nepřehází (4.0.6).
   Stránka newsletteru ukáže počet teď a odešle ho jako `expected`; `send(…, $expected)` ho porovná před vykreslením i v transakci startu
   (`RecipientCountChanged` – nic neodejde, správce potvrdí nový počet). Naplánovaný má komu zamčené, při startu se počítá znovu (prázdný nebo
   nepovolený → zpět do konceptů s důvodem v historii změn a e-mailem autorovi); obnova zálohy ho vrátí do konceptů, když by komu rozšířila
@@ -433,6 +434,11 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   pro odznak, obrazovku Rezervace, dlaždici nástěnky, Moji práci (`bookings`) i hlášení flotile. MCP `my_work` ji vrací jako
   `bookings_waiting` – číslo, služba a čas, nikdy jméno zákazníka. Nová rezervace bere `contact=` nebo `enquiry=` (`Bookings::newUrl`):
   jen s právem na danou sekci, nikdy spam ani anonymizovaný záznam; cokoli jiného dá stejný prázdný formulář.
+- **Žádost o termín bez odpovědi (4.0.6, rozhodnutí vlastníka):** hodinová úloha `booking_reminders` (`Booking::closeExpired`, i s vypnutými
+  připomínkami, 200 na běh) uzavře žádost, která skončila před 24 hodinami a nemá navržený termín před sebou – bez e-mailu zákazníkovi,
+  nikdy přes `decline()`. V databázi je `status = declined`, `cancelled_by = expired` (4.0.5 ten stav zná); co se ukazuje a počítá, bere
+  `Booking::shownStatus()` / `SHOWN_STATUS` (administrace, časová osa zákazníka, měsíční přehled, výpis osobních údajů), MCP `list_bookings`
+  přidá klíč `expired`. Událost `booking.expired` je jedna na běh (počet a čísla). `propose()` čte stav znovu pod zámkem.
 - **Soubory u záznamu (3.49 B, `Core\InternalFileLinks`, migrace 0136):** interní soubor připojený k zákazníkovi, firmě, obchodu
   nebo nabídce (`KINDS`); jedno pravidlo – soubor vidím, sekci záznamu smím otevřít se zapnutou funkcí, záznam existuje (neznámý
   a zakázaný dávají stejné hlášení); box na stránce záznamu (`views/admin/internal_files/box.php`, výběr hledáním) jen se sekcí

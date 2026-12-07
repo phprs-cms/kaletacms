@@ -269,4 +269,5 @@ return [
     'This time has already passed. Please choose another one.' => 'Dieser Termin ist bereits vorbei. Bitte wähle einen anderen.',
     'The times we offered have already passed. Please contact us.' => 'Die angebotenen Termine sind bereits vorbei. Bitte kontaktiere uns.',
     'Its time has passed – propose other times or decline it there.' => 'Ihre Zeit ist bereits vorbei – schlage dort andere Zeiten vor oder lehne sie ab.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'Die Zeit dieser Anfrage ist vorbei und sie wurde nicht bestätigt. Wenn du weiterhin Interesse hast, kontaktiere uns bitte.',
 ];

@@ -1379,4 +1379,6 @@ return [
     'This time has already passed. Please choose another one.' => 'لقد فات هذا الوقت بالفعل. يُرجى اختيار وقت آخر.',
     'The times we offered have already passed. Please contact us.' => 'لقد فاتت الأوقات التي عرضناها. يُرجى التواصل معنا.',
     'Its time has passed – propose other times or decline it there.' => 'لقد فات وقته – يمكنك هناك اقتراح أوقات أخرى أو رفضه.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'لقد فات وقت هذا الطلب ولم يتم تأكيده. إذا كنت لا تزال مهتمًا، يُرجى التواصل معنا.',
+    'Booking requests closed because their time passed without an answer: %d' => 'طلبات المواعيد التي أُغلقت لأن وقتها فات دون رد: %d',
 ];

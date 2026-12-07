@@ -1345,4 +1345,6 @@ return [
     'This time has already passed. Please choose another one.' => 'Tento čas už uplynul. Vyberte prosím iný.',
     'The times we offered have already passed. Please contact us.' => 'Ponúknuté termíny už uplynuli. Kontaktujte nás, prosím.',
     'Its time has passed – propose other times or decline it there.' => 'Jej termín už uplynul – navrhnite tam iné termíny, alebo ju odmietnite.',
+    'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'Termín tejto žiadosti už uplynul a nebol potvrdený. Ak máte stále záujem, kontaktujte nás, prosím.',
+    'Booking requests closed because their time passed without an answer: %d' => 'Žiadosti o termín uzavreté, pretože ich čas uplynul bez odpovede: %d',
 ];

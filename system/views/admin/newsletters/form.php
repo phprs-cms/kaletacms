@@ -6,7 +6,7 @@
  * @var Kaleta\Admin\Modules\Newsletters $module
  * @var string $csrf
  * @var array<string, mixed> $n
- * @var list<array<string, mixed>> $news published news items to choose from
+ * @var array<int, array<string, mixed>> $news published news items to choose from, those already chosen first
  * @var list<string> $languages site languages (empty = one language)
  * @var bool $newsEnabled
  * @var int $confirmed confirmed subscribers

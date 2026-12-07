@@ -442,7 +442,8 @@ builder: one template follows your design system – colours, fonts, corner radi
 preview text, an introduction, the latest (or chosen) news items, an optional button and your company details with an
 unsubscribe link. Save the draft, check the preview, send a test to yourself, then send now or at a set time (sending
 needs the publishing permission). **Duplicate** makes a new draft from any newsletter, also a sent one: the texts, the
-news, the button and the language are copied, and it goes to everyone confirmed until you choose otherwise. Two things must be set up first, and the screen tells you when they are missing:
+news, the button and the language are copied, and it goes to everyone confirmed until you choose otherwise. The
+chosen items stand first in the form's list in their order, also older ones; the 40 newest follow. Two things must be set up first, and the screen tells you when they are missing:
 
 - an **SMTP server** in **Settings → Mail** – Brevo, Amazon SES, Mailgun or your own mailbox; bulk mail through the
   hosting's `mail()` would end up in spam. Set **Newsletters: e-mails per hour** to your service's limit;
@@ -546,8 +547,9 @@ bookings by day; open one to confirm, decline or propose another time, mark it d
 customer who phoned – **Book an appointment** on an enquiry or a customer fills in their name, e-mail and phone (the saved
 booking joins the customer by the e-mail; without one it is not linked to any customer). Requests waiting for your answer are
 also counted on the dashboard and listed in My work. A request whose time has passed can no longer be accepted (4.0.6): the list
-says how many from the last 30 days are still open, and you propose other times or decline them – Decline sends the customer an
-e-mail, so a long-forgotten request may simply stay. The customer can still pick a proposed time that is ahead. Bookings hold
+says how many are still open, and you propose other times or decline them – Decline sends the customer an e-mail. A day after
+its time, Kaleta closes a request nobody answered by itself and shows it as *expired without an answer*; the customer gets no
+e-mail. A request stays open while the customer can still pick a proposed time that is ahead. Bookings hold
 personal data: they follow the retention of enquiries and the customer gets them on the timeline.
 
 ### Departments, reports to and absences

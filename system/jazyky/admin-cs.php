@@ -9153,7 +9153,7 @@ return [
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Běžného vyhledávání (Google, Bing a další) se žádná z voleb netýká. Asistent může stránku přesto otevřít, když ho o to člověk požádá.',
     'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Termín této žádosti už uplynul, takže ji nejde přijmout – navrhněte jiné termíny, nebo žádost odmítněte.',
     'The customer can still pick a proposed time that is ahead.' => 'Zákazník si pořád může vybrat navržený termín, který ještě nenastal.',
-    'Requests still open although their time passed in the last 30 days: %d' => 'Otevřené žádosti, jejichž termín uplynul za posledních 30 dní: %d',
+    'Requests still open although their time has passed: %d' => 'Otevřené žádosti, jejichž termín už uplynul: %d',
     'time has passed' => 'termín uplynul',
     'The time of this request has passed, so it can no longer be accepted. You can still decline it.' => 'Termín této žádosti už uplynul, takže ji nejde přijmout. Pořád ji můžete odmítnout.',
     'There is no free time to propose in the next three weeks.' => 'V příštích třech týdnech není žádný volný čas, který by šlo navrhnout.',
@@ -9167,4 +9167,8 @@ return [
     'Resolve enquiry #%d too' => 'Vyřídit i poptávku #%d',
     'Enquiry #%d is resolved.' => 'Poptávka #%d je vyřízená.',
     'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nic se nezměnilo – obchod je znovu otevřený, nebo už není otevřená jeho poptávka.',
+    'expired without an answer' => 'vypršelo bez odpovědi',
+    'closed by Kaleta, the customer got no e-mail' => 'uzavřela Kaleta, zákazník nedostal žádný e-mail',
+    'A day after its time, Kaleta closes the request without an e-mail to the customer.' => 'Den po termínu Kaleta žádost sama uzavře, bez e-mailu zákazníkovi.',
+    'This request has been answered or closed meanwhile – the times were not proposed and the customer got no e-mail.' => 'Na žádost mezitím někdo odpověděl nebo už je uzavřená – termíny se nenavrhly a zákazník žádný e-mail nedostal.',
 ];

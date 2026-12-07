@@ -120,6 +120,9 @@ final class Booking
         }
         $s = $this->app->settings();
         $details = '<p>' . e((string) $booking['service']) . ' – ' . e((string) $booking['staff']) . '<br>' . e(Bookings::when((string) $booking['starts_at'], (string) $booking['ends_at'])) . '</p>';
+        if (Bookings::shownStatus($booking) === 'expired') { // 4.0.6: nobody declined or cancelled it
+            return [t('Your request'), $details . '<p>' . e(t('The time of this request has passed and it was not confirmed. If you are still interested, please contact us.')) . '</p>', 200];
+        }
         if ($booking['status'] === 'cancelled' || $booking['status'] === 'declined') {
             return [t('Appointment cancelled'), $details . '<p>' . e(t('This appointment is cancelled.')) . '</p>', 200];
         }

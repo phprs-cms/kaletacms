@@ -416,7 +416,7 @@ se řídí vaším design systémem – barvami, písmy, zaoblením a logem – 
 (nebo vybrané) novinky, nepovinné tlačítko a údaje o firmě s odkazem na odhlášení. Uložte koncept, prohlédněte si náhled,
 pošlete si zkoušku a pak newsletter odešlete hned nebo v nastavený čas (odeslání vyžaduje právo vydávat). **Duplikovat** založí
 nový koncept z kteréhokoli newsletteru, i z odeslaného: převezme texty, novinky, tlačítko a jazyk a půjde všem potvrzeným,
-dokud nevyberete jinak. Nejdřív je
+dokud nevyberete jinak. Už vybrané novinky stojí ve formuláři první ve svém pořadí, i starší; za nimi je 40 nejnovějších. Nejdřív je
 potřeba nastavit dvě věci a obrazovka vám řekne, když chybějí:
 
 - **SMTP server** v **Nastavení → Pošta** – Brevo, Amazon SES, Mailgun nebo vlastní schránku; hromadná pošta přes
@@ -519,9 +519,10 @@ zrušení a připomínku. Seznam ukazuje nadcházející rezervace po dnech; v d
 navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal –
 **Objednat termín** u poptávky nebo zákazníka vyplní jeho jméno, e-mail a telefon (uložená rezervace se k zákazníkovi připojí
 podle e-mailu, bez něj k žádnému). Žádosti, které čekají na vaši odpověď, počítá i nástěnka a vypisuje Moje práce. Žádost, jejíž
-termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich za posledních 30 dní zůstalo otevřených, a vy navrhnete jiné
-termíny, nebo ji odmítnete – o odmítnutí dostane zákazník e-mail, dávno zapomenutou žádost proto můžete nechat být. Navržený
-termín, který ještě nenastal, si zákazník může vybrat dál. Rezervace
+termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich zůstalo otevřených, a vy navrhnete jiné
+termíny, nebo ji odmítnete – o odmítnutí dostane zákazník e-mail. Žádost, na kterou nikdo neodpověděl, Kaleta den po jejím
+termínu sama uzavře a označí *vypršelo bez odpovědi*; zákazník žádný e-mail nedostane. Dokud si zákazník může vybrat navržený
+termín, který ještě nenastal, zůstává žádost otevřená. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 
 ### Oddělení, nadřízení a nepřítomnost

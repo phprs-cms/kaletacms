@@ -2030,7 +2030,7 @@ CREATE TABLE ka_bookings (
     hold_until    DATETIME NULL,                                -- pending: the time is held until then
     hold_reminded_at DATETIME NULL,                             -- pending: the provider was reminded that the hold ran out
     cancelled_at  DATETIME NULL,
-    cancelled_by  VARCHAR(10) NOT NULL DEFAULT '',              -- customer | admin | claude
+    cancelled_by  VARCHAR(10) NOT NULL DEFAULT '',              -- customer | admin | claude | expired (a request closed by Kaleta, 4.0.6)
     source        VARCHAR(255) NOT NULL DEFAULT '',             -- the page the booking was made on; 'admin' when entered by hand
     language      VARCHAR(35) CHARACTER SET ascii NOT NULL DEFAULT '',               -- the site language version the customer used ('' = default)
     anonymised_at DATETIME NULL,
