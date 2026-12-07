@@ -9388,4 +9388,7 @@ return [
     'An e-mail to the customer could not be delivered' => 'Eine E-Mail an den Kunden konnte nicht zugestellt werden',
     'E-mail to the customer not delivered: %s' => 'E-Mail an den Kunden nicht zugestellt: %s',
     'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Leer lassen. Geben Sie eine andere Adresse der Update-Liste (die Datei aktualizace.json) nur ein, wenn Sie die Versionen selbst verwalten.',
+    'answers only – AI may cite the site with a link, but not train on its content' => 'nur Antworten – KI darf die Website mit Link zitieren, aber nicht mit ihren Inhalten trainieren',
+    '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '„Erlauben“ schließt das Training von KI-Modellen ein. Gemini hat für seine Antworten und das Training nur einen Schalter, „nur Antworten“ schaltet daher beides aus.',
+    'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Die gewöhnliche Suche (Google, Bing und andere) ist von keiner der Optionen betroffen. Ein Assistent kann eine Seite trotzdem öffnen, wenn ihn jemand darum bittet.',
 ];

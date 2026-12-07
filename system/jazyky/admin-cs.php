@@ -9147,4 +9147,7 @@ return [
     'An e-mail to the customer could not be delivered' => 'E-mail zákazníkovi se nepodařilo doručit',
     'E-mail to the customer not delivered: %s' => 'E-mail zákazníkovi nedoručen: %s',
     'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Nechte prázdné. Jinou adresu seznamu aktualizací (soubor aktualizace.json) zadejte jen tehdy, když si verze spravujete sami.',
+    'answers only – AI may cite the site with a link, but not train on its content' => 'jen odpovědi – AI smí web citovat s odkazem, ale ne se na jeho obsahu učit',
+    '“Allow” includes training AI models. Gemini has a single switch for its answers and for training, so “answers only” turns off both.' => '„Povolit“ zahrnuje i trénování modelů AI. Gemini má pro své odpovědi a trénování jediný přepínač, takže „jen odpovědi“ vypne obojí.',
+    'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Běžného vyhledávání (Google, Bing a další) se žádná z voleb netýká. Asistent může stránku přesto otevřít, když ho o to člověk požádá.',
 ];

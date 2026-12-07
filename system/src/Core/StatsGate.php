@@ -24,7 +24,8 @@ final class StatsGate
         . '|curl|wget|python|java\/|http|okhttp|axios|node-fetch|phantomjs|puppeteer|playwright|selenium'      // libraries, headless and test browsers (Go-http-client, python-requests)
         . '|facebookexternalhit|meta-externalagent|bytespider|google-inspectiontool|google-extended|googleother'
         . '|mediapartners-google|google-read-aloud|applebot|dataprovider|chatgpt-user|perplexity-user|claude-user'
-        . '|claude-web|anthropic-ai|cohere-ai|mistralai-user|ccbot|amazonbot'                                // search engines, ads and AI fetchers
+        . '|claude-web|anthropic-ai|cohere-ai|mistralai-user|ccbot|amazonbot'
+        . '|meta-externalfetcher|meta-webindexer|mistralai-|amzn-user'                                        // search engines, ads and AI fetchers
         // link previews; not "pinterest": the app's own browser says [Pinterest/iOS] for a person, its crawler says bot (N329-2)
         . '|whatsapp|telegrambot|slackbot|discordbot|skypeuripreview|linkedinbot|twitterbot|embedly|iframely|vkshare|viber'
         . '|chrome-lighthouse|ptst|gtmetrix|pingdom|uptimerobot|statuscake|site24x7|newrelic|datadog'        // speed and uptime tools

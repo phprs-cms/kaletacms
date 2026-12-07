@@ -616,9 +616,10 @@ their own settings.
 
 **Settings → SEO and GEO.** The site does most of it by itself – addresses, descriptions, the sitemap, structured data and
 `llms.txt` for AI search. The tab decides only the essentials: whether search engines may index the site at all, whether AI
-search engines and assistants may use its content (well-behaved bots respect it; it is not a technical protection), the
-form of addresses (without a trailing slash, with one, or `.html` – the other forms redirect with 301) and the verification
-codes for Google Search Console and Bing, with the address of the sitemap to submit there.
+search engines and assistants may use its content (everything, only for answers that cite the site but not for training AI,
+or not at all – well-behaved bots respect it; it is not a technical protection, and an assistant may still open a page when
+a person asks it to), the form of addresses (without a trailing slash, with one, or `.html` – the other forms redirect with
+301) and the verification codes for Google Search Console and Bing, with the address of the sitemap to submit there.
 
 German has two forms of address, formal (Sie) and informal (du), chosen separately for the admin and for the site. The admin
 follows each person's choice (**My account → Form of address in German**; the installer asks too). The texts for visitors
