@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.5 – visitors and search engines: language pairs, photos from the keyboard, AI answers without training; the administration on a large monitor
+## 4.0.5 – visitors and search engines: language pairs, photos from the keyboard, AI answers without training; the administration on a large monitor (7 December 2026)
 
 **Database 147** (no migration). **MCP:** `update_settings` takes the value `search_only` for `ai_crawlers`; tools, parameters,
 existing values and results unchanged.
