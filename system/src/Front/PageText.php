@@ -76,7 +76,12 @@ final class PageText
         return $this->complete ? trim($html) : null;
     }
 
-    /** @param array<mixed> $elements */
+    /**
+     * Sets $this->complete to false at the first element the text cannot hold.
+     *
+     * @phpstan-impure
+     * @param array<mixed> $elements
+     */
     private function walk(array $elements): string
     {
         $html = '';
