@@ -9393,6 +9393,8 @@ return [
     'Google, Bing and other ordinary search engines are not affected by any of the choices. An assistant may still open a page when a person asks it to.' => 'Die gewöhnliche Suche (Google, Bing und andere) ist von keiner der Optionen betroffen. Ein Assistent kann eine Seite trotzdem öffnen, wenn ihn jemand darum bittet.',
     'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden – schlagen Sie andere Zeiten vor oder lehnen Sie die Anfrage ab.',
     'The customer can still pick a proposed time that is ahead.' => 'Der Kunde kann noch eine vorgeschlagene Zeit wählen, die in der Zukunft liegt.',
-    'Requests still open although their time has passed: %d' => 'Offene Anfragen, deren Zeit bereits vorbei ist: %d',
+    'Requests still open although their time passed in the last 30 days: %d' => 'Offene Anfragen, deren Zeit in den letzten 30 Tagen abgelaufen ist: %d',
     'time has passed' => 'Zeit ist vorbei',
+    'The time of this request has passed, so it can no longer be accepted. You can still decline it.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden. Sie können sie noch ablehnen.',
+    'There is no free time to propose in the next three weeks.' => 'In den nächsten drei Wochen gibt es keine freie Zeit, die sich vorschlagen ließe.',
 ];

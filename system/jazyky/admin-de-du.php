@@ -1543,4 +1543,5 @@ return [
     'New media and private files are not being copied: this server copies them only from cron, and no cron is running. Set it up with the address in System status.' => 'Neue Medien und private Dateien werden nicht kopiert: Dieser Server kopiert sie nur per Cron, und es läuft kein Cron. Richte ihn mit der Adresse aus dem Systemstatus ein.',
     'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Leer lassen. Gib eine andere Adresse der Update-Liste (die Datei aktualizace.json) nur ein, wenn du die Versionen selbst verwaltest.',
     'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden – schlage andere Zeiten vor oder lehne die Anfrage ab.',
+    'The time of this request has passed, so it can no longer be accepted. You can still decline it.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden. Du kannst sie noch ablehnen.',
 ];

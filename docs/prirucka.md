@@ -515,8 +515,8 @@ nastaví **Služby** (délka, přestávka po ní, text ceny, kdo ji dělá, jest
 s jejich týdenní pracovní dobou a volnem a **Nastavení** – jak daleko dopředu a jak nejdříve se smí objednat, lhůtu pro
 zrušení a připomínku. Seznam ukazuje nadcházející rezervace po dnech; v detailu rezervaci potvrdíte, odmítnete nebo
 navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte rezervaci za zákazníka, který zavolal. Žádost, jejíž
-termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich zůstalo otevřených, a vy navrhnete jiné termíny, nebo ji
-odmítnete. Navržený termín, který ještě nenastal, si zákazník může vybrat dál. Rezervace
+termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich za posledních 30 dní zůstalo otevřených, a vy navrhnete
+jiné termíny, nebo ji odmítnete – o odmítnutí dostane zákazník e-mail, dávno zapomenutou žádost proto můžete nechat být. Navržený termín, který ještě nenastal, si zákazník může vybrat dál. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 
 ### Oddělení, nadřízení a nepřítomnost

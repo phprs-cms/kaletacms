@@ -1075,10 +1075,14 @@ final class Booking
         return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at > ?", [Clock::now()]);
     }
 
-    /** 4.0.6: requests still open although their time has passed – never in the badge, the Bookings screen says how many there are. */
+    /**
+     * 4.0.6: requests still open although their time passed in the last 30 days – never in the badge, the Bookings screen says
+     * how many there are. Older ones and those without the person only stay in the list: nobody should have to decline a
+     * forgotten request, which e-mails the customer, just to clear the notice.
+     */
     public static function passedCount(Db $db): int
     {
-        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at <= ?", [Clock::now()]);
+        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND anonymised_at IS NULL AND starts_at <= ? AND starts_at > ?", [Clock::now(), Clock::at('-30 days')]);
     }
 
     /**

@@ -77,6 +77,17 @@ expect "4.0.6: … a form sent anyway is refused with the same page" \
 h6310_post decline "$H6310_DEAD"
 expect "4.0.6: a passed request can be declined, and nothing closed the other one by itself" "$(h6310_status "$H6310_DEAD")|$(sq "SELECT status FROM ka_bookings WHERE id = $H6310_NOW")" "declined|$H6310_OLD 11:00:00|pending"
 
+# forgotten long ago, or without the person: in the list, but not in the notice – clearing it must not take an e-mail to the customer
+h6310_request ancient "$(site_date '-90 days') 10:00:00" "$(site_date '-90 days') 11:00:00" > /dev/null
+H6310_BLANK=$(h6310_request blank "$H6310_OLD 09:00:00" "$H6310_OLD 10:00:00"); app_db_php "Kaleta\\Core\\Booking::anonymise(\$app, $H6310_BLANK);" > /dev/null
+expect "4.0.6: the notice leaves out requests older than 30 days and anonymised ones; the list still has them" \
+  "$(app_db_php 'echo Kaleta\Core\Booking::passedCount($db);')|$(admin_page_as 'module=bookings&status=pending&view=vse')|$(response_has 'ancient H6310')|$(response_has "action=detail&amp;id=$H6310_BLANK\"")" "1|200|1|1"
+expect "4.0.6: without an e-mail address the detail names only Decline, not other times" \
+  "$(admin_page_as "module=bookings&action=detail&id=$H6310_BLANK")|$(response_has 'Pořád ji můžete odmítnout')|$(response_has 'navrhněte jiné termíny')|$(response_has 'není žádný volný čas')|$(response_has 'id="propose-slots"')" "200|1|0|0|0"
+sq "DELETE FROM ka_booking_hours WHERE staff_id = $H6310_STAFF" > /dev/null
+expect "4.0.6: … and with no free time it says why no times can be proposed" \
+  "$(admin_page_as "module=bookings&action=detail&id=$H6310_NOW")|$(response_has 'Pořád ji můžete odmítnout')|$(response_has 'navrhněte jiné termíny')|$(response_has 'není žádný volný čas')|$(response_has 'id="propose-slots"')" "200|1|0|1|0"
+
 sq "DELETE FROM ka_booking_proposals WHERE booking_id IN (SELECT id FROM ka_bookings WHERE service_id = $H6310_SERVICE); DELETE FROM ka_bookings WHERE service_id = $H6310_SERVICE; DELETE FROM ka_booking_hours WHERE staff_id = $H6310_STAFF; DELETE FROM ka_booking_staff_services WHERE staff_id = $H6310_STAFF;
   DELETE FROM ka_booking_staff WHERE id = $H6310_STAFF; DELETE FROM ka_booking_services WHERE id = $H6310_SERVICE; DELETE FROM ka_posta WHERE komu LIKE '%-h6310@example.com';
   UPDATE ka_bookings SET status = 'pending' WHERE id IN (SELECT id FROM ka_h6310_open); DROP TABLE ka_h6310_open; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES" > /dev/null
