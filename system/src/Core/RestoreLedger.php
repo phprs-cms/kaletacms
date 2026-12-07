@@ -455,7 +455,7 @@ final class RestoreLedger
         Migration::forgetBaseline(); // 4.0: a verdict of this request from before the restore must not decide for the restored database
         $app->settings()->reload();
         try {
-            if (Migration::pending($app->settings(), Migration::latest())) {
+            if (Migration::pending($app->settings(), Migration::latest()) && !InterruptedUpdate::filesUnfinished()) { // 4.0.4: files of two versions – the next run of the update migrates
                 Migration::apply($app->db(), $app->settings());
             }
         } catch (\Throwable $e) {

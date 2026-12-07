@@ -32,9 +32,10 @@ final class InterruptedUpdate
 
     /**
      * The note, or null when there is none or it cannot be read. Nothing in it is trusted as a path: the folder must be one of
-     * the updater's own names (it is looked for only in storage/cache) and the files ones an update may write.
+     * the updater's own names (it is looked for only in storage/cache) and the files ones an update may write. "mark" is the
+     * text of an older rollback that left files behind (Updater::restoreFailed) when the originals themselves are such a mix.
      *
-     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>}|null
+     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string}|null
      */
     public static function read(): ?array
     {
@@ -52,20 +53,21 @@ final class InterruptedUpdate
         return is_string($data['folder'] ?? null) && preg_match('/^aktualizace-[0-9a-f]{8}-puvodni$/D', $data['folder']) === 1 && is_int($data['time'] ?? null)
             ? ['from' => $data['from'], 'to' => $data['to'], 'folder' => $data['folder'], 'time' => $data['time'],
                 'phase' => in_array($phase, [self::FILES, self::DATABASE, self::ROLLBACK, self::RESTORE_FAILED], true) ? $phase : self::FILES,
-                'created' => array_values(array_filter($data['created'], static fn (mixed $path): bool => is_string($path) && Updater::corePath($path)))]
+                'created' => array_values(array_filter($data['created'], static fn (mixed $path): bool => is_string($path) && Updater::corePath($path))),
+                'mark' => is_string($data['mark'] ?? null) ? $data['mark'] : '']
             : null;
     }
 
     /**
      * Writes the note in one step (a new file takes the place of the old one), so a kill never leaves half of it.
      *
-     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>} $note
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string} $note
      */
     public static function write(array $note): bool
     {
         $new = self::FILE . '.zapis';
 
-        return @file_put_contents($new, (string) json_encode($note, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) !== false && @rename($new, self::FILE);
+        return @file_put_contents($new, (string) json_encode($note, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) !== false && @rename($new, self::FILE);
     }
 
     /** The running update got further. Without a note (a caller that made none) nothing happens. */
@@ -103,7 +105,7 @@ final class InterruptedUpdate
         return in_array($note['phase'], [self::ROLLBACK, self::RESTORE_FAILED], true);
     }
 
-    /** Whether this is the old version with some files of the new one: the administration must not run the new migrations (one may be half a file). */
+    /** Whether this is the old version with some files of the new one: nobody but the update itself runs the new migrations (one may be half a file). */
     public static function filesUnfinished(): bool
     {
         return is_file(self::FILE) && (self::read()['from'] ?? '') === KALETA_VERSION;
@@ -119,7 +121,7 @@ final class InterruptedUpdate
      *   back, or somebody uploaded the release over FTP). .htaccess may be the owner's own, so it must be the original one.
      * - It says another version: somebody uploaded that one since, the note is out of date.
      *
-     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>}|null
+     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string}|null
      */
     public static function unfinished(Settings $settings): ?array
     {
@@ -168,26 +170,34 @@ final class InterruptedUpdate
     }
 
     /**
-     * The background job "update_check" (Core\Scheduler). An ordinary site costs one is_file(). It holds the update lock
-     * meanwhile, so an installation never starts under its hands.
+     * The background job "update_check" (Core\Scheduler). An ordinary site costs one is_file(). The files are compared without
+     * the update lock – an administrator who runs the update again in that moment must not be refused; the result counts only
+     * when the note is still the same under the lock.
      */
     public static function watch(App $app): string
     {
         if (!is_file(self::FILE)) {
             return 'nothing to do';
         }
+        if (Updater::installRunning()) {
+            return 'an update is running';
+        }
+        $note = self::read();
+        $complete = $note !== null && self::unfinished($app->settings()) === null;
         $lock = Updater::takeLock();
         if ($lock === null) {
             return 'an update is running';
         }
         try {
-            $note = self::read();
+            if (self::read() !== $note) {
+                return 'an update ran meanwhile';
+            }
             if ($note === null) {
                 self::remove();
 
                 return 'an unreadable note removed';
             }
-            if (self::unfinished($app->settings()) === null) {
+            if ($complete) {
                 self::finish($app->db(), $app->settings(), $note);
 
                 return 'the update to ' . $note['to'] . ' needs nothing more';
@@ -213,7 +223,7 @@ final class InterruptedUpdate
      * The site is complete after all: what the killed update had left to do. Files it added that the installed release does
      * not have go (and, on the new version, the files only the old one had), then the maintenance lock, the note and the originals.
      *
-     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>} $note
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string} $note
      */
     public static function finish(?Db $db, Settings $settings, array $note): void
     {

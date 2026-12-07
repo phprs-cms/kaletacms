@@ -1,10 +1,10 @@
 echo "== 4.0.4 (REL-2): an update the server ended by force – seen, finished by the next run or returned to the last complete version"
 # A second site (its own files and database) is "release A": the checkout with a list of files signed by a throwaway key and an
 # own rule in .htaccess. Package B (N.99.9) changes, adds and drops files and brings a migration; package C (N.99.10) changes
-# others and its migration fails, so it always goes back. KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
+# others and its migration fails, so it always goes back; D is the next major version, with an SQL and a PHP migration. KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
 # process with SIGKILL there – as a host does: no catch, finally or shutdown function runs.
 U404_CHANNEL=$((PORT + 10)); U404="http://127.0.0.1:$((PORT + 12))"; U404_DB="${DB_NAME}_u404"; U404_DIR="$WORK/u404"; U404_SITE="$U404_DIR/site"
-U404_B="$RUN_MAJOR.99.9"; U404_C="$RUN_MAJOR.99.10"
+U404_B="$RUN_MAJOR.99.9"; U404_C="$RUN_MAJOR.99.10"; U404_D="$((RUN_MAJOR + 1)).0.0"
 mkdir -p "$U404_SITE" "$U404_DIR/channel"
 u404q() { "${MYSQL[@]}" --default-character-set=utf8mb4 "$U404_DB" -N -e "$1"; }
 u404_dump() { local dump=(mysqldump -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" --single-transaction --skip-comments --no-tablespaces --default-character-set=utf8mb4); [ -n "$DB_PASS" ] && dump+=(-p"$DB_PASS")
@@ -17,7 +17,7 @@ background_jobs resume
 mkdir -p "$U404_SITE/media" "$U404_SITE/storage/log" "$U404_SITE/storage/cache"
 cat > "$U404_DIR/release.php" <<'PHP'
 <?php
-[, $site, $web, $database, $channel, $port, $b, $c] = $argv;
+[, $site, $web, $database, $channel, $port, $b, $c, $d] = $argv;
 $config = require $web . '/config.php';
 $config['db']['name'] = $database;
 file_put_contents($site . '/config.php', "<?php\nreturn " . var_export($config, true) . ";\n");
@@ -70,8 +70,14 @@ $release($c, [
     'system/sql/migrace/9999-u404.sql' => "ALTER TABLE ka_u404_no_such_table ADD COLUMN x INT;\n",
     'system/src/Core/Slug.php' => $a['system/src/Core/Slug.php'] . "// release C\n",
 ]);
+$release($d, [
+    'system/sql/migrace/9997-u404.sql' => "CREATE TABLE IF NOT EXISTS ka_u404_d (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;\n",
+    'system/sql/migrace/9998-u404-data.php' => "<?php\nreturn static function (Kaleta\\Core\\Db \$db): void { \$db->run('REPLACE INTO {u404_d} (id) VALUES (1)'); };\n",
+    'system/src/Core/Migration.php' => str_replace('const array DATA = [', "const array DATA = ['9998-u404-data', ", $a['system/src/Core/Migration.php']),
+]);
 PHP
-php "$U404_DIR/release.php" "$U404_SITE" "$WORK/web" "$U404_DB" "$U404_DIR/channel" "$U404_CHANNEL" "$U404_B" "$U404_C"
+php "$U404_DIR/release.php" "$U404_SITE" "$WORK/web" "$U404_DB" "$U404_DIR/channel" "$U404_CHANNEL" "$U404_B" "$U404_C" "$U404_D"
+cp "$U404_DIR/channel/$U404_D.json" "$U404_DIR/channel/aktualizace-$((RUN_MAJOR + 1)).json"
 test_seams "$U404_SITE"
 (cd "$U404_SITE" && tar -cf "$U404_DIR/a.tar" .)
 (cd "$U404_DIR/channel" && exec php -S "127.0.0.1:$U404_CHANNEL" > /dev/null 2>&1) & U404_CHANNEL_PID=$!
@@ -83,15 +89,16 @@ for i in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$U404_CHANNEL/$U
 # while they were held)
 u404_reset() {
   find "$U404_SITE" -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar -xf "$U404_DIR/a.tar" -C "$U404_SITE"
-  u404q "DROP TABLE IF EXISTS ka_u404_b; DELETE FROM ka_events WHERE type LIKE 'update.%'; DELETE FROM ka_nastaveni WHERE promenna LIKE 'update\_%';
+  u404q "DROP TABLE IF EXISTS ka_u404_b, ka_u404_d; DELETE FROM ka_events WHERE type LIKE 'update.%'; DELETE FROM ka_nastaveni WHERE promenna LIKE 'update\_%';
     REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('db_version', '$LAST_MIGRATION'), ('site_url', '$U404'), ('update_channel', 'latest')" > /dev/null
 }
-# u404_install <version> [kill point] – the installation from the command line; prints ok, killed or the refusal
+# u404_install <version> [kill point] – the installation from the command line (D as the next major version); prints ok, killed or the refusal
 u404_install() {
   u404q "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$U404_CHANNEL/$1.json'), ('update_cache', ''), ('update_seen', '')" > /dev/null
+  [ "$1" != "$U404_D" ] || u404q "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$U404_CHANNEL/aktualizace.json')" > /dev/null
   local status=0
   { (cd "$U404_SITE" && KALETA_UPDATE_PROBE=off KALETA_UPDATE_KILL="${2:-}" exec php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
-    try { (new Kaleta\Core\Updater($app->settings()))->install($app->db()); echo "ok"; } catch (RuntimeException $e) { echo "refused"; file_put_contents($argv[1], $e->getMessage()); }' -- "$U404_DIR/refusal.txt") || status=$?; } 2>/dev/null
+    try { (new Kaleta\Core\Updater($app->settings(), major: $argv[2] !== ""))->install($app->db(), $argv[2] ?: null); echo "ok"; } catch (RuntimeException $e) { echo "refused"; file_put_contents($argv[1], $e->getMessage()); }' -- "$U404_DIR/refusal.txt" "$([ "$1" != "$U404_D" ] || echo "$1")") || status=$?; } 2>/dev/null
   [ "$status" -ne 137 ] || printf killed
 }
 u404_job() { (cd "$U404_SITE" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); echo Kaleta\Core\Scheduler::jobs()[$argv[1]][3]($app, "visit");' -- "$1"); }
@@ -149,6 +156,25 @@ expect "4.0.4: killed, then another release fails: the rollback returns exactly 
 # the second run is killed too, the third fails
 u404_reset; U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_C" system/src/Core/Slug.php)/$(u404_install "$U404_C")"
 expect "4.0.4: killed twice in two releases, the third run fails: still exactly release A" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)" "killed/killed/refused|$U404_A|A|no note"
+
+# a server with a time limit: the next run does not write again what is there already (the kill point is never reached)
+u404_reset; U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_B" system/src/Core/Clock.php)"
+expect "4.0.4: the next run goes on where the first one was cut off" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)" "killed/ok|$U404_B|B|no note"
+# the next MAJOR version: nobody runs its migrations from a half-copied release, and they do not refuse its next run
+u404_reset; U404_GOT=$(u404_install "$U404_D" system/src/Core/Migration.php); rm -f "$U404_SITE/storage/udrzba.lock"
+U404_GOT="$U404_GOT/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")"; curl -s -b "$JAR" -o /dev/null "$U404/admin.php"
+U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")/$(u404_install "$U404_D")"
+expect "4.0.4: a major update killed after its migrations were copied: neither a visit nor the administration runs them, the next run completes" \
+  "$U404_GOT|$(u404_site | cut -d'|' -f1,3)|$(u404q "SELECT GROUP_CONCAT(id) FROM ka_u404_d" 2>&1)" "killed/200/$LAST_MIGRATION/ok|$U404_D|no note|1"
+u404q "UPDATE ka_nastaveni SET hodnota = REPLACE(hodnota, ',9998-u404-data', '') WHERE promenna = 'data_migrations'"
+# the maintenance mark of an OLDER rollback (3.19.1): the originals are that mix, so a clean return to them keeps the mark …
+u404_reset; echo '// an older mix' >> "$U404_SITE/system/src/Front/Seo.php"; printf 'kaleta-restore-failed\nan older mix\n' > "$U404_SITE/storage/udrzba.lock"
+U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_C")"
+expect "4.0.4: an older mix with its maintenance mark, killed, then failed: the mix is back and so is its mark" \
+  "$U404_GOT|$(tail -n 1 "$U404_SITE/system/src/Front/Seo.php")|$(tail -n 1 "$U404_SITE/storage/udrzba.lock")|$(u404_site | cut -d'|' -f1,3)" "killed/refused|// an older mix|an older mix|$U404_A|no note"
+# … and the mark of the cut-off rollback itself goes with the mix, also when another try was cut off in between
+u404_reset; U404_GOT="$(u404_install "$U404_C" back:system/bootstrap.php)/$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_C")"
+expect "4.0.4: killed while going back, killed while copying, then failed: exactly release A, open" "$U404_GOT|$(u404_site | cut -d'|' -f1-3,5)" "killed/killed/refused|$U404_A|A|no note|open"
 
 # every other point. While the site says the old version, the next run of the update completes it …
 for U404_POINT in start .htaccess image/u404-added-b.txt system/soubory.json; do

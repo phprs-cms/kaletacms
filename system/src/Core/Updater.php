@@ -670,7 +670,8 @@ final class Updater
         };
         $databaseReady = false;
         try {
-            if (Migration::pending($settings, Migration::latest())) {
+            // 4.0.4: the new files a cut-off update left are its own work, not this version's – its next run brings their migrations
+            if (Migration::pending($settings, InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest())) {
                 $reasons[] = t('The database of this site is not up to date with version %s yet. Open the administration once so the migrations finish, then try again.', KALETA_VERSION);
             } else {
                 $databaseReady = true;
@@ -1008,7 +1009,7 @@ final class Updater
             $written = $originals !== null ? [...self::filesIn($originals), ...$earlier['created']] : [];
             try {
                 if (!is_dir($setAside) && !mkdir($setAside, 0775, true) || !InterruptedUpdate::write(['from' => $from, 'to' => (string) $m['verze'], 'folder' => basename($setAside), 'time' => time(),
-                    'phase' => InterruptedUpdate::FILES, 'created' => array_keys($this->created)])) {
+                    'phase' => InterruptedUpdate::FILES, 'created' => array_keys($this->created), 'mark' => $originals !== null ? $earlier['mark'] : (string) $stuckBefore])) {
                     throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
                 }
                 self::reached('start');
@@ -1021,6 +1022,10 @@ final class Updater
                         if ($this->htaccessKept($workDir . '/' . $relativePath, $setAside, $written)) {
                             continue;
                         }
+                    }
+                    // what the cut-off try managed to write stays: on a server with a time limit every try gets further
+                    if ($mixed && is_file($target) && filesize($target) === filesize($workDir . '/' . $relativePath) && hash_file('sha256', $target) === hash_file('sha256', $workDir . '/' . $relativePath)) {
+                        continue;
                     }
                     if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true)) {
                         throw new \RuntimeException(t('Cannot create the folder %s.', dirname($relativePath)));
@@ -1044,7 +1049,7 @@ final class Updater
                 $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze'], $from);
                 $restoreFailed = $stuck !== null;
                 if ($stuck === null) {
-                    $stuckBefore = $this->afterRollback($earlier, $originals !== null) ? null : $stuckBefore;
+                    $stuckBefore = $this->afterRollback($earlier, $originals !== null, $stuckBefore);
                 }
                 if ($db !== null) {
                     Events::record($db, 'update.failed', 'error', mb_substr(t('Installing version %s failed: %s', (string) $m['verze'], $e->getMessage()), 0, 255), ['version' => (string) $m['verze']]);
@@ -1061,7 +1066,7 @@ final class Updater
                 $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze'], $from);
                 $restoreFailed = $stuck !== null;
                 if ($stuck === null) {
-                    $stuckBefore = $this->afterRollback($earlier, $originals !== null) ? null : $stuckBefore;
+                    $stuckBefore = $this->afterRollback($earlier, $originals !== null, $stuckBefore);
                 }
                 if (function_exists('opcache_reset')) {
                     @opcache_reset();
@@ -1172,14 +1177,15 @@ final class Updater
 
     /**
      * Copies a file to its place on the site. WHOLE_FILES are written next to it and renamed (4.0.4); where that is not
-     * possible (a folder that cannot be written, a link) the file is overwritten like the others.
+     * possible (a folder that cannot be written, a link) the file is overwritten like the others. So is a file of another
+     * owner: the renamed copy would belong to PHP and the FTP account could no longer overwrite it.
      */
     private function writeFile(string $from, string $relativePath): bool
     {
         $target = $this->root . '/' . $relativePath;
         if (in_array($relativePath, self::WHOLE_FILES, true) && !is_link($target)) {
             $new = $target . self::TEMPORARY;
-            if (@copy($from, $new) && (!is_file($target) || @chmod($new, (int) fileperms($target) & 0777)) && @rename($new, $target)) {
+            if (@copy($from, $new) && (!is_file($target) || (fileowner($new) === fileowner($target) && @chmod($new, (int) fileperms($target) & 0777))) && @rename($new, $target)) {
                 return true;
             }
             @unlink($new);
@@ -1223,19 +1229,23 @@ final class Updater
      * Every file came back: the note of this update goes (4.0.4, REL-2). When an earlier update had left a mix and its
      * originals were gone, the site is the same mix again – its note comes back.
      *
-     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>}|null $earlier
-     * @return bool true when the earlier mix is gone with it
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string}|null $earlier
+     * @param string|null $stuckBefore the maintenance mark this update started with (restoreFailed())
+     * @return string|null the mark that must stay: the state the site went back to is itself a mix of versions
      */
-    private function afterRollback(?array $earlier, bool $hadOriginals): bool
+    private function afterRollback(?array $earlier, bool $hadOriginals, ?string $stuckBefore): ?string
     {
         if ($earlier !== null && !$hadOriginals) {
             InterruptedUpdate::write($earlier);
 
-            return false;
+            return $stuckBefore;
         }
         InterruptedUpdate::remove();
+        if ($earlier === null) {
+            return $stuckBefore;
+        }
 
-        return $hadOriginals;
+        return $earlier['mark'] !== '' ? $earlier['mark'] : null; // back before the earlier try: what was true then counts
     }
 
     /** A point the installation got to: the tests end the process here by force (Core\TestSeams), a real site does nothing. */

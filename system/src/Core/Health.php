@@ -113,7 +113,7 @@ final class Health
 
         // --- database
         $add(t('Database'), t('Server'), 'ok', (string) $db->value('SELECT VERSION()'));
-        $pending = Migration::latest() - max(1, $siteSettings->int('db_version'));
+        $pending = (InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest()) - max(1, $siteSettings->int('db_version'));
         $add(t('Database'), t('Database structure'), $pending <= 0, $pending <= 0 ? t('up to date (version %d)', $siteSettings->int('db_version')) : t('%d updates pending - they will run the next time the administration loads', $pending));
         $size = (int) $db->value('SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?', [addcslashes($db->prefix, '_%') . '%']);
         [$clockState, $clockInfo] = self::clock($siteSettings->get('time_zone'), date_default_timezone_get(), intdiv((int) date('Z'), 60),
