@@ -545,7 +545,7 @@ if [ "$MAJOR" = 1 ]; then
     cat > "$WORK/mcp-grows.php" <<'PHP'
 <?php
 // 4.0 (TESTS-17): every tool, parameter, key and value an MCP answer of before had is still there and the same – new tools,
-// new optional parameters and new keys may come. Lists of named items compare by name, "required" stays exactly the same,
+// new optional parameters, new keys and more words in a description may come. Lists of named items compare by name, "required" stays exactly the same,
 // other lists of values keep every value of before; a JSON text inside an answer (a tool result) is compared the same way.
 [, $before, $after] = $argv;
 $decode = static function (mixed $v) use (&$decode): mixed {
@@ -557,7 +557,20 @@ $decode = static function (mixed $v) use (&$decode): mixed {
 };
 $named = static fn (array $l): bool => $l !== [] && array_is_list($l) && count(array_filter($l, static fn (mixed $i): bool => is_array($i) && is_string($i['name'] ?? null))) === count($l);
 $show = static fn (mixed $v): string => mb_substr((string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 120);
-$grows = static function (mixed $b, mixed $a, string $path) use (&$grows, $named, $show): array {
+// 4.0.5: a description may explain more (a new value of a setting), but every word of before stays, in the same order
+$onlyMoreWords = static function (string $b, string $a): bool {
+    $words = preg_split('/\s+/', $b, -1, PREG_SPLIT_NO_EMPTY);
+    $next = 0;
+    foreach (preg_split('/\s+/', $a, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+        $next += (int) ($word === ($words[$next] ?? null));
+    }
+
+    return $next === count($words);
+};
+$grows = static function (mixed $b, mixed $a, string $path) use (&$grows, $named, $show, $onlyMoreWords): array {
+    if (is_string($b) && is_string($a) && str_ends_with($path, '/description') && $onlyMoreWords($b, $a)) {
+        return [];
+    }
     if (!is_array($b) || !is_array($a) || str_ends_with($path, '/required')) {
         return $b === $a ? [] : [$path . ': ' . $show($b) . ' -> ' . $show($a)];
     }
