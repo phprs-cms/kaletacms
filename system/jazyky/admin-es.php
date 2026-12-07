@@ -9405,5 +9405,5 @@ return [
     'New media and private files are not being copied: this server copies them only from cron, and no cron is running. Set it up with the address in System status.' => 'Los medios y archivos privados nuevos no se están copiando: este servidor solo los copia desde cron, y no hay ningún cron en marcha. Configúralo con la dirección de Estado del sistema.',
     'An e-mail to the customer could not be delivered' => 'No se ha podido entregar un correo al cliente',
     'E-mail to the customer not delivered: %s' => 'Correo al cliente no entregado: %s',
-    'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Déjelo vacío. Introduzca otra dirección de la lista de actualizaciones (el archivo aktualizace.json) solo si gestiona las versiones usted mismo.',
+    'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Déjalo vacío. Introduce otra dirección de la lista de actualizaciones (el archivo aktualizace.json) solo si gestionas las versiones por tu cuenta.',
 ];
