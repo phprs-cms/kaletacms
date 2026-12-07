@@ -99,8 +99,9 @@
 	}
 
 	/* whether a click opens this image – the one test for the mouse, the keyboard and the attributes below. An image inside a
-	   link or another control belongs to that control; in an editor and on the builder's canvas an image is content, never a button */
-	var PHOTOS = '.text, .perex, figure.galerie, .ka-galerie', canvas = param('editor', 'editor') === '1';
+	   link or another control belongs to that control; in an editor and on the builder's canvas an image is content, never a button.
+	   The canvas is the address together with the marks the server gives only to a signed-in editor: ?editor=1 alone is a public page */
+	var PHOTOS = '.text, .perex, figure.galerie, .ka-galerie', canvas = param('editor', 'editor') === '1' && !!document.querySelector('[data-ka-id]');
 	function isPhoto(img) {
 		return !canvas && img.tagName === 'IMG' && !!img.closest(PHOTOS) && !img.closest('a, button, summary, label, [contenteditable]');
 	}

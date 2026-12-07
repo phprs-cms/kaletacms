@@ -109,6 +109,19 @@ export default async (t) => {
       await plain({ javaScriptEnabled: false }, '/b405-photos', 'without JavaScript');
       sql("UPDATE ka_stranky SET stavba_koncept = stavba WHERE seo_link = 'b405-photos'");
       must((await plain({ storageState: await context.storageState() }, '/b405-photos?build=koncept&editor=1', 'on the canvas')) > 0, 'the canvas address did not show the canvas');
+      // the address of the canvas opened by a visitor is the ordinary page – the viewer works there
+      const [c3, p3] = await anonymous();
+      try {
+        for (const query of ['?editor=1', '?build=koncept&editor=1']) {
+          await p3.goto(`${BASE}/b405-photos${query}`, { waitUntil: 'networkidle' });
+          await p3.locator('.ka-galerie img').first().click();
+          must((await viewer(p3)) === '1 / 3 · First photo', `a visitor at ${query}: the mouse does not open the viewer`);
+          await p3.keyboard.press('Escape');
+          await tabTo(p3, 'Second photo');
+          await p3.keyboard.press('Enter');
+          must((await viewer(p3)) === '2 / 3 · Second photo', `a visitor at ${query}: Enter shows ${await viewer(p3)}`);
+        }
+      } finally { await c3.close(); }
     });
 
     await step('4.0.5 toolbar colour: by the device in light and dark; the visitor’s choice wins at once and after a reload, “Match device” gives it back – also on a site that is always dark', async () => {
