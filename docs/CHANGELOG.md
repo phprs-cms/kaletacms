@@ -4,6 +4,33 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.5 – visitors and search engines: language pairs, photos from the keyboard, AI answers without training; the administration on a large monitor
+
+**Database 147** (no migration). **MCP:** `update_settings` takes the value `search_only` for `ai_crawlers`; tools, parameters,
+existing values and results unchanged.
+
+1. **News list in more languages:** the lists of the language versions name each other for search engines (hreflang) and the
+   language switcher leads from one list to the other, not to the home page. Translations of news items and categories are
+   named by their final address, not by one that redirects. Pages with a password, pages left out of search engines and
+   unfinished language versions are not in the set; the visitor's language redirect works there as before.
+2. **Photos open from the keyboard:** a photo in a gallery or a text is reached with Tab and opened with Enter or Space; after
+   closing, the focus is back on it. An image inside a button, a label or a summary no longer opens the viewer.
+3. **AI crawlers, a third choice:** AI answers may cite the site, training robots are asked to stay away. The list of robots
+   follows what their operators publish, so **"disallow" now covers more of them** (among others Claude-SearchBot,
+   meta-webindexer, Amzn-SearchBot, MistralAI-Index, DuckAssistBot). Google has one switch for training and for the Gemini
+   app, so under the third choice Gemini may not cite the site; Google Search is not affected. It is a request in robots.txt,
+   not a technical protection.
+4. **Browser toolbar in dark mode** takes the dark background, also after the visitor's own choice of the look.
+5. **Pages as plain text:** `/<page>.md` is the published text of a page without the navigation, for language models, as news
+   items have it; `llms.txt` links to it. Only pages search engines may index have one – never a hidden, scheduled or trashed
+   page or one with a password. The existing switch in Settings → SEO and GEO governs both.
+6. **The administration on a large monitor** uses the width: content grows up to 1920 px and is centred beside the menu with
+   the same left edge on every screen, and from a 1800 px window independent sections stand side by side. Text and fields keep
+   a readable length. Laptops, tablets and phones are as before, except that the buttons in the list of backups no longer
+   stack under one another.
+
+Going back to 4.0.4: the third choice for AI crawlers works there as "allow", and saving Settings → SEO and GEO stores "allow".
+
 ## 4.0.4 – reliable operation: a cut-off update is finished, one bad file does not stop the off-site copy, an undelivered reply is told (7 December 2026)
 
 **Database 147** (no migration). **MCP:** tools, parameters and results unchanged.
