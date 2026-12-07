@@ -165,7 +165,7 @@ u404_reset; U404_GOT=$(u404_install "$U404_D" system/src/Core/Migration.php); rm
 U404_GOT="$U404_GOT/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")"; curl -s -b "$JAR" -o /dev/null "$U404/admin.php"
 U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")/$(u404_install "$U404_D")"
 expect "4.0.4: a major update killed after its migrations were copied: neither a visit nor the administration runs them, the next run completes" \
-  "$U404_GOT|$(u404_site | cut -d'|' -f1,3)|$(u404q "SELECT GROUP_CONCAT(id) FROM ka_u404_d" 2>&1)" "killed/200/$LAST_MIGRATION/ok|$U404_D|no note|1"
+  "$U404_GOT|$(u404_site | cut -d'|' -f1,3)|$(u404q "SELECT GROUP_CONCAT(id) FROM ka_u404_d")" "killed/200/$LAST_MIGRATION/ok|$U404_D|no note|1"
 u404q "UPDATE ka_nastaveni SET hodnota = REPLACE(hodnota, ',9998-u404-data', '') WHERE promenna = 'data_migrations'"
 # the maintenance mark of an OLDER rollback (3.19.1): the originals are that mix, so a clean return to them keeps the mark …
 u404_reset; echo '// an older mix' >> "$U404_SITE/system/src/Front/Seo.php"; printf 'kaleta-restore-failed\nan older mix\n' > "$U404_SITE/storage/udrzba.lock"
