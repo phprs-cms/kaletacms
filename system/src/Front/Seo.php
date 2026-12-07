@@ -35,6 +35,9 @@ final class Seo
     /** Site root without the language version prefix. */
     private readonly string $root;
 
+    /** One for all pages of llms.txt: a component many of them use is read once. */
+    private ?PageText $pageText = null;
+
     public function __construct(private readonly App $app)
     {
         $this->siteSettings = $app->request->origin() . $app->url('');
@@ -288,7 +291,8 @@ final class Seo
      * may read and a search engine may index – whoever asks: never a hidden, trashed, password-protected or noindex page,
      * never a draft, and nothing while the whole site is closed to search engines.
      *
-     * The page needs a text of its own next to its title. A {{token}} does not count and is not filled here: this runs with
+     * The text must hold everything of substance on the page (PageText): whoever follows llms.txt never gets less than on the
+     * page. And the page needs a text of its own next to its title. A {{token}} does not count and is not filled here: this runs with
      * every view of the page, and the token of an add-on is its code (it may count or ask another server).
      *
      * @param array<string, mixed> $page the whole row of ka_stranky
@@ -300,7 +304,11 @@ final class Seo
             return false;
         }
         $plain = fn (string $text): string => trim((string) preg_replace(['/\{\{[^{}]*\}\}/', '/\s+/u'], ['', ' '], $text));
-        $html = (string) preg_replace('#<(script|style)\b.*?</\1\s*>#is', '', self::pageHtml($page));
+        $html = $this->pageHtml($page);
+        if ($html === null) {
+            return false;
+        }
+        $html = (string) preg_replace('#<(script|style)\b.*?</\1\s*>#is', '', $html);
         $text = $plain(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $title = $plain((string) $page['titulek']);
 
@@ -308,18 +316,17 @@ final class Seo
     }
 
     /**
-     * The HTML the Markdown version of a page is made of, its {{tokens}} not filled yet. The text of a builder page is made
-     * from the published build and not taken from the text column: that may be older than the build (Publisher::page keeps it
-     * when the build has no text). Forms, lists of a collection and components have no text there; a page made only of them
-     * has no Markdown version.
+     * The HTML the Markdown version of a page is made of, its {{tokens}} not filled yet; null = the page shows more than that
+     * text can hold (PageText). The text of a builder page is made from the published build and not taken from the text
+     * column: that leaves out what the page takes from elsewhere.
      *
      * @param array<string, mixed> $page
      */
-    private static function pageHtml(array $page): string
+    private function pageHtml(array $page): ?string
     {
         $build = \Kaleta\Builder\Build::fromJson($page['stavba']);
 
-        return $build !== null ? \Kaleta\Core\BuildText::of(['deti' => \Kaleta\Core\BuildText::onPage((array) $build['deti'], (string) $page['jazyk'])]) : (string) $page['text'];
+        return $build !== null ? ($this->pageText ??= new PageText($this->app))->html($build, (string) $page['jazyk']) : (string) $page['text'];
     }
 
     /**
@@ -334,7 +341,7 @@ final class Seo
             return null;
         }
         // the tokens as Front\Kernel fills them in the page: add-ons, the cookie table, business facts
-        $html = \Kaleta\Core\Privacy::fillCookieTable(\Kaleta\Extension\Registry::fillTokens(self::pageHtml($page)), $this->app);
+        $html = \Kaleta\Core\Privacy::fillCookieTable(\Kaleta\Extension\Registry::fillTokens((string) $this->pageHtml($page)), $this->app);
         $text = self::htmlToMarkdown(\Kaleta\Core\Facts::fill($html, $this->app));
         $title = \Kaleta\Core\Facts::fillText((string) $page['titulek'], $this->app);
         if (str_starts_with($text . "\n", '## ' . $title . "\n")) {

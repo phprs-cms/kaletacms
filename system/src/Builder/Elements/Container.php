@@ -37,14 +37,25 @@ final class Container extends Element
 @media (prefers-reduced-motion: reduce) { .ka-karta-odkaz { transition: none; } .ka-karta-odkaz:hover { transform: none; } }';
     }
 
+    /**
+     * The inside of a container without the marker of opening hours not filled in; null = only a heading remains beside it
+     * (an „Otevírací doba“ card) – the site leaves such a container out, it would be an empty frame with a heading.
+     */
+    public static function withoutEmptyHours(string $children): ?string
+    {
+        if (!str_contains($children, CompanyDetails::EMPTY_HOURS)) {
+            return $children;
+        }
+        $children = str_replace(CompanyDetails::EMPTY_HOURS, '', $children);
+
+        return trim(strip_tags((string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $children))) === '' ? null : $children;
+    }
+
     public static function render(array $p, string $a, string $children, Context $k): string
     {
-        if (str_contains($children, CompanyDetails::EMPTY_HOURS)) {
-            // an „Otevírací doba“ (opening hours) card without hours filled in: only a heading in an empty frame would remain on the site
-            $children = str_replace(CompanyDetails::EMPTY_HOURS, '', $children);
-            if (trim(strip_tags((string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $children))) === '') {
-                return '';
-            }
+        $children = self::withoutEmptyHours($children);
+        if ($children === null) {
+            return '';
         }
         $link = (string) ($p['obsah']['odkaz'] ?? '');
         if ($link !== '') {

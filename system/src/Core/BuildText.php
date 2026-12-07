@@ -7,12 +7,14 @@ namespace Kaleta\Core;
 /**
  * The content of a build (the JSON tree of builder elements) as plain semantic HTML without layout and style: headings,
  * paragraphs, lists, links, images (3.53, A3 – moved here from Builder\Build::asText, which calls it). On publish it is
- * saved into the text column of a page – search, llms.txt, the .md version, the API, MCP and export draw on it – and the
- * search index makes the text of a page from it (Core\SearchIndex). Pure: reads only the tree.
+ * saved into the text column of a page – search, the API, MCP and export draw on it – and the search
+ * index makes the text of a page from it (Core\SearchIndex). Pure: reads only the tree.
  *
  * 3.57.1: an element whose display conditions hide it from an anonymous visitor or at another time (hides()) is left out
- * with everything inside it – the text column, the search, llms.txt and the .md version never show what the page hides.
+ * with everything inside it – the text column, the search and the .md version never show what the page hides.
  * $hidden = true keeps it, for the editor's own views (draft history, the check before publishing, facts).
+ *
+ * 4.0.5: the .md version of a page is made by Front\PageText, which takes most elements from here.
  */
 final class BuildText
 {
@@ -76,31 +78,6 @@ final class BuildText
         $c = $element['podminky'] ?? null;
 
         return is_array($c) && (($c['prihlaseni'] ?? '') === 'ano' || isset($c['parametr']) || isset($c['od']) || isset($c['do']));
-    }
-
-    /**
-     * The elements without those a page of the language version ('' = the default one) never shows (4.0.5): an element for
-     * other languages only, and one that waits for a filled field of an item – a page is no item. of() keeps both, because
-     * the text it makes also serves the editor and the search; the .md version of a page prints the result to everyone.
-     *
-     * @param list<mixed> $elements
-     * @return list<array<string, mixed>>
-     */
-    public static function onPage(array $elements, string $language): array
-    {
-        $shown = [];
-        foreach ($elements as $p) {
-            $c = is_array($p) && is_array($p['podminky'] ?? null) ? $p['podminky'] : [];
-            if (!is_array($p) || isset($c['vyplneno']) || (isset($c['jazyky']) && !in_array($language, (array) $c['jazyky'], true))) {
-                continue;
-            }
-            if (is_array($p['deti'] ?? null)) {
-                $p['deti'] = self::onPage($p['deti'], $language);
-            }
-            $shown[] = $p;
-        }
-
-        return $shown;
     }
 
     /**

@@ -821,7 +821,7 @@ final class Build
      * @param array<string, array<string, mixed>> $properties
      * @param array<string, array{0: string, 1: string}> $values
      */
-    private static function fillItem(array $properties, array $content, array $values): array
+    public static function fillItem(array $properties, array $content, array $values): array
     {
         foreach ($properties as $key => $def) {
             if (is_string($content[$key] ?? null)) {
@@ -894,7 +894,7 @@ final class Build
 
     /**
      * Build content as plain semantic HTML without layout and style (headings, paragraphs, lists, links, images).
-     * On publish it is saved into the text column – search, llms.txt, the .md version, API, MCP and export draw on it, and it is
+     * On publish it is saved into the text column – search, API, MCP and export draw on it (the .md version: Front\PageText), and it is
      * also the page content if the page went back to text. 3.53 (A3): the walk lives in Core\BuildText, so the search index
      * (Core\SearchIndex) makes it without reaching up into Builder. 3.57.1: without what the display conditions hide from an
      * anonymous visitor (BuildText::hides); $hidden = true keeps it (the editor's own views).

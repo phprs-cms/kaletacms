@@ -43,11 +43,24 @@ final class Map extends Element
 .ka-mapa figcaption { position: absolute; inset: auto 0 0 auto; padding: 0.3em 0.7em; background: var(--ka-barva-pozadi); font-size: var(--ka-krok--1); border-radius: var(--ka-zaobleni-s) 0 0 0; }';
     }
 
+    /**
+     * The address or coordinates the map shows: its own, otherwise those of the company.
+     *
+     * @param array<string, mixed> $content the content of the element
+     */
+    public static function address(array $content, \Kaleta\Core\Settings $s): string
+    {
+        if ($content['adresa'] !== '') {
+            return $content['adresa'];
+        }
+
+        return $s->get('company_gps') !== '' ? $s->get('company_gps') : trim(implode(', ', array_filter([$s->get('company_street'), $s->get('company_postcode') . ' ' . $s->get('company_city')])), ', ');
+    }
+
     public static function render(array $p, string $a, string $children, Context $k): string
     {
         $siteSettings = $k->app->settings();
-        $url = $p['obsah']['adresa'] !== '' ? $p['obsah']['adresa']
-            : ($siteSettings->get('company_gps') !== '' ? $siteSettings->get('company_gps') : trim(implode(', ', array_filter([$siteSettings->get('company_street'), $siteSettings->get('company_postcode') . ' ' . $siteSettings->get('company_city')])), ', '));
+        $url = self::address($p['obsah'], $siteSettings);
         if (trim($url) === '') {
             return $k->editor ? '<div' . $a . ' style="padding:2rem;text-align:center;background:var(--ka-barva-plocha)">' . e(t('Fill in the address in the Content panel or in Business details.')) . '</div>' : '';
         }

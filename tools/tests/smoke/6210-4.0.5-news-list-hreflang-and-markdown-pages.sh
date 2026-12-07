@@ -1,6 +1,6 @@
 echo "== 4.0.5: the news lists of two language versions are a pair for search engines; a page as plain text (/<page>.md)"
 background_jobs hold; background_jobs settle
-M6210_KEYS="'extensions', 'additional_languages', 'home_page', 'news_slug', 'url_slash', 'news_per_page', 'markdown_news', 'indexing', 'maintenance', 'addons_enabled'"
+M6210_KEYS="'extensions', 'additional_languages', 'home_page', 'news_slug', 'url_slash', 'news_per_page', 'markdown_news', 'indexing', 'maintenance', 'addons_enabled', 'company_street', 'company_postcode', 'company_city', 'company_phone', 'company_hours'"
 sq "DROP TABLE IF EXISTS ka_m6210_set, ka_m6210_news; CREATE TABLE ka_m6210_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ($M6210_KEYS);
   CREATE TABLE ka_m6210_news AS SELECT idc FROM ka_novinky WHERE jazyk = 'en' AND visible = 1; UPDATE ka_novinky SET visible = 0 WHERE jazyk = 'en';
   DELETE FROM ka_nastaveni WHERE promenna IN ('news_slug', 'url_slash', 'markdown_news', 'maintenance')" > /dev/null
@@ -80,6 +80,27 @@ expect "4.0.5: a builder page gives its published build without what a visitor d
 expect "4.0.5: … also for whoever is signed in and asks for the draft" "$(curl -s -b "$JAR" "$B/stavba-m6210.md?build=koncept" | grep -o '[A-Za-z]* M6210' | tr '\n' ',')" "Shown M6210,"
 get39 /stavba-m6210 > /dev/null; M6210_LINK=$(grep -c 'type="text/markdown" href="[^"]*/stavba-m6210\.md"' "$WORK/response" || true); get39 /prazdna-m6210 > /dev/null
 expect "4.0.5: the head of the page links to it; a page whose build has no text has neither the link nor the address" "$M6210_LINK|$(grep -c 'text/markdown' "$WORK/response" || true)|$(m6210_codes /prazdna-m6210 /prazdna-m6210.md)" "1|0|200 404"
+# the text holds everything a visitor reads (Front\PageText), or the page has none: business details, a component, a list of a collection
+setting company_street 'Dlouha 5 & M6210'; setting company_postcode '602 00'; setting company_city Brno; setting company_phone '+420 111 222 333'; setting company_hours 'Po-Pa 8:00-16:00'
+M6210_COMP=$(m6210_php '[$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["typ" => "nadpis", "obsah" => ["text" => "{{jmeno}}"]], ["typ" => "citat", "obsah" => ["text" => "Quoted M6210", "autor" => "", "pozice" => "Director M6210"]]]]);
+  echo $db->insert("komponenty", ["nazev" => "Comp M6210", "vlastnosti" => json_encode([["klic" => "jmeno", "popisek" => "Name", "typ" => "text", "vychozi" => "Default M6210"]]), "stavba" => json_encode($b)]);')
+m6210_php '$detail = fn (string $d): array => ["typ" => "udaje", "obsah" => ["udaj" => $d]]; $heading = ["typ" => "nadpis", "obsah" => ["text" => "Own text"]];
+  foreach (["kontakt-m6210" => ["", [$detail("adresa"), $detail("telefon"), $detail("hodiny"), ["typ" => "formular"]]], "imprint-m6210" => ["en", [$detail("tiraz")]],
+      "komponenta-m6210" => ["", [["typ" => "komponenta", "obsah" => ["komponenta" => $argv[1], "hodnoty" => ["jmeno" => "Value M6210"]]]]], "vypis-m6210" => ["", [$heading, ["typ" => "kolekce"]]],
+      "skrytyvypis-m6210" => ["", [$heading, ["typ" => "kolekce", "podminky" => ["prihlaseni" => "ano"]]]]] as $slug => [$language, $elements]) {
+    [$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["typ" => "sekce", "deti" => $elements]]]);
+    $db->insert("stranky", ["seo_link" => $slug, "jazyk" => $language, "titulek" => "Page " . $slug, "text" => "", "zobrazit" => 1, "v_menu" => 0, "stavba" => json_encode($b)]); }' "$M6210_COMP"
+M6210_CODE=$(m6210_md /kontakt-m6210.md)
+expect "4.0.5: a contact page has the address, the phone and the opening hours from Business details in its plain text; the form beside them has nothing to read" \
+  "$M6210_CODE|$(sed '1,/^- .*kontakt-m6210$/d' "$WORK/response" | grep -v '^$' | tr '\n' '~')" "200|Dlouha 5 & M6210~602 00 Brno~[+420 111 222 333](tel:+420111222333)~- Po-Pa 8:00-16:00~"
+expect "4.0.5: … the imprint of the English version is in English" "$(curl -s "$B/en/imprint-m6210.md" | grep -cE '^- (Registered office: Dlouha 5 & M6210|Phone: \[\+420 111 222 333\].*)$' || true)" "2"
+expect "4.0.5: a component is in the plain text with the values of its use" "$(m6210_md /komponenta-m6210.md)|$(grep -o '[A-Za-z]* M6210' "$WORK/response" | tr '\n' ',')" "200|Value M6210,Quoted M6210,Director M6210,"
+get39 /vypis-m6210 > /dev/null; M6210_LINK=$(grep -c 'text/markdown' "$WORK/response" || true); get39 /skrytyvypis-m6210 > /dev/null
+expect "4.0.5: a page with a list of a collection has no plain text and no link to one; a list its visitors do not see does not matter" \
+  "$(m6210_codes /vypis-m6210 /vypis-m6210.md /skrytyvypis-m6210.md)|$M6210_LINK|$(grep -c 'text/markdown' "$WORK/response" || true)" "200 404 200|0|1"
+get39 /llms.txt > /dev/null
+expect "4.0.5: … and llms.txt links the page itself" "$(grep -oE '/(kontakt|komponenta|vypis|skrytyvypis)-m6210[^)]*\)' "$WORK/response" | sort | tr -d '\n')" "/komponenta-m6210.md)/kontakt-m6210.md)/skrytyvypis-m6210.md)/vypis-m6210)"
+sq "DELETE FROM ka_stranky WHERE seo_link IN ('kontakt-m6210', 'imprint-m6210', 'komponenta-m6210', 'vypis-m6210', 'skrytyvypis-m6210'); DELETE FROM ka_komponenty WHERE idm = $M6210_COMP" > /dev/null
 mcp save_fact '{"key":"m6210","label":"Staff","type":"number","value":"37"}' > /dev/null; m6210_page fakta-m6210 '' '<p>Staff: {{fact.m6210}} people</p>' noindex=0 > /dev/null
 expect "4.0.5: a business fact is its value" "$(curl -s "$B/fakta-m6210.md" | grep -c '^Staff: 37 people$' || true)" "1"
 # an add-on whose token counts its calls: a view of the page fills it once, llms.txt never, the plain text once
