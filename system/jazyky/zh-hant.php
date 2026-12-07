@@ -1374,4 +1374,6 @@ return [
     'Some pages are still being indexed and may be missing.' => '部分頁面仍在建立索引，可能未出現在結果中。',
     '%s – the file could not be stored' => '%s – 檔案無法儲存',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => '隨表單傳送的檔案無法儲存，詢問已在不含該檔案的情況下儲存。請檢查資料夾 storage/prilohy 是否可寫入。',
+    'Enlarge photo' => '放大相片',
+    'Enlarge photo: %s' => '放大相片：%s',
 ];

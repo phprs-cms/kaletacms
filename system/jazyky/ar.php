@@ -1374,4 +1374,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'لا تزال بعض الصفحات قيد الفهرسة وقد لا تظهر في النتائج.',
     '%s – the file could not be stored' => '%s – تعذّر حفظ الملف',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'تعذّر حفظ ملف أُرسل مع نموذج، وحُفظ الطلب بدونه. تحقّق من إمكانية الكتابة في المجلد storage/prilohy.',
+    'Enlarge photo' => 'تكبير الصورة',
+    'Enlarge photo: %s' => 'تكبير الصورة: %s',
 ];

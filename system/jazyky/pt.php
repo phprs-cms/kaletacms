@@ -1374,4 +1374,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'Algumas páginas ainda estão a ser indexadas e podem faltar nos resultados.',
     '%s – the file could not be stored' => '%s – não foi possível guardar o ficheiro',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Não foi possível guardar um ficheiro enviado com um formulário; a solicitação foi guardada sem ele. Verifique se é possível escrever na pasta storage/prilohy.',
+    'Enlarge photo' => 'Ampliar a foto',
+    'Enlarge photo: %s' => 'Ampliar a foto: %s',
 ];

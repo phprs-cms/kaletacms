@@ -32,8 +32,9 @@ $site = array_filter(['LinkedIn' => $web->get('social_linkedin'), 'Facebook' => 
 <html lang="<?= e(Kaleta\Core\Language::tag($jazyk ?? 'cs')) ?>"<?= Kaleta\Core\Language::dirAttribute($jazyk ?? 'cs') ?><?= $tmavy ? ' data-tmavy' : '' ?><?= $web->get('dark_mode') === 'tmavy' ? ' data-tema="tmavy"' : '' ?>>
 <head>
 <meta charset="utf-8">
-<?php if ($tmavy && $web->get('theme_switcher') === '1'): ?>
-<script<?= Kaleta\Front\Csp::attribute() ?>>try{var t=localStorage.getItem('ka-tema'),r=document.documentElement;if(t==='auto')r.removeAttribute('data-tema');else if(t==='svetly'||t==='tmavy')r.setAttribute('data-tema',t)}catch(e){}</script>
+<?php if (Kaleta\Front\SiteIdentity::hasThemeSwitcher($web)): // the script also sets the toolbar colour, so its tags come first ?>
+<?= Kaleta\Front\SiteIdentity::themeColor($web) ?>
+<script<?= Kaleta\Front\Csp::attribute() ?>>try{var t=localStorage.getItem('ka-tema'),r=document.documentElement;if(t==='auto')r.removeAttribute('data-tema');else if(t==='svetly'||t==='tmavy')r.setAttribute('data-tema',t);else t='';if(t)document.querySelectorAll('meta[data-tema-barvy]').forEach(function(m,i){m.content=m.getAttribute('data-tema-barvy').split(' ')[t==='auto'?i:t==='tmavy'?1:0]})}catch(e){}</script>
 <?php endif ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titulek === '' ? $nazevWebu : (str_contains(mb_strtolower($titulek), mb_strtolower($nazevWebu)) ? $titulek : $titulek . ' – ' . $nazevWebu)) ?></title>

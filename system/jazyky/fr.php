@@ -1355,4 +1355,6 @@ return [
     'Some pages are still being indexed and may be missing.' => 'Certaines pages sont encore en cours d’indexation et peuvent manquer dans les résultats.',
     '%s – the file could not be stored' => '%s – le fichier n’a pas pu être enregistré',
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Un fichier envoyé avec un formulaire n’a pas pu être enregistré ; la demande a été enregistrée sans lui. Vérifiez que le dossier storage/prilohy est accessible en écriture.',
+    'Enlarge photo' => 'Agrandir la photo',
+    'Enlarge photo: %s' => 'Agrandir la photo : %s',
 ];

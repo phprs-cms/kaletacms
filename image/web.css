@@ -95,6 +95,9 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 
 /* visible focus for keyboard navigation - shared by all layouts, a layout may override it */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--ka-akcent, #1f4fe0); outline-offset: 2px; }
+/* a photo that opens in the viewer (image/web.js): most of the ring lies inside the photo, so a container that clips its
+   overflow cannot hide it */
+img[role="button"]:focus-visible { outline: 5px solid var(--ka-akcent, #1f4fe0); outline-offset: -3px; }
 /* images in the text */
 :where(.text figure img) { width: 100%; }
 :where(.text figcaption) { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--text-slaby, inherit); }

@@ -98,14 +98,42 @@
 		modal.showModal();
 	}
 
-	document.addEventListener('click', function (e) {
+	/* whether a click opens this image – the one test for the mouse, the keyboard and the attributes below. An image inside a
+	   link or another control belongs to that control; in an editor and on the builder's canvas an image is content, never a button.
+	   The canvas is the address together with the marks the server gives only to a signed-in editor: ?editor=1 alone is a public page */
+	var PHOTOS = '.text, .perex, figure.galerie, .ka-galerie', canvas = param('editor', 'editor') === '1' && !!document.querySelector('[data-ka-id]');
+	function isPhoto(img) {
+		return !canvas && img.tagName === 'IMG' && !!img.closest(PHOTOS) && !img.closest('a, button, summary, label, [contenteditable]');
+	}
+
+	function openPhoto(e) {
 		var img = e.target;
-		if (img.tagName !== 'IMG' || img.closest('a') || !img.closest('.text, .perex, figure.galerie, .ka-galerie')) { return; }
+		if (!isPhoto(img)) { return; }
+		e.preventDefault(); // the space bar would scroll the page
 		var gallery = img.closest('figure.galerie, .ka-galerie');
 		var list = Array.prototype.slice.call((gallery || img.closest('.text, .perex')).querySelectorAll(gallery ? 'img' : 'figure:not(.galerie) img'));
 		if (list.indexOf(img) === -1) { list = [img]; }
 		open(list, list.indexOf(img));
+	}
+	document.addEventListener('click', openPhoto);
+
+	/* 4.0.5: the same from the keyboard – a photo is reached with Tab and opened with Enter or the space bar; the closed
+	   dialog gives the focus back to it by itself. Without this script the images stay plain images */
+	document.addEventListener('keydown', function (e) {
+		if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { openPhoto(e); }
 	});
+	function markPhotos() {
+		document.querySelectorAll(PHOTOS).forEach(function (place) {
+			place.querySelectorAll('img').forEach(function (img) {
+				if (!isPhoto(img)) { return; }
+				img.tabIndex = 0;
+				img.setAttribute('role', 'button');
+				img.setAttribute('aria-label', img.alt.trim() ? T('Enlarge photo: %s').replace('%s', function () { return img.alt; }) : T('Enlarge photo'));
+			});
+		});
+	}
+	markPhotos();
+	document.addEventListener('kaleta:seznam', markPhotos); // a collection list swapped without a reload
 
 	/* ---------- submenus (3.6): a disclosure per submenu. Core\Menu::html gives every submenu parent a button with
 	   aria-controls (a group is the button, a linked item has a toggle next to its link); here it gets aria-expanded and opens
@@ -665,6 +693,8 @@
 			if (v === 'auto') { root.removeAttribute('data-tema'); } else { root.setAttribute('data-tema', v); }
 			try { localStorage.setItem('ka-tema', v); } catch (err) { /* the choice applies to this page only */ }
 			mark(v);
+			// the colour of the browser's toolbar (Front\SiteIdentity::themeColor): the same line is in the head script of views/front/base.php
+			document.querySelectorAll('meta[data-tema-barvy]').forEach(function (m, i) { m.content = m.getAttribute('data-tema-barvy').split(' ')[v === 'auto' ? i : v === 'tmavy' ? 1 : 0]; });
 			var offer = b.closest('[popover]');
 			if (offer && offer.matches(':popover-open')) { offer.hidePopover(); }
 		});
