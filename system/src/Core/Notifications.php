@@ -63,10 +63,10 @@ final class Notifications
         return $answersFirst ? 8.0 : 2.0;
     }
 
-    /** 4.0.4 (pure): this server cannot answer before the background jobs and cron ($cronLast = its last call) does not run, so visitors wait and some work is not done. */
-    public static function cronNeeded(bool $answersFirst, int $cronLast, int $now): bool
+    /** 4.0.4 (pure): this server cannot answer before the background jobs and cron ($cronLast = its last call) has been silent for more than $silent seconds, so visitors wait and some work is not done. */
+    public static function cronNeeded(bool $answersFirst, int $cronLast, int $now, int $silent = Mailing::CRON_MINUTES * 60): bool
     {
-        return !$answersFirst && $now - $cronLast > Mailing::CRON_MINUTES * 60;
+        return !$answersFirst && $now - $cronLast > $silent;
     }
 
     /**

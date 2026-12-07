@@ -256,7 +256,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - **Zálohy mimo server** (`Core\RemoteBackup`): záloha databáze i přírůstková kopie `media/` (`syncMedia`, manifest `storage/zalohy/media-kopie.json`)
   na FTPS nebo S3; automatická záloha denně při změně (`ka_protokol`, nové poptávky), jinak týdně. Testy: falešné S3 přes `backup_test_url`.
   Média i soukromé soubory nahrává `copyFiles` (4.0.4): chyba jednoho souboru (výjimka s kódem `FILE_REFUSED`) frontu nezastaví, soubor jde na konec
-  a po `COPY_TRIES` pokusech se vynechá do změny velikosti nebo času (klíč manifestu `nezkopirovano`, starší verze ho ignorují); chyba spojení nebo
+  a po `COPY_TRIES` pokusech se zkouší jen jednou denně (`GIVEN_UP_PAUSE`) do změny velikosti nebo času (klíč manifestu `nezkopirovano`, starší verze ho ignorují); chyba spojení nebo
   tři odmítnuté soubory po sobě běh ukončí a pokusy se počítají, jen když úložiště přijme zkušební `kaleta-check.tmp`. Stav čte `copyState`.
 - **Úlohy na pozadí bez odpovědi předem (4.0.4):** kde `Notifications::answersFirst()` neplatí (mod_php, CGI), má návštěva 2 s místo 8, pošta 2 zprávy
   a `media_sync` běží jen z cronu (`Scheduler::leftToCron`); bez cronu varuje Stav systému a záložka Zálohy (`RemoteBackup::waitsForCron`).

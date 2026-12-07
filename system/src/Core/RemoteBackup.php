@@ -47,8 +47,14 @@ final class RemoteBackup
     /** 4.0.4: seconds before the next background run after one that failed while files still wait. */
     private const int RETRY_INTERVAL = 300;
 
-    /** 4.0.4: after this many failures a file is given up – left out until its size or time changes, or an administrator clicks "Create backup now". */
+    /** 4.0.4: after this many failures a file is given up – tried only once per GIVEN_UP_PAUSE until its size or time changes, or an administrator clicks "Create backup now". */
     public const int COPY_TRIES = 3;
+
+    /** 4.0.4: seconds between two tries of a given-up file – a storage that was nearly full or half working for a while gets it in the end. */
+    public const int GIVEN_UP_PAUSE = 86400;
+
+    /** 4.0.4: seconds without a cron call after which the copies left to cron have stopped – longer than a day, some hostings call cron hourly or daily. */
+    private const int CRON_SILENT = 90000;
 
     /** 4.0.4: files refused one after another that end a run. */
     private const int REFUSED_IN_ROW = 3;
@@ -266,7 +272,7 @@ final class RemoteBackup
         if ($run['manifest'] !== $stored) {
             self::saveManifest(self::MEDIA_MANIFEST, $run['manifest']);
         }
-        $failing = $run['failed_before'] || in_array(self::copyState($s->get('remote_media_status'))['result'], ['failed', 'skipped'], true); // the copy before this one failed already
+        $failing = $run['failed_before'] || self::copyState($s->get('remote_media_status'))['result'] === 'failed'; // the copy before this one failed already
         $text = $run['error'] === null ? self::doneText($run['skipped']) : self::failureText($run['error'], $s);
         $s->set('remote_media_status', date('Y-m-d H:i') . '|' . $text . '|' . $run['waiting']);
         if ($run['error'] !== null && !$failing) {
@@ -316,12 +322,12 @@ final class RemoteBackup
 
     /**
      * 4.0.4: uploads the pending files, for syncMedia and syncPrivate. One file that cannot be uploaded no longer stops the
-     * others: it goes to the end of the queue and after COPY_TRIES failures it is given up until it changes (or $again).
+     * others: it goes to the end of the queue and after COPY_TRIES failures it is given up: one try a day until it changes (or $again).
      * A target that takes nothing must not use up the tries of every file, so
      *  - an error of the connection or of the whole target (any exception without the code FILE_REFUSED) ends the run and counts for no file,
      *  - REFUSED_IN_ROW files refused one after another end the run,
      *  - refused files count only when the target then takes a tiny test file in the same folder (takesFiles).
-     * The manifest's key "nezkopirovano" (path => signature and tries) remembers the failed files; 4.0.3 leaves it as it is.
+     * The manifest's key "nezkopirovano" (path => signature, tries and the time of the last one) remembers the failed files; 4.0.3 leaves it as it is.
      *
      * @param array<string, mixed> $manifest
      * @param array<string, string> $pending path => signature
@@ -332,11 +338,12 @@ final class RemoteBackup
     private static function copyFiles(Settings $s, array $manifest, array $pending, string $folder, int $seconds, bool $again, callable $send): array
     {
         $notes = self::failedNotes($manifest, $pending);
-        $failedBefore = $notes !== [];
+        // a file given up long ago does not hide a new failure; the administrator who tries it again ($again) sees the error, no event
+        $failedBefore = ($again ? $notes : array_diff_key($notes, self::givenUp($notes))) !== [];
         if ($again) {
             $notes = array_map(fn (array $note): array => ['pokusu' => 0] + $note, $notes);
         }
-        $waiting = self::copyOrder($pending, $notes);
+        $waiting = self::copyOrder($pending, $notes, time());
         $failed = []; // path => error, in this run
         $counted = []; // path => true: the failure is the file's, not the target's
         $error = null;
@@ -397,11 +404,13 @@ final class RemoteBackup
             }
         }
         foreach ($failed as $path => $message) {
-            $tries = ($notes[$path]['pokusu'] ?? 0) + (isset($counted[$path]) ? 1 : 0);
+            $isCounted = isset($counted[$path]);
+            $tries = min(self::COPY_TRIES, ($notes[$path]['pokusu'] ?? 0) + ($isCounted ? 1 : 0));
+            $last = $isCounted ? time() : ($notes[$path]['kdy'] ?? 0);
             unset($notes[$path]);
-            $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => $tries]; // to the end of the queue
-            if ($tries >= self::COPY_TRIES) {
-                unset($waiting[$path]); // given up
+            $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => $tries, 'kdy' => $last]; // to the end of the queue
+            if ($isCounted && $tries >= self::COPY_TRIES) {
+                unset($waiting[$path]); // given up, or still refused a day later
             } else {
                 $error ??= $message;
             }
@@ -425,14 +434,14 @@ final class RemoteBackup
      *
      * @param array<string, mixed> $manifest
      * @param array<string, string> $pending path => signature
-     * @return array<string, array{podpis: string, pokusu: int}>
+     * @return array<string, array{podpis: string, pokusu: int, kdy: int}>
      */
     public static function failedNotes(array $manifest, array $pending): array
     {
         $notes = [];
         foreach ((array) ($manifest['nezkopirovano'] ?? []) as $path => $note) {
             if (is_array($note) && isset($pending[$path]) && ($note['podpis'] ?? '') === $pending[$path]) {
-                $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => max(0, (int) ($note['pokusu'] ?? 0))];
+                $notes[$path] = ['podpis' => $pending[$path], 'pokusu' => max(0, (int) ($note['pokusu'] ?? 0)), 'kdy' => (int) ($note['kdy'] ?? 0)];
             }
         }
 
@@ -441,22 +450,22 @@ final class RemoteBackup
 
     /**
      * 4.0.4 (pure): the order of the upload – files that have not failed, then the failed ones, the longest waiting first;
-     * the given-up ones are left out.
+     * a given-up one only when GIVEN_UP_PAUSE passed since its last try.
      *
      * @param array<string, string> $pending path => signature
-     * @param array<string, array{podpis: string, pokusu: int}> $notes failedNotes()
+     * @param array<string, array{podpis: string, pokusu: int, kdy: int}> $notes failedNotes()
      * @return array<string, string>
      */
-    public static function copyOrder(array $pending, array $notes): array
+    public static function copyOrder(array $pending, array $notes, int $now): array
     {
-        $again = array_diff_key($notes, self::givenUp($notes));
+        $again = array_filter($notes, fn (array $note): bool => $note['pokusu'] < self::COPY_TRIES || $now - $note['kdy'] >= self::GIVEN_UP_PAUSE);
 
         return array_diff_key($pending, $notes) + array_map(fn (array $note): string => $note['podpis'], $again);
     }
 
     /**
-     * @param array<string, array{podpis: string, pokusu: int}> $notes
-     * @return array<string, array{podpis: string, pokusu: int}>
+     * @param array<string, array{podpis: string, pokusu: int, kdy: int}> $notes
+     * @return array<string, array{podpis: string, pokusu: int, kdy: int}>
      */
     private static function givenUp(array $notes): array
     {
@@ -565,7 +574,7 @@ final class RemoteBackup
     /** 4.0.4: the copies of the media and the private files are on, this server leaves them to cron (Scheduler::leftToCron) and cron does not run. */
     public static function waitsForCron(Settings $s): bool
     {
-        return self::isOn($s) && Notifications::cronNeeded(Notifications::answersFirst(), $s->int('tasks_last_run'), time());
+        return self::isOn($s) && Notifications::cronNeeded(Notifications::answersFirst(), $s->int('tasks_last_run'), time(), self::CRON_SILENT);
     }
 
     /**
@@ -693,7 +702,7 @@ final class RemoteBackup
             self::saveManifest(self::PRIVATE_MANIFEST, $run['manifest']); // also since when a file is gone
         }
         $error ??= $run['error'];
-        $failing = $run['failed_before'] || in_array(self::copyState($s->get('remote_private_status'))['result'], ['failed', 'skipped'], true);
+        $failing = $run['failed_before'] || self::copyState($s->get('remote_private_status'))['result'] === 'failed';
         $text = $error === null ? self::doneText($run['skipped']) : self::failureText($error, $s);
         $s->set('remote_private_status', date('Y-m-d H:i') . '|' . $text . '|' . $run['waiting']);
         if ($error !== null && !$failing) {

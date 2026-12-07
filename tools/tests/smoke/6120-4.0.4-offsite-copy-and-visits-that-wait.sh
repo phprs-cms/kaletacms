@@ -52,7 +52,18 @@ echo changed > "$R6120_DIR/a-bad.txt"; r6120_media > /dev/null
 expect "REL-3: a given-up file that changed is tried again, the other one is not" "$(grep -c 'a-bad.txt 400$' "$R6120_S3/requests.log")|$(grep -c 'b-bad.txt' "$R6120_S3/requests.log" || true)|$(r6120_notes media bad)" "1|0|0|3,1"
 : > "$R6120_S3/refuse"; proof_fresh; TOKEN=$(admin_csrf 'module=settings&tab=backups')
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=backup" -d "_csrf=$TOKEN"
-expect "REL-3: the storage takes them now – Create backup now copies both and the copy is complete" "$(r6120_notes media bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "2||ok|0|1"
+expect "REL-3: the storage takes them now – Create backup now copies both and the copy is complete" "$(r6120_notes media bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "2||ok|0|2"
+
+# --- a given-up file is tried once more a day later: a storage that was nearly full for a while gets it without anybody's help
+r6120_day_later() { php -r '$m = json_decode((string) file_get_contents($argv[1]), true); foreach ($m["nezkopirovano"] as &$n) { $n["kdy"] -= 86400; } unset($n); file_put_contents($argv[1], json_encode($m, JSON_UNESCAPED_SLASHES));' -- "$R6120_STORE/media-kopie.json"; }
+echo bad > "$R6120_S3/refuse"; echo late > "$R6120_DIR/late-bad.txt"; for i in 1 2 3; do r6120_media > /dev/null; done
+R6120_BEFORE=$(r6120_events media); r6120_day_later; R6120_RUN=$(r6120_media); R6120_TRIED=$(grep -c 'late-bad.txt 400$' "$R6120_S3/requests.log" || true); r6120_media > /dev/null
+expect "REL-3: a day later a given-up file is tried once; still refused, it stays given up with no new event" \
+  "$R6120_RUN|$R6120_TRIED|$(grep -c late-bad "$R6120_S3/requests.log" || true)|$(r6120_notes media late-bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "done|1|0|0|3|ok, 1 file(s) could not be copied|0|0"
+r6120_day_later; touch "$R6120_S3/refuse-all"; r6120_media > /dev/null; R6120_RUN=$(r6120_media)
+expect "REL-3: when the storage then takes nothing at all, it is a failure with one event, though a file was given up before" "$R6120_RUN|$(r6120_notes media late-bad)|$(r6120_status remote_media_status | sed 's/.*|//')|$(($(r6120_events media) - R6120_BEFORE))" "error|0|3|1|1"
+rm "$R6120_S3/refuse-all"; : > "$R6120_S3/refuse"; r6120_media > /dev/null
+expect "REL-3: the storage takes the given-up file now – the copy is complete without an administrator" "$(r6120_notes media late-bad)|$(r6120_status remote_media_status)" "1||ok|0"
 
 # --- a target that takes nothing, is busy or cannot be reached: the run ends and no file loses a try
 for i in 1 2 3 4 5 6 7; do echo "$i" > "$R6120_DIR/new-$i.txt"; done
@@ -95,6 +106,9 @@ R6120_JOB=$(sq "SELECT runs FROM ka_jobs WHERE name = 'media_sync'")
 background_jobs due; app_db_php 'Kaleta\Core\Notifications::runInBackground($app);' > /dev/null; background_jobs hold
 expect "REL-6: where the visitor waits, a visit sends two e-mails and uploads no file" "$(sq "SELECT COUNT(*) FROM ka_posta WHERE predmet = 'R6120' AND pokusu > 0")|$(wc -l < "$R6120_S3/requests.log" | tr -d ' ')|$(sq "SELECT runs FROM ka_jobs WHERE name = 'media_sync'")" "2|0|$R6120_JOB"
 expect "REL-6: System status says why cron is needed there and that new files are not copied" "$(r6120_health 'visitors wait for it')|$(r6120_health 'new files are not being copied')" "varovani;|varovani;"
+expect "REL-6: where cron comes once an hour, the files are copied and System status does not say otherwise" "$(sq "UPDATE ka_nastaveni SET hodnota = UNIX_TIMESTAMP() - 3500 WHERE promenna = 'tasks_last_run'"; r6120_health 'visitors wait for it')|$(r6120_health 'new files are not being copied')" "varovani;|"
+sq "UPDATE ka_nastaveni SET hodnota = UNIX_TIMESTAMP() - 90100 WHERE promenna = 'tasks_last_run'" > /dev/null
+expect "REL-6: after a day without cron it does" "$(r6120_health 'new files are not being copied')" "varovani;"
 expect "REL-6: without an off-site copy it says only the first" "$(sq "UPDATE ka_nastaveni SET hodnota = 'vypnuto' WHERE promenna = 'remote_backup'"; r6120_health 'visitors wait for it')|$(r6120_health 'new files are not being copied')" "varovani;|"
 sq "UPDATE ka_nastaveni SET hodnota = 's3' WHERE promenna = 'remote_backup'; UPDATE ka_nastaveni SET hodnota = UNIX_TIMESTAMP() WHERE promenna = 'tasks_last_run'" > /dev/null
 expect "REL-6: with cron running there is nothing to say" "$(r6120_health 'visitors wait for it')|$(r6120_health 'new files are not being copied')" "|"

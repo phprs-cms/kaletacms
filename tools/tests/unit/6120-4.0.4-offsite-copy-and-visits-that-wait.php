@@ -10,12 +10,14 @@ use Kaleta\Fleet\Heartbeat;
 
 /* ---------- 4.0.4 REL-3, REL-6: a file that cannot be copied off the server, and hosts where the visitor waits for the background jobs ---------- */
 
-$u6120Note = fn (string $signature, int $tries): array => ['podpis' => $signature, 'pokusu' => $tries];
+$u6120Note = fn (string $signature, int $tries): array => ['podpis' => $signature, 'pokusu' => $tries, 'kdy' => 1_800_000_000];
 $u6120Pending = ['media/a' => '1:1', 'media/b' => '2:2', 'media/c' => '3:3', 'media/d' => '4:4'];
 $u6120Notes = RemoteBackup::failedNotes(['nezkopirovano' => ['media/gone' => $u6120Note('9:9', 3), 'media/c' => $u6120Note('3:3', 1), 'media/a' => $u6120Note('1:1', 0),
     'media/b' => $u6120Note('2:2', 3), 'media/d' => $u6120Note('4:old', 3), 'media/x' => 'broken']], $u6120Pending);
 check('4.0.4 REL-3: a failure is remembered only for the same size and time of a file still waiting', array_map(fn (array $n): int => $n['pokusu'], $u6120Notes), ['media/c' => 1, 'media/a' => 0, 'media/b' => 3]);
-check('4.0.4 REL-3: the order – new and changed files, then the failed ones (longest waiting first); a given-up one is left out', array_keys(RemoteBackup::copyOrder($u6120Pending, $u6120Notes)), ['media/d', 'media/c', 'media/a']);
+check('4.0.4 REL-3: the order – new and changed files, then the failed ones (longest waiting first); a given-up one is left out for a day after its last try', [
+    array_keys(RemoteBackup::copyOrder($u6120Pending, $u6120Notes, 1_800_000_000 + 86399)), array_keys(RemoteBackup::copyOrder($u6120Pending, $u6120Notes, 1_800_000_000 + 86400))],
+    [['media/d', 'media/c', 'media/a'], ['media/d', 'media/c', 'media/a', 'media/b']]);
 check('4.0.4 REL-3: a manifest of 4.0.3 (no such key) has no failures', RemoteBackup::failedNotes(['cil' => 'x', 'soubory' => []], $u6120Pending), []);
 
 $u6120State = fn (string $status): array => [RemoteBackup::copyState($status)['result'], RemoteBackup::copyState($status)['waiting'], RemoteBackup::copyState($status)['skipped'], RemoteBackup::pause($status)];
