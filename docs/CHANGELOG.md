@@ -4,6 +4,29 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.4 – reliable operation: a cut-off update is finished, one bad file does not stop the off-site copy, an undelivered reply is told
+
+**Database 147** (no migration). **MCP:** tools, parameters and results unchanged.
+
+1. **An update the server cut off half-way** used to leave files of two versions without a word. Kaleta now notices it, records
+   the event `update.interrupted` (it reaches the alert e-mail), shows it in System status and in Backups and updates, and the
+   update can be run again: it continues where it stopped, and when it fails, the site returns to the last complete version.
+   An automatic update finishes by its usual retries. Migrations wait until the files are complete. It protects updates
+   started from 4.0.4 on; the update to 4.0.4 itself is still done by the older version. Leftovers of older updates in
+   storage/cache are deleted after a day.
+2. **Off-site copies:** a file the storage refuses or the server cannot read no longer stops the copy of the others. After
+   three tries it is left out and tried once a day, or when it changes. Settings → Backups names the first one; System status
+   and the fleet console show the problem. Create backup now tries such files again.
+3. **Servers that cannot send the page before background work** (no FastCGI or LiteSpeed, typically mod_php): a visit gives
+   the background jobs 2 seconds instead of 8 and at most two e-mails, and off-site copies of files are left to cron. System
+   status says so and asks for cron when none runs. Other servers work as before.
+4. **A reply to an enquiry or a quote that could not be delivered** rings the bell of the person who sent it – or of the person
+   responsible, when the sender no longer has access. A resolved enquiry goes back to in progress, unless somebody has worked
+   on it since. The notification carries no customer data.
+5. **Change log:** a bulk action in Enquiries writes one row per enquiry with its number.
+
+Going back to 4.0.3 needs nothing; finish an interrupted update first.
+
 ## 4.0.3 – 4.0.1 and 4.0.2 in one release (7 December 2026)
 
 **Database 147** (no migration). 4.0.1 and 4.0.2 were not published on their own: a site on 4.0.0 gets everything of the two
