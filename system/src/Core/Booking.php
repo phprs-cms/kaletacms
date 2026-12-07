@@ -1002,6 +1002,30 @@ final class Booking
             . implode(' AND ', $where) . ' ORDER BY b.starts_at, b.id LIMIT ' . max(1, min(500, (int) ($filter['limit'] ?? 200))), $params);
     }
 
+    /**
+     * 4.0.6: a request that waits for an answer and can still be accepted – its time is ahead (? = now, {bookings} is b). The one condition of
+     * the menu badge, the Bookings screen, the Dashboard tile, My work and the fleet report, so their numbers agree.
+     */
+    private const string WAITING = "b.status = 'pending' AND b.starts_at > ?";
+
+    /** How many requests wait for an answer. */
+    public static function waitingCount(Db $db): int
+    {
+        return (int) $db->value('SELECT COUNT(*) FROM {bookings} b WHERE ' . self::WAITING, [Clock::now()]);
+    }
+
+    /**
+     * The requests that wait for an answer (Core\MyWork), the nearest appointment first – everybody's, as the Bookings
+     * screen shows them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function waiting(Db $db, int $limit): array
+    {
+        return $db->all('SELECT b.id, b.starts_at, b.ends_at, b.name, b.status, s.name AS service, p.name AS staff FROM {bookings} b LEFT JOIN {booking_services} s ON s.id = b.service_id LEFT JOIN {booking_staff} p ON p.id = b.staff_id'
+            . ' WHERE ' . self::WAITING . ' ORDER BY b.starts_at, b.id LIMIT ' . $limit, [Clock::now()]);
+    }
+
     /** Marks a booking done or did not come (only a confirmed one, after it started). */
     public static function setStatus(App $app, array $booking, string $status): bool
     {
@@ -1067,12 +1091,6 @@ final class Booking
     public static function timePassed(array $row): bool
     {
         return (string) $row['starts_at'] <= Clock::now();
-    }
-
-    /** Requests that can still be accepted: the badge of the menu, the notice of the Bookings screen and the fleet console. */
-    public static function waitingCount(Db $db): int
-    {
-        return (int) $db->value("SELECT COUNT(*) FROM {bookings} WHERE status = 'pending' AND starts_at > ?", [Clock::now()]);
     }
 
     /**

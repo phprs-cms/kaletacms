@@ -117,9 +117,9 @@ trait WorkTools
         $origin = $this->app->request->origin();
         $row = function (array $r) use ($origin): array {
             $out = ['id' => $r['id'], 'title' => $r['title']];
-            foreach (['collection', 'about', 'status', 'priority', 'reasons', 'review_by', 'valid_until', 'date', 'waiting_since'] as $key) {
+            foreach (['collection', 'about', 'status', 'priority', 'reasons', 'review_by', 'valid_until', 'date', 'waiting_since', 'starts_at'] as $key) {
                 if (isset($r[$key]) && $r[$key] !== '' && $r[$key] !== []) {
-                    $out[$key] = in_array($key, ['date', 'waiting_since'], true) ? substr((string) $r[$key], 0, 16) : $r[$key]; // 3.55: waiting_since
+                    $out[$key] = in_array($key, ['date', 'waiting_since', 'starts_at'], true) ? substr((string) $r[$key], 0, 16) : $r[$key]; // 3.55: waiting_since
                 }
             }
             if (($r['comments'] ?? 0) > 0) {
@@ -131,7 +131,9 @@ trait WorkTools
         // 3.27: the open tasks as list_tasks shows them (only additive keys: tasks)
         $tasks = $lists['tasks'] ?? [];
         unset($lists['tasks']);
-        $keys = ['assigned' => 'enquiries_assigned', 'unassigned' => 'enquiries_unassigned', 'pages' => 'pages', 'items' => 'items', 'requests' => 'requests', 'deals' => 'deals',
+        $keys = ['assigned' => 'enquiries_assigned', 'unassigned' => 'enquiries_unassigned',
+            'bookings' => 'bookings_waiting', // 4.0.6: by number, service and time ($row leaves the customer's name out)
+            'pages' => 'pages', 'items' => 'items', 'requests' => 'requests', 'deals' => 'deals',
             'applications' => 'applications_assigned', 'applications_new' => 'applications_unassigned', // 3.34 B: additive keys
             'quotes_drafts' => 'quotes_drafts', 'quotes_waiting' => 'quotes_waiting', 'quotes_expiring' => 'quotes_expiring']; // 3.44: by number and title, never an amount or the customer
         // 3.34 B: job applications only while the site lets Claude read them; by number, position and status – never the name

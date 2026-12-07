@@ -427,6 +427,10 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   má štítek „člověk je nepřítomen“; formulář osoby ukazuje nepřítomnosti z účtu (jen dny); „Propojit podle e-mailu“
   (`Booking::linkByEmail`, jen jednoznačná shoda s aktivním účtem). Smazání účtu odpojí jeho rezervační osobu a smaže jeho
   nepřítomnosti (`Booking::forgetAccount`); odkaz na dřív smazaný účet se počítá jako nepropojený a propojení ho opraví.
+- **Rezervace v denní práci (4.0.6):** žádost čekající na odpověď má jedinou podmínku `Booking::WAITING` (`waitingCount`, `waiting`)
+  pro odznak, obrazovku Rezervace, dlaždici nástěnky, Moji práci (`bookings`) i hlášení flotile. MCP `my_work` ji vrací jako
+  `bookings_waiting` – číslo, služba a čas, nikdy jméno zákazníka. Nová rezervace bere `contact=` nebo `enquiry=` (`Bookings::newUrl`):
+  jen s právem na danou sekci, nikdy spam ani anonymizovaný záznam; cokoli jiného dá stejný prázdný formulář.
 - **Soubory u záznamu (3.49 B, `Core\InternalFileLinks`, migrace 0136):** interní soubor připojený k zákazníkovi, firmě, obchodu
   nebo nabídce (`KINDS`); jedno pravidlo – soubor vidím, sekci záznamu smím otevřít se zapnutou funkcí, záznam existuje (neznámý
   a zakázaný dávají stejné hlášení); box na stránce záznamu (`views/admin/internal_files/box.php`, výběr hledáním) jen se sekcí

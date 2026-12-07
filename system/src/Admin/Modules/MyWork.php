@@ -51,7 +51,11 @@ final class MyWork extends Module
             $this->app->session->remove('task_draft');
         }
 
-        return $this->view('list', 'My work', ['lists' => \Kaleta\Core\MyWork::lists($this->app, $modules, $this->app->auth()->id()), 'modules' => $modules,
+        $lists = \Kaleta\Core\MyWork::lists($this->app, $modules, $this->app->auth()->id());
+
+        return $this->view('list', 'My work', ['lists' => $lists, 'modules' => $modules,
+            // 4.0.6: a full list is only the nearest requests – its heading still says the number of the badge and the Dashboard
+            'bookingsWaiting' => count($lists['bookings'] ?? []) >= \Kaleta\Core\MyWork::LIMIT ? \Kaleta\Core\Booking::waitingCount($this->db) : 0,
             'team' => $this->app->auth()->isAdmin(),
             // 3.27: "New task" – the shared form of a record's task panel, for a task about nothing; anyone active may get it
             'newTask' => ['action' => $this->url('task'), 'people' => \Kaleta\Admin\TaskPanel::people($this->app, null, $this->app->auth()->id()),

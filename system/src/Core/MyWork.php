@@ -23,6 +23,8 @@ namespace Kaleta\Core;
  *    nobody is responsible for yet – by number and position (the name only on the screen, never in the MCP result).
  *  - (3.44, CPO 2) with the section Quotes: my draft quotes and the prepared ones nobody is responsible for, my sent quotes
  *    without an answer after a week, and my sent quotes whose validity ends within a week – never an amount.
+ *  - (4.0.6) with the section Bookings: the booking requests waiting for an answer, whoever they are for (as the Bookings
+ *    screen) – by number, service and time (the customer's name only on the screen, never in the MCP result).
  *
  * Every query starts from an indexed column (prirazeno + stav, owner_id, requests of one author) and is capped by LIMIT.
  */
@@ -54,7 +56,9 @@ final class MyWork
     public const int UNASSIGNED_DAYS = 30;
 
     /** The lists and the section (Module::IDENT) each needs. */
-    public const array LISTS = ['assigned' => 'enquiries', 'unassigned' => 'enquiries', 'pages' => 'pages', 'items' => 'collections', 'requests' => 'requests', 'deals' => 'pipeline',
+    public const array LISTS = ['assigned' => 'enquiries', 'unassigned' => 'enquiries',
+        'bookings' => 'bookings', // 4.0.6: booking requests waiting for an answer (Booking::waiting)
+        'pages' => 'pages', 'items' => 'collections', 'requests' => 'requests', 'deals' => 'pipeline',
         'applications' => 'applications', 'applications_new' => 'applications', // 3.34 B: the undecided job applications one is responsible for, and the new ones nobody is
         'quotes_drafts' => 'quotes', 'quotes_waiting' => 'quotes', 'quotes_expiring' => 'quotes']; // 3.44 (CPO 2): drafts, sent without an answer, validity ending soon
 
@@ -153,6 +157,10 @@ final class MyWork
                     'status' => ['new', 'read', 'resolved'][(int) $p['stav']] ?? 'new', 'priority' => Triage::PRIORITIES[(int) $p['priorita']] ?? null, 'date' => (string) $p['datum'],
                     'waiting_since' => EnquiryWaiting::waits($p) ? (string) $p['waiting_since'] : null, // 3.55: waits for the customer
                     'url' => 'admin.php?module=enquiries&action=detail&id=' . (int) $p['idp']], $rows);
+            case 'bookings':
+                return array_map(fn (array $b): array => ['kind' => 'booking', 'id' => (int) $b['id'], 'title' => (string) $b['service'], 'name' => (string) $b['name'], 'staff' => (string) $b['staff'],
+                    'status' => (string) $b['status'], 'starts_at' => (string) $b['starts_at'], 'ends_at' => (string) $b['ends_at'],
+                    'url' => 'admin.php?module=bookings&action=detail&id=' . (int) $b['id']], Booking::waiting($db, self::LIMIT));
             case 'pages':
                 $soon = Clock::day('+' . self::REVIEW_DAYS . ' days');
                 $rows = $db->all('SELECT ids, titulek, review_by, stavba_koncept IS NOT NULL AS draft, zmeneno FROM {stranky} WHERE owner_id = ? AND smazano IS NULL ORDER BY zmeneno DESC LIMIT 500', [$userId]);
