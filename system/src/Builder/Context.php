@@ -38,7 +38,7 @@ final class Context
     /** Finished switcher of the site's language versions (empty on a single-language site). */
     public string $languages = '';
 
-    /** @var array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool}> language versions for the Language switcher element */
+    /** @var array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool, hreflang:bool}> language versions for the Language switcher element */
     public array $languageList = [];
 
     /** Light and dark color scheme switcher for visitors (empty when disabled); the Navigation element adds it after the menu. */

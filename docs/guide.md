@@ -618,7 +618,10 @@ their own settings.
 `llms.txt` for AI search. The tab decides only the essentials: whether search engines may index the site at all, whether AI
 search engines and assistants may use its content (well-behaved bots respect it; it is not a technical protection), the
 form of addresses (without a trailing slash, with one, or `.html` – the other forms redirect with 301) and the verification
-codes for Google Search Console and Bing, with the address of the sitemap to submit there.
+codes for Google Search Console and Bing, with the address of the sitemap to submit there. Under **Advanced** is the switch
+for plain-text pages and news: a page or a news item with `.md` added to its address (`/contact.md`) is its text without the
+navigation, for language models; `llms.txt` links to it. Only what search engines may index has one – a hidden page, one
+with a password or one left out of search engines never does.
 
 German has two forms of address, formal (Sie) and informal (du), chosen separately for the admin and for the site. The admin
 follows each person's choice (**My account → Form of address in German**; the installer asks too). The texts for visitors

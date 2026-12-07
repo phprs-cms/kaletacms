@@ -21,7 +21,7 @@ use Kaleta\Core\View;
  *   /novinky/stitek/<seo>       news with a tag
  *   /hledani?q=...              search
  *   /rss.xml                    RSS feed of news
- *   /<slug>                     page
+ *   /<slug>                     page (+ .md for language models, 4.0.5)
  *   /screen/<secret>            screen mode for a TV in the reception (2.11, Front\Screen)
  *   /quote/<token>              the customer's quote, a print-ready document (3.38, Front\QuotePage)
  *   /application-consent/<token> keep or delete an application kept for future openings (3.40, Front\ApplicationConsent)
@@ -51,6 +51,9 @@ final class Kernel
 
     /** The shown page is the home page: in every language version its URL is the root (/, /en/), not its slug (that redirects). */
     private bool $isHome = false;
+
+    /** The news list is shown (4.0.5): its counterpart is the news list of another version. */
+    private bool $isNewsList = false;
 
     /** Shared builder state for the whole page (page build, header, footer, wrapper) – one CSS without repetition. */
     private ?\Kaleta\Builder\Context $context = null;
@@ -207,6 +210,7 @@ final class Kernel
         ['ANY', '#^/screen/([a-f0-9]{32})$#D', 'routeScreen'],
         ['ANY', '/stav.json', 'routeHealth'],
         ['ANY', '#^/.*$#Ds', 'routePage'], // every path: a page of this language version with this slug
+        ['ANY', '#^/(.+)\.md$#Ds', 'routePageMarkdown'],
         ['ANY', '#^/_sekce/([a-z0-9-]{1,40})$#D', 'routeSectionPreview'],
         ['ANY', '#^/_popup/(\d+)$#D', 'routePopupPreview'],
         ['ANY', '#^/_komponenta/(\d+)$#D', 'routeComponentPreview'],
@@ -763,11 +767,26 @@ final class Kernel
         if ($page === null) {
             return null;
         }
-        if ((int) $page['ids'] === $this->homePageId() && !$showHidden) {
+        if ((int) $page['ids'] === $this->homePageId(Language::siteColumn()) && !$showHidden) {
             return Response::redirect($this->app->url(''), 301); // the home page has only one URL – the site root
         }
 
         return $this->showPage($page, ltrim($path, '/'));
+    }
+
+    /**
+     * 4.0.5: a page of this language version as Markdown for language models (setting markdown_news). Whether it may be read
+     * is decided in Seo::pageMarkdown; a page without a Markdown version passes on to the not-found page. The home page
+     * answers here too, under its own slug.
+     *
+     * @param array<int|string, string> $m [1] the page's slug
+     */
+    private function routePageMarkdown(array $m): ?Response
+    {
+        $page = $this->app->db()->one('SELECT * FROM {stranky} WHERE seo_link = ? AND jazyk = ?', [$m[1], Language::siteColumn()]);
+        $markdown = $page === null ? null : (new Seo($this->app))->pageMarkdown($page, (int) $page['ids'] === $this->homePageId(Language::siteColumn()));
+
+        return $markdown === null ? null : new Response($markdown, 200, ['Content-Type' => 'text/markdown; charset=utf-8', 'X-Robots-Tag' => 'noindex']);
     }
 
     /** @param array<int|string, string> $m [1] a library section, for whoever can edit pages */
@@ -1202,25 +1221,33 @@ final class Kernel
         ]);
     }
 
-    /** Home page ID in the shown site version's language (counterpart of the page from Settings); 0 = the news listing is home. */
-    private function homePageId(): int
+    /** Home page ID in a language version ('' = the default one; counterpart of the page from Settings); 0 = the news listing is home. */
+    private function homePageId(string $language): int
     {
         $id = $this->app->settings()->int('home_page');
-        if ($id === 0 || Language::siteColumn() === '') {
+        if ($id === 0 || $language === '') {
             return $id;
         }
 
-        return (int) $this->app->db()->value('SELECT ids FROM {stranky} WHERE preklad_z = ? AND jazyk = ?', [$id, Language::siteColumn()]);
+        return (int) $this->app->db()->value('SELECT ids FROM {stranky} WHERE preklad_z = ? AND jazyk = ?', [$id, $language]);
+    }
+
+    /** @return array<string, mixed>|null the page shown at the root of a language version; null = the news list (with News on) */
+    private function homePage(string $language): ?array
+    {
+        $page = ($id = $this->homePageId($language)) > 0 ? $this->app->db()->one('SELECT * FROM {stranky} WHERE ids = ? AND zobrazit = 1', [$id]) : null;
+
+        if ($page === null && !Extensions::isEnabled($this->app->settings(), 'novinky')) {
+            // without a home page and without news: the site's first published page
+            $page = $this->app->db()->one('SELECT * FROM {stranky} WHERE zobrazit = 1 AND smazano IS NULL AND jazyk = ? ORDER BY poradi, ids LIMIT 1', [$language]);
+        }
+
+        return $page;
     }
 
     private function home(): Response
     {
-        $page = ($id = $this->homePageId()) > 0 ? $this->app->db()->one('SELECT * FROM {stranky} WHERE ids = ? AND zobrazit = 1', [$id]) : null;
-
-        if ($page === null && !Extensions::isEnabled($this->app->settings(), 'novinky')) {
-            // without a home page and without news: the site's first published page
-            $page = $this->app->db()->one('SELECT * FROM {stranky} WHERE zobrazit = 1 AND smazano IS NULL AND jazyk = ? ORDER BY poradi, ids LIMIT 1', [Language::siteColumn()]);
-        }
+        $page = $this->homePage(Language::siteColumn());
 
         return $page !== null ? $this->showPage($page, '', true) : (Extensions::isEnabled($this->app->settings(), 'novinky') ? $this->showNewsList(true) : $this->notFound());
     }
@@ -1264,6 +1291,7 @@ final class Kernel
             'hlavni' => $home, 'obrazek' => $page['obrazek'], 'noindex' => (bool) $page['noindex'] || $locked,
             'kod_hlavicky' => (string) ($page['kod_hlavicky'] ?? ''), // code in <head> of this page only (2.3)
             'kanonicka' => (string) ($page['canonical_url'] ?? ''), // the page's own canonical address (3.22, C13); '' = itself
+            'markdown' => (new Seo($this->app))->pageMarkdown($page) !== null ? (string) $page['seo_link'] : '', // <link> to /<slug>.md (4.0.5)
         ];
         // preview of the draft build for the editor: ?build=koncept (only whoever can edit pages), &editor=1 adds markers
         // for selecting elements
@@ -1288,6 +1316,9 @@ final class Kernel
 
             if ($meta['popis'] === '') {
                 $meta['popis'] = self::descriptionFrom($html);
+            }
+            if ($draft) {
+                unset($meta['markdown']);
             }
 
             return $this->page($title, $this->view->render('stranka', ['stranka' => $page, 'uvod' => $home, 'stavba' => $html]), [
@@ -1334,6 +1365,8 @@ final class Kernel
 
     private function showNewsList(bool $home = false): Response
     {
+        $this->isNewsList = true;
+        $this->isHome = $home;
         $pageNumber = max(1, $this->app->request->getInt('page', 1));
         [$news, $total] = $this->news->listPublished($pageNumber);
         if (!$home) {
@@ -1688,8 +1721,11 @@ final class Kernel
      * otherwise to the counterpart of the page or category, and when there is none, to the version's home page.
      * An empty array = the site has a single language.
      *
+     * 'hreflang' (4.0.5) is for search engines only (Seo::head), the switcher does not read it: the version has the counterpart,
+     * it may be indexed (not noindex, no password) and the language is finished – so each side of a pair names the other one.
+     *
      * @param array<string, mixed>|null $newsItem
-     * @return array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool}>
+     * @return array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool, hreflang:bool}>
      */
     private function languages(?array $newsItem): array
     {
@@ -1702,12 +1738,19 @@ final class Kernel
             return [];
         }
         $translations = [];
+        $unlisted = []; // language => true: the counterpart exists, but search engines do not get it
         if ($newsItem !== null) {
             $original = (int) ($newsItem['preklad_z'] ?: $newsItem['idc']);
-            $translations = array_map(fn (string $seo): string => 'novinky/' . $seo, $this->app->db()->pairs('SELECT jazyk, seo_link FROM {novinky} WHERE (idc = ? OR preklad_z = ?) AND visible = 1 AND datum <= ?', [$original, $original, \Kaleta\Core\Clock::now()]));
+            foreach ($this->app->db()->all('SELECT jazyk, seo_link, noindex FROM {novinky} WHERE (idc = ? OR preklad_z = ?) AND visible = 1 AND datum <= ?', [$original, $original, \Kaleta\Core\Clock::now()]) as $t) {
+                $translations[(string) $t['jazyk']] = 'novinky/' . $t['seo_link'];
+                $unlisted[(string) $t['jazyk']] = (bool) $t['noindex'];
+            }
         } elseif ($this->collectionItem !== null) {
             [$idk, $collection, $seo] = $this->collectionItem;
-            $translations = array_map(fn (string $s): string => $collection . '/' . $s, $this->app->db()->pairs('SELECT jazyk, seo_link FROM {kolekce_polozky} WHERE idk = ? AND seo_link = ? AND zobrazit = 1', [$idk, $seo]));
+            foreach ($this->app->db()->all('SELECT jazyk, seo_link, noindex FROM {kolekce_polozky} WHERE idk = ? AND seo_link = ? AND zobrazit = 1', [$idk, $seo]) as $t) {
+                $translations[(string) $t['jazyk']] = $collection . '/' . $t['seo_link'];
+                $unlisted[(string) $t['jazyk']] = (bool) $t['noindex'];
+            }
         } elseif ($this->collectionCategory !== null) {
             // a category page (3.7): its texts in the other languages – a subcategory only where its parent has an address too
             [, $collection, $id] = $this->collectionCategory;
@@ -1721,8 +1764,19 @@ final class Kernel
             // category or page: the original + its translations
             [$table, $key, $row, $path] = $this->counterpart;
             $original = (int) ($row['preklad_z'] ?: $row[$key]);
-            $condition = $table === 'stranky' ? ' AND zobrazit = 1' : '';
-            $translations = array_map(fn (string $seo): string => $path . $seo, $this->app->db()->pairs("SELECT jazyk, seo_link FROM {{$table}} WHERE ({$key} = ? OR preklad_z = ?){$condition}", [$original, $original]));
+            [$columns, $condition] = $table === 'stranky' ? [', noindex, heslo_hash', ' AND zobrazit = 1'] : ['', ''];
+            foreach ($this->app->db()->all("SELECT jazyk, seo_link{$columns} FROM {{$table}} WHERE ({$key} = ? OR preklad_z = ?){$condition}", [$original, $original]) as $t) {
+                $translations[(string) $t['jazyk']] = $path . $t['seo_link'];
+                $unlisted[(string) $t['jazyk']] = !empty($t['noindex']) || \Kaleta\Core\PageLock::isProtected($t);
+            }
+        } elseif ($this->isNewsList && !$this->isHome) {
+            // 4.0.5: the news list – its counterpart is the list of every version with a published news item (as in the sitemap);
+            // the shown list leads to itself even while it is empty, but then search engines get no pair
+            foreach ($this->app->db()->all('SELECT DISTINCT jazyk FROM {novinky} WHERE visible = 1 AND datum <= ? AND smazano IS NULL', [\Kaleta\Core\Clock::now()]) as $t) {
+                $translations[(string) $t['jazyk']] = 'novinky';
+            }
+            $unlisted[Language::siteColumn()] = !isset($translations[Language::siteColumn()]);
+            $translations[Language::siteColumn()] = 'novinky';
         }
         $root = $this->app->request->basePath() . '/';
         $suffix = \Kaleta\Core\Routes::suffix($siteSettings->get('url_slash')); // hreflang points at the canonical form (url_slash)
@@ -1730,11 +1784,19 @@ final class Kernel
         foreach ([Language::defaults($siteSettings), ...$additional] as $code) {
             $column = Language::column($siteSettings, $code);
             $prefix = $column === '' ? '' : $column . '/';
+            // the news paths in the words of that version (/novinky, /en/news, a custom slug): a link never goes through a redirect (4.0.5)
+            $path = \Kaleta\Core\Routes::publicPath($translations[$column] ?? '', $code, $this->app->db());
+            $listed = isset($translations[$column]) && empty($unlisted[$column]);
+            if ($this->isHome) {
+                $home = $this->homePage($column);
+                $listed = $home !== null ? !$home['noindex'] && !\Kaleta\Core\PageLock::isProtected($home) : Extensions::isEnabled($siteSettings, 'novinky');
+            }
             $result[$code] = [
                 'nazev' => Language::AVAILABLE[$code][0],
-                'url' => $root . $prefix . ($translations[$column] ?? '') . (isset($translations[$column]) && \Kaleta\Core\Routes::pageLike('/' . $translations[$column], $this->app->db()) ? $suffix : ''),
+                'url' => $root . $prefix . $path . ($path !== '' && \Kaleta\Core\Routes::pageLike('/' . $path, $this->app->db()) ? $suffix : ''),
                 'aktivni' => $code === Language::code(),
                 'preklad' => isset($translations[$column]),
+                'hreflang' => $listed && ($column === '' || in_array($code, $publishedLanguages, true)),
             ];
         }
 
@@ -1778,7 +1840,7 @@ final class Kernel
     private function menuPages(): array
     {
         if ($this->menuPages === null) {
-            $home = $this->homePageId();
+            $home = $this->homePageId(Language::siteColumn());
             $this->menuPages = array_map(
                 fn (array $s): array => ['titulek' => $s['titulek'], 'seo_link' => (int) $s['ids'] === $home ? '' : $s['seo_link'], 'uvod' => (int) $s['ids'] === $home],
                 $this->app->db()->all('SELECT ids, titulek, seo_link FROM {stranky} WHERE zobrazit = 1 AND v_menu = 1 AND jazyk = ? ORDER BY poradi, ' . $this->app->db()->sortText('titulek'), [Language::siteColumn()]),
@@ -1800,7 +1862,7 @@ final class Kernel
     /** @return list<array<string, mixed>> */
     private function menu(string $location): array
     {
-        return $this->menu[$location] ??= \Kaleta\Core\Menu::items($this->app, $location, Language::siteColumn(), $this->homePageId());
+        return $this->menu[$location] ??= \Kaleta\Core\Menu::items($this->app, $location, Language::siteColumn(), $this->homePageId(Language::siteColumn()));
     }
 
     /**

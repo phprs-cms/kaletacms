@@ -9,7 +9,7 @@
  * The Language switcher element (e.g. in the footer) chooses the style: "rada" (row), or "nabidka" (menu) with the full language
  * name in the button, and the direction in which the menu opens (upwards in the footer).
  *
- * @var array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool}> $jazyky
+ * @var array<string, array{nazev:string, url:string, aktivni:bool, preklad:bool, hreflang:bool}> $jazyky
  * @var string|null $styl auto (a row up to three languages, a menu for more) | rada | nabidka
  * @var string|null $smer dolu | nahoru
  * @var string|null $atributy attributes of the element from the builder (id, classes)
