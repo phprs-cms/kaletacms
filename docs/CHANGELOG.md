@@ -4,10 +4,12 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.2 – building and moving sites: classes keep their states, a move carries the cookie bar, opening hours in the site's language
+## 4.0.2 – building and moving sites: classes keep their states, a move carries the cookie bar, opening hours in the site's language (7 December 2026)
 
 **Database 147** (no migration). **MCP:** tools and parameters unchanged; `list_classes` can return `css` by state inside
 `style`, and `save_classes` and `build_from_html` report less as left out.
+
+4.0.1 was not published on its own: a site on 4.0.0 gets everything of both sections with this release.
 
 1. **Hover, pressed, tablet and phone states of a shared class keep CSS the builder has no field for** (`filter`, `float`,
    `clip-path`, an overridden colour token). Safe declarations stay and travel with the draft look, its versions, page
@@ -27,10 +29,10 @@ What each released version brought, newest first. Owner decisions that set the d
    after and previous/next item load in a size that fits the screen.
 6. **The News element** on the page of a news item leaves out the item being read.
 
-Going back to 4.0.1: a class works there without the declarations of point 1 and loses them when it is saved; opening hours
+Going back to 4.0.0: a class works there without the declarations of point 1 and loses them when it is saved; opening hours
 with Slovak, German, Polish or Hungarian day names have to be written with English or Czech ones before the rollback.
 
-## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration
+## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration (released as part of 4.0.2)
 
 **Database 147** (no migration). **MCP:** tools and parameters unchanged; saving and publishing a build can report two more
 findings about a form's recipients, and the values of `get_stats` and `get_monthly_report` leave spam out.
