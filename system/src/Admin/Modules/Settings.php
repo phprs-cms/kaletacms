@@ -237,13 +237,14 @@ class Settings extends SettingsForm
             return $this->back(t('Backup %s is ready, but the off-site copy could not be uploaded: %s', $file, t($remote)), '', ['tab' => 'backups'], 'chyba');
         }
         // the media go along (only new and changed files); what does not fit in this request continues in the background
-        $media = \Kaleta\Core\RemoteBackup::syncMedia($this->app->settings(), 20);
+        // 4.0.4: files given up before are tried again here; a media file that fails does not hold up the private ones (3.46,
+        // N165: each encrypted under the recovery key, only new and changed ones)
+        $media = \Kaleta\Core\RemoteBackup::syncMedia($this->app->settings(), 20, true);
+        $private = \Kaleta\Core\RemoteBackup::syncPrivate($this->app->settings(), 20, true);
         if ($media !== null) {
             \Kaleta\Core\ChangeLog::changedAnyway();
             return $this->back(t('Backup %s is ready, but the media could not be copied: %s', $file, t($media)), '', ['tab' => 'backups'], 'chyba');
         }
-        // 3.46 (N165): the private folders go along, each file encrypted under the recovery key (only new and changed ones)
-        $private = \Kaleta\Core\RemoteBackup::syncPrivate($this->app->settings(), 20);
         if ($private !== null) {
             \Kaleta\Core\ChangeLog::changedAnyway();
             return $this->back(t('Backup %s is ready, but the private files could not be copied: %s', $file, t($private)), '', ['tab' => 'backups'], 'chyba');

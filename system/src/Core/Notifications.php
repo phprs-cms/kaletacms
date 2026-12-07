@@ -25,7 +25,7 @@ final class Notifications
         // 2.8: the same job list as cron, only the jobs that may run on a visit. Background work must not break the site; the
         // next attempt happens on the next visit – a failing job is recorded by Scheduler::runOne, AfterResponse logs what
         // fails around the jobs (the lock, the job table; 3.36, T3)
-        AfterResponse::run(['scheduler' => fn () => Scheduler::run($app, 'visit', 8.0)]);
+        AfterResponse::run(['scheduler' => fn () => Scheduler::run($app, 'visit', self::visitBudget(self::answersFirst()))]);
     }
 
     /**
@@ -55,6 +55,18 @@ final class Notifications
     public static function answersFirst(): bool
     {
         return function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request') || PHP_SAPI === 'cli-server';
+    }
+
+    /** 4.0.4 (pure): seconds for the jobs of one visit – little where the visitor waits for them. */
+    public static function visitBudget(bool $answersFirst): float
+    {
+        return $answersFirst ? 8.0 : 2.0;
+    }
+
+    /** 4.0.4 (pure): this server cannot answer before the background jobs and cron ($cronLast = its last call) has been silent for more than $silent seconds, so visitors wait and some work is not done. */
+    public static function cronNeeded(bool $answersFirst, int $cronLast, int $now, int $silent = Mailing::CRON_MINUTES * 60): bool
+    {
+        return !$answersFirst && $now - $cronLast > $silent;
     }
 
     /**

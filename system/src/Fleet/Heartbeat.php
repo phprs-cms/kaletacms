@@ -361,7 +361,8 @@ final class Heartbeat
 
     /**
      * The off-site copies (3.29) as the console checks them: status off (no target) | never (no copy tried yet) | ok |
-     * paused (waiting for the recovery key, 3.28) | failing; at = the day of the last try ('Y-m-d'), recovery_key = none |
+     * paused (waiting for the recovery key, 3.28) | failing (since 4.0.4 also when the copy of the media or the private files
+     * failed or files could not be copied); at = the day of the last try ('Y-m-d'), recovery_key = none |
      * unconfirmed | confirmed (Core\RecoveryKey::state). Never the target, its host or the error text. Pure.
      *
      * @return array{status: string, at: ?string, recovery_key: string}
@@ -373,7 +374,7 @@ final class Heartbeat
         $status = match (true) {
             !\Kaleta\Core\RemoteBackup::isOn($s) => 'off',
             $at === null => 'never',
-            $result === 'ok' => 'ok',
+            $result === 'ok' => \Kaleta\Core\RemoteBackup::copyProblems($s) === [] ? 'ok' : 'failing', // 4.0.4: the media and the private files count too
             $result === \Kaleta\Core\RemoteBackup::PAUSED => 'paused',
             default => 'failing',
         };

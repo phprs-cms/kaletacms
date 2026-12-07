@@ -239,7 +239,7 @@ final class Settings
         'auto_backups' => '1',         // automatic database backup: daily when something changed, otherwise weekly
         'backup_media' => '1',         // copy media/ to the off-site target too, incrementally (1.8)
         'backup_remote_days' => '90',  // 3.46 (N157): off-site database copies older than this many days are deleted after an upload; 0 = keep (a lifecycle rule of the bucket)
-        'remote_media_status' => '',   // "YYYY-MM-DD HH:MM|ok or error|files waiting"
+        'remote_media_status' => '',   // "YYYY-MM-DD HH:MM|ok, ok but N files not copied (4.0.4), or error|files waiting" (RemoteBackup::copyState)
         'media_sync_check' => '0',     // when the background media copy last ran
         'backup_site_id' => '',        // 3.46 review L6: this site's mark in its backup names (Backup::siteMark, s + 8 hex) – the off-site prune deletes only names with it
         'remote_private_status' => '', // 3.46: the off-site copy of the private folders, "YYYY-MM-DD HH:MM|ok, paused or error|files waiting"
