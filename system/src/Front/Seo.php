@@ -18,8 +18,10 @@ final class Seo
      * the setting ai_crawlers. Checked against the companies' own pages in December 2026. One name for training and answers
      * together (Google-Extended = the Gemini app, meta-externalagent, Amazonbot) or without a clear statement (CCBot = an open
      * archive anybody may train on, Bytespider, cohere-ai, anthropic-ai) belongs here: the promise is "no training".
-     * __usage_ai-training is no robot but the shared "no training" signal (Google and Microsoft read it from 2027) – the only
-     * site-wide way to tell Bing without leaving its search. Ordinary search (Googlebot, Bingbot, Applebot) must never be in either list.
+     * __usage_ai-training is no robot but a proposed shared "no training" signal (an IETF draft). Google plans to read it in 2027
+     * (developers.google.com/search/blog/2026/10/ai-training-control), Microsoft from February 2027 (blogs.bing.com/search/2026/10/
+     * your-content-your-choice-clearer-preferences-for-training-and-grounding) – plans, so no text for people promises it. It is the
+     * only site-wide way to tell Bing without leaving its search. Ordinary search (Googlebot, Bingbot, Applebot) must never be in either list.
      */
     public const array AI_TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'cohere-ai',
         'MistralAI-Training', '__usage_ai-training'];
