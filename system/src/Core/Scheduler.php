@@ -133,6 +133,7 @@ final class Scheduler
             'mail' => function (App $app, string $source): string {
                 $sent = Mail::processQueue($app->settings(), $source === 'cron' ? 30 : 10);
                 Testimonials::settle($app->db()); // 3.51 review: a request whose queued e-mail was given up is no longer e-mailed
+                ReplyGivenUp::settle($app); // 4.0.4: whoever sent a reply or a quote the queue gave up on is told
 
                 return 'sent ' . $sent;
             },

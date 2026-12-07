@@ -33,6 +33,7 @@ final class Inbox
         'escalated', // 3.42: a task of someone who reports to the person is overdue (Core\Tasks::escalate)
         'quote_prepared', // 3.42: a draft quote was prepared from a new enquiry about products (Core\QuoteIntake::prepareDraft) – never an amount
         'deputy_named', 'absence_added', // 3.47 (N166): named as deputy / an administrator recorded my absence (Core\Absences::announce) – the days only, no target
+        'reply_failed', // 4.0.4: a reply to an enquiry or a quote the person sent could not be delivered (Core\ReplyGivenUp, target 'enquiry:<id>' | 'quote:<id>')
         'form_unreachable']; // 3.50.1: a published job application form can no longer be reached (Builder\ApplicationFormWatch – target "form:page:<id>" | "form:popup:<id>", opens Applications)
 
     /**
@@ -40,7 +41,7 @@ final class Inbox
      * person reports to; only someone who may open the place). A mention is addressed to the person by name and stays theirs;
      * the console's date reminders go to every administrator anyway.
      */
-    public const array STAND_IN_KINDS = ['assigned', 'comment', 'review_due', 'task_due', 'deletion_due', 'quote_expiring', 'quote_expired', 'quote_accepted', 'quote_declined', 'escalated', 'quote_prepared'];
+    public const array STAND_IN_KINDS = ['assigned', 'comment', 'review_due', 'task_due', 'deletion_due', 'quote_expiring', 'quote_expired', 'quote_accepted', 'quote_declined', 'escalated', 'quote_prepared', 'reply_failed'];
 
     /** The e-mail choices of ka_uzivatele.notify_email; the first is the default. */
     public const array EMAIL = ['instant', 'daily', 'off'];
@@ -462,6 +463,7 @@ final class Inbox
             'deputy_named' => t('%s named you as deputy', $actor), // 3.47 (N166)
             'absence_added' => t('%s recorded an absence for you', $actor),
             'form_unreachable' => t('A job application form can no longer be reached on the site'), // 3.50.1: the excerpt names the page or the pop-up
+            'reply_failed' => t('An e-mail to the customer could not be delivered'), // 4.0.4
             default => $kind,
         };
     }
@@ -528,6 +530,7 @@ final class Inbox
                 'quote_expired' => t('Quote expired: %s', $where),
                 'quote_accepted' => t('Quote accepted: %s', $where),
                 'quote_declined' => t('Quote declined: %s', $where),
+                'reply_failed' => t('E-mail to the customer not delivered: %s', $where), // 4.0.4: the number only
                 default => self::what($note['kind'], $note['actor_name']),
             };
             $text = (($note['standing_in_for'] ?? '') !== '' ? self::standingIn((string) $note['standing_in_for']) . "\n\n" : '')
@@ -649,11 +652,12 @@ final class Inbox
 
     /**
      * The instant e-mail of one recorded notification: only to a single valid address, and only when its place exists
-     * (a notification about something deleted meanwhile stays in the bell). Queued and sent after the response.
+     * (a notification about something deleted meanwhile stays in the bell). Queued and sent after the response. For a caller of record() whose transaction the row belongs to
+     * (Core\ReplyGivenUp); everyone else calls notify().
      *
      * @param array{id: int, user: array<string, mixed>, kind: string, target: string, actor_name: string, excerpt: string, email: string, standing_in_for: string} $note
      */
-    private static function mailNow(App $app, array $note): void
+    public static function mailNow(App $app, array $note): void
     {
         $email = (string) ($note['user']['email'] ?? '');
         if (count(Mail::addresses($email)) !== 1 || Demo::active()) {

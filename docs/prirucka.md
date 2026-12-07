@@ -1228,7 +1228,9 @@ denně; bez toho je Stav systému a audit webu jen vypíšou. Blokování adres 
 přes funkci `mail()` hostingu (nic se nenastavuje, ale část zpráv skončí ve spamu), nebo přes vlastní **SMTP server** –
 schránku u hostingu, Google Workspace, Seznam nebo službu jako Brevo, Mailgun či Amazon SES, která doplní server, port
 a šifrování. **Poslat zkušební e-mail** ho ověří; zpráva, kterou server nepřevezme, zůstane ve frontě a úlohy na pozadí ji
-zkusí znovu.
+zkusí znovu. Když selže i poslední pokus (asi po patnácti hodinách), dostane upozornění ten, kdo odpověď na poptávku nebo
+nabídku poslal – nebo odpovědná osoba, když ji odesílatel už nemůže otevřít. Poptávka, kterou ta odpověď vyřídila, se vrátí
+do K vyřízení, pokud u ní mezitím nikdo nenapsal poznámku ani nezměnil stav.
 
 **Nastavení → Zprávy.** Po skončení měsíce web udělá zprávu o tom, co se s ním dělo: vyřízené požadavky, změny lidí
 a Clauda, aktualizace, zálohy, zabezpečení, audit webu, návštěvnost, poptávky, rezervace a newsletter – počty, nikdy lidi.

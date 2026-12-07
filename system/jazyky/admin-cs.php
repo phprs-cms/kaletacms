@@ -9127,4 +9127,6 @@ return [
     'User accounts and passwords, enquiries, contacts, quotes, bookings, subscribers and visit statistics' => 'Uživatelské účty a hesla, poptávky, kontakty, nabídky, rezervace, odběratelé a statistika návštěvnosti',
     'The site does not understand the day names in the opening hours, so it works as if there were none: “open now”, bookings and search engines have no hours, Google keeps the last ones. Write them again in Business details – in the site language or as Mo, Tu, We, Th, Fr, Sa, Su.' => 'Web nerozumí názvům dnů v otevírací době, a chová se proto, jako by žádná nebyla: „teď otevřeno“, rezervace ani vyhledávače ji nemají, na Googlu zůstává ta poslední. Napište ji znovu v Údaje o firmě – v jazyce webu, nebo zkratkami Po, Út, St, Čt, Pá, So, Ne.',
     'In the new site language the opening hours mean other days – “So” is Sunday in German and Saturday in Czech. Check the day names in Business details.' => 'V novém jazyce webu znamená otevírací doba jiné dny – „So“ je německy neděle a česky sobota. Zkontrolujte názvy dnů v Údaje o firmě.',
+    'An e-mail to the customer could not be delivered' => 'E-mail zákazníkovi se nepodařilo doručit',
+    'E-mail to the customer not delivered: %s' => 'E-mail zákazníkovi nedoručen: %s',
 ];

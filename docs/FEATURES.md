@@ -439,6 +439,9 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   člověk, podpis, citace), e-mail nabídky bere `sender()`. `Core\ReplyAttachments`: přílohy vybírá jen člověk v administraci
   (interní soubory, které smí otevřít – hotové, ne SVG – a nahrané), nejvýš 5 souborů a `Mail::MAX_ATTACHMENTS`, nikdy do fronty
   `ka_posta`; skript je změří předem (i soubor nalezený hledáním – `search_json` nese `size`).
+- **Odpověď, kterou fronta pošty vzdala (4.0.4):** `Core\ReplyGivenUp::settle` (úloha `mail`) čte události `mail.failed` za kurzorem
+  `reply_failed_event`; zvoneček `reply_failed` dostane odesílatel odpovědi na poptávku nebo nabídky, když ji už neotevře, tak odpovědný;
+  poptávka se vrátí z vyřízených, jen když po odpovědi nikdo nenapsal poznámku ani nezměnil stav. Starší než dva dny nezvoní.
 - **Výběr hledáním (3.49 C, `views/admin/pick.php`):** obyčejný select je hodnota a bez skriptu celé pole; `image/admin.js` nad ním
   combobox (šipky, Enter jen se zvoleným řádkem – s napsaným hledáním formulář neodešle, Escape, živý region), pod dva znaky filtr
   možností, od dvou čtecí adresy `search_json` (kontakty, firmy, otevřené obchody, produkty, hotové interní soubory); formulář
