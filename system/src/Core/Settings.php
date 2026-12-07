@@ -290,6 +290,7 @@ final class Settings
         'server_rules' => '',            // the last check whether the web server refuses storage/ and system/ (JSON, Core\ServerRules, 3.41 N120) – System status
         'stats_confirmed_since' => '', // 3.29 (Front\Stats::hit): the day the counting of page views confirmed by a visitor's browser started; '' = no beacon yet – internal
         'inbox_digest_day' => '',      // the day the daily summary of notifications last went out (3.26, Core\Inbox::run) – internal
+        'reply_failed_event' => '',    // 4.0.4 (Core\ReplyGivenUp::CURSOR): the last event mail.failed whose sender was told – internal
         'search_index_at' => '',       // 3.53 (A3, Core\SearchIndex::STATE): "version:cursor" of the news search index; '' = version 1 (3.52 or older) – internal
         'search_index_checked' => '',  // 3.53 (SearchIndex::WAITING): "waiting:done" after the last run of the job with time – internal
         'application_forms_watch' => '', // 3.50.1 (Builder\ApplicationFormWatch): the pages and pop-ups whose application form was reachable / reported at the last hourly run (JSON) – internal

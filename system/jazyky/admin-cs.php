@@ -9144,4 +9144,6 @@ return [
     'Media: %d file(s) could not be copied, the first is %s (checked %s). Check the name and the permissions of the file and what the storage accepts, then click “Create backup now” to try again.' => 'Média: nezkopírované soubory: %d, první je %s (kontrola %s). Zkontrolujte název a oprávnění souboru a co úložiště přijímá, potom klikněte na „Vytvořit zálohu teď“ a Kaleta to zkusí znovu.',
     'Private files: %d file(s) could not be copied, the first is %s (checked %s). Check the name and the permissions of the file and what the storage accepts, then click “Create backup now” to try again.' => 'Soukromé soubory: nezkopírované soubory: %d, první je %s (kontrola %s). Zkontrolujte název a oprávnění souboru a co úložiště přijímá, potom klikněte na „Vytvořit zálohu teď“ a Kaleta to zkusí znovu.',
     'New media and private files are not being copied: this server copies them only from cron, and no cron is running. Set it up with the address in System status.' => 'Nová média a soukromé soubory se nekopírují: tento server je kopíruje jen z cronu a žádný neběží. Nastavte ho s adresou ze Stavu systému.',
+    'An e-mail to the customer could not be delivered' => 'E-mail zákazníkovi se nepodařilo doručit',
+    'E-mail to the customer not delivered: %s' => 'E-mail zákazníkovi nedoručen: %s',
 ];

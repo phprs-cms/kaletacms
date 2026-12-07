@@ -1294,7 +1294,9 @@ it, System status and the site audit only report them. Blocking addresses and co
 newsletters: through the hosting's `mail()` (nothing to set up, but some messages end up in spam) or through your own
 **SMTP server** – a mailbox at your host, Google Workspace, or a service such as Brevo, Mailgun or Amazon SES, which fills in
 the server, the port and the encryption. **Send a test e-mail** checks it; a message the server does not take stays in a
-queue and the background jobs try it again.
+queue and the background jobs try it again. When the last attempt fails too (after about fifteen hours), whoever sent the
+reply to an enquiry or the quote gets a notification – or the responsible person, when the sender can no longer open it.
+An enquiry that reply had resolved goes back to To do, unless somebody has written a note on it or changed its status since.
 
 **Settings → Reports.** Once a month ends, the site makes a report of what happened to it: requests handled, changes by
 people and by Claude, updates, backups, security, the site audit, traffic, enquiries, bookings and the newsletter – counts,

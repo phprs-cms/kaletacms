@@ -545,12 +545,27 @@ final class Enquiries extends Module
             $this->db->run('DELETE FROM {poptavky} WHERE idp IN (' . $v . ')');
             \Kaleta\Core\Comments::forgetEnquiries($this->db, $ids);
             \Kaleta\Core\PersonalData::forgetQueued($this->db, '', $ids); // 3.46 (N161)
+            $this->logEach('delete', $ids);
 
             return $this->back(t('Enquiries deleted: %d.', count($ids)));
         }
         $this->db->run('UPDATE {poptavky} SET stav = 2, waiting_since = NULL WHERE idp IN (' . $v . ')'); // 3.55: a resolved enquiry does not wait
+        $this->logEach('bulk', $ids);
 
         return $this->back(t('Enquiries resolved: %d.', count($ids)));
+    }
+
+    /**
+     * 4.0.4: an action on the selected enquiries has a row in the change log for each of them, as in Pages and News –
+     * Core\ReplyGivenUp reads there whether somebody decided about this very enquiry.
+     *
+     * @param list<int> $ids
+     */
+    private function logEach(string $action, array $ids): void
+    {
+        foreach ($ids as $idp) {
+            \Kaleta\Core\ChangeLog::write($this->app, self::IDENT, $action, '#' . $idp);
+        }
     }
 
     protected function actionStatus(): Response

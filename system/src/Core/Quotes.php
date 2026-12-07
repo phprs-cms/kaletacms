@@ -69,6 +69,19 @@ final class Quotes
         return Prices::mayRead($db, $siteSettings, $userId);
     }
 
+    /**
+     * 4.0.4: who sent the quote with this message of the mail queue and who is responsible for it (0 = nobody), for
+     * Core\ReplyGivenUp. Null when the message is not its last one, or the quote was withdrawn, decided or anonymised since.
+     *
+     * @return list<int>|null
+     */
+    public static function peopleOfMail(Db $db, int $id, int $mailId): ?array
+    {
+        $quote = $db->one("SELECT sent_by, owner_id FROM {quotes} WHERE id = ? AND sent_mail = ? AND status = 'sent' AND token_hash IS NOT NULL AND anonymised_at IS NULL", [$id, $mailId]);
+
+        return $quote !== null ? [(int) $quote['sent_by'], (int) $quote['owner_id']] : null;
+    }
+
     /** The admin address of a quote (relative) – Admin\Modules\Quotes, action detail. */
     public static function adminPath(int $id): string
     {
