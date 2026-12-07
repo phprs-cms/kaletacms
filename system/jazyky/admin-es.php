@@ -5363,7 +5363,7 @@ return [
     'English system addresses' => 'Direcciones del sistema en inglés',
     'The site itself uses %s, so the system keeps writing the older address %s there – both keep working. Rename the page if you want the English address.' => 'El propio sitio usa %s, así que el sistema sigue escribiendo allí la dirección antigua %s; ambas siguen funcionando. Cambia el nombre de la página si quieres la dirección en inglés.',
     'Undo journal of Claude sessions: older than 30 days removed' => 'Registro para deshacer sesiones de Claude: eliminadas las entradas de más de 30 días',
-    'Online booking: reminders before the appointment' => 'Reserva en línea: recordatorios antes de la cita',
+    'Online booking: reminders and closing requests without an answer' => 'Reserva en línea: recordatorios y cierre de solicitudes sin respuesta',
     'Imports not finished' => 'Importaciones sin terminar',
     '%s rows' => '%s filas',
     'A CSV file (from Excel or another system – comma, semicolon or tab) or a JSON list, up to %s rows. The first row names the columns; one row is one item. You pair the columns with the fields and see what will be added, changed or refused before anything is saved.' => 'Un archivo CSV (de Excel u otro sistema; coma, punto y coma o tabulador) o una lista JSON, de hasta %s filas. La primera fila nombra las columnas; cada fila es un elemento. Emparejas las columnas con los campos y ves qué se añadirá, cambiará o rechazará antes de guardar nada.',
@@ -9428,6 +9428,6 @@ return [
     'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'No ha cambiado nada: la oportunidad vuelve a estar abierta o su consulta ya no lo está.',
     'expired without an answer' => 'caducada sin respuesta',
     'closed by Kaleta, the customer got no e-mail' => 'cerrada por Kaleta, el cliente no recibió ningún correo',
-    'A day after its time, Kaleta closes the request without an e-mail to the customer.' => 'Un día después de su hora, Kaleta cierra la solicitud sin enviar ningún correo al cliente.',
+    'A day after its time, or after the last proposed one, Kaleta closes the request without an e-mail to the customer.' => 'Un día después de la hora de la solicitud, o de la última propuesta, Kaleta la cierra sin enviar ningún correo al cliente.',
     'This request has been answered or closed meanwhile – the times were not proposed and the customer got no e-mail.' => 'Esta solicitud ya se ha respondido o cerrado entretanto: las horas no se propusieron y el cliente no recibió ningún correo.',
 ];

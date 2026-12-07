@@ -40,8 +40,8 @@ final class Booking
     /** shownStatus() in SQL ({bookings} is b) – the monthly report, the customer's timeline, the export for the person. */
     public const string SHOWN_STATUS = "IF(b.cancelled_by = 'expired', 'expired', b.status)";
 
-    /** A request closeExpired() closes: it ended before the first ? (a day ago) and no proposed time is after the second one (now). */
-    private const string EXPIRED = "b.status = 'pending' AND b.ends_at <= ? AND NOT EXISTS (SELECT 1 FROM {booking_proposals} p WHERE p.booking_id = b.id AND p.starts_at > ?)";
+    /** A request closeExpired() closes: its own time and every proposed one ended before ? (a day ago, given twice). */
+    private const string EXPIRED = "b.status = 'pending' AND b.ends_at <= ? AND NOT EXISTS (SELECT 1 FROM {booking_proposals} p WHERE p.booking_id = b.id AND p.ends_at > ?)";
 
     /** How many expired requests one hourly run closes; more wait for the next run. */
     private const int CLOSE_BATCH = 200;
@@ -977,7 +977,7 @@ final class Booking
     /**
      * Bookings for the admin and Claude: by day range, person, service and status, the earliest first.
      *
-     * @param array{from?: string, to?: string, staff?: int, service?: int, status?: string, limit?: int} $filter
+     * @param array{from?: string, to?: string, staff?: int, service?: int, status?: string, limit?: int, shown?: bool} $filter
      * @return list<array<string, mixed>>
      */
     public static function list(Db $db, array $filter): array
@@ -1004,6 +1004,8 @@ final class Booking
             $where[] = "b.status IN ('confirmed', 'pending')"; // what still has to happen
         } elseif (($filter['status'] ?? '') === 'expired') {
             $where[] = "b.cancelled_by = 'expired'";
+        } elseif (($filter['status'] ?? '') === 'declined' && ($filter['shown'] ?? false)) {
+            $where[] = "b.status = 'declined' AND b.cancelled_by <> 'expired'"; // 4.0.6, the administration: only real refusals, as its labels say
         } elseif (isset(self::STATUSES[$filter['status'] ?? ''])) {
             $where[] = 'b.status = ?';
             $params[] = $filter['status'];
@@ -1106,7 +1108,7 @@ final class Booking
 
     /**
      * 4.0.6: requests still open although their time has passed – never in the badge, the Bookings screen says how many there
-     * are: those of the last day and those where the customer can still pick a proposed time (closeExpired() closes the rest).
+     * are: those whose last time, their own or a proposed one, is ahead or ended in the last day (closeExpired() closes the rest).
      */
     public static function passedCount(Db $db): int
     {
@@ -1126,13 +1128,14 @@ final class Booking
 
     /**
      * 4.0.6: the hourly job closes requests nobody answered, silently – the customer gets no e-mail, and it is no refusal, so
-     * never through decline(). Closed is a request that ended at least a day ago (the day is for the staff, to propose other
-     * times or to decline it personally) and has no proposed time ahead. One event per run, however many were closed.
+     * never through decline(). Closed is a request whose own time and every proposed one ended at least a day ago (the day is for
+     * the staff, to propose other times or to decline it personally). One event per run, however many were closed.
      */
     private static function closeExpired(App $app): int
     {
         $db = $app->db();
-        $times = [Clock::at('-24 hours'), Clock::now()];
+        $dayAgo = Clock::at('-24 hours');
+        $times = [$dayAgo, $dayAgo];
         $closed = [];
         foreach ($db->all('SELECT b.id FROM {bookings} b WHERE ' . self::EXPIRED . ' ORDER BY b.ends_at, b.id LIMIT ' . self::CLOSE_BATCH, $times) as $r) {
             $id = (int) $r['id'];

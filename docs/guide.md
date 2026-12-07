@@ -548,8 +548,8 @@ customer who phoned – **Book an appointment** on an enquiry or a customer fill
 booking joins the customer by the e-mail; without one it is not linked to any customer). Requests waiting for your answer are
 also counted on the dashboard and listed in My work. A request whose time has passed can no longer be accepted (4.0.6): the list
 says how many are still open, and you propose other times or decline them – Decline sends the customer an e-mail. A day after
-its time, Kaleta closes a request nobody answered by itself and shows it as *expired without an answer*; the customer gets no
-e-mail. A request stays open while the customer can still pick a proposed time that is ahead. Bookings hold
+its time, or after the last time you proposed, Kaleta closes a request nobody answered by itself and shows it as *expired
+without an answer*; the customer gets no e-mail. A request stays open while the customer can still pick a proposed time. Bookings hold
 personal data: they follow the retention of enquiries and the customer gets them on the timeline.
 
 ### Departments, reports to and absences

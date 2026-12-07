@@ -11,7 +11,7 @@ K6320_DESK=$(login_jar k6320-desk); K6320_OFFICE=$(login_jar k6320-office); K632
 # two requests that wait (the later one entered first), one whose time is over, a confirmed and a declined one
 sq "INSERT INTO ka_booking_services (name, duration_min) VALUES ('Visit 6320', 60); INSERT INTO ka_booking_staff (name) VALUES ('Person 6320')" > /dev/null
 K6320_SERVICE=$(sq "SELECT id FROM ka_booking_services WHERE name = 'Visit 6320'"); K6320_STAFF=$(sq "SELECT id FROM ka_booking_staff WHERE name = 'Person 6320'")
-K6320_N0=$(sq "SELECT COUNT(*) FROM ka_bookings WHERE status = 'pending' AND ends_at > '$(site_time)'")
+K6320_N0=$(sq "SELECT COUNT(*) FROM ka_bookings WHERE status = 'pending' AND starts_at > '$(site_time)'")
 k6320_booking() { sq "INSERT INTO ka_bookings (service_id, staff_id, starts_at, ends_at, name, email, status, token_hash, created_at) VALUES ($K6320_SERVICE, $K6320_STAFF, '$(site_time "$2")', '$(site_time "$2 +1 hour")', '$1', 'guest-6320@example.com', '$3', SHA2('$1', 256), '$(site_time)')" > /dev/null; sq "SELECT id FROM ka_bookings WHERE name = '$1'"; }
 K6320_LATE=$(k6320_booking 'Guest late 6320' '+9 days' pending); K6320_SOON=$(k6320_booking 'Guest soon 6320' '+2 days' pending)
 K6320_REST="$(k6320_booking 'Guest over 6320' '-3 days' pending) $(k6320_booking 'Guest sure 6320' '+3 days' confirmed) $(k6320_booking 'Guest no 6320' '+4 days' declined)"
@@ -32,12 +32,12 @@ expect "4.0.6: whoever may open Bookings sees everybody's requests with the name
 
 # MCP my_work: an additive key by number, service and time – never who asked
 k6320_mcp() { mcp_as "$1" my_work '{}' > "$WORK/response"; mcp_text; php -r '$w = json_decode((string) file_get_contents($argv[1]), true) ?: []; $r = array_values(array_filter($w["bookings_waiting"] ?? [], fn ($b) => $b["id"] === (int) $argv[2]))[0] ?? null;
-  echo isset($w["bookings_waiting"]) ? count($w["bookings_waiting"]) : "no key", "|", $r === null ? "-" : implode(",", array_keys($r)) . "|" . $r["title"] . "|" . $r["starts_at"], "|", $w["total"] ?? "?";' -- "$WORK/text" "$K6320_SOON"; echo "|$(grep -c 'Guest\|guest-6320' "$WORK/text" || true)"; }
+  echo isset($w["bookings_waiting"]) ? count($w["bookings_waiting"]) . (str_contains($w["reasons"], "requests of the whole site, counted in total") ? " explained" : "") : "no key", "|", $r === null ? "-" : implode(",", array_keys($r)) . "|" . $r["title"] . "|" . $r["starts_at"], "|", $w["total"] ?? "?";' -- "$WORK/text" "$K6320_SOON"; echo "|$(grep -c 'Guest\|guest-6320' "$WORK/text" || true)"; }
 K6320_AT=$(sq "SELECT DATE_FORMAT(starts_at, '%Y-%m-%d %H:%i') FROM ka_bookings WHERE id = $K6320_SOON")
 K6320_T=$(api_token f "$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'k6320-desk'")" k6320 all)
 K6320_M=$(k6320_mcp "$K6320_T"); sq "UPDATE ka_api_tokeny SET idu = (SELECT idu FROM ka_uzivatele WHERE user = 'k6320-writer') WHERE nazev = 'k6320'" > /dev/null
 expect "4.0.6 my_work: bookings_waiting with the number, the service and the time, no name or e-mail of the customer; no key without the section" \
-  "$K6320_M|$(k6320_mcp "$K6320_T" | cut -d'|' -f1,2,4)" "$K6320_N|id,title,status,starts_at,admin_url|Visit 6320|$K6320_AT|$K6320_N|0|no key|-|0"
+  "$K6320_M|$(k6320_mcp "$K6320_T" | cut -d'|' -f1,2,4)" "$K6320_N explained|id,title,status,starts_at,admin_url|Visit 6320|$K6320_AT|$K6320_N|0|no key|-|0"
 
 # the records a booking can start from; the labels of the form are the site's own
 sq "INSERT INTO ka_contacts (email, email_norm, name, phone, source, created_at, updated_at) VALUES ('customer-6320@example.com', 'customer-6320@example.com', 'Customer \"C\" 6320', '+420 606 111 222', 'manual', '$(site_time)', '$(site_time)');

@@ -49,7 +49,7 @@ $passedText = match (true) { // only what this page offers
 };
 ?>
 <?php if ($passed): ?>
-<p class="hlaska hlaska-varovani" data-booking-passed><?= e($passedText) ?><?= array_filter($proposals, fn (array $p): bool => !Booking::timePassed($p)) !== [] ? ' ' . e(t('The customer can still pick a proposed time that is ahead.')) : ' ' . e(t('A day after its time, Kaleta closes the request without an e-mail to the customer.')) ?></p>
+<p class="hlaska hlaska-varovani" data-booking-passed><?= e($passedText) ?><?= array_filter($proposals, fn (array $p): bool => !Booking::timePassed($p)) !== [] ? ' ' . e(t('The customer can still pick a proposed time that is ahead.')) : ' ' . e(t('A day after its time, or after the last proposed one, Kaleta closes the request without an e-mail to the customer.')) ?></p>
 <?php else: ?>
 <p class="napoveda"><?= $b['hold_until'] !== null ? e(strtotime((string) $b['hold_until']) > time() ? t('The time is held until %s.', format_date((string) $b['hold_until'], true)) : t('The hold ran out on %s – the time is free for others, but you can still answer.', format_date((string) $b['hold_until'], true))) : '' ?></p>
 <?php endif ?>

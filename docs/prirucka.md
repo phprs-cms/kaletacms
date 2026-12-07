@@ -521,7 +521,7 @@ navrhnete jiný čas, označíte jako hotovou nebo nedostavenou, nebo přidáte 
 podle e-mailu, bez něj k žádnému). Žádosti, které čekají na vaši odpověď, počítá i nástěnka a vypisuje Moje práce. Žádost, jejíž
 termín už uplynul, přijmout nejde (4.0.6): seznam ukáže, kolik jich zůstalo otevřených, a vy navrhnete jiné
 termíny, nebo ji odmítnete – o odmítnutí dostane zákazník e-mail. Žádost, na kterou nikdo neodpověděl, Kaleta den po jejím
-termínu sama uzavře a označí *vypršelo bez odpovědi*; zákazník žádný e-mail nedostane. Dokud si zákazník může vybrat navržený
+termínu, případně po posledním navrženém, sama uzavře a označí *vypršelo bez odpovědi*; zákazník žádný e-mail nedostane. Dokud si zákazník může vybrat navržený
 termín, který ještě nenastal, zůstává žádost otevřená. Rezervace
 jsou osobní údaje: řídí se dobou uchování poptávek a zákazník je má na časové ose.
 

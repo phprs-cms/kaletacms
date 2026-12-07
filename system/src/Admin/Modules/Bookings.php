@@ -48,7 +48,7 @@ final class Bookings extends Module
             $filter['status'] = $this->request->get('status');
         }
         $byDay = [];
-        foreach (Booking::list($this->db, $filter + ['limit' => 500]) as $b) {
+        foreach (Booking::list($this->db, $filter + ['limit' => 500, 'shown' => true]) as $b) {
             $byDay[substr((string) $b['starts_at'], 0, 10)][] = $b;
         }
         if ($view === 'minule' || $view === 'vse') {

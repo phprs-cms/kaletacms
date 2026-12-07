@@ -1371,7 +1371,7 @@ return [
     'Enlarge photo: %s' => 'Foto vergrößern: %s',
     'This time has already passed. Please choose another one.' => 'Dieser Termin ist bereits vorbei. Bitte wählen Sie einen anderen.',
     'The times we offered have already passed. Please contact us.' => 'Die angebotenen Termine sind bereits vorbei. Bitte kontaktieren Sie uns.',
-    'Its time has passed – propose other times or decline it there.' => 'Ihre Zeit ist bereits vorbei – schlagen Sie dort andere Zeiten vor oder lehnen Sie sie ab.',
+    'Its time has passed – propose other times or decline it there.' => 'Der Termin der Anfrage ist bereits vorbei – schlagen Sie dort andere Zeiten vor oder lehnen Sie sie ab.',
     'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'Die Zeit dieser Anfrage ist vorbei und sie wurde nicht bestätigt. Wenn Sie weiterhin Interesse haben, kontaktieren Sie uns bitte.',
     'Booking requests closed because their time passed without an answer: %d' => 'Terminanfragen, die geschlossen wurden, weil ihre Zeit ohne Antwort verstrichen ist: %d',
 ];

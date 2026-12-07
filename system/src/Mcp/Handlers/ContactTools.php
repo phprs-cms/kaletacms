@@ -107,7 +107,11 @@ trait ContactTools
                 'timeline' => array_map(fn (array $e): array => ['at' => substr((string) $e['at'], 0, 16), 'kind' => $e['kind']]
                     + ($e['title'] !== '' ? ['title' => $e['title']] : [])
                     + (isset($e['text']) ? ['text' => mb_strimwidth((string) $e['text'], 0, 200, '…')] : [])
-                    + (isset($e['by']) ? ['by' => $e['by']] : []) + (isset($e['status']) ? ['status' => $e['status']] : []) + (isset($e['ref']) ? ['ref' => $e['ref']] : []), $timeline),
+                    + (isset($e['by']) ? ['by' => $e['by']] : []) + (match (true) {
+                        $e['kind'] === 'booking' && $e['status'] === 'expired' => ['status' => 'declined', 'expired' => true], // 4.0.6: as list_bookings – the stored status, and that nobody declined it
+                        isset($e['status']) => ['status' => $e['status']],
+                        default => [],
+                    }) + (isset($e['ref']) ? ['ref' => $e['ref']] : []), $timeline),
                 'admin_url' => $origin . $this->app->url(Contacts::adminPath($contact['id']))]
             + ($contact['anonymised_at'] !== null ? ['anonymised_at' => substr($contact['anonymised_at'], 0, 16)] : [])
             + self::linkedFiles(\Kaleta\Core\InternalFileLinks::ofRecord($this->app, 'contact', $contact['id'])) // 3.49 B: only files this user can open

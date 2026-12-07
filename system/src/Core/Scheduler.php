@@ -74,7 +74,7 @@ final class Scheduler
         'server_rules' => [86400, 'cron', 'Whether the server keeps storage/ and system/ from visitors'], // 3.41 (N120, Core\ServerRules)
         'whistleblowing' => [86400, 'any', 'Whistleblowing: due deadlines and the retention of closed cases'],
         'agent_runs' => [3600, 'any', 'Scheduled Claude runs: noticing runs nobody picked up'],
-        'booking_reminders' => [3600, 'any', 'Online booking: reminders before the appointment'],
+        'booking_reminders' => [3600, 'any', 'Online booking: reminders and closing requests without an answer'],
         'quotes' => [3600, 'any', 'Quotes: expired after their validity, the customer\'s links ended, reminders'], // 3.38 (Core\QuoteDelivery::run)
         'media_staging' => [3600, 'any', 'Files waiting for approval: public with the content that uses them, deleted after 30 days'],
         'inbox' => [3600, 'any', 'Notifications: the daily e-mail summary at 8:00, kept 90 days'], // 3.26 (Core\Inbox)

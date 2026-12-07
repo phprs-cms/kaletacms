@@ -42,10 +42,10 @@ use Kaleta\Core\Mailing;
 	<td class="cislo"><?= $started ? (int) $n['recipients'] : '—' ?></td>
 	<td class="cislo"><?= $started ? (int) $n['sent_count'] : '—' ?></td>
 	<td class="cislo"><?= (int) $n['failed_count'] > 0 ? '<strong>' . (int) $n['failed_count'] . '</strong>' : (in_array($n['status'], ['sent', 'cancelled'], true) ? '0' : '—') ?></td>
-	<td class="akce"><a href="<?= e($module->url('edit', ['id' => $n['id']])) ?>"><?= e(in_array($n['status'], ['draft', 'scheduled'], true) ? t('Edit') : t('View')) ?></a>
-		· <form class="vradku" method="post" action="<?= e($module->url('duplicate')) ?>" data-newsletter-duplicate><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace" type="submit"><?= e(t('Duplicate')) ?></button></form>
+	<td class="akce akce-radek"><a href="<?= e($module->url('edit', ['id' => $n['id']])) ?>"><?= e(in_array($n['status'], ['draft', 'scheduled'], true) ? t('Edit') : t('View')) ?></a>
+		<form class="vradku" method="post" action="<?= e($module->url('duplicate')) ?>" data-newsletter-duplicate><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace" type="submit"><?= e(t('Duplicate')) ?></button></form>
 <?php if ($n['status'] !== 'sending' && $n['status'] !== 'paused'): ?>
-		· <form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Delete the newsletter?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
+		<form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Delete the newsletter?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
 <?php endif ?>
 	</td>
 </tr>

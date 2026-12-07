@@ -5125,7 +5125,7 @@ return [
     'English system addresses' => 'Anglické systémové adresy',
     'The site itself uses %s, so the system keeps writing the older address %s there – both keep working. Rename the page if you want the English address.' => 'Web sám používá %s, proto tam systém dál píše starší adresu %s – fungují obě. Pokud chcete anglickou adresu, stránku přejmenujte.',
     'Undo journal of Claude sessions: older than 30 days removed' => 'Deník relací Clauda pro vracení: záznamy starší 30 dnů odstraněny',
-    'Online booking: reminders before the appointment' => 'Online rezervace: připomínky před termínem',
+    'Online booking: reminders and closing requests without an answer' => 'Online rezervace: připomínky a uzavření žádostí bez odpovědi',
     'Imports not finished' => 'Nedokončené importy',
     '%s rows' => 'Řádků: %s',
     'A CSV file (from Excel or another system – comma, semicolon or tab) or a JSON list, up to %s rows. The first row names the columns; one row is one item. You pair the columns with the fields and see what will be added, changed or refused before anything is saved.' => 'Soubor CSV (z Excelu nebo jiného systému – čárka, středník nebo tabulátor) nebo seznam JSON, nejvýš %s řádků. První řádek pojmenuje sloupce, každý další řádek je jedna položka. Sloupce přiřadíte k polím a ještě před uložením uvidíte, co se přidá, změní nebo odmítne.',
@@ -9169,6 +9169,6 @@ return [
     'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nic se nezměnilo – obchod je znovu otevřený, nebo už není otevřená jeho poptávka.',
     'expired without an answer' => 'vypršelo bez odpovědi',
     'closed by Kaleta, the customer got no e-mail' => 'uzavřela Kaleta, zákazník nedostal žádný e-mail',
-    'A day after its time, Kaleta closes the request without an e-mail to the customer.' => 'Den po termínu Kaleta žádost sama uzavře, bez e-mailu zákazníkovi.',
+    'A day after its time, or after the last proposed one, Kaleta closes the request without an e-mail to the customer.' => 'Den po termínu žádosti, případně po posledním navrženém, ji Kaleta sama uzavře, bez e-mailu zákazníkovi.',
     'This request has been answered or closed meanwhile – the times were not proposed and the customer got no e-mail.' => 'Na žádost mezitím někdo odpověděl nebo už je uzavřená – termíny se nenavrhly a zákazník žádný e-mail nedostal.',
 ];

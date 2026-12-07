@@ -82,9 +82,10 @@ trait BookingTools
             'id' => (int) $b['id'], 'service' => $b['service'], 'staff' => $b['staff'], 'starts_at' => substr((string) $b['starts_at'], 0, 16), 'ends_at' => substr((string) $b['ends_at'], 0, 16), 'status' => $b['status'],
             'hold_until' => $b['hold_until'] === null ? null : substr((string) $b['hold_until'], 0, 16), 'name' => $b['name'], 'email' => $b['email'], 'phone' => $b['phone'], 'note' => $b['note'], 'source' => $b['source'], 'created_at' => substr((string) $b['created_at'], 0, 16),
             'reminded' => $b['reminded_at'] !== null, 'anonymised' => $b['anonymised_at'] !== null]
-            + (Booking::shownStatus($b) === 'expired' ? ['expired' => 'closed by Kaleta, its time passed without an answer – nobody declined it and the customer got no e-mail'] : []), $rows), // 4.0.6
+            + (Booking::shownStatus($b) === 'expired' ? ['expired' => true] : []), $rows), // 4.0.6
             'untrusted' => ['bookings'], // 3.35 (N105, Mcp\Untrusted): the customer's name, contact and note
-            'note' => 'Personal data – use them only for what the user asks. cancel_booking cancels one (the customer is e-mailed); a pending one (a request) is answered with confirm_booking, decline_booking or propose_booking_times; done and no-show are marked in the administration.'];
+            'note' => 'Personal data – use them only for what the user asks. cancel_booking cancels one (the customer is e-mailed); a pending one (a request) is answered with confirm_booking, decline_booking or propose_booking_times; done and no-show are marked in the administration.'
+                . (in_array('expired', array_map(Booking::shownStatus(...), $rows), true) ? ' expired: closed by Kaleta because its time passed without an answer – nobody declined it and the customer got no e-mail.' : '')];
     }
 
     /** booking_availability */
@@ -162,10 +163,16 @@ trait BookingTools
         }
         $booking = Booking::find($this->app->db(), (int) ($a['id'] ?? 0)) ?? throw new \InvalidArgumentException('The booking does not exist. Use list_bookings.');
         if (!Booking::cancel($this->app, $booking, 'claude')) {
-            throw new \DomainException('The booking is ' . $booking['status'] . ' – only a confirmed one can be cancelled.');
+            throw new \DomainException('The booking is ' . self::bookingState($booking) . ' – only a confirmed one can be cancelled.');
         }
 
         return ['cancelled' => (int) $booking['id'], 'customer_notified' => (string) $booking['email'] !== ''];
+    }
+
+    /** The state of a booking in a refusal (4.0.6): nobody declined a request that closeExpired() closed. */
+    private static function bookingState(array $booking): string
+    {
+        return Booking::shownStatus($booking) === 'expired' ? 'closed – its time passed without an answer (expired)' : (string) $booking['status'];
     }
 
     /** The booking of an answer to a request (confirm_booking, decline_booking, propose_booking_times): the Bookings section and confirm=true. */
@@ -180,7 +187,7 @@ trait BookingTools
         }
         $booking = Booking::find($this->app->db(), (int) ($a['id'] ?? 0)) ?? throw new \InvalidArgumentException('The booking does not exist. Use list_bookings.');
         if ($booking['status'] !== 'pending') {
-            throw new \DomainException('The booking is ' . $booking['status'] . ' – only a pending one (a request) can be answered.');
+            throw new \DomainException('The booking is ' . self::bookingState($booking) . ' – only a pending one (a request) can be answered.');
         }
 
         return $booking;
