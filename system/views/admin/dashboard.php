@@ -45,6 +45,8 @@
 	<a class="dlazdice-polozka" href="<?= e($app->url($url)) ?>"><strong><?= format_count($count) ?></strong><span><?= e(t($description)) ?></span></a>
 <?php endforeach ?>
 </div>
+<?php // 4.0.5: from here on two blocks side by side on a large monitor (.dvojice, image/admin.css) ?>
+<div class="dvojice">
 <?php if ($connect !== null): // until Claude is connected: Connect Claude, then First steps, Ask Claude below (3.5) ?>
 <?= $app->view->render('admin/claude_connect', ['app' => $app, 'connect' => $connect]) ?>
 <?php elseif ($ask !== null): ?>
@@ -87,6 +89,7 @@
 </section>
 <?php endif ?>
 <?php if ($enquiries !== []): ?>
+<section>
 <h2><?= e(t('Latest enquiries')) ?></h2>
 <div class="tab-obal">
 <table class="vypis">
@@ -105,8 +108,10 @@
 </tbody>
 </table>
 </div>
+</section>
 <?php endif ?>
 <?php if ($edited !== []): ?>
+<section>
 <h2><?= e(t('Recently edited')) ?></h2>
 <div class="tab-obal">
 <table class="vypis">
@@ -122,4 +127,6 @@
 </tbody>
 </table>
 </div>
+</section>
 <?php endif ?>
+</div>

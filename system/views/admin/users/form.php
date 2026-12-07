@@ -36,6 +36,7 @@ $role = [
 <form class="formular" method="post" action="<?= e($module->url('save')) ?>" autocomplete="off"<?= $proofPasskey ? ' data-klice="' . e($app->url('admin.php?action=account')) . '"' : '' ?>>
 <?= $csrf ?>
 <input type="hidden" name="idu" value="<?= (int) $author['idu'] ?>">
+<div class="formular-hlavni">
 <div class="radek">
 	<label for="jmeno"><?= e(t('First and last name')) ?></label>
 	<div><input class="textpole siroke" type="text" id="jmeno" name="jmeno" value="<?= e($author['jmeno']) ?>" maxlength="100"><span class="napoveda"><?= e(t('Shown with news items.')) ?></span></div>
@@ -130,6 +131,8 @@ $role = [
 </div>
 <?php endif ?>
 
+</div>
+<div class="formular-bok">
 <fieldset>
 <legend><?= e(t('Roles')) ?></legend>
 <div class="karty-volby karty-volby-text">
@@ -201,6 +204,7 @@ $role = [
 </div>
 <?php endif ?>
 </details>
+</div>
 <p class="tlacitka"><input class="tl" type="submit" value="<?= e(t($author['idu'] ? 'Uložit' : 'Add user')) ?>"></p>
 </form>
 <?php if ($proofPasskey): ?>

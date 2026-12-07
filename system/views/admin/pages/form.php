@@ -50,6 +50,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if ($copyBuild): ?>
 <input type="hidden" name="copy_build" value="1">
 <?php endif ?>
+<div class="formular-hlavni">
 <div class="radek pres-celou">
 	<label for="titulek"><?= e(t('Page title')) ?></label>
 	<input class="textpole siroke titulek-pole" type="text" id="titulek" name="titulek" value="<?= e($page['titulek']) ?>" maxlength="200" required placeholder="<?= e(t('e.g. Garden design')) ?>"<?= $page['ids'] ? '' : ' autofocus' ?><?= $contentDir ?>><?= $error('titulek') ?>
@@ -98,6 +99,8 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php endif ?>
 </div>
 <?php endif ?>
+</div>
+<div class="formular-bok">
 <?php if ($choosing): /* 3.50 (U56): a new page shows the title and the start choice; the rest folds, open when it holds a value or an error */ ?>
 <details class="pokrocile" data-more-settings<?= Kaleta\Admin\Modules\Pages::moreSettingsOpen($page, $errors) ? ' open' : '' ?>>
 <summary><?= e(t('More settings')) ?></summary>
@@ -192,6 +195,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if ($choosing): ?>
 </details>
 <?php endif ?>
+</div>
 <?php if ($copyBuild): ?>
 <p class="tlacitka"><button class="tl" type="submit"><?= e(t('Create the translation and open the builder')) ?></button></p>
 <?php elseif ($choosing): ?>

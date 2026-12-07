@@ -76,7 +76,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <tr id="task-<?= (int) $r['id'] ?>" data-task="<?= (int) $r['id'] ?>">
 	<td><?php /* 3.32 (U35): the title opens the record the task is about (its task panel); a task about nothing opens Edit */ ?><?php $aboutOff = $r['about'] !== null && Kaleta\Core\Inbox::switchedOff($app->settings(), (string) $r['about']['kind']); /* 3.48: never a link to a switched-off section */ ?><a class="moje-ukol-nazev" href="<?= e($r['about'] !== null && !$aboutOff ? $app->url($r['about']['url']) . '#tasks' : '#task-' . (int) $r['id'] . '-edit') ?>"><?= e($r['title'] !== '' ? $r['title'] : t('(no title)')) ?></a><?php if ($aboutOff): ?><br><span class="smltxt"><?= e($aboutText($r['about'])) ?> <?= e(t('(section switched off)')) ?></span><?php elseif ($r['about'] !== null): ?><br><a class="smltxt" href="<?= e($app->url($r['about']['url'])) ?>"><?= e($aboutText($r['about'])) ?></a><?php endif ?></td>
 	<td class="cislo"><?= $r['due_at'] === null ? '<span class="smltxt">' . e(t('no date')) . '</span>' : ($group === 'overdue' ? '<span class="stitek stitek-koncept">' . e($due($r['due_at'])) . '</span>' : e($due($r['due_at']))) ?></td>
-	<td class="akce"><button class="navigace" type="submit" name="id" value="<?= (int) $r['id'] ?>"><?= e(t('Done')) ?></button>
+	<td class="akce akce-radek"><button class="navigace" type="submit" name="id" value="<?= (int) $r['id'] ?>"><?= e(t('Done')) ?></button>
 		<button class="navigace" type="submit" formaction="<?= e($module->url('snooze', ['by' => 'tomorrow'])) ?>" name="id" value="<?= (int) $r['id'] ?>"><?= e(t('Tomorrow')) ?></button>
 		<button class="navigace" type="submit" formaction="<?= e($module->url('snooze', ['by' => '3days'])) ?>" name="id" value="<?= (int) $r['id'] ?>"><?= e(t('In 3 days')) ?></button>
 <?php $editId = 'task-' . (int) $r['id'] . '-edit'; $editForm = 'ukol-uprava-' . (int) $r['id']; $remindChoice = Kaleta\Admin\TaskPanel::remindChoice($r['due_at'], $r['remind_at']); ?>
@@ -112,6 +112,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php elseif ($filled !== []): ?>
 <p class="napoveda"><?= e(t('Every row opens the place where the work is done. You are responsible for a page or an item when its settings name you as the responsible person.')) ?></p>
 <?php endif ?>
+<div class="dvojice">
 <?php foreach ($filled as $list => $rows): ?>
 <section class="moje-prace" data-list="<?= e($list) ?>" aria-labelledby="moje-<?= e($list) ?>">
 <h2 id="moje-<?= e($list) ?>"><?= e(t($headings[$list])) ?> <small><?= format_count(count($rows)) ?></small></h2>
@@ -196,3 +197,4 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 </div>
 </section>
 <?php endforeach ?>
+</div>

@@ -58,7 +58,9 @@ $query = array_filter(['view' => $shown === 'nadchazejici' ? '' : $shown, 'staff
 <?php elseif ($byDay === []): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'rezervace', 'heading' => t('No bookings here.'), 'text' => t('Nothing booked for these days and filters.'), 'action' => [$module->url(), t('Clear filter')]]) ?>
 <?php else: ?>
+<div class="dvojice">
 <?php foreach ($byDay as $day => $rows): ?>
+<section>
 <h2><?= e(format_date_long($day)) ?></h2>
 <div class="tab-obal"><table class="vypis">
 <thead><tr><th scope="col"><?= e(t('Time')) ?></th><th scope="col"><?= e(t('Service')) ?></th><th scope="col"><?= e(t('Person')) ?></th><th scope="col"><?= e(t('Customer')) ?></th><th scope="col"><?= e(t('Status')) ?></th></tr></thead>
@@ -73,7 +75,9 @@ $query = array_filter(['view' => $shown === 'nadchazejici' ? '' : $shown, 'staff
 </tr>
 <?php endforeach ?>
 </tbody></table></div>
+</section>
 <?php endforeach ?>
+</div>
 <?php endif ?>
 <?php if ($isAdmin): ?>
 <h2><?= e(t('Settings')) ?></h2>

@@ -23,6 +23,7 @@
 	<a class="dlazdice-polozka" href="<?= e($app->url('admin.php?module=extensions#newsletter')) ?>"><strong><?= e(t('Mailing service')) ?></strong><span><?= e(t('Subscribers to Brevo, MailerLite, Mailchimp, Ecomail or SmartEmailing.')) ?></span></a>
 	<a class="dlazdice-polozka" href="<?= e($app->url('admin.php?module=settings&tab=analytics')) ?>"><strong><?= e(t('Analytics and tags')) ?></strong><span><?= e(t('Google Analytics, Tag Manager, Matomo or Plausible.')) ?></span></a>
 </div>
+<div class="dvojice">
 <?php foreach ($services as $key => ['class' => $class, 'row' => $row, 'config' => $config]): $st = $status[$key]; ?>
 <section class="panel">
 <h2><?= e($class::NAME) ?> <?php if ($st['connected']): ?><span class="stitek stitek-vydano"><?= e(t('Connected')) ?></span><?php else: ?><span class="stitek"><?= e(t('Not connected')) ?></span><?php endif ?></h2>
@@ -98,6 +99,7 @@
 </div>
 </section>
 <?php endforeach ?>
+</div>
 <h2><?= e(t('Last calls')) ?></h2>
 <?php if ($queue > 0): ?><p class="smltxt"><?= e(t('%d deliveries are waiting or being retried.', $queue)) ?></p><?php endif ?>
 <?php if ($log === []): ?>

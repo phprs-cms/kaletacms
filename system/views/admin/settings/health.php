@@ -31,7 +31,7 @@ uasort($problems, fn (array $a, array $b): int => ($b['stav'] === 'chyba') <=> (
 <tr id="stav-<?= (int) $i ?>"<?= $k['stav'] !== 'ok' ? ' class="stav-' . e($k['stav']) . '"' : '' ?>>
 	<td class="stred"><span class="stitek stitek-<?= ['ok' => 'vydano', 'varovani' => 'koncept', 'chyba' => 'chyba'][$k['stav']] ?>" title="<?= e(t(['ok' => 'v pořádku', 'varovani' => 'varování', 'chyba' => 'chyba'][$k['stav']])) ?>"><?= $icons[$k['stav']] ?></span></td>
 	<td><strong><?= e($k['nazev']) ?></strong></td>
-	<td><?= $module->hint((string) $k['info']) ?><?php if (($k['odkazy'] ?? []) !== []): ?><br><span class="smltxt"><?php foreach ($k['odkazy'] as $j => $link): ?><?= $j > 0 ? ', ' : '' ?><a href="<?= e($link['url']) ?>"><?= e($link['text']) ?></a><?php endforeach ?></span><?php endif ?></td>
+	<td><div><?= $module->hint((string) $k['info']) ?><?php if (($k['odkazy'] ?? []) !== []): ?><br><span class="smltxt"><?php foreach ($k['odkazy'] as $j => $link): ?><?= $j > 0 ? ', ' : '' ?><a href="<?= e($link['url']) ?>"><?= e($link['text']) ?></a><?php endforeach ?></span><?php endif ?></div></td>
 </tr>
 <?php endforeach ?>
 </tbody>
