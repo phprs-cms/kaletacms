@@ -43,6 +43,9 @@
 	--ed-radius-maly: 5px;
 	--ed-lista-top: 64px;
 	--pismo: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	/* 4.0.5: the two widths of the administration – the widest content (lists, boards, forms in two columns) and one column of form fields */
+	--sirka-obsahu: 1920px;
+	--sirka-formulare: 860px;
 	color-scheme: light dark;
 }
 /* dark mode: by the system, or manually with the switcher in the top bar (data-tema on <html>) */
@@ -379,8 +382,8 @@ body:not(.login) {
 	grid-column: 2;
 	grid-row: 2;
 	width: 100%;
-	max-width: 1320px;
-	padding: 28px 32px 60px;
+	/* 4.0.5: as wide as the window up to --sirka-obsahu, then centred beside the menu – the same edges on every screen */
+	padding: 28px max(32px, (100% - var(--sirka-obsahu)) / 2) 60px;
 }
 h1 {
 	margin: 0 0 20px;
@@ -641,6 +644,10 @@ table.vypis td a {
 		table.vypis td.vypis-nazev ~ td.akce { width: 280px; }
 		table.vypis td.vypis-nazev ~ td.akce > * { margin-left: 0; } /* a dot stands between them – no indent on the next line */
 	}
+	/* 4.0.5: a few short actions that belong on one line (a backup) – the long file name breaks instead */
+	@container vypis (min-width: 640px) {
+		table.vypis td.akce.akce-radek { white-space: nowrap; }
+	}
 	@container vypis (max-width: 880px) {
 		table.vypis:has(td.vypis-nazev) :is(th, td) { padding-inline: 8px; }
 		table.vypis:has(td.vypis-nazev) :is(th, td.cislo) { white-space: normal; }
@@ -715,7 +722,7 @@ form.stred.smltxt .tl {
 /* forms */
 
 .formular {
-	max-width: 860px;
+	max-width: var(--sirka-formulare);
 	padding: 24px;
 	border: 1px solid var(--linka);
 	border-radius: var(--radius);
@@ -1398,7 +1405,7 @@ label.galerie-vyfotit { display: none; }
 
 /* "Vzhled webu" (Site appearance): the form on the left, a live preview of the home page on the right */
 .vzhled { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
-.obsah:has(.vzhled) { max-width: none; }
+.obsah:has(.vzhled) { padding-right: 32px; } /* the preview runs on to the edge of the window; the left edge stays as on the other screens */
 .vzhled-formular { max-width: none; }
 .vzhled-formular .radek { grid-template-columns: 110px minmax(0, 1fr); }
 .vzhled-formular select { max-width: 100%; }
@@ -2314,3 +2321,47 @@ dl.nabidka-soucty { margin-top: 14px; }
 .ulozena-odpoved { padding: 4px 14px; border: 1px solid var(--linka); border-radius: var(--radius); }
 .ulozena-odpoved > summary { min-height: 40px; padding: 10px 0; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
 .odpoved-prilohy { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-slaby); }
+
+/* ---------- 4.0.5: a large monitor ----------
+   From 1800 px the content is at least 1480 px wide – room for two columns of a form (--sirka-formulare) or two lists side by
+   side. Below that every wrapper here is a plain block, so a laptop looks as before. The columns are filled row by row in the
+   order of the page, so reading and the Tab key keep their order. Lines of text stay readable (110ch). */
+@media (min-width: 1800px) {
+	.dvojice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+	.dvojice > form:not([class]) { display: none; } /* a form that only lends its id to buttons elsewhere takes no cell */
+	.dvojice > :last-child:nth-child(odd of :not(form:not([class]))):not(.formular) { grid-column: 1 / -1; }
+	.dvojice > .formular { margin: 0 0 28px; max-width: none; }
+
+	.dvojice .pruvodce-kroky { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+	/* a form of several sections, or with the main fields and the rest: two columns in one card; a section whose table has
+	   actions in its rows takes the whole width */
+	.formular:is(:has(> :is(fieldset, details) ~ :is(fieldset, details)), :has(> .formular-bok)):not(:has(> .radek), .formular-clanek, .vzhled-formular) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 48px;
+		align-items: start;
+		max-width: none;
+		> * { grid-column: 1 / -1; }
+		> :is(fieldset, details, .formular-hlavni, .formular-bok):not(:has(td.akce), .stav-skupina) { grid-column: auto; }
+		> :is(fieldset, details):not(.stav-skupina) { margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid var(--linka); }
+		/* the first row starts at the top of the card */
+		> input[type="hidden"] + fieldset, > input[type="hidden"] + fieldset:not(:has(td.akce)) + :is(fieldset, details):not(:has(td.akce)) { margin-top: 0; padding-top: 0; border-top: 0; }
+		/* a long section: the next two stand beside it, not one and a gap */
+		> fieldset:has(> :nth-child(8 of .radek)) { grid-row: span 2; }
+	}
+	/* a form with a wide table (row actions, the fields of a collection): the table gets the width, the other fields stay one column */
+	.formular:has(td.akce, td textarea) { max-width: none; }
+	.formular:has(td.akce, td textarea) .radek { max-width: calc(var(--sirka-formulare) - 48px); }
+
+	.formular-clanek { grid-template-columns: minmax(0, 1fr) minmax(0, 704px); }
+	.clanek-nastaveni { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+	.clanek-nastaveni > fieldset:first-child { grid-row: span 2; }
+	.formular .editor-plocha { padding-right: max(18px, 100% - 48em); } /* the text wraps at a readable width, the editor keeps its card */
+
+	p.hlaska { padding-right: max(14px, 100% - 110ch); }
+	.hlaska > :is(p, ul), .obsah > :is(p, .napoveda):not(.hlaska), .zaznam-hlavni :is(p:not(.hlaska), dd) { max-width: 110ch; }
+}
+@container (min-width: 1400px) {
+	.zaznam { grid-template-columns: minmax(0, 1fr) minmax(22rem, 32rem); }
+}

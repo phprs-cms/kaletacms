@@ -71,7 +71,7 @@ $proofNote = '<p class="napoveda">' . e(t($fresh ? 'You confirmed it with your p
 <?php endif ?>
 <?php
 $partial = ['' => 'account_details', 'absence' => 'account_absence', 'security' => 'account_security', 'claude' => 'account_claude'][$tab] ?? 'account_details';
-echo $app->view->render('admin/' . $partial, array_diff_key(get_defined_vars(), ['__file' => true, '__data' => true, 'view' => true]));
+echo '<div class="dvojice">', $app->view->render('admin/' . $partial, array_diff_key(get_defined_vars(), ['__file' => true, '__data' => true, 'view' => true])), '</div>';
 ?>
 <?php if ($tab === 'security' || $confirmForm): ?>
 <script src="<?= e($app->url('image/klice.js')) ?>?v=<?= e(KALETA_VERSION) ?>" defer></script>
