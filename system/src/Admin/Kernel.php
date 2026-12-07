@@ -19,9 +19,10 @@ final class Kernel
      * Modules whose actions write their own change-log row under another area (3.23.1, N3231-2): an exception to the opening
      * hours in Business details is a 'settings' row (Core\Hours), a menu published from Menu or an import an 'appearance' row
      * (Core\Look), the accessibility statement made in Settings and the listing page published from a collection a 'pages' row
-     * (Core\Privacy, Collections::actionPublishPage) – the generic row would repeat it.
+     * (Core\Privacy, Collections::actionPublishPage), the enquiry resolved from its closed deal an 'enquiries' row (4.0.6,
+     * Pipeline::actionResolveEnquiry) – the generic row would repeat it.
      */
-    private const array LOGS_AS = ['business' => ['settings'], 'menu' => ['appearance'], 'transfer' => ['appearance'], 'settings' => ['pages'], 'collections' => ['pages']];
+    private const array LOGS_AS = ['business' => ['settings'], 'menu' => ['appearance'], 'transfer' => ['appearance'], 'settings' => ['pages'], 'collections' => ['pages'], 'pipeline' => ['enquiries']];
 
     /**
      * Modules in the order they appear in the menu, by group (3.25): Content, Workspace, Appearance, Claude, Site care,

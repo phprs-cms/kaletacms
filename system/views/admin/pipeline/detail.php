@@ -21,6 +21,7 @@
  * @var array<int, string> $contacts
  * @var array<int, string> $companies
  * @var array<string, mixed>|null $enquiry the enquiry it came from (idp, datum, formular) – for whoever may open Enquiries
+ * @var bool $canResolveEnquiry 4.0.6: the deal is closed and that enquiry still open
  * @var array<string, string> $draft a refused edit
  * @var string $currency the currency the edit form offers first
  * @var string $today
@@ -115,7 +116,10 @@ $chosen = $lose !== '' ? $lose : $d['stage'];
 	<dt><?= e(t('Company')) ?></dt><dd><?= $canContacts ? '<a href="' . e($app->url(Contacts::companyAdminPath($d['company_id']))) . '">' . bdi((string) $d['company_name']) . '</a>' : bdi((string) $d['company_name']) ?></dd>
 <?php endif ?>
 <?php if ($d['source_enquiry_id'] !== null): ?>
-	<dt><?= e(t('Came from')) ?></dt><dd data-deal-enquiry><?= $enquiry !== null ? '<a href="' . e($app->url('admin.php?module=enquiries&action=detail&id=' . (int) $enquiry['idp'])) . '">' . bdi(Kaleta\Core\RecordTitle::enquiry($enquiry)) . '</a> · ' . e(t('Enquiry #%s', (string) $enquiry['idp'])) . ' · ' . bdi((string) $enquiry['formular']) . ' · ' . e(format_date((string) $enquiry['datum'])) : e(t('Enquiry #%s', (string) $d['source_enquiry_id'])) ?></dd>
+	<dt><?= e(t('Came from')) ?></dt><dd data-deal-enquiry><?= $enquiry !== null ? '<a href="' . e($app->url('admin.php?module=enquiries&action=detail&id=' . (int) $enquiry['idp'])) . '">' . bdi(Kaleta\Core\RecordTitle::enquiry($enquiry)) . '</a> · ' . e(t('Enquiry #%s', (string) $enquiry['idp'])) . ' · ' . bdi((string) $enquiry['formular']) . ' · ' . e(format_date((string) $enquiry['datum'])) : e(t('Enquiry #%s', (string) $d['source_enquiry_id'])) ?>
+<?php if ($canResolveEnquiry && $enquiry !== null): ?>
+		<form method="post" action="<?= e($module->url('resolve_enquiry')) ?>" data-deal-resolve-enquiry><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace" type="submit"><?= e(t('Resolve enquiry #%d too', (int) $enquiry['idp'])) ?></button></form>
+<?php endif ?></dd>
 <?php endif ?>
 	<dt><?= e(t('Created')) ?></dt><dd><?= e(format_date($d['created_at'], true)) ?><?= $d['created_by'] !== null && ($names[$d['created_by']] ?? '') !== '' ? ' · ' . e($names[$d['created_by']]) : '' ?></dd>
 </dl>

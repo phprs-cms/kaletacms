@@ -9401,4 +9401,11 @@ return [
     'Booking requests waiting' => 'Wartende Buchungsanfragen',
     'Booking requests waiting for an answer' => 'Buchungsanfragen, die auf eine Antwort warten',
     'Book an appointment' => 'Termin buchen',
+    'Duplicate as a new draft' => 'Als neuen Entwurf duplizieren',
+    'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Das ist die Kopie, ein neuer Entwurf. Sie geht an alle Bestätigten, solange Sie nichts anderes wählen.',
+    'Chosen news items that are not published now were left out of the copy – they can be chosen once they are published.' => 'Ausgewählte News-Beiträge, die derzeit nicht veröffentlicht sind, wurden nicht in die Kopie übernommen – sie lassen sich auswählen, sobald sie veröffentlicht sind.',
+    'The site no longer has the language of the original – the copy is set to the site language.' => 'Die Website hat die Sprache des Originals nicht mehr – die Kopie ist auf die Hauptsprache der Website eingestellt.',
+    'Resolve enquiry #%d too' => 'Auch Anfrage #%d erledigen',
+    'Enquiry #%d is resolved.' => 'Anfrage #%d ist erledigt.',
+    'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nichts wurde geändert – der Deal ist wieder offen oder seine Anfrage ist nicht mehr offen.',
 ];

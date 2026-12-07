@@ -1544,4 +1544,5 @@ return [
     'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Leer lassen. Gib eine andere Adresse der Update-Liste (die Datei aktualizace.json) nur ein, wenn du die Versionen selbst verwaltest.',
     'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden – schlage andere Zeiten vor oder lehne die Anfrage ab.',
     'The time of this request has passed, so it can no longer be accepted. You can still decline it.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden. Du kannst sie noch ablehnen.',
+    'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Das ist die Kopie, ein neuer Entwurf. Sie geht an alle Bestätigten, solange du nichts anderes wählst.',
 ];

@@ -414,7 +414,9 @@ se pak přidá do seznamu a odhlášený se z něj odebere. Přenos běží na p
 **Obsah → Newsletter** pošle potvrzeným odběratelům novinky přímo z webu. E-mailový builder tu není: jedna šablona
 se řídí vaším design systémem – barvami, písmy, zaoblením a logem – a obsahuje předmět, text náhledu, úvod, nejnovější
 (nebo vybrané) novinky, nepovinné tlačítko a údaje o firmě s odkazem na odhlášení. Uložte koncept, prohlédněte si náhled,
-pošlete si zkoušku a pak newsletter odešlete hned nebo v nastavený čas (odeslání vyžaduje právo vydávat). Nejdřív je
+pošlete si zkoušku a pak newsletter odešlete hned nebo v nastavený čas (odeslání vyžaduje právo vydávat). **Duplikovat** založí
+nový koncept z kteréhokoli newsletteru, i z odeslaného: převezme texty, novinky, tlačítko a jazyk a půjde všem potvrzeným,
+dokud nevyberete jinak. Nejdřív je
 potřeba nastavit dvě věci a obrazovka vám řekne, když chybějí:
 
 - **SMTP server** v **Nastavení → Pošta** – Brevo, Amazon SES, Mailgun nebo vlastní schránku; hromadná pošta přes
@@ -1018,7 +1020,8 @@ Nabídky jsou samostatná funkce.
 založíte tlačítkem **Nový obchod** nebo **Vytvořit obchod** u poptávky – zákazník, firma a název se vyplní z ní. Nástěnka
 má sloupec pro každou fázi; kartu přesunete tažením, klávesnicí (mezerník, šipky, mezerník) nebo nabídkou fáze. **Vyhráno**
 a **Prohráno** obchod uzavřou, Prohráno se zeptá na důvod. Stránka obchodu řekne fázi jednou, v **Přesunout**, a drží
-historii fází, poptávku, ze které vznikl, jeho nabídky, odpovědnou osobu a komentáře a úkoly týmu. Další krok si naplánujte
+historii fází, poptávku, ze které vznikl, jeho nabídky, odpovědnou osobu a komentáře a úkoly týmu. Když je obchod uzavřený a jeho
+poptávka ještě otevřená, tlačítko **Vyřídit i poptávku** na stránce obchodu ji vyřídí také. Další krok si naplánujte
 jako úkol u obchodu – filtr „Bez dalšího kroku“ ukáže obchody, se kterými nikdo nehýbe. Správce fáze přejmenuje, přidá
 a seřadí ve **Fázích**. Přehledy počítají obchody, nikdy jejich hodnoty.
 

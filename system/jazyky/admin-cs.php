@@ -9160,4 +9160,11 @@ return [
     'Booking requests waiting' => 'Žádosti o rezervaci čekající na odpověď',
     'Booking requests waiting for an answer' => 'Žádosti o rezervaci, které čekají na odpověď',
     'Book an appointment' => 'Objednat termín',
+    'Duplicate as a new draft' => 'Duplikovat jako nový koncept',
+    'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Tohle je kopie, nový koncept. Půjde všem potvrzeným, dokud nevyberete jinak.',
+    'Chosen news items that are not published now were left out of the copy – they can be chosen once they are published.' => 'Vybrané novinky, které teď nejsou vydané, se do kopie nepřevzaly – půjdou vybrat, až budou vydané.',
+    'The site no longer has the language of the original – the copy is set to the site language.' => 'Web už nemá jazyk původního newsletteru – kopie je v hlavním jazyce webu.',
+    'Resolve enquiry #%d too' => 'Vyřídit i poptávku #%d',
+    'Enquiry #%d is resolved.' => 'Poptávka #%d je vyřízená.',
+    'Nothing changed – the deal is open again or its enquiry is no longer open.' => 'Nic se nezměnilo – obchod je znovu otevřený, nebo už není otevřená jeho poptávka.',
 ];

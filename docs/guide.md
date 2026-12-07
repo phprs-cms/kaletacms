@@ -441,7 +441,8 @@ failed attempts are repeated; **Subscribers** shows the state of each address an
 builder: one template follows your design system – colours, fonts, corner radius and logo – and holds a subject, a
 preview text, an introduction, the latest (or chosen) news items, an optional button and your company details with an
 unsubscribe link. Save the draft, check the preview, send a test to yourself, then send now or at a set time (sending
-needs the publishing permission). Two things must be set up first, and the screen tells you when they are missing:
+needs the publishing permission). **Duplicate** makes a new draft from any newsletter, also a sent one: the texts, the
+news, the button and the language are copied, and it goes to everyone confirmed until you choose otherwise. Two things must be set up first, and the screen tells you when they are missing:
 
 - an **SMTP server** in **Settings → Mail** – Brevo, Amazon SES, Mailgun or your own mailbox; bulk mail through the
   hosting's `mail()` would end up in spam. Set **Newsletters: e-mails per hour** to your service's limit;
@@ -1066,7 +1067,8 @@ install. Quotes are a feature of their own.
 board has a column for each stage; move a card by dragging it, with the keyboard (Space, the arrows, Space) or with the
 stage menu. **Won** and **Lost** close a deal, and Lost asks for the reason. The page of a deal says its stage once, in
 **Move**, and keeps the stage history, the enquiry it came from, its quotes, the responsible person and the team's comments
-and tasks. Plan the next step as a task on the deal – the filter “No next step” shows the deals nobody is moving.
+and tasks. When a deal is closed and its enquiry still open, **Resolve enquiry too** on the page of the deal closes the
+enquiry as well. Plan the next step as a task on the deal – the filter “No next step” shows the deals nobody is moving.
 Administrators rename, add and reorder the stages in **Stages**. Reports count deals, never their values.
 
 **Quotes** are switched on in Features. **Internal prices** are prices only the team sees (a row per product or variant,

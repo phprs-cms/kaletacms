@@ -102,7 +102,7 @@ check('[source-pin] 3.23.1 review (N3231-2): the areas a module logs under; wrot
     array_values(array_diff(array_keys($n32312->getValue()), array_map(fn (string $c): string => $c::IDENT, Kaleta\Admin\Kernel::MODULES))),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Hours.php'), "ChangeLog::write(\$app, 'settings', 'hours_exception_delete'"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Privacy.php'), "ChangeLog::write(\$app, 'pages', 'accessibility_statement'"),
-], [['business' => ['settings'], 'menu' => ['appearance'], 'transfer' => ['appearance'], 'settings' => ['pages'], 'collections' => ['pages']], false, true, false, [], true, true]);
+], [['business' => ['settings'], 'menu' => ['appearance'], 'transfer' => ['appearance'], 'settings' => ['pages'], 'collections' => ['pages'], 'pipeline' => ['enquiries']], false, true, false, [], true, true]); // 4.0.6: the enquiry of a closed deal
 Kaleta\Core\ChangeLog::forget();
 
 // ---- 3.24 "Team-ready website", agent B: responsible people, Mine, the assignment e-mail, review reminders, draft attribution ----
