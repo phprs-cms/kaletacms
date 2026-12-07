@@ -88,7 +88,15 @@ G6130_F=$(g6130_enquiry odmitnout-f-g6130@example.com); g6130_reply "$G6130_F" -
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=bulk" -d "_csrf=$(csrf)" -d "oznacene[]=$G6130_F" -d provest=vyrizeno
 G6130_BEFORE=$(g6130_state "$G6130_F"); g6130_given_up "$(g6130_mail_of "$G6130_F")"; run_job mail > /dev/null
 expect "4.0.4: … and so does one resolved from the list" "$G6130_BEFORE|$(g6130_bells "enquiry:$G6130_F")|$(g6130_state "$G6130_F")" "2|$G6130_ADMIN|2"
-sq "DELETE FROM ka_protokol WHERE idp > $G6130_LOG AND modul = 'enquiries' AND akce = 'bulk'" > /dev/null
+# "resolve" and "delete the selected ones" on other enquiries say nothing of this one
+G6130_H=$(g6130_enquiry odmitnout-h-g6130@example.com); g6130_reply "$G6130_H"; g6130_back "$G6130_H"; G6130_X=$(g6130_enquiry x-g6130@example.com); G6130_Y=$(g6130_enquiry y-g6130@example.com)
+for n in "$G6130_X vyrizeno" "$G6130_Y smazat"; do
+  curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=bulk" -d "_csrf=$(csrf)" -d "oznacene[]=${n% *}" -d "provest=${n#* }"
+done
+g6130_given_up "$(g6130_mail_of "$G6130_H")"; run_job mail > /dev/null
+expect "4.0.4: other enquiries resolved and deleted from the list – this one is open again; the change log names each of them" \
+  "$(g6130_state "$G6130_X")|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE idp = $G6130_Y")|$(sq "SELECT GROUP_CONCAT(akce, ' ', popis ORDER BY idp) FROM ka_protokol WHERE idp > $G6130_LOG AND modul = 'enquiries' AND akce IN ('bulk', 'delete') AND popis <> '#$G6130_F'")|$(g6130_bells "enquiry:$G6130_H")|$(g6130_state "$G6130_H")" \
+  "2|0|bulk #$G6130_X,delete #$G6130_Y|$G6130_ADMIN|1"
 
 # Claude's reply belongs to the user of the connection
 G6130_TOKEN=$(api_token 6 "$G6130_OWNER" g6130 all); G6130_E=$(g6130_enquiry odmitnout-e-g6130@example.com)
@@ -110,6 +118,14 @@ sq "CREATE TRIGGER ka_g6130_stop BEFORE INSERT ON ka_notifications FOR EACH ROW 
 run_job mail > /dev/null 2>&1 || true; G6130_BEFORE=$(g6130_state "$G6130_E"); sq "DROP TRIGGER ka_g6130_stop" > /dev/null; run_job mail > /dev/null
 expect "4.0.4: a run that fails in the middle changes nothing and the next one finishes it" "$G6130_BEFORE|$(g6130_bells "enquiry:$G6130_E")|$(g6130_state "$G6130_E")" "2|$G6130_ADMIN|1"
 [ ! -f "$WORK/web/storage/log/chyby.log" ] || { sed -i.bak '/G6130 stop/d' "$WORK/web/storage/log/chyby.log"; rm -f "$WORK/web/storage/log/chyby.log.bak"; }
+
+# the queue loses its connection just when it gives up: the message is not lost without its event, the next run finishes it
+G6130_E=$(g6130_enquiry odmitnout-k-g6130@example.com); g6130_reply "$G6130_E"; g6130_back "$G6130_E"; G6130_M=$(g6130_mail_of "$G6130_E"); g6130_last "$G6130_M"
+sq "CREATE TRIGGER ka_g6130_kill BEFORE INSERT ON ka_events FOR EACH ROW KILL CONNECTION_ID()" > /dev/null
+app_db_php 'try { Kaleta\Core\Mail::processQueue($app->settings()); } catch (Throwable) { }' > /dev/null 2>&1 || true
+sq "DROP TRIGGER ka_g6130_kill" > /dev/null; G6130_BEFORE=$(sq "SELECT CONCAT(pokusu, ' ', telo IS NOT NULL) FROM ka_posta WHERE idp = $G6130_M"); run_job mail > /dev/null; run_job mail > /dev/null
+expect "4.0.4: a process that dies while giving up leaves the message in the queue – the next run gives up with one event and rings once" \
+  "$G6130_BEFORE|$(sq "SELECT COUNT(*) FROM ka_events WHERE id > $G6130_EVENT AND type = 'mail.failed' AND data = '{\"mail\":$G6130_M}'")|$(g6130_bells "enquiry:$G6130_E")|$(g6130_state "$G6130_E")" "5 1|1|$G6130_ADMIN|1"
 
 # quotes: the same notification, the status stays; a withdrawn one tells nobody
 g6130_quote() { local id; id=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Customer G6130", "email" => "odmitnout-q-g6130@example.com"], "title" => "Quote G6130", "lines" => [["name" => "Work", "quantity" => "1", "unit" => "h", "unit_price" => "100", "vat_rate" => "21"]], "valid_days" => 21], (int) $a[0])["id"];' "$G6130_ADMIN")

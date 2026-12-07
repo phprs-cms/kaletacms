@@ -144,8 +144,8 @@ final class ReplyGivenUp
     }
 
     /**
-     * Did anybody write a note on the enquiry or decide about its status after the reply? Then its status is theirs. The
-     * log of "resolve the selected ones" names no enquiry, so it counts for every one.
+     * Did anybody write a note on the enquiry or decide about its status after the reply? Then its status is theirs. Up to
+     * 4.0.3 the log of "resolve the selected ones" named no enquiry: such a row from before the update counts for every one.
      */
     private static function touchedSince(Db $db, int $idp, string $at): bool
     {

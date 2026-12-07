@@ -321,11 +321,17 @@ final class Mail
                 $sent++;
             } else {
                 $end = !isset(self::RETRY_DELAYS[$attempt - 1]);
-                $db->update('posta', ['chyba' => mb_substr(self::$error, 0, 255)] + ($end ? ['telo' => null, 'dalsi_pokus' => null] : []), ['idp' => $z['idp']]);
-                if ($end) {
+                if (!$end) {
+                    $db->update('posta', ['chyba' => mb_substr(self::$error, 0, 255)], ['idp' => $z['idp']]);
+                    continue;
+                }
+                // 4.0.4: given up on together with its event, from which ReplyGivenUp learns of it – a process that dies in
+                // between leaves the message in the queue for one more attempt
+                $db->transaction(function (Db $db) use ($z): void {
+                    $db->update('posta', ['chyba' => mb_substr(self::$error, 0, 255), 'telo' => null, 'dalsi_pokus' => null], ['idp' => $z['idp']]);
                     // the subject and the error, not the recipient (2.8, Core\Events) – the logged subject, never a person's name (3.32)
                     Events::record($db, 'mail.failed', 'error', mb_substr(t('E-mail “%s” could not be sent: %s', (string) ($z['predmet'] ?? ''), self::$error), 0, 255), ['mail' => (int) $z['idp']]);
-                }
+                });
             }
         }
 
