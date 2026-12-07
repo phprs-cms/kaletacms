@@ -776,7 +776,7 @@ final class Kernel
 
     /**
      * 4.0.5: a page of this language version as Markdown for language models (setting markdown_news). Whether it may be read
-     * is decided in Seo::pageMarkdown; a page without a Markdown version passes on to the not-found page. The home page
+     * is decided in Seo::hasPageMarkdown; a page without a Markdown version passes on to the not-found page. The home page
      * answers here too, under its own slug.
      *
      * @param array<int|string, string> $m [1] the page's slug
@@ -1291,7 +1291,7 @@ final class Kernel
             'hlavni' => $home, 'obrazek' => $page['obrazek'], 'noindex' => (bool) $page['noindex'] || $locked,
             'kod_hlavicky' => (string) ($page['kod_hlavicky'] ?? ''), // code in <head> of this page only (2.3)
             'kanonicka' => (string) ($page['canonical_url'] ?? ''), // the page's own canonical address (3.22, C13); '' = itself
-            'markdown' => (new Seo($this->app))->pageMarkdown($page) !== null ? (string) $page['seo_link'] : '', // <link> to /<slug>.md (4.0.5)
+            'markdown' => (new Seo($this->app))->hasPageMarkdown($page) ? (string) $page['seo_link'] : '', // <link> to /<slug>.md (4.0.5)
         ];
         // preview of the draft build for the editor: ?build=koncept (only whoever can edit pages), &editor=1 adds markers
         // for selecting elements
@@ -2207,7 +2207,7 @@ final class Kernel
         // when a click would be counted (the statistics are on, a visitor, no preview: the same switch as the speed beacon).
         // "Edit here" keeps it as well (3.23.1, N-U16): the script skips the page transition into the administration
         $countsClicks = !empty($meta['vitals']) && preg_match(\Kaleta\Core\Conversions::LINK_PATTERN, $html);
-        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
+        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
             $html = (string) preg_replace('#<script src="[^"]*/image/web\.js[^"]*"[^>]*></script>\n?#', '', $html);
         }
         if (empty($meta['soukroma'])) {

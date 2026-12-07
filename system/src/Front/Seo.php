@@ -208,7 +208,7 @@ final class Seo
         foreach ($db->all('SELECT ids, titulek, seo_link, popis FROM {stranky} WHERE zobrazit = 1 AND noindex = 0 AND heslo_hash IS NULL AND smazano IS NULL AND jazyk = ? ORDER BY poradi, ' . $db->sortText('titulek'), [\Kaleta\Core\Language::siteColumn()]) as $r) {
             // 4.0.5: the Markdown version, when the page has one; the content is read page by page – all builds at once could be too much for the memory
             $page = $md !== '' ? $db->one('SELECT * FROM {stranky} WHERE ids = ?', [$r['ids']]) : null;
-            $url = $page !== null && $this->pageMarkdown($page) !== null ? $this->page((string) $r['seo_link'], $md) : $this->page((int) $r['ids'] === $home ? '' : $r['seo_link']);
+            $url = $page !== null && $this->hasPageMarkdown($page) ? $this->page((string) $r['seo_link'], $md) : $this->page((int) $r['ids'] === $home ? '' : $r['seo_link']);
             $rows[] = '- [' . $r['titulek'] . '](' . $url . ')' . ($r['popis'] !== '' ? ': ' . $r['popis'] : '');
         }
         // collections with their own item pages (guide, team, products…): item with the first longer text as its description
@@ -256,35 +256,62 @@ final class Seo
     }
 
     /**
-     * 4.0.5: a page as Markdown for language models (/<slug>.md), null = it has none. The one decision for the address itself,
-     * llms.txt and the link in the head of the page, so nothing links to an address that does not answer. It is always what
-     * an anonymous visitor may read and a search engine may index – whoever asks: never a hidden, trashed, password-protected
-     * or noindex page, never a draft, and nothing while the whole site is closed to search engines.
+     * 4.0.5: whether a page has a Markdown version (/<slug>.md). The one decision for the address itself, llms.txt and the link
+     * in the head of the page, so nothing links to an address that does not answer. It is always what an anonymous visitor
+     * may read and a search engine may index – whoever asks: never a hidden, trashed, password-protected or noindex page,
+     * never a draft, and nothing while the whole site is closed to search engines.
      *
-     * The text of a builder page is made from the published build and not taken from the text column: that may be older than
-     * the build (Publisher::page keeps it when the build has no text). Forms, lists of a collection and components have no
-     * text there; a page made only of them has no Markdown version.
+     * The page needs a text of its own next to its title. A {{token}} does not count and is not filled here: this runs with
+     * every view of the page, and the token of an add-on is its code (it may count or ask another server).
+     *
+     * @param array<string, mixed> $page the whole row of ka_stranky
+     */
+    public function hasPageMarkdown(array $page): bool
+    {
+        $s = $this->app->settings();
+        if (!$s->bool('markdown_news') || !$s->bool('indexing') || !$page['zobrazit'] || $page['noindex'] || $page['heslo_hash'] !== null || $page['smazano'] !== null) {
+            return false;
+        }
+        $plain = fn (string $text): string => trim((string) preg_replace(['/\{\{[^{}]*\}\}/', '/\s+/u'], ['', ' '], $text));
+        $html = (string) preg_replace('#<(script|style)\b.*?</\1\s*>#is', '', self::pageHtml($page));
+        $text = $plain(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $title = $plain((string) $page['titulek']);
+
+        return preg_match('/[\p{L}\p{N}]/u', str_starts_with($text, $title) ? substr($text, strlen($title)) : $text) === 1;
+    }
+
+    /**
+     * The HTML the Markdown version of a page is made of, its {{tokens}} not filled yet. The text of a builder page is made
+     * from the published build and not taken from the text column: that may be older than the build (Publisher::page keeps it
+     * when the build has no text). Forms, lists of a collection and components have no text there; a page made only of them
+     * has no Markdown version.
+     *
+     * @param array<string, mixed> $page
+     */
+    private static function pageHtml(array $page): string
+    {
+        $build = \Kaleta\Builder\Build::fromJson($page['stavba']);
+
+        return $build !== null ? \Kaleta\Core\BuildText::of(['deti' => \Kaleta\Core\BuildText::onPage((array) $build['deti'], (string) $page['jazyk'])]) : (string) $page['text'];
+    }
+
+    /**
+     * 4.0.5: a page as Markdown for language models (/<slug>.md), null = it has none (hasPageMarkdown).
      *
      * @param array<string, mixed> $page the whole row of ka_stranky
      * @param bool $home it is the home page of its language version (its address is the site root)
      */
     public function pageMarkdown(array $page, bool $home = false): ?string
     {
-        $s = $this->app->settings();
-        if (!$s->bool('markdown_news') || !$s->bool('indexing') || !$page['zobrazit'] || $page['noindex'] || $page['heslo_hash'] !== null || $page['smazano'] !== null) {
+        if (!$this->hasPageMarkdown($page)) {
             return null;
         }
-        $build = \Kaleta\Builder\Build::fromJson($page['stavba']);
-        $html = $build !== null ? \Kaleta\Core\BuildText::of(['deti' => \Kaleta\Core\BuildText::onPage((array) $build['deti'], (string) $page['jazyk'])]) : (string) $page['text'];
         // the tokens as Front\Kernel fills them in the page: add-ons, the cookie table, business facts
-        $html = \Kaleta\Core\Privacy::fillCookieTable(\Kaleta\Extension\Registry::fillTokens($html), $this->app);
+        $html = \Kaleta\Core\Privacy::fillCookieTable(\Kaleta\Extension\Registry::fillTokens(self::pageHtml($page)), $this->app);
         $text = self::htmlToMarkdown(\Kaleta\Core\Facts::fill($html, $this->app));
         $title = \Kaleta\Core\Facts::fillText((string) $page['titulek'], $this->app);
         if (str_starts_with($text . "\n", '## ' . $title . "\n")) {
             $text = ltrim(substr($text, strlen('## ' . $title))); // the main heading of the page repeats its title
-        }
-        if (preg_match('/[\p{L}\p{N}]/u', $text) !== 1) {
-            return null; // nothing to read: empty, or only a dividing line
         }
         $head = ['# ' . $title, ''];
         if ($page['zmeneno']) {
@@ -343,6 +370,16 @@ final class Seo
                 // a visitor in a language the site does not have gets the default version
                 $h[] = '<link rel="alternate" hreflang="x-default" href="' . e($this->app->request->origin() . $j['url']) . '">';
             }
+        }
+        // image/web.js sends a visitor to the version in the browser's language: also from a page whose counterparts search
+        // engines do not get (both noindex, ?page=2) – the script then reads them here, not from the hreflang set
+        $versions = array_filter($meta['jazyky'] ?? [], fn (array $j): bool => $j['preklad'] || ($meta['hlavni'] ?? false));
+        if (count($versions) > 1 && array_diff_key($versions, $hreflang) !== []) {
+            $urls = [];
+            foreach ($versions as $code => $j) {
+                $urls[\Kaleta\Core\Language::tag($code)] = $j['url'];
+            }
+            $h[] = '<meta name="ka-versions" content="' . e((string) json_encode($urls, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '">';
         }
         $h[] = '<meta property="og:locale" content="' . \Kaleta\Core\Language::AVAILABLE[\Kaleta\Core\Language::code()][1] . '">';
         if (($meta['popis'] ?? '') !== '') {

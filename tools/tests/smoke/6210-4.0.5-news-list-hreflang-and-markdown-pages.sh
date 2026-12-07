@@ -1,6 +1,6 @@
 echo "== 4.0.5: the news lists of two language versions are a pair for search engines; a page as plain text (/<page>.md)"
 background_jobs hold; background_jobs settle
-M6210_KEYS="'extensions', 'additional_languages', 'home_page', 'news_slug', 'url_slash', 'news_per_page', 'markdown_news', 'indexing', 'maintenance'"
+M6210_KEYS="'extensions', 'additional_languages', 'home_page', 'news_slug', 'url_slash', 'news_per_page', 'markdown_news', 'indexing', 'maintenance', 'addons_enabled'"
 sq "DROP TABLE IF EXISTS ka_m6210_set, ka_m6210_news; CREATE TABLE ka_m6210_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ($M6210_KEYS);
   CREATE TABLE ka_m6210_news AS SELECT idc FROM ka_novinky WHERE jazyk = 'en' AND visible = 1; UPDATE ka_novinky SET visible = 0 WHERE jazyk = 'en';
   DELETE FROM ka_nastaveni WHERE promenna IN ('news_slug', 'url_slash', 'markdown_news', 'maintenance')" > /dev/null
@@ -31,8 +31,14 @@ expect "4.0.5: a news item and a category name the final English address, not th
   "$(m6210_pair /novinky/zprava-m6210)|$(m6210_pair /en/news/item-m6210)|$(m6210_pair /novinky/kategorie/kat-m6210)|$(m6210_codes /en/news/item-m6210 /en/news/category/cat-m6210)" "$M6210_ITEMS|$M6210_ITEMS|$M6210_CATS|200 200"
 sq "UPDATE ka_novinky SET noindex = 1 WHERE idc = $M6210_NEWS_EN" > /dev/null
 expect "4.0.5: a noindex translation is in no set and prints none itself" "$(m6210_pair /novinky/zprava-m6210)|$(m6210_pair /en/news/item-m6210)" "cs=/novinky/zprava-m6210 x-default=/novinky/zprava-m6210|none"
+# the script of the site sends a visitor to the version in the browser's language also where search engines get no pair
+m6210_versions() { get39 "$1" > /dev/null; php -r '$h = file_get_contents($argv[1]); preg_match("#<meta name=\"ka-versions\" content=\"([^\"]*)\"#", $h, $m); echo html_entity_decode($m[1] ?? "none"), str_contains($h, "/image/web.js") ? " script" : "";' -- "$WORK/response"; }
+M6210_BOTH='{"cs":"/novinky/zprava-m6210","en":"/en/news/item-m6210"} script'
+expect "4.0.5: … but the script of the site still knows both versions, on both pages" "$(m6210_versions /novinky/zprava-m6210)|$(m6210_versions /en/news/item-m6210)" "$M6210_BOTH|$M6210_BOTH"
 sq "UPDATE ka_novinky SET noindex = 0 WHERE idc = $M6210_NEWS_EN; INSERT INTO ka_novinky (seo_link, titulek, uvod, text, tema, datum, visible, jazyk) VALUES ('druha-m6210', 'Druha M6210', '', '<p>x</p>', $M6210_CAT, '$(site_time '-2 days')', 1, '')" > /dev/null
 setting news_per_page 1
+expect "4.0.5: the versions for the script are printed only where the set does not hold them (a further page of a category)" \
+  "$(m6210_versions /novinky/zprava-m6210)|$(m6210_versions '/novinky/kategorie/kat-m6210?page=2')" 'none script|{"cs":"/novinky/kategorie/kat-m6210","en":"/en/news/category/cat-m6210"} script'
 expect "4.0.5: the second page of a list has no counterpart – it prints no set" "$(m6210_pair '/novinky?page=2')|$(curl -s -o /dev/null -w '%{http_code}' "$B/novinky?page=2")" "none|200"
 setting url_slash html
 expect "4.0.5: with .html addresses the pair has them too, and they answer" "$(m6210_pair /novinky.html)|$(m6210_codes /novinky.html /en/news.html)" "cs=/novinky.html x-default=/novinky.html en=/en/news.html|200 200"
@@ -76,6 +82,16 @@ get39 /stavba-m6210 > /dev/null; M6210_LINK=$(grep -c 'type="text/markdown" href
 expect "4.0.5: the head of the page links to it; a page whose build has no text has neither the link nor the address" "$M6210_LINK|$(grep -c 'text/markdown' "$WORK/response" || true)|$(m6210_codes /prazdna-m6210 /prazdna-m6210.md)" "1|0|200 404"
 mcp save_fact '{"key":"m6210","label":"Staff","type":"number","value":"37"}' > /dev/null; m6210_page fakta-m6210 '' '<p>Staff: {{fact.m6210}} people</p>' noindex=0 > /dev/null
 expect "4.0.5: a business fact is its value" "$(curl -s "$B/fakta-m6210.md" | grep -c '^Staff: 37 people$' || true)" "1"
+# an add-on whose token counts its calls: a view of the page fills it once, llms.txt never, the plain text once
+mkdir -p "$WORK/web/extensions/mcounter" && printf '%s' '{"name":"Counter","class":"MCounter\\Ext","requires":{"api":1}}' > "$WORK/web/extensions/mcounter/extension.json"
+printf '%s\n' '<?php namespace MCounter; final class Ext implements \Kaleta\Extension\ExtensionInterface { public function register(\Kaleta\Extension\Api $api): void { $api->token("calls", function (array $a): string { file_put_contents(KALETA_ROOT . "/storage/m6210-calls", "x", FILE_APPEND); return "Counted"; }); } }' > "$WORK/web/extensions/mcounter/Extension.php"
+setting addons_enabled mcounter
+M6210_TOKEN='{{ext.mcounter.calls}}'; m6210_page token-m6210 '' "<p>Own text $M6210_TOKEN</p>" > /dev/null; m6210_page jentoken-m6210 '' "<p>$M6210_TOKEN</p>" > /dev/null
+m6210_calls() { rm -f "$WORK/web/storage/m6210-calls" "$WORK"/web/storage/cache/stranky/*; curl -s "$B$1" > "$WORK/response"; printf %s "$(cat "$WORK/web/storage/m6210-calls" 2>/dev/null)" | wc -c | tr -d ' '; }
+expect "4.0.5: the token of an add-on runs once in a view of the page and in its plain text, never for a link to it" \
+  "$(m6210_calls /token-m6210)|$(m6210_calls /token-m6210.md)$(grep -c '^Own text Counted$' "$WORK/response" || true)|$(m6210_calls /llms.txt)$(grep -c '/token-m6210\.md)' "$WORK/response" || true)" "1|11|01"
+expect "4.0.5: a page of nothing but a token has no plain text and no link to one" "$(m6210_codes /jentoken-m6210 /jentoken-m6210.md)|$(curl -s "$B/jentoken-m6210" | grep -c 'text/markdown' || true)" "200 404|0"
+sq "DELETE FROM ka_nastaveni WHERE promenna = 'addons_enabled'; DELETE FROM ka_stranky WHERE seo_link LIKE '%token-m6210'" > /dev/null; rm -rf "$WORK/web/extensions/mcounter" "$WORK/web/storage/m6210-calls"
 mcp delete_fact '{"key":"m6210"}' > /dev/null; sq "DELETE FROM ka_stranky WHERE seo_link = 'fakta-m6210'" > /dev/null
 m6210_page skupina-m6210/podstranka '' '<p>Nested M6210</p>' > /dev/null
 expect "4.0.5: a nested page, the home pages under their slugs and the English version answer; a page of the other version does not" \

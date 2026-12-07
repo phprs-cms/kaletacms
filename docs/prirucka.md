@@ -588,7 +588,8 @@ a asistenti používat jeho obsah (slušní roboti pravidlo dodržují; technick
 konci, s ním, nebo `.html` – ostatní podoby přesměrují kódem 301) a ověřovací kódy pro Google Search Console a Bing
 i s adresou mapy webu, kterou tam zadáte. V části **Pro pokročilé** je přepínač čisté verze stránek a novinek: stránka nebo
 novinka s `.md` na konci adresy (`/kontakt.md`) je její text bez navigace, pro jazykové modely; odkazuje na ni `llms.txt`.
-Má ji jen to, co smějí vyhledávače indexovat – skrytá stránka, stránka s heslem ani stránka vynechaná z vyhledávačů nikdy.
+Stránka ji má, jen když ji smějí vyhledávače indexovat – skrytá stránka, stránka s heslem ani stránka vynechaná
+z vyhledávačů nikdy. Novinka ji má, jakmile je vydaná.
 
 Němčina má dvě oslovení, formální (Sie) a neformální (du), a volí se zvlášť pro administraci a pro web. Administrace se
 řídí volbou každého uživatele (**Můj účet → Oslovení v němčině**; ptá se i instalátor). Texty pro návštěvníky se řídí
