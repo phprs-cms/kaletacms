@@ -1376,4 +1376,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'تعذّر حفظ ملف أُرسل مع نموذج، وحُفظ الطلب بدونه. تحقّق من إمكانية الكتابة في المجلد storage/prilohy.',
     'Enlarge photo' => 'تكبير الصورة',
     'Enlarge photo: %s' => 'تكبير الصورة: %s',
+    'This time has already passed. Please choose another one.' => 'لقد فات هذا الوقت بالفعل. يُرجى اختيار وقت آخر.',
+    'The times we offered have already passed. Please contact us.' => 'لقد فاتت الأوقات التي عرضناها. يُرجى التواصل معنا.',
+    'Its time has passed – propose other times or decline it there.' => 'لقد فات وقته – يمكنك هناك اقتراح أوقات أخرى أو رفضه.',
 ];

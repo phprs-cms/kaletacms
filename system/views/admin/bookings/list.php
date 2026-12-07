@@ -12,6 +12,7 @@
  * @var list<array<string, mixed>> $staff
  * @var array{lead: int, horizon: int, cancel: int, reminder: int, hold: int, pendingThanks: string, pendingMail: string, declinedMail: string} $settings
  * @var int $waiting requests waiting for the provider's answer
+ * @var int $passed 4.0.6: requests still open although their time passed in the last 30 days
  * @var int $months
  * @var string $expiry
  * @var bool $isAdmin
@@ -51,6 +52,9 @@ $query = array_filter(['view' => $shown === 'nadchazejici' ? '' : $shown, 'staff
 <?php if ($waiting > 0): ?>
 <p class="hlaska hlaska-varovani"><a href="<?= e($module->url('', ['status' => 'pending', 'view' => 'vse'])) ?>"><?= e(t('%d requests are waiting for your answer.', $waiting)) ?></a></p>
 <?php endif ?>
+<?php if ($passed > 0): ?>
+<p class="smltxt" data-bookings-passed><a href="<?= e($module->url('', ['status' => 'pending', 'view' => 'vse'])) ?>"><?= e(t('Requests still open although their time passed in the last 30 days: %d', $passed)) ?></a></p>
+<?php endif ?>
 <p><a class="tl" href="<?= e($module->url('new')) ?>"><?= e(t('New booking')) ?></a>
 <?php if ($isAdmin): ?> <a class="navigace" href="<?= e($module->url('services')) ?>"><?= e(t('Services')) ?> (<?= count($services) ?>)</a> <a class="navigace" href="<?= e($module->url('staff')) ?>"><?= e(t('People')) ?> (<?= count($staff) ?>)</a><?php endif ?></p>
 <?php if (!$setup['service']): ?>
@@ -71,7 +75,7 @@ $query = array_filter(['view' => $shown === 'nadchazejici' ? '' : $shown, 'staff
 	<td><?= e((string) ($b['service'] ?? '')) ?></td>
 	<td><?= e((string) ($b['staff'] ?? '')) ?></td>
 	<td><?= $b['anonymised_at'] !== null ? '<span class="smltxt">' . e(t('anonymised')) . '</span>' : e((string) $b['name']) . ((string) $b['phone'] !== '' ? ' · ' . e((string) $b['phone']) : '') ?></td>
-	<td><?= e(t(Booking::STATUSES[$b['status']] ?? $b['status'])) ?></td>
+	<td><?= e(t(Booking::STATUSES[$b['status']] ?? $b['status'])) ?><?= $b['status'] === 'pending' && Booking::timePassed($b) ? ' <span class="stitek stitek-koncept" data-booking-passed>' . e(t('time has passed')) . '</span>' : '' ?></td>
 </tr>
 <?php endforeach ?>
 </tbody></table></div>

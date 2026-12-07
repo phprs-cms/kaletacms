@@ -1357,4 +1357,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Un fichier envoyé avec un formulaire n’a pas pu être enregistré ; la demande a été enregistrée sans lui. Vérifiez que le dossier storage/prilohy est accessible en écriture.',
     'Enlarge photo' => 'Agrandir la photo',
     'Enlarge photo: %s' => 'Agrandir la photo : %s',
+    'This time has already passed. Please choose another one.' => 'Ce créneau est déjà passé. Veuillez en choisir un autre.',
+    'The times we offered have already passed. Please contact us.' => 'Les créneaux proposés sont déjà passés. Merci de nous contacter.',
+    'Its time has passed – propose other times or decline it there.' => 'Son créneau est déjà passé – proposez-y d\'autres créneaux ou refusez-la.',
 ];

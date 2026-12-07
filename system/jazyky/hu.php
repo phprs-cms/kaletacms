@@ -1376,4 +1376,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'Egy űrlappal küldött fájlt nem sikerült menteni; az ajánlatkérés a fájl nélkül lett mentve. Ellenőrizze, hogy a storage/prilohy mappa írható-e.',
     'Enlarge photo' => 'Fotó nagyítása',
     'Enlarge photo: %s' => 'Fotó nagyítása: %s',
+    'This time has already passed. Please choose another one.' => 'Ez az időpont már elmúlt. Kérjük, válasszon másikat.',
+    'The times we offered have already passed. Please contact us.' => 'A felajánlott időpontok már elmúltak. Kérjük, lépjen kapcsolatba velünk.',
+    'Its time has passed – propose other times or decline it there.' => 'Az időpontja már elmúlt – ott más időpontokat javasolhat, vagy elutasíthatja.',
 ];

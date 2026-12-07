@@ -1365,4 +1365,7 @@ return [
     'A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.' => 'No se pudo guardar un archivo enviado con un formulario; la consulta se guardó sin él. Comprueba que se pueda escribir en la carpeta storage/prilohy.',
     'Enlarge photo' => 'Ampliar la foto',
     'Enlarge photo: %s' => 'Ampliar la foto: %s',
+    'This time has already passed. Please choose another one.' => 'Esta hora ya ha pasado. Elija otra.',
+    'The times we offered have already passed. Please contact us.' => 'Las horas que le ofrecimos ya han pasado. Por favor, póngase en contacto con nosotros.',
+    'Its time has passed – propose other times or decline it there.' => 'Su hora ya ha pasado: proponga allí otras horas o recházela.',
 ];

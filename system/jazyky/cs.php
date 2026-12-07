@@ -3195,4 +3195,7 @@ return [
     'Extra declarations only in the state you are editing (property: value;)' => 'Deklarace navíc jen v upravovaném stavu (vlastnost: hodnota;)',
     'Enlarge photo' => 'Zvětšit fotku',
     'Enlarge photo: %s' => 'Zvětšit fotku: %s',
+    'This time has already passed. Please choose another one.' => 'Tento čas už uplynul. Vyberte prosím jiný.',
+    'The times we offered have already passed. Please contact us.' => 'Nabídnuté termíny už uplynuly. Kontaktujte nás prosím.',
+    'Its time has passed – propose other times or decline it there.' => 'Její termín už uplynul – navrhněte tam jiné termíny, nebo ji odmítněte.',
 ];
