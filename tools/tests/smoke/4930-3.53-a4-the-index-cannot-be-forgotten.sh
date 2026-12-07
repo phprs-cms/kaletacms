@@ -20,10 +20,12 @@ expect "3.53 A4: the agent journal of the session holds its pages without the se
 # the job fills the text again after the session (as it would after any change); undo is still no conflict
 sq "UPDATE ka_stranky SET hledani = NULL WHERE ids = $S930_OLD" > /dev/null
 run_job search_index > /dev/null
+background_jobs hold; background_jobs settle # a pass after the undo's own response would fill the text again before it is read
 mcp undo_agent_session "{\"id\":$S930_SESSION,\"confirm\":true}" > "$WORK/response"; mcp_text
 expect "3.53 A4: undo after the job – no conflict (the search text is no change by a person), the new page goes, the old one has its title back and an empty search text" \
   "$(grep -o '"conflicts":\[[^]]*\]' "$WORK/text")|$(sq "SELECT COUNT(*) FROM ka_stranky WHERE ids = ${S930_PAGE:-0}")|$(sq "SELECT CONCAT(titulek, '|', COALESCE(hledani, 'NULL')) FROM ka_stranky WHERE ids = $S930_OLD")" \
   '"conflicts":[]|0|Altány A930|NULL'
+background_jobs resume
 run_job search_index > /dev/null
 expect "3.53 A4: … and the job makes it from the restored content" "$(sq "SELECT hledani FROM ka_stranky WHERE ids = $S930_OLD")" "altany a930 drevene altany"
 

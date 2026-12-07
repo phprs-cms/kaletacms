@@ -74,7 +74,8 @@ R342Q_QF=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_quotes WHERE enquiry_id = $R342
 # the sending runs after the response – a slow runner may still be at it when curl returns (up to 30 s: the PHP 8.3 CI runner
 # of 3.51 needed more than 6)
 for _ in $(seq 1 150); do
-  [ "$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $R342Q_MAIL0 AND odeslano IS NULL AND chyba = '' AND (predmet LIKE 'Draft quote prepared: %' OR predmet LIKE 'Připravený koncept nabídky: %')")" = 0 ] && break
+  # waits for the message to be there and sent: "none unsent" is true also before it is queued (4.0.2, the CI of main)
+  [ "$(sq "SELECT COUNT(*) FROM ka_posta WHERE idp > $R342Q_MAIL0 AND odeslano IS NOT NULL AND (predmet LIKE 'Draft quote prepared: %' OR predmet LIKE 'Připravený koncept nabídky: %')")" -gt 0 ] && break
   sleep 0.2
 done
 expect "3.42 review L3 + M4: the prepared quote's e-mail is sent with the response (not left for the background jobs) and its subject names the prepared quote, not a review" \

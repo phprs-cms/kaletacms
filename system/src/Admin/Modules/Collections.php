@@ -444,7 +444,7 @@ final class Collections extends Module
         $mayPublish = $this->app->auth()->canPublish();
         $changed = 0;
         $items = $order === [] ? [] : $this->db->all('SELECT idp, poradi, zobrazit, zverejnit_od FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL AND idp IN ('
-            . implode(',', array_keys($order)) . ')', [$k['idk']]);
+            . implode(',', array_fill(0, count($order), '?')) . ')', [$k['idk'], ...array_keys($order)]);
         foreach ($items as $p) {
             $number = $order[(int) $p['idp']];
             if ((int) $p['poradi'] !== $number && ($mayPublish || self::isDraft($p))) {
