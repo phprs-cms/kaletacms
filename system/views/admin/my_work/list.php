@@ -65,10 +65,8 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <h2 id="moje-tasks"><?= e(t('Your tasks')) ?> <small><?= format_count(count($tasks)) ?></small></h2>
 <form method="post" action="<?= e($module->url('complete')) ?>">
 <?= $csrf ?>
-<div class="dvojice">
 <?php foreach ($groups as $group => $heading): ?>
 <?php $rows = array_values(array_filter($tasks, fn (array $t): bool => $t['group'] === $group)); if ($rows === []) { continue; } ?>
-<div>
 <h3 class="moje-skupina" data-group="<?= e($group) ?>"><?= e(t($heading)) ?> <small><?= format_count(count($rows)) ?></small></h3>
 <div class="tab-obal">
 <table class="vypis vypis-karty">
@@ -100,9 +98,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 </tbody>
 </table>
 </div>
-</div>
 <?php endforeach ?>
-</div>
 </form>
 <?php foreach ($tasks as $r): /* 3.32 (U35): the edit form of each task (its fields are in the row, form=…) */ ?>
 <form id="ukol-uprava-<?= (int) $r['id'] ?>" method="post" action="<?= e($module->url('task_edit')) ?>" data-task-edit hidden><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="assignee_id" value="0"></form>

@@ -71,7 +71,8 @@ $proofNote = '<p class="napoveda">' . e(t($fresh ? 'You confirmed it with your p
 <?php endif ?>
 <?php
 $partial = ['' => 'account_details', 'absence' => 'account_absence', 'security' => 'account_security', 'claude' => 'account_claude'][$tab] ?? 'account_details';
-echo '<div class="dvojice">', $app->view->render('admin/' . $partial, array_diff_key(get_defined_vars(), ['__file' => true, '__data' => true, 'view' => true])), '</div>';
+$cards = in_array($partial, ['account_details', 'account_security'], true); // 4.0.5: several cards – two side by side on a large monitor (.dvojice, image/admin.css)
+echo $cards ? '<div class="dvojice">' : '', $app->view->render('admin/' . $partial, array_diff_key(get_defined_vars(), ['__file' => true, '__data' => true, 'view' => true])), $cards ? '</div>' : '';
 ?>
 <?php if ($tab === 'security' || $confirmForm): ?>
 <script src="<?= e($app->url('image/klice.js')) ?>?v=<?= e(KALETA_VERSION) ?>" defer></script>

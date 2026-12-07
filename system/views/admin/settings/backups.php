@@ -92,7 +92,7 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 </fieldset>
 <?php endif ?>
 
-<fieldset>
+<fieldset class="sekce-vysoka">
 <legend><?= e(t('Database backups')) ?></legend>
 <details class="pokrocile"<?= $values['remote_backup'] !== 'vypnuto' ? ' open' : '' ?>>
 <summary><?= e(t('Off-site backup copies')) ?><?= $values['remote_backup'] !== 'vypnuto' ? ' – ' . e(t('on')) : '' ?></summary>
@@ -191,8 +191,8 @@ if ($privateStatus !== '' && $remoteOn): $copy = Kaleta\Core\RemoteBackup::copyS
 <?php endif ?>
 <?php if ($backups !== []): ?>
 <div class="tab-obal">
-<table class="vypis">
-<thead><tr><th scope="col"><?= e(t('File')) ?></th><th scope="col"><?= e(t('Vytvořena')) ?></th><th scope="col"><?= e(t('Size')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
+<table class="vypis vypis-karty">
+<thead><tr><th scope="col"><?= e(t('File')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
 <tbody>
 <?php $filesSince = $app->settings()->get(Kaleta\Core\ApplicationFiles::FILES_SINCE);
 // 3.46 (N156): before the restore, what it loses since the backup and what it keeps from today – review L9: seven queries for
@@ -204,10 +204,8 @@ $previews = Kaleta\Core\RestoreLedger::previewMany($app->db(), array_values($bac
 	$missesCvs = Kaleta\Core\ApplicationFiles::backupMissesFiles((int) $z['cas'], $filesSince);
 	$undoes = Kaleta\Core\RestoreLedger::previewText($previews[$backupIndex], Kaleta\Core\RestoreLedger::backupOrigin($app->db(), $z['soubor'])); ?>
 <tr>
-	<td class="vypis-adresa"><?= e($z['soubor']) ?><?php if ($missesCvs): ?> <span class="stitek" data-backup-misses-cvs title="<?= e(t('Older than the first encrypted CV of a job application on this site.')) ?>"><?= e(t('before the CVs')) ?></span><?php endif ?><?php if (Kaleta\Core\Backup::encrypted($z['soubor'])): // 3.31.1: uploaded back for a restore – it does not count as a backup made here ?> <span class="stitek" title="<?= e(t('An encrypted off-site copy uploaded back for a restore. It does not count as a backup made on this server.')) ?>"><?= e(t('uploaded copy')) ?></span><?php endif ?></td>
-	<td class="cislo"><?= e(format_date((new DateTimeImmutable())->setTimestamp((int) $z['cas']), true)) ?></td>
-	<td class="cislo"><?= format_count($z['velikost'] / 1024) ?> kB</td>
-	<td class="akce akce-radek"><button class="navigace" type="submit" formaction="<?= e($module->url('download_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>"><?= e(t('Download')) ?></button> · <button class="navigace" type="submit" formaction="<?= e($module->url('restore_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-restore-undoes data-potvrdit="<?= e(t('Restore the database from this backup? Everything added to the site since it was created (pages, news, enquiries, settings) will be lost. The current state is saved to a new backup first.') . ' ' . $undoes . ($missesCvs ? ' ' . t('This backup is older than the first encrypted CV of a job application here: applications received after it are not in it and their CVs cannot be opened after the restore (the files are removed after %d days); applications moved from Enquiries after it come back as enquiries, and their CVs open from the encrypted copies while the encryption key stays the same.', Kaleta\Core\ApplicationFiles::ORPHAN_DAYS) : '')) ?>"><?= e(t('Restore')) ?></button> · <button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-potvrdit="<?= e(t('Delete backup?')) ?>"><?= e(t('Delete')) ?></button></td>
+	<td class="vypis-adresa"><?= e($z['soubor']) ?><?php if ($missesCvs): ?> <span class="stitek" data-backup-misses-cvs title="<?= e(t('Older than the first encrypted CV of a job application on this site.')) ?>"><?= e(t('before the CVs')) ?></span><?php endif ?><?php if (Kaleta\Core\Backup::encrypted($z['soubor'])): // 3.31.1: uploaded back for a restore – it does not count as a backup made here ?> <span class="stitek" title="<?= e(t('An encrypted off-site copy uploaded back for a restore. It does not count as a backup made on this server.')) ?>"><?= e(t('uploaded copy')) ?></span><?php endif ?><br><?php /* 4.0.5: under the name – with columns of their own the long name and the three buttons never fit beside each other */ ?><span class="smltxt"><?= e(t('Vytvořena')) ?> <?= e(format_date((new DateTimeImmutable())->setTimestamp((int) $z['cas']), true)) ?> · <?= format_count($z['velikost'] / 1024) ?> kB</span></td>
+	<td class="akce akce-radek"><button class="navigace" type="submit" formaction="<?= e($module->url('download_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>"><?= e(t('Download')) ?></button> <button class="navigace" type="submit" formaction="<?= e($module->url('restore_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-restore-undoes data-potvrdit="<?= e(t('Restore the database from this backup? Everything added to the site since it was created (pages, news, enquiries, settings) will be lost. The current state is saved to a new backup first.') . ' ' . $undoes . ($missesCvs ? ' ' . t('This backup is older than the first encrypted CV of a job application here: applications received after it are not in it and their CVs cannot be opened after the restore (the files are removed after %d days); applications moved from Enquiries after it come back as enquiries, and their CVs open from the encrypted copies while the encryption key stays the same.', Kaleta\Core\ApplicationFiles::ORPHAN_DAYS) : '')) ?>"><?= e(t('Restore')) ?></button> <button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_backup')) ?>" name="soubor" value="<?= e($z['soubor']) ?>" data-potvrdit="<?= e(t('Delete backup?')) ?>"><?= e(t('Delete')) ?></button></td>
 </tr>
 <?php endforeach ?>
 </tbody>
