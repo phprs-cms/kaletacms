@@ -9,7 +9,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 
 - `Front\Kernel`: `/` = úvodní stránka (nastavení `home_page`, v jazykové verzi její protějšek `preklad_z`), bez ní výpis novinek;
   úvodní stránka na své vlastní adrese přesměruje 301 na `/`. Novinky na `/novinky`, `/novinky/<seo>` (+ `.md`), `/novinky/kategorie/<seo>`,
-  `/novinky/stitek/<seo>`. Stránky na `/<seo>` – vyhrazené adresy `Core\Routes::RESERVED_SLUGS`. Za cache stránek jsou veřejné adresy
+  `/novinky/stitek/<seo>`. Stránky na `/<seo>` (+ `.md`, `Seo::hasPageMarkdown`) – vyhrazené adresy `Core\Routes::RESERVED_SLUGS`. Za cache stránek jsou veřejné adresy
   řádky tabulky `Front\Kernel::ROUTES` (3.50: metoda, cesta nebo vzor, obsluha; `null` = „není moje“, pořadí drží unit 4531); brány před
   cache (přesměrování, firewall, údržba …) zůstávají kódem v `handle()`.
 - **Themeless (od 1.6):** rámec stránky je `system/views/front/base.php` + `image/sablona.css`, pohledy `system/views/front/` nejdou přepsat

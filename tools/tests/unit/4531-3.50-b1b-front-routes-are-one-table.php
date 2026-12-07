@@ -25,7 +25,7 @@ check('3.50 B1b: the order of the route table is the contract – a new row is w
     'ANY /_booking/days routeBookingAvailability', 'ANY /_booking/slots routeBookingAvailability', 'ANY #^/_booking/cancel/([a-f0-9]{32})$#D routeBookingCancel',
     'ANY #^/_booking/choose/([a-f0-9]{32})$#D routeBookingChoose', 'ANY #^/_booking/ics/([a-f0-9]{32})$#D routeBookingIcs',
     'ANY /ulohy routeUpdateProbe', 'ANY /ulohy routeTasks', 'ANY #^/screen/([a-f0-9]{32})$#D routeScreen', 'ANY /stav.json routeHealth',
-    'ANY #^/.*$#Ds routePage', 'ANY #^/_sekce/([a-z0-9-]{1,40})$#D routeSectionPreview', 'ANY #^/_popup/(\\d+)$#D routePopupPreview',
+    'ANY #^/.*$#Ds routePage', 'ANY #^/(.+)\\.md$#Ds routePageMarkdown', 'ANY #^/_sekce/([a-z0-9-]{1,40})$#D routeSectionPreview', 'ANY #^/_popup/(\\d+)$#D routePopupPreview',
     'ANY #^/_komponenta/(\\d+)$#D routeComponentPreview', 'ANY #^/([a-z0-9-]{1,110})(?:/([a-z0-9-]{1,160}))?\\.ics$#D routeCalendarFile',
     'ANY #^/_testimonial/([a-f0-9]{32})$#D routeTestimonial', 'POST /_komentar routeDraftComment', 'ANY /_report routeWhistleblowing',
     'ANY /_report/follow routeWhistleblowing', 'ANY #^/([a-z0-9-]{1,110})/(?:_compare|_porovnat)$#D routeCompare',

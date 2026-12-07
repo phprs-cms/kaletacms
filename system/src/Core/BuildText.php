@@ -79,6 +79,31 @@ final class BuildText
     }
 
     /**
+     * The elements without those a page of the language version ('' = the default one) never shows (4.0.5): an element for
+     * other languages only, and one that waits for a filled field of an item – a page is no item. of() keeps both, because
+     * the text it makes also serves the editor and the search; the .md version of a page prints the result to everyone.
+     *
+     * @param list<mixed> $elements
+     * @return list<array<string, mixed>>
+     */
+    public static function onPage(array $elements, string $language): array
+    {
+        $shown = [];
+        foreach ($elements as $p) {
+            $c = is_array($p) && is_array($p['podminky'] ?? null) ? $p['podminky'] : [];
+            if (!is_array($p) || isset($c['vyplneno']) || (isset($c['jazyky']) && !in_array($language, (array) $c['jazyky'], true))) {
+                continue;
+            }
+            if (is_array($p['deti'] ?? null)) {
+                $p['deti'] = self::onPage($p['deti'], $language);
+            }
+            $shown[] = $p;
+        }
+
+        return $shown;
+    }
+
+    /**
      * The features of a pricing plan as [included, text] – a line starting with "-" is not included (the element
      * Builder\Elements\PricingTable reads them the same way).
      *
