@@ -105,11 +105,15 @@ final class Migration
 
     /**
      * Is there anything to apply: a newer structure, or a data migration that has not run on this site yet? The public site
-     * compares with KALETA_DB_VERSION (no file lookup on every visit), the admin with the files themselves (latest()).
+     * compares with KALETA_DB_VERSION (no file lookup on every visit), the admin with the files themselves (latest()). Data
+     * migrations above that number belong to a release that is not whole yet (4.0.4: this class may already be its file).
      */
     public static function pending(Settings $settings, ?int $latest = null): bool
     {
-        return $settings->int('db_version') < ($latest ?? KALETA_DB_VERSION) || array_diff(self::DATA, explode(',', $settings->get('data_migrations'))) !== [];
+        $latest ??= KALETA_DB_VERSION;
+        $data = array_filter(self::DATA, static fn (string $name): bool => (int) substr($name, 0, 4) <= $latest);
+
+        return $settings->int('db_version') < $latest || array_diff($data, explode(',', $settings->get('data_migrations'))) !== [];
     }
 
     /** @return array<int, string> number => file, ascending */

@@ -37,6 +37,7 @@ final class Events
         'update.failed' => 'Installing an update failed; the site stayed on its version.',
         'update.rolled_back' => 'An update was installed but the site did not work afterwards, so it went back to the previous version.',
         'update.restore_failed' => 'An update failed and its rollback could not put every file back (3.19.1): the site is a mix of two versions and shows the maintenance page; the folder with the originals and the files are named – a person copies them back or uploads the release over FTP.',
+        'update.interrupted' => 'The server ended an update by force before it finished (4.0.4; the two versions and how far it got): the site may hold files of both versions – run the update again, it finishes it or returns the site to the old version.',
         'mail.failed' => 'An e-mail could not be sent after all attempts.',
         'webhook.failed' => 'A webhook call could not be delivered after all attempts.',
         'notfound.spike' => 'An address without a page is being requested often.',

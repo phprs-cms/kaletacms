@@ -266,8 +266,9 @@ final class Kernel
             $app->settings()->set('cleaned_version', KALETA_VERSION);
         }
 
-        // update of the database structure after a new system version is uploaded
-        if ($app->auth()->isAdmin() && Migration::pending($app->settings(), Migration::latest())) {
+        // update of the database structure after a new system version is uploaded – complete: an update that is still copying its
+        // files, or was cut off then (4.0.4), has its migrations run only after the last file
+        if ($app->auth()->isAdmin() && Migration::pending($app->settings(), Migration::latest()) && !\Kaleta\Core\InterruptedUpdate::filesUnfinished()) {
             try {
                 foreach (Migration::apply($app->db(), $app->settings()) as $migration) {
                     $app->session->flash('info', t('The database has been updated: %s', $migration));

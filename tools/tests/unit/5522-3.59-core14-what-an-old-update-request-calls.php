@@ -99,7 +99,8 @@ $u5522Sources = [
         return (string) substr($code, (int) strpos($code, '->handle()'));
     }, ['admin.php', 'index.php']),
 ];
-$u5522Loaded = ['Kaleta\Core\Updater', 'Kaleta\Core\Migration', 'Kaleta\Core\Settings', 'Kaleta\Core\Db', 'Kaleta\Core\Language'];
+$u5522Loaded = ['Kaleta\Core\Updater', 'Kaleta\Core\Migration', 'Kaleta\Core\Settings', 'Kaleta\Core\Db', 'Kaleta\Core\Language',
+    'Kaleta\Core\InterruptedUpdate']; // 4.0.4: install() writes its note with it before the first copy
 $u5522Found = [];
 foreach ($u5522Sources as $u5522Namespace => $u5522Codes) {
     foreach ($u5522Codes as $u5522Code) {

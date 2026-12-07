@@ -113,7 +113,7 @@ final class Health
 
         // --- database
         $add(t('Database'), t('Server'), 'ok', (string) $db->value('SELECT VERSION()'));
-        $pending = Migration::latest() - max(1, $siteSettings->int('db_version'));
+        $pending = (InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest()) - max(1, $siteSettings->int('db_version'));
         $add(t('Database'), t('Database structure'), $pending <= 0, $pending <= 0 ? t('up to date (version %d)', $siteSettings->int('db_version')) : t('%d updates pending - they will run the next time the administration loads', $pending));
         $size = (int) $db->value('SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?', [addcslashes($db->prefix, '_%') . '%']);
         [$clockState, $clockInfo] = self::clock($siteSettings->get('time_zone'), date_default_timezone_get(), intdiv((int) date('Z'), 60),
@@ -412,6 +412,9 @@ final class Health
         if (($stuck = Updater::restoreFailed()) !== null) {
             // 3.19.1 (N88): a rollback left files of two versions behind – the maintenance page stays until a person fixes it
             $add(t('Operation'), t('Update rollback'), 'chyba', $stuck);
+        }
+        if (($cutOff = InterruptedUpdate::message($siteSettings)) !== null) {
+            $add(t('Operation'), t('Unfinished update'), 'chyba', $cutOff); // 4.0.4 (REL-2)
         }
         $update = (new Updater($siteSettings))->state();
         // 3.11 (UX310-3): old update information makes the Updates row amber too – never a green "up to date" next to the

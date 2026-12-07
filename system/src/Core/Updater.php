@@ -186,6 +186,29 @@ final class Updater
         return !$free;
     }
 
+    /**
+     * The update lock for work that must not meet an installation (4.0.4, Core\InterruptedUpdate); null when one runs or the
+     * file cannot be opened. The system lets it go when the process ends, also by force.
+     *
+     * @return resource|null
+     */
+    public static function takeLock()
+    {
+        $lock = @fopen(KALETA_ROOT . self::LOCK_FILE, 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return null;
+        }
+
+        return $lock;
+    }
+
+    /** @param resource $lock from takeLock() */
+    public static function letLockGo($lock): void
+    {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+
     /** The first line of storage/udrzba.lock after a failed rollback: the lock then holds until a person removes it (App::boot). */
     public const string RESTORE_FAILED_MARK = 'kaleta-restore-failed';
 
@@ -221,6 +244,21 @@ final class Updater
 
     private const array PROTECTED_PATHS = ['config.php', 'install.php', 'media/', 'storage/', 'extensions/', 'image/ukazka/', 'tools/', '.git/']; // extensions/: add-ons (3.0)
     private const int MAX_BYTES = 60 * 1024 * 1024;
+
+    /**
+     * 4.0.4 (REL-2): the files that say which version this is, written after all others (and put back first): a site whose
+     * update was killed in between still says the old version, so the update is offered and tried again.
+     */
+    private const array LAST_FILES = ['system/soubory.json', 'system/bootstrap.php'];
+
+    /** 4.0.4 (REL-2): replaced in one step, never half a file after a kill: without them the site or the next try does not run. */
+    private const array WHOLE_FILES = ['.htaccess', ...self::LAST_FILES];
+
+    /** The end of the name of a file that is not whole yet. */
+    private const string TEMPORARY = '.zapis';
+
+    /** @var array<string, int> the paths (as keys) the update adds – files the last complete version does not have; a rollback removes them */
+    private array $created = [];
 
     /**
      * @param bool $major 3.15: read the manifest of the NEXT major version (aktualizace-4.json next to aktualizace.json) – only
@@ -632,7 +670,8 @@ final class Updater
         };
         $databaseReady = false;
         try {
-            if (Migration::pending($settings, Migration::latest())) {
+            // 4.0.4: the new files a cut-off update left are its own work, not this version's – its next run brings their migrations
+            if (Migration::pending($settings, InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest())) {
                 $reasons[] = t('The database of this site is not up to date with version %s yet. Open the administration once so the migrations finish, then try again.', KALETA_VERSION);
             } else {
                 $databaseReady = true;
@@ -914,8 +953,8 @@ final class Updater
         }
 
         // lock: an automatic update from background tasks and an administrator's click (or two visits at once) must not overwrite files simultaneously
-        $lock = fopen(KALETA_ROOT . self::LOCK_FILE, 'c');
-        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+        $lock = self::takeLock();
+        if ($lock === null) {
             throw new \RuntimeException(t('An update is already running. Try again in a moment.'), self::BUSY);
         }
         $workDir = KALETA_ROOT . '/storage/cache/aktualizace-' . bin2hex(random_bytes(4));
@@ -948,13 +987,34 @@ final class Updater
             if ($packageMissing !== []) {
                 throw new \RuntimeException(self::missingExtensionsText((string) $m['verze'], $packageMissing, true));
             }
-            $previous = $this->releaseFiles();
+            // 4.0.4 (REL-2): an earlier update was cut off by the server – its originals are the last complete version, the files on
+            // the site a mix. They stay the originals of this try too: its rollback goes back to that version, not to the mix
+            $earlier = InterruptedUpdate::unfinished($this->settings);
+            if ($earlier === null && ($complete = InterruptedUpdate::read()) !== null) {
+                InterruptedUpdate::finish($db, $this->settings, $complete); // the site is complete after all
+                $stuckBefore = null;
+            }
+            $mixed = $earlier !== null && ($earlier['from'] === KALETA_VERSION || InterruptedUpdate::goingBack($earlier));
+            $originals = $mixed ? InterruptedUpdate::originals($earlier) : null;
+            $from = $mixed ? $earlier['from'] : KALETA_VERSION;
+            $previous = $this->releaseFiles($originals);
             $releaseHashes = $this->releaseHashes();
             touch(KALETA_ROOT . '/storage/udrzba.lock');
             // every file being overwritten is set aside first: if writing fails halfway, the site returns to its original state (not a mix of versions)
-            $setAside = $workDir . '-puvodni';
-            $written = [];
+            $setAside = $originals ?? $workDir . '-puvodni';
+            $files = self::versionLast($files);
+            $this->created = array_flip([...($originals !== null ? $earlier['created'] : []),
+                ...array_filter([...$files, '.htaccess.kaleta-nova'], fn (string $path): bool => !is_file($this->root . '/' . $path) && !is_file($setAside . '/' . $path))]);
+            // what the earlier try wrote is put back too, also a file this package does not have
+            $written = $originals !== null ? [...self::filesIn($originals), ...$earlier['created']] : [];
             try {
+                if (!is_dir($setAside) && !mkdir($setAside, 0775, true) || !InterruptedUpdate::write(['from' => $from, 'to' => (string) $m['verze'], 'folder' => basename($setAside), 'time' => time(),
+                    'phase' => InterruptedUpdate::FILES, 'created' => array_keys($this->created), 'mark' => $originals !== null ? $earlier['mark'] : (string) $stuckBefore])) {
+                    throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
+                }
+                self::reached('start');
+                // files an earlier, cut-off try of ANOTHER version added go first: its migrations must not run with this one's
+                self::cleanUpObsolete($this->root, array_keys($this->created), [...$files, '.htaccess.kaleta-nova']);
                 foreach ($files as $relativePath) {
                     $target = $this->root . '/' . $relativePath;
                     if ($relativePath === '.htaccess' && is_file($target) && isset($releaseHashes['.htaccess']) && !hash_equals($releaseHashes['.htaccess'], (string) hash_file('sha256', $target))) {
@@ -963,28 +1023,34 @@ final class Updater
                             continue;
                         }
                     }
+                    // what the cut-off try managed to write stays: on a server with a time limit every try gets further
+                    if ($mixed && is_file($target) && filesize($target) === filesize($workDir . '/' . $relativePath) && hash_file('sha256', $target) === hash_file('sha256', $workDir . '/' . $relativePath)) {
+                        continue;
+                    }
                     if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true)) {
                         throw new \RuntimeException(t('Cannot create the folder %s.', dirname($relativePath)));
                     }
-                    if (is_file($target)) {
-                        if (!is_dir(dirname($setAside . '/' . $relativePath)) && !mkdir(dirname($setAside . '/' . $relativePath), 0775, true) || !copy($target, $setAside . '/' . $relativePath)) {
-                            throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
-                        }
-                    }
+                    $this->keepOriginal($relativePath, $setAside);
                     // N3191-3: on the list before the copy – a copy that fails half-way (a full disk) leaves a truncated file,
                     // which the rollback must put back too
                     $written[] = $relativePath;
-                    if (!copy($workDir . '/' . $relativePath, $target)) {
+                    if (!$this->writeFile($workDir . '/' . $relativePath, $relativePath)) {
                         throw new \RuntimeException(t('Cannot write the file %s.', $relativePath));
                     }
+                    self::reached($relativePath);
                 }
+                InterruptedUpdate::phase(InterruptedUpdate::DATABASE);
                 if ($db !== null) {
                     // migrations read files from disk, i.e. already from the new version; the changes are additive only, the old code keeps running on them
                     Migration::apply($db, $this->settings);
                 }
+                self::reached('database');
             } catch (\Throwable $e) {
-                $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze']);
+                $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze'], $from);
                 $restoreFailed = $stuck !== null;
+                if ($stuck === null) {
+                    $stuckBefore = $this->afterRollback($earlier, $originals !== null, $stuckBefore);
+                }
                 if ($db !== null) {
                     Events::record($db, 'update.failed', 'error', mb_substr(t('Installing version %s failed: %s', (string) $m['verze'], $e->getMessage()), 0, 255), ['version' => (string) $m['verze']]);
                 }
@@ -997,8 +1063,11 @@ final class Updater
             $answers = [];
             $problem = $db !== null ? $this->probe((string) $m['verze'], $answers) : null;
             if ($problem !== null) {
-                $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze']);
+                $stuck = $this->rollBack($written, $setAside, $db, (string) $m['verze'], $from);
                 $restoreFailed = $stuck !== null;
+                if ($stuck === null) {
+                    $stuckBefore = $this->afterRollback($earlier, $originals !== null, $stuckBefore);
+                }
                 if (function_exists('opcache_reset')) {
                     @opcache_reset();
                 }
@@ -1009,13 +1078,15 @@ final class Updater
                     Events::record($db, 'update.failed', 'error', mb_substr(t('Installing version %s failed: %s', (string) $m['verze'], $problem), 0, 255), ['version' => (string) $m['verze']]);
                     throw new \RuntimeException(t('Version %s was installed but the site did not work afterwards (%s).', (string) $m['verze'], $problem) . ' ' . $stuck, self::RESTORE_FAILED);
                 }
-                Events::record($db, 'update.rolled_back', 'error', mb_substr(t('Version %s did not work (%s), so the site went back to version %s.', (string) $m['verze'], $problem, KALETA_VERSION), 0, 255),
+                Events::record($db, 'update.rolled_back', 'error', mb_substr(t('Version %s did not work (%s), so the site went back to version %s.', (string) $m['verze'], $problem, $from), 0, 255),
                     ['version' => (string) $m['verze'], 'answers' => array_map(fn (array $a): array => [$a[0], mb_substr(trim(strip_tags($a[1])), 0, 80)], $answers)]);
                 throw new \RuntimeException(t('Version %s was installed but the site did not work afterwards (%s). The website files have been returned to their state before the update.', (string) $m['verze'], $problem)
                     . ($stuckBefore !== null ? ' ' . $stuckBefore : ''), $stuckBefore !== null ? self::RESTORE_FAILED : 0);
             }
-            self::deleteFolder($setAside);
+            self::reached('check');
             self::cleanUpObsolete($this->root, $previous, $files);
+            InterruptedUpdate::remove(); // before the originals: a kill in between leaves only a folder for the daily clean-up
+            self::deleteFolder($setAside);
             $succeeded = true;
             self::$installedNow = true;
         } finally {
@@ -1026,8 +1097,7 @@ final class Updater
             } // N88: after a rollback that left files behind, its own mark stays
             @unlink($zip);
             self::deleteFolder($workDir);
-            flock($lock, LOCK_UN);
-            fclose($lock);
+            self::letLockGo($lock);
         }
         if (function_exists('opcache_reset')) {
             @opcache_reset();
@@ -1084,13 +1154,104 @@ final class Updater
      */
     private function setAside(string $relativePath, string $setAside, array &$written): void
     {
+        $this->keepOriginal($relativePath, $setAside);
+        $written[] = $relativePath;
+    }
+
+    /**
+     * A copy of the site's file into the set-aside folder. 4.0.4 (REL-2): a copy already there is the original of an earlier,
+     * cut-off try and wins over the file on the site (which may be of the new version); a file such a try added has no
+     * original. The copy gets its name only when it is whole – a kill half-way must not leave half a file as the original.
+     */
+    private function keepOriginal(string $relativePath, string $setAside): void
+    {
         $target = $this->root . '/' . $relativePath;
-        if (is_file($target)) {
-            if (!is_dir(dirname($setAside . '/' . $relativePath)) && !mkdir(dirname($setAside . '/' . $relativePath), 0775, true) || !copy($target, $setAside . '/' . $relativePath)) {
-                throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
+        $copy = $setAside . '/' . $relativePath;
+        if (!is_file($target) || is_file($copy) || isset($this->created[$relativePath])) {
+            return;
+        }
+        if (!is_dir(dirname($copy)) && !mkdir(dirname($copy), 0775, true) || !copy($target, $copy . self::TEMPORARY) || !rename($copy . self::TEMPORARY, $copy)) {
+            throw new \RuntimeException(t('Cannot write the file %s.', 'storage/cache'));
+        }
+    }
+
+    /**
+     * Copies a file to its place on the site. WHOLE_FILES are written next to it and renamed (4.0.4); where that is not
+     * possible (a folder that cannot be written, a link) the file is overwritten like the others. So is a file of another
+     * owner: the renamed copy would belong to PHP and the FTP account could no longer overwrite it.
+     */
+    private function writeFile(string $from, string $relativePath): bool
+    {
+        $target = $this->root . '/' . $relativePath;
+        if (in_array($relativePath, self::WHOLE_FILES, true) && !is_link($target)) {
+            $new = $target . self::TEMPORARY;
+            if (@copy($from, $new) && (!is_file($target) || (fileowner($new) === fileowner($target) && @chmod($new, (int) fileperms($target) & 0777))) && @rename($new, $target)) {
+                return true;
+            }
+            @unlink($new);
+        }
+
+        return @copy($from, $target);
+    }
+
+    /** The half-written copies of WHOLE_FILES a kill may leave. */
+    public static function removeTemporary(string $root): void
+    {
+        foreach (self::WHOLE_FILES as $relativePath) {
+            @unlink($root . '/' . $relativePath . self::TEMPORARY);
+        }
+    }
+
+    /**
+     * @param list<string> $files
+     * @return list<string> the same files, each once, those that say the version at the end (LAST_FILES)
+     */
+    private static function versionLast(array $files): array
+    {
+        return [...array_values(array_diff(array_unique($files), self::LAST_FILES)), ...array_values(array_intersect(self::LAST_FILES, $files))];
+    }
+
+    /** @return list<string> the files of a set-aside folder, as paths from the site root */
+    private static function filesIn(string $folder): array
+    {
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($folder, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $relativePath = str_replace('\\', '/', substr($file->getPathname(), strlen($folder) + 1));
+            if ($file->isFile() && !$file->isLink() && !str_ends_with($relativePath, self::TEMPORARY) && self::corePath($relativePath)) {
+                $files[] = $relativePath;
             }
         }
-        $written[] = $relativePath;
+
+        return $files;
+    }
+
+    /**
+     * Every file came back: the note of this update goes (4.0.4, REL-2). When an earlier update had left a mix and its
+     * originals were gone, the site is the same mix again – its note comes back.
+     *
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string}|null $earlier
+     * @param string|null $stuckBefore the maintenance mark this update started with (restoreFailed())
+     * @return string|null the mark that must stay: the state the site went back to is itself a mix of versions
+     */
+    private function afterRollback(?array $earlier, bool $hadOriginals, ?string $stuckBefore): ?string
+    {
+        if ($earlier !== null && !$hadOriginals) {
+            InterruptedUpdate::write($earlier);
+
+            return $stuckBefore;
+        }
+        InterruptedUpdate::remove();
+        if ($earlier === null) {
+            return $stuckBefore;
+        }
+
+        return $earlier['mark'] !== '' ? $earlier['mark'] : null; // back before the earlier try: what was true then counts
+    }
+
+    /** A point the installation got to: the tests end the process here by force (Core\TestSeams), a real site does nothing. */
+    private static function reached(string $point): void
+    {
+        TestSeams::killAt('KALETA_UPDATE_KILL', $point);
     }
 
     /**
@@ -1105,15 +1266,19 @@ final class Updater
     private function restore(array $written, string $setAside): array
     {
         $failed = [];
-        foreach (array_reverse($written) as $relativePath) {
+        // 4.0.4 (REL-2): the files that say the version go back first – a rollback cut off half-way leaves the old version, which
+        // is offered the update again
+        foreach (array_reverse(self::versionLast($written)) as $relativePath) {
             $original = $setAside . '/' . $relativePath;
             $target = $this->root . '/' . $relativePath;
-            $back = is_file($original) ? @copy($original, $target) && hash_file('sha256', $original) === hash_file('sha256', $target)
+            $back = is_file($original) ? $this->writeFile($original, $relativePath) && hash_file('sha256', $original) === hash_file('sha256', $target)
                 : !file_exists($target) || @unlink($target);
             if (!$back) {
                 $failed[] = $relativePath;
             }
+            self::reached('back:' . $relativePath);
         }
+        self::removeTemporary($this->root);
         if ($failed === []) {
             self::deleteFolder($setAside);
         }
@@ -1130,23 +1295,25 @@ final class Updater
      *
      * @param list<string> $written
      */
-    private function rollBack(array $written, string $setAside, ?Db $db, string $version): ?string
+    private function rollBack(array $written, string $setAside, ?Db $db, string $version, string $from = KALETA_VERSION): ?string
     {
+        InterruptedUpdate::phase(InterruptedUpdate::ROLLBACK);
         $folder = str_starts_with($setAside, KALETA_ROOT . '/') ? substr($setAside, strlen(KALETA_ROOT) + 1) : $setAside;
         // N3191-5: the maintenance mark goes first – a rollback that stops half-way (a time limit, a crash) leaves visitors on
         // the maintenance page and the administrator a note, not a silent mix of versions
-        $marked = self::writeMark(t('An update was being rolled back and did not finish – some files may be of the new version. The originals are in %s; upload the files of version %s over FTP, then delete storage/udrzba.lock.', $folder, KALETA_VERSION));
+        $marked = self::writeMark(t('An update was being rolled back and did not finish – some files may be of the new version. The originals are in %s; upload the files of version %s over FTP, then delete storage/udrzba.lock.', $folder, $from));
         $failed = $this->restore($written, $setAside);
         if ($failed === []) {
             return null; // install() removes the mark (or puts back an earlier one)
         }
-        $text = self::restoreFailedText(count($failed), $failed, $folder, KALETA_VERSION);
+        InterruptedUpdate::phase(InterruptedUpdate::RESTORE_FAILED); // the note stays: the next update uses the originals, the clean-up leaves them
+        $text = self::restoreFailedText(count($failed), $failed, $folder, $from);
         if (!self::writeMark($text) || !$marked) {
             $text .= ' ' . t('The maintenance page could not be switched on (storage/udrzba.lock cannot be written) – visitors may see errors until the files are fixed.');
         }
         if ($db !== null) {
             Events::record($db, 'update.restore_failed', 'error', mb_substr(t('Installing version %s failed and %d file(s) could not be put back – the originals are in %s.', $version, count($failed), $folder), 0, 255),
-                ['version' => $version, 'from' => KALETA_VERSION, 'folder' => $folder, 'count' => count($failed), 'files' => array_slice($failed, 0, 50)]);
+                ['version' => $version, 'from' => $from, 'folder' => $folder, 'count' => count($failed), 'files' => array_slice($failed, 0, 50)]);
         }
 
         return $text;
@@ -1817,12 +1984,31 @@ final class Updater
         return is_array($data['soubory'] ?? null) ? array_map('strval', $data['soubory']) : [];
     }
 
-    /** @return list<string> core files per the list of the currently installed release (system/soubory.json); empty without the list */
-    private function releaseFiles(): array
+    /**
+     * @param string|null $originals the originals of a cut-off update (4.0.4): the list of the last complete version is there when it was already overwritten
+     * @return list<string> core files per the list of the currently installed release (system/soubory.json); empty without the list
+     */
+    private function releaseFiles(?string $originals = null): array
     {
-        $data = json_decode((string) @file_get_contents($this->root . '/system/soubory.json'), true);
+        $list = '/system/soubory.json';
+        $data = json_decode((string) @file_get_contents(($originals !== null && is_file($originals . $list) ? $originals : $this->root) . $list), true);
 
         return is_array($data['soubory'] ?? null) ? array_map('strval', array_keys($data['soubory'])) : [];
+    }
+
+    /** Is it a path within the site that an update may write or delete – never the site's own files (PROTECTED_PATHS)? */
+    public static function corePath(string $relativePath): bool
+    {
+        if ($relativePath === '' || str_contains($relativePath, '..') || str_starts_with($relativePath, '/') || str_contains($relativePath, '\\') || str_contains($relativePath, "\0")) {
+            return false;
+        }
+        foreach (self::PROTECTED_PATHS as $protectedPath) {
+            if ($relativePath === $protectedPath || (str_ends_with($protectedPath, '/') && str_starts_with($relativePath, $protectedPath))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -1837,13 +2023,8 @@ final class Updater
     {
         $deleted = 0;
         foreach (array_diff($previous, $newItems) as $relativePath) {
-            if (str_contains($relativePath, '..') || str_starts_with($relativePath, '/') || str_contains($relativePath, '\\') || str_contains($relativePath, "\0")) {
+            if (!self::corePath($relativePath)) {
                 continue;
-            }
-            foreach (self::PROTECTED_PATHS as $protectedPath) {
-                if ($relativePath === $protectedPath || (str_ends_with($protectedPath, '/') && str_starts_with($relativePath, $protectedPath))) {
-                    continue 2;
-                }
             }
             $file = $root . '/' . $relativePath;
             if (is_file($file) && @unlink($file)) {
@@ -1855,7 +2036,7 @@ final class Updater
         return $deleted;
     }
 
-    private static function deleteFolder(string $folder): void
+    public static function deleteFolder(string $folder): void
     {
         if (!is_dir($folder)) {
             return;

@@ -45,6 +45,7 @@ final class Scheduler
         'report_archive' => [3600, 'any', 'Monthly report archive: the previous month stored, 24 months kept'],
         'cleanup' => [0, 'any', 'Deleting old personal data and events'],
         'trash' => [86400, 'any', 'Trash: news, pages and collection items deleted more than 30 days ago removed'], // T1 (Q5): no longer on admin requests or the Pages list
+        'update_check' => [300, 'any', 'Updates cut off by the server'], // 4.0.4 (Core\InterruptedUpdate): before the alerts, so the e-mail goes out in the same run
         'alerts' => [300, 'any', 'Alert e-mails'],
         'domain_watch' => [86400, 'any', 'Domain, certificate and mail records'],
         'security' => [86400, 'any', 'Suspending unused accounts and connections'],
@@ -166,6 +167,7 @@ final class Scheduler
                 Events::prune($app->db());
                 Firewall::cleanUp($app->db());
                 ImportLayout::prune($app->db()); // 3.33 review L4: a rebuilt page is never hashed again
+                InterruptedUpdate::cleanUp(); // 4.0.4: folders and packages a killed update left more than a day ago
 
                 return 'ok';
             },
@@ -178,6 +180,7 @@ final class Scheduler
 
                 return 'news ' . $news . ', pages ' . $pages . ', threads ' . $threads;
             },
+            'update_check' => fn (App $app): string => InterruptedUpdate::watch($app),
             'alerts' => fn (App $app): string => Alerts::run($app),
             'domain_watch' => function (App $app): string {
                 $result = (new DomainWatch())->refresh($app);

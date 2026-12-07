@@ -22,7 +22,7 @@ final class ReportSummary
     public const array CHECK_JOBS = ['domain_watch', 'security', 'cookie_scan'];
 
     /** Events that ask a person to decide something => the line they are counted on. */
-    public const array ATTENTION_EVENTS = ['update.failed' => 'updates', 'update.rolled_back' => 'updates', 'update.restore_failed' => 'updates',
+    public const array ATTENTION_EVENTS = ['update.failed' => 'updates', 'update.rolled_back' => 'updates', 'update.restore_failed' => 'updates', 'update.interrupted' => 'updates',
         'backup.failed' => 'backups', 'task.failed' => 'jobs', 'mail.failed' => 'deliveries', 'webhook.failed' => 'deliveries', 'connector.failed' => 'deliveries',
         'content.review' => 'reviews', 'security.token_reuse' => 'security', 'fleet.kit_received' => 'kits', 'addon.failed' => 'addons', 'agent_run.missed' => 'runs'];
 

@@ -24,6 +24,7 @@ final class TestSeams
         'KALETA_CONNECTORS_FAKE' => 'the base address of the fake outside services every connector calls (Core\Connectors)',
         'KALETA_CAPTCHA_VERIFY' => 'the address of the fake CAPTCHA provider (Core\Captcha)',
         'KALETA_NO_FILEINFO' => 'uploads are checked as on a server without the fileinfo extension – the signature allowlist (Core\Files::mimeOf, 3.46.2)',
+        'KALETA_UPDATE_KILL' => 'the point of an installation (a file just written, "database" …) where the process ends as if the host killed it (Core\Updater, 4.0.4)',
     ];
 
     /** The settings that send outbound calls to a fake server – http://127.0.0.1:<port> only, set only through the database. */
@@ -50,6 +51,14 @@ final class TestSeams
         $value = getenv($switch);
 
         return is_string($value) ? $value : '';
+    }
+
+    /** Ends the process by force (SIGKILL: no catch, finally or shutdown function runs) when the switch names this point; a real site does nothing. */
+    public static function killAt(string $switch, string $point): void
+    {
+        if (self::value($switch) === $point && function_exists('posix_kill')) {
+            posix_kill((int) getmypid(), 9);
+        }
     }
 
     /** A test address of ADDRESSES from the settings on a test copy; '' on a real site and for another key. */
