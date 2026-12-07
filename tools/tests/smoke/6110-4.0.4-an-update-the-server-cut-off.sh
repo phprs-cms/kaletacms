@@ -1,0 +1,190 @@
+echo "== 4.0.4 (REL-2): an update the server ended by force – seen, finished by the next run or returned to the last complete version"
+# A second site (its own files and database) is "release A": the checkout with a list of files signed by a throwaway key and an
+# own rule in .htaccess. Package B (N.99.9) changes, adds and drops files and brings a migration; package C (N.99.10) changes
+# others and its migration fails, so it always goes back. KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
+# process with SIGKILL there – as a host does: no catch, finally or shutdown function runs.
+U404_CHANNEL=$((PORT + 10)); U404="http://127.0.0.1:$((PORT + 12))"; U404_DB="${DB_NAME}_u404"; U404_DIR="$WORK/u404"; U404_SITE="$U404_DIR/site"
+U404_B="$RUN_MAJOR.99.9"; U404_C="$RUN_MAJOR.99.10"
+mkdir -p "$U404_SITE" "$U404_DIR/channel"
+u404q() { "${MYSQL[@]}" --default-character-set=utf8mb4 "$U404_DB" -N -e "$1"; }
+u404_dump() { local dump=(mysqldump -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" --single-transaction --skip-comments --no-tablespaces --default-character-set=utf8mb4); [ -n "$DB_PASS" ] && dump+=(-p"$DB_PASS")
+  case "$(mysqldump --help 2>/dev/null || true)" in *--set-gtid-purged*) dump+=(--set-gtid-purged=OFF) ;; esac; "${dump[@]}" "$DB_NAME"; }
+background_jobs hold; background_jobs settle
+"${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$U404_DB\`; CREATE DATABASE \`$U404_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci"
+u404_dump | "${MYSQL[@]}" "$U404_DB"
+background_jobs resume
+(cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' s; do case "$s" in tools/*|docs/*|integrations/*|.github/*|.claude/*|docker/*|install.php|*.md|.git*) continue ;; esac; if [ -e "$s" ]; then printf '%s\0' "$s"; fi; done | tar --null -T - -cf - | tar -xf - -C "$U404_SITE")
+mkdir -p "$U404_SITE/media" "$U404_SITE/storage/log" "$U404_SITE/storage/cache"
+cat > "$U404_DIR/release.php" <<'PHP'
+<?php
+[, $site, $web, $database, $channel, $port, $b, $c] = $argv;
+$config = require $web . '/config.php';
+$config['db']['name'] = $database;
+file_put_contents($site . '/config.php', "<?php\nreturn " . var_export($config, true) . ";\n");
+require $site . '/system/bootstrap.php';
+$pair = sodium_crypto_sign_keypair();
+$sk = sodium_crypto_sign_secretkey($pair);
+file_put_contents($site . '/system/aktualizace.pub', base64_encode(sodium_crypto_sign_publickey($pair)) . " test\n");
+file_put_contents($site . '/image/u404-dropped.txt', "only release A has it\n");
+$a = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($site, FilesystemIterator::SKIP_DOTS)) as $f) {
+    $path = substr($f->getPathname(), strlen($site) + 1);
+    if ($path !== 'system/soubory.json' && Kaleta\Core\Updater::corePath($path)) {
+        $a[$path] = (string) file_get_contents($f->getPathname());
+    }
+}
+ksort($a);
+$list = function (string $version, array $files) use ($sk): string {
+    $hashes = array_map(static fn (string $content): string => hash('sha256', $content), $files);
+
+    return (string) json_encode(['verze' => $version, 'soubory' => $hashes, 'podpis' => base64_encode(sodium_crypto_sign_detached(Kaleta\Core\Integrity::stringToSign($version, $hashes), $sk))]);
+};
+file_put_contents($site . '/system/soubory.json', $list(KALETA_VERSION, $a));
+file_put_contents($site . '/.htaccess', "# the owner's own rule\n" . $a['.htaccess']); // outside the Kaleta block: an update keeps it
+$release = function (string $version, array $changes) use ($a, $list, $channel, $port, $sk): void {
+    $files = array_diff_key($changes + $a, ['image/u404-dropped.txt' => 1]);
+    $files['system/bootstrap.php'] = (string) preg_replace("/const KALETA_VERSION = '[^']*';/", "const KALETA_VERSION = '$version';", $a['system/bootstrap.php']);
+    ksort($files);
+    $files['system/soubory.json'] = $list($version, $files);
+    $zip = new ZipArchive();
+    $zip->open("$channel/$version.zip", ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    // the files that say the version come FIRST in the package: the updater, not the package, puts them last
+    foreach (['system/bootstrap.php' => '', 'system/soubory.json' => ''] + $files as $path => $unused) {
+        $zip->addFromString($path, $files[$path]);
+    }
+    $zip->close();
+    file_put_contents("$channel/$version.json", json_encode(Kaleta\Core\Signature::signManifest(['verze' => $version, 'vydano' => date('Y-m-d'), 'url' => "http://127.0.0.1:$port/$version.zip",
+        'sha256' => hash_file('sha256', "$channel/$version.zip"), 'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'zmeny' => ['test'], 'kanal' => 'latest', 'rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => []]], $sk)));
+};
+// the block of B with its new hash in the END line (Updater::htaccessBlock), so it replaces the block of A
+$block = "# release B\n" . (string) preg_replace('/^.*?^# BEGIN Kaleta\n|^# END Kaleta.*$/ms', '', $a['.htaccess']);
+$release($b, [
+    '.htaccess' => "# BEGIN Kaleta\n$block# END Kaleta sha256:" . substr(hash('sha256', $block), 0, 16) . "\n",
+    'image/u404-added-b.txt' => "new in B\n",
+    'system/sql/migrace/9998-u404.sql' => "CREATE TABLE IF NOT EXISTS ka_u404_b (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;\n",
+    'system/src/Core/Clock.php' => $a['system/src/Core/Clock.php'] . "// release B\n",
+    'system/src/Front/Seo.php' => $a['system/src/Front/Seo.php'] . "// release B\n",
+]);
+$release($c, [
+    'image/u404-added-c.txt' => "new in C\n",
+    'system/sql/migrace/9999-u404.sql' => "ALTER TABLE ka_u404_no_such_table ADD COLUMN x INT;\n",
+    'system/src/Core/Slug.php' => $a['system/src/Core/Slug.php'] . "// release C\n",
+]);
+PHP
+php "$U404_DIR/release.php" "$U404_SITE" "$WORK/web" "$U404_DB" "$U404_DIR/channel" "$U404_CHANNEL" "$U404_B" "$U404_C"
+test_seams "$U404_SITE"
+(cd "$U404_SITE" && tar -cf "$U404_DIR/a.tar" .)
+(cd "$U404_DIR/channel" && exec php -S "127.0.0.1:$U404_CHANNEL" > /dev/null 2>&1) & U404_CHANNEL_PID=$!
+# several workers: the check after an update asks the site while the same server installs (RACE2_PID: the exit trap stops them too)
+(cd "$U404_SITE" && PHP_CLI_SERVER_WORKERS=4 exec php -S "${U404#http://}" system/dev-router.php > "$U404_DIR/server.log" 2>&1) & RACE2_PID=$!
+for i in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$U404_CHANNEL/$U404_B.json" && curl -s -o /dev/null "$U404/image/web.css" && break; sleep 0.2; done
+
+# u404_reset: release A again, with nothing left of the case before; visits start no background jobs (the database was copied
+# while they were held)
+u404_reset() {
+  find "$U404_SITE" -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar -xf "$U404_DIR/a.tar" -C "$U404_SITE"
+  u404q "DROP TABLE IF EXISTS ka_u404_b; DELETE FROM ka_events WHERE type LIKE 'update.%'; DELETE FROM ka_nastaveni WHERE promenna LIKE 'update\_%';
+    REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('db_version', '$LAST_MIGRATION'), ('site_url', '$U404'), ('update_channel', 'latest')" > /dev/null
+}
+# u404_install <version> [kill point] – the installation from the command line; prints ok, killed or the refusal
+u404_install() {
+  u404q "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$U404_CHANNEL/$1.json'), ('update_cache', ''), ('update_seen', '')" > /dev/null
+  local status=0
+  { (cd "$U404_SITE" && KALETA_UPDATE_PROBE=off KALETA_UPDATE_KILL="${2:-}" exec php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone();
+    try { (new Kaleta\Core\Updater($app->settings()))->install($app->db()); echo "ok"; } catch (RuntimeException $e) { echo "refused"; file_put_contents($argv[1], $e->getMessage()); }' -- "$U404_DIR/refusal.txt") || status=$?; } 2>/dev/null
+  [ "$status" -ne 137 ] || printf killed
+}
+u404_job() { (cd "$U404_SITE" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); echo Kaleta\Core\Scheduler::jobs()[$argv[1]][3]($app, "visit");' -- "$1"); }
+u404_tree() { (cd "$U404_SITE" && find . \( -path ./storage -o -path ./media -o -name config.php \) -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do printf '%s ' "$f"; done | xargs shasum -a 256 | shasum -a 256 | cut -c1-16); }
+# u404_site: the version the site says | its files (A, B or a mix) | the note | folders and packages left | maintenance lock
+u404_site() {
+  local tree note; tree=$(u404_tree); note=$(sed -n 's/.*"phase":"\([^"]*\)".*/\1/p' "$U404_SITE/storage/cache/aktualizace.stav" 2>/dev/null || true)
+  printf '%s|%s|%s|%s|%s' "$(sed -n "s/^const KALETA_VERSION = '\(.*\)';/\1/p" "$U404_SITE/system/bootstrap.php")" \
+    "$(case "$tree" in ("$U404_TREE_A") echo A ;; ("$U404_TREE_B") echo B ;; (*) echo mix ;; esac)" "${note:-no note}" \
+    "$(find "$U404_SITE/storage/cache" -maxdepth 1 -name 'aktualizace-*' | wc -l | tr -d ' ')" "$([ -f "$U404_SITE/storage/udrzba.lock" ] && echo lock || echo open)"
+}
+u404_events() { u404q "SELECT COUNT(*) FROM ka_events WHERE type = 'update.$1'"; }
+U404_A=$(sed -n "s/^const KALETA_VERSION = '\(.*\)';/\1/p" "$U404_SITE/system/bootstrap.php")
+U404_TREE_B=-; u404_reset; U404_TREE_A=$(u404_tree)
+
+# what an update nobody cuts off does: the reference for all the others
+U404_GOT=$(u404_install "$U404_B"); U404_TREE_B=$(u404_tree)
+expect "4.0.4: an undisturbed update leaves release B, the owner's .htaccess rule, the migration and nothing in storage/cache" \
+  "$U404_GOT|$(u404_site)|$(grep -c "owner's own rule\|release B" "$U404_SITE/.htaccess")|$([ -f "$U404_SITE/image/u404-dropped.txt" ] && echo kept || echo dropped)|$(u404q "SHOW TABLES LIKE 'ka_u404_b'")" "ok|$U404_B|B|no note|0|open|2|dropped|ka_u404_b"
+u404_reset; U404_GOT=$(u404_install "$U404_C")
+expect "4.0.4: an undisturbed update whose migration fails goes back to release A and leaves nothing" "$U404_GOT|$(u404_site)|$(u404_events failed)" "refused|$U404_A|A|no note|0|open|1"
+
+# cut off while copying: the old version, seen once, not migrated by the administration; visitors wait 10 minutes as before
+u404_reset; U404_GOT=$(u404_install "$U404_B" system/src/Core/Clock.php)
+expect "4.0.4: killed while copying – the site says the old version, the note and the originals are there (folder, work folder, package)" "$U404_GOT|$(u404_site)" "killed|$U404_A|mix|files|3|lock"
+U404_FRESH=$(curl -s -o /dev/null -w '%{http_code}' "$U404/"); touch -t "$(site_time '-11 minutes' YmdHi)" "$U404_SITE/storage/udrzba.lock"
+expect "4.0.4: … visitors see the maintenance page only for the first 10 minutes" "$U404_FRESH/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")" "503/200"
+u404q "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES, ('site_email', 'web@example.com'), ('alerts_enabled', '1'), ('alerts_email', 'u404@example.com'), ('alerts_last_sent', '0'), ('alerts_cursor', (SELECT COALESCE(MAX(id), 0) FROM ka_events e))" > /dev/null
+U404_GOT="$(u404_job update_check)/$(u404_job update_check)/$(u404_job alerts)"
+u404_mail() { { grep -l '^X-Rcpt-To: u404@example.com' "$MAIL_SINK_DIR"/*.eml 2>/dev/null || true; } | wc -l | tr -d ' '; }
+for _ in $(seq 1 25); do [ "$(u404_mail)" = 0 ] || break; sleep 0.2; done # the sink writes a file a moment after the answer
+expect "4.0.4: … the background job of a visit records one error event, the alert e-mail carries it" "$U404_GOT|$(u404_events interrupted)|$(u404_mail)$(u404q "SELECT chyba FROM ka_posta WHERE komu = 'u404@example.com' AND odeslano IS NULL")" \
+  "the update to $U404_B was cut off, reported/the update to $U404_B was cut off/sent 1|1|1"
+curl -s -b "$JAR" -o "$U404_DIR/status.html" "$U404/admin.php?module=status"; curl -s -b "$JAR" -o "$U404_DIR/backups.html" "$U404/admin.php?module=settings&tab=backups"
+expect "4.0.4: … System status and Backups and updates name both versions and say to run the update again; the update is offered" \
+  "$(grep -c 'Nedokončená aktualizace' "$U404_DIR/status.html" | sed 's/^[1-9][0-9]*$/row/')/$(grep -c "Aktualizaci z verze $U404_A na verzi $U404_B .*Spusťte aktualizaci znovu" "$U404_DIR/backups.html")/$(grep -c "name=\"verze\" value=\"$U404_B\"" "$U404_DIR/backups.html" | sed 's/^[1-9][0-9]*$/offered/')" "row/1/offered"
+expect "4.0.4: … the administration does not run the migration of the unfinished release" "$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$(u404q "SHOW TABLES LIKE 'ka_u404_b'")" "$LAST_MIGRATION/"
+# the daily clean-up: leftovers older than a day go, the originals the note names stay, nothing while an update runs
+find "$U404_SITE/storage/cache" -maxdepth 1 -name 'aktualizace-*' -exec touch -t "$(site_time '-2 days' YmdHi)" {} +
+mkdir "$U404_SITE/storage/cache/aktualizace-0123abcd" "$U404_SITE/storage/cache/aktualizace-moje"; touch -t "$(site_time '-2 days' YmdHi)" "$U404_SITE/storage/cache/aktualizace-moje"
+U404_GOT=$(cd "$U404_SITE" && php -r 'require "system/bootstrap.php"; $l = Kaleta\Core\Updater::takeLock(); $held = fopen("storage/cache/aktualizace.zamek", "c"); echo Kaleta\Core\InterruptedUpdate::cleanUp(), "/"; Kaleta\Core\Updater::letLockGo($l); echo Kaleta\Core\InterruptedUpdate::cleanUp();')
+expect "4.0.4: … the clean-up deletes the old work folder and package; a young folder, a foreign name and the originals stay; nothing while an update runs" \
+  "$U404_GOT|$(cd "$U404_SITE/storage/cache" && ls -d aktualizace-* | sed 's/[0-9a-f]\{8\}-puvodni/X-puvodni/' | LC_ALL=C sort | tr '\n' ' ')" "0/2|aktualizace-0123abcd aktualizace-X-puvodni aktualizace-moje "
+rm -rf "$U404_SITE/storage/cache/aktualizace-0123abcd" "$U404_SITE/storage/cache/aktualizace-moje"
+# … and the administrator runs the update again, with the check after it
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$U404/admin.php?module=settings&tab=backups"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$U404/admin.php?module=settings&action=update" -d "_csrf=$(csrf)" -d "verze=$U404_B"
+expect "4.0.4: the administrator's second run completes: exactly release B, the migration, no note, no leftovers" "$(u404_site)|$(u404q "SHOW TABLES LIKE 'ka_u404_b'")|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")" "$U404_B|B|no note|0|open|ka_u404_b|200"
+curl -s -b "$JAR" -o "$U404_DIR/status.html" "$U404/admin.php?module=status"
+expect "4.0.4: … and nothing is reported any more" "$(grep -c 'Nedokončená aktualizace' "$U404_DIR/status.html")/$(u404_job update_check)" "0/nothing to do"
+
+# the second run fails: back to the last COMPLETE version – not to the mix the second run found
+u404_reset; U404_GOT=$(u404_install "$U404_B" system/src/Front/Seo.php); U404_GOT="$U404_GOT|$(u404_site)|$(u404_install "$U404_C")"
+expect "4.0.4: killed, then another release fails: the rollback returns exactly release A (files of both releases gone)" "$U404_GOT|$(u404_site)" "killed|$U404_A|mix|files|3|lock|refused|$U404_A|A|no note|2|open"
+# the second run is killed too, the third fails
+u404_reset; U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_C" system/src/Core/Slug.php)/$(u404_install "$U404_C")"
+expect "4.0.4: killed twice in two releases, the third run fails: still exactly release A" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)" "killed/killed/refused|$U404_A|A|no note"
+
+# every other point. While the site says the old version, the next run of the update completes it …
+for U404_POINT in start .htaccess image/u404-added-b.txt system/soubory.json; do
+  u404_reset; U404_GOT="$(u404_install "$U404_B" "$U404_POINT")/$(u404_site | cut -d'|' -f1,3)/$(u404_install "$U404_B")"
+  expect "4.0.4: killed at $U404_POINT: the old version stays, the next run completes the update" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)|$(u404_events applied)" "killed/$U404_A|files/ok|$U404_B|B|no note|1"
+done
+# … nothing written yet: the site is complete, the job removes the note without an alarm
+u404_reset; U404_GOT="$(u404_install "$U404_B" start)/$(u404_job update_check)"
+expect "4.0.4: killed before the first file: the job finds release A complete and removes the note, no event" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)|$(u404_events interrupted)" "killed/the update to $U404_B needs nothing more|$U404_A|A|no note|0"
+# … once the new version is there, a visit (or the administration) migrates the database and the job finishes the rest
+for U404_POINT in system/bootstrap.php database check; do
+  u404_reset; U404_GOT=$(u404_install "$U404_B" "$U404_POINT"); rm -f "$U404_SITE/storage/udrzba.lock"
+  U404_GOT="$U404_GOT/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")"; curl -s -b "$JAR" -o /dev/null "$U404/admin.php"
+  U404_GOT="$U404_GOT/$(u404_job update_check)"
+  expect "4.0.4: killed at $U404_POINT: the new version finishes by itself" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)|$(u404q "SHOW TABLES LIKE 'ka_u404_b'")|$(u404_events applied)/$(u404_events interrupted)" \
+    "killed/200/the update to $U404_B needs nothing more|$U404_B|B|no note|ka_u404_b|1/0"
+done
+# … killed while going back: the old version first, the maintenance page stays (3.19.1), the next update completes and opens the site
+u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/bootstrap.php); touch -t "$(site_time '-11 minutes' YmdHi)" "$U404_SITE/storage/udrzba.lock"
+U404_GOT="$U404_GOT/$(u404_site | cut -d'|' -f1-3)/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")/$(u404_job update_check)/$(u404_install "$U404_B")"
+expect "4.0.4: killed while going back: the next update completes (without the other release's failing migration) and opens the site" \
+  "$U404_GOT|$(u404_site | cut -d'|' -f1-3,5)|$(u404_events interrupted)|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")" "killed/$U404_A|mix|rollback/503/the update to $U404_C was cut off, reported/ok|$U404_B|B|no note|open|1|200"
+# … killed when only the files the release added were left: the job removes them and opens the site
+u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/src/Core/Slug.php); U404_GOT="$U404_GOT/$(u404_site | cut -d'|' -f1-3)/$(u404_job update_check)"
+expect "4.0.4: killed while going back, every file of release A back: the job removes the added files and opens the site" \
+  "$U404_GOT|$(u404_site | cut -d'|' -f1-3,5)|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")" "killed/$U404_A|mix|rollback/the update to $U404_C needs nothing more|$U404_A|A|no note|open|200"
+
+# a note that cannot be read, or names a folder that is not the updater's, changes nothing on a working site
+u404_reset; mkdir -p "$U404_SITE/storage/zalohy/u404"; echo keep > "$U404_SITE/storage/zalohy/u404/x"; U404_GOT=""
+for U404_NOTE in '{"from":' '[]' "{\"from\":\"$U404_A\",\"to\":\"$U404_B\",\"folder\":\"../zalohy/u404\",\"time\":1,\"phase\":\"files\",\"created\":[\"config.php\"]}"; do
+  printf '%s' "$U404_NOTE" > "$U404_SITE/storage/cache/aktualizace.stav"
+  U404_GOT="$U404_GOT$(curl -s -o /dev/null -w '%{http_code}' "$U404/")/$(curl -s -b "$JAR" "$U404/admin.php?module=status" | grep -c 'Nedokončená aktualizace')/$(u404_job update_check) "
+done
+expect "4.0.4: an unreadable note or one with a foreign folder is ignored and removed" "$U404_GOT$(u404_site)|$(cat "$U404_SITE/storage/zalohy/u404/x")" \
+  "200/0/an unreadable note removed 200/0/an unreadable note removed 200/0/an unreadable note removed $U404_A|A|no note|0|open|keep"
+
+kill $(pgrep -P "$RACE2_PID") 2>/dev/null || true; kill "$RACE2_PID" "$U404_CHANNEL_PID" 2>/dev/null || true; # the workers first, they outlive their parent
+await_pids "$RACE2_PID" "$U404_CHANNEL_PID" 2>/dev/null || true; RACE2_PID=
+"${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$U404_DB\`"; rm -rf "$U404_DIR"

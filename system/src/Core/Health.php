@@ -413,6 +413,9 @@ final class Health
             // 3.19.1 (N88): a rollback left files of two versions behind – the maintenance page stays until a person fixes it
             $add(t('Operation'), t('Update rollback'), 'chyba', $stuck);
         }
+        if (($cutOff = InterruptedUpdate::message($siteSettings)) !== null) {
+            $add(t('Operation'), t('Unfinished update'), 'chyba', $cutOff); // 4.0.4 (REL-2)
+        }
         $update = (new Updater($siteSettings))->state();
         // 3.11 (UX310-3): old update information makes the Updates row amber too – never a green "up to date" next to the
         // warning; Backups and updates shows the same (Updater::staleDays)

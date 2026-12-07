@@ -1016,6 +1016,10 @@ and the sealed private files).
 Without a connection to the storage the manual way still works: upload `kaleta-….sql.gz.enc` over FTP into
 `storage/zalohy/` and the `media/` folder into the site's root, then restore it with the recovery key.
 
+**An update the server cut off (4.0.4):** when the hosting ends an update by force while it copies files, you get an alert
+e-mail, and System status and Backups and updates name both versions. Run the update again: it finishes the installation,
+and if it fails, the site goes back to the last complete version.
+
 **A new major version (3.61 → 4.0)** never installs itself. Update to 3.61 first – 4.0 installs only over it – and let it finish
 updating the database. Then Settings → Backups and updates shows what 4.0 changes: read it, tick **I have read what
 changes** and choose **Back up and update to 4.0…**. A database backup is made first; keep a copy of it and of the files

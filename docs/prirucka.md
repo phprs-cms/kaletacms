@@ -970,6 +970,10 @@ a zapečetěné soukromé soubory).
 Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sql.gz.enc` přes FTP do `storage/zalohy/` a složku
 `media/` do kořene webu a zálohu obnovte s obnovovacím klíčem.
 
+**Aktualizace přerušená serverem (4.0.4):** když hosting aktualizaci násilně ukončí během kopírování souborů, přijde vám
+upozornění e-mailem a Stav systému i Zálohy a aktualizace uvedou obě verze. Spusťte aktualizaci znovu: instalaci dokončí,
+a když se nepovede, vrátí web na poslední úplnou verzi.
+
 **Nová hlavní verze (3.61 → 4.0)** se nikdy nenainstaluje sama. Nejdřív aktualizujte na 3.61 – 4.0 jde nainstalovat jen na ni –
 a nechte ji dokončit aktualizaci databáze. Nastavení → Zálohy a aktualizace pak ukáže, co 4.0 mění: přečtěte si to,
 zaškrtněte **Přečetl(a) jsem si, co se mění** a zvolte **Zazálohovat a aktualizovat na 4.0…**. Nejdřív se vytvoří záloha

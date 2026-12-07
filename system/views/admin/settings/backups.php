@@ -10,6 +10,9 @@ $developer = fn (string $detail): string => '<details><summary>' . e(t('Details 
 <?php if (($rollbackLeft = Kaleta\Core\Updater::restoreFailed()) !== null): // 3.19.1 (N3191-4): an earlier rollback left files of two versions ?>
 <div class="hlaska hlaska-chyba"><p><?= e(t('An earlier update could not put every file back, so visitors see the maintenance page. An update that installs completely clears it; a failed one leaves it as it is.')) ?></p><p><?= e($rollbackLeft) ?></p></div>
 <?php endif ?>
+<?php if (($cutOff = Kaleta\Core\InterruptedUpdate::message($app->settings())) !== null): // 4.0.4 (REL-2): the server ended an update before it finished ?>
+<p class="hlaska hlaska-chyba"><?= e($cutOff) ?></p>
+<?php endif ?>
 <p><?= e(t('Installed version:')) ?> <strong><?= e($update['aktualni']) ?></strong><?php if ($update['nastaveno']): ?> · <?= e(t(['latest' => 'Latest channel', 'stable' => 'Stable channel', 'custom' => 'custom update source'][$update['channel']] ?? 'Latest channel')) ?><?php endif ?></p>
 <?php if (!$update['nastaveno']): ?>
 <p class="hlaska"><?= e(t('No update source is set yet. Upload a new version via FTP (overwrite all files except config.php, media/ and storage/); the database will be adjusted automatically.')) ?></p>

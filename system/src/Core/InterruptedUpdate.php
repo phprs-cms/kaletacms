@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaleta\Core;
+
+/**
+ * 4.0.4 (REL-2): an update the host ended by force (a time limit, kill -9, a restart) while Core\Updater::install ran – no
+ * catch or finally of it ran, so nobody heard that the site holds files of two versions.
+ *
+ * install() leaves a note (FILE) before it writes the first file and removes it when it ends in an orderly way. The note says
+ * the two versions, the folder with the original files and which files the update adds. While it is there and no update runs:
+ *  - the job "update_check" records update.interrupted once (the alert e-mail carries it), System status and Backups and
+ *    updates say what to do: run the update again. system/bootstrap.php is written last, so such a site still says its old
+ *    version, is offered the update and the retries of an automatic update go on;
+ *  - that second run keeps the originals of the first one, so when it fails the site returns to the last complete version;
+ *  - a site that turns out to be complete (killed only during the clean-up, or repaired over FTP) loses the note by itself.
+ * A release before 4.0.4 neither writes nor reads the note.
+ */
+final class InterruptedUpdate
+{
+    public const string FILE = KALETA_ROOT . '/storage/cache/aktualizace.stav';
+
+    /** How far the update got: the files, the database and the check after it, going back, going back left files behind (Updater::RESTORE_FAILED). */
+    public const string FILES = 'files';
+    public const string DATABASE = 'database';
+    public const string ROLLBACK = 'rollback';
+    public const string RESTORE_FAILED = 'restore-failed';
+
+    /** Leftovers of an update – folders and packages no note names – are deleted after a day. */
+    private const int KEEP_SECONDS = 86400;
+
+    /**
+     * The note, or null when there is none or it cannot be read. Nothing in it is trusted as a path: the folder must be one of
+     * the updater's own names (it is looked for only in storage/cache) and the files ones an update may write.
+     *
+     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>}|null
+     */
+    public static function read(): ?array
+    {
+        $data = is_file(self::FILE) ? json_decode((string) @file_get_contents(self::FILE), true) : null;
+        if (!is_array($data) || !is_array($data['created'] ?? null)) {
+            return null;
+        }
+        foreach (['from', 'to'] as $key) {
+            if (!is_string($data[$key] ?? null) || preg_match('/^\d[\w.-]{0,30}$/D', $data[$key]) !== 1) {
+                return null;
+            }
+        }
+        $phase = $data['phase'] ?? null;
+
+        return is_string($data['folder'] ?? null) && preg_match('/^aktualizace-[0-9a-f]{8}-puvodni$/D', $data['folder']) === 1 && is_int($data['time'] ?? null)
+            ? ['from' => $data['from'], 'to' => $data['to'], 'folder' => $data['folder'], 'time' => $data['time'],
+                'phase' => in_array($phase, [self::FILES, self::DATABASE, self::ROLLBACK, self::RESTORE_FAILED], true) ? $phase : self::FILES,
+                'created' => array_values(array_filter($data['created'], static fn (mixed $path): bool => is_string($path) && Updater::corePath($path)))]
+            : null;
+    }
+
+    /**
+     * Writes the note in one step (a new file takes the place of the old one), so a kill never leaves half of it.
+     *
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>} $note
+     */
+    public static function write(array $note): bool
+    {
+        $new = self::FILE . '.zapis';
+
+        return @file_put_contents($new, (string) json_encode($note, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) !== false && @rename($new, self::FILE);
+    }
+
+    /** The running update got further. Without a note (a caller that made none) nothing happens. */
+    public static function phase(string $phase): void
+    {
+        if (($note = self::read()) !== null) {
+            self::write(['phase' => $phase] + $note);
+        }
+    }
+
+    public static function remove(): void
+    {
+        @unlink(self::FILE);
+    }
+
+    /**
+     * The folder with the original files the note names, null when it is gone.
+     *
+     * @param array{folder: string} $note
+     */
+    public static function originals(array $note): ?string
+    {
+        $folder = dirname(self::FILE) . '/' . $note['folder'];
+
+        return is_dir($folder) && !is_link($folder) ? $folder : null;
+    }
+
+    /**
+     * Whether the update was putting the original files back when it ended.
+     *
+     * @param array{phase: string} $note
+     */
+    public static function goingBack(array $note): bool
+    {
+        return in_array($note['phase'], [self::ROLLBACK, self::RESTORE_FAILED], true);
+    }
+
+    /** Whether this is the old version with some files of the new one: the administration must not run the new migrations (one may be half a file). */
+    public static function filesUnfinished(): bool
+    {
+        return is_file(self::FILE) && (self::read()['from'] ?? '') === KALETA_VERSION;
+    }
+
+    /**
+     * The note when the site really is unfinished; null without a note and when the site is complete anyway. Asked while no
+     * update runs.
+     *
+     * - The site says the new version: its files are all there (system/bootstrap.php is written last), so it is complete once
+     *   the database is up to date. Except when the update was going back – then only the signed list of files decides.
+     * - It says the old version: complete when every file matches its signed list (nothing was written yet, everything went
+     *   back, or somebody uploaded the release over FTP). .htaccess may be the owner's own, so it must be the original one.
+     * - It says another version: somebody uploaded that one since, the note is out of date.
+     *
+     * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>}|null
+     */
+    public static function unfinished(Settings $settings): ?array
+    {
+        $note = self::read();
+        if ($note === null) {
+            return null;
+        }
+        if (KALETA_VERSION === $note['to']) {
+            $complete = !Migration::pending($settings, Migration::latest()) && (!self::goingBack($note) || (Updater::restoreFailed() === null && self::filesMatch()));
+        } elseif (KALETA_VERSION === $note['from']) {
+            $original = dirname(self::FILE) . '/' . $note['folder'] . '/.htaccess';
+            $complete = (!is_file($original) || (is_file(KALETA_ROOT . '/.htaccess') && hash_file('sha256', $original) === hash_file('sha256', KALETA_ROOT . '/.htaccess'))) && self::filesMatch();
+        } else {
+            $complete = true;
+        }
+
+        return $complete ? null : $note;
+    }
+
+    /** Do the core files match the signed list of the installed release (Core\Integrity)? .htaccess aside: the owner may have own rules in it. */
+    private static function filesMatch(): bool
+    {
+        if (!is_file(KALETA_SYSTEM . '/soubory.json')) {
+            return false; // a development copy: nothing to compare with
+        }
+        $core = Integrity::check();
+
+        return $core['stav'] !== 'chyba'
+            && array_filter([...$core['zmenene'], ...$core['chybi']], static fn (string $path): bool => $path !== '.htaccess' && Updater::corePath($path)) === [];
+    }
+
+    /**
+     * What System status and Backups and updates say, null when there is nothing to say: no note, an update running right now,
+     * or a rollback that has its own message (Updater::restoreFailed).
+     */
+    public static function message(Settings $settings): ?string
+    {
+        if (!is_file(self::FILE) || Updater::restoreFailed() !== null || Updater::installRunning() || ($note = self::unfinished($settings)) === null) {
+            return null;
+        }
+        $when = format_date((new \DateTimeImmutable())->setTimestamp($note['time']), true);
+
+        return KALETA_VERSION === $note['to']
+            ? t('The update from version %s to version %s (%s) was cut off by the server before the database changes finished. They continue by themselves when the administration loads; if this message stays, look at the database rows of System status.', $note['from'], $note['to'], $when)
+            : t('The update from version %s to version %s (%s) was cut off by the server while it was copying files, so the site may run on files of both versions. Run the update again in Settings → Backups and updates: it finishes the installation, and if it fails, it returns the site to version %s.', $note['from'], $note['to'], $when, $note['from']);
+    }
+
+    /**
+     * The background job "update_check" (Core\Scheduler). An ordinary site costs one is_file(). It holds the update lock
+     * meanwhile, so an installation never starts under its hands.
+     */
+    public static function watch(App $app): string
+    {
+        if (!is_file(self::FILE)) {
+            return 'nothing to do';
+        }
+        $lock = Updater::takeLock();
+        if ($lock === null) {
+            return 'an update is running';
+        }
+        try {
+            $note = self::read();
+            if ($note === null) {
+                self::remove();
+
+                return 'an unreadable note removed';
+            }
+            if (self::unfinished($app->settings()) === null) {
+                self::finish($app->db(), $app->settings(), $note);
+
+                return 'the update to ' . $note['to'] . ' needs nothing more';
+            }
+            // one event for one interruption: a later try that is cut off too has a newer time. A rollback that left files behind
+            // has already recorded update.restore_failed
+            $reported = $note['phase'] === self::RESTORE_FAILED
+                || (int) $app->db()->value("SELECT COUNT(*) FROM {events} WHERE type = 'update.interrupted' AND created_at >= ?", [date('Y-m-d H:i:s', $note['time'])]) > 0;
+            if (!$reported) {
+                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => KALETA_VERSION === $note['to']
+                    ? t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to'])
+                    : t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']), 'admin-');
+                Events::record($app->db(), 'update.interrupted', 'error', $text, ['version' => $note['to'], 'from' => $note['from'], 'phase' => $note['phase']]);
+            }
+
+            return 'the update to ' . $note['to'] . ' was cut off' . ($reported ? '' : ', reported');
+        } finally {
+            Updater::letLockGo($lock);
+        }
+    }
+
+    /**
+     * The site is complete after all: what the killed update had left to do. Files it added that the installed release does
+     * not have go (and, on the new version, the files only the old one had), then the maintenance lock, the note and the originals.
+     *
+     * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>} $note
+     */
+    public static function finish(?Db $db, Settings $settings, array $note): void
+    {
+        $folder = self::originals($note);
+        $list = static fn (string $file): array => (array) json_decode((string) @file_get_contents($file), true);
+        $release = $list(KALETA_SYSTEM . '/soubory.json');
+        if (in_array(KALETA_VERSION, [$note['from'], $note['to']], true) && ($release['verze'] ?? '') === KALETA_VERSION && is_array($release['soubory'] ?? null)) {
+            $before = KALETA_VERSION === $note['to'] && $folder !== null ? $list($folder . '/system/soubory.json')['soubory'] ?? [] : [];
+            Updater::cleanUpObsolete(KALETA_ROOT, [...array_map('strval', array_keys(is_array($before) ? $before : [])), ...$note['created']],
+                [...array_map('strval', array_keys($release['soubory'])), 'system/soubory.json', ...(KALETA_VERSION === $note['to'] ? ['.htaccess.kaleta-nova'] : [])]);
+        }
+        Updater::removeTemporary(KALETA_ROOT);
+        @unlink(KALETA_ROOT . '/storage/udrzba.lock');
+        self::remove();
+        if ($folder !== null) {
+            Updater::deleteFolder($folder);
+        }
+        if (KALETA_VERSION === $note['to']) {
+            $settings->set('update_probe', ''); // the one-time code of the check after the update, when it was cut off there
+            if ($db !== null) {
+                Events::record($db, 'update.applied', 'info', t('Version %s was installed (from %s).', $note['to'], $note['from']), ['version' => $note['to'], 'from' => $note['from']]);
+            }
+        }
+    }
+
+    /**
+     * The daily clean-up: working folders, packages and originals an update left in storage/cache more than a day ago. Never
+     * while an update runs, never the originals the note names, and nothing at all while a rollback that left files behind
+     * waits for a person (its originals are the only copy).
+     *
+     * @return int how many folders and packages were deleted
+     */
+    public static function cleanUp(?int $now = null): int
+    {
+        $old = array_filter(glob(dirname(self::FILE) . '/aktualizace-*') ?: [], static fn (string $path): bool => preg_match('/^aktualizace-[0-9a-f]{8}(-puvodni|\.zip)?$/D', basename($path)) === 1
+            && !is_link($path) && (int) @filemtime($path) < ($now ?? time()) - self::KEEP_SECONDS);
+        if ($old === [] || Updater::restoreFailed() !== null || ($lock = Updater::takeLock()) === null) {
+            return 0;
+        }
+        $deleted = 0;
+        try {
+            $named = self::read()['folder'] ?? '';
+            foreach ($old as $path) {
+                if (basename($path) !== $named) {
+                    is_dir($path) ? Updater::deleteFolder($path) : @unlink($path);
+                    $deleted += file_exists($path) ? 0 : 1;
+                }
+            }
+        } finally {
+            Updater::letLockGo($lock);
+        }
+
+        return $deleted;
+    }
+}

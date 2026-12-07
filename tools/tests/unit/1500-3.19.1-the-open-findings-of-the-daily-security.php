@@ -134,7 +134,7 @@ mkdir($n3191 . '/system', 0775, true);
 file_put_contents($n3191 . '/aside/system/B.php', str_repeat('old ', 100));
 file_put_contents($n3191 . '/system/B.php', 'ol'); // the copy stopped after two bytes (a full disk)
 check('[source-pin] 3.19.1 (N3191-3): the rollback list takes a file before its copy, and a truncated target comes back', [
-    strpos($n3191Updater, '$written[] = $relativePath;') < strpos($n3191Updater, "if (!copy(\$workDir . '/' . \$relativePath, \$target))"),
+    strpos($n3191Updater, '$written[] = $relativePath;') < strpos($n3191Updater, "if (!\$this->writeFile(\$workDir . '/' . \$relativePath, \$relativePath))"),
     (new ReflectionMethod(Kaleta\Core\Updater::class, 'restore'))->invoke(new Kaleta\Core\Updater((new ReflectionClass(Kaleta\Core\Settings::class))->newInstanceWithoutConstructor(), $n3191), ['system/B.php'], $n3191 . '/aside'),
     file_get_contents($n3191 . '/system/B.php') === str_repeat('old ', 100), is_dir($n3191 . '/aside')], [true, [], true, false]);
 exec('rm -rf ' . escapeshellarg($n3191));
