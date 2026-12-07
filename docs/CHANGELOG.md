@@ -4,12 +4,19 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.2 – building and moving sites: classes keep their states, a move carries the cookie bar, opening hours in the site's language (7 December 2026)
+## 4.0.3 – 4.0.1 and 4.0.2 in one release (7 December 2026)
+
+**Database 147** (no migration). 4.0.1 and 4.0.2 were not published on their own: a site on 4.0.0 gets everything of the two
+sections below with this release. On top of them:
+
+1. **Order of collection items:** the query that saves it has a constant text and takes the item numbers as a parameter. The
+   numbers were checked before too; the security check of the release does not accept a query put together from a form.
+2. **Tests:** two smoke checks no longer depend on how fast the work after a response runs.
+
+## 4.0.2 – building and moving sites: classes keep their states, a move carries the cookie bar, opening hours in the site's language (released as part of 4.0.3)
 
 **Database 147** (no migration). **MCP:** tools and parameters unchanged; `list_classes` can return `css` by state inside
 `style`, and `save_classes` and `build_from_html` report less as left out.
-
-4.0.1 was not published on its own: a site on 4.0.0 gets everything of both sections with this release.
 
 1. **Hover, pressed, tablet and phone states of a shared class keep CSS the builder has no field for** (`filter`, `float`,
    `clip-path`, an overridden colour token). Safe declarations stay and travel with the draft look, its versions, page
@@ -32,7 +39,7 @@ What each released version brought, newest first. Owner decisions that set the d
 Going back to 4.0.0: a class works there without the declarations of point 1 and loses them when it is saved; opening hours
 with Slovak, German, Polish or Hungarian day names have to be written with English or Czech ones before the rollback.
 
-## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration (released as part of 4.0.2)
+## 4.0.1 – nothing gets lost silently, and shorter daily work in the administration (released as part of 4.0.3)
 
 **Database 147** (no migration). **MCP:** tools and parameters unchanged; saving and publishing a build can report two more
 findings about a form's recipients, and the values of `get_stats` and `get_monthly_report` leave spam out.
