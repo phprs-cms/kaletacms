@@ -85,7 +85,7 @@ setting company_street 'Dlouha 5 & M6210'; setting company_postcode '602 00'; se
 M6210_COMP=$(m6210_php '[$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["typ" => "nadpis", "obsah" => ["text" => "{{jmeno}}"]], ["typ" => "citat", "obsah" => ["text" => "Quoted M6210", "autor" => "", "pozice" => "Director M6210"]]]]);
   echo $db->insert("komponenty", ["nazev" => "Comp M6210", "vlastnosti" => json_encode([["klic" => "jmeno", "popisek" => "Name", "typ" => "text", "vychozi" => "Default M6210"]]), "stavba" => json_encode($b)]);')
 m6210_php '$detail = fn (string $d): array => ["typ" => "udaje", "obsah" => ["udaj" => $d]]; $heading = ["typ" => "nadpis", "obsah" => ["text" => "Own text"]];
-  foreach (["kontakt-m6210" => ["", [$detail("adresa"), $detail("telefon"), $detail("hodiny"), ["typ" => "formular"]]], "imprint-m6210" => ["en", [$detail("tiraz")]],
+  foreach (["kontakt-m6210" => ["", [$detail("adresa"), $detail("telefon"), $detail("hodiny"), ["typ" => "formular"]]], "imprint-m6210" => ["en", [$detail("tiraz"), ["typ" => "kontejner", "obsah" => ["odkaz" => "/en/card-m6210"], "deti" => [$heading, ["typ" => "obrazek", "obsah" => ["src" => "media/2026/01/m6210.jpg", "alt" => "Photo"]]]]]],
       "komponenta-m6210" => ["", [["typ" => "komponenta", "obsah" => ["komponenta" => $argv[1], "hodnoty" => ["jmeno" => "Value M6210"]]]]], "vypis-m6210" => ["", [$heading, ["typ" => "kolekce"]]],
       "skrytyvypis-m6210" => ["", [$heading, ["typ" => "kolekce", "podminky" => ["prihlaseni" => "ano"]]]]] as $slug => [$language, $elements]) {
     [$b] = Kaleta\Builder\Build::sanitize(["v" => 1, "deti" => [["typ" => "sekce", "deti" => $elements]]]);
@@ -94,6 +94,7 @@ M6210_CODE=$(m6210_md /kontakt-m6210.md)
 expect "4.0.5: a contact page has the address, the phone and the opening hours from Business details in its plain text; the form beside them has nothing to read" \
   "$M6210_CODE|$(sed '1,/^- .*kontakt-m6210$/d' "$WORK/response" | grep -v '^$' | tr '\n' '~')" "200|Dlouha 5 & M6210~602 00 Brno~[+420 111 222 333](tel:+420111222333)~- Po-Pa 8:00-16:00~"
 expect "4.0.5: … the imprint of the English version is in English" "$(curl -s "$B/en/imprint-m6210.md" | grep -cE '^- (Registered office: Dlouha 5 & M6210|Phone: \[\+420 111 222 333\].*)$' || true)" "2"
+expect "4.0.5: … a card keeps its link and an image has its whole address, also under /en/" "$(curl -s "$B/en/imprint-m6210.md" | grep -cxF -e "## [Own text](/en/card-m6210)" -e "![Photo]($B/media/2026/01/m6210.jpg)" || true)" "2"
 expect "4.0.5: a component is in the plain text with the values of its use" "$(m6210_md /komponenta-m6210.md)|$(grep -o '[A-Za-z]* M6210' "$WORK/response" | tr '\n' ',')" "200|Value M6210,Quoted M6210,Director M6210,"
 get39 /vypis-m6210 > /dev/null; M6210_LINK=$(grep -c 'text/markdown' "$WORK/response" || true); get39 /skrytyvypis-m6210 > /dev/null
 expect "4.0.5: a page with a list of a collection has no plain text and no link to one; a list its visitors do not see does not matter" \

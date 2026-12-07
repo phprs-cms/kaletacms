@@ -30,7 +30,8 @@ final class PageText
      * - inside: no text of its own, only what is in it;
      * - nothing: no text of substance – a decoration, a way around the site, or an element that shows nothing on a page (it
      *   belongs to an item or a site part). A form and a newsletter sign-up are an invitation to act, not something to read:
-     *   whoever wants to act needs the page, and its address is in the text as the source;
+     *   whoever wants to act needs the page, and its address is in the text as the source. A form with a price estimate shows
+     *   a price, so it counts as missing (elementHtml());
      * - missing: it shows content from elsewhere or content that changes with time – such a page has no text version.
      */
     public const array ELEMENTS = [
@@ -115,6 +116,9 @@ final class PageText
             return ''; // a switched-off feature shows nothing on the page
         }
         $group = self::ELEMENTS[$type] ?? 'missing';
+        if ($type === 'formular' && in_array('odhad', array_column((array) ($p['obsah']['pole'] ?? []), 'typ'), true)) {
+            $group = 'missing'; // a price calculator: the price and what it depends on are something to read
+        }
         if ($className === null || $group === 'missing') {
             $this->complete = false;
 
@@ -133,9 +137,29 @@ final class PageText
         return match (true) {
             $group === 'text' => $this->element($type, $p) . "\n",
             $type === 'komponenta' => $this->component($p),
-            $type === 'kontejner' => (string) Elements\Container::withoutEmptyHours($this->walk($p['deti'] ?? [])),
+            $type === 'kontejner' => self::linked((string) Elements\Container::withoutEmptyHours($this->walk($p['deti'] ?? [])), (string) $p['obsah']['odkaz']),
             default => $this->walk($p['deti'] ?? []),
         };
+    }
+
+    /**
+     * A card that is a link as a whole (Elements\Container): the links inside it do not work on the page, so only the address of
+     * the card stays – on its first heading, without one on its first paragraph, else on all of it (an image).
+     */
+    private static function linked(string $html, string $link): string
+    {
+        if ($link === '' || trim($html) === '') {
+            return $html;
+        }
+        $html = (string) preg_replace('#</?a\b[^>]*>#i', '', $html);
+        foreach (['h[1-6]', 'p'] as $tag) {
+            $done = preg_replace_callback('#(<(' . $tag . ')\b[^>]*>)((?:(?!</\2>).)+)#is', fn (array $m): string => $m[1] . '<a href="' . e($link) . '">' . $m[3] . '</a>', $html, 1, $count);
+            if ($done !== null && $count === 1) {
+                return $done;
+            }
+        }
+
+        return '<a href="' . e($link) . '">' . trim($html) . "</a>\n";
     }
 
     /** @param array<string, mixed> $p */
@@ -153,7 +177,7 @@ final class PageText
     /**
      * An element of the group "text". Mostly the text the column has (BuildText); where that leaves out a part a visitor sees,
      * what the element itself prints or what the search reads (SearchText). What the page does not show (a question or a tab
-     * without a name, a button of a component without a link) is left out here too.
+     * without a name, a button of a component without a link, the labels of missing photos) is left out here too.
      *
      * @param array<string, mixed> $p
      */
@@ -173,8 +197,16 @@ final class PageText
                 return Elements\Quote::render($p, '', '', $this->k);
             case 'cenik': // with the label of the highlighted plan and the buttons
                 return str_replace('</article>', '</div>', Elements\PricingTable::render($p, '', '', $this->k));
+            case 'obrazek':
+                $o['alt'] = ($o['dekorativni'] ?? false) === true ? '' : $o['alt'];
+
+                return self::linked(BuildText::of(['deti' => [$p]]), (string) $o['odkaz']);
             case 'galerie':
+                $o['fotky'] = array_filter($o['fotky'], $named('src'));
+
+                return $o['fotky'] === [] ? '' : SearchText::of(['deti' => [$p]]);
             case 'pred_po':
+                return $o['obrazek_pred'] === '' || $o['obrazek_po'] === '' ? '' : SearchText::of(['deti' => [$p]]);
             case 'prubeh':
             case 'hodnoceni':
                 return SearchText::of(['deti' => [$p]]);

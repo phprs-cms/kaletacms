@@ -41,14 +41,15 @@ if (extension_loaded('pdo_sqlite')) {
     ];
     check('4.0.5: the text has what an anonymous visitor of the language version sees', [$u6210Words($u6210Text($u6210Build)), $u6210Words($u6210Text($u6210Build, 'en'))], ['Everyone Default', 'Everyone English Inside English']);
 
-    // every text a visitor sees in an element of the group "text" is in the text: each field gets its own word, the page is the judge
-    $u6210Lost = [];
+    // every text and link a visitor sees in an element of the group "text" is in the text, and no text the page does not have:
+    // each field gets its own word, the page is the judge
+    $u6210Lost = $u6210Extra = [];
     $u6210Fill = function (array $properties, string $prefix) use (&$u6210Fill): array {
         $content = [];
         foreach ($properties as $key => $def) {
             $content[$key] = match ($def['typ']) {
                 'text', 'inline' => 'Word' . $prefix . $key, 'radky' => "Word{$prefix}{$key}one\n- Word{$prefix}{$key}two", 'html' => "<p>Word{$prefix}{$key}</p>",
-                'obrazek' => 'media/2026/01/a.jpg', 'odkaz' => 'https://example.test/', 'prepinac' => true, 'polozky' => [$u6210Fill($def['pole'], $prefix . $key . 'x'), $u6210Fill($def['pole'], $prefix . $key . 'y')],
+                'obrazek' => 'media/2026/01/a.jpg', 'odkaz' => 'https://example.test/Word' . $prefix . $key, 'prepinac' => true, 'polozky' => [$u6210Fill($def['pole'], $prefix . $key . 'x'), $u6210Fill($def['pole'], $prefix . $key . 'y')],
                 default => $def['vychozi'] ?? '',
             };
         }
@@ -60,25 +61,38 @@ if (extension_loaded('pdo_sqlite')) {
         // the same with one field after another left empty: a part that hangs on another one (a position without a name) is not lost either
         foreach ([null, ...array_keys(array_filter($u6210Full, 'is_string'))] as $u6210Empty) {
             $u6210Element = Build::fresh($u6210Type, ($u6210Empty !== null ? [$u6210Empty => ''] : []) + $u6210Full);
-            $u6210Page = $u6210Words(Build::html(['deti' => [$u6210Element]], new Context($u6210Site)));
-            preg_match_all('/Word\w+/', (string) $u6210Page, $u6210Seen);
-            foreach (array_unique($u6210Seen[0]) as $u6210Word) {
-                if (!str_contains((string) $u6210Words($u6210Text([$u6210Element])), $u6210Word)) {
-                    $u6210Lost[] = $u6210Type . ($u6210Empty !== null ? ' without ' . $u6210Empty : '') . ': ' . $u6210Word;
-                }
+            $u6210Html = Build::html(['deti' => [$u6210Element]], new Context($u6210Site));
+            $u6210Own = (string) $u6210Text([$u6210Element]);
+            $u6210Links = fn (string $html): string => preg_match_all('/ href="([^"]+)"/', $html, $m) ? implode(' ', $m[1]) : '';
+            $u6210Found = fn (string $in): array => preg_match_all('/Word(?:(?!Word)\w)+/', $in, $m) ? array_unique($m[0]) : [];
+            $u6210Case = $u6210Type . ($u6210Empty !== null ? ' without ' . $u6210Empty : '') . ': ';
+            foreach ([array_diff($u6210Found($u6210Words($u6210Html)), $u6210Found((string) $u6210Words($u6210Own))), array_diff($u6210Found($u6210Links($u6210Html)), $u6210Found($u6210Links($u6210Own)))] as $u6210Missed) {
+                array_push($u6210Lost, ...array_map(fn (string $w): string => $u6210Case . $w, array_values($u6210Missed)));
             }
+            array_push($u6210Extra, ...array_map(fn (string $w): string => $u6210Case . $w, array_values(array_diff($u6210Found($u6210Own), $u6210Found($u6210Html)))));
         }
     }
-    check('4.0.5: no visible text of an element in the group "text" is lost', $u6210Lost, []);
+    // fine as they are: the link of a button with nothing to read, the route link of a map (the address is there), the title of a video as the text of its link, a rating that is no number
+    $u6210Fine = fn (array $cases): array => array_values(preg_grep('/^(tlacitko without text: Wordodkaz|mapa.*: Wordadresa|video.*: Wordtitulek|hodnoceni.*: Wordhodnota)$/D', $cases, PREG_GREP_INVERT));
+    check('4.0.5: no visible text or link of an element in the group "text" is lost, and none is there that the page does not have (the description of a decorative image)', [$u6210Fine($u6210Lost), $u6210Fine($u6210Extra)], [[], []]);
     check('4.0.5: an element whose content the text cannot hold, or of an unknown type, leaves the page without one – also nested; one with nothing to read does not; one a visitor does not see counts for nothing', [
         array_keys(array_filter(PageText::ELEMENTS, fn (string $group, string $t): bool => $u6210Text([$u6210('Title'), Build::fresh('sekce', [], [Build::fresh($t)])], '', $u6210App(['extensions' => 'novinky,poptavky,bookings,newsletter'])) === null, ARRAY_FILTER_USE_BOTH)),
         $u6210Text([$u6210('Title'), ['id' => 'x', 'typ' => 'brand_new', 'obsah' => []]]),
         $u6210Text([$u6210('Title'), ['podminky' => ['prihlaseni' => 'ano']] + Build::fresh('kolekce')]), $u6210Text([$u6210('Title'), ['podminky' => ['jazyky' => ['en']]] + Build::fresh('html')]),
         $u6210Words($u6210Text([$u6210('Title'), Build::fresh('novinky')], '', $u6210App(['extensions' => 'poptavky']))),
     ], [array_keys(PageText::ELEMENTS, 'missing', true), null, '<h2>Title</h2>', '<h2>Title</h2>', 'Title']);
-    check('4.0.5: what the page does not show is not in the text – a tab and a question without a name, points without an image', $u6210Text([
+    check('4.0.5: what the page does not show is not in the text – a tab and a question without a name, points, a gallery and a comparison without an image', $u6210Text([
         Build::fresh('zalozky', ['karty' => [['nazev' => '', 'obsah' => '<p>Hidden</p>']]]), Build::fresh('faq', ['polozky' => [['otazka' => '', 'odpoved' => '<p>Hidden</p>']]]), Build::fresh('hotspoty'),
+        Build::fresh('pred_po'), Build::fresh('galerie', ['popisek' => 'Hidden', 'fotky' => [['src' => '', 'alt' => 'Hidden']]]),
     ]), '');
+    $u6210Link = fn (array $children): ?string => $u6210Text([Build::fresh('kontejner', ['odkaz' => '/card?a=1&b=2'], $children)]);
+    check('4.0.5: a card that is a link keeps its address – on the heading, the first paragraph or the image; a button inside is only its text, as on the page', [
+        $u6210Link([Build::fresh('text', ['html' => '<p>Before</p>']), $u6210('Card'), Build::fresh('tlacitko', ['text' => 'More', 'odkaz' => '/elsewhere'])]), $u6210Link([Build::fresh('tlacitko', ['text' => 'More', 'odkaz' => '/elsewhere'])]),
+        $u6210Link([Build::fresh('obrazek', ['src' => 'media/a.jpg', 'alt' => 'A', 'odkaz' => '/elsewhere'])]), $u6210Link([]),
+    ], ["<p>Before</p>\n<h2><a href=\"/card?a=1&amp;b=2\">Card</a></h2>\n<p>More</p>", '<p><a href="/card?a=1&amp;b=2">More</a></p>',
+        '<a href="/card?a=1&amp;b=2"><figure><img src="media/a.jpg" alt="A"></figure></a>', '']);
+    $u6210Form = fn (string $type): ?string => $u6210Text([$u6210('Title'), Build::fresh('formular', ['pole' => [['typ' => $type, 'popisek' => 'Field']]])]);
+    check('4.0.5: a form has nothing to read, one with a price estimate does', [$u6210Form('text'), $u6210Form('odhad')], ['<h2>Title</h2>', null]);
     check('4.0.5: a damaged element leaves the page without the text, never with an error', $u6210Text([['id' => 'x', 'typ' => 'faq', 'obsah' => ['polozky' => 'broken']]]), null);
 
     // business details: each option as the element shows it, escaped

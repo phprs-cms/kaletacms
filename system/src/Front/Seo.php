@@ -342,7 +342,9 @@ final class Seo
         }
         // the tokens as Front\Kernel fills them in the page: add-ons, the cookie table, business facts
         $html = \Kaleta\Core\Privacy::fillCookieTable(\Kaleta\Extension\Registry::fillTokens((string) $this->pageHtml($page)), $this->app);
-        $text = self::htmlToMarkdown(\Kaleta\Core\Facts::fill($html, $this->app));
+        $html = \Kaleta\Core\Facts::fill($html, $this->app);
+        // a build holds an image as media/…, which the page completes (Context::image); from /en/<slug>.md it would lead nowhere
+        $text = self::htmlToMarkdown((string) preg_replace('#(<img\b[^>]*\ssrc=")(?=media/)#i', '${1}' . $this->root, $html));
         $title = \Kaleta\Core\Facts::fillText((string) $page['titulek'], $this->app);
         if (str_starts_with($text . "\n", '## ' . $title . "\n")) {
             $text = ltrim(substr($text, strlen('## ' . $title))); // the main heading of the page repeats its title
