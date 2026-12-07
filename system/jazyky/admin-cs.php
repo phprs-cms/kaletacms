@@ -9146,4 +9146,5 @@ return [
     'New media and private files are not being copied: this server copies them only from cron, and no cron is running. Set it up with the address in System status.' => 'Nová média a soukromé soubory se nekopírují: tento server je kopíruje jen z cronu a žádný neběží. Nastavte ho s adresou ze Stavu systému.',
     'An e-mail to the customer could not be delivered' => 'E-mail zákazníkovi se nepodařilo doručit',
     'E-mail to the customer not delivered: %s' => 'E-mail zákazníkovi nedoručen: %s',
+    'Leave empty. Enter a different address of the update list (the aktualizace.json file) only if you manage versions yourself.' => 'Nechte prázdné. Jinou adresu seznamu aktualizací (soubor aktualizace.json) zadejte jen tehdy, když si verze spravujete sami.',
 ];

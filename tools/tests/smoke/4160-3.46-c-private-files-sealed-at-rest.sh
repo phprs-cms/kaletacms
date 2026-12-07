@@ -72,8 +72,11 @@ expect "3.46 N165: without the recovery key nothing private leaves the server �
 app_db_settings_php 'Kaleta\Core\RecoveryKey::confirm($s, Kaleta\Core\RecoveryKey::ensure());' > /dev/null
 app_db_settings_php 'echo Kaleta\Core\RemoteBackup::syncPrivate($s, 60) ?? "";' > "$WORK/c346-sync"
 C346_PRIVATE=$(app_db_settings_php 'echo count(Kaleta\Core\RemoteBackup::privateFiles());')
+# 4.0.4: how many uploaded files are not in the encrypted format or hold a sentence of the originals – whole sentences: the four
+# characters "C346" alone turn up by chance in megabytes of encrypted data
+c346_clear() { local f n=0; for f in "$WORK/s3-c346/files"/*; do { [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" = 894b424b0d0a1a0a ] && ! grep -aqE 'C346 (contract|evidence)' "$f"; } || n=$((n + 1)); done; echo "$n"; }
 expect "3.46 N165: with the recovery key every private file goes to private/<path>.enc – the encrypted format, none of the content in the clear; the status says complete" \
-  "$(cat "$WORK/c346-sync")|$(grep -c '^PUT /c346-zalohy/private/storage/.*\.enc$' "$WORK/s3-c346/puts.log")|$(grep -c "/private/storage/requests/$C346_REQ_PATH.enc" "$WORK/s3-c346/puts.log")|$(grep -c "/private/storage/oznameni/$C346_OLD_WB.enc" "$WORK/s3-c346/puts.log")|$(head -c 8 "$WORK/s3-c346/files/$(php -r 'echo md5($argv[1]);' -- "storage/internal-files/$C346_OLD_IF.enc")" | od -An -tx1 | tr -d ' \n')|$(grep -rl 'C346' "$WORK/s3-c346/files" | wc -l | tr -d ' ')|$(sq "SELECT SUBSTRING_INDEX(hodnota, '|', -2) FROM ka_nastaveni WHERE promenna = 'remote_private_status'")|$(ls -a "$WORK/web/storage/zalohy" | grep -c '^\.upload-')" \
+  "$(cat "$WORK/c346-sync")|$(grep -c '^PUT /c346-zalohy/private/storage/.*\.enc$' "$WORK/s3-c346/puts.log")|$(grep -c "/private/storage/requests/$C346_REQ_PATH.enc" "$WORK/s3-c346/puts.log")|$(grep -c "/private/storage/oznameni/$C346_OLD_WB.enc" "$WORK/s3-c346/puts.log")|$(head -c 8 "$WORK/s3-c346/files/$(php -r 'echo md5($argv[1]);' -- "storage/internal-files/$C346_OLD_IF.enc")" | od -An -tx1 | tr -d ' \n')|$(c346_clear)|$(sq "SELECT SUBSTRING_INDEX(hodnota, '|', -2) FROM ka_nastaveni WHERE promenna = 'remote_private_status'")|$(ls -a "$WORK/web/storage/zalohy" | grep -c '^\.upload-')" \
   "|$C346_PRIVATE|1|1|894b424b0d0a1a0a|0|ok|0|0"
 : > "$WORK/s3-c346/puts.log"; app_db_settings_php 'Kaleta\Core\RemoteBackup::syncPrivate($s, 60);' > /dev/null
 expect "3.46 N165: the next run uploads nothing unchanged" "$(grep -c '/private/' "$WORK/s3-c346/puts.log")" "0"
