@@ -5,8 +5,8 @@ sq "DROP TABLE IF EXISTS ka_r6120_backup; CREATE TABLE ka_r6120_backup AS SELECT
 R6120_STORE="$WORK/web/storage/zalohy"; mkdir -p "$WORK/r6120-aside"
 for f in "$R6120_STORE/media-kopie.json" "$R6120_STORE/private-kopie.json" "$WORK/web/storage/backup-key.php"; do [ -f "$f" ] && mv "$f" "$WORK/r6120-aside/"; done
 
-# a fake S3: refuses the names listed in "refuse" (400), everything while "refuse-all" is there (403) or "busy" is there (503)
-R6120_PORT=$((PORT + 24)); R6120_S3="$WORK/s3-r6120"; mkdir -p "$R6120_S3"; printf 'bad\n' > "$R6120_S3/refuse"
+# a fake S3: refuses the names with the word in "refuse" (400; no hexadecimal word – a random suffix of an upload once was "bad98a"), everything while "refuse-all" is there (403) or "busy" is there (503)
+R6120_PORT=$((PORT + 24)); R6120_S3="$WORK/s3-r6120"; mkdir -p "$R6120_S3"; printf 'nope\n' > "$R6120_S3/refuse"
 cat > "$R6120_S3/router.php" <<'PHP'
 <?php
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
@@ -30,40 +30,40 @@ r6120_events() { sq "SELECT COUNT(*) FROM ka_events WHERE type = 'backup.failed'
 r6120_notes() { php -r '$m = json_decode((string) file_get_contents($argv[1]), true); $has = fn (array $l): array => array_filter($l, fn ($p) => str_contains((string) $p, $argv[2]), ARRAY_FILTER_USE_KEY);
   echo count($has($m["soubory"] ?? [])), "|", implode(",", array_column($has($m["nezkopirovano"] ?? []), "pokusu"));' -- "$R6120_STORE/$1-kopie.json" "$2"; }
 R6120_DIR="$WORK/web/media/0r6120"; mkdir -p "$R6120_DIR"
-echo a > "$R6120_DIR/a-bad.txt"; echo b > "$R6120_DIR/b-bad.txt"; echo z > "$R6120_DIR/z-good.txt"
+echo a > "$R6120_DIR/a-nope.txt"; echo b > "$R6120_DIR/b-nope.txt"; echo z > "$R6120_DIR/z-good.txt"
 R6120_FILES=$(app_db_php 'echo count(Kaleta\Core\SiteExport::mediaFiles());'); R6120_BEFORE=$(r6120_events media)
 
 # --- the refused files come first in the list, everything after them is copied all the same
 R6120_RUN=$(r6120_media)
 expect "REL-3: two refused files are first in the queue and every other file is copied in the same run" \
-  "$R6120_RUN|$(grep -c '^PUT /r6120/media/.* 200$' "$R6120_S3/requests.log")|$(r6120_notes media bad)|$(r6120_status remote_media_status | cut -d'|' -f2)" "error|$((R6120_FILES - 2 + 1))|0|1,1|2"
+  "$R6120_RUN|$(grep -c '^PUT /r6120/media/.* 200$' "$R6120_S3/requests.log")|$(r6120_notes media nope)|$(r6120_status remote_media_status | cut -d'|' -f2)" "error|$((R6120_FILES - 2 + 1))|0|1,1|2"
 expect "REL-3: the tiny test file that proved the storage works is deleted again" "$(grep -c '^\(PUT\|DELETE\) /r6120/media/kaleta-check.tmp 200$' "$R6120_S3/requests.log")" "2"
 r6120_media > /dev/null; R6120_RUN=$(r6120_media)
 expect "REL-3: after three tries they are given up – nothing waits, the status says so, one backup.failed event in all" \
-  "$R6120_RUN|$(r6120_notes media bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "done|0|3,3|ok, 2 file(s) could not be copied|0|1"
+  "$R6120_RUN|$(r6120_notes media nope)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "done|0|3,3|ok, 2 file(s) could not be copied|0|1"
 R6120_RUN=$(r6120_media); expect "REL-3: the next run leaves them out – no request to the storage, the status stays" "$R6120_RUN|$(wc -l < "$R6120_S3/requests.log" | tr -d ' ')|$(r6120_status remote_media_status)" "done|0|ok, 2 file(s) could not be copied|0"
-check "REL-3: Settings → Backups names the first file" 200 "/admin.php?module=settings&tab=backups" "nezkopírované soubory: 2, první je media/0r6120/a-bad.txt"
+check "REL-3: Settings → Backups names the first file" 200 "/admin.php?module=settings&tab=backups" "nezkopírované soubory: 2, první je media/0r6120/a-nope.txt"
 r6120_health() { app_db_php 'foreach (Kaleta\Core\Language::runWith("en", fn () => Kaleta\Core\Health::checks($app), "admin-") as $c) { if (str_contains($c["info"], $a[0])) { echo $c["stav"], ";"; } }' "$1"; }
 expect "REL-3: System status warns and the console hears failing, though the database copy is fine" \
   "$(r6120_health 'media: 2 file(s) could not be copied')|$(app_db_settings_php 'echo Kaleta\Fleet\Heartbeat::offsite($s, "confirmed")["status"];')" "varovani;|failing"
 
 # --- a changed file is tried again at once; "Create backup now" tries the given-up ones too
-echo changed > "$R6120_DIR/a-bad.txt"; r6120_media > /dev/null
-expect "REL-3: a given-up file that changed is tried again, the other one is not" "$(grep -c 'a-bad.txt 400$' "$R6120_S3/requests.log")|$(grep -c 'b-bad.txt' "$R6120_S3/requests.log" || true)|$(r6120_notes media bad)" "1|0|0|3,1"
+echo changed > "$R6120_DIR/a-nope.txt"; r6120_media > /dev/null
+expect "REL-3: a given-up file that changed is tried again, the other one is not" "$(grep -c 'a-nope.txt 400$' "$R6120_S3/requests.log")|$(grep -c 'b-nope.txt' "$R6120_S3/requests.log" || true)|$(r6120_notes media nope)" "1|0|0|3,1"
 : > "$R6120_S3/refuse"; proof_fresh; TOKEN=$(admin_csrf 'module=settings&tab=backups')
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=backup" -d "_csrf=$TOKEN"
-expect "REL-3: the storage takes them now – Create backup now copies both and the copy is complete" "$(r6120_notes media bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "2||ok|0|2"
+expect "REL-3: the storage takes them now – Create backup now copies both and the copy is complete" "$(r6120_notes media nope)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "2||ok|0|2"
 
 # --- a given-up file is tried once more a day later: a storage that was nearly full for a while gets it without anybody's help
 r6120_day_later() { php -r '$m = json_decode((string) file_get_contents($argv[1]), true); foreach ($m["nezkopirovano"] as &$n) { $n["kdy"] -= 86400; } unset($n); file_put_contents($argv[1], json_encode($m, JSON_UNESCAPED_SLASHES));' -- "$R6120_STORE/media-kopie.json"; }
-echo bad > "$R6120_S3/refuse"; echo late > "$R6120_DIR/late-bad.txt"; for i in 1 2 3; do r6120_media > /dev/null; done
-R6120_BEFORE=$(r6120_events media); r6120_day_later; R6120_RUN=$(r6120_media); R6120_TRIED=$(grep -c 'late-bad.txt 400$' "$R6120_S3/requests.log" || true); r6120_media > /dev/null
+echo nope > "$R6120_S3/refuse"; echo late > "$R6120_DIR/late-nope.txt"; for i in 1 2 3; do r6120_media > /dev/null; done
+R6120_BEFORE=$(r6120_events media); r6120_day_later; R6120_RUN=$(r6120_media); R6120_TRIED=$(grep -c 'late-nope.txt 400$' "$R6120_S3/requests.log" || true); r6120_media > /dev/null
 expect "REL-3: a day later a given-up file is tried once; still refused, it stays given up with no new event" \
-  "$R6120_RUN|$R6120_TRIED|$(grep -c late-bad "$R6120_S3/requests.log" || true)|$(r6120_notes media late-bad)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "done|1|0|0|3|ok, 1 file(s) could not be copied|0|0"
+  "$R6120_RUN|$R6120_TRIED|$(grep -c late-nope "$R6120_S3/requests.log" || true)|$(r6120_notes media late-nope)|$(r6120_status remote_media_status)|$(($(r6120_events media) - R6120_BEFORE))" "done|1|0|0|3|ok, 1 file(s) could not be copied|0|0"
 r6120_day_later; touch "$R6120_S3/refuse-all"; r6120_media > /dev/null; R6120_RUN=$(r6120_media)
-expect "REL-3: when the storage then takes nothing at all, it is a failure with one event, though a file was given up before" "$R6120_RUN|$(r6120_notes media late-bad)|$(r6120_status remote_media_status | sed 's/.*|//')|$(($(r6120_events media) - R6120_BEFORE))" "error|0|3|1|1"
+expect "REL-3: when the storage then takes nothing at all, it is a failure with one event, though a file was given up before" "$R6120_RUN|$(r6120_notes media late-nope)|$(r6120_status remote_media_status | sed 's/.*|//')|$(($(r6120_events media) - R6120_BEFORE))" "error|0|3|1|1"
 rm "$R6120_S3/refuse-all"; : > "$R6120_S3/refuse"; r6120_media > /dev/null
-expect "REL-3: the storage takes the given-up file now – the copy is complete without an administrator" "$(r6120_notes media late-bad)|$(r6120_status remote_media_status)" "1||ok|0"
+expect "REL-3: the storage takes the given-up file now – the copy is complete without an administrator" "$(r6120_notes media late-nope)|$(r6120_status remote_media_status)" "1||ok|0"
 
 # --- a target that takes nothing, is busy or cannot be reached: the run ends and no file loses a try
 for i in 1 2 3 4 5 6 7; do echo "$i" > "$R6120_DIR/new-$i.txt"; done
@@ -90,12 +90,12 @@ if [ "$(id -u)" != 0 ]; then # root reads everything
 fi
 
 # --- the private files share it; their names stay in Settings → Backups
-R6120_PRIVATE="$WORK/web/storage/requests/0r6120"; mkdir -p "$R6120_PRIVATE"; echo p > "$R6120_PRIVATE/bad-novak.bin"; echo q > "$R6120_PRIVATE/ok.bin"; echo bad > "$R6120_S3/refuse"
+R6120_PRIVATE="$WORK/web/storage/requests/0r6120"; mkdir -p "$R6120_PRIVATE"; echo p > "$R6120_PRIVATE/nope-novak.bin"; echo q > "$R6120_PRIVATE/ok.bin"; echo nope > "$R6120_S3/refuse"
 R6120_BEFORE=$(r6120_events private); for i in 1 2 3; do app_db_settings_php 'Kaleta\Core\RemoteBackup::syncPrivate($s, 60);' > /dev/null; done
-expect "REL-3: a private file refused three times is given up, the others are copied, one event" "$(r6120_notes private bad-novak)|$(r6120_notes private 0r6120/ok.bin)|$(r6120_status remote_private_status)|$(($(r6120_events private) - R6120_BEFORE))" "0|3|1||ok, 1 file(s) could not be copied|0|1"
-check "REL-3: Settings → Backups names the private file to the administrator" 200 "/admin.php?module=settings&tab=backups" "první je storage/requests/0r6120/bad-novak.bin"
+expect "REL-3: a private file refused three times is given up, the others are copied, one event" "$(r6120_notes private nope-novak)|$(r6120_notes private 0r6120/ok.bin)|$(r6120_status remote_private_status)|$(($(r6120_events private) - R6120_BEFORE))" "0|3|1||ok, 1 file(s) could not be copied|0|1"
+check "REL-3: Settings → Backups names the private file to the administrator" 200 "/admin.php?module=settings&tab=backups" "první je storage/requests/0r6120/nope-novak.bin"
 expect "REL-3: System status counts it; its name is in no check, event or status" \
-  "$(r6120_health 'private files: 1 file(s) could not be copied')|$(r6120_health bad-novak)|$(sq "SELECT (SELECT COUNT(*) FROM ka_events WHERE CONCAT_WS(' ', message, data) LIKE '%bad-novak%') + (SELECT COUNT(*) FROM ka_nastaveni WHERE hodnota LIKE '%bad-novak%')")" "varovani;||0"
+  "$(r6120_health 'private files: 1 file(s) could not be copied')|$(r6120_health nope-novak)|$(sq "SELECT (SELECT COUNT(*) FROM ka_events WHERE CONCAT_WS(' ', message, data) LIKE '%nope-novak%') + (SELECT COUNT(*) FROM ka_nastaveni WHERE hodnota LIKE '%nope-novak%')")" "varovani;||0"
 
 # --- REL-6: PHP on the command line cannot send an answer first, exactly like mod_php; the test server can (Notifications::answersFirst)
 echo visit > "$R6120_DIR/visit.txt"; : > "$R6120_S3/requests.log"
