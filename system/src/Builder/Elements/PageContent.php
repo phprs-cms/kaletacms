@@ -27,7 +27,7 @@ final class PageContent extends Element
     {
         return [
             // 4.0.7: only in the News item wrapper (Front\Kernel::siteParts) – the builder offers it only there
-            NewsWrapper::WITHOUT_HEADER => ['typ' => 'prepinac', 'popisek' => 'Without the header and cover – the wrapper prints {{title}}, {{date}}, {{category}} and {{image}} itself', 'vychozi' => false],
+            NewsWrapper::WITHOUT_HEADER => ['typ' => 'prepinac', 'popisek' => 'Without the news item’s own title, date, category, author and cover – the wrapper prints {{title}}, {{date}}, {{category}} and {{image}} itself', 'vychozi' => false],
         ];
     }
 

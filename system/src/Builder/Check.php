@@ -189,10 +189,10 @@ final class Check
             }
         }
         if (!NewsWrapper::withoutHeader($build)) {
-            return $titles === [] ? [] : [['id' => $titles[0], 'zprava' => t('The news item prints its title too, so the page has two main headings (h1). Turn on “Without the header and cover” in the Page content element.')]];
+            return $titles === [] ? [] : [['id' => $titles[0], 'zprava' => t('The news item prints its title too, so the page has two main headings (h1). Turn on “Without the news item’s own title, date, category, author and cover” in the Page content element.')]];
         }
         if ($titles === [] && !$component) {
-            return [['id' => $contentId, 'zprava' => t('The news item is shown without its header, but no main heading (h1) of the wrapper holds {{title}} – the page has no title. Add a Heading h1 with {{title}}.')]];
+            return [['id' => $contentId, 'zprava' => t('The news item is shown without its own title, but no main heading (h1) of the wrapper holds {{title}} – the page has no title. Add a Heading h1 with {{title}}.')]];
         }
 
         return count($headings) > 1 ? [['id' => $headings[1], 'zprava' => t('The page has more than one main heading (h1) – keep just one.')]] : [];
