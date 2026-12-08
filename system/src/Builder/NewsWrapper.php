@@ -87,15 +87,16 @@ final class NewsWrapper
     }
 
     /**
-     * Whether the wrapper places anything of the news item: a {{key}} in the content of an element, or the switch. Any other
-     * wrapper renders as before 4.0.7, also its condition "shown only when filled" (never met).
+     * Whether the wrapper needs the news item: a {{key}} in the content of an element, a condition "shown only when filled"
+     * on one of the keys (never met before 4.0.7), or the switch. Any other wrapper renders as before 4.0.7.
      *
      * @param array<string, mixed> $build
      */
     public static function isUsed(array $build): bool
     {
         foreach (self::elements($build['deti'] ?? []) as $p) {
-            if (preg_match('/\{\{(?:' . implode('|', self::keys()) . ')\}\}/', (string) json_encode($p['obsah'] ?? [])) === 1) {
+            if (preg_match('/\{\{(?:' . implode('|', self::keys()) . ')\}\}/', (string) json_encode($p['obsah'] ?? [])) === 1
+                || array_intersect((array) ($p['podminky']['vyplneno'] ?? []), self::keys()) !== []) {
                 return true;
             }
         }

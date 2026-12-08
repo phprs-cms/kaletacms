@@ -1482,9 +1482,10 @@ final class Kernel
      */
     private function newsContent(array $newsItem, array $related = []): array
     {
+        // what the editor wrote, its add-on tokens run once for both renders; the item itself stays as it is for the description and structured data
+        $shown = array_map(self::authored(...), array_filter(array_intersect_key($newsItem, ['uvod' => 1, 'text' => 1, 'faq_html' => 1, 'obrazek_popisek_html' => 1]), is_string(...))) + $newsItem;
         $render = fn (bool $header): string => $this->view->render('novinka', [
-            // what the editor wrote; the item itself stays as it is for the description and structured data
-            'novinka' => array_map(self::authored(...), array_filter(array_intersect_key($newsItem, ['uvod' => 1, 'text' => 1, 'faq_html' => 1, 'obrazek_popisek_html' => 1]), is_string(...))) + $newsItem,
+            'novinka' => $shown,
             'url' => $this->app->url(...),
             'souvisejici' => $related,
             'zahlavi' => $header,

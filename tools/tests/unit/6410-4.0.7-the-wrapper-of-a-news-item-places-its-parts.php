@@ -21,11 +21,14 @@ $w6410Build = fn (array ...$children): array => Build::sanitize(['v' => 1, 'deti
 $w6410Content = fn (bool $without = true): array => ['id' => 'cont', 'typ' => 'obsah', 'obsah' => ['bez_zahlavi' => $without]];
 $w6410Heading = fn (string $id, string $tag, string $text): array => ['id' => $id, 'typ' => 'nadpis', 'znacka' => $tag, 'obsah' => ['text' => $text]];
 $w6410Cover = fn (string $id, string $src = '{{image}}', string $priority = ''): array => ['id' => $id, 'typ' => 'obrazek', 'obsah' => ['src' => $src, 'priorita' => $priority]];
+$w6410When = fn (string $key): array => $w6410Heading('when', 'h2', 'Photo') + ['podminky' => ['vyplneno' => [$key]]];
 $w6410List = ['id' => 'list', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'tym'], 'deti' => [$w6410Heading('inlist', 'h3', '{{nazev}}'), $w6410Cover('inpict', '{{obrazek}}')]];
 
-check('4.0.7 wrapper: used with a placeholder of either language or the switch; not with the tokens of a list inside, a fact or the content alone', array_map(NewsWrapper::isUsed(...), [
+check('4.0.7 wrapper: used with a placeholder of either language, the switch or a filled condition on its keys; not with the tokens and conditions of a list inside, another key, a fact or the content alone', array_map(NewsWrapper::isUsed(...), [
     $w6410Build($w6410Heading('h', 'h2', '{{title}}'), $w6410Content(false)), $w6410Build($w6410Heading('h', 'h2', '{{datum}}'), $w6410Content(false)), $w6410Build($w6410Content()),
-    $w6410Build($w6410List, $w6410Content(false)), $w6410Build($w6410Heading('h', 'h2', '{{phone}} {{titles}}'), $w6410Content(false)), []]), [true, true, true, false, false, false]);
+    $w6410Build($w6410List, $w6410Content(false)), $w6410Build($w6410Heading('h', 'h2', '{{phone}} {{titles}}'), $w6410Content(false)), [],
+    $w6410Build($w6410When('image'), $w6410Content(false)), $w6410Build(['id' => 'sect', 'typ' => 'sekce', 'deti' => [$w6410When('kategorie')]], $w6410Content(false)), $w6410Build($w6410When('phone'), $w6410Content(false)),
+    $w6410Build(['deti' => [$w6410When('image')]] + $w6410List, $w6410Content(false))]), [true, true, true, false, false, false, true, true, false, false]);
 check('4.0.7 wrapper: covers on the page – the item and the images of the wrapper, not the ones of a list', array_map(NewsWrapper::covers(...), [
     $w6410Build($w6410Content(false)), $w6410Build($w6410Cover('i'), $w6410Content()), $w6410Build($w6410Cover('i'), $w6410Content(false)), $w6410Build($w6410List, $w6410Content())]), [[1, 0], [1, 1], [2, 1], [0, 0]]);
 check('4.0.7 wrapper: the cover above the content loads at once, unless its loading is chosen or it is below', array_map(NewsWrapper::leadImage(...), [

@@ -1,7 +1,7 @@
 echo "== 4.0.7: the News item wrapper places the title, date, category and cover itself; Page content without the header"
 background_jobs hold
 # own wrappers, language, category, cover and news; the wrappers and settings of earlier sections wait and come back at the end
-S6410_KEYS="'extensions', 'additional_languages', 'news_slug', 'url_slash', 'markdown_news', 'indexing', 'maintenance'"
+S6410_KEYS="'extensions', 'additional_languages', 'news_slug', 'url_slash', 'markdown_news', 'indexing', 'maintenance', 'addons_enabled'"
 sq "DROP TABLE IF EXISTS ka_s6410_set, ka_s6410_news; CREATE TABLE ka_s6410_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ($S6410_KEYS);
   DELETE FROM ka_nastaveni WHERE promenna IN ('news_slug', 'url_slash', 'markdown_news', 'maintenance');
   UPDATE ka_casti SET varianta = CONCAT('s6410-', typ) WHERE varianta = '' AND jazyk IN ('', 'en')" > /dev/null
@@ -28,11 +28,16 @@ s6410_part() { app_db_php '$db->run("DELETE FROM {casti} WHERE typ = ? AND jazyk
 S6410_OFF='{"id":"cont","typ":"obsah"}'; S6410_ON='{"id":"cont","typ":"obsah","obsah":{"bez_zahlavi":true}}'
 s6410_head() { printf '{"id":"%s","typ":"nadpis","znacka":"%s","obsah":{"text":"%s"}}' "$1" "$2" "$3"; }
 
-# a wrapper without the placeholders and the switch: the news item as it is, unknown tokens untouched, a "filled" condition never met
-s6410_part novinka '' "[$(s6410_head h1x h2 'Pod {{author}} {{s6410_neznamy}}'),{\"id\":\"cond\",\"typ\":\"nadpis\",\"znacka\":\"h2\",\"obsah\":{\"text\":\"Podminka\"},\"podminky\":{\"vyplneno\":[\"title\"]}},$S6410_OFF]"
+# a wrapper without the placeholders and the switch: the news item as it is, unknown tokens untouched, a "filled" condition on a field it does not have never met
+s6410_part novinka '' "[$(s6410_head h1x h2 'Pod {{author}} {{s6410_neznamy}}'),{\"id\":\"cond\",\"typ\":\"nadpis\",\"znacka\":\"h2\",\"obsah\":{\"text\":\"Podminka\"},\"podminky\":{\"vyplneno\":[\"author\"]}},$S6410_OFF]"
 s6410_get /novinky/s6410-a
 expect "4.0.7: a wrapper that places nothing leaves the news item whole: its date line, h1 and cover, the tokens as written, no filled condition met" \
   "$(s6410_has '<h1' 'class="novinka-info"' 'class="novinka-obrazek"' 'Pod {{author}} {{s6410_neznamy}}' 'Podminka')" "1 1 1 1 0"
+# nothing but a condition on the cover or the category: it reads the news item, which stays whole
+s6410_cond() { printf '{"id":"%s","typ":"nadpis","znacka":"h2","obsah":{"text":"%s"},"podminky":{"vyplneno":["%s"]}}' "$@"; }
+s6410_part novinka '' "[$(s6410_cond cond 'Ma obrazek' image),$(s6410_cond ccat 'Ma kategorii' kategorie),$S6410_OFF]"
+s6410_get /novinky/s6410-a; S6410_FILLED=$(s6410_has 'Ma obrazek' 'Ma kategorii' '<h1' 'class="novinka-obrazek"'); s6410_get /novinky/s6410-b
+expect "4.0.7: shown only when filled works without any placeholder and switch – with a cover, without one, with a category" "$S6410_FILLED|$(s6410_has 'Ma obrazek' 'Ma kategorii' '<h1')" "1 1 1 1|0 1 1"
 
 # every placeholder, English and Czech
 S6410_WRAP="[$(s6410_head ttl h1 '{{title}}'),{\"id\":\"meta\",\"typ\":\"text\",\"obsah\":{\"html\":\"<p>D:{{date}} K:<a href=\\\"{{category_url}}\\\">{{category}}</a> N:{{author}} {{s6410_neznamy}}</p>\"}},{\"id\":\"pict\",\"typ\":\"obrazek\",\"obsah\":{\"src\":\"{{image}}\",\"popisek\":\"{{image_caption}}\"}},{\"id\":\"cond\",\"typ\":\"nadpis\",\"znacka\":\"h2\",\"obsah\":{\"text\":\"Ma obrazek\"},\"podminky\":{\"vyplneno\":[\"image\"]}},$S6410_ON]"
@@ -51,6 +56,14 @@ expect "4.0.7: a news item without a cover has no image and no empty figure, the
   "$(s6410_has '<h1' 'Bez fotky S6410</h1>' 'Ma obrazek' 'src=""' '<figure')|$(cmp -s "$WORK/s6410" "$WORK/s6410-first" && echo same)" "1 1 0 0 0|same"
 s6410_part novinka '' "[$(s6410_head ttl h1 '{{nazev}}'),$(s6410_head dat h2 'K {{kategorie}} – {{kategorie_url}}'),{\"id\":\"pict\",\"typ\":\"obrazek\",\"obsah\":{\"src\":\"{{obrazek}}\",\"alt\":\"Vlastní popis\"}},$S6410_ON]"; s6410_get /novinky/s6410-a
 expect "4.0.7: the same in Czech; an own description of the image wins" "$(s6410_has 'S6410</h1>' 'K Zprávy &amp; S6410 – /novinky/kategorie/zpravy-s6410' 'alt="Vlastní popis"' 'alt="Dva')" "1 1 1 0"
+
+# the tokens of an add-on, in the wrapper and in the news item: each runs once in a view, also without the header of the item
+mkdir -p "$WORK/web/extensions/scounter" && printf '%s' '{"name":"Counter","class":"SCounter\\Ext","requires":{"api":1}}' > "$WORK/web/extensions/scounter/extension.json"
+printf '%s\n' '<?php namespace SCounter; final class Ext implements \Kaleta\Extension\ExtensionInterface { public function register(\Kaleta\Extension\Api $api): void { $api->token("calls", function (array $a): string { file_put_contents(KALETA_ROOT . "/storage/s6410-calls", "x", FILE_APPEND); return "Counted"; }); } }' > "$WORK/web/extensions/scounter/Extension.php"
+setting addons_enabled scounter; sq "UPDATE ka_novinky SET text = '<p>Telo {{ext.scounter.calls}}</p>' WHERE seo_link = 's6410-b'" > /dev/null
+s6410_part novinka '' "[$(s6410_head ttl h1 '{{title}}'),$(s6410_head tok h2 'Obalka {{ext.scounter.calls}}'),$S6410_ON]"; rm -f "$WORK/web/storage/s6410-calls"; s6410_get /novinky/s6410-b
+expect "4.0.7: the token of an add-on is filled in the wrapper and in the news item, once each" "$(s6410_has 'Telo Counted' 'Obalka Counted' '<h1')|$(cat "$WORK/web/storage/s6410-calls" 2>/dev/null)" "1 1 1|xx"
+sq "DELETE FROM ka_nastaveni WHERE promenna = 'addons_enabled'" > /dev/null; rm -rf "$WORK/web/extensions/scounter" "$WORK/web/storage/s6410-calls"
 
 # the additional language: its wrapper, its date and its category address
 s6410_part novinka en "$S6410_WRAP"; s6410_get /en/news/s6410-en
@@ -99,6 +112,9 @@ s6410_save() { mcp save_build "{\"part\":\"news_item\",\"build\":{\"v\":1,\"chil
 s6410_save ''; S6410_MISSING=$(s6410_has 'no main heading (h1) of the wrapper holds {{title}}'); s6410_save '{"type":"heading","tag":"h1","content":{"text":"{{title}}"}},'
 S6410_URL=$(php -r 'preg_match("~https?://[^\"]*preview_key=[^\"]*~", file_get_contents($argv[1]), $m); echo $m[0] ?? "";' -- "$WORK/s6410")
 expect "4.0.7 MCP: without {{title}} in an h1 the save warns in English, with it there is no such finding" "$S6410_MISSING|$(s6410_has 'main heading')" "1|0"
+mcp save_build '{"part":"news_item","build":{"v":1,"children":[{"type":"heading","tag":"h2","content":{"text":"Photo"},"conditions":{"filled":["image"]}},{"type":"page_content"}]}}' > "$WORK/response"
+s6410_text_of; S6410_KNOWN=$(s6410_has 'preview_key=' 'never show' | sed 's/^[1-9][0-9]*/saved/'); s6410_save '{"type":"heading","tag":"h1","content":{"text":"{{title}}"}},'
+expect "4.0.7 MCP: a condition on the cover alone is not reported as one that never shows" "$S6410_KNOWN" "saved 0"
 expect "4.0.7 MCP: the preview opens a news item in the draft wrapper, for whoever has the link" "$(grep -c '/novinky/[a-z0-9-]*?part=novinka&build=koncept&preview_key=' <<<"$S6410_URL" || true)|$(curl -sL -o "$WORK/s6410" "$S6410_URL"; s6410_has '<h1' 'class="novinka-info"')" "1|1 0"
 mcp get_build '{"part":"news_item"}' > "$WORK/response"; s6410_text_of; S6410_GOT=$(s6410_has '"without_header":true'); mcp builder_schema '{}' > "$WORK/response"; s6410_text_of
 expect "4.0.7 MCP: the switch reads back; the schema tells about the placeholders and the switch" "$S6410_GOT|$(s6410_has '{{title}}' 'without_header' | tr ' ' '\n' | grep -c '^[1-9]')" "1|2"
