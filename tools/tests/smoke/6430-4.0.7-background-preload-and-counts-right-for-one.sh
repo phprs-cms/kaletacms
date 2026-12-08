@@ -5,10 +5,10 @@ H6430_BASE="{\"zaklad\":{\"obrazek_pozadi\":\"$H6430_PHOTO\"}}"; H6430_TEXT='{"i
 # h6430_section <id> <style> [more keys, as ,"tridy":["a"]] [children]
 h6430_section() { printf '{"id":"%s","typ":"sekce","znacka":"section","obsah":{"sirka":"obsah"},"styl":%s%s,"deti":[%s]}' "$1" "$2" "${3:-}" "${4:-$H6430_TEXT}"; }
 h6430_page() { sq "INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, zobrazit, stavba) VALUES ('h6430-$1', 'H6430 $1', '', 0, 1, '{\"v\":1,\"deti\":[$2]}')" > /dev/null; }
-# h6430_links <path>: the media and the file of every image preload; "other" = a file the CSS of the page does not name, "-" = the CSS has the image and nothing is preloaded
+# h6430_links <path>: the media and the file of every image preload; "other" = a file the CSS of the page does not name, "-" = the CSS has the photo of this section and nothing is preloaded, "no image" = it has not (a font or an image an earlier section left does not count)
 h6430_links() { curl -s -A "Mozilla/5.0 test" -o "$WORK/h6430" "$B$1"
   php -r '$h = (string) file_get_contents($argv[1]); preg_match_all("/<link rel=\"preload\" as=\"image\" href=\"([^\"]+)\"(?: media=\"([^\"]+)\")? fetchpriority=\"high\">/", $h, $m, PREG_SET_ORDER);
-    echo substr_count($h, "as=\"image\"") === count($m) ? "" : "malformed ", implode(", ", array_map(fn (array $l): string => ($l[2] ?? "all") . (str_contains($h, "url(\"" . $l[1] . "\")") ? "" : " other"), $m)) ?: (str_contains($h, "url(\"/media/") ? "-" : "no image");' -- "$WORK/h6430"; }
+    echo substr_count($h, "as=\"image\"") === count($m) ? "" : "malformed ", implode(", ", array_map(fn (array $l): string => ($l[2] ?? "all") . (str_contains($h, "url(\"" . $l[1] . "\")") ? "" : " other"), $m)) ?: (str_contains($h, "url(\"/" . $argv[2] . "\")") ? "-" : "no image");' -- "$WORK/h6430" "$H6430_PHOTO"; }
 sq "INSERT INTO ka_tridy (nazev, styl, css, zmeneno) VALUES ('h6430-plain', '{\"zaklad\":{\"odsazeni_y\":\"l\"}}', 'letter-spacing: 1px;', '$(site_time)'), ('h6430-hides', '{\"mobil\":{\"zobrazeni\":\"none\"}}', '', '$(site_time)'),
   ('h6430-forces', '{}', 'background-image: none !important;', '$(site_time)'), ('h6430-photo', '$H6430_BASE', '', '$(site_time)')" > /dev/null
 H6430_HERO=$(h6430_section a6430 "$H6430_BASE"); H6430_NONE=$(h6430_section b6430 '{}')
