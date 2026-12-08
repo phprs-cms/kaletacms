@@ -4,6 +4,31 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.6 – everyday business work: booking requests that do not get lost, a newsletter copy, the enquiry of a closed deal (8 December 2026)
+
+**Database 147** (no migration). **MCP:** `my_work` adds the list `bookings_waiting` (without customer names), also counted in
+its `total`; `list_bookings` and `get_contact` add the key `expired`. Tools, parameters and existing keys unchanged.
+
+1. **A booking request whose time has passed** can no longer be accepted, in the administration or by Claude – before, the
+   customer could get a confirmation of a time already gone. Other times can still be proposed, and the customer can pick a
+   proposed time that is ahead. The menu badge counts only requests that can still be accepted; Bookings says how many of the
+   others are open.
+2. **Requests nobody answered are closed by Kaleta**, a day after their time and every proposed time ended, as "expired without
+   an answer". The customer gets no e-mail. Requests left open in the past are closed after the update as well, at most 200 an
+   hour. The monthly report counts them on their own, not as declined or waiting; saved reports do not change. One event
+   `booking.expired` per run.
+3. **Waiting booking requests** have a tile on the Dashboard and a list in My work, for people with the section Bookings.
+4. **Book an appointment** on an enquiry and on a customer opens a new booking with the name, e-mail and phone filled in. Details
+   left from a refused booking no longer appear in the next one.
+5. **Duplicate a newsletter** as a new draft, also one that was sent: the subject, texts, news, button and language. The copy goes
+   to everyone confirmed until you choose otherwise; the schedule and results stay with the original. News items that are not
+   published now are left out and the page says so.
+6. **The newsletter form keeps the chosen news:** saving used to drop, without a word, chosen items that were not among the 40
+   newest, and their order.
+7. **A closed deal** offers to resolve the enquiry it came from when that one is still open. Nothing is resolved by itself.
+
+Going back to 4.0.5: requests closed by Kaleta are shown there as declined; nothing reopens and nothing is sent.
+
 ## 4.0.5 – visitors and search engines: language pairs, photos from the keyboard, AI answers without training; the administration on a large monitor (7 December 2026)
 
 **Database 147** (no migration). **MCP:** `update_settings` takes the value `search_only` for `ai_crawlers`; tools, parameters,

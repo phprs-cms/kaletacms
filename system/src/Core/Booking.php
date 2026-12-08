@@ -1016,8 +1016,9 @@ final class Booking
     }
 
     /**
-     * 4.0.6: a request that waits for an answer and can still be accepted – its time is ahead (? = now, {bookings} is b). The one condition of
-     * the menu badge, the Bookings screen, the Dashboard tile, My work and the fleet report, so their numbers agree.
+     * 4.0.6: a request that waits for an answer and can still be accepted – its time is ahead (? = now, {bookings} is b).
+     * The one condition of the menu badge, the Bookings screen, the Dashboard tile, My work and the fleet report, so their
+     * numbers agree.
      */
     private const string WAITING = "b.status = 'pending' AND b.starts_at > ?";
 
