@@ -73,7 +73,8 @@ admin warns on every page until the line is removed – register a passkey again
 
 Open the builder from **Pages → Builder** (or the “Edit here” link on the site). The middle is the **canvas – the real
 page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
-a computer or a tablet; on a phone it offers the page settings and the page itself.
+a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page in one
+form, saved as a draft or published; pictures, links, forms and the layout wait for a computer.
 
 - **Adding:** click an element or a ready-made section in the Add panel, or **drag it onto the canvas** – a blue line shows
   where it will land (a frame means inside a container). Hover over a ready-made section to see its preview. The

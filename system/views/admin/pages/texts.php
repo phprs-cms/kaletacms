@@ -50,7 +50,7 @@ foreach ($sections as $section) {
 <?php if ($waiting): ?>
 <p class="hlaska hlaska-varovani"><?= e(t('The page has changes that are not on the site yet.')) ?><?= $author !== null ? ' ' . e($author) . '.' : '' ?><?= $canPublish ? ' ' . e(t('Publishing puts all of them on the site, not only the texts you change here.')) : '' ?></p>
 <?php endif ?>
-<p class="texty-uvod"><?= e(t('Pictures, links, forms, components, collection lists and the layout are changed in the builder on a computer.')) ?><?= $tokens ? ' ' . e(t('The site fills in what is in double curly brackets – leave {{…}} as it is.')) : '' ?></p>
+<p class="texty-uvod"><strong><?= bdi($title) ?></strong><br><?= e(t('Pictures, links, forms, components, collection lists and the layout are changed in the builder on a computer.')) ?><?= $tokens ? ' ' . e(t('The site fills in what is in double curly brackets – leave {{…}} as it is.')) : '' ?></p>
 <?php if ($sections === []): ?>
 <p><?= e(t('This page has no texts to change here.')) ?></p>
 <?php else: ?>
@@ -62,7 +62,8 @@ foreach ($sections as $section) {
 <h2 id="texty-<?= $s ?>"><span class="texty-poradi"><?= e(t('Section %d', $section['number'])) ?></span> <?= bdi(mb_strimwidth($section['name'], 0, 80, '…')) ?></h2>
 <?php foreach ($section['fields'] as $f):
     $field = 'text-' . str_replace('.', '-', $f['key']);
-    $label = t($f['element']) . ($f['label'] !== '' ? ' – ' . t($f['label']) : '') . ($f['item'] > 0 ? ' ' . $f['item'] : '');
+    // the label of a counter's number explains the tokens of the builder – nothing for this form
+    $label = t($f['element']) . ($f['label'] !== '' ? ' – ' . preg_replace('/ – [^–]*\{\{.*$/u', '', t($f['label'])) : '') . ($f['item'] > 0 ? ' ' . $f['item'] : '');
     $notes = (isset($errors[$f['key']]) ? ' ' . $field . '-chyba' : '') . (isset($now[$f['key']]) ? ' ' . $field . '-nyni' : '');
     $attributes = ' id="' . e($field) . '" name="texty[' . e($f['key']) . ']"' . ($notes !== '' ? ' aria-describedby="' . e(trim($notes)) . '"' : '') . (isset($errors[$f['key']]) ? ' aria-invalid="true"' : '') . $dir;
 ?>
