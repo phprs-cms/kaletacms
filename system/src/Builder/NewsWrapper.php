@@ -62,7 +62,7 @@ final class NewsWrapper
     /** A news item for the builder canvas and a shared preview of a site that has none yet. @return array<string, mixed> */
     public static function sample(): array
     {
-        return ['titulek' => '[' . t('Název') . ']', 'datum' => \Kaleta\Core\Clock::now(), 'tema_jm' => '[' . t('Category') . ']', 'tema_seo' => '', 'autor_jm' => null, 'obrazek' => '',
+        return ['titulek' => '[' . t('Titulek') . ']', 'datum' => \Kaleta\Core\Clock::now(), 'tema_jm' => '[' . t('Category') . ']', 'tema_seo' => '', 'autor_jm' => null, 'obrazek' => '',
             'uvod' => '<p>' . e(t('The page content goes here (news item, news list, 404 message).')) . '</p>', 'text' => ''];
     }
 
