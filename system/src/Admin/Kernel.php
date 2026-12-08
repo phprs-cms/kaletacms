@@ -389,7 +389,7 @@ final class Kernel
         ChangeLog::forget();
         $flashes = $request->isPost() ? count($app->session->flashTypes()) : 0;
         $response = (new $class($this))->handle($action === '' ? 'list' : $action);
-        if ($request->isPost() && $response->status === 302 && $action !== 'poradi' && !ChangeLog::wrote($ident, ...self::LOGS_AS[$ident] ?? [])
+        if ($request->isPost() && $response->status === 302 && $action !== 'poradi' && !ChangeLog::isNothingChanged() && !ChangeLog::wrote($ident, ...self::LOGS_AS[$ident] ?? [])
             && (ChangeLog::isChangedAnyway() || !in_array('chyba', array_slice($app->session->flashTypes(), $flashes), true))) {
             // every change made in the admin goes to the change log – once: a module that wrote its own row (with what it did,
             // e.g. "reply #3") is not logged again, and an action the module refused (an error message) is no change (3.23.1,

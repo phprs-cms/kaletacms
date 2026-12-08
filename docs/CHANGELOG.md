@@ -12,8 +12,8 @@ opens a news item instead of the news list. Tools, parameters and existing keys 
 1. **Change the texts of a page on your phone.** The builder needs a larger screen, but on a phone it now offers "Change the texts":
    headings, texts, button labels, lists, quotes, questions and other texts of the page in one form, section by section. Save a
    draft or, with the right to publish, publish straight away. Bold text, links and lists stay and only what you changed is written.
-   When somebody changed the page meanwhile, nothing is overwritten and what you typed stays in the form. Pictures, links, forms
-   and the layout are still changed in the builder on a computer.
+   When somebody changed the page meanwhile, nothing is overwritten and what you typed stays in the form. Pictures, the links of
+   buttons, forms and the layout are still changed in the builder on a computer.
 2. **The News item wrapper can place the title, date, category and cover itself:** `{{title}}`, `{{date}}`, `{{category}}`,
    `{{category_url}}`, `{{image}}` and `{{image_caption}}` in headings, texts, links and images; the Czech names work too. A switch
    in the element Page content then leaves out the news item's own title, date, category, author and cover. The author has no

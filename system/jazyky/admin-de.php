@@ -9428,7 +9428,7 @@ return [
     'Nothing was saved yet – correct the marked texts.' => 'Es wurde noch nichts gespeichert – korrigieren Sie die markierten Texte.',
     'The page has changes that are not on the site yet.' => 'Die Seite hat Änderungen, die noch nicht auf der Website sind.',
     'Publishing puts all of them on the site, not only the texts you change here.' => 'Beim Veröffentlichen kommen alle auf die Website, nicht nur die Texte, die Sie hier ändern.',
-    'Pictures, links, forms, components, collection lists and the layout are changed in the builder on a computer.' => 'Bilder, Links, Formulare, Komponenten, Sammlungslisten und das Layout werden im Builder am Computer geändert.',
+    'Pictures, the links of buttons, forms, components, collection lists and the layout are changed in the builder on a computer.' => 'Bilder, Links von Schaltflächen, Formulare, Komponenten, Sammlungslisten und das Layout werden im Builder am Computer geändert.',
     'The site fills in what is in double curly brackets – leave {{…}} as it is.' => 'Was in doppelten geschweiften Klammern steht, ergänzt die Website – lassen Sie {{…}} unverändert.',
     'This page has no texts to change here.' => 'Diese Seite hat keine Texte, die sich hier ändern lassen.',
     'Texts with formatting (bold, links, lists) need JavaScript; they stay as they are.' => 'Texte mit Formatierung (fett, Links, Listen) brauchen JavaScript; sie bleiben unverändert.',

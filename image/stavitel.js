@@ -2285,7 +2285,7 @@
 			if (values) { panel.append(values); }
 			return;
 		}
-		const collection = p.typ !== 'kolekce' ? elementCollection(p.id) : null;
+		const collection = p.typ !== 'kolekce' && p.typ !== 'obsah' ? elementCollection(p.id) : null; // Page content has no field to insert into
 		const hint = collection ? placeholderHint(collection) : null;
 		if (hint) { panel.append(hint); }
 		const ai = aiRewrites(p);

@@ -8,6 +8,7 @@ use Kaleta\Builder\Build;
 use Kaleta\Builder\DraftHistory;
 use Kaleta\Builder\Edits;
 use Kaleta\Builder\PageTexts;
+use Kaleta\Core\ChangeLog;
 use Kaleta\Core\Language;
 use Kaleta\Core\Response;
 
@@ -82,7 +83,7 @@ trait PageTextsActions
             'id' => (int) $target['radek']['ids'], 'title' => $target['titulek'], 'sections' => $sections, 'all' => $all, 'version' => self::computeBuildVersion($json), 'errors' => $errors, 'conflict' => $conflict,
             'now' => $now, 'lost' => array_map(fn (array $f): string => $f[0] === 'rich' ? trim(html_entity_decode(strip_tags($f[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $f[1], array_values($lost)),
             'changed' => $edited !== [], 'waiting' => $target['koncept'] !== null && $target['koncept'] !== $target['stavba'], 'author' => $e['koncept'],
-            'canPublish' => $this->app->auth()->canPublish(), 'preview' => $e['adresa'] . '?build=koncept',
+            'canPublish' => $this->app->auth()->canPublish(), 'preview' => $e['adresa'] . ($target['radek']['zobrazit'] && ($target['koncept'] === null || $target['koncept'] === $target['stavba']) ? '' : '?build=koncept'),
             'dir' => Language::dirAttribute($target['jazyk']),
         ], (string) $target['titulek']);
     }
@@ -131,6 +132,9 @@ trait PageTextsActions
     private function textsSaved(array $target, bool $edited): Response
     {
         $id = $target['parametry'];
+        if (!$edited) {
+            ChangeLog::nothingChanged(); // publishing the waiting draft writes its own row
+        }
         if ($this->request->post('publikovat') !== '1') {
             return $this->back($edited ? 'The texts are saved as a draft. The site shows them after publishing.' : 'No text was changed.', 'texts', $id);
         }

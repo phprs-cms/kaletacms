@@ -9187,7 +9187,7 @@ return [
     'Nothing was saved yet – correct the marked texts.' => 'Zatím se nic neuložilo – opravte označené texty.',
     'The page has changes that are not on the site yet.' => 'Stránka má změny, které ještě nejsou na webu.',
     'Publishing puts all of them on the site, not only the texts you change here.' => 'Publikováním se na web dostanou všechny, nejen texty, které změníte tady.',
-    'Pictures, links, forms, components, collection lists and the layout are changed in the builder on a computer.' => 'Obrázky, odkazy, formuláře, komponenty, výpisy kolekcí a rozložení se mění v builderu na počítači.',
+    'Pictures, the links of buttons, forms, components, collection lists and the layout are changed in the builder on a computer.' => 'Obrázky, odkazy tlačítek, formuláře, komponenty, výpisy kolekcí a rozložení se mění v builderu na počítači.',
     'The site fills in what is in double curly brackets – leave {{…}} as it is.' => 'Co je ve dvojitých složených závorkách, doplňuje web – {{…}} nechte, jak je.',
     'This page has no texts to change here.' => 'Tato stránka nemá texty, které by šlo změnit tady.',
     'Texts with formatting (bold, links, lists) need JavaScript; they stay as they are.' => 'Texty s formátováním (tučné písmo, odkazy, seznamy) potřebují JavaScript; zůstanou, jak jsou.',

@@ -212,6 +212,7 @@ details.st-polozka-skupina[open] > summary { margin-bottom: 8px; }
 .st-vlastnost .st-chyba-pole { grid-column: 1 / -1; margin-top: -4px; }
 .st-kontrola { margin: 8px 0 0; padding-left: 18px; }
 .st-kontrola li { margin: 4px 0; }
+.st-kontrola .st-odkaz { text-align: start; }
 /* text editor in the panel: the toolbar sticks to the top edge of the panel, not below the admin header */
 .st-pravy { --ed-lista-top: 0px; }
 /* Structure: hide in the editor and lock */

@@ -2413,6 +2413,6 @@ dl.nabidka-soucty { margin-top: 14px; }
 .texty-ulozit { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px -24px -24px; padding: 12px 24px; border-top: 1px solid var(--linka); border-radius: 0 0 var(--radius) var(--radius); background: var(--plocha); }
 .texty-ulozit button { min-height: 44px; }
 .texty-ulozit .napoveda { flex-basis: 100%; margin: 0; }
-html:has(.texty-ulozit) { scroll-padding-bottom: 120px; } /* a focused field never ends up under the save bar */
+html:has(.texty-ulozit) { scroll-padding-block: 80px 120px; } /* a focused field never ends up under the header or the save bar */
 .texty-uvod strong { color: var(--text); }
 @media (max-width: 860px) { .texty-ulozit { margin: 16px -16px -16px; padding: 12px 16px; } }

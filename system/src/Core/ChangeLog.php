@@ -15,6 +15,8 @@ final class ChangeLog
 
     private static bool $changedAnyway = false;
 
+    private static bool $nothingChanged = false;
+
     /** @return int the id of the row, 0 when it could not be written */
     public static function write(App $app, string $module, string $action, string $description = '', string $reason = ''): int
     {
@@ -89,11 +91,22 @@ final class ChangeLog
         return self::$changedAnyway;
     }
 
+    /** The form was sent back as it was ("No text was changed."): the Kernel writes no row of its own (4.0.7). */
+    public static function nothingChanged(): void
+    {
+        self::$nothingChanged = true;
+    }
+
+    public static function isNothingChanged(): bool
+    {
+        return self::$nothingChanged;
+    }
+
     /** Forgets what was written – before the next action of the same process (Admin\Kernel). */
     public static function forget(): void
     {
         self::$written = [];
-        self::$changedAnyway = false;
+        self::$changedAnyway = self::$nothingChanged = false;
     }
 
     /** Removes a row written before a change that did not happen after all (the tool refused the call). */

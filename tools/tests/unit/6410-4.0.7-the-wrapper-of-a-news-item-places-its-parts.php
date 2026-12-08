@@ -12,7 +12,7 @@ $w6410Item = ['titulek' => 'Tom & <b>Jerry</b> {{date}}', 'datum' => '2026-11-05
 $w6410Values = NewsWrapper::values($w6410Item, fn (string $path): string => '/' . $path);
 check('4.0.7 wrapper: every value under its English and Czech key, the caption as plain text', [array_map(fn (string $k): string => $w6410Values[$k][0], array_keys(NewsWrapper::KEYS)),
     array_map(fn (string $k): string => $w6410Values[$k][0], array_values(NewsWrapper::KEYS))],
-    array_fill(0, 2, ['Tom & <b>Jerry</b> {{date}}', format_date('2026-11-05 10:00:00'), 'Zprávy', '/novinky/kategorie/zpravy', '/media/a.jpg', 'Psi & kočky Foto: Jan']));
+    array_fill(0, 2, ['Tom & <b>Jerry</b> {{date}}', format_date('2026-11-05 10:00:00'), 'Zprávy', '/novinky/kategorie/zpravy', '/media/a.jpg', 'Psi & kočky · Foto: Jan']));
 check('4.0.7 wrapper: a formatted field gets the title escaped, a {{key}} inside the title is not filled again, unknown tokens stay', [
     Collections::fill('<em>{{title}}</em> {{phone}}', 'inline', $w6410Values, true), Collections::fill('{{nazev}} {{phone}} {{author}}', 'text', $w6410Values, true)],
     ['<em>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt; {{date}}</em> {{phone}}', 'Tom & <b>Jerry</b> {{date}} {{phone}} {{author}}']);

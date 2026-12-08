@@ -75,6 +75,14 @@ export default async (t) => {
       // the focused field is not under the save bar
       const covered = await p.evaluate(() => { const f = document.querySelector('#text-b407d-html').closest('.editor').querySelector('.editor-plocha'); f.focus(); f.scrollIntoView({ block: 'nearest' }); return f.getBoundingClientRect().bottom - document.querySelector('.texty-ulozit').getBoundingClientRect().top; });
       if (covered > 1) { throw new Error(`the save bar covers the focused field by ${covered} px`); }
+      // a refused text: the message leads to its field, which is not under the header
+      await caption.fill('From <od 100');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.getByRole('button', { name: 'Save draft' }).click()]);
+      await p.getByRole('link', { name: 'correct the marked texts' }).click();
+      await p.waitForTimeout(600);
+      const seen = await caption.evaluate((f) => { const b = f.labels[0].getBoundingClientRect(); const top = document.elementFromPoint(b.left + 4, b.top + 4); return top === f.labels[0] ? '' : `${Math.round(b.top)} px, ${top && top.className}`; });
+      if (seen !== '') { throw new Error(`the marked field is covered: ${seen}`); }
+      await caption.fill('Our yard');
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.getByRole('button', { name: 'Save and publish' }).click()]);
 
       const is = [stored(0, 'text'), stored(1, 'text'), stored(2, 'html'), sql(`SELECT stavba_koncept IS NULL FROM ka_stranky WHERE ids = ${id}`).trim()];

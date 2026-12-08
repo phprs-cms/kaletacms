@@ -22,7 +22,7 @@ use Kaleta\Builder\PageTexts;
  * @var bool $waiting  the draft has changes that are not on the site
  * @var ?string $author  "Draft by Jana, 21:05"
  * @var bool $canPublish
- * @var string $preview
+ * @var string $preview  the saved draft; the page on the site when nothing waits for publishing
  * @var string $dir  dir="rtl" for a right-to-left page
  */
 $marks = [];
@@ -38,7 +38,7 @@ foreach ($sections as $section) {
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to overview')) ?></a>
 	<a class="navigace" href="<?= e($module->url('edit', ['id' => $id])) ?>"><?= e(t('Page settings')) ?></a>
-	<a class="navigace" href="<?= e($preview) ?>" target="_blank" rel="noopener"><?= e(t('Preview of the saved draft')) ?></a></p>
+	<a class="navigace" href="<?= e($preview) ?>" target="_blank" rel="noopener"><?= e(t(str_contains($preview, 'build=koncept') ? 'Preview of the saved draft' : 'View on site')) ?></a></p>
 <?php if ($conflict): ?>
 <div class="hlaska hlaska-chyba" role="alert"><p><?= e(t('Someone else has edited this page in the meantime (or you opened it in another window).')) ?> <?= e(t('Nothing was saved yet. Your texts are still in the form, the others are up to date – check them and save again.')) ?></p>
 <?php if ($lost !== []): ?>
@@ -48,12 +48,12 @@ foreach ($sections as $section) {
 <?php endforeach ?>
 <?php endif ?></div>
 <?php elseif ($errors !== []): ?>
-<p class="hlaska hlaska-chyba" role="alert"><?= e(t('Nothing was saved yet – correct the marked texts.')) ?></p>
+<p class="hlaska hlaska-chyba" role="alert"><a href="#text-<?= e(str_replace('.', '-', (string) array_key_first($errors))) ?>-pole"><?= e(t('Nothing was saved yet – correct the marked texts.')) ?></a></p>
 <?php endif ?>
 <?php if ($waiting): ?>
 <p class="hlaska hlaska-varovani"><?= e(t('The page has changes that are not on the site yet.')) ?><?= $author !== null ? ' ' . e($author) . '.' : '' ?><?= $canPublish ? ' ' . e(t('Publishing puts all of them on the site, not only the texts you change here.')) : '' ?></p>
 <?php endif ?>
-<p class="texty-uvod"><strong><?= bdi($title) ?></strong><br><?= e(t('Pictures, links, forms, components, collection lists and the layout are changed in the builder on a computer.')) ?><?= $tokens ? ' ' . e(t('The site fills in what is in double curly brackets – leave {{…}} as it is.')) : '' ?></p>
+<p class="texty-uvod"><strong><?= bdi($title) ?></strong><br><?= e(t('Pictures, the links of buttons, forms, components, collection lists and the layout are changed in the builder on a computer.')) ?><?= $tokens ? ' ' . e(t('The site fills in what is in double curly brackets – leave {{…}} as it is.')) : '' ?></p>
 <?php if ($sections === []): ?>
 <p><?= e(t('This page has no texts to change here.')) ?></p>
 <?php else: ?>
@@ -75,7 +75,7 @@ foreach ($sections as $section) {
 <div class="texty-pole"><p class="texty-popisek"><?= e($label) ?></p>
 	<p class="texty-jinde"<?= $dir ?>><?= e($f['value']) ?>…</p><span class="napoveda"><?= e(t('This text has a table, a picture or other content that is changed in the builder on a computer.')) ?></span></div>
 <?php else: ?>
-<div class="texty-pole<?= $f['kind'] === 'rich' ? ' texty-formatovany' : '' ?>"><label for="<?= e($field) ?>"><?= e($label) ?></label>
+<div class="texty-pole<?= $f['kind'] === 'rich' ? ' texty-formatovany' : '' ?>"<?= isset($errors[$f['key']]) ? ' id="' . e($field) . '-pole"' : '' /* the field itself is hidden behind its editor */ ?>><label for="<?= e($field) ?>"><?= e($label) ?></label>
 <?php if ($f['kind'] === 'rich'): ?>
 	<textarea class="textbox" data-editor="<?= $f['type'] === 'html' ? 'texty' : 'radek' ?>"<?= $attributes ?>><?= e($f['value']) ?></textarea>
 <?php elseif ($f['type'] === 'text'): ?>

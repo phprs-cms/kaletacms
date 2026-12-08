@@ -50,7 +50,7 @@ final class NewsWrapper
             'category' => [(string) $newsItem['tema_jm'], 'text'],
             'category_url' => [$url('novinky/kategorie/' . $newsItem['tema_seo']), 'odkaz'],
             'image' => [(string) $newsItem['obrazek'], 'obrazek'],
-            'image_caption' => [trim(html_entity_decode(strip_tags((string) ($newsItem['obrazek_popisek_html'] ?? '')), ENT_QUOTES | ENT_HTML5)), 'text'],
+            'image_caption' => [trim(html_entity_decode(strip_tags(str_replace(' <span', ' · <span', (string) ($newsItem['obrazek_popisek_html'] ?? ''))) /* the caption · Photo: the author */, ENT_QUOTES | ENT_HTML5)), 'text'],
         ];
         foreach (self::KEYS as $key => $czech) {
             $values[$czech] = $values[$key];

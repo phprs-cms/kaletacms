@@ -20,11 +20,12 @@ s6420_send() { php -r '
 s6420_text() { sq "SELECT JSON_UNQUOTE(JSON_EXTRACT($1, '\$.deti[0].deti[$2].obsah.$3')) FROM ka_stranky WHERE ids = $S6420_P"; }
 s6420_state() { sq "SELECT CONCAT(stavba_koncept IS NULL, '|', SHA2(COALESCE(stavba_koncept, stavba), 256)) FROM ka_stranky WHERE ids = $S6420_P"; }
 
-s6420_open; S6420_BEFORE=$(s6420_state)
+s6420_open; S6420_BEFORE=$(s6420_state); S6420_ROWS=$(sq "SELECT COALESCE(MAX(idp), 0) FROM ka_protokol")
+expect "4.0.7 texts: with nothing to publish the link leads to the page on the site" "$(grep -c 'href="/s6420" target' "$WORK/response")" 1
 expect "4.0.7 texts: every text of the page with its label, a formatted one for the editor, no link address among the fields" \
   "$(grep -c '<label for="text-' "$WORK/response")|$(grep -o 'data-editor="[a-z]*"' "$WORK/response" | sort | uniq -c | tr -s ' \n' ' ')|$(grep -c 'name="texty\[[a-z0-9]*\.odkaz' "$WORK/response" || true)|$(grep -c 'for="text-nadp-text"' "$WORK/response")" "124| 1 data-editor=\"radek\" 1 data-editor=\"texty\" |0|1"
 S6420_STATUS=$(s6420_send)
-expect "4.0.7 texts: the form sent back unchanged writes nothing – no draft, the same build" "$S6420_STATUS|$(s6420_state)" "302|$S6420_BEFORE"
+expect "4.0.7 texts: the form sent back unchanged writes nothing – no draft, the same build, no row in the change log" "$S6420_STATUS|$(s6420_state)|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'pages' AND idp > $S6420_ROWS")" "302|$S6420_BEFORE|0"
 
 s6420_open; s6420_send 'texty[prvni.html]=One
 two
@@ -47,7 +48,7 @@ expect "4.0.7 texts: 120 edited elements in one save are all written" "$(sq "SEL
 # a text the element cannot hold: nothing is saved and the typed text stays
 s6420_open; S6420_BEFORE=$(s6420_state); S6420_STATUS=$(s6420_send 'texty[tlac1.text]=under <5 kg' 'texty[tlac2.text]=Good one')
 expect "4.0.7 texts: a text that would be cut is refused at its field, nothing is saved and what was typed stays in the form" \
-  "$S6420_STATUS|$(s6420_state)|$(grep -c 'id="text-tlac1-text-chyba"' "$WORK/response")|$(grep -c 'value="under &lt;5 kg"' "$WORK/response")|$(grep -c 'value="Good one"' "$WORK/response")|$(grep -c 'data-unsaved-changed' "$WORK/response")" "200|$S6420_BEFORE|1|1|1|1"
+  "$S6420_STATUS|$(s6420_state)|$(grep -c 'id="text-tlac1-text-chyba"' "$WORK/response")|$(grep -c 'value="under &lt;5 kg"' "$WORK/response")|$(grep -c 'value="Good one"' "$WORK/response")|$(grep -c 'data-unsaved-changed' "$WORK/response")|$(grep -c 'href="#text-tlac1-text-pole"' "$WORK/response")|$(grep -c 'id="text-tlac1-text-pole"' "$WORK/response")" "200|$S6420_BEFORE|1|1|1|1|1|1"
 
 # someone else saves the draft while the form is open
 s6420_open
