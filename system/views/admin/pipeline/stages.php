@@ -44,7 +44,7 @@ for ($i = 0, $free = min(Pipeline::NEW_STAGE_ROWS, Deals::MAX_STAGES - count($ro
 <?php endforeach ?>
 	</select></td>
 	<td class="cislo" data-popisek="<?= e(t('Deals')) ?>"><?= $row['key'] !== '' ? format_count($deals) : '' ?></td>
-	<td data-popisek="<?= e(t('Remove')) ?>"><?php if ($row['key'] === ''): ?><span class="napoveda"><?= e(t('new')) ?></span><?php elseif ($deals > 0): ?><span class="napoveda"><?= e(t('%d deals – move them first', $deals)) ?></span><?php else: /* 3.44 (U58): a visible, 40 px tall choice instead of a bare 13 px box */ ?><label class="odebrat-volba"><input type="checkbox" name="remove[]" value="<?= $i ?>"> <span aria-hidden="true"><?= e(t('Remove')) ?></span><span class="navod-skryte"><?= e(t('Remove “%s”', $row['label'])) ?></span></label><?php endif ?></td>
+	<td data-popisek="<?= e(t('Remove')) ?>"><?php if ($row['key'] === ''): ?><span class="napoveda"><?= e(t('new')) ?></span><?php elseif ($deals > 0): ?><span class="napoveda"><?= e(t('deals: %d – move them first', $deals)) ?></span><?php else: /* 3.44 (U58): a visible, 40 px tall choice instead of a bare 13 px box */ ?><label class="odebrat-volba"><input type="checkbox" name="remove[]" value="<?= $i ?>"> <span aria-hidden="true"><?= e(t('Remove')) ?></span><span class="navod-skryte"><?= e(t('Remove “%s”', $row['label'])) ?></span></label><?php endif ?></td>
 </tr>
 <?php endforeach ?>
 </tbody>

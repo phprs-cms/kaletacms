@@ -101,7 +101,7 @@
 <?php endforeach ?>
 </div>
 <h2><?= e(t('Last calls')) ?></h2>
-<?php if ($queue > 0): ?><p class="smltxt"><?= e(t('%d deliveries are waiting or being retried.', $queue)) ?></p><?php endif ?>
+<?php if ($queue > 0): ?><p class="smltxt"><?= e(t('Deliveries waiting or being retried: %d.', $queue)) ?></p><?php endif ?>
 <?php if ($log === []): ?>
 <p class="smltxt"><?= e(t('No calls yet.')) ?></p>
 <?php else: ?>

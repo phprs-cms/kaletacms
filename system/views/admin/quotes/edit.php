@@ -173,7 +173,7 @@ foreach ($lines as $line) {
 <div class="zaznam-dvojice">
 	<div class="zaznam-pole"><label for="nabidka-sada"><?= e(t('Insert a line set')) ?></label><select id="nabidka-sada" name="line_set"><option value="">—</option>
 <?php foreach ($lineSets as $set): ?>
-		<option value="<?= (int) $set['id'] ?>"><?= e($set['name'] . ' · ' . t('%d lines', $set['lines'])) ?></option>
+		<option value="<?= (int) $set['id'] ?>"><?= e($set['name'] . ' · ' . t('lines: %d', $set['lines'])) ?></option>
 <?php endforeach ?>
 	</select></div>
 </div>
@@ -199,7 +199,7 @@ foreach ($lines as $line) {
 	<dt><?= e(t('VAT')) ?></dt><dd data-quote-sum-vat><?= e($money($q['totals']['vat'])) ?></dd>
 	<dt><?= e(t('Total with VAT')) ?></dt><dd data-quote-sum-gross><strong><?= e($money($q['totals']['gross'])) ?></strong></dd>
 </dl>
-<p class="napoveda" data-quote-sum-note><?= $q['totals']['unpriced'] > 0 ? e(t('%d lines have no price yet – the quote cannot be sent until you fill them.', $q['totals']['unpriced'])) : e(t('Totals as saved; they change as you type and are computed again when you save.')) ?></p>
+<p class="napoveda" data-quote-sum-note><?= $q['totals']['unpriced'] > 0 ? e(t('Lines without a price: %d – the quote cannot be sent until you fill them.', $q['totals']['unpriced'])) : e(t('Totals as saved; they change as you type and are computed again when you save.')) ?></p>
 </section>
 
 <section class="zaznam-panel" aria-labelledby="nabidka-texty">
