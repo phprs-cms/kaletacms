@@ -39,6 +39,11 @@ H6430_SERVICE=$(sq "INSERT INTO ka_booking_services (name, duration_min, buffer_
 H6430_STAFF=$(sq "INSERT INTO ka_booking_staff (name, email, active) VALUES ('Person H6430', 'person-h6430@example.com', 1); SELECT LAST_INSERT_ID();")
 sq "INSERT INTO ka_bookings (service_id, staff_id, starts_at, ends_at, name, email, status, token_hash, created_at) VALUES ($H6430_SERVICE, $H6430_STAFF, '$(site_time '+5 days')', '$(site_time '+5 days +1 hour')', 'Customer H6430', 'h6430@example.com', 'pending', SHA2('token-h6430', 256), '$(site_time)')" > /dev/null
 expect "4.0.7: the notice about waiting requests is right for one" "$(admin_page_as 'module=bookings')|$(response_has 'Žádosti čekající na vaši odpověď: 1.')" "200|1"
+# the People list in English with one person not linked to an account
+sq "DROP TABLE IF EXISTS ka_h6430_staff; CREATE TABLE ka_h6430_staff AS SELECT id FROM ka_booking_staff WHERE active = 1 AND id <> $H6430_STAFF; UPDATE ka_booking_staff SET active = 0 WHERE id <> $H6430_STAFF" > /dev/null
+H6430_LANG=$(sq "SELECT jazyk FROM ka_uzivatele WHERE user = 'admin'"); sq "UPDATE ka_uzivatele SET jazyk = 'en' WHERE user = 'admin'" > /dev/null
+expect "4.0.7: the notice about people without an account is right for one" "$(admin_page_as 'module=bookings&action=staff')|$(response_has 'People not linked to an account: 1 –')" "200|1"
+sq "UPDATE ka_uzivatele SET jazyk = '$H6430_LANG' WHERE user = 'admin'; UPDATE ka_booking_staff SET active = 1 WHERE id IN (SELECT id FROM ka_h6430_staff); DROP TABLE ka_h6430_staff" > /dev/null
 
 sq "DELETE FROM ka_bookings WHERE service_id = $H6430_SERVICE; DELETE FROM ka_booking_staff WHERE id = $H6430_STAFF; DELETE FROM ka_booking_services WHERE id = $H6430_SERVICE;
   UPDATE ka_bookings SET status = 'pending' WHERE id IN (SELECT id FROM ka_h6430_open); DROP TABLE ka_h6430_open;

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Kaleta\Builder\Style;
+use Kaleta\Core\Language;
+use Kaleta\Core\Quotes;
 
 /* ---------- 4.0.7: the background image of a page's first section starts loading with the stylesheets ---------- */
 $u6430 = static fn (array $style, string $css = '', string $base = ''): string => Style::backgroundPreload($style, $css, $base);
@@ -35,3 +37,10 @@ check('4.0.7: nothing for no image, a foreign one, a pattern, a hidden section o
     $u6430(['zaklad' => ['obrazek_pozadi' => $u6430Img]], 'background: red;'), $u6430(['zaklad' => ['obrazek_pozadi' => $u6430Img]], 'color: red; display:none;'),
     $u6430(['zaklad' => ['obrazek_pozadi' => $u6430Img], 'css' => ['mobil' => 'background: none;']]), $u6430(['zaklad' => ['obrazek_pozadi' => $u6430Img]], 'letter-spacing: 1px;') !== '',
 ], ['', '', '', '', '', '', '', '', '', true]);
+
+/* ---------- 4.0.7: a count sentence is right for one ---------- */
+check('4.0.7: a quote with one line without a price says so in words right for one', array_map(
+    fn (string $code): ?string => Language::runWith($code, fn (): ?string => Quotes::sendRefusal(['status' => 'draft', 'lines' => [[]], 'totals' => ['unpriced' => 1]]), 'admin-'),
+    ['en', 'cs', 'de', 'es'],
+), ['Fill the price of every line first – lines without a price: 1.', 'Nejdřív vyplňte cenu každého řádku – řádky bez ceny: 1.',
+    'Füllen Sie zuerst den Preis jeder Zeile aus – Zeilen ohne Preis: 1.', 'Primero complete el precio de cada línea; líneas sin precio: 1.']);

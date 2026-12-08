@@ -1279,7 +1279,7 @@ return [
     'The price list %s is archived – choose another one.' => 'Die Preisliste %s ist archiviert – wähle eine andere.',
     'The price list of a quote with lines cannot change – remove the lines first, or start a new quote.' => 'Die Preisliste eines Angebots mit Zeilen lässt sich nicht ändern – entferne zuerst die Zeilen oder lege ein neues Angebot an.',
     'Add at least one line to the quote.' => 'Füge dem Angebot mindestens eine Zeile hinzu.',
-    'Fill the price of every line first – %d lines have none.' => 'Fülle zuerst den Preis jeder Zeile aus – ohne Preis sind %d Zeilen.',
+    'Fill the price of every line first – lines without a price: %d.' => 'Fülle zuerst den Preis jeder Zeile aus – Zeilen ohne Preis: %d.',
     'Fill in the customer – a name or a company.' => 'Fülle den Kunden aus – einen Namen oder eine Firma.',
     'The customer has no e-mail – finalise the quote and hand it over, or add the e-mail.' => 'Der Kunde hat keine E-Mail – schließ das Angebot ab und übergib es, oder ergänze die E-Mail.',
     'Choose why the quote was declined: %s.' => 'Wähle, warum das Angebot abgelehnt wurde: %s.',

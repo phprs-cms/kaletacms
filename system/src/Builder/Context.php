@@ -86,7 +86,7 @@ final class Context
     /** Id of the image that loads at once without its editor asking (the first image of a page's first section, 3.5); '' = none. */
     public string $leadImage = '';
 
-    /** 4.0.7: an image of the build being rendered loads with priority – the background of the first section then does not compete with it. */
+    /** 4.0.7: any image of the build being rendered loads with priority, the lead image or one an editor chose further down – the background of the first section is then not preloaded. */
     public bool $priorityImage = false;
 
     /** 4.0.7: <link rel="preload"> of the first section's background image (Build::html, dropped by Build::css when a class could hide it); '' = none. */

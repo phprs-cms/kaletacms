@@ -499,7 +499,7 @@ final class Quotes
         return match (true) {
             $quote['status'] !== 'draft' => t('The quote was already sent.'),
             $quote['lines'] === [] => t('Add at least one line to the quote.'),
-            $quote['totals']['unpriced'] > 0 => t('Fill the price of every line first – %d lines have none.', $quote['totals']['unpriced']),
+            $quote['totals']['unpriced'] > 0 => t('Fill the price of every line first – lines without a price: %d.', $quote['totals']['unpriced']),
             trim($quote['customer']['name']) === '' && trim($quote['customer']['company']) === '' => t('Fill in the customer – a name or a company.'),
             $quote['vat_mode'] === 'reverse_charge' && trim($quote['customer']['vat_id']) === '' => t('Reverse charge needs the customer’s VAT number.'),
             $needsEmail && trim($quote['customer']['email']) === '' => t('The customer has no e-mail – finalise the quote and hand it over, or add the e-mail.'),
