@@ -169,7 +169,7 @@ final class Audit
             $this->links((string) $c['stavba'], $where, $edit, null, ['part' => (string) $c['typ']]);
             $partBuild = (array) Build::fromJson((string) $c['stavba']);
             foreach ([...Check::builds($partBuild, false, 50), ...Check::formLimits($partBuild, Files::limit(), Files::postLimit()),
-                ...Check::formRecipients($partBuild, $this->app->settings()->get('site_email'))] as $f) {
+                ...Check::formRecipients($partBuild, $this->app->settings()->get('site_email')), ...($c['typ'] === 'novinka' ? Check::newsWrapper($partBuild) : [])] as $f) {
                 $this->add('build', $where, $f['zprava'], $edit, null, ['part' => (string) $c['typ']], $f['id']);
             }
         }

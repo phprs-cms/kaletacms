@@ -526,15 +526,18 @@ final class Tools
         // an item template checks its {{fields}} against its collection; a category template has other placeholders
         $collection = $target['druh'] === 'kolekce' && ($target['radek']['sablona_druh'] ?? '') !== 'kategorie'
             ? \Kaleta\Builder\Collections::byId($this->app->db(), (int) $target['radek']['idk']) : null;
+        $news = $target['druh'] === 'cast' && $target['radek']['typ'] === 'novinka';
         // 3.56 (D2): the item of a category template is the category, of a component its properties; a page, a part or a pop-up has none
         $placeKeys = match (true) {
             $target['druh'] === 'kolekce' && ($target['radek']['sablona_druh'] ?? '') === 'kategorie' => array_keys(\Kaleta\Builder\CollectionCategories::sample()),
             $target['druh'] === 'komponenta' => array_column(\Kaleta\Builder\Components::byId($this->app->db(), (int) $target['radek']['idm'])['vlastnosti'] ?? [], 'klic'),
+            $news && \Kaleta\Builder\NewsWrapper::isUsed($build) => \Kaleta\Builder\NewsWrapper::keys(), // 4.0.7
             default => null,
         };
         // 3.11 (UX310-1): sample content of a starter site or a template first – placeholders and sample texts to replace
         // 4.0.1: a form that notifies nobody comes before everything else – the list is cut to Check::MAX
         $findings = array_slice([...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')),
+            ...($news ? \Kaleta\Builder\Check::newsWrapper($build) : []),
             ...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),
             ...\Kaleta\Builder\Check::builds($build, $target['druh'] === 'stranka'),
             ...\Kaleta\Builder\Check::collections($this->app->db(), $build, $collection, \Kaleta\Builder\Check::MAX, $placeKeys),
@@ -566,14 +569,14 @@ final class Tools
 
         $variant = $target['druh'] === 'cast' && $r['varianta'] !== '' ? 'variant=' . rawurlencode($r['varianta']) . '&' : '';
 
-        return $this->targetUrl($target) . '?' . ($target['druh'] === 'cast' ? 'part=' . $r['typ'] . '&' : '') . $variant . 'build=koncept&preview_key=' . $key;
+        return $this->targetUrl($target, true) . '?' . ($target['druh'] === 'cast' ? 'part=' . $r['typ'] . '&' : '') . $variant . 'build=koncept&preview_key=' . $key;
     }
 
     /**
      * Public URL where the target is visible (for a site part the home page, news item detail, listing, 404; for a
      * collection the first item).
      */
-    private function targetUrl(array $target): string
+    private function targetUrl(array $target, bool $draft = false): string
     {
         $r = $target['radek'];
         if ($target['druh'] === 'popup') {
@@ -604,7 +607,8 @@ final class Tools
             $path = (string) $this->app->db()->value('SELECT seo_link FROM {stranky} WHERE ids = ?', [$ids]);
         } else {
             $path = match ($r['typ']) {
-                'novinka', 'vypis' => 'novinky',
+                'novinka' => \Kaleta\Builder\NewsWrapper::previewPath($this->app->db(), (string) $r['jazyk'], $draft), // 4.0.7: the list does not show the wrapper
+                'vypis' => 'novinky',
                 'nenalezeno' => 'tahle-stranka-neexistuje',
                 default => '',
             };

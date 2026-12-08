@@ -192,7 +192,12 @@ A brand-new shared class applies at once – it changes nothing that is already 
 - **Header and footer** appear on every page. The **Logo**, **Navigation** (hidden behind a button on phones) and
   **Company details** elements fill themselves.
 - **Wrappers** (news item, news list, 404 page) add sections around content the system assembles. The **Page content**
-  element marks where the system inserts it.
+  element marks where the system inserts it. The wrapper of a **news item** can also place the title, date, category and
+  cover itself: write `{{title}}`, `{{date}}`, `{{category}}`, `{{category_url}}` (a link), `{{image}}` (in an Image) and
+  `{{image_caption}}` where you want them (the builder offers them in the Content panel) and turn on **Without the header
+  and cover** in the Page content element. Print the title as a heading h1 – the check before publishing says when it is
+  missing. A news item without a cover shows no image; a section that should disappear with it has **Show only when
+  filled** among its display conditions.
 - **Variants:** for the header and footer, choose **Add variant**, name it and tick the pages. The variant applies only
   there. An empty variant hides the part – handy for a landing page. Under **Also on** a variant can take a kind of
   content instead of single pages: news items, the news list (with categories, tags and search), the item pages of a

@@ -11,6 +11,7 @@ use Kaleta\Core\Response;
 use Kaleta\Builder\DesignSystem;
 use Kaleta\Builder\Library;
 use Kaleta\Builder\Collections;
+use Kaleta\Builder\NewsWrapper;
 use Kaleta\Builder\Publisher;
 use Kaleta\Builder\Build;
 use Kaleta\Builder\ElementClipboard;
@@ -69,6 +70,9 @@ trait BuilderActions
                 // a stored value stays in the build, only the editor does not offer it
                 $element['vlastnosti'] = array_diff_key($element['vlastnosti'], array_flip(\Kaleta\Builder\Elements\Section::HEADER_ONLY));
             }
+            if ($element['typ'] === \Kaleta\Builder\Elements\PageContent::TYPE && !self::isNewsWrapper($target)) {
+                unset($element['vlastnosti'][NewsWrapper::WITHOUT_HEADER]); // 4.0.7: nothing to leave out of the news list and the 404 page
+            }
             if ($element['typ'] === 'komponenta') {
                 $element['vlastnosti']['komponenta'] = ['typ' => 'vyber', 'popisek' => 'Component', 'vychozi' => '',
                     'moznosti' => ['' => '—'] + array_column(array_map(fn (array $k): array => ['id' => (string) $k['id'], 'nazev' => $k['nazev']], $components), 'nazev', 'id')];
@@ -101,7 +105,7 @@ trait BuilderActions
             // sample content from a starter site or a template (3.11, UX310-1) – the pre-publish check lists it
             'vzory' => \Kaleta\Builder\SampleContent::findings(Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []]),
             // 4.0.1: forms whose notification reaches nobody or not everyone named – the pre-publish check lists them first
-            'prijemci' => \Kaleta\Builder\Check::formRecipients(Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []], $app->settings()->get('site_email')),
+            'prijemci' => $this->serverFindings($target, Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []]),
             'zmeny' => $target['koncept'] !== null && $target['koncept'] !== $target['stavba'],
             'verze' => self::computeBuildVersion($target['koncept'] ?? $target['stavba']),
             'schema' => $schema,
@@ -242,6 +246,22 @@ trait BuilderActions
         ];
     }
 
+    /**
+     * What only the server checks before publishing: the recipients of forms (4.0.1) and the title of a news item in its
+     * wrapper (4.0.7).
+     *
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    private function serverFindings(array $target, array $build): array
+    {
+        return [...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), ...(self::isNewsWrapper($target) ? \Kaleta\Builder\Check::newsWrapper($build) : [])];
+    }
+
+    private static function isNewsWrapper(array $target): bool
+    {
+        return str_starts_with((string) ($target['revize']['cast'] ?? ''), 'novinka:');
+    }
+
     /** Autosaving the draft from the editor (JSON). Returns the sanitized build and the errors the editor shows. */
     protected function actionBuildSave(): Response
     {
@@ -262,7 +282,7 @@ trait BuilderActions
         \Kaleta\Builder\DraftHistory::record($this->app, $target['revize'], $json); // 3.25 (U17): draft history
 
         return Response::json(['ok' => true, 'stavba' => $build, 'chyby' => self::builderNotes($errors), 'zmeny' => $json !== $target['stavba'], 'verze' => self::computeBuildVersion($json),
-            'vzory' => \Kaleta\Builder\SampleContent::findings($build), 'prijemci' => \Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), 'koncept' => $this->draftAuthor($target, $json)]);
+            'vzory' => \Kaleta\Builder\SampleContent::findings($build), 'prijemci' => $this->serverFindings($target, $build), 'koncept' => $this->draftAuthor($target, $json)]);
     }
 
     /** Publishing: the draft becomes the build; the previous published version goes to the history. */

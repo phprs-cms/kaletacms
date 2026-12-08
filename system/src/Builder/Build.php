@@ -602,7 +602,8 @@ final class Build
     public static function html(array $build, Context $k): string
     {
         // the first image of a page's (or a collection item page's) first section loads at once – usually the hero, the LCP (3.5)
-        $k->leadImage = preg_match('/^(stranka|kolekce):/', $k->source) === 1 ? (string) self::leadImage($build['deti'][0] ?? null) : '';
+        $k->leadImage = preg_match('/^(stranka|kolekce):/', $k->source) === 1 ? (string) self::leadImage($build['deti'][0] ?? null)
+            : ($k->newsItem !== null ? NewsWrapper::leadImage($build) : ''); // 4.0.7: the cover the wrapper of a news item places
         try {
             return self::buildHtml($build, $k);
         } finally {
@@ -695,7 +696,7 @@ final class Build
                 return false;
             }
         }
-        if (isset($conditions['vyplneno']) && !Collections::anyFilled($conditions['vyplneno'], $k->item)) { // before the sign-in rule, which answers itself
+        if (isset($conditions['vyplneno']) && !Collections::anyFilled($conditions['vyplneno'], $k->item ?? $k->newsItem)) { // before the sign-in rule, which answers itself
             return false;
         }
         if (isset($conditions['prihlaseni'])) {
@@ -731,10 +732,15 @@ final class Build
         $k->types[$className::TYPE] = true;
         // 3.56: a Collection list needs its filter as written ({{skupina}}) – once filled, an empty field looks like no filter
         $filterTemplate = (string) ($p['obsah']['filtr_hodnota'] ?? '');
-        if ($k->item !== null) {
+        if ($k->item !== null || $k->newsItem !== null) {
             // 3.54 review: a consent wording is never filled – the server stores it from the published build as the proof,
             // so the page shows it as stored (Collections::withoutPlaceholders), not with an item's or a component's values
-            $p['obsah'] = self::fillItem(array_diff_key($className::properties(), array_flip(self::CONSENT_TEXTS[$className::TYPE] ?? [])), $p['obsah'] ?? [], $k->item);
+            $fillable = array_diff_key($className::properties(), array_flip(self::CONSENT_TEXTS[$className::TYPE] ?? []));
+            if ($k->item !== null) {
+                $p['obsah'] = self::fillItem($fillable, $p['obsah'] ?? [], $k->item);
+            } else {
+                $p = NewsWrapper::fill($fillable, $p, $k->newsItem); // 4.0.7
+            }
         }
         $children = match (true) {
             $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (?string $rowClass = null): string => self::renderChildren($rowClass === null ? ($p['deti'] ?? [])
@@ -820,21 +826,28 @@ final class Build
      *
      * @param array<string, array<string, mixed>> $properties
      * @param array<string, array{0: string, 1: string}> $values
+     * @param bool $knownOnly a {{key}} without a value stays as it is (Collections::fill)
      */
-    public static function fillItem(array $properties, array $content, array $values): array
+    public static function fillItem(array $properties, array $content, array $values, bool $knownOnly = false): array
     {
         foreach ($properties as $key => $def) {
             if (is_string($content[$key] ?? null)) {
-                $content[$key] = Collections::fill($content[$key], $def['typ'], $values);
+                $content[$key] = Collections::fill($content[$key], $def['typ'], $values, $knownOnly);
             } elseif ($def['typ'] === 'hodnoty' && is_array($content[$key] ?? null)) {
                 // a component in a collection list: the item's {{field}} in property values (checked only later by the property type)
-                $content[$key] = array_map(fn (mixed $v): mixed => is_string($v) ? Collections::fill($v, 'text', $values) : $v, $content[$key]);
+                $content[$key] = array_map(fn (mixed $v): mixed => is_string($v) ? Collections::fill($v, 'text', $values, $knownOnly) : $v, $content[$key]);
             } elseif ($def['typ'] === 'polozky' && is_array($content[$key] ?? null)) {
-                $content[$key] = array_map(fn (array $item): array => self::fillItem($def['pole'], $item, $values), $content[$key]);
+                $content[$key] = array_map(fn (array $item): array => self::fillItem($def['pole'], $item, $values, $knownOnly), $content[$key]);
             }
         }
 
         return $content;
+    }
+
+    /** The covers on the page of a news item with this wrapper, for Core\MigrationReport (NewsWrapper::covers). @param array<string, mixed> $build @return array{0: int, 1: int} */
+    public static function newsCovers(array $build): array
+    {
+        return NewsWrapper::covers($build);
     }
 
     /** Page CSS: the base of the used types, the used classes (from ka_tridy) and the style of individual elements – each in its own layer. */

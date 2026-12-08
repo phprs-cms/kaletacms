@@ -2148,7 +2148,7 @@
 	function placeholderHint(collection) {
 		const tags = (collection.vestavene === false ? [] : [['nazev', T('Název')], ['url', T('Detail address')], ['datum', T('Date')]]).concat(collection.pole.map((p) => [p.klic, p.popisek]));
 		if (!tags.length) { return null; }
-		return el('div', { class: 'st-znacky' }, el('span', {}, (collection.vestavene === false ? T('Component properties “%s” – insert into text, image or link:') : T('Fields of collection “%s” – insert into text, image or link:')).replace('%s', collection.nazev)),
+		return el('div', { class: 'st-znacky' }, el('span', {}, (collection.napoveda || (collection.vestavene === false ? T('Component properties “%s” – insert into text, image or link:') : T('Fields of collection “%s” – insert into text, image or link:'))).replace('%s', collection.nazev)),
 			el('div', {}, tags.map(([key, name]) => el('button', { type: 'button', title: name, onclick: (e) => {
 				const htmlTag = '{{' + key + '}}';
 				if (navigator.clipboard) { navigator.clipboard.writeText(htmlTag); }

@@ -6,9 +6,11 @@
  *                                     obrazek_srcset, obrazek_alt, obrazek_popisek_html, faq_html - ready-made HTML, just output it
  * @var callable(string): string $url
  * @var list<array<string, mixed>> $souvisejici
+ * @var bool $zahlavi  the date, category, author, title and cover; false = the wrapper prints them (Builder\NewsWrapper)
  */
 ?>
 <article class="novinka">
+<?php if ($zahlavi): ?>
 	<header>
 		<p class="novinka-info">
 			<time datetime="<?= e(date('c', strtotime($novinka['datum']))) ?>"><?= e(format_date($novinka['datum'])) ?></time>
@@ -21,6 +23,7 @@
 	</header>
 <?php if ($novinka['obrazek'] !== ''): ?>
 	<figure class="novinka-obrazek"><img src="<?= e($novinka['obrazek']) ?>"<?= ($novinka['obrazek_srcset'] ?? '') !== '' ? ' srcset="' . e($novinka['obrazek_srcset']) . '" sizes="(max-width: 900px) 100vw, 900px"' : '' ?> alt="<?= e($novinka['obrazek_alt'] ?? '') ?>" fetchpriority="high"><?= $novinka['obrazek_popisek_html'] ?? '' ?></figure>
+<?php endif ?>
 <?php endif ?>
 	<div class="perex"><?= $novinka['uvod'] ?></div>
 <?php if (!empty($novinka['aktualizovano'])): ?>

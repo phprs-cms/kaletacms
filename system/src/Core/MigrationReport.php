@@ -292,7 +292,7 @@ final class MigrationReport
             // 3.56 (C2): the images are the text's, the lead image the news page draws and those of the News item wrapper
             return $n === null ? null : ['typ' => 'news', 'titulek' => (string) ($n['seo_titulek'] ?: $n['titulek']),
                 'popis' => trim((string) ($n['seo_popis'] ?: strip_tags((string) $n['uvod']))), 'formular' => false,
-                'obrazky' => substr_count(strtolower((string) $n['text']), '<img') + ((string) $n['obrazek'] !== '' ? 1 : 0) + self::wrapper($db, 'novinka', $column)[1],
+                'obrazky' => substr_count(strtolower((string) $n['text']), '<img') + ((string) $n['obrazek'] !== '' ? self::wrapper($db, 'novinka', $column)[2] : 0) + self::wrapper($db, 'novinka', $column)[1],
                 'zobrazeno' => (bool) $n['visible']];
         }
         $page = $db->one('SELECT ids, titulek, seo_titulek, popis, zobrazit, stavba, stavba_koncept, text FROM {stranky} WHERE seo_link = ? AND smazano IS NULL ORDER BY jazyk = ? DESC LIMIT 1', [implode('/', $s), $column]);
@@ -396,8 +396,9 @@ final class MigrationReport
     /**
      * 3.56 (C2): forms and images of the published wrapper part of a language (vypis = the news list, novinka = a news item)
      * – what the site draws around that content. Read directly, as siteHasSharedForm(); counted once per batch.
+     * 4.0.7: third, how many times a news item shows its cover – the item itself and every {{image}} of the wrapper.
      *
-     * @return array{0: int, 1: int}
+     * @return array{0: int, 1: int, 2: int}
      */
     private static function wrapper(Db $db, string $type, string $language): array
     {
@@ -405,7 +406,9 @@ final class MigrationReport
         if (!isset(self::$wrapperCounts[$key])) {
             $json = $db->value("SELECT stavba FROM {casti} WHERE typ = ? AND jazyk = ? AND varianta = ''", [$type, $language]);
             $build = is_string($json) ? Build::fromJson($json) : null;
-            self::$wrapperCounts[$key] = self::countElements($build['deti'] ?? [], $db);
+            [$forms, $images] = self::countElements($build['deti'] ?? [], $db);
+            [$covers, $placed] = $type === 'novinka' && $build !== null ? Build::newsCovers($build) : [1, 0];
+            self::$wrapperCounts[$key] = [$forms, $images - $placed, $covers];
         }
 
         return self::$wrapperCounts[$key];
