@@ -22,6 +22,7 @@ final class Pages extends Module
     use \Kaleta\Admin\BuilderActions {
         actionBuilder as protected openBuilder;
     }
+    use \Kaleta\Admin\PageTextsActions; // 4.0.7: the texts of a built page as a form for a phone
     use \Kaleta\Admin\CommentActions; // 3.26: the team's thread in the page settings and the Team tab of the builder
     use \Kaleta\Admin\TaskActions; // 3.27: the page's tasks in its settings
 
@@ -646,6 +647,7 @@ final class Pages extends Module
             'poPublikovani' => (bool) ($page['show_on_publish'] ?? false), // hidden until the build is published, then shown (3.5)
             'zpet' => ['adresa' => $this->url(), 'text' => t('Pages')], 'nastaveni' => $this->url('edit', ['id' => (int) $page['ids']]),
             'podpis' => 'stranka:' . (int) $page['ids'],
+            'texty' => ($page['stavba_koncept'] ?? $page['stavba']) !== null ? $this->url('texts', ['id' => (int) $page['ids']]) : null, // 4.0.7: what a phone offers instead of the builder
             'koncept' => self::draftLabel($this->db, $page), // 3.24 (N-U6): "Draft by Jana, 21:05" in the top bar
         ];
     }

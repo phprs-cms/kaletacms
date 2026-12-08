@@ -54,6 +54,9 @@
 	// a pasted frame only from the services the site embeds itself – the same list as data-vlozit in image/web.js
 	// (YouTube without cookies, Vimeo, Google map, Builder\Elements\Embed::SERVICES)
 	var EMBED = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|maps\.google\.com\/maps\?|calendly\.com\/|calendar\.google\.com\/calendar\/appointments\/schedules\/|docs\.google\.com\/forms\/d\/e\/|forms\.office\.com\/Pages\/ResponsePage\.aspx\?|tally\.so\/embed\/|form\.typeform\.com\/to\/|airtable\.com\/embed\/|open\.spotify\.com\/embed\/|w\.soundcloud\.com\/player\/\?)/;
+	// 4.0.7: what the texts of a page ('texty') and a one-paragraph text ('radek') let in when pasting – PageTexts::RICH_TAGS; with a
+	// table, a picture… the text could not be opened in that form again
+	var BEYOND_TEXT = { texty: /<(?!\/?(?:p|br|strong|b|em|i|u|s|sub|sup|mark|a|ul|ol|li|h2|h3|h4|blockquote)\b)/i, radek: /<(?!\/?(?:p|br|strong|b|em|i|u|s|sub|sup|mark|a)\b)/i };
 	var REL = ['noopener', 'noreferrer', 'nofollow', 'ugc', 'sponsored'];
 
 	// browsers drop tabs, line breaks and control characters from a URL before reading its scheme ("java\tscript:")
@@ -808,7 +811,10 @@
 
 	function createEditor(field) {
 		var mode = field.getAttribute('data-editor');
-		var small = mode === 'maly' || mode === 'stavitel';
+		// 4.0.7, the texts of a page (Pages → Texts of this page): 'texty' = a text, 'radek' = a heading or another one-paragraph
+		// text. No source code and no images there, and a text nobody changed goes back exactly as it came
+		var texts = mode === 'texty' || mode === 'radek';
+		var small = mode === 'maly' || mode === 'stavitel' || texts;
 		var wrapper = document.createElement('div');
 		wrapper.className = 'editor' + (small ? ' editor-maly' : '');
 		var tabList = document.createElement('div');
@@ -827,7 +833,15 @@
 		var source = false;
 		var kept = null; // the texts with a no-break space as loaded (noBreakTexts) – tidy leaves them while unchanged
 
-		function toField() { if (!source) { field.value = cleanHtml(surface.innerHTML, false, false, kept); } count(); field.dispatchEvent(new Event('input', { bubbles: true })); }
+		var original = field.value, shown = null; // the value as it came and what the surface made of it ('texty', 'radek')
+
+		function write() {
+			var html = cleanHtml(surface.innerHTML, false, false, kept);
+			var before = field.value;
+			field.value = texts && html === shown ? original : html;
+			return !texts || field.value !== before;
+		}
+		function toField() { if (!source && !write()) { return; } count(); field.dispatchEvent(new Event('input', { bubbles: true })); }
 		// the field's HTML goes through the cleanup too (it also comes from the builder canvas) and is shown as inert nodes
 		function fromField() { showClean(surface, field.value.trim() || '<p><br></p>', false, true); kept = noBreakTexts(surface); }
 		function count() {
@@ -846,6 +860,7 @@
 
 		BUTTONS.forEach(function (t) {
 			// 'velky' = only the large editor; 'text' = also the builder's text fields (3.22, U7), not the short intro fields
+			if (mode === 'radek' && t[0] !== 'B' && t[0] !== 'I' && t[2] !== link) { return; }
 			if ((small && t[3] === 'velky') || (mode === 'maly' && t[3] === 'text')) { return; }
 			var b = document.createElement('button');
 			b.type = 'button';
@@ -870,7 +885,7 @@
 			html.setAttribute('aria-pressed', source ? 'true' : 'false');
 			(source ? field : surface).focus();
 		});
-		tabList.appendChild(html);
+		if (!texts) { tabList.appendChild(html); }
 		state.appendChild(document.createElement('span'));
 		state.appendChild(document.createElement('span'));
 
@@ -881,6 +896,7 @@
 		wrapper.appendChild(state);
 		field.classList.add('editor-pole');
 		fromField();
+		shown = cleanHtml(surface.innerHTML, false, false, kept);
 		statement('defaultParagraphSeparator', 'p');
 
 		// table editing: the toolbar shows when the cursor is in a table
@@ -928,22 +944,29 @@
 			var transfer = e.clipboardData;
 			if (hasImages(transfer)) {
 				e.preventDefault();
+				if (texts) { return; }
 				upload(transfer.files, state.lastChild).then(function (newItems) { newItems.forEach(function (o) { statement('insertHTML', imageHtml(o)); }); toField(); });
 				return;
 			}
 			var inserted = transfer.getData('text/html');
-			if (inserted) { e.preventDefault(); statement('insertHTML', cleanHtml(inserted, 'paste')); toField(); }
+			if (!inserted) { return; }
+			e.preventDefault();
+			inserted = cleanHtml(inserted, 'paste');
+			if (texts && BEYOND_TEXT[mode].test(inserted)) { statement('insertText', transfer.getData('text/plain')); } else { statement('insertHTML', inserted); }
+			toField();
 		});
 		surface.addEventListener('dragover', function (e) { if (hasImages(e.dataTransfer) || (e.dataTransfer.types || []).indexOf('Files') !== -1) { e.preventDefault(); wrapper.classList.add('editor-pretazeni'); } });
 		surface.addEventListener('dragleave', function () { wrapper.classList.remove('editor-pretazeni'); });
 		surface.addEventListener('drop', function (e) {
 			wrapper.classList.remove('editor-pretazeni');
+			if (texts && e.dataTransfer && BEYOND_TEXT[mode].test(cleanHtml(e.dataTransfer.getData('text/html'), 'paste'))) { e.preventDefault(); return; }
 			// a file other than an image (PDF…): not uploaded, but the browser must not open it in place of the form - unsaved text would be gone
 			if (!hasImages(e.dataTransfer)) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); } return; }
 			e.preventDefault();
+			if (texts) { return; }
 			upload(e.dataTransfer.files, state.lastChild).then(function (newItems) { surface.focus(); newItems.forEach(function (o) { statement('insertHTML', imageHtml(o)); }); toField(); });
 		});
-		if (field.form) { field.form.addEventListener('submit', function () { if (!source) { field.value = cleanHtml(surface.innerHTML, false, false, kept); } }); }
+		if (field.form) { field.form.addEventListener('submit', function () { if (!source) { write(); } }); }
 		count();
 		// the editor helper (accessibility check, AI assistant) redraws the editor after writing into the field
 		window.kaletaEditory = window.kaletaEditory || {};

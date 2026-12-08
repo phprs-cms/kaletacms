@@ -69,7 +69,8 @@ každé stránce, dokud řádek nezmizí – v **Mém účtu** si znovu zaregist
 
 Builder otevřete v **Stránky → Builder** (nebo odkazem „Upravit zde“ na webu). Uprostřed je **plátno – skutečná stránka
 webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku. Builder potřebuje počítač nebo tablet;
-na telefonu nabídne nastavení stránky a stránku samotnou.
+na telefonu nabídne **Změnit texty** – nadpisy, texty, popisky tlačítek, seznamy, citace a otázky stránky v jednom formuláři,
+uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozložení počkají na počítač.
 
 - **Vkládání:** klepněte na prvek nebo hotovou sekci v panelu Přidat, nebo je **přetáhněte na plátno** – modrá čára
   ukáže, kam dopadnou (rámeček = dovnitř kontejneru). Po najetí na hotovou sekci uvidíte její náhled. **Knihovna sekcí**

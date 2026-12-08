@@ -38,7 +38,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php endif ?></p>
 <?php if (($page['stavba_koncept'] ?? null) !== null): ?>
 <p class="hlaska hlaska-varovani"><?= e(t(($page['stavba'] ?? null) !== null ? 'The builder has work-in-progress changes that are not on the site yet.' : 'You are building this page in the builder. The site still shows the text below – once you publish in the builder, the build replaces it.')) ?>
-	<a href="<?= e($module->url('builder', ['id' => (int) $page['ids']])) ?>"><?= e(t('Open the builder')) ?></a></p>
+	<span class="jen-telefon"><a href="<?= e($module->url('texts', ['id' => (int) $page['ids']])) ?>"><?= e(t('Change the texts')) ?></a> · </span><a href="<?= e($module->url('builder', ['id' => (int) $page['ids']])) ?>"><?= e(t('Open the builder')) ?></a></p>
 <?php endif ?>
 <?php if (!$page['ids'] && ($translationOf ?? null) !== null): ?>
 <p class="hlaska"><?= e($copyBuild ? t('Translate “%s” into %s – the page starts as a copy of the original; replace the texts and publish.', $translationOf, $languageName)
@@ -87,7 +87,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <input type="hidden" name="text" value="">
 <?php elseif (($page['stavba'] ?? null) !== null): ?>
 <div class="radek pres-celou">
-	<p class="hlaska"><?= e(t('This page\'s content is built in the builder.')) ?> <a class="tl" href="<?= e($module->url('builder', ['id' => (int) $page['ids']])) ?>"><?= e(t('Open the builder')) ?></a></p>
+	<p class="hlaska"><?= e(t('This page\'s content is built in the builder.')) ?> <a class="tl jen-telefon" href="<?= e($module->url('texts', ['id' => (int) $page['ids']])) ?>"><?= e(t('Change the texts')) ?></a> <a class="tl" href="<?= e($module->url('builder', ['id' => (int) $page['ids']])) ?>"><?= e(t('Open the builder')) ?></a></p>
 	<input type="hidden" name="text" value="<?= e($page['text']) ?>"><?= $error('text') ?>
 </div>
 <?php else: ?>

@@ -37,8 +37,8 @@ u5861_phone() { sed -n '/<div class="st-uzky"/,/<\/div>/p' "$WORK/response"; }
 U5861_PHONE=$(u5861_phone); u5861_get 'module=parts&action=builder&type=hlavicka'
 expect "4.0.1 tab titles: the open page (escaped) and the site's name, the heading of the form unchanged; a new page has no record; the builder names its page first" \
   "$(printf '%s' "$U5861_T1" | grep -c '^Text &amp; &lt;b&gt;5861&lt;/b&gt; · .* – Acme &amp; Sons 5861$')|$U5861_H1|$(printf '%s' "$U5861_T2" | grep -c ' · ')|$(printf '%s' "$U5861_T2" | grep -c ' – Acme &amp; Sons 5861$')|$(printf '%s' "$U5861_T3" | grep -c '^Build 5861 · .* – Acme &amp; Sons 5861$')" "1|0|0|1|1"
-expect "4.0.1 builder on a phone: the notice links to the page's settings, the page and the way back; a site part, which has no settings, to the site and back" \
-  "$(printf '%s' "$U5861_PHONE" | grep -c "admin\.php?module=pages&amp;action=edit&amp;id=$U5861_BUILD\">")|$(printf '%s' "$U5861_PHONE" | grep -o '<a ' | grep -c .)|$(u5861_phone | grep -o '<a ' | grep -c .)" "1|3|2"
+expect "4.0.1 builder on a phone: the notice links to the page's texts (4.0.7), settings, the page and the way back; a site part, which has no settings, to the site and back" \
+  "$(printf '%s' "$U5861_PHONE" | grep -c "admin\.php?module=pages&amp;action=edit&amp;id=$U5861_BUILD\">")|$(printf '%s' "$U5861_PHONE" | grep -o '<a ' | grep -c .)|$(u5861_phone | grep -o '<a ' | grep -c .)" "1|4|2"
 u5861_get 'module=settings&tab=general'; U5861_T1=$(u5861_title); u5861_get 'module=settings&tab=mail'; U5861_T2=$(u5861_title)
 U5861_NEWS=$(sq "SELECT idc FROM ka_novinky WHERE smazano IS NULL ORDER BY idc LIMIT 1"); u5861_get "module=news&action=edit&id=$U5861_NEWS"; U5861_T3=$(u5861_title)
 curl -s -o "$WORK/response" "$B/admin.php"; U5861_T4=$(u5861_title)

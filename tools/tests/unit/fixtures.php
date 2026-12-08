@@ -69,6 +69,7 @@ function unit_admin_parity(): array
             'translations' => 'translation_status', 'bulk' => 'update_page',
             'owner' => 'assign', // 3.24: the responsible person of a published page for someone who may not save its settings
             'comment' => 'admin: the team’s thread on a page (3.26) – a person writes it; Claude gets the comments over MCP with the work tools',
+            'texts' => 'edit_build', // 4.0.7: the texts of a built page as a form for a phone
             'task' => 'save_task'], // 3.27: the tasks of a page in its settings – Claude saves and completes them with save_task / complete_task
         'news' => ['list' => $readOnly, 'new' => $readOnly, 'edit' => $readOnly, 'compare' => $readOnly, 'versions' => $readOnly, 'search_json' => $readOnly,
             'save' => 'update_news', 'save_text' => 'update_news', 'delete' => 'trash_news', 'restore' => 'restore_from_trash', 'delete_permanently' => 'admin: the trash empties itself after 30 days',
