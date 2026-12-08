@@ -658,6 +658,43 @@ final class Style
         return $css;
     }
 
+    /**
+     * 4.0.7: the background image css() of this style shows on each width, as <link rel="preload"> – for the first section of a
+     * page, whose image is found only once the stylesheets are in. One link when every width has the same image; a tablet or
+     * phone with its own gets links whose media exclude each other, so a browser downloads just the file it shows. Nothing for
+     * a width that hides the section or puts a gradient over the image, for a pattern, for an image outside Media, or when
+     * the element's own CSS decides about the background or the display.
+     *
+     * @param array<string, array<string, string>> $style
+     */
+    public static function backgroundPreload(array $style, string $customCss = '', string $base = ''): string
+    {
+        if (preg_match('/\b(background|display|visibility|all)\b[a-z-]*\s*:/i', $customCss) === 1 || !empty($style[self::STATE_CSS])) {
+            return '';
+        }
+        $images = [];
+        [$image, $hidden] = ['', false];
+        foreach (['zaklad' => '(min-width: 1024px)', 'tablet' => '(min-width: 768px) and (max-width: 1023px)', 'mobil' => '(max-width: 767px)'] as $state => $media) {
+            $properties = $style[$state] ?? [];
+            if (($properties['velikost_pozadi'] ?? '') === 'vzor') {
+                return '';
+            }
+            $own = isset($properties['obrazek_pozadi']) ? self::value('obrazek_pozadi', (string) $properties['obrazek_pozadi']) : null;
+            if ($own !== null) {
+                $image = str_starts_with($own, 'https://') ? '' : (str_starts_with($own, '/') ? $own : $base . '/' . $own);
+            } elseif (isset($properties['prechod'])) {
+                $image = '';
+            }
+            $hidden = isset($properties['zobrazeni']) ? $properties['zobrazeni'] === 'none' : $hidden;
+            $images[$media] = $hidden ? '' : $image;
+        }
+        $link = fn (string $image, string $media): string => $image === '' ? ''
+            : '<link rel="preload" as="image" href="' . e($image) . '"' . ($media !== '' ? ' media="' . $media . '"' : '') . ' fetchpriority="high">';
+
+        return count(array_unique($images)) === 1 ? $link(end($images), '')
+            : implode("\n", array_filter(array_map($link, $images, array_keys($images))));
+    }
+
     /** 3.58 (A2): the declarations of a background size choice. @return list<string> */
     private static function backgroundSize(string $size): array
     {

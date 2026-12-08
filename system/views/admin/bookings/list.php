@@ -50,7 +50,7 @@ $query = array_filter(['view' => $shown === 'nadchazejici' ? '' : $shown, 'staff
 <p class="hlaska hlaska-varovani"><?= e(t($noFreeTime[0], $noFreeTime[1])) ?><?php if ($isAdmin): ?> <a href="<?= e($module->url('staff')) ?>"><?= e(t('People')) ?></a><?php endif ?></p>
 <?php endif ?>
 <?php if ($waiting > 0): ?>
-<p class="hlaska hlaska-varovani"><a href="<?= e($module->url('', ['status' => 'pending', 'view' => 'vse'])) ?>"><?= e(t('%d requests are waiting for your answer.', $waiting)) ?></a></p>
+<p class="hlaska hlaska-varovani"><a href="<?= e($module->url('', ['status' => 'pending', 'view' => 'vse'])) ?>"><?= e(t('Requests waiting for your answer: %d.', $waiting)) ?></a></p>
 <?php endif ?>
 <?php if ($passed > 0): ?>
 <p class="smltxt" data-bookings-passed><a href="<?= e($module->url('', ['status' => 'pending', 'view' => 'vse'])) ?>"><?= e(t('Requests still open although their time has passed: %d', $passed)) ?></a></p>

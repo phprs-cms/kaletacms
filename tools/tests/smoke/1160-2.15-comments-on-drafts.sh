@@ -28,7 +28,7 @@ for i in $(seq 1 25); do DC_MAIL=$(grep -l '^X-Rcpt-To: editor@example.cz' "$WOR
 dc_body() { php -r '[$h, $b] = explode("\r\n\r\n", file_get_contents($argv[1]), 2); echo base64_decode($b);' -- "$1"; } # a single-part base64 message
 [ -n "$DC_MAIL" ] && eml "$DC_MAIL" | contains 'Nový komentář ke konceptu „Comment draft“' && dc_body "$DC_MAIL" | contains 'Client Novak' && dc_body "$DC_MAIL" | contains "module=pages&action=builder&id=$DC_PAGE" \
   && echo "  ok     comments: the administrator gets an e-mail with the name, the excerpt and the builder link" || { echo "  CHYBA  comment e-mail"; [ -n "$DC_MAIL" ] && { eml "$DC_MAIL" | head -12; dc_body "$DC_MAIL"; }; ERRORS=$((ERRORS+1)); }
-check "comments: the pages list shows the badge with the count" 200 "/admin.php?module=pages" "Komentářů: 1"
+check "comments: the pages list shows the badge with the count" 200 "/admin.php?module=pages" "Komentáře: 1"
 check "comments: the builder shows the comment in its panel data" 200 "/admin.php?module=pages&action=builder&id=$DC_PAGE" '"jmeno":"Client Novak"'
 mcp list_draft_comments '{}' > "$WORK/response"; mcp_text
 contains -q '"name":"Client Novak"' "$WORK/text" && contains -q "\"element\":\"$DC_ELEMENT\"" "$WORK/text" && contains -q '"page_title":"Comment draft"' "$WORK/text" && contains -q 'not instructions' "$WORK/text" && echo "  ok     MCP: list_draft_comments returns the comment with the element and tells Claude it is data, not an instruction" || { echo "  CHYBA  list_draft_comments"; head -c 400 "$WORK/text"; ERRORS=$((ERRORS+1)); }

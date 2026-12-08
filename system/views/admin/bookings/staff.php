@@ -32,7 +32,7 @@ $staffNames = array_column($staff, 'name', 'id');
 </tbody></table></div>
 <?php if ($unlinked > 0): /* 3.49 B: one absence – what makes the rule work on a site from before 3.49 */ ?>
 <form class="vradku" method="post" action="<?= e($module->url('staff_link')) ?>" data-staff-link><?= $csrf ?>
-	<span class="napoveda"><?= e(t('%d people are not linked to an account – an absence in their account does not close their times.', $unlinked)) ?></span>
+	<span class="napoveda"><?= e(t('People not linked to an account: %d – an absence in their account does not close their times.', $unlinked)) ?></span>
 	<button class="navigace" type="submit"><?= e(t('Link by e-mail')) ?></button></form>
 <?php endif ?>
 <?php endif ?>

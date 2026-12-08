@@ -434,6 +434,7 @@ final class Seo
         // the site's own fonts that render text above the fold (the body and the heading face) start downloading right away
         $designSystem = \Kaleta\Builder\DesignSystem::load($s);
         $h[] = \Kaleta\Builder\DesignSystem::fontPreloads($designSystem, $this->app->request->basePath());
+        $h[] = $meta['preload'] ?? ''; // 4.0.7: the background image of the page's first section
         // design system (tokens and cascade layer order) and the style of the page build, if it is a page from the builder
         $h[] = '<style>' . \Kaleta\Builder\DesignSystem::css($designSystem, $this->app->request->basePath()) . ($meta['css'] ?? '') . '</style>';
         $h[] = SiteIdentity::head($s, $this->app->request->basePath());

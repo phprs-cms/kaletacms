@@ -11,7 +11,7 @@
 use Kaleta\Core\Audit;
 
 ?>
-<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('No problems found – links lead where they should, pages have descriptions and the builder checks pass.') : t('Found %d things to fix. Each one links to where you fix it; Claude can go through them too – ask it to audit the site.', $total)) ?></p>
+<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('No problems found – links lead where they should, pages have descriptions and the builder checks pass.') : t('Things to fix: %d. Each one links to where you fix it; Claude can go through them too – ask it to audit the site.', $total)) ?></p>
 <?php
 $table = function (array $rows): string {
     $html = '<div class="tab-obal"><table class="vypis"><thead><tr><th scope="col">' . e(t('Where')) . '</th><th scope="col">' . e(t('What')) . '</th><th scope="col">' . e(t('Actions')) . '</th></tr></thead><tbody>';

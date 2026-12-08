@@ -602,12 +602,31 @@ final class Build
     public static function html(array $build, Context $k): string
     {
         // the first image of a page's (or a collection item page's) first section loads at once – usually the hero, the LCP (3.5)
-        $k->leadImage = preg_match('/^(stranka|kolekce):/', $k->source) === 1 ? (string) self::leadImage($build['deti'][0] ?? null)
+        $isPage = preg_match('/^(stranka|kolekce):/', $k->source) === 1;
+        $k->leadImage = $isPage ? (string) self::leadImage($build['deti'][0] ?? null)
             : ($k->newsItem !== null ? NewsWrapper::leadImage($build) : ''); // 4.0.7: the cover the wrapper of a news item places
+        $k->priorityImage = false;
         try {
-            return self::buildHtml($build, $k);
+            $html = self::buildHtml($build, $k);
+            if ($isPage && !$k->editor && !$k->priorityImage) {
+                self::preloadBackground($build['deti'][0] ?? null, $k);
+            }
+
+            return $html;
         } finally {
             $k->leadImage = '';
+        }
+    }
+
+    /**
+     * 4.0.7: the background image of a page's first section starts loading with the stylesheets instead of after them. Only
+     * from the section's own style and only a section every visitor gets – a preloaded file the page does not show is wasted.
+     */
+    private static function preloadBackground(mixed $section, Context $k): void
+    {
+        if (is_array($section) && ($section['typ'] ?? '') === Elements\Section::TYPE && ($section['podminky'] ?? []) === [] && is_array($section['styl'] ?? null)) {
+            $k->preload = Style::backgroundPreload($section['styl'], is_string($section['css'] ?? null) ? $section['css'] : '', $k->app->request->basePath());
+            $k->preloadClasses = self::userClasses($section['tridy'] ?? null);
         }
     }
 
@@ -868,7 +887,12 @@ final class Build
         if ($k->classes !== []) {
             $names = array_keys($k->classes);
             foreach (\Kaleta\Core\Look::classesForCss($db, $names) as $r) { // the draft classes in a preview of the draft look
-                $classes .= Style::css('.' . $r['nazev'], json_decode((string) $r['styl'], true) ?: [], Style::customCss((string) $r['css']), $k->app->request->basePath(), $k->focalPoint(...));
+                $rules = Style::css('.' . $r['nazev'], json_decode((string) $r['styl'], true) ?: [], Style::customCss((string) $r['css']), $k->app->request->basePath(), $k->focalPoint(...));
+                $classes .= $rules;
+                // a class has no say in the section's own background, unless it hides the section or forces its declarations
+                if ($k->preload !== '' && in_array($r['nazev'], $k->preloadClasses, true) && preg_match('/display:\s*none|visibility:|!\s*important/i', $rules) === 1) {
+                    $k->preload = '';
+                }
             }
         }
         $used = array_filter(Style::KEYFRAMES, fn (string $name): bool => str_contains($k->css . $classes, $name . ' linear both'), ARRAY_FILTER_USE_KEY);

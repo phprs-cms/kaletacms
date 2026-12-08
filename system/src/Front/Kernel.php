@@ -2039,6 +2039,7 @@ final class Kernel
                 // the builder canvas reloads after every change – a page transition would only flicker and report an abort in
                 // the browser
                 . ($editor ? '@view-transition{navigation:none}' : '');
+            $meta['preload'] = $k->preload; // after Build::css(), which checks it against the classes
             if ($k->faq !== [] && !isset($meta['faq'])) {
                 $meta['faq'] = $k->faq;
             }
