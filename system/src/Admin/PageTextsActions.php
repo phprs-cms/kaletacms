@@ -39,7 +39,7 @@ trait PageTextsActions
             $left -= count($sections[$i]['fields']);
         }
         $sections = array_values(array_filter($sections, fn (array $section): bool => $section['fields'] !== []));
-        $edited = $errors = [];
+        $edited = $errors = $seen = [];
         $conflict = false;
         if ($this->request->isPost()) {
             $seen = json_decode($this->request->post('puvodni'), true);
