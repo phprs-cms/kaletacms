@@ -264,7 +264,7 @@ body.st-umistovani .st-uzel { cursor: copy; }
 .st-uzky { display: none; }
 @media (max-width: 719px) {
 	.st-uzky { display: grid; gap: 12px; min-height: 100vh; min-height: 100dvh; place-content: center; padding: 24px; background: var(--podklad); color: var(--text); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
-	.st-uzky a { color: inherit; }
+	.st-uzky a:not(.tl) { color: inherit; }
 	.stavitel-telo .st { display: none !important; }
 }
 /* comments from shared previews (2.15) */

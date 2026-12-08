@@ -367,6 +367,7 @@
 		};
 		form.addEventListener('input', mark);
 		form.addEventListener('change', mark);
+		if (form.hasAttribute('data-unsaved-changed')) { mark(); } // the server sent the form back with what was typed (4.0.7, the texts of a page)
 		// 4.0.1: fields that belong to the form by form="…" from outside it (the Order column of collection items)
 		Array.prototype.forEach.call(form.elements, function (field) {
 			if (!form.contains(field)) { field.addEventListener('input', mark); field.addEventListener('change', mark); }

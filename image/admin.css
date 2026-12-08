@@ -2387,3 +2387,26 @@ dl.nabidka-soucty { margin-top: 14px; }
 @container (min-width: 1400px) {
 	.zaznam { grid-template-columns: minmax(0, 1fr) minmax(22rem, 32rem); }
 }
+
+/* 4.0.7: what helps only where the builder has no room – the same width as .st-uzky in image/stavitel.css */
+@media (min-width: 720px) { .jen-telefon { display: none !important; } }
+
+/* Pages → Texts of this page (4.0.7): one column for a phone, 16px fields (iOS zooms into smaller ones) */
+.texty-uvod { max-width: var(--sirka-formulare); color: var(--text-slaby); }
+.texty-stranky { max-width: 760px; }
+.texty-stranky section + section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--linka); }
+.texty-stranky h2 { margin: 0 0 16px; font-size: 18px; overflow-wrap: anywhere; }
+.texty-poradi { display: block; font-size: 13px; font-weight: 400; color: var(--text-slaby); }
+.texty-pole { margin-bottom: 18px; }
+.texty-pole > label, .texty-popisek { display: block; margin: 0 0 6px; font-weight: 600; }
+.texty-pole .textpole, .texty-pole .textbox, .texty-pole .editor-plocha { font-size: 16px; }
+.texty-pole .textpole { min-height: 44px; }
+.texty-pole .textbox { min-height: 0; field-sizing: content; }
+.texty-formatovany .textbox { display: none; } /* HTML is never shown: the small editor takes its place, without JavaScript it goes back as it is */
+.texty-formatovany .editor-plocha { min-height: 64px; font-family: inherit; line-height: 1.55; }
+.texty-jinde { margin: 0; color: var(--text-slaby); overflow-wrap: anywhere; }
+.texty-nyni { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--linka-pole); overflow-wrap: anywhere; }
+.texty-ulozit { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px -24px -24px; padding: 12px 24px; border-top: 1px solid var(--linka); border-radius: 0 0 var(--radius) var(--radius); background: var(--plocha); }
+.texty-ulozit button { min-height: 44px; }
+.texty-ulozit .napoveda { flex-basis: 100%; margin: 0; }
+html:has(.texty-ulozit) { scroll-padding-bottom: 120px; } /* a focused field never ends up under the save bar */

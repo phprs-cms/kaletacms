@@ -134,7 +134,7 @@ trait BuilderActions
                 'revize' => 'build_versions', 'obnov' => 'build_restore', 'aiSekce' => 'build_ai_section', 'aiText' => 'build_ai_text', 'ulozSekci' => 'build_save_section',
                 'sdilet' => 'build_share', 'balicek' => 'build_package', 'vlozeni' => 'build_paste', 'komentarVyrizen' => 'build_comment_resolve',
                 'volby' => 'build_choices', 'porovnej' => 'build_compare',
-            ]) + ['smazSekci' => $app->auth()->isAdmin() ? $this->url('build_delete_section', $target['parametry']) : null] + ['admin' => $app->url('admin.php'), 'nastaveni' => $e['nastaveni'],
+            ]) + ['smazSekci' => $app->auth()->isAdmin() ? $this->url('build_delete_section', $target['parametry']) : null] + ['admin' => $app->url('admin.php'), 'nastaveni' => $e['nastaveni'], 'texty' => $e['texty'] ?? null, // 4.0.7: pages only
                 // "Save as component" (3.22, C9): whoever may open Components and publish
                 'komponenta' => isset($this->kernel->modules()['components']) && $app->auth()->canPublish() ? $app->url('admin.php?module=components&action=from_element') : null,
                 'nahledSekce' => $app->url('_sekce/'),
@@ -279,21 +279,31 @@ trait BuilderActions
         if (($conflict = $this->checkVersionConflict($target)) !== null) {
             return $conflict;
         }
-        try {
-            $this->publishTarget($target);
-        } catch (\DomainException $e) {
-            return match ($e->getMessage()) {
-                Publisher::APPLICATION_FORM_REFUSED => Response::json(['ok' => false, 'chyba' => t('Only a user who may open Applications can remove or replace a job application form. Nothing was published; your changes stay saved as a draft.')], 403),
-                Publisher::APPLICATION_RECIPIENTS_REFUSED => Response::json(['ok' => false, 'chyba' => t('Only a user who may open Applications can change the recipients of a job application form. Nothing was published; your changes stay saved as a draft.')], 403),
-                Publisher::APPLICATION_FORM_SHADOWED => Response::json(['ok' => false, 'chyba' => t('Only a user who may open Applications can hide a job application form or add another form with a file field beside it. Nothing was published; your changes stay saved as a draft.')], 403),
-                default => throw $e,
-            };
+        if (($refusal = $this->publishBuild($target)) !== null) {
+            return Response::json(['ok' => false, 'chyba' => $refusal], 403);
         }
-        ChangeLog::write($this->app, static::IDENT, 'build published', mb_substr($target['titulek'], 0, 80));
         $published = $this->loadBuildTarget();
 
         // whether the target is on the site now: a page that waited for its first publish is shown by it (3.5)
         return Response::json(['ok' => true, 'zobrazena' => $published !== null && (bool) $this->describeTarget($published)['zobrazena']]);
+    }
+
+    /** Publishes the draft and writes the change log; returns why it was refused (Publisher::guard), null = published. */
+    protected function publishBuild(array $target): ?string
+    {
+        try {
+            $this->publishTarget($target);
+        } catch (\DomainException $e) {
+            return match ($e->getMessage()) {
+                Publisher::APPLICATION_FORM_REFUSED => t('Only a user who may open Applications can remove or replace a job application form. Nothing was published; your changes stay saved as a draft.'),
+                Publisher::APPLICATION_RECIPIENTS_REFUSED => t('Only a user who may open Applications can change the recipients of a job application form. Nothing was published; your changes stay saved as a draft.'),
+                Publisher::APPLICATION_FORM_SHADOWED => t('Only a user who may open Applications can hide a job application form or add another form with a file field beside it. Nothing was published; your changes stay saved as a draft.'),
+                default => throw $e,
+            };
+        }
+        ChangeLog::write($this->app, static::IDENT, 'build published', mb_substr($target['titulek'], 0, 80));
+
+        return null;
     }
 
     /**

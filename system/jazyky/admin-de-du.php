@@ -1545,4 +1545,12 @@ return [
     'The time of this request has passed, so it can no longer be accepted – propose other times or decline the request.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden – schlage andere Zeiten vor oder lehne die Anfrage ab.',
     'The time of this request has passed, so it can no longer be accepted. You can still decline it.' => 'Die Zeit dieser Anfrage ist vorbei, sie kann nicht mehr angenommen werden. Du kannst sie noch ablehnen.',
     'This is the copy, a new draft. It goes to everyone confirmed unless you choose otherwise.' => 'Das ist die Kopie, ein neuer Entwurf. Sie geht an alle Bestätigten, solange du nichts anderes wählst.',
+    'The texts can be changed here too, everything else on a computer or tablet.' => 'Die Texte kannst du auch hier ändern, alles andere am Computer oder Tablet.',
+    'Nothing was saved yet. Your texts are still in the form, the others are up to date – check them and save again.' => 'Es wurde noch nichts gespeichert. Deine Texte stehen weiterhin im Formular, die anderen sind aktuell – prüfe sie und speichere erneut.',
+    'These texts of yours no longer have a place on the page – copy them if you need them:' => 'Für diese deiner Texte gibt es auf der Seite keinen Platz mehr – kopiere sie, falls du sie brauchst:',
+    'Nothing was saved yet – correct the marked texts.' => 'Es wurde noch nichts gespeichert – korrigiere die markierten Texte.',
+    'Publishing puts all of them on the site, not only the texts you change here.' => 'Beim Veröffentlichen kommen alle auf die Website, nicht nur die Texte, die du hier änderst.',
+    'The site fills in what is in double curly brackets – leave {{…}} as it is.' => 'Was in doppelten geschweiften Klammern steht, ergänzt die Website – lass {{…}} unverändert.',
+    'The page has more texts than fit here – change the rest in the builder on a computer.' => 'Die Seite hat mehr Texte, als hier Platz haben – ändere den Rest im Builder am Computer.',
+    'This text is too long or holds something that cannot be here, such as the character <. Shorten it or write it differently.' => 'Der Text ist zu lang oder enthält etwas, das hier nicht stehen darf, zum Beispiel das Zeichen <. Kürze ihn oder formuliere ihn anders.',
 ];
