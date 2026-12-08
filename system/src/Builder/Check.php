@@ -161,6 +161,43 @@ final class Check
         return $findings;
     }
 
+    /**
+     * 4.0.7, the wrapper of a news item (NewsWrapper): the page of a news item has its title as the only main heading. Without the header the
+     * wrapper has to print it, with the header it must not. Pure.
+     *
+     * @param array<string, mixed> $build sanitized build
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function newsWrapper(array $build): array
+    {
+        $title = '\{\{(?:title|nazev)\}\}';
+        [$titles, $headings, $component, $contentId] = [[], [], false, null];
+        foreach (NewsWrapper::elements($build['deti'] ?? []) as $p) {
+            $type = $p['typ'] ?? '';
+            $id = isset($p['id']) ? (string) $p['id'] : null;
+            $content = implode("\n", array_filter(is_array($p['obsah'] ?? null) ? $p['obsah'] : [], is_string(...)));
+            if ($type === Elements\PageContent::TYPE) {
+                $contentId ??= $id;
+            } elseif ($type === Elements\Component::TYPE) {
+                // what the component does with the title is not known here – no false alarm
+                $component = $component || preg_match('/' . $title . '/', (string) json_encode($p['obsah'] ?? [])) === 1;
+            } elseif ($type === Elements\Heading::TYPE ? ($p['znacka'] ?? '') === 'h1' : preg_match('/<h1\b/i', $content) === 1) {
+                $headings[] = $id;
+                if (preg_match($type === Elements\Heading::TYPE ? '/' . $title . '/' : '/<h1\b(?:(?!<\/h1).)*' . $title . '/is', $content) === 1) {
+                    $titles[] = $id;
+                }
+            }
+        }
+        if (!NewsWrapper::withoutHeader($build)) {
+            return $titles === [] ? [] : [['id' => $titles[0], 'zprava' => t('The news item prints its title too, so the page has two main headings (h1). Turn on “Without the news item’s own title, date, category, author and cover” in the Page content element.')]];
+        }
+        if ($titles === [] && !$component) {
+            return [['id' => $contentId, 'zprava' => t('The news item is shown without its own title, but no main heading (h1) of the wrapper holds {{title}} – the page has no title. Add a Heading h1 with {{title}}.')]];
+        }
+
+        return count($headings) > 1 ? [['id' => $headings[1], 'zprava' => t('The page has more than one main heading (h1) – keep just one.')]] : [];
+    }
+
     /** A server limit for people: "2 MB" for whole megabytes, otherwise as Core\Files::size writes it. */
     private static function megabytes(int $bytes): string
     {

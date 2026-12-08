@@ -74,6 +74,8 @@ final class Vocabulary
         'dekorativni' => 'decorative',
         // 3.58: a Text's link style; the class of a Collection list row by a field's value
         'odkazy' => 'link_style', 'trida_pole' => 'class_field', 'tridy_hodnot' => 'class_by_value',
+        // 4.0.7: the Page content of a news item wrapper without the date, title and cover
+        'bez_zahlavi' => 'without_header',
     ];
 
     /** A field that means something else in one element. */

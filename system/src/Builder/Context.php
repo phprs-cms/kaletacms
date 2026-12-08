@@ -47,6 +47,9 @@ final class Context
     /** @var array<string, array{0: string, 1: string}>|null values of the collection item for {{tags}} (inside a Collection list and on the item page) */
     public ?array $item = null;
 
+    /** @var array<string, array{0: string, 1: string}>|null 4.0.7: values of the news item while its wrapper renders, when the wrapper places them (NewsWrapper) */
+    public ?array $newsItem = null;
+
     /** @var array{idk: int, id: int, ids: list<int>}|null the category page being shown (3.7): the category and it with its subcategories */
     public ?array $category = null;
 

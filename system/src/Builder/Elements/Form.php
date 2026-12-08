@@ -292,7 +292,7 @@ final class Form extends Element
                 // the value is the form's own (Front\Forms) and the visitor normally neither sees nor sends it; on a collection item
                 // page it may have been filled from the item ({{nazev}} in a job's template, 2.11), so there it travels with the form –
                 // the server takes it only when its own value is a placeholder, and only as short plain text
-                $current .= $k->item !== null && (string) ($field['hodnota'] ?? '') !== '' ? '<input type="hidden" name="p' . $i . '" value="' . e((string) $field['hodnota']) . '">' : '';
+                $current .= ($k->item !== null || !empty($field['vyplneno'])) && (string) ($field['hodnota'] ?? '') !== '' ? '<input type="hidden" name="p' . $i . '" value="' . e((string) $field['hodnota']) . '">' : '';
                 continue;
             }
             if ($field['typ'] === 'krok') {

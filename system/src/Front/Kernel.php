@@ -1434,7 +1434,9 @@ final class Kernel
             $newsItem = $this->news->bySlug($seo);
         }
         if ($newsItem === null) {
-            return $this->notFound();
+            // 4.0.7: the wrapper of a site without news is designed on a sample (NewsWrapper::previewPath)
+            return $seo === \Kaleta\Builder\NewsWrapper::SAMPLE_SLUG && $this->app->request->get('part') === 'novinka' && $this->app->request->get('build') === 'koncept' && $this->canSeeDraft('cast:novinka:' . Language::siteColumn())
+                ? $this->page(t('News'), ...$this->newsContent(\Kaleta\Builder\NewsWrapper::sample())) : $this->notFound();
         }
         if ($newsItem['jazyk'] !== Language::siteColumn()) {
             // the news item belongs to a different language version than the one the request came from
@@ -1457,14 +1459,9 @@ final class Kernel
         $newsItem = (new NewsText($this->app))->complete($newsItem);
         $newsItem['stitky'] = $this->app->db()->all('SELECT s.nazev, s.seo_link FROM {stitky} s JOIN {novinky_stitky} cs ON cs.ids = s.ids WHERE cs.idc = ? ORDER BY ' . $this->app->db()->sortText('s.nazev'), [$newsItem['idc']]);
 
-        $content = $this->view->render('novinka', [
-            // what the editor wrote; the item itself stays as it is for the description and structured data
-            'novinka' => array_map(self::authored(...), array_filter(array_intersect_key($newsItem, ['uvod' => 1, 'text' => 1, 'faq_html' => 1, 'obrazek_popisek_html' => 1]), is_string(...))) + $newsItem,
-            'url' => $this->app->url(...),
-            'souvisejici' => $this->app->settings()->bool('related_news_auto') ? $this->news->similar($newsItem) : [],
-        ]);
+        [$content, $meta] = $this->newsContent($newsItem, $this->app->settings()->bool('related_news_auto') ? $this->news->similar($newsItem) : []);
 
-        return $this->page($newsItem['seo_titulek'] !== '' ? $newsItem['seo_titulek'] : $newsItem['titulek'], $content, [
+        return $this->page($newsItem['seo_titulek'] !== '' ? $newsItem['seo_titulek'] : $newsItem['titulek'], $content, $meta + [
             'clanek' => $newsItem,
             'popis' => $newsItem['seo_popis'] !== '' ? $newsItem['seo_popis'] : plain_text($newsItem['uvod'], 300),
             'klicova_slova' => $newsItem['t_slova'],
@@ -1472,8 +1469,29 @@ final class Kernel
             'noindex' => (bool) $newsItem['noindex'],
             'kanonicka' => (string) ($newsItem['canonical_url'] ?? ''), // 3.22 (C13)
             'typ' => 'article',
-            'cast' => 'novinka',
         ]);
+    }
+
+    /**
+     * The news item as its view prints it, and what its wrapper needs: the values it may place itself and the news item
+     * without its header and cover (4.0.7, Builder\NewsWrapper).
+     *
+     * @param array<string, mixed> $newsItem
+     * @param list<array<string, mixed>> $related
+     * @return array{0: string, 1: array<string, mixed>} content and meta for page()
+     */
+    private function newsContent(array $newsItem, array $related = []): array
+    {
+        // what the editor wrote, its add-on tokens run once for both renders; the item itself stays as it is for the description and structured data
+        $shown = array_map(self::authored(...), array_filter(array_intersect_key($newsItem, ['uvod' => 1, 'text' => 1, 'faq_html' => 1, 'obrazek_popisek_html' => 1]), is_string(...))) + $newsItem;
+        $render = fn (bool $header): string => $this->view->render('novinka', [
+            'novinka' => $shown,
+            'url' => $this->app->url(...),
+            'souvisejici' => $related,
+            'zahlavi' => $header,
+        ]);
+
+        return [$render(true), ['cast' => 'novinka', 'novinka' => ['hodnoty' => \Kaleta\Builder\NewsWrapper::values($newsItem, $this->app->url(...)), 'bez_zahlavi' => fn (): string => $render(false)]]];
     }
 
     private function search(): Response
@@ -1976,7 +1994,8 @@ final class Kernel
             'kolekce' => $this->pageCollection, 'novinka' => $wrapper === 'novinka', 'vypis' => $wrapper === 'vypis'];
         $previewVariant = preg_match(\Kaleta\Builder\SiteParts::VARIANT_PATTERN, $r->get('variant')) ? $r->get('variant') : '';
         $allDrafts = $this->sitePreview;
-        $render = function (string $type) use ($db, $k, $preview, $editor, $language, $where, $previewVariant, $allDrafts): ?string {
+        $newsItem = $meta['novinka'] ?? null;
+        $render = function (string $type) use ($db, $k, $preview, $editor, $language, $where, $previewVariant, $allDrafts, $newsItem): ?string {
             try {
                 $variant = $preview === $type ? $previewVariant : \Kaleta\Builder\SiteParts::variantFor($db, $type, $language, $where);
                 $build = \Kaleta\Builder\SiteParts::build($db, $type, $language, $preview === $type || $allDrafts, $variant);
@@ -1990,13 +2009,17 @@ final class Kernel
             }
             $k->editor = $editor && $preview === $type;
             $k->source = 'cast:' . $type . ':' . $language . ($variant !== '' ? ':' . $variant : '');
+            if ($type === 'novinka' && $newsItem !== null && \Kaleta\Builder\NewsWrapper::isUsed($build)) {
+                $k->newsItem = $newsItem['hodnoty']; // 4.0.7: for this build only, never for the header, the footer or a pop-up
+                $k->content = \Kaleta\Builder\NewsWrapper::withoutHeader($build) ? $this->fillContent($newsItem['bez_zahlavi']()) : $k->content;
+            }
             $html = \Kaleta\Builder\Build::html($build, $k);
-            $k->editor = false;
+            [$k->editor, $k->newsItem] = [false, null];
 
             return $html;
         };
 
-        unset($meta['cast']);
+        unset($meta['cast'], $meta['novinka']);
         if ($wrapper !== null) {
             $k->content = $content;
             if (($html = $render($wrapper)) !== null) {
@@ -2108,6 +2131,14 @@ final class Kernel
         return $this->page($title, $this->view->render('stranka', ['stranka' => ['titulek' => ''], 'uvod' => false, 'stavba' => $html]), $meta, $status);
     }
 
+    /** The tokens of a content outside the builder: the cookie table and the business facts. */
+    private function fillContent(string $content): string
+    {
+        $content = \Kaleta\Core\Privacy::fillCookieTable($content, $this->app); // {{cookie_table}} on the cookie policy page (2.14)
+
+        return \Kaleta\Core\Facts::fill($content, $this->app);
+    }
+
     private function page(string $title, string $content, array $meta = [], int $status = 200): Response
     {
         if ($this->pastEnd) {
@@ -2117,8 +2148,7 @@ final class Kernel
         }
         $siteSettings = $this->app->settings();
         // business facts (2.10) in the content outside the builder (news, text pages), the title and the description
-        $content = \Kaleta\Core\Privacy::fillCookieTable($content, $this->app); // {{cookie_table}} on the cookie policy page (2.14)
-        $content = \Kaleta\Core\Facts::fill($content, $this->app);
+        $content = $this->fillContent($content);
         // add-on tokens (3.0) are not filled here: the content already holds what a visitor sent (the search query) – they are
         // filled in what editors wrote, in Build::html() and authored() (3.3.2, N38)
         $title = \Kaleta\Core\Facts::fillText($title, $this->app);

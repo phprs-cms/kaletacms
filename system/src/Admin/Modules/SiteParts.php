@@ -178,7 +178,7 @@ final class SiteParts extends Module
         // a variant is shown on the first page it applies to
         $page = $target['radek']['varianta'] !== '' ? (json_decode((string) $target['radek']['stranky'], true) ?: [])[0] ?? null : null;
         $path = $page !== null ? (string) $this->db->value('SELECT seo_link FROM {stranky} WHERE ids = ?', [(int) $page]) : match ($type) {
-            'novinka' => ($seo = $this->db->value('SELECT seo_link FROM {novinky} WHERE visible = 1 AND smazano IS NULL AND datum <= ? AND jazyk = ? ORDER BY datum DESC LIMIT 1', [\Kaleta\Core\Clock::now(), $language])) !== null ? 'novinky/' . $seo : 'novinky',
+            'novinka' => \Kaleta\Builder\NewsWrapper::previewPath($this->db, $language, true),
             'vypis' => 'novinky',
             'nenalezeno' => 'tahle-stranka-neexistuje',
             default => '',
@@ -188,6 +188,9 @@ final class SiteParts extends Module
         return [
             'adresa' => $url, 'nahled' => $url . '?part=' . $type . '&build=koncept&editor=1' . ($target['radek']['varianta'] !== '' ? '&variant=' . rawurlencode($target['radek']['varianta']) : ''),
             'zobrazena' => true, 'casti' => true,
+            // 4.0.7: the wrapper of a news item offers its {{values}} as an item template does
+            'kolekce' => $type !== 'novinka' ? null : ['seo_link' => '', 'nazev' => t(CastiWebu::TYPES[$type][0]), 'pole' => \Kaleta\Builder\NewsWrapper::builderFields(), 'detail' => false, 'vestavene' => false,
+                'napoveda' => t('The news item – insert into text, image or link:')],
             'zpet' => ['adresa' => $this->url(), 'text' => t('Site parts')], 'nastaveni' => null, 'podpis' => 'cast:' . $type . ':' . $language . ($target['radek']['varianta'] !== '' ? ':' . $target['radek']['varianta'] : ''),
         ];
     }
