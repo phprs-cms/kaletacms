@@ -81,7 +81,8 @@ expect "4.0.6: a passed request can be declined, and nothing closes the other on
 H6310_BLANK=$(h6310_request blank "$H6310_OLD 09:00:00" "$H6310_OLD 10:00:00"); app_db_php "Kaleta\\Core\\Booking::anonymise(\$app, $H6310_BLANK);" > /dev/null
 expect "4.0.6: without an e-mail address the detail names only Decline, not other times" \
   "$(admin_page_as "module=bookings&action=detail&id=$H6310_BLANK")|$(response_has 'Pořád ji můžete odmítnout')|$(response_has 'navrhněte jiné termíny')|$(response_has 'není žádný volný čas')|$(response_has 'id="propose-slots"')" "200|1|0|0|0"
-sq "DELETE FROM ka_booking_hours WHERE staff_id = $H6310_STAFF" > /dev/null
+# time off, not deleted hours: a person without hours of their own follows the site's opening hours (the row goes with the person)
+sq "INSERT INTO ka_booking_off (staff_id, off_from, off_to, note) VALUES ($H6310_STAFF, '$(site_date '-1 day') 00:00:00', '$(site_date '+40 days') 00:00:00', 'H6310')" > /dev/null
 expect "4.0.6: … and with no free time it says why no times can be proposed" \
   "$(admin_page_as "module=bookings&action=detail&id=$H6310_NOW")|$(response_has 'Pořád ji můžete odmítnout')|$(response_has 'navrhněte jiné termíny')|$(response_has 'není žádný volný čas')|$(response_has 'id="propose-slots"')" "200|1|0|1|0"
 
