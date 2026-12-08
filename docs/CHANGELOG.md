@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.7 – texts of a page on a phone, and a news page laid out your way (8 December 2026)
+## 4.0.7 – texts of a page on a phone, and a news page laid out your way (9 December 2026)
 
 **Database 147** (no migration). **MCP:** the element Page content adds `without_header`; the preview link of the part `news_item`
 opens a news item instead of the news list. Tools, parameters and existing keys unchanged.
