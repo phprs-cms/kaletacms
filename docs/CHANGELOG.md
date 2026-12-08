@@ -4,6 +4,31 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.7 – texts of a page on a phone, and a news page laid out your way (8 December 2026)
+
+**Database 147** (no migration). **MCP:** the element Page content adds `without_header`; the preview link of the part `news_item`
+opens a news item instead of the news list. Tools, parameters and existing keys unchanged.
+
+1. **Change the texts of a page on your phone.** The builder needs a larger screen, but on a phone it now offers "Change the texts":
+   headings, texts, button labels, lists, quotes, questions and other texts of the page in one form, section by section. Save a
+   draft or, with the right to publish, publish straight away. Bold text, links and lists stay and only what you changed is written.
+   When somebody changed the page meanwhile, nothing is overwritten and what you typed stays in the form. Pictures, links, forms
+   and the layout are still changed in the builder on a computer.
+2. **The News item wrapper can place the title, date, category and cover itself:** `{{title}}`, `{{date}}`, `{{category}}`,
+   `{{category_url}}`, `{{image}}` and `{{image_caption}}` in headings, texts, links and images; the Czech names work too. A switch
+   in the element Page content then leaves out the news item's own title, date, category, author and cover. The author has no
+   placeholder. The builder shows a real news item, or a sample on a site without news, and warns before publishing when the page
+   would have no main heading or two.
+3. **"Show only when filled" works in that wrapper** for the same fields, for example a section only for news with a cover. Existing
+   wrappers look the same, with one exception: an element with such a condition was never shown until now and will appear.
+4. **The background image of a page's first section loads sooner** – in our test on a simulated phone by about 150 ms on slow 4G and
+   65 ms on fast 4G. In exchange the first text can appear slightly later on a slow connection: about 40 ms in the same test, about
+   120 ms on a server without HTTP/2. The image and its quality stay the same.
+5. **Counts in the administration read correctly for one** in the most common places: "Requests waiting for your answer: 1."
+
+Going back to 4.0.6: first restore an earlier version of a News item wrapper that uses the placeholders; 4.0.6 would print them as
+plain text.
+
 ## 4.0.6 – everyday business work: booking requests that do not get lost, a newsletter copy, the enquiry of a closed deal (8 December 2026)
 
 **Database 147** (no migration). **MCP:** `my_work` adds the list `bookings_waiting` (without customer names), also counted in
