@@ -86,6 +86,15 @@ final class Context
     /** Id of the image that loads at once without its editor asking (the first image of a page's first section, 3.5); '' = none. */
     public string $leadImage = '';
 
+    /** 4.0.7: an image of the build being rendered loads with priority – the background of the first section then does not compete with it. */
+    public bool $priorityImage = false;
+
+    /** 4.0.7: <link rel="preload"> of the first section's background image (Build::html, dropped by Build::css when a class could hide it); '' = none. */
+    public string $preload = '';
+
+    /** @var list<string> 4.0.7: the shared classes of the section $preload belongs to */
+    public array $preloadClasses = [];
+
     /** Comment mode of a shared preview (2.15, Core\DraftComments): elements carry data-ka-id so a comment can point at one, nothing else of the editor. */
     public bool $markIds = false;
 

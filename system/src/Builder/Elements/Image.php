@@ -54,6 +54,7 @@ final class Image extends Element
             false, '' => $k->leadImage !== '' && $k->leadImage === ($p['id'] ?? null) && $k->inLoop === 0,
             default => false,
         };
+        $k->priorityImage = $k->priorityImage || $priority;
         $img = '<img' . ($labelText || $o['odkaz'] !== '' ? '' : $a) . ' src="' . e($src) . '"' . ($srcset !== '' ? ' srcset="' . e($srcset) . '" sizes="' . ($priority ? '' : 'auto, ') . '(max-width: 900px) 100vw, 900px"' : '') // a lazy image: the browser knows its laid-out width
             . ' alt="' . (($o['dekorativni'] ?? false) === true ? '' : e($o['alt'])) . '"' . ($priority ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
         if ($o['odkaz'] !== '') {
