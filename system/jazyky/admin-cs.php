@@ -9193,4 +9193,5 @@ return [
     'This text is too long or holds something that cannot be here, such as the character <. Shorten it or write it differently.' => 'Text je příliš dlouhý, nebo je v něm něco, co tu být nemůže, například znak <. Zkraťte ho nebo ho napište jinak.',
     'The texts are saved as a draft. The site shows them after publishing.' => 'Texty jsou uložené jako koncept. Na webu se objeví po publikování.',
     'No text was changed.' => 'Žádný text se nezměnil.',
+    'Saved empty, the caption is no longer offered here; it can be added again in the builder on a computer.' => 'Když popisek uložíte prázdný, formulář ho už nenabídne; znovu ho přidáte v builderu na počítači.',
 ];

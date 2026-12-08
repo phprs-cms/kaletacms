@@ -2407,6 +2407,7 @@ dl.nabidka-soucty { margin-top: 14px; }
 .texty-pole.texty-formatovany .textbox { display: none; } /* HTML is never shown: the small editor takes its place, without JavaScript it goes back as it is */
 .texty-formatovany .editor-nastroje button { min-width: 40px; min-height: 40px; }
 .texty-formatovany .editor-maly .editor-plocha { min-height: 48px; padding: 10px 12px; font-family: inherit; line-height: 1.55; }
+.textpole:not(:placeholder-shown) ~ .texty-prazdny { display: none; } /* what an emptied caption means, only while it is empty */
 .texty-jinde { margin: 0; color: var(--text-slaby); overflow-wrap: anywhere; }
 .texty-nyni { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--linka-pole); overflow-wrap: anywhere; }
 .texty-ulozit { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px -24px -24px; padding: 12px 24px; border-top: 1px solid var(--linka); border-radius: 0 0 var(--radius) var(--radius); background: var(--plocha); }

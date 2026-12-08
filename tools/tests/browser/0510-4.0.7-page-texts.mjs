@@ -8,6 +8,9 @@ export default async (t) => {
     { id: 'b407b', typ: 'nadpis', znacka: 'h2', obsah: { text: 'Our work<mark>.</mark>' } },
     { id: 'b407c', typ: 'text', znacka: 'div', obsah: { html: '<p>Call <a href="/contact">us</a> in&nbsp;Prague</p>\n<ul><li>one</li></ul>' } },
     { id: 'b407d', typ: 'text', znacka: 'div', obsah: { html: '<p>Write   <strong>to</strong> us.</p>' } },
+    { id: 'b407e', typ: 'text', znacka: 'div', obsah: { html: '<p>We are in&nbsp;<strong>Prague</strong> and&nbsp;Brno</p>' } },
+    { id: 'b407f', typ: 'nadpis', znacka: 'h2', obsah: { text: 'Sizes<mark>:</mark>' } },
+    { id: 'b407g', typ: 'obrazek', znacka: 'figure', obsah: { src: 'media/none.webp', popisek: 'Our yard' } },
   ] }] });
 
   await step('4.0.7 a phone: the builder’s notice leads to the texts; an untouched form does not ask, a changed one does; a heading and a formatted text are published, the rest stays to the letter', async () => {
@@ -27,8 +30,10 @@ export default async (t) => {
         source: [...document.querySelectorAll('.texty-stranky textarea[data-editor], .texty-stranky .editor-html')].filter((f) => f.offsetParent).length,
       }));
       if (Object.values(measured).some((n) => n > 0)) { throw new Error(`the form on a phone: ${JSON.stringify(measured)}`); }
-      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); // the save bar in its place, over no button
+      // axe takes a button half under a sticky bar for a small target; which one that is depends only on the scroll position
+      const still = await p.evaluateHandle(() => [...document.querySelectorAll('body *')].filter((n) => getComputedStyle(n).position === 'sticky').map((n) => { n.style.position = 'static'; return n; }));
       const found = await axeViolations(p, 'texts of a page');
+      await still.evaluate((nodes) => nodes.forEach((n) => { n.style.position = ''; }));
       if (found.length) { throw new Error(`axe: ${JSON.stringify(found).slice(0, 400)}`); }
 
       // a formatted text only visited changes nothing and does not ask
@@ -42,6 +47,31 @@ export default async (t) => {
       await p.locator('dialog[data-unsaved-dialog][open] [data-unsaved-stay]').click();
       await formatted.nth(1).locator('p').evaluate((node) => { const last = node.lastChild; const r = document.createRange(); r.setStart(last, last.length); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); });
       await p.keyboard.type(' today');
+      // a no-break space before bold survives typing into the same text; pasted: a table, code and a picture come in as plain text
+      // (the form could not open them again), in a heading a list too, bold and a link stay
+      const put = (id, from, offset) => p.evaluate(([i, f, o]) => {
+        const box = document.querySelector(`#text-${i}`).closest('.editor').querySelector('.editor-plocha'); box.focus();
+        const texts = document.createTreeWalker(box, 4); let n = texts.nextNode(); while (f === 'last' && texts.nextNode()) { n = texts.currentNode; }
+        const r = document.createRange(); r.setStart(n, o < 0 ? n.length : o); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
+      }, [id, from, offset]);
+      const paste = (id, html, plain) => p.evaluate(([i, h, t]) => {
+        const data = new DataTransfer(); data.setData('text/html', h); data.setData('text/plain', t);
+        const field = document.querySelector(`#text-${i}`);
+        field.closest('.editor').querySelector('.editor-plocha').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        return field.value;
+      }, [id, html, plain]);
+      await put('b407e-html', 'first', 'We are'.length);
+      await p.keyboard.type(' here');
+      await put('b407e-html', 'last', -1);
+      const pasted = [await paste('b407e-html', '<b>, too</b><a href="/x">!</a>', ', too!'),
+        await paste('b407e-html', '<table><tr><td>one</td><td>two</td></tr></table><p><img src="https://example.com/a.png"> and <code>code</code></p>', 'one\ttwo\nand code')];
+      await put('b407f-text', 'last', -1);
+      pasted.push(await paste('b407f-text', '<ul><li>small</li><li>large</li></ul>', 'small\nlarge'));
+      if (!/<b>, too<\/b><a href="\/x">!<\/a>/.test(pasted[0]) || /<(table|td|img|code|ul|li)/.test(pasted.join()) || !/one\s+two[\s\S]*and code/.test(pasted[1]) || !/small<(?!mark)[\s\S]*large/.test(pasted[2])) { throw new Error(`pasted: ${pasted.join(' | ')}`); }
+      // what an emptied caption means is said only while it is empty
+      const caption = p.getByLabel('Image – Caption below the image', { exact: true }), note = p.locator('#text-b407g-popisek-rada');
+      const told = [await note.isVisible()]; await caption.fill(''); told.push(await note.isVisible()); await caption.fill('Our yard');
+      if (told.join() !== 'false,true') { throw new Error(`the note of an emptied caption: ${told}`); }
       // the focused field is not under the save bar
       const covered = await p.evaluate(() => { const f = document.querySelector('#text-b407d-html').closest('.editor').querySelector('.editor-plocha'); f.focus(); f.scrollIntoView({ block: 'nearest' }); return f.getBoundingClientRect().bottom - document.querySelector('.texty-ulozit').getBoundingClientRect().top; });
       if (covered > 1) { throw new Error(`the save bar covers the focused field by ${covered} px`); }
@@ -50,6 +80,9 @@ export default async (t) => {
       const is = [stored(0, 'text'), stored(1, 'text'), stored(2, 'html'), sql(`SELECT stavba_koncept IS NULL FROM ka_stranky WHERE ids = ${id}`).trim()];
       const expected = [hex('New heading<br>from a phone'), hex('Our work<mark>.</mark>'), hex('<p>Call <a href="/contact">us</a> in&nbsp;Prague today</p>\n<ul><li>one</li></ul>'), '1'];
       if (is.join() !== expected.join()) { throw new Error(`stored: ${is.map((h) => (h.length > 1 ? Buffer.from(h, 'hex').toString() : h)).join(' | ')}`); }
+      const typed = Buffer.from(stored(4, 'html'), 'hex').toString();
+      if (!typed.startsWith('<p>We are here in&nbsp;<strong>Prague</strong> and&nbsp;Brno')) { throw new Error(`no-break spaces: ${typed}`); }
+      if (await p.locator('.texty-jinde').count()) { throw new Error('a pasted text can no longer be changed here'); }
       await p.goto(`${BASE}/texts-b407`, { waitUntil: 'networkidle' });
       const heading = await p.locator('h1').first().innerText();
       if (!/New heading\s+from a phone/.test(heading)) { throw new Error(`the site shows “${heading}”`); }

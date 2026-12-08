@@ -1,4 +1,7 @@
 <?php
+
+use Kaleta\Builder\PageTexts;
+
 /**
  * Texts of this page (4.0.7, Builder\PageTexts): the texts of the builder's draft in one form, by the sections of the page.
  * Made for a phone and works without JavaScript; a formatted text needs the small editor (image/editor.js), without it the
@@ -62,9 +65,10 @@ foreach ($sections as $section) {
 <h2 id="texty-<?= $s ?>"><span class="texty-poradi"><?= e(t('Section %d', $section['number'])) ?></span> <?= bdi(mb_strimwidth($section['name'], 0, 80, '…')) ?></h2>
 <?php foreach ($section['fields'] as $f):
     $field = 'text-' . str_replace('.', '-', $f['key']);
-    // the label of a counter's number explains the tokens of the builder – nothing for this form
-    $label = t($f['element']) . ($f['label'] !== '' ? ' – ' . preg_replace('/ – [^–]*\{\{.*$/u', '', t($f['label'])) : '') . ($f['item'] > 0 ? ' ' . $f['item'] : '');
-    $notes = (isset($errors[$f['key']]) ? ' ' . $field . '-chyba' : '') . (isset($now[$f['key']]) ? ' ' . $field . '-nyni' : '');
+    [$name, $hint] = PageTexts::label($f['label'] !== '' ? t($f['label']) : '');
+    $label = t($f['element']) . ($f['item'] > 0 ? ' ' . $f['item'] : '') . ($name !== '' ? ' – ' . $name : '');
+    $hint = $f['optional'] ? t('Saved empty, the caption is no longer offered here; it can be added again in the builder on a computer.') : $hint;
+    $notes = ($hint !== '' ? ' ' . $field . '-rada' : '') . (isset($errors[$f['key']]) ? ' ' . $field . '-chyba' : '') . (isset($now[$f['key']]) ? ' ' . $field . '-nyni' : '');
     $attributes = ' id="' . e($field) . '" name="texty[' . e($f['key']) . ']"' . ($notes !== '' ? ' aria-describedby="' . e(trim($notes)) . '"' : '') . (isset($errors[$f['key']]) ? ' aria-invalid="true"' : '') . $dir;
 ?>
 <?php if ($f['kind'] === 'locked'): ?>
@@ -75,9 +79,12 @@ foreach ($sections as $section) {
 <?php if ($f['kind'] === 'rich'): ?>
 	<textarea class="textbox" data-editor="<?= $f['type'] === 'html' ? 'texty' : 'radek' ?>"<?= $attributes ?>><?= e($f['value']) ?></textarea>
 <?php elseif ($f['type'] === 'text'): ?>
-	<input class="textpole siroke" type="text" maxlength="<?= (int) $f['max'] ?>" value="<?= e($f['value']) ?>"<?= $attributes ?>>
+	<input class="textpole siroke" type="text"<?= $f['optional'] ? ' placeholder=" "' : '' ?> maxlength="<?= (int) $f['max'] ?>" value="<?= e($f['value']) ?>"<?= $attributes ?>>
 <?php else: ?>
 	<textarea class="textbox" rows="<?= $f['type'] === 'inline' ? 2 : 4 ?>"<?= $f['type'] === 'html' ? '' : ' maxlength="' . (int) $f['max'] . '"' ?><?= $attributes ?>><?= e($f['value']) ?></textarea>
+<?php endif ?>
+<?php if ($hint !== ''): ?>
+	<span class="napoveda<?= $f['optional'] ? ' texty-prazdny' : '' ?>" id="<?= e($field) ?>-rada"><?= e($hint) ?></span>
 <?php endif ?>
 <?php if (isset($errors[$f['key']])): ?>
 	<span class="chyba-pole" id="<?= e($field) ?>-chyba" role="alert"><?= e($errors[$f['key']]) ?></span>

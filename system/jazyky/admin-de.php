@@ -9434,4 +9434,5 @@ return [
     'This text is too long or holds something that cannot be here, such as the character <. Shorten it or write it differently.' => 'Der Text ist zu lang oder enthält etwas, das hier nicht stehen darf, zum Beispiel das Zeichen <. Kürzen Sie ihn oder formulieren Sie ihn anders.',
     'The texts are saved as a draft. The site shows them after publishing.' => 'Die Texte sind als Entwurf gespeichert. Auf der Website erscheinen sie nach dem Veröffentlichen.',
     'No text was changed.' => 'Es wurde kein Text geändert.',
+    'Saved empty, the caption is no longer offered here; it can be added again in the builder on a computer.' => 'Leer gespeichert wird die Bildunterschrift hier nicht mehr angeboten; im Builder am Computer lässt sie sich wieder ergänzen.',
 ];

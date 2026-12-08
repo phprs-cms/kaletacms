@@ -24,13 +24,16 @@ final class PageTexts
         'pocitadlo' => ['cislo', 'pred', 'za', 'popisek'], 'hodnoceni' => ['text'], 'odpocet' => ['konec'],
     ];
 
-    /** Elements whose first text is offered even when empty; any other empty text (a caption, a position) would only crowd the form. */
-    private const array ALWAYS = ['nadpis', 'text', 'tlacitko', 'seznam', 'citat'];
+    /** Elements whose empty text is not offered – most pictures have no caption; any other emptied text can be filled in again here. */
+    private const array OPTIONAL = ['obrazek', 'galerie'];
+
+    /** Elements that are their only text: the name of the element is the whole label. */
+    private const array SELF_NAMED = ['nadpis', 'text', 'tlacitko'];
 
     /** Elements that show content from elsewhere – nothing inside them is a text of this page. */
     private const array SKIP = ['kolekce', 'komponenta'];
 
-    /** Formatting the small editor keeps; a text with anything else is changed in the builder. */
+    /** Formatting the small editor keeps (and lets in when pasting – the same list in image/editor.js); a text with anything else is changed in the builder. */
     private const array RICH_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'mark', 'a', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote'];
 
     /** A value that is one token only ({{count:references}}) is filled in by the site. */
@@ -46,7 +49,7 @@ final class PageTexts
      * The texts in page order, by the top-level sections; a section without texts is left out.
      *
      * @param array<string, mixed> $build
-     * @return list<array{number: int, name: string, fields: list<array{key: string, element: string, label: string, item: int, type: string, kind: string, value: string, max: int}>}>
+     * @return list<array{number: int, name: string, fields: list<array{key: string, element: string, label: string, item: int, type: string, kind: string, value: string, max: int, optional: bool}>}>
      */
     public static function sections(array $build): array
     {
@@ -75,19 +78,18 @@ final class PageTexts
             $properties = $className::properties();
             $content = is_array($p['obsah'] ?? null) ? $p['obsah'] : [];
             if ($type === 'nadpis' && $name === '' && !str_contains((string) ($content['text'] ?? ''), '{{')) {
-                $name = trim((string) preg_replace('/\s+/u', ' ', self::decode((string) ($content['text'] ?? ''))));
+                $name = trim((string) preg_replace('/\s+/u', ' ', self::decode((string) preg_replace('#<br ?/?>#i', ' ', (string) ($content['text'] ?? '')))));
             }
             foreach (self::TEXTS[$type] ?? [] as $property => $texts) {
                 if (is_array($texts)) {
                     foreach (array_values(is_array($content[$property] ?? null) ? $content[$property] : []) as $n => $item) {
-                        foreach ($texts as $first => $key) {
-                            self::add($fields, $p['id'] . '.' . $property . '.' . $n . '.' . $key, $className::NAME, $properties[$property]['pole'][$key], $item[$key] ?? '', $first === 0, $n + 1);
+                        foreach ($texts as $key) {
+                            self::add($fields, $p['id'] . '.' . $property . '.' . $n . '.' . $key, $className::NAME, $properties[$property]['pole'][$key], $item[$key] ?? '', $n + 1, false);
                         }
                     }
                 } else {
-                    $several = count(self::TEXTS[$type]) > 1 || $properties[$texts]['typ'] === 'radky';
-                    self::add($fields, $p['id'] . '.' . $texts, $className::NAME, ($several ? [] : ['popisek' => '']) + $properties[$texts], $content[$texts] ?? $properties[$texts]['vychozi'] ?? '',
-                        $property === 0 && in_array($type, self::ALWAYS, true), 0);
+                    self::add($fields, $p['id'] . '.' . $texts, $className::NAME, (in_array($type, self::SELF_NAMED, true) ? ['popisek' => ''] : []) + $properties[$texts],
+                        $content[$texts] ?? $properties[$texts]['vychozi'] ?? '', 0, in_array($type, self::OPTIONAL, true));
                 }
             }
             self::walk(array_values(is_array($p['deti'] ?? null) ? $p['deti'] : []), $fields, $name);
@@ -95,14 +97,28 @@ final class PageTexts
     }
 
     /** @param array<string, mixed> $property the definition from Element::properties() */
-    private static function add(array &$fields, string $key, string $element, array $property, mixed $stored, bool $always, int $item): void
+    private static function add(array &$fields, string $key, string $element, array $property, mixed $stored, int $item, bool $optional): void
     {
         $stored = is_scalar($stored) ? (string) $stored : '';
-        if ((trim($stored) === '' && !$always) || preg_match(self::TOKEN_ONLY, strip_tags($stored))) {
+        if (($optional && trim($stored) === '') || preg_match(self::TOKEN_ONLY, strip_tags($stored))) {
             return;
         }
         [$kind, $value] = self::toForm($property['typ'], $stored);
-        $fields[] = ['key' => $key, 'element' => $element, 'label' => (string) $property['popisek'], 'item' => $item, 'type' => $property['typ'], 'kind' => $kind, 'value' => $value, 'max' => (int) ($property['max'] ?? 5000)];
+        $fields[] = ['key' => $key, 'element' => $element, 'label' => (string) $property['popisek'], 'item' => $item, 'type' => $property['typ'], 'kind' => $kind, 'value' => $value, 'max' => (int) ($property['max'] ?? 5000), 'optional' => $optional];
+    }
+
+    /**
+     * The builder's label of a property (translated) as a short label and a hint: "Period (e.g. / month)", "Features – one per line…".
+     * A hint about the tokens of the builder is left out.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function label(string $label): array
+    {
+        [$name, $hint] = (preg_split('/ – | (?=\()/u', $label, 2) ?: [$label]) + [1 => ''];
+        $hint = str_contains($hint, '{{') ? '' : (string) preg_replace('/^\((.*)\)$/u', '$1', $hint);
+
+        return [$name, mb_strtoupper(mb_substr($hint, 0, 1)) . mb_substr($hint, 1)];
     }
 
     /**
@@ -167,16 +183,20 @@ final class PageTexts
 
     /**
      * The editor turns the no-break spaces of a paragraph that was typed into to spaces (browsers add their own while typing);
-     * those between the same two words as before come back.
+     * those between the same two words as before come back, also next to bold or a link: v&nbsp;<strong>Praze</strong>.
      */
     private static function keepNoBreaks(string $before, string $after): string
     {
-        preg_match_all('/([^\s<>&;]+)(?:&nbsp;|\x{00A0})(?=([^\s<>&;]+))/u', $before, $m, PREG_SET_ORDER);
-        foreach ($m as [, $left, $right]) {
-            $after = (string) preg_replace('/(?<![^\s<>&;])' . preg_quote($left, '/') . ' (?=' . preg_quote($right, '/') . '(?![^\s<>&;]))/u', str_replace(['\\', '$'], ['\\\\', '\\$'], $left) . '&nbsp;', $after);
+        $nbsp = "\u{00A0}"; // \s matches it too, so a word ends there
+        $tags = '((?:</?(?:strong|b|em|i|u|s|sub|sup|mark|a)\b[^>]*>)*)';
+        $inTag = '<[^>]*>(*SKIP)(*FAIL)|'; // never inside a tag – an address or a title is not a text
+        $after = str_replace('&nbsp;', $nbsp, $after);
+        preg_match_all('~' . $inTag . '([^\s<>]+)' . $tags . $nbsp . '(?=' . $tags . '([^\s<>]+))~u', str_replace('&nbsp;', $nbsp, $before), $m, PREG_SET_ORDER);
+        foreach ($m as [, $left, , , $right]) {
+            $after = preg_replace('~' . $inTag . '(?<![^\s<>])(' . preg_quote($left, '~') . $tags . ') (?=' . $tags . preg_quote($right, '~') . '(?![^\s<>]))~u', '${1}' . $nbsp, $after) ?? $after;
         }
 
-        return $after;
+        return str_replace($nbsp, '&nbsp;', $after);
     }
 
     /** Whether all of the typed text is in the stored value – a too long text or one with < > is cut by the sanitizer. */

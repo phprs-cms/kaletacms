@@ -9452,4 +9452,5 @@ return [
     'This text is too long or holds something that cannot be here, such as the character <. Shorten it or write it differently.' => 'El texto es demasiado largo o contiene algo que no puede ir aquí, como el carácter <. Acórtalo o escríbelo de otra forma.',
     'The texts are saved as a draft. The site shows them after publishing.' => 'Los textos se guardaron como borrador. El sitio los mostrará después de publicar.',
     'No text was changed.' => 'No se cambió ningún texto.',
+    'Saved empty, the caption is no longer offered here; it can be added again in the builder on a computer.' => 'Si se guarda vacío, el pie de foto deja de ofrecerse aquí; se puede volver a añadir en el constructor desde un ordenador.',
 ];

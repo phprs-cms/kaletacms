@@ -54,6 +54,9 @@
 	// a pasted frame only from the services the site embeds itself – the same list as data-vlozit in image/web.js
 	// (YouTube without cookies, Vimeo, Google map, Builder\Elements\Embed::SERVICES)
 	var EMBED = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|maps\.google\.com\/maps\?|calendly\.com\/|calendar\.google\.com\/calendar\/appointments\/schedules\/|docs\.google\.com\/forms\/d\/e\/|forms\.office\.com\/Pages\/ResponsePage\.aspx\?|tally\.so\/embed\/|form\.typeform\.com\/to\/|airtable\.com\/embed\/|open\.spotify\.com\/embed\/|w\.soundcloud\.com\/player\/\?)/;
+	// 4.0.7: what the texts of a page ('texty') and a one-paragraph text ('radek') let in when pasting – PageTexts::RICH_TAGS; with a
+	// table, a picture… the text could not be opened in that form again
+	var BEYOND_TEXT = { texty: /<(?!\/?(?:p|br|strong|b|em|i|u|s|sub|sup|mark|a|ul|ol|li|h2|h3|h4|blockquote)\b)/i, radek: /<(?!\/?(?:p|br|strong|b|em|i|u|s|sub|sup|mark|a)\b)/i };
 	var REL = ['noopener', 'noreferrer', 'nofollow', 'ugc', 'sponsored'];
 
 	// browsers drop tabs, line breaks and control characters from a URL before reading its scheme ("java\tscript:")
@@ -946,12 +949,17 @@
 				return;
 			}
 			var inserted = transfer.getData('text/html');
-			if (inserted) { e.preventDefault(); statement('insertHTML', cleanHtml(inserted, 'paste')); toField(); }
+			if (!inserted) { return; }
+			e.preventDefault();
+			inserted = cleanHtml(inserted, 'paste');
+			if (texts && BEYOND_TEXT[mode].test(inserted)) { statement('insertText', transfer.getData('text/plain')); } else { statement('insertHTML', inserted); }
+			toField();
 		});
 		surface.addEventListener('dragover', function (e) { if (hasImages(e.dataTransfer) || (e.dataTransfer.types || []).indexOf('Files') !== -1) { e.preventDefault(); wrapper.classList.add('editor-pretazeni'); } });
 		surface.addEventListener('dragleave', function () { wrapper.classList.remove('editor-pretazeni'); });
 		surface.addEventListener('drop', function (e) {
 			wrapper.classList.remove('editor-pretazeni');
+			if (texts && e.dataTransfer && BEYOND_TEXT[mode].test(cleanHtml(e.dataTransfer.getData('text/html'), 'paste'))) { e.preventDefault(); return; }
 			// a file other than an image (PDF…): not uploaded, but the browser must not open it in place of the form - unsaved text would be gone
 			if (!hasImages(e.dataTransfer)) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); } return; }
 			e.preventDefault();
