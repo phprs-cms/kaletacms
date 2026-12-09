@@ -4,6 +4,44 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.8 – interviews of job applications (9 December 2026)
+
+**Database 148** (migration 0148: the tables `ka_interviews` and `ka_interview_people`). **MCP:** new tools `list_interviews`
+and `save_interview`; `get_application` adds `interviews`, `reply_to_application` the optional `interview`, `my_work` the list
+`interviews` (without applicant names), `update_application` to rejected or hired adds `interview_still_planned`; the status
+value `invited` is accepted and returned. Existing tools, parameters and keys unchanged.
+
+1. **Plan an interview on the application:** the date and time, the length, a place or a video link and the colleagues taking
+   part – any active account. Another interview, a booking or an absence of a colleague at that time is a warning, never a
+   block. Several rounds are several interviews.
+2. **Nothing goes to the applicant until you send it.** After saving, Kaleta offers the e-mail in the applicant's language,
+   ready to edit, with a calendar file; a change and a cancellation update the same entry in the applicant's calendar. Until
+   the e-mail goes, the application says that the applicant does not know yet. **The applicant already knows** records a
+   call instead. An e-mail that could not be delivered is reported to the person who sent it. The file can also be
+   downloaded for your own mail program.
+3. **A new status, Invited to interview,** between Reviewed and Interview. *Invited to interview* means the applicant was
+   asked to come; *Interview* now means the interview took place or the team is deciding after it, and only a person sets it.
+   The first invitation – by e-mail or "The applicant already knows" – moves a new or reviewed application to Invited to
+   interview; planning, moving, cancelling and time passing move nothing. Existing applications keep their status. The
+   board has seven columns and the list a tab *Invited*.
+4. **The old invitation template** stays for applicants who should suggest a time themselves. It is now called "Invitation –
+   the applicant suggests times" and sets Invited to interview instead of Interview.
+5. **The colleagues taking part** get a notification when they are added, when the time changes and when the interview is
+   cancelled – never the one who made the change – and one reminder from 7:00 the day before. They see their interviews in
+   My work. Someone without Applications sees the time, place, position and application number, never the applicant's name.
+6. **The tab Interviews** shows all interviews by week or month, filtered by position and colleague.
+7. **Rejecting or hiring with an interview ahead** does not cancel it; the message says so and offers it. Deleting an
+   application deletes its interviews, and the retention keeps an undecided application with an interview ahead.
+8. **Claude** can list and plan interviews and sends the e-mail only after you confirm its exact text, date and place.
+9. **The count changed:** the statistics column *Interview* is now *Invited*, and the monthly report line "Invited to an
+   interview" counts each application once, in the month of its first invitation (without an invitation, in the month it got
+   the status Interview, as before). Months before the update counted the status Interview, so the months around it mix both.
+
+Going back to 4.0.7: interviews are not shown there and nothing is sent or reminded; they come back with 4.0.8. 4.0.7 does not
+know the status Invited to interview – such applications appear under New on the board, the tab counts are too low and saving
+the Handling form sets them to New. Before going back, move them to Interview with this statement (with your table prefix if it
+is not `ka_`): `UPDATE ka_applications SET status = 'interview' WHERE status = 'invited';`
+
 ## 4.0.7 – texts of a page on a phone, and a news page laid out your way (8 December 2026)
 
 **Database 147** (no migration). **MCP:** the element Page content adds `without_header`; the preview link of the part `news_item`
