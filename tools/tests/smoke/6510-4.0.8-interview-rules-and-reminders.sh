@@ -64,9 +64,6 @@ expect "4.0.8 moving back to Enquiries: an application with an interview ahead s
   echo json_encode([$p["total"], $p["move"], $p["kept"], Interviews::upcomingFor($db, [$app6510]), str_contains(Interviews::stillPlannedText($db, [$app6510]), "still planned"), Interviews::stillPlannedText($db, [$app6510 + 100000])]);' "$S6510_APP")" \
   "[1,0,1,{\"$S6510_APP\":\"2027-03-12 14:00:00\"},true,\"\"]"
 
-expect "4.0.8 retention: an undecided application with an interview ahead is filtered out before the warning and the deletion" \
-  "$(grep -c 'Interviews::upcomingFor($db, array_map(fn (array $r): int => (int) $r\[.id.\], array_filter($rows' "$WORK/web/system/src/Core/ApplicationRetention.php")" "1"
-
 expect "4.0.8 cancel: the colleagues are told, the stale sequence refused; an applicant who never heard of it needs no e-mail" "$(app_db_php '
   use Kaleta\Core\{Clock, Interviews}; [$id, $org, $mate] = array_map("intval", $a); Clock::freeze("2027-03-11 08:00:00");
   try { Interviews::cancel($app, $id, 0, $org); $stale = "cancelled"; } catch (DomainException $e) { $stale = $e->getMessage(); }
@@ -80,6 +77,93 @@ expect "4.0.8 deletion: deleting the application takes its interviews, the peopl
   echo json_encode([(int) $db->value("SELECT COUNT(*) FROM {interviews} WHERE id = ?", [$id]), (int) $db->value("SELECT COUNT(*) FROM {interview_people} WHERE interview_id = ?", [$id]),
     (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ?", ["interview:" . $id])]);' "$S6510_APP" "$S6510_ID")" \
   '[0,0,0]'
+
+
+# ---- review of 4.0.8: the seams between planning, the mail, moving back, retention and the bell, through the public entry points
+# s6510_app <status> <received_at> [form] [source]: one more application of this section (job title Welder S6510, its own address)
+s6510_app() { sq "INSERT INTO ka_applications (received_at, form, source, job_title, name, email, data, status, status_at, last_activity_at) VALUES ('$2', '${3:-s6510-extra}', '${4:-s6510x}', 'Welder S6510', 'Viktor Applicant', 'viktor-s6510@example.com', '[]', '$1', '$2', '$2'); SELECT LAST_INSERT_ID()"; }
+S6510_B=$(s6510_app reviewed '2027-03-20 10:00:00')
+
+expect "4.0.8 review: adding a colleague in the same second as the planning saves (a change of colleagues alone changes no column); a double click plans it once" "$(app_db_php '
+  use Kaleta\Core\{Clock, Interviews}; [$b, $org, $mate] = array_map("intval", $a); Clock::freeze("2027-04-01 09:00:00");
+  $data = ["starts_at" => "2027-04-05 10:00", "minutes" => 60, "place" => "Room S6510"];
+  $r = Interviews::save($app, null, $b, $data, [$org], null, $org);
+  try { $two = Interviews::save($app, $r["id"], 0, [], [$org, $mate], 0, $org); $people = Interviews::find($db, $r["id"])["people"] === [$org, $mate]; } catch (DomainException $e) { $two = $e->getMessage(); $people = false; }
+  $again = Interviews::save($app, null, $b, $data, [$org, $mate], null, $org);
+  echo json_encode([is_array($two) ? $two["tell"] : $two, $people, $again["id"] === $r["id"], $again["tell"], (int) $db->value("SELECT COUNT(*) FROM {interviews} WHERE application_id = ?", [$b]),
+    (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ? AND user_id = ?", ["interview:" . $r["id"], $mate])], JSON_UNESCAPED_UNICODE);' "$S6510_B" "$S6510_ORG" "$S6510_MATE")" \
+  '[false,true,true,true,1,1]'
+
+expect "4.0.8 review: the night the clocks go back – a start or an end in the hour that occurs twice is refused, an hour later is fine" "$(app_db_php '
+  use Kaleta\Core\{Clock, Interviews}; [$b, $org] = array_map("intval", $a); Clock::freeze("2027-10-20 09:00:00"); $out = [];
+  foreach (["2027-10-31 01:30", "2027-10-31 02:30", "2027-10-31 03:00"] as $at) {
+    try { $r = Interviews::save($app, null, $b, ["starts_at" => $at, "minutes" => 60, "place" => "Night S6510"], [$org], null, $org); $out[] = Interviews::find($db, $r["id"])["ends_at"]; } catch (DomainException $e) { $out[] = $e->getMessage(); }
+  }
+  echo json_encode($out, JSON_UNESCAPED_UNICODE);' "$S6510_B" "$S6510_ORG")" \
+  '["This time occurs twice that night (the clocks go back) – choose another time.","This time occurs twice that night (the clocks go back) – choose another time.","2027-10-31 04:00:00"]'
+
+S6510_C=$(s6510_app reviewed '2027-05-01 10:00:00'); S6510_D=$(s6510_app reviewed '2027-05-01 10:00:00')
+expect "4.0.8 review: the reminder skips the planner who saved it inside the window, a blocked colleague and a rejected application; unblocked in time, the colleague gets it" "$(app_db_php '
+  use Kaleta\Core\{Clock, Interviews}; [$c, $d, $org, $mate] = array_map("intval", $a); Clock::freeze("2027-05-10 08:00:00");
+  $ic = Interviews::save($app, null, $c, ["starts_at" => "2027-05-11 10:00", "place" => "Room S6510"], [$org, $mate], null, $org)["id"];
+  $id = Interviews::save($app, null, $d, ["starts_at" => "2027-05-11 13:00", "place" => "Room S6510"], [$mate], null, $org)["id"];
+  $db->run("UPDATE {applications} SET status = ? WHERE id = ?", ["rejected", $d]); $db->run("UPDATE {uzivatele} SET blokovat = 1 WHERE idu = ?", [$mate]);
+  $due = fn (): array => array_map("intval", array_column($db->all("SELECT user_id FROM {notifications} WHERE kind = ? AND target IN (?, ?) ORDER BY user_id", ["interview_due", "interview:" . $ic, "interview:" . $id]), "user_id"));
+  Interviews::remind($app); $blocked = $due(); $db->run("UPDATE {uzivatele} SET blokovat = 0 WHERE idu = ?", [$mate]); Interviews::remind($app); $after = $due();
+  echo json_encode([$blocked, $after === [$mate]]);' "$S6510_C" "$S6510_D" "$S6510_ORG" "$S6510_MATE")" \
+  '[[],true]'
+
+S6510_STAFF=$(sq "INSERT INTO ka_booking_services (name) VALUES ('Fitting S6510'); SET @s6510_service = LAST_INSERT_ID(); INSERT INTO ka_booking_staff (name, user_id) VALUES ('Olga S6510', $S6510_ORG); SELECT CONCAT(@s6510_service, ' ', LAST_INSERT_ID())")
+expect "4.0.8 review: conflicts name a booking (only while Bookings is on) and an absence – who and when, never the customer or the reason" "$(app_db_php '
+  use Kaleta\Core\{Absences, Clock, Extensions, Interviews}; [$org, $mate, $service, $staff] = array_map("intval", $a); Clock::freeze("2027-05-20 09:00:00"); $s = $app->settings();
+  $db->insert("bookings", ["service_id" => $service, "staff_id" => $staff, "starts_at" => "2027-06-01 10:00:00", "ends_at" => "2027-06-01 11:00:00", "name" => "Customer S6510", "status" => "confirmed", "token_hash" => hash("sha256", "s6510"), "created_at" => Clock::now()]);
+  Absences::add($db, $mate, "2027-06-01", "2027-06-01", null, "holiday", $org); $before = Extensions::enabled($s);
+  Extensions::save($s, array_values(array_diff($before, ["bookings"]))); $off = Interviews::conflicts($app, [$org, $mate], "2027-06-01 10:30:00", "2027-06-01 11:30:00");
+  Extensions::save($s, [...$before, "bookings"]); $on = Interviews::conflicts($app, [$org, $mate], "2027-06-01 10:30:00", "2027-06-01 11:30:00"); Extensions::save($s, $before);
+  echo json_encode([$off, $on, str_contains(json_encode($on), "Customer") || str_contains(json_encode($on), "oliday")], JSON_UNESCAPED_UNICODE);' "$S6510_ORG" "$S6510_MATE" $S6510_STAFF)" \
+  '[["Milan Foreman is away that day."],["Olga Planner has a booking then (10:00–11:00).","Milan Foreman is away that day."],false]'
+sq "DELETE FROM ka_bookings WHERE name = 'Customer S6510'; DELETE FROM ka_booking_staff WHERE name = 'Olga S6510'; DELETE FROM ka_booking_services WHERE name = 'Fitting S6510'; DELETE FROM ka_absences WHERE user_id = $S6510_MATE" > /dev/null
+
+expect "4.0.8 review: the applicant's own export lists the interviews – when, where, planned, the number of colleagues, no names" "$(app_db_php '
+  use Kaleta\Core\Applications; $c = (int) $a[0]; $mine = array_values(array_filter(Applications::ofEmail($app, "viktor-s6510@example.com"), fn (array $x): bool => (int) ($x["id"] ?? 0) === $c))[0] ?? [];
+  $i = $mine["interviews"] ?? []; echo json_encode([count($i), $i[0]["starts_at"] ?? null, $i[0]["place"] ?? null, $i[0]["status"] ?? null, $i[0]["colleagues"] ?? null, str_contains(json_encode($i), "Olga") || str_contains(json_encode($i), "Milan")]);' "$S6510_C")" \
+  '[1,"2027-05-11 10:00:00","Room S6510","planned",2,false]'
+
+# moving back to Enquiries: one with an interview ahead stays, one with a past interview moves and its bell entries go, one whose move rolls back keeps them
+S6510_E=$(s6510_app reviewed '2027-06-20 10:00:00' s6510-move s6510m); S6510_F=$(s6510_app reviewed '2027-06-20 10:00:00' s6510-move s6510m); S6510_G=$(s6510_app reviewed '2027-06-20 10:00:00' s6510-move s6510m)
+s6510_past() { sq "INSERT INTO ka_interviews (application_id, starts_at, ends_at, place, uid, created_at, updated_at) VALUES ($1, '2027-06-21 10:00:00', '2027-06-21 11:00:00', 'Room S6510', LEFT(SHA2(CONCAT('s6510', RAND()), 256), 32), '2027-06-20 10:00:00', '2027-06-20 10:00:00'); SET @s6510_i = LAST_INSERT_ID();
+  INSERT INTO ka_notifications (user_id, kind, target, actor_name, excerpt, created_at) VALUES ($S6510_MATE, 'interview_added', CONCAT('interview:', @s6510_i), 'Olga Planner', '', '$(site_time)'); SELECT @s6510_i"; }
+S6510_FI=$(s6510_past "$S6510_F"); S6510_GI=$(s6510_past "$S6510_G")
+# the delete of G fails inside the move's transaction (a scalar subquery of two rows), every other delete passes
+sq "CREATE TRIGGER ka_s6510_stop BEFORE DELETE ON ka_applications FOR EACH ROW SET @s6510_stop = (SELECT 1 FROM (SELECT 1 AS x UNION ALL SELECT 2) t WHERE OLD.id = $S6510_G)" > /dev/null
+expect "4.0.8 review: moving back keeps the one with an interview ahead, moves the one with a past interview without its bell entries, a rolled-back move keeps them" "$(app_db_php '
+  use Kaleta\Core\{ApplicationMove, Clock, Interviews}; [$e, $f, $g, $fi, $gi, $org] = array_map("intval", $a); Clock::freeze("2027-06-24 09:00:00");
+  Interviews::save($app, null, $e, ["starts_at" => "2027-06-28 10:00", "place" => "Room S6510"], [$org], null, $org); $r = ApplicationMove::toEnquiries($app, "s6510-move", "s6510m");
+  $left = array_map("intval", array_column($db->all("SELECT id FROM {applications} WHERE form = ? ORDER BY id", ["s6510-move"]), "id"));
+  $bell = fn (int $i): int => (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ?", ["interview:" . $i]);
+  echo json_encode([$r["moved"], $r["skipped"], $r["kept"], $left === [$e, $g], $bell($fi), $bell($gi)]);' "$S6510_E" "$S6510_F" "$S6510_G" "$S6510_FI" "$S6510_GI" "$S6510_ORG")" \
+  '[1,1,1,true,0,1]'
+sq "DROP TRIGGER ka_s6510_stop; DELETE FROM ka_comments WHERE target IN (SELECT CONCAT('enquiry:', idp) FROM ka_poptavky WHERE formular = 's6510-move'); DELETE FROM ka_poptavky WHERE formular = 's6510-move'" > /dev/null
+
+# retention: an old undecided application with an interview ahead is kept, one without goes (the other old rows of the suite are parked meanwhile)
+S6510_H=$(s6510_app reviewed '2020-01-06 10:00:00' s6510-old); S6510_J=$(s6510_app reviewed '2020-01-06 10:00:00' s6510-old)
+S6510_LOG=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_protokol"); S6510_EVENT=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events")
+sq "INSERT INTO ka_interviews (application_id, starts_at, ends_at, place, uid, created_at, updated_at) VALUES ($S6510_H, '$(site_time '+10 days' 'Y-m-d 10:00:00')', '$(site_time '+10 days' 'Y-m-d 11:00:00')', 'Room S6510', LEFT(SHA2(CONCAT('s6510', RAND()), 256), 32), '$(site_time)', '$(site_time)');
+  DROP TABLE IF EXISTS ka_s6510_park, ka_s6510_set; CREATE TABLE ka_s6510_set AS SELECT * FROM ka_nastaveni WHERE promenna = 'applications_months';
+  REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_months', '12');
+  CREATE TABLE ka_s6510_park AS SELECT id, decided_at, last_activity_at FROM ka_applications WHERE COALESCE(decided_at, last_activity_at) < '$(site_time '-11 months')' AND id NOT IN ($S6510_H, $S6510_J);
+  UPDATE ka_applications a JOIN ka_s6510_park p ON p.id = a.id SET a.decided_at = IF(a.decided_at IS NULL, NULL, '$(site_time)'), a.last_activity_at = '$(site_time)'" > /dev/null
+expect "4.0.8 review: retention keeps an old undecided application with an interview ahead, deletes the one without" "$(app_db_php 'echo Kaleta\Core\ApplicationRetention::purge($app);')|$(sq "SELECT GROUP_CONCAT(id ORDER BY id) FROM ka_applications WHERE form = 's6510-old'")" "1|$S6510_H"
+sq "UPDATE ka_applications a JOIN ka_s6510_park p ON p.id = a.id SET a.decided_at = p.decided_at, a.last_activity_at = p.last_activity_at;
+  DELETE FROM ka_nastaveni WHERE promenna = 'applications_months'; INSERT INTO ka_nastaveni SELECT * FROM ka_s6510_set; DROP TABLE ka_s6510_park, ka_s6510_set;
+  DELETE FROM ka_protokol WHERE idp > $S6510_LOG; DELETE FROM ka_events WHERE id > $S6510_EVENT" > /dev/null
+
+expect "4.0.8 review: the bell's clean-up drops entries about an interview that no longer exists, keeps the others" "$(app_db_php '
+  use Kaleta\Core\Inbox; [$mate, $c] = array_map("intval", $a); $live = (int) $db->value("SELECT id FROM {interviews} WHERE application_id = ?", [$c]);
+  foreach ([2147480001, $live] as $i) { $db->insert("notifications", ["user_id" => $mate, "kind" => "interview_added", "target" => "interview:" . $i, "actor_name" => "Olga Planner", "excerpt" => "", "created_at" => Kaleta\Core\Clock::now()]); }
+  Inbox::purge($db); echo json_encode([(int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ?", ["interview:2147480001"]), (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ? AND kind = ?", ["interview:" . $live, "interview_added"]) > 0]);' "$S6510_MATE" "$S6510_C")" \
+  '[0,true]'
+sq "DELETE FROM ka_applications WHERE email = 'viktor-s6510@example.com'" > /dev/null
 
 sq "DELETE FROM ka_applications WHERE id = $S6510_APP; DELETE FROM ka_notifications WHERE user_id IN ($S6510_ORG, $S6510_MATE, $S6510_GONE); DELETE FROM ka_protokol WHERE kdo IN ($S6510_ORG, $S6510_MATE); DELETE FROM ka_uzivatele WHERE idu IN ($S6510_ORG, $S6510_MATE, $S6510_GONE)" > /dev/null
 app_db_php '$app->settings()->set("extensions", $a[0]);' "$S6510_EXT" > /dev/null

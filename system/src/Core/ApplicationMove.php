@@ -404,9 +404,8 @@ final class ApplicationMove
             }
         }
         try {
-            Interviews::forget($app, [$id]); // 4.0.8: the notifications about its interviews (the rows go with the application)
             $held = array_map(fn (array $i): string => substr((string) $i['starts_at'], 0, 16) . ($i['status'] === 'cancelled' ? ' cancelled' : ''), $interviews);
-            $db->transaction(function () use ($db, $s, $id, $data, $now, $row, $held): void {
+            $db->transaction(function () use ($app, $db, $s, $id, $data, $now, $row, $held): void {
                 // 3.34 third review F7: the row again, locked – a reply, a status or a responsible person changed since it was
                 // read moves with it; a CV list changed meanwhile rolls back (N4)
                 $current = $db->one('SELECT * FROM {applications} WHERE id = ? FOR UPDATE', [$id]);
@@ -426,6 +425,9 @@ final class ApplicationMove
                 $db->insert('comments', ['target' => Comments::enquiry($idp), 'kind' => 'note', 'author_id' => null, 'author_name' => 'Kaleta', 'via' => 'admin', 'created_at' => $now,
                     'text' => 'Moved back from Applications (application #' . $id . ', status ' . $a['status'] . ($a['job_title'] !== '' ? ', position ' . mb_substr((string) $a['job_title'], 0, 200) : '')
                         . ($held !== [] ? ', interviews ' . implode(', ', array_slice($held, 0, 20)) : '') . ').']);
+                // 4.0.8: the notifications about its interviews and a waiting e-mail, in the same transaction – a move that
+                // rolls back keeps them (the interview rows go with the application)
+                Interviews::forget($app, [$id]);
                 // N4: only the application as it was read – a list sealed or changed meanwhile rolls back and the row stays
                 if ($db->run('DELETE FROM {applications} WHERE id = ? AND attachments <=> ?', [$id, $row['attachments']])->rowCount() !== 1) {
                     throw new \RuntimeException('The application changed meanwhile.');

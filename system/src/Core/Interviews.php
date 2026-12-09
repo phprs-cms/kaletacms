@@ -220,6 +220,10 @@ final class Interviews
             throw new \DomainException('The interview must start in the future, within a year.');
         }
         $end = (new \DateTimeImmutable($start))->modify('+' . $minutes . ' minutes')->format('Y-m-d H:i:s');
+        if ($moved && (self::twice($start) || self::twice($end))) {
+            // the night the clocks go back: the wall time is read as either hour, so the calendar file could not say which
+            throw new \DomainException('This time occurs twice that night (the clocks go back) – choose another time.');
+        }
         $stored = $old['people'] ?? [];
         $chosen = $people === null ? $stored : self::chosen($app, $people, $stored);
         if ($chosen === []) {
@@ -232,20 +236,27 @@ final class Interviews
             return ['id' => $old['id'], 'tell' => false];
         }
         $now = Clock::now();
-        if ($old !== null && $changed && $old['told_state'] === 'queued') {
-            InterviewMail::withdraw($app, [$old['id']]); // a waiting e-mail tells what is no longer true
-        }
-        $id = $db->transaction(function () use ($db, $old, $applicationId, $start, $end, $place, $video, $changed, $added, $removed, $now, $by): int {
+        $twin = null;
+        $id = $db->transaction(function () use ($db, $old, $applicationId, $start, $end, $place, $video, $changed, $added, $removed, $now, $by, &$twin): int {
             if ($old === null) {
+                // a double click or a repeated MCP call plans it once: the same application, start, place and link is the same interview
+                $db->value('SELECT id FROM {applications} WHERE id = ? FOR UPDATE', [$applicationId]);
+                $twin = $db->value("SELECT id FROM {interviews} WHERE application_id = ? AND starts_at = ? AND place = ? AND video_url = ? AND status = 'planned' ORDER BY id LIMIT 1",
+                    [$applicationId, $start, $place, $video]);
+                if ($twin !== null) {
+                    return (int) $twin;
+                }
                 $id = $db->insert('interviews', ['application_id' => $applicationId, 'starts_at' => $start, 'ends_at' => $end, 'place' => $place, 'video_url' => $video,
                     'uid' => bin2hex(random_bytes(16)), 'created_by' => $by > 0 ? $by : null, 'created_at' => $now, 'updated_at' => $now]);
             } else {
                 $id = $old['id'];
-                $set = $changed ? ', starts_at = ?, ends_at = ?, place = ?, video_url = ?, sequence = sequence + 1' : '';
-                if ($db->run('UPDATE {interviews} SET updated_at = ?' . $set . " WHERE id = ? AND sequence = ? AND status = 'planned'",
-                    [$now, ...($changed ? [$start, $end, $place, $video] : []), $id, $old['sequence']])->rowCount() !== 1) {
+                // locked and compared, not judged by the rows an UPDATE changed: a change of colleagues alone may change no column
+                $current = $db->one('SELECT sequence, status FROM {interviews} WHERE id = ? FOR UPDATE', [$id]);
+                if ($current === null || $current['status'] !== 'planned' || (int) $current['sequence'] !== $old['sequence']) {
                     throw new \DomainException(self::STALE);
                 }
+                $set = $changed ? ', starts_at = ?, ends_at = ?, place = ?, video_url = ?, sequence = sequence + 1' : '';
+                $db->run('UPDATE {interviews} SET updated_at = ?' . $set . ' WHERE id = ?', [$now, ...($changed ? [$start, $end, $place, $video] : []), $id]);
             }
             foreach ($added as $user) {
                 $db->insert('interview_people', ['interview_id' => $id, 'user_id' => $user]);
@@ -259,6 +270,14 @@ final class Interviews
 
             return $id;
         });
+        if ($twin !== null) {
+            $existing = self::find($db, $id);
+
+            return ['id' => $id, 'tell' => $existing !== null && InterviewMail::kind($existing) !== null];
+        }
+        if ($old !== null && $changed) {
+            self::withdrawOutdated($app, $id);
+        }
         Applications::touch($db, $applicationId);
         $timeMoved = $old !== null && $moved;
         if ($old === null || $changed) {
@@ -292,14 +311,12 @@ final class Interviews
         if ((string) $old['starts_at'] <= Clock::now()) {
             throw new \DomainException(self::PAST);
         }
-        if ($old['told_state'] === 'queued') {
-            InterviewMail::withdraw($app, [$id]);
-        }
         $now = Clock::now();
         if ($db->run("UPDATE {interviews} SET status = 'cancelled', sequence = sequence + 1, cancelled_at = ?, updated_at = ? WHERE id = ? AND sequence = ? AND status = 'planned'",
             [$now, $now, $id, $sequence])->rowCount() !== 1) {
             throw new \DomainException(self::STALE);
         }
+        self::withdrawOutdated($app, $id);
         Applications::touch($db, $old['application_id']);
         Applications::log($app, 'interview_cancel', sprintf('#%d interview cancelled %s', $old['application_id'], substr((string) $old['starts_at'], 0, 16)));
         foreach ($old['people'] as $user) {
@@ -360,6 +377,31 @@ final class Interviews
         }
 
         return $out;
+    }
+
+    /**
+     * After the time, place or link changed, or the interview was cancelled: an e-mail still waiting in the queue tells an
+     * older version, so it is taken back – read again after the change, so one claimed while the change was being saved
+     * goes too (an e-mail claimed later tells the new version and stays).
+     */
+    private static function withdrawOutdated(App $app, int $id): void
+    {
+        if ($app->db()->value("SELECT 1 FROM {interviews} WHERE id = ? AND told_state = 'queued' AND told_sequence < sequence", [$id]) !== null) {
+            InterviewMail::withdraw($app, [$id]);
+        }
+    }
+
+    /** Whether a moment of the site's clock ('Y-m-d H:i:s') occurs twice – the night the clocks go back. */
+    private static function twice(string $wall): bool
+    {
+        $at = new \DateTimeImmutable($wall);
+        foreach ([-3600, -1800, 1800, 3600] as $shift) {
+            if ($at->setTimestamp($at->getTimestamp() + $shift)->format('Y-m-d H:i:s') === $wall) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** 'Y-m-d H:i' of the site's clock as 'Y-m-d H:i:s'; refuses a malformed value and a time the clocks skip. */
