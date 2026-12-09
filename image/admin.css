@@ -42,7 +42,7 @@
 	--ed-radius: 8px;
 	--ed-radius-maly: 5px;
 	--ed-lista-top: 64px;
-	--pismo: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--pismo: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	/* 4.0.5: the two widths of the administration – the content (wider on a large monitor, see the end of this file) and one column of form fields */
 	--sirka-obsahu: 1256px;
 	--sirka-formulare: 860px;
@@ -388,7 +388,7 @@ body:not(.login) {
 h1 {
 	margin: 0 0 20px;
 	font-size: 28px;
-	font-weight: 800;
+	font-weight: 700;
 	letter-spacing: -0.02em;
 }
 h2,

@@ -86,28 +86,30 @@ final class DesignSystem
 
     /**
      * Presets: the whole appearance of the site in one click, then it can be fine-tuned. Keys not given have the default value.
-     * key => [name, description, values]
+     * The installer starts every new site from one (Library::SITES). Since 4.0.8 their text is the bundled Google Sans, and so
+     * are the headings that were the system sans-serif – new sites get it; DEFAULTS keep the system font, so a site that never
+     * saved a design system looks as before. key => [name, description, values]
      */
     public const array PRESETS = [
         'firemni' => ['Business', 'Blue, sans-serif type, modest rounding', [
             'barvy' => ['primarni' => '#2b5be3', 'sekundarni' => '#0f766e', 'text' => '#16181d', 'pozadi' => '#ffffff', 'plocha' => '#f5f6f8'],
-            'pismo_titulky' => 'moderni', 'pismo_text' => 'moderni', 'pomer_min' => 1.2, 'pomer_max' => 1.25, 'zaobleni' => 'm',
+            'pismo_titulky' => 'google-sans', 'pismo_text' => 'google-sans', 'pomer_min' => 1.2, 'pomer_max' => 1.25, 'zaobleni' => 'm',
         ]],
         'remeslo' => ['Řemeslo', 'Warm earthy colours, serif headings', [
             'barvy' => ['primarni' => '#9a3412', 'sekundarni' => '#3f6212', 'text' => '#1c1917', 'pozadi' => '#fffbf5', 'plocha' => '#f5ede1'],
-            'pismo_titulky' => 'klasicke', 'pismo_text' => 'moderni', 'pomer_min' => 1.2, 'pomer_max' => 1.333, 'zaobleni' => 's',
+            'pismo_titulky' => 'klasicke', 'pismo_text' => 'google-sans', 'pomer_min' => 1.2, 'pomer_max' => 1.333, 'zaobleni' => 's',
         ]],
         'pratelsky' => ['Friendly', 'Fresh green, rounded type and corners', [
             'barvy' => ['primarni' => '#047857', 'sekundarni' => '#7c3aed', 'text' => '#132a22', 'pozadi' => '#ffffff', 'plocha' => '#effaf5'],
-            'pismo_titulky' => 'zaoblene', 'pismo_text' => 'moderni', 'pomer_min' => 1.2, 'pomer_max' => 1.25, 'zaobleni' => 'l',
+            'pismo_titulky' => 'zaoblene', 'pismo_text' => 'google-sans', 'pomer_min' => 1.2, 'pomer_max' => 1.25, 'zaobleni' => 'l',
         ]],
         'elegantni' => ['Elegant', 'Dark tones, large serif headings, sharp edges', [
             'barvy' => ['primarni' => '#1e293b', 'sekundarni' => '#a16207', 'text' => '#0f172a', 'pozadi' => '#fcfcfa', 'plocha' => '#f1f0ea'],
-            'pismo_titulky' => 'elegantni', 'pismo_text' => 'knizni', 'pomer_min' => 1.25, 'pomer_max' => 1.414, 'zaobleni' => '0',
+            'pismo_titulky' => 'elegantni', 'pismo_text' => 'google-sans', 'pomer_min' => 1.25, 'pomer_max' => 1.414, 'zaobleni' => '0',
         ]],
         'technologie' => ['Technology', 'Purple, bold grotesque, high contrast', [
             'barvy' => ['primarni' => '#6d28d9', 'sekundarni' => '#0e7490', 'text' => '#0b0b12', 'pozadi' => '#ffffff', 'plocha' => '#f4f3fb'],
-            'pismo_titulky' => 'grotesk', 'pismo_text' => 'moderni', 'pomer_min' => 1.25, 'pomer_max' => 1.414, 'zaobleni' => 'm',
+            'pismo_titulky' => 'grotesk', 'pismo_text' => 'google-sans', 'pomer_min' => 1.25, 'pomer_max' => 1.414, 'zaobleni' => 'm',
         ]],
     ];
 
@@ -412,6 +414,28 @@ final class DesignSystem
         return $result;
     }
 
+    /**
+     * Fonts Kaleta bundles (4.0.8): Front\SiteIdentity key => [family, weight range, [file => unicode-range]] – the files
+     * of image/pisma, the same ones the admin uses (image/pismo.css), served by the site itself. css() writes their
+     * @font-face only when the heading or text font is one of them (nothing unused gets a style, and a site that never
+     * picked one renders as before); fontPreloads() preloads only the first file, the Latin one.
+     */
+    public const array BUNDLED = [
+        'google-sans' => ['Google Sans', '400 700', [
+            'image/pisma/google-sans-latin.woff2' => 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+            'image/pisma/google-sans-latin-ext.woff2' => 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+        ]],
+    ];
+
+    /**
+     * @param array<string, mixed> $ds
+     * @return list<string> the BUNDLED keys the design system uses (text font first, each once)
+     */
+    private static function bundledInUse(array $ds): array
+    {
+        return array_values(array_unique(array_filter([(string) ($ds['pismo_text'] ?? ''), (string) ($ds['pismo_titulky'] ?? '')], fn (string $key): bool => isset(self::BUNDLED[$key]))));
+    }
+
     /** The font-family value for the chosen font (custom ones too); the fallback is a system font of the same character. */
     public static function fontFamily(array $ds, string $key, bool $forHeadings): string
     {
@@ -424,7 +448,8 @@ final class DesignSystem
 
     /**
      * Preload tags for the font files that render text above the fold (2.8): the body face and the heading face, only when
-     * they are the site's own WOFF2 files (the bundled choices are system fonts – nothing to download). Headings are bold
+     * they are the site's own WOFF2 files or the bundled Google Sans (4.0.8; its Latin file – one variable file has every
+     * weight); the system font stacks download nothing. Headings are bold
      * (TYPOGRAPHY), so a heading font with a separate bold file preloads that file; every @font-face has font-display: swap,
      * so text shows in the fallback font until the file arrives. Nothing else is preloaded – an unused weight would only
      * compete for bandwidth.
@@ -433,7 +458,9 @@ final class DesignSystem
     {
         $files = [];
         foreach (['pismo_text' => false, 'pismo_titulky' => true] as $key => $forHeadings) {
-            if (preg_match('/^vlastni-([1-3])$/D', (string) ($ds[$key] ?? ''), $m) && isset($ds['vlastni_pisma'][(int) $m[1] - 1])) {
+            if (isset(self::BUNDLED[$ds[$key] ?? ''])) {
+                $files[(string) array_key_first(self::BUNDLED[$ds[$key]][2])] = true;
+            } elseif (preg_match('/^vlastni-([1-3])$/D', (string) ($ds[$key] ?? ''), $m) && isset($ds['vlastni_pisma'][(int) $m[1] - 1])) {
                 $font = $ds['vlastni_pisma'][(int) $m[1] - 1];
                 $file = $forHeadings && $font['tucny'] !== '' ? $font['tucny'] : $font['soubor'];
                 if (str_ends_with($file, '.woff2')) {
@@ -449,6 +476,12 @@ final class DesignSystem
     public static function css(array $ds, string $base = ''): string
     {
         $fonts = '';
+        foreach (self::bundledInUse($ds) as $key) {
+            [$family, $weight, $files] = self::BUNDLED[$key];
+            foreach ($files as $file => $range) {
+                $fonts .= '@font-face { font-family: "' . $family . '"; src: url("' . $base . '/' . $file . '") format("woff2"); font-weight: ' . $weight . '; font-display: swap; unicode-range: ' . $range . '; }' . "\n";
+            }
+        }
         foreach ($ds['vlastni_pisma'] ?? [] as $p) {
             // one file = the regular weight (or a variable font with all weights), the second one, if any, bold
             $fonts .= '@font-face { font-family: "' . $p['nazev'] . '"; src: url("' . $base . '/' . $p['soubor'] . '") format("woff2"); font-weight: ' . ($p['tucny'] !== '' ? '400' : '100 900') . '; font-display: swap; }' . "\n";

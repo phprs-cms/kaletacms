@@ -30,10 +30,11 @@ $contrastsHtml = function (array $contrasts): string {
 
     return $html;
 };
-// the style the current appearance is based on (colours and heading font as in the style)
+// the style the current appearance is based on (its primary and secondary colour – each style has its own pair; since 4.0.8
+// the styles have Google Sans where a site from an older version keeps the system font, so the font is not compared)
 $current = null;
 foreach ($presets as $key => $p) {
-    if ($p['ds']['barvy']['primarni'] === $ds['barvy']['primarni'] && $p['ds']['barvy']['sekundarni'] === $ds['barvy']['sekundarni'] && $p['ds']['pismo_titulky'] === $ds['pismo_titulky']) {
+    if ($p['ds']['barvy']['primarni'] === $ds['barvy']['primarni'] && $p['ds']['barvy']['sekundarni'] === $ds['barvy']['sekundarni']) {
         $current = $key;
         break;
     }
@@ -141,7 +142,7 @@ $tabs = ['styl' => 'Styles', 'barvy' => 'Colours', 'tmavy' => 'Dark mode', 'pism
 		<option value="vlastni-<?= $i + 1 ?>"<?= $ds['pismo_text'] === 'vlastni-' . ($i + 1) ? ' selected' : '' ?>><?= e($vp['nazev'] . ' – ' . t('custom font')) ?></option>
 <?php endforeach ?>
 	</select>
-	<span class="napoveda"><?= e(t('System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.')) ?></span></div>
+	<span class="napoveda"><?= e(t('System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.')) ?></span></div>
 </div>
 <?php foreach ($fontProblems as $problem): ?>
 <p class="hlaska hlaska-varovani"><?= e(Kaleta\Builder\FontScripts::message($problem, $problem['role'] === 'headings' ? SiteIdentity::TITLE_FONTS : SiteIdentity::TEXT_FONTS)) ?></p>
