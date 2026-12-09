@@ -244,6 +244,22 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   u zálohy starší než první zašifrovaný životopis (`applications_files_since`); souhlas pro
   budoucí místa `applications_pool_months`, `applications_notify_full`; MCP úkoly respektují `applications_claude` na všech cestách;
   osobní údaje jen podle vlastního e-mailu žádosti. Žádosti se nikdy nežurnálují pro undo a nejdou do exportu webu ani heartbeatu.
+- **Pohovory u žádostí (4.0.8, `Core\Interviews`, `Core\InterviewMail`, `Admin\InterviewActions`, migrace 0148, tabulky `ka_interviews`
+  a `ka_interview_people`):** nový stav `invited` („Invited to interview“) mezi reviewed a interview; `interview` znamená, že pohovor proběhl
+  nebo se po něm rozhoduje. Jediný automatický posun: první sdělení pozvánky (e-mail odeslaný či ve frontě, nebo „The applicant already
+  knows“) posune new/reviewed na invited (`InterviewMail::statusAfter`); plánování, přesun, zrušení ani uplynulý čas stav nemění. Uložení nic
+  neposílá; e-mail sestaví `InterviewMail::compose` v jazyce žádosti (pozvánka, změna, zrušení – `kind()`), pošle ho jen `send()` přes
+  `ApplicationReplies::reply` s přílohou .ics (`Mail` klíč `method` REQUEST/CANCEL; stejné UID, `sequence` + 1 při každé změně času,
+  délky, místa, odkazu a při zrušení). Odeslání chrání `sequence` + `told_count` (nikdy dvakrát, nikdy jinak, než se ukázalo); stav e-mailu
+  drží řádek pohovoru (`told_state`), dorovná ho úloha mail (`settle`), nedoručený oznámí odesílateli. Kolize (jiný pohovor, rezervace,
+  nepřítomnost) jen varují a nikdy nejmenují zákazníka. Kolegové = libovolný aktivní účet; bez sekce Applications vidí čas, místo, pozici
+  a číslo žádosti, nikdy jméno (`forUser`, Moje práce `interviews`, upozornění `interview_added|moved|cancelled` – nikdy autorovi změny –
+  a `interview_due` jednou na osobu a začátek od 07:00 předchozího dne, `Interviews::remind` v úloze tasks). Rozhodnutá žádost pohovor
+  neruší (`stillPlannedText` ve hlášení, MCP `interview_still_planned`). Mazání žádosti, retence a návrat do poptávek volají `forget`;
+  nerozhodnutá žádost s budoucím pohovorem se retencí nemaže. Počty: sloupec `interview` v `ka_application_counts` nově počítá pozvání
+  (`ApplicationCounts::column` – jednou na žádost; interview bez pozvání jako dřív), v Statistikách „Invited“. Migrace 0148 obě tabulky
+  zahodí a založí znovu (běží znovu jen po obnově zálohy z doby před 4.0.8). MCP: `list_interviews`, `save_interview`, `get_application`
+  klíč `interviews`, `reply_to_application` s `interview` (potvrzení vázané na text, datum a místo), `my_work` `interviews` bez jmen.
 - **Záchranná síť (3.32):** zastaralá funkce PHP se loguje, nehází (`App::handleError`; `Core\ErrorLog` je jediný zapisovatel `chyby.log`;
   testy definují `KALETA_STRICT_DEPRECATIONS`; rotace pod zámkem s novou kontrolou souboru). Žádné mazání při GET – úklid patří do úlohy
   Scheduleru (`trash`, `cleanup`; Stav systému varuje, když `cleanup` neuspěl přes 2 dny – `Scheduler::cleanupStale`). Nová migrace

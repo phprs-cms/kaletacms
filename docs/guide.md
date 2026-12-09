@@ -1115,9 +1115,33 @@ anonymised (see chapter 18).
 **Applications** come from the forms on your job pages and from forms whose *Purpose* is “Job application”; attached CVs
 are stored encrypted. Only the people with the section Applications see them – tick it in Users or give the ready-made
 role **HR**. The list opens on the applications not decided yet; *Waiting* shows new ones without a reply for more than a
-week. Move an application through New, Reviewed, Interview, Offer and Hired – or Rejected, with a reason; the **Board**
-shows one position in columns. Reply from a template (received, invitation, rejection) and the status moves with it; the
-templates for each language are in the settings of Applications.
+week. Move an application through New, Reviewed, Invited to interview, Interview, Offer and Hired – or Rejected, with a
+reason; the **Board** shows one position in seven columns. *Invited to interview* means the applicant was asked to come;
+*Interview* means the interview took place or the team is deciding after it, and only a person sets it. Reply from a
+template (received, invitation, rejection) and the status moves with it; the templates for each language are in the
+settings of Applications. The invitation template, now called *Invitation – the applicant suggests times*, still asks the
+applicant to propose a time and sets Invited to interview.
+
+**Interviews.** On the application, **Plan an interview**: the date and time, the length, a place or a video link (https)
+and the colleagues taking part – any active account, also someone without the section Applications. A colleague's other
+interview, booking or absence at that time is a warning, never a block. Saving sends nothing: the next screen offers the
+e-mail to the applicant in their language, ready to edit, with a calendar file. The first e-mail – or **The applicant
+already knows**, after a call – moves a new or reviewed application to Invited to interview; nothing else moves the status
+by itself. **Change** and **Cancel** work the same way: the applicant's calendar entry is updated or cancelled by the next
+e-mail, and until then the application says that the applicant does not know yet. An undelivered e-mail is reported to the
+person who sent it. The calendar file can also be downloaded and attached in your own mail program.
+
+The colleagues taking part get a notification when they are added, when the time changes and when the interview is
+cancelled – never the one who made the change – and a reminder from 7:00 the day before. They see their interviews in **My
+work**. Someone without Applications sees the time, place, position and application number, never the applicant's name;
+write nothing about the applicant into the place. The tab **Interviews** is the calendar of all interviews by week or month,
+filtered by position and colleague. Rejecting or hiring an applicant with an interview ahead does not cancel it: the message
+says so and the interview offers Cancel. Deleting an application deletes its interviews; an entry already in the applicant's
+calendar stays there. With *Claude may read applications* on (settings of Applications), Claude can list and plan interviews and sends the
+e-mail only after you confirm its exact text, date and place.
+
+**Statistics** count invitations in the column *Invited*: an application counts once, in the month it was first invited
+(or, without an invitation, the month it got the status Interview). Months before 4.0.8 counted the status Interview there.
 
 The **Talent pool** keeps people who agreed to hear about future openings until their consent runs out. Applications are
 deleted automatically after the period in Settings → Privacy and cookies, and each one shows the day.

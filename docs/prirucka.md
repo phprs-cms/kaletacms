@@ -1061,9 +1061,30 @@ dobu nastavenou v **Nastavení → Soukromí a cookies** (výchozí 24 měsíců
 **Žádosti** přicházejí z formulářů na stránkách pracovních pozic a z formulářů s *Účelem* „Žádost o práci“; přiložené
 životopisy se ukládají šifrovaně. Vidí je jen lidé se sekcí Žádosti – zaškrtněte ji v Uživatelích nebo dejte připravenou
 roli **HR**. Seznam se otevře na žádostech, o kterých ještě není rozhodnuto; *Čekající* ukáže nové bez odpovědi déle než
-týden. Žádost posouváte stavy Nová, Prohlédnutá, Pohovor, Nabídka a Přijat – nebo Zamítnuta s důvodem; **Nástěnka** ukáže
-jednu pozici ve sloupcích. Odpověď ze šablony (přijato, pozvánka, zamítnutí) posune i stav; šablony pro každý jazyk jsou
-v nastavení Žádostí.
+týden. Žádost posouváte stavy Nová, Posouzená, Pozvání na pohovor, Pohovor, Nabídka a Přijetí – nebo Zamítnutí s důvodem;
+**Nástěnka** ukáže jednu pozici v sedmi sloupcích. *Pozvání na pohovor* znamená, že uchazeče jste pozvali; *Pohovor* znamená, že
+pohovor proběhl nebo se po něm rozhoduje, a nastavuje ho jen člověk. Odpověď ze šablony (přijato, pozvánka, zamítnutí) posune
+i stav; šablony pro každý jazyk jsou v nastavení Žádostí. Dosavadní šablona pozvánky se teď jmenuje *Pozvánka – uchazeč navrhne
+termíny*, dál uchazeče žádá o návrh termínu a nastaví Pozvání na pohovor.
+
+**Pohovory.** U žádosti zvolte **Naplánovat pohovor**: datum a čas, délku, místo nebo odkaz na videohovor (https) a kolegy,
+kteří se zúčastní – kterýkoli aktivní účet, i bez sekce Žádosti. Jiný pohovor, rezervace nebo nepřítomnost kolegy v tu dobu je
+jen upozornění, nikdy překážka. Uložení nic neposílá: další obrazovka nabídne e-mail uchazeči v jeho jazyce, připravený
+k úpravě, se souborem do kalendáře. První e-mail – nebo **Uchazeč už to ví**, když jste mu volali – posune novou nebo posouzenou
+žádost na Pozvání na pohovor; nic jiného stav samo nemění. Stejně fungují **Změnit** a **Zrušit**: záznam v kalendáři uchazeče
+upraví nebo zruší až další e-mail a do té doby žádost ukazuje, že to uchazeč ještě neví. Nedoručený e-mail se ohlásí tomu, kdo
+ho poslal. Soubor do kalendáře si můžete i stáhnout a přiložit ve vlastním poštovním programu.
+
+Kolegové, kteří se účastní, dostanou upozornění, když je přidáte, když se změní čas a když se pohovor zruší – nikdy ten, kdo
+změnu udělal – a připomínku od 7:00 den předem. Své pohovory vidí v **Mojí práci**. Kdo nemá sekci Žádosti, uvidí čas, místo,
+pozici a číslo žádosti, nikdy jméno uchazeče; do místa proto o uchazeči nic nepište. Záložka **Pohovory** je kalendář všech
+pohovorů po týdnech nebo měsících s filtrem pozice a kolegy. Zamítnutí nebo přijetí uchazeče s pohovorem před sebou pohovor
+nezruší: hlášení na to upozorní a pohovor nabídne Zrušit. Smazáním žádosti se smažou i její pohovory; záznam, který už má
+uchazeč v kalendáři, mu zůstane. Se zapnutou volbou *Claude smí číst žádosti* (nastavení Žádostí) umí Claude pohovory vypsat
+a naplánovat a e-mail pošle, až potvrdíte jeho přesný text, datum a místo.
+
+**Statistika** počítá pozvání ve sloupci *Pozvání*: žádost se započítá jednou, v měsíci, kdy byla poprvé pozvána (bez pozvání
+v měsíci, kdy dostala stav Pohovor). Měsíce před 4.0.8 tu počítaly stav Pohovor.
 
 V **databázi talentů** zůstávají lidé, kteří souhlasili, že se dozví o dalších pozicích, dokud jim souhlas neskončí. Žádosti se
 mažou samy po době v Nastavení → Soukromí a cookies a každá ukazuje svůj den.
