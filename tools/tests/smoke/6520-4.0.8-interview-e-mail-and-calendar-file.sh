@@ -43,7 +43,7 @@ expect "4.0.8 e-mail: the file invites the applicant from the sender's own addre
   "$(m6520_line "$M6520_EML" 'METHOD|SEQUENCE|ORGANIZER|ATTENDEE|LOCATION')|$(m6520_ics "$M6520_EML" | grep -c 'Secretname\|admin')" \
   "METHOD:REQUEST#SEQUENCE:0#LOCATION:Office M6520#ORGANIZER:mailto:petra-m6520@example.com#ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:olivia-m6520@example.com|0"
 expect "4.0.8 e-mail: the mail log names the application and the site, never the applicant" "$(sq "SELECT predmet FROM ka_posta WHERE idp > $M6520_MAIL AND komu = 'olivia-m6520@example.com'")" \
-  "Interview e-mail for application #$M6520_A: $(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_name'")"
+  "Interview e-mail for application #$M6520_A: $(app_db_php 'echo $app->settings()->get("site_name");')"
 expect "4.0.8 e-mail: a second click with the old numbers sends nothing" "$(m6520 send_stale "$M6520_I" | cut -c1-40)|$(m6520 send "$M6520_I" | cut -c1-30)|$(sink_mails olivia-m6520@example.com)" \
   "refused: This e-mail has already been se|refused: There is nothing to t|1"
 
