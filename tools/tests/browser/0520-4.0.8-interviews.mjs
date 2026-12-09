@@ -23,6 +23,7 @@ export default async (t) => {
       await Promise.all([page.waitForNavigation(), page.locator('[data-record-interview]').click()]);
       await page.fill('#pohovor-den', day);
       await page.fill('#pohovor-cas', '10:00');
+      await page.fill('#pohovor-misto', 'Meeting room 2'); // this site has no address in Business details to start from
       await Promise.all([page.waitForNavigation(), page.locator('[data-interview-form] button[type="submit"]').click()]);
       if (!(await page.locator('[data-interview-mail="invitation"]').count())) { throw new Error(`saving did not lead to the invitation: ${page.url()}`); }
       for (const [width, height] of [[1440, 900], [390, 844]]) {
