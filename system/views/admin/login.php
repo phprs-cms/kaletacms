@@ -27,6 +27,7 @@ $passkeyStep = $code && !empty($keys) && $passkeyHost; // the second step offers
 <link rel="icon" type="image/svg+xml" href="<?= e($app->url('')) ?>image/kaleta-znacka.svg">
 <link rel="alternate icon" type="image/png" sizes="32x32" href="<?= e($app->url('')) ?>image/kaleta-znacka-32.png">
 <link rel="apple-touch-icon" href="<?= e($app->url('')) ?>image/kaleta-znacka-180.png">
+<link rel="stylesheet" href="<?= e($app->url('image/pismo.css')) ?>?v=<?= e(KALETA_VERSION) ?>">
 <link rel="stylesheet" href="<?= e($app->url('image/admin.css')) ?>?v=<?= e(KALETA_VERSION) ?>">
 </head>
 <body class="login">

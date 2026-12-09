@@ -3,8 +3,6 @@
  * Colors only via variables from :root – each also has a dark value (both blocks below must stay in sync).
  */
 
-@import url("pismo.css");
-
 :root {
 	--podklad: #F6F4EE;        /* Paper – Kaleta brand colors (manual, 06 Colour palette) */
 	--plocha: #FFFFFF;

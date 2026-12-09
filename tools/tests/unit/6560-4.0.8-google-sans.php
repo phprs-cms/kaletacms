@@ -56,7 +56,16 @@ check('4.0.8 Google Sans: the two WOFF2 files exist, together under 300 KB, with
     glob(KALETA_ROOT . '/image/pisma/bricolage*') ?: []],
     [['wOF2', 'wOF2'], true, true, []]);
 check('[source-pin] 4.0.8 Google Sans: image/pismo.css declares the same files and unicode-ranges as DesignSystem::BUNDLED', array_map(fn (string $file, string $range): bool => str_contains($gsAdminCss, 'url("' . substr($file, strlen('image/')) . '")') && str_contains($gsAdminCss, 'unicode-range: ' . $range . ';'),
-    array_keys(DesignSystem::BUNDLED['google-sans'][2]), DesignSystem::BUNDLED['google-sans'][2]), [true, true]);
+    array_keys(DesignSystem::BUNDLED['google-sans'][2]), DesignSystem::BUNDLED['google-sans'][2]), array_fill(0, count(DesignSystem::BUNDLED['google-sans'][2]), true));
+// review: the faces must reach a browser that cached the 4.0.7 files – pismo.css is linked with ?v= next to admin.css and
+// install.css in every page that has them, never @imported (an @import url has no version, and .htaccess caches CSS for a year)
+$gsViews = array_filter([...glob(KALETA_ROOT . '/system/views/admin/*.php') ?: [], ...glob(KALETA_ROOT . '/system/views/admin/*/*.php') ?: [], ...glob(KALETA_ROOT . '/system/views/install/*.php') ?: []],
+    fn (string $f): bool => preg_match('#<link rel="stylesheet" href="[^"]*image/(admin|install)\.css#', (string) file_get_contents($f)) === 1);
+check('4.0.8 Google Sans: every page with the admin or installer stylesheet links image/pismo.css with the version, just before it; no stylesheet @imports it (a structural rule over the views)', [
+    count($gsViews) >= 7,
+    array_values(array_map(fn (string $f): string => substr($f, strlen(KALETA_ROOT) + 1), array_filter($gsViews, fn (string $f): bool => preg_match('#<link rel="stylesheet" href="[^"]*image/pismo\.css(\'\)\) \?>)?\?v=<\?= [^>]+\?>">\s*\n<link rel="stylesheet" href="[^"]*image/(admin|install)\.css#', (string) file_get_contents($f)) !== 1))),
+    array_values(array_map('basename', array_filter(glob(KALETA_ROOT . '/image/*.css') ?: [], fn (string $f): bool => preg_match('/@import[^;]*pismo/', (string) file_get_contents($f)) === 1)))],
+    [true, [], []]);
 check('4.0.8 Google Sans: the admin, the builder and the installer name Google Sans first and Bricolage nowhere', [
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/admin.css'), '--pismo: "Google Sans", system-ui'),
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/install.css'), '"Google Sans", system-ui'),
