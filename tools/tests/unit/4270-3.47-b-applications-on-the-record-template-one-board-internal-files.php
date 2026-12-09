@@ -94,7 +94,7 @@ check('3.47 U65: on "All positions" each card names its position; the columns ca
     substr_count($b347Board, 'data-board-label'), substr_count($b347Board, 'data-board-count'), substr_count($b347Board, 'data-board-cards'), substr_count($b347Board, 'data-board-empty hidden'),
     substr_count($b347Board, 'data-board-needs-reason'), (bool) preg_match('#data-board-status="rejected" data-board-needs-reason#', $b347Board), substr_count($b347Board, 'data-board-announce'),
     substr_count($b347Board, 'data-board-status=')],
-    [true, 2, true, 6, 6, 6, 2, 1, true, 1, 6]);
+    [true, 2, true, 7, 7, 7, 2, 1, true, 1, 7]); // 4.0.8: seven statuses
 
 // U66: several files, the preview
 $b347Uploads = static fn (?array $field): array => $field === null ? [] : (new \Kaleta\Core\Request([], [], [], ['field' => $field]))->fileList('field'); // 4.0: Request::fileList, the module's forwarder is gone

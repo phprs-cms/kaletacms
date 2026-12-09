@@ -10,7 +10,7 @@ check('3.34 B move: a form is the pair source + name; the key survives a name wi
     ['stranka:4|Work | with us', ['form' => 'Work | with us', 'source' => 'stranka:4'], null]);
 check('3.34 B move: the statuses each way – an enquiry new → new, read or resolved → reviewed; an application new → new, decided → resolved, the rest → read', [
     array_map(ApplicationMove::statusFromEnquiry(...), [0, 1, 2]), array_map(ApplicationMove::statusToEnquiry(...), Kaleta\Core\Applications::STATUSES)],
-    [['new', 'reviewed', 'reviewed'], [0, 1, 1, 1, 2, 2]]);
+    [['new', 'reviewed', 'reviewed'], [0, 1, 1, 1, 1, 2, 2]]);
 check('3.34 B move: form names that look like applications are listed first (several languages); others not', array_map(fn (string $n): int => preg_match(ApplicationMove::LOOKS, $n),
     ['Job application', 'Kariéra', 'Pracujte u nás – žádost o místo', 'Bewerbung', 'Trabaja con nosotros', 'Send your CV', 'Poptávka', 'Contact us', 'Newsletter']),
     [1, 1, 1, 1, 1, 1, 0, 0, 0]);

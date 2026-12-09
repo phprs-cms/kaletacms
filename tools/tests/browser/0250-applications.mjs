@@ -150,7 +150,7 @@ export default async (t) => {
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await visit(urls[0]);
-      if ((await page.locator('[data-board-status]').count()) !== 6) { throw new Error('the board has not six columns'); }
+      if ((await page.locator('[data-board-status]').count()) !== 7) { throw new Error('the board has not seven columns'); }
       const card = page.locator(`[data-board-card="${nina}"]`);
       if (!(await page.locator(`[data-board-status="new"] [data-board-card="${nina}"]`).count())) { throw new Error('Nina is not in New'); }
       if (await card.locator('select[name="status"]').isVisible()) { throw new Error('with a mouse the move form does not fold behind ⋯'); }

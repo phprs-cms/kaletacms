@@ -54,9 +54,9 @@ background_jobs resume
 C340_D=$(c340_app "'Dora C340', 'dora-c340@example.com', 'dora-c340@example.com', '', '[]', 'new', '$(site_time '-10 days')', '$(site_time '-10 days')'")
 sq "UPDATE ka_applications SET received_at = '$(site_time '-10 days')' WHERE id = $C340_D" > /dev/null
 curl -s -b "$C340_JH" -o "$WORK/response" "$B/admin.php?module=applications&action=board&job=9340"
-expect "3.40 board: six columns, Dora waiting in New, Anna in Rejected (decided now); no deal words" \
+expect "3.40 board: seven columns (4.0.8: Invited to interview), Dora waiting in New, Anna in Rejected (decided now); no deal words" \
   "$(grep -c 'data-board-status=' "$WORK/response")|$(tr -d '\n' < "$WORK/response" | grep -o 'data-board-status="new".*data-board-status="reviewed"' | grep -c "data-board-card=\"$C340_D\"")|$(tr -d '\n' < "$WORK/response" | grep -o 'data-board-status="rejected".*' | grep -c "data-board-card=\"$C340_A\"")|$(grep -c 'obchod-po-terminu' "$WORK/response" | awk '{print ($1 > 0)}')" \
-  "6|1|1|1"
+  "7|1|1|1"
 expect "3.40 board: a card's Move changes the status and returns to the board at the card" \
   "$(c340_post "$C340_JH" status -d "id=$C340_D" -d status=interview -d return=board -d job=9340 | grep -o 'action=board&job=9340#application-[0-9]*')|$(sq "SELECT status FROM ka_applications WHERE id = $C340_D")" \
   "action=board&job=9340#application-$C340_D|interview"

@@ -7,7 +7,7 @@ namespace Kaleta\Core;
 /**
  * Job applications apart from enquiries (3.34, the feature "applications", table ka_applications, admin
  * Modules\Applications in the Workspace group). An application is not a kind of enquiry: enquiries are read in dozens of
- * places behind one section check, and applications differ in what matters – six fixed statuses, no customer record, no
+ * places behind one section check, and applications differ in what matters – seven fixed statuses, no customer record, no
  * deal, a shorter retention, CVs sealed at rest. This class is the one place that writes and reads them; the admin
  * screens, the MCP tools and the reports go through it.
  *
@@ -45,11 +45,14 @@ final class Applications
     /** The Form property Purpose (ucel) that makes a form an application form anywhere on the site. */
     public const string PURPOSE = 'uchazec';
 
-    /** The fixed statuses, in their order (B-12: no stage editor). */
-    public const array STATUSES = ['new', 'reviewed', 'interview', 'offer', 'hired', 'rejected'];
+    /**
+     * The fixed statuses, in their order (B-12: no stage editor). 4.0.8: invited = asked to come, a date is set or being
+     * arranged (InterviewMail::statusAfter sets it); interview = it took place or the team decides after it, set by a person only.
+     */
+    public const array STATUSES = ['new', 'reviewed', 'invited', 'interview', 'offer', 'hired', 'rejected'];
 
     /** status => label (English, through t() in the admin). */
-    public const array STATUS_LABELS = ['new' => 'New', 'reviewed' => 'Reviewed', 'interview' => 'Interview', 'offer' => 'Offer', 'hired' => 'Hired', 'rejected' => 'Rejected'];
+    public const array STATUS_LABELS = ['new' => 'New', 'reviewed' => 'Reviewed', 'invited' => 'Invited to interview', 'interview' => 'Interview', 'offer' => 'Offer', 'hired' => 'Hired', 'rejected' => 'Rejected'];
 
     /** The statuses that decide an application (decided_at). */
     public const array DECIDED = ['hired', 'rejected'];

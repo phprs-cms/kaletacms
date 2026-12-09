@@ -63,9 +63,9 @@ if ($a334Sealed !== null) {
 }
 array_map('unlink', glob($a334Dir . '/*') ?: []);
 @rmdir($a334Dir);
-check('3.34: the six fixed statuses, the decided ones and the reasons of a rejection', [Applications::STATUSES, Applications::DECIDED, array_keys(Applications::REJECT_REASONS),
-    array_keys(Applications::STATUS_LABELS) === Applications::STATUSES], [['new', 'reviewed', 'interview', 'offer', 'hired', 'rejected'], ['hired', 'rejected'],
-    ['not_suitable', 'position_filled', 'withdrew', 'no_response', 'other'], true]);
+check('3.34: the seven fixed statuses (4.0.8: invited before interview; each fits the column of ten characters), the decided ones and the reasons of a rejection', [Applications::STATUSES, Applications::DECIDED, array_keys(Applications::REJECT_REASONS),
+    array_keys(Applications::STATUS_LABELS) === Applications::STATUSES, max(array_map(strlen(...), Applications::STATUSES)) <= 10], [['new', 'reviewed', 'invited', 'interview', 'offer', 'hired', 'rejected'], ['hired', 'rejected'],
+    ['not_suitable', 'position_filled', 'withdrew', 'no_response', 'other'], true, true]);
 $a334History = null;
 for ($i = 1; $i <= 52; $i++) {
     $a334History = Applications::appendHistory($a334History, ['at' => '2026-11-' . sprintf('%02d', min(28, $i)) . ' 10:00:00', 'by' => 3, 'from' => 'new', 'to' => $i === 52 ? 'hired' : 'reviewed']);
