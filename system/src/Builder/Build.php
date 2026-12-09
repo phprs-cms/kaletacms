@@ -605,7 +605,6 @@ final class Build
         $isPage = preg_match('/^(stranka|kolekce):/', $k->source) === 1;
         $k->leadImage = $isPage ? (string) self::leadImage($build['deti'][0] ?? null)
             : ($k->newsItem !== null ? NewsWrapper::leadImage($build) : ''); // 4.0.7: the cover the wrapper of a news item places
-        $k->priorityImage = false;
         try {
             $html = self::buildHtml($build, $k);
             if ($isPage && !$k->editor && !$k->priorityImage) {
@@ -615,6 +614,7 @@ final class Build
             return $html;
         } finally {
             $k->leadImage = '';
+            $k->priorityImage = false;
         }
     }
 

@@ -42,7 +42,7 @@ know the status Invited to interview – such applications appear under New on t
 the Handling form sets them to New. Before going back, move them to Interview with this statement (with your table prefix if it
 is not `ka_`): `UPDATE ka_applications SET status = 'interview' WHERE status = 'invited';`
 
-## 4.0.7 – texts of a page on a phone, and a news page laid out your way (8 December 2026)
+## 4.0.7 – texts of a page on a phone, and a news page laid out your way (9 December 2026)
 
 **Database 147** (no migration). **MCP:** the element Page content adds `without_header`; the preview link of the part `news_item`
 opens a news item instead of the news list. Tools, parameters and existing keys unchanged.
