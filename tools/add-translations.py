@@ -3,6 +3,7 @@
 
 Použití: tools/add-translations.py system/jazyky/admin-en.php < radky    (řádek = "česky|překlad")
          tools/add-translations.py image/jazyky/admin-en.js < radky       (slovník skriptů administrace, funkce T())
+         tools/add-translations.py --escapes system/jazyky/cs.php < radky (víceřádkový text: \\n v řádku je konec řádku textu)
 Existující klíče přeskočí; položky shodné s češtinou nezapisuje.
 """
 import json
@@ -10,6 +11,9 @@ import sys
 
 
 def php(text: str) -> str:
+    if '\n' in text:
+        # a text with line ends is written like the other multi-line entries: in double quotes with \n
+        return '"' + text.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$').replace('\n', '\\n') + '"'
     return "'" + text.replace('\\', '\\\\').replace("'", "\\'") + "'"
 
 
@@ -17,7 +21,8 @@ def js(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
-cesta = sys.argv[1]
+escapes = '--escapes' in sys.argv
+cesta = [a for a in sys.argv[1:] if a != '--escapes'][0]
 skript = cesta.endswith('.js')
 obsah = open(cesta, encoding='utf-8').read()
 nove = []
@@ -25,6 +30,8 @@ for radek in sys.stdin.read().splitlines():
     if '|' not in radek:
         continue
     cesky, preklad = radek.split('|', 1)
+    if escapes:
+        cesky, preklad = cesky.replace('\\n', '\n'), preklad.replace('\\n', '\n')
     klic = js(cesky) + ':' if skript else php(cesky) + ' =>'
     if cesky == preklad or klic in obsah:
         continue

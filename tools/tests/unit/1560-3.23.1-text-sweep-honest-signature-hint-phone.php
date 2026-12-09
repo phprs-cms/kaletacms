@@ -796,7 +796,7 @@ check('[source-pin] 3.27: the hand-over counts open tasks (no section of their o
     Kaleta\Core\Handover::sectionsOf(['page' => 1, 'item' => 0, 'enquiry' => 2, 'task' => 3]),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Comments.php'), 'Tasks::'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Privacy.php'), "t('Tasks of the team about an enquiry"),
-    array_map(fn (string $code): bool => isset((require KALETA_SYSTEM . '/jazyky/admin-' . $code . '.php')['Task reminders']), ['cs', 'de', 'es'])],
+    array_map(fn (string $code): bool => isset((require KALETA_SYSTEM . '/jazyky/admin-' . $code . '.php')['Task and interview reminders']), ['cs', 'de', 'es'])], // 4.0.8: the job reminds of interviews too
     ['collection items: 1, open tasks: 4', 'pages: 2', ['pages', 'enquiries'], 4, true, [true, true, true]]); // 3.28: anonymiseTargets of contacts too
 // 3.27 (agent B): the tasks of a record in the admin – the form's dates (quick days, a time, the reminder), the default titles
 // (a follow-up is named after the enquiry's form, never after what the customer wrote), the cache and the modules

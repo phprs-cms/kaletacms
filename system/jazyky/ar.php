@@ -1381,4 +1381,12 @@ return [
     'Its time has passed – propose other times or decline it there.' => 'لقد فات وقته – يمكنك هناك اقتراح أوقات أخرى أو رفضه.',
     'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => 'لقد فات وقت هذا الطلب ولم يتم تأكيده. إذا كنت لا تزال مهتمًا، يُرجى التواصل معنا.',
     'Booking requests closed because their time passed without an answer: %d' => 'طلبات المواعيد التي أُغلقت لأن وقتها فات دون رد: %d',
+    'Interview on {{date}} – {{position}}' => 'مقابلة بتاريخ {{date}} – {{position}}',
+    "Hello {{name}},\n\nthank you for your application for {{position}}. We would like to invite you to an interview.\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file adds the interview to your calendar. If the time does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "مرحبًا {{name}}،\n\nشكرًا لتقدّمك إلى {{position}}. يسعدنا دعوتك إلى مقابلة.\n\nالتاريخ: {{date}}\nالوقت: {{time}}\nالمكان: {{place}}\nمكالمة فيديو: {{video_link}}\n\nيضيف الملف المرفق المقابلة إلى تقويمك. إذا لم يناسبك الموعد، يُرجى الرد على هذه الرسالة.\n\nمع أطيب التحيات\n{{company}}",
+    'Interview changed – {{position}}' => 'تعديل المقابلة – {{position}}',
+    "Hello {{name}},\n\nyour interview for {{position}} has changed. The new details:\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file updates the interview in your calendar. If it does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "مرحبًا {{name}}،\n\nتغيّرت مقابلتك الخاصة بـ {{position}}. التفاصيل الجديدة:\n\nالتاريخ: {{date}}\nالوقت: {{time}}\nالمكان: {{place}}\nمكالمة فيديو: {{video_link}}\n\nيحدّث الملف المرفق المقابلة في تقويمك. إذا لم يناسبك ذلك، يُرجى الرد على هذه الرسالة.\n\nمع أطيب التحيات\n{{company}}",
+    'Interview cancelled – {{position}}' => 'إلغاء المقابلة – {{position}}',
+    "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "مرحبًا {{name}}،\n\nنأسف لإبلاغك بأننا مضطرون إلى إلغاء مقابلتك الخاصة بـ {{position}} المقرّرة في {{date}} الساعة {{time}}. سنتواصل معك لاحقًا.\n\nيزيل الملف المرفق المقابلة من تقويمك.\n\nمع أطيب التحيات\n{{company}}",
+    'Interview – {{position}}, {{company}}' => 'مقابلة – {{position}}، {{company}}',
+    'Interview – {{company}}' => 'مقابلة – {{company}}',
 ];

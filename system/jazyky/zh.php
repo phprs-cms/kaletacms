@@ -1381,4 +1381,12 @@ return [
     'Its time has passed – propose other times or decline it there.' => '其时间已过 – 您可以在那里建议其他时间或拒绝。',
     'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => '此申请的时间已过，且未获确认。如果您仍有兴趣，请与我们联系。',
     'Booking requests closed because their time passed without an answer: %d' => '因时间已过且未获答复而关闭的预约申请：%d',
+    'Interview on {{date}} – {{position}}' => '面试：{{date}} – {{position}}',
+    "Hello {{name}},\n\nthank you for your application for {{position}}. We would like to invite you to an interview.\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file adds the interview to your calendar. If the time does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n感谢您申请{{position}}。我们诚邀您参加面试。\n\n日期：{{date}}\n时间：{{time}}\n地点：{{place}}\n视频通话：{{video_link}}\n\n附件可将本次面试添加到您的日历。如果时间不合适，请回复此邮件。\n\n此致\n{{company}}",
+    'Interview changed – {{position}}' => '面试变更 – {{position}}',
+    "Hello {{name}},\n\nyour interview for {{position}} has changed. The new details:\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file updates the interview in your calendar. If it does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n您申请的{{position}}面试安排有变。新的信息如下：\n\n日期：{{date}}\n时间：{{time}}\n地点：{{place}}\n视频通话：{{video_link}}\n\n附件可更新您日历中的这次面试。如有不便，请回复此邮件。\n\n此致\n{{company}}",
+    'Interview cancelled – {{position}}' => '面试取消 – {{position}}',
+    "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n很抱歉，我们不得不取消原定于{{date}} {{time}}的{{position}}面试。我们会再与您联系。\n\n附件可将其从您的日历中删除。\n\n此致\n{{company}}",
+    'Interview – {{position}}, {{company}}' => '面试 – {{position}}，{{company}}',
+    'Interview – {{company}}' => '面试 – {{company}}',
 ];

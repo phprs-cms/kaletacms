@@ -1381,4 +1381,12 @@ return [
     'Its time has passed – propose other times or decline it there.' => '其時段已過 – 請在該處提議其他時段或拒絕。',
     'The time of this request has passed and it was not confirmed. If you are still interested, please contact us.' => '此申請的時段已過，且未獲確認。如果您仍有興趣，請與我們聯絡。',
     'Booking requests closed because their time passed without an answer: %d' => '因時段已過且未獲回覆而關閉的預約申請：%d',
+    'Interview on {{date}} – {{position}}' => '面試：{{date}} – {{position}}',
+    "Hello {{name}},\n\nthank you for your application for {{position}}. We would like to invite you to an interview.\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file adds the interview to your calendar. If the time does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n感謝您申請{{position}}。我們誠摯邀請您參加面試。\n\n日期：{{date}}\n時間：{{time}}\n地點：{{place}}\n視訊通話：{{video_link}}\n\n附件可將這次面試加入您的行事曆。如果時間不方便，請回覆此郵件。\n\n敬祝順利\n{{company}}",
+    'Interview changed – {{position}}' => '面試異動 – {{position}}',
+    "Hello {{name}},\n\nyour interview for {{position}} has changed. The new details:\n\nDate: {{date}}\nTime: {{time}}\nPlace: {{place}}\nVideo call: {{video_link}}\n\nThe attached file updates the interview in your calendar. If it does not suit you, please reply to this e-mail.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n您申請的{{position}}面試安排有所變更。新的資訊如下：\n\n日期：{{date}}\n時間：{{time}}\n地點：{{place}}\n視訊通話：{{video_link}}\n\n附件可更新您行事曆中的這次面試。如有不便，請回覆此郵件。\n\n敬祝順利\n{{company}}",
+    'Interview cancelled – {{position}}' => '面試取消 – {{position}}',
+    "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n很抱歉，我們必須取消原定於{{date}} {{time}}的{{position}}面試。我們會再與您聯繫。\n\n附件可將其從您的行事曆中移除。\n\n敬祝順利\n{{company}}",
+    'Interview – {{position}}, {{company}}' => '面試 – {{position}}，{{company}}',
+    'Interview – {{company}}' => '面試 – {{company}}',
 ];
