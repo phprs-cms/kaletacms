@@ -55,7 +55,7 @@ check('4.0.8 Google Sans: the two WOFF2 files exist, together under 300 KB, with
     min($gsSizes) > 10000 && array_sum($gsSizes) < 300 * 1024, str_contains((string) @file_get_contents(KALETA_ROOT . '/image/pisma/OFL-google-sans.txt'), 'SIL OPEN FONT LICENSE Version 1.1'),
     glob(KALETA_ROOT . '/image/pisma/bricolage*') ?: []],
     [['wOF2', 'wOF2'], true, true, []]);
-check('4.0.8 Google Sans: image/pismo.css declares the same files and unicode-ranges as DesignSystem::BUNDLED', array_map(fn (string $file, string $range): bool => str_contains($gsAdminCss, 'url("' . substr($file, strlen('image/')) . '")') && str_contains($gsAdminCss, 'unicode-range: ' . $range . ';'),
+check('[source-pin] 4.0.8 Google Sans: image/pismo.css declares the same files and unicode-ranges as DesignSystem::BUNDLED', array_map(fn (string $file, string $range): bool => str_contains($gsAdminCss, 'url("' . substr($file, strlen('image/')) . '")') && str_contains($gsAdminCss, 'unicode-range: ' . $range . ';'),
     array_keys(DesignSystem::BUNDLED['google-sans'][2]), DesignSystem::BUNDLED['google-sans'][2]), [true, true]);
 check('4.0.8 Google Sans: the admin, the builder and the installer name Google Sans first and Bricolage nowhere', [
     str_contains((string) file_get_contents(KALETA_ROOT . '/image/admin.css'), '--pismo: "Google Sans", system-ui'),
