@@ -57,7 +57,7 @@ trait InterviewActions
             $people = [...$people, ...$e['people']];
         }
 
-        return $this->view('interviews', 'Interviews', ['view' => $view, 'grid' => $grid, 'count' => count($events), 'today' => $today, 'job' => $job,
+        return $this->view('interviews', 'Interviews', ['scale' => $view, 'grid' => $grid, 'count' => count($events), 'today' => $today, 'job' => $job,
             'person' => $personValue === 'me' ? 'me' : ($person > 0 ? (string) $person : ''), 'jobs' => Applications::byJob($this->db),
             'colleagues' => Handover::eligible($this->db, $this->app->settings(), []), 'names' => Assignment::labels($this->db, $people), 'admin' => $this->app->auth()->isAdmin()]);
     }

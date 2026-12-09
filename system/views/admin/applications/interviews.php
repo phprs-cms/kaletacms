@@ -8,7 +8,7 @@
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Applications $module
- * @var string $view week | month
+ * @var string $scale week | month
  * @var array{weeks: list<list<array<string, mixed>>>, previous: string, next: string} $grid Core\Interviews::week or Fleet\Calendar::month
  * @var int $count interviews shown
  * @var string $today
@@ -26,7 +26,7 @@ $weekdays = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun'
 $filter = array_filter(['job' => $job, 'person' => $person], fn (string $v): bool => $v !== '');
 $first = $grid['weeks'][0][0]['date'];
 $last = end($grid['weeks'])[6]['date'];
-if ($view === 'month') {
+if ($scale === 'month') {
     $title = Kaleta\Core\ReportPage::monthName($grid['month']);
     $previous = ['view' => 'month', 'date' => $grid['previous'] . '-01'];
     $next = ['view' => 'month', 'date' => $grid['next'] . '-01'];
@@ -39,20 +39,20 @@ if ($view === 'month') {
 }
 ?>
 <?= $app->view->render('admin/applications/tabs', ['module' => $module, 'current' => 'interviews', 'admin' => $admin]) ?>
-<div class="pohovory-lista" data-interviews-calendar="<?= e($view) ?>">
+<div class="pohovory-lista" data-interviews-calendar="<?= e($scale) ?>">
 	<nav class="zalozky pohovory-pohled" aria-label="<?= e(t('View')) ?>">
-		<a href="<?= e($module->url('interviews', ['date' => $current] + $filter)) ?>"<?= $view === 'week' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('Week')) ?></a>
-		<a href="<?= e($module->url('interviews', ['view' => 'month', 'date' => $current] + $filter)) ?>"<?= $view === 'month' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('Month')) ?></a>
+		<a href="<?= e($module->url('interviews', ['date' => $current] + $filter)) ?>"<?= $scale === 'week' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('Week')) ?></a>
+		<a href="<?= e($module->url('interviews', ['view' => 'month', 'date' => $current] + $filter)) ?>"<?= $scale === 'month' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('Month')) ?></a>
 	</nav>
-	<nav class="flotila-mesice" aria-label="<?= e($view === 'month' ? t('Month') : t('Week')) ?>">
-		<a class="navigace" href="<?= e($module->url('interviews', $previous + $filter)) ?>" rel="prev">← <span class="navod-skryte"><?= e($view === 'month' ? t('Previous month') : t('Previous week')) ?></span></a>
+	<nav class="flotila-mesice" aria-label="<?= e($scale === 'month' ? t('Month') : t('Week')) ?>">
+		<a class="navigace" href="<?= e($module->url('interviews', $previous + $filter)) ?>" rel="prev">← <span class="navod-skryte"><?= e($scale === 'month' ? t('Previous month') : t('Previous week')) ?></span></a>
 		<h2><?= e($title) ?></h2>
-		<a class="navigace" href="<?= e($module->url('interviews', $next + $filter)) ?>" rel="next"><span class="navod-skryte"><?= e($view === 'month' ? t('Next month') : t('Next week')) ?></span> →</a>
-		<a class="navigace" href="<?= e($module->url('interviews', ($view === 'month' ? ['view' => 'month'] : []) + $filter)) ?>" data-interviews-today><?= e(t('Today')) ?></a>
+		<a class="navigace" href="<?= e($module->url('interviews', $next + $filter)) ?>" rel="next"><span class="navod-skryte"><?= e($scale === 'month' ? t('Next month') : t('Next week')) ?></span> →</a>
+		<a class="navigace" href="<?= e($module->url('interviews', ($scale === 'month' ? ['view' => 'month'] : []) + $filter)) ?>" data-interviews-today><?= e(t('Today')) ?></a>
 	</nav>
 	<form class="hromadne pohovory-filtr" method="get" action="<?= e($app->url('admin.php')) ?>" data-interviews-filter>
 		<input type="hidden" name="module" value="applications"><input type="hidden" name="action" value="interviews">
-<?php if ($view === 'month'): ?>
+<?php if ($scale === 'month'): ?>
 		<input type="hidden" name="view" value="month">
 <?php endif ?>
 		<input type="hidden" name="date" value="<?= e($current) ?>">
@@ -70,10 +70,10 @@ if ($view === 'month') {
 	</form>
 </div>
 <?php if ($count === 0): ?>
-<?= $app->view->render('admin/empty', ['icon' => 'rezervace', 'heading' => $view === 'month' ? t('No interviews in this month.') : t('No interviews in this week.'),
+<?= $app->view->render('admin/empty', ['icon' => 'rezervace', 'heading' => $scale === 'month' ? t('No interviews in this month.') : t('No interviews in this week.'),
     'text' => t('Plan one on an application.'), 'action' => [$module->url('list'), t('Applications')]]) ?>
 <?php endif ?>
-<div class="tab-obal"><table class="flotila-kalendar pohovory-kalendar<?= $view === 'week' ? ' pohovory-tyden' : '' ?>" data-interviews-count="<?= $count ?>">
+<div class="tab-obal"><table class="flotila-kalendar pohovory-kalendar<?= $scale === 'week' ? ' pohovory-tyden' : '' ?>" data-interviews-count="<?= $count ?>">
 <caption class="navod-skryte"><?= e(t('Interviews: %s', $title)) ?></caption>
 <thead><tr><?php foreach ($weekdays as $name): ?><th scope="col"><?= e($name) ?></th><?php endforeach ?></tr></thead>
 <tbody>
@@ -81,7 +81,7 @@ if ($view === 'month') {
 <tr>
 <?php foreach ($week as $day): ?>
 	<td class="<?= $day['in_month'] ? '' : 'flotila-mimo' ?><?= $day['today'] ? ' flotila-dnes-den' : '' ?><?= $day['events'] !== [] ? ' flotila-ma' : '' ?>"<?= $day['today'] ? ' aria-current="date"' : '' ?>>
-		<span class="flotila-den"><span class="navod-skryte"><?= e(format_date($day['date'])) ?></span><span aria-hidden="true"><?= $view === 'week' ? e(format_date($day['date'])) : $day['day'] ?></span></span>
+		<span class="flotila-den"><span class="navod-skryte"><?= e(format_date($day['date'])) ?></span><span aria-hidden="true"><?= $scale === 'week' ? e(format_date($day['date'])) : $day['day'] ?></span></span>
 <?php if ($day['events'] !== []): ?>
 		<ul>
 <?php foreach ($day['events'] as $ev):
