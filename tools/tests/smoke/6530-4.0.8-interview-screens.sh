@@ -76,6 +76,16 @@ applications_get "action=interview&id=$M6530_I" > /dev/null
 M6530_TO=$(m6530_post interview_save -d "id=$M6530_I" -d "application=$M6530_A" -d "sequence=$(sq "SELECT sequence FROM ka_interviews WHERE id = $M6530_I")" -d "date=$M6530_DAY" -d time=14:30 -d minutes=45 -d place=Boardroom-M6530 -d "people[]=$M6530_ADMIN" -d "people[]=$M6530_KIM")
 check "4.0.8 screens: a moved interview offers the e-mail about the change" 200 "/admin.php?module=applications&action=interview_mail&id=$M6530_I" 'data-interview-mail="change"'
 expect "4.0.8 screens: … the status stays Invited when it is sent" "${M6530_TO##*action=}|$(m6530_has 'The status stays Invited to interview.')" "interview_mail&id=$M6530_I|1"
+# a refused e-mail comes back as written only for the time it was written for (review: the old date with the new calendar file)
+M6530_SEQ=$(sq "SELECT CONCAT('sequence=', sequence, '&told_count=', told_count) FROM ka_interviews WHERE id = $M6530_I")
+M6530_OLD=$(sq "SELECT CONCAT('sequence=', sequence - 1, '&told_count=', told_count) FROM ka_interviews WHERE id = $M6530_I")
+M6530_TO=$(m6530_post interview_send -d "id=$M6530_I" -d "$M6530_OLD" -d "subject=Stale subject M6530" -d "text=See you at 10:00 M6530")
+applications_get "action=interview_mail&id=$M6530_I" > /dev/null
+expect "4.0.8 screens: written before the move – refused, the e-mail about the change composed afresh, the old text not restored, nothing sent" \
+  "${M6530_TO##*action=}|$(m6530_has 'data-interview-mail="change"')|$(m6530_has 'Stale subject M6530')|$(m6530_has 'See you at 10:00 M6530')|$(m6530_mails olivia-m6530@example.com)" "interview_mail&id=$M6530_I|1|0|0|1"
+M6530_TO=$(m6530_post interview_send -d "id=$M6530_I" -d "$M6530_SEQ" -d "subject=Kept subject M6530" -d "text=x")
+applications_get "action=interview_mail&id=$M6530_I" > /dev/null
+expect "4.0.8 screens: refused for itself (no text) – it comes back as written" "${M6530_TO##*action=}|$(m6530_has 'Kept subject M6530')|$(m6530_mails olivia-m6530@example.com)" "interview_mail&id=$M6530_I|1|1"
 M6530_TO=$(m6530_post interview_told -d "id=$M6530_I" -d "$(sq "SELECT CONCAT('sequence=', sequence, '&told_count=', told_count) FROM ka_interviews WHERE id = $M6530_I")")
 expect "4.0.8 screens: the applicant already knows – nothing sent, the status stays" "${M6530_TO##*action=}|$(m6530_mails olivia-m6530@example.com)|$(sq "SELECT CONCAT(status, '|', (SELECT told_state FROM ka_interviews WHERE id = $M6530_I)) FROM ka_applications WHERE id = $M6530_A")" "detail&id=$M6530_A#interviews|1|invited|known"
 # only the colleagues change: back on the application, nothing to tell

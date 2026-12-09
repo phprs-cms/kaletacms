@@ -170,7 +170,9 @@ trait InterviewActions
         }
         $draft = $this->app->session->get('interview_mail_draft');
         $this->app->session->set('interview_mail_draft', null);
-        if (is_array($draft) && (int) ($draft['id'] ?? 0) === $interview['id']) {
+        // the text as written only for the e-mail it was written for: moved or cancelled since, or another kind due, a fresh one is composed
+        if (is_array($draft) && (int) ($draft['id'] ?? 0) === $interview['id'] && (int) ($draft['sequence'] ?? -1) === $interview['sequence']
+            && ($draft['kind'] ?? null) === $mail['kind']) {
             $mail = ['subject' => (string) $draft['subject'], 'text' => (string) $draft['text']] + $mail;
         }
         $user = $this->app->auth()->user() ?? [];
@@ -197,8 +199,12 @@ trait InterviewActions
         try {
             $result = InterviewMail::send($this->app, $id, $this->request->post('subject'), $this->request->post('text'), $this->request->postInt('sequence'), $this->request->postInt('told_count'));
         } catch (\DomainException $e) {
-            $this->app->session->set('interview_mail_draft', ['id' => $id, 'subject' => mb_substr($this->request->post('subject'), 0, EnquiryReply::MAX_SUBJECT),
-                'text' => mb_substr($this->request->post('text'), 0, EnquiryReply::MAX_TEXT)]);
+            // kept with the time and the kind it was written for; written for a time that has moved since, it is not kept
+            $sequence = $this->request->postInt('sequence');
+            $kind = InterviewMail::kind($interview);
+            $this->app->session->set('interview_mail_draft', $kind === null || $interview['sequence'] !== $sequence ? null
+                : ['id' => $id, 'sequence' => $sequence, 'kind' => $kind,
+                    'subject' => mb_substr($this->request->post('subject'), 0, EnquiryReply::MAX_SUBJECT), 'text' => mb_substr($this->request->post('text'), 0, EnquiryReply::MAX_TEXT)]);
             $current = Interviews::find($this->db, $id);
             $offered = $current !== null && InterviewMail::kind($current) !== null && $current['told_state'] !== 'queued' && (string) $current['starts_at'] > Clock::now();
 
