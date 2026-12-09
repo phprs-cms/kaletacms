@@ -27,7 +27,7 @@ final class ApplicationReplies
     ];
 
     /** template key => its label in the administration. */
-    public const array TEMPLATE_LABELS = ['received' => 'Application received', 'interview' => 'Invitation to an interview', 'rejection' => 'Rejection'];
+    public const array TEMPLATE_LABELS = ['received' => 'Application received', 'interview' => 'Invitation – the applicant suggests times', 'rejection' => 'Rejection']; // 4.0.8: an invitation to a set date is Core\InterviewMail
 
     /** The longest template text and subject an administrator may store. */
     public const int TEMPLATE_MAX = 5000;
@@ -163,9 +163,10 @@ final class ApplicationReplies
      * "Reply to application #N: <site>". Throws \DomainException with a message for the person when it cannot be sent.
      *
      * @param 'admin'|'mcp' $via
-     * @return array{status: 'sent'|'queued', error: string, to: string, status_set: ?string}
+     * @param array{attachments?: list<array<string, mixed>>, expires?: int, log_subject?: string} $mail 4.0.8: options of ReplyMail::send (Core\InterviewMail)
+     * @return array{status: 'sent'|'queued', error: string, to: string, status_set: ?string, mail?: int} mail = the row of the mail log, only when $mail was given
      */
-    public static function reply(App $app, int $id, string $subject, string $text, ?string $setStatus, string $reason, string $via = 'admin'): array
+    public static function reply(App $app, int $id, string $subject, string $text, ?string $setStatus, string $reason, string $via = 'admin', array $mail = []): array
     {
         $db = $app->db();
         $s = $app->settings();
@@ -189,7 +190,7 @@ final class ApplicationReplies
         $subject = $subject !== '' ? $subject : self::compose($s, $row, 'received')['subject'];
 
         // 3.49 A: the one sender of replies (Core\ReplyMail) – From the site, Reply-To the user, their signature below the text
-        $sent = ReplyMail::send($app, $to[0], $subject, $text, ['log_subject' => t('Reply to application #%d: %s', $id, $s->get('site_name'))]);
+        $sent = ReplyMail::send($app, $to[0], $subject, $text, $mail + ['log_subject' => t('Reply to application #%d: %s', $id, $s->get('site_name'))]);
         $ok = $sent['ok'];
         $error = $sent['error'];
         $name = $sent['by'];
@@ -209,7 +210,7 @@ final class ApplicationReplies
         // the application and who sent it – never the address, the name or the text
         Events::record($db, 'application.replied', $ok ? 'info' : 'warning', mb_substr(t('%s replied to application #%d.', $name, $id), 0, 255), ['application' => $id, 'via' => $via]);
 
-        return ['status' => $ok ? 'sent' : 'queued', 'error' => $error, 'to' => $to[0], 'status_set' => $statusSet];
+        return ['status' => $ok ? 'sent' : 'queued', 'error' => $error, 'to' => $to[0], 'status_set' => $statusSet] + ($mail !== [] ? ['mail' => $sent['mail']] : []);
     }
 
     /** Applications one bulk rejection answers at most (rejectWithTemplate). */

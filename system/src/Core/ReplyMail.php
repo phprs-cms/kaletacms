@@ -49,10 +49,10 @@ final class ReplyMail
     /**
      * Sends one reply as the signed-in user. The text and subject are taken as they are (the caller cleans them). Options:
      * quote (the customer's message under the signature), log_subject (what the mail log keeps instead of the subject),
-     * attachments (Mail::send; an attachment with queue => false never waits in the queue) and queue (false = a failed
-     * message is not queued for another attempt).
+     * attachments (Mail::send; an attachment with queue => false never waits in the queue), queue (false = a failed
+     * message is not queued for another attempt) and expires (4.0.8: Unix time after which a queued copy is dropped).
      *
-     * @param array{quote?: string, log_subject?: string, attachments?: list<array<string, mixed>>, queue?: bool} $options
+     * @param array{quote?: string, log_subject?: string, attachments?: list<array<string, mixed>>, queue?: bool, expires?: int} $options
      * @return array{ok: bool, error: string, mail: int, reply_to: string, by: string, by_id: int}
      */
     public static function send(App $app, string $to, string $subject, string $text, array $options = []): array
@@ -65,7 +65,7 @@ final class ReplyMail
         $plain = $text . ($signature !== null && $signature['text'] !== '' ? "\n\n-- \n" . $signature['text'] : '') . ($quote !== '' ? "\n\n" . $quote : '');
         $html = $signature !== null ? EnquiryReply::html($text, $signature['html'], $quote) : '';
         $ok = Mail::send($app->settings(), $to, $subject, $plain, $html, $headers, (bool) ($options['queue'] ?? true), (string) ($options['log_subject'] ?? ''),
-            $options['attachments'] ?? []);
+            $options['attachments'] ?? [], (int) ($options['expires'] ?? 0));
 
         return ['ok' => $ok, 'error' => $ok ? '' : Mail::$error, 'mail' => (int) (Mail::$lastId ?? 0), 'reply_to' => $replyTo, 'by' => mb_substr($sender['name'], 0, 100), 'by_id' => $sender['id']];
     }

@@ -56,7 +56,8 @@ final class Mail
      * @param list<array{name: string, type: string, data: string}> $attachments 3.40: files sent with the message (multipart/mixed);
      *        the names are made safe, together at most MAX_ATTACHMENTS bytes; a queued message keeps them until it is sent –
      *        3.49 A: except an attachment marked 'queue' => false (a file a person chose for a reply): it goes only with the
-     *        message sent right now and is never written into ka_posta
+     *        message sent right now and is never written into ka_posta. 4.0.8: a text/calendar file with 'method' => REQUEST | CANCEL
+     *        is an invitation (RFC 6047) – deliver() puts it into the message itself and adds it as a file
      * @param int $expires 3.41 (N114): when a link in the message stops working (a password or invitation link, Unix time; 0 = none):
      *        a queued copy is dropped after it instead of being sent, and a backup never carries its body
      * @throws \InvalidArgumentException when the attachments are too large or not files
@@ -79,7 +80,7 @@ final class Mail
                 'odeslano' => $ok ? date('Y-m-d H:i:s') : null, 'chyba' => mb_substr($error, 0, 255),
                 'telo' => $ok || !$queueOnFailure ? null : json_encode(['text' => $text, 'html' => $html, 'hlavicky' => $headers] + ($logSubject !== '' ? ['predmet' => $subject] : [])
                     + (($queued = array_values(array_filter($attachments, fn (array $a): bool => ($a['queue'] ?? true) !== false))) !== []
-                        ? ['prilohy' => array_map(fn (array $a): array => ['name' => $a['name'], 'type' => $a['type'], 'data' => base64_encode($a['data'])], $queued)] : [])
+                        ? ['prilohy' => array_map(fn (array $a): array => ['name' => $a['name'], 'type' => $a['type'], 'data' => base64_encode($a['data'])] + (isset($a['method']) ? ['method' => $a['method']] : []), $queued)] : [])
                     + ($expires > 0 ? ['expires' => $expires] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                 'dalsi_pokus' => $ok || !$queueOnFailure ? null : date('Y-m-d H:i:s', time() + ($tryNow ? self::RETRY_DELAYS[0] * 60 : 0)),
             ]);
@@ -118,7 +119,7 @@ final class Mail
      * application/octet-stream), and at most MAX_ATTACHMENTS bytes together.
      *
      * @param array<mixed> $attachments
-     * @return list<array{name: string, type: string, data: string, queue?: false}> queue (3.49 A): kept when false – never queued
+     * @return list<array{name: string, type: string, data: string, queue?: false, method?: 'REQUEST'|'CANCEL'}> queue (3.49 A): kept when false – never queued; method (4.0.8): only of a text/calendar file
      * @throws \InvalidArgumentException
      */
     public static function attachments(array $attachments): array
@@ -135,8 +136,9 @@ final class Mail
             }
             $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', basename(str_replace('\\', '/', (string) ($a['name'] ?? '')))), '.-');
             $type = strtolower((string) ($a['type'] ?? ''));
+            $method = $type === 'text/calendar' && in_array($a['method'] ?? null, ['REQUEST', 'CANCEL'], true) ? ['method' => $a['method']] : [];
             $safe[] = ['name' => mb_substr($name !== '' ? $name : 'attachment', -100), 'type' => preg_match('#^[a-z]+/[a-z0-9.+-]+$#D', $type) === 1 ? $type : 'application/octet-stream', 'data' => $a['data']]
-                + (($a['queue'] ?? true) === false ? ['queue' => false] : []);
+                + (($a['queue'] ?? true) === false ? ['queue' => false] : []) + $method;
         }
 
         return $safe;
@@ -313,7 +315,7 @@ final class Mail
             foreach (is_array($body['prilohy'] ?? null) ? $body['prilohy'] : [] as $a) { // 3.40: the attachments wait in the body with the text
                 $data = is_array($a) ? base64_decode((string) ($a['data'] ?? ''), true) : false;
                 if (is_string($data) && $data !== '') {
-                    $files[] = ['name' => (string) ($a['name'] ?? ''), 'type' => (string) ($a['type'] ?? ''), 'data' => $data];
+                    $files[] = ['name' => (string) ($a['name'] ?? ''), 'type' => (string) ($a['type'] ?? ''), 'data' => $data, 'method' => $a['method'] ?? null];
                 }
             }
             if (self::deliver($siteSettings, $z['komu'], is_string($body['predmet'] ?? null) ? $body['predmet'] : $z['predmet'], (string) ($body['text'] ?? ''), (string) ($body['html'] ?? ''), (array) ($body['hlavicky'] ?? []), self::attachments($files))) {
@@ -362,7 +364,7 @@ final class Mail
 
     /**
      * @param array<string, string> $headers
-     * @param list<array{name: string, type: string, data: string}> $attachments already made safe (attachments())
+     * @param list<array{name: string, type: string, data: string, method?: string}> $attachments already made safe (attachments())
      */
     private static function deliver(Settings $siteSettings, string $recipient, string $subject, string $text, string $html = '', array $headers = [], array $attachments = []): bool
     {
@@ -390,7 +392,10 @@ final class Mail
         if ($siteSettings->get('mail_reply_to') !== '' && !isset($h['Reply-To'])) {
             $h['Reply-To'] = $siteSettings->get('mail_reply_to');
         }
-        if ($html === '') {
+        // 4.0.8: an invitation is the last alternative of the text, where calendar programs look for it; the same file attached
+        // below is application/ics, so that nobody's program works through the invitation twice
+        $calendar = array_values(array_filter($attachments, fn (array $a): bool => isset($a['method'])))[0] ?? null;
+        if ($html === '' && $calendar === null) {
             $h['Content-Type'] = 'text/plain; charset=utf-8';
             $h['Content-Transfer-Encoding'] = 'base64';
             $body = chunk_split(base64_encode($text));
@@ -398,7 +403,9 @@ final class Mail
             $boundary = 'kaleta-' . bin2hex(random_bytes(8));
             $h['Content-Type'] = 'multipart/alternative; boundary="' . $boundary . '"';
             $body = "--{$boundary}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
-                . "--{$boundary}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--{$boundary}--\r\n";
+                . ($html !== '' ? "--{$boundary}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) : '')
+                . ($calendar !== null ? "--{$boundary}\r\nContent-Type: text/calendar; charset=utf-8; method={$calendar['method']}\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($calendar['data'])) : '')
+                . "--{$boundary}--\r\n";
         }
         if ($attachments !== []) {
             // 3.40: multipart/mixed – the message as its first part (with its own content headers), then each file
@@ -408,7 +415,8 @@ final class Mail
             $h['Content-Type'] = 'multipart/mixed; boundary="' . $mixed . '"';
             $body = "--{$mixed}\r\n{$first}\r\n{$body}";
             foreach ($attachments as $a) {
-                $body .= "--{$mixed}\r\nContent-Type: {$a['type']}; name=\"{$a['name']}\"\r\nContent-Disposition: attachment; filename=\"{$a['name']}\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($a['data']));
+                $type = isset($a['method']) ? 'application/ics' : $a['type'];
+                $body .= "--{$mixed}\r\nContent-Type: {$type}; name=\"{$a['name']}\"\r\nContent-Disposition: attachment; filename=\"{$a['name']}\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($a['data']));
             }
             $body .= "--{$mixed}--\r\n";
         }
