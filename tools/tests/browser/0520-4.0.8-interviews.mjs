@@ -42,7 +42,7 @@ export default async (t) => {
       if (!(latestMail('alexandra-b408@example.com') || '').includes('interview.ics')) { throw new Error('the invitation with interview.ics did not reach the mail sink'); }
       if (sql(`SELECT status FROM ka_applications WHERE id = ${id}`).trim() !== 'invited') { throw new Error('the application is not Invited to interview after sending'); }
       if (!(await page.locator('[data-interview-state="planned"]').count())) { throw new Error('the panel does not show the planned interview'); }
-      await visit(mailUrl);
+      await page.goto(mailUrl, { waitUntil: 'networkidle' }); // a full address – visit() takes a path
       if (!page.url().includes(`action=detail&id=${id}`)) { throw new Error('the e-mail screen opens again after the invitation went'); }
 
       // every screen: light and dark, laptop, tablet and phone – no sideways scroll, the interview visible
