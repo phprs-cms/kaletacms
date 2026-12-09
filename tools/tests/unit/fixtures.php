@@ -134,7 +134,12 @@ function unit_admin_parity(): array
             'comment' => 'admin: the team’s notes on an application – a person writes them; Claude adds one with update_application add_note', 'task' => 'save_task',
             'settings' => $readOnly, 'settings_save' => 'admin: the retention, the templates and the switches of applications are the administrator\'s set-up',
             'search_json' => $readOnly, 'move' => $readOnly, 'move_run' => 'admin: moving enquiries of a form to applications or back is the administrator\'s decision about personal data',
-            'board' => 'list_applications', 'pool' => 'list_applications', 'stats' => $readOnly], // 3.40
+            'board' => 'list_applications', 'pool' => 'list_applications', 'stats' => $readOnly, // 3.40
+            // 4.0.8: interviews – planned, changed and cancelled with save_interview, read with list_interviews and get_application, told with reply_to_application
+            'interviews' => 'list_interviews', 'interview' => 'get_application', 'interview_save' => 'save_interview', 'interview_cancel' => 'save_interview',
+            'interview_mail' => $readOnly, 'interview_send' => 'reply_to_application',
+            'interview_told' => 'admin: "The applicant already knows" – a person states what they did themselves (a call, a word in person)',
+            'interview_ics' => 'admin: the calendar file is downloaded for the person\'s own mail program'],
         // 3.38: quotes and internal prices (Core\Prices, Core\Quotes) – Claude reads and saves prices with list_prices and save_price;
         // the CSV import, the price lists and the settings stay with people (the quote tools come with the quote screens)
         'quotes' => ['list' => 'list_quotes', 'create' => 'save_quote', 'edit' => 'get_quote', 'save' => 'save_quote', 'detail' => 'get_quote', 'status' => 'mark_quote',

@@ -79,7 +79,7 @@ final class Tools
         'list_draft_comments', 'resolve_draft_comment', 'my_work', 'list_colleagues', 'team_summary', 'assign', 'list_comments', 'add_comment',
         'list_tasks', 'save_task', 'complete_task', 'list_contacts', 'get_contact', 'save_contact', 'log_activity', 'merge_contacts', 'list_deals',
         'save_deal', 'move_deal', 'pipeline_summary', 'list_prices', 'save_price', 'send_quote', 'list_quotes', 'get_quote', 'save_quote',
-        'mark_quote', 'list_applications', 'get_application', 'update_application', 'reply_to_application', 'list_internal_files',
+        'mark_quote', 'list_applications', 'get_application', 'update_application', 'reply_to_application', 'list_interviews', 'save_interview', 'list_internal_files',
         'get_internal_file', 'save_internal_file', 'search_site', 'hledej',
     ];
 

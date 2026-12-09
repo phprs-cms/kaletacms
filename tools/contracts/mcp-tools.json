@@ -1411,6 +1411,22 @@
             "openWorldHint": false
         }
     },
+    "list_interviews": {
+        "parameters": {
+            "from": "string",
+            "include_cancelled": "boolean",
+            "job": "string",
+            "person": "string",
+            "to": "string"
+        },
+        "required": [],
+        "annotations": {
+            "title": "List interviews of job applications",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "openWorldHint": false
+        }
+    },
     "list_item_versions": {
         "parameters": {
             "collection": "string",
@@ -1905,6 +1921,7 @@
         "parameters": {
             "confirm": "boolean",
             "id": "integer",
+            "interview": "integer",
             "reject_reason": "string",
             "set_status": "string",
             "subject": "string",
@@ -2378,6 +2395,26 @@
         "required": [],
         "annotations": {
             "title": "Save an internal document",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "openWorldHint": false
+        }
+    },
+    "save_interview": {
+        "parameters": {
+            "application": "integer",
+            "cancel": "boolean",
+            "id": "integer",
+            "minutes": "integer",
+            "people": "array",
+            "place": "string",
+            "sequence": "integer",
+            "starts_at": "string",
+            "video_url": "string"
+        },
+        "required": [],
+        "annotations": {
+            "title": "Plan, change or cancel an interview",
             "readOnlyHint": false,
             "destructiveHint": false,
             "openWorldHint": false

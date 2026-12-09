@@ -17,8 +17,8 @@ use Kaleta\Core\Language;
  * The code is an HMAC of the site's signing key over the tool, the user, the connection and a hash of the exact
  * arguments (the reason and the code itself left out), with its expiry: changed arguments, another connection or
  * another user need a new code, and it works for MINUTES. It works once (claim(): the sign-in checks table, typ
- * mcp_confirm). For a newsletter and a quote, whose arguments are only an id, the code also binds a fingerprint of what
- * will be sent (content(): subject, text, news items, recipient, total – 3.39 review M4), and the first answer carries
+ * mcp_confirm). For a newsletter, a quote and an interview e-mail (4.0.8), the code also binds a fingerprint of what
+ * will be sent (content(): subject, text, news items, recipient, total, the date and place – 3.39 review M4), and the first answer carries
  * a summary the server renders itself: an edit after the user's yes needs a new code.
  *
  * What it is (INSTRUCTION): a step that has Claude confirm the exact action with the user. It is not a guard that text
@@ -121,6 +121,7 @@ final class Confirmation
      * fingerprint the code binds, so the content cannot change between the user's yes and the second call. null for the
      * other tools (their arguments are what they do), for a newsletter or quote that does not exist, and for a user who may
      * not open it (the tool refuses that user itself – nothing of the record is shown before).
+     * 4.0.8: reply_to_application with `interview` – the interview e-mail (interviewMail(), which refuses instead of null).
      *
      * @param array<string, mixed> $arguments the tool's arguments (English names)
      * @return array{summary: array<string, mixed>, fingerprint: string}|null
@@ -163,7 +164,74 @@ final class Confirmation
                     $quote['title'], $quote['intro'], $quote['terms'], $quote['valid_until'], $quote['vat_mode'], $quote['discount_percent']], JSON_UNESCAPED_UNICODE))];
         }
 
+        if ($tool === 'reply_to_application' && array_key_exists('interview', $arguments)) {
+            return self::interviewMail($app, $arguments);
+        }
+
         return null;
+    }
+
+    /**
+     * Why the connected user may not read job applications over MCP (the switch applications_claude, the section), or null
+     * when they may – one text for the application tools and the confirmation of an interview e-mail.
+     */
+    public static function applicationsRefusal(App $app): ?string
+    {
+        if (!$app->settings()->bool('applications_claude')) {
+            return 'Claude may not read job applications on this site (Applications settings).';
+        }
+        if (!\Kaleta\Core\Handover::mayOpen($app->db(), $app->settings(), $app->auth()->id(), \Kaleta\Core\Applications::SECTION)) {
+            return 'Only a user who may open Applications can read or change job applications – an administrator gives the section in Users.';
+        }
+
+        return null;
+    }
+
+    /**
+     * 4.0.8: the interview e-mail reply_to_application sends with `interview` (Core\InterviewMail::compose, as the screen
+     * shows it): which e-mail, to whom, the final subject and text, the date, time and place, the status afterwards and the
+     * conflict warnings, and state = "<sequence>-<told_count>" – the handler sends with those two numbers, so an interview
+     * moved or told after the user's yes needs a new code and two codes never send one e-mail twice. The fingerprint covers
+     * everything but the warnings. What cannot be sent is refused here, before a code is given, with the tool's own reason
+     * (the gate runs before the tool) – nothing of the application is shown to a user who may not open it.
+     *
+     * @param array<string, mixed> $arguments
+     * @return array{summary: array<string, mixed>, fingerprint: string}
+     */
+    private static function interviewMail(App $app, array $arguments): array
+    {
+        $refusal = self::applicationsRefusal($app);
+        if ($refusal !== null) {
+            throw new \DomainException($refusal);
+        }
+        if (is_string($arguments['template'] ?? null) && trim($arguments['template']) !== '') {
+            throw new \InvalidArgumentException('template cannot go with interview – the interview e-mail is prepared by the site; text and subject may replace it.');
+        }
+        $interview = \Kaleta\Core\Interviews::find($app->db(), (int) (is_scalar($arguments['interview']) ? $arguments['interview'] : 0));
+        if ($interview === null || $interview['application_id'] !== (int) ($arguments['id'] ?? 0)) {
+            throw new \InvalidArgumentException('This interview does not belong to the application. get_application lists its interviews.');
+        }
+        if ($interview['told_state'] === 'queued') {
+            throw new \DomainException(\Kaleta\Core\InterviewMail::STALE);
+        }
+        if ((string) $interview['starts_at'] <= \Kaleta\Core\Clock::now()) {
+            throw new \DomainException(\Kaleta\Core\Interviews::PAST);
+        }
+        [$mail, $warnings] = Language::runWith('en', static fn (): array => [\Kaleta\Core\InterviewMail::compose($app, $interview, true),
+            $interview['status'] === 'planned' ? \Kaleta\Core\Interviews::conflicts($app, $interview['people'], (string) $interview['starts_at'], (string) $interview['ends_at'], $interview['id']) : []], 'admin-');
+        if ($mail['to'] === '') {
+            throw new \DomainException('This application has no e-mail address – call the applicant.');
+        }
+        $status = is_string($arguments['set_status'] ?? null) && trim($arguments['set_status']) !== '' ? strtolower(trim($arguments['set_status'])) : $mail['status_after'];
+        $summary = ['application' => $interview['application_id'], 'interview' => $interview['id'], 'email' => $mail['kind'], 'to' => $mail['to'],
+            'subject' => is_string($arguments['subject'] ?? null) && trim($arguments['subject']) !== '' ? $arguments['subject'] : $mail['subject'],
+            'text' => is_string($arguments['text'] ?? null) && trim($arguments['text']) !== '' ? $arguments['text'] : $mail['text'],
+            'date' => substr((string) $interview['starts_at'], 0, 10), 'time' => substr((string) $interview['starts_at'], 11, 5) . '–' . substr((string) $interview['ends_at'], 11, 5),
+            'time_zone' => date_default_timezone_get()]
+            + ((string) $interview['place'] !== '' ? ['place' => (string) $interview['place']] : []) + ((string) $interview['video_url'] !== '' ? ['video_url' => (string) $interview['video_url']] : [])
+            + ['calendar_file' => $mail['kind'] === 'cancellation' ? 'CANCEL' : 'REQUEST', 'status_after' => $status ?? 'unchanged', 'state' => $interview['sequence'] . '-' . $interview['told_count']];
+
+        return ['summary' => $summary + ($warnings !== [] ? ['warnings' => $warnings] : []), 'fingerprint' => hash('sha256', (string) json_encode($summary, JSON_UNESCAPED_UNICODE))];
     }
 
     /**

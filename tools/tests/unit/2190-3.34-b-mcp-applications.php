@@ -27,4 +27,4 @@ check('[source-pin] 3.34 B MCP: every tool checks the switch and the section fir
     substr_count($p339Source, '+ \\Kaleta\\Mcp\\Untrusted::mark(['), /* 3.35: the one marker of Mcp\Untrusted */ str_contains($p339Source, "if ((\$a['confirm'] ?? false) !== true) {"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/WorkTools.php'), 'return $this->assignApplication($a);'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/TaskTools.php'), "if (\$section === \\Kaleta\\Core\\Applications::SECTION && !\$this->app->settings()->bool('applications_claude')) {")],
-    [4, true, 2, true, true, true]);
+    [6 /* 4.0.8: list_interviews and save_interview */, true, 2, true, true, true]);
