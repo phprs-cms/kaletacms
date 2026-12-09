@@ -25,6 +25,7 @@
  * @var string|null $replyBlocked why the site cannot send a reply (no SMTP, no sender); null = it can
  * @var string $replyTo the signed-in user's e-mail – the Reply-To of a reply
  * @var bool $hasSignature the signed-in user has an e-mail signature
+ * @var array{coming: list<array<string, mixed>>, earlier: list<array<string, mixed>>, names: array<int, string>, next: ?string}|null $interviews 4.0.8: the panel Interviews (Admin\InterviewActions); null = not shown
  */
 use Kaleta\Core\ApplicationReplies;
 use Kaleta\Core\Applications;
@@ -32,11 +33,17 @@ use Kaleta\Core\Applications;
 $id = (int) $a['id'];
 $label = fn (string $status): string => t(Applications::STATUS_LABELS[$status] ?? $status);
 $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : ($status === 'rejected' ? ' stitek-chyba' : ($status === 'new' ? ' stitek-koncept' : ''));
+$interviews ??= null;
 ?>
 <div class="zaznam-lista" data-record-bar>
 <a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All applications')) ?></a>
 <div class="zaznam-akce">
 	<span class="stitek<?= $tone((string) $a['status']) ?>" data-application-status="<?= e((string) $a['status']) ?>" data-record-state><?= e($label((string) $a['status'])) ?><?= $a['reject_reason'] !== null ? ' · ' . e(t(Applications::REJECT_REASONS[$a['reject_reason']] ?? (string) $a['reject_reason'])) : '' ?></span>
+<?php if ($interviews !== null && $interviews['next'] !== null): /* 4.0.8: the next interview, one tap away – also on a phone, where the panel is further down */ ?>
+	<a class="navigace" href="#interviews" data-record-interview><?= e(t('Interview %s', format_date($interviews['next'], true))) ?></a>
+<?php elseif ($interviews !== null && !in_array((string) $a['status'], Applications::DECIDED, true)): ?>
+	<a class="tl" href="<?= e($module->url('interview', ['application' => $id])) ?>" data-record-interview><?= e(t('Plan an interview')) ?></a>
+<?php endif ?>
 <?php if ((string) $a['email'] !== ''): ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
 <?php endif ?>
@@ -46,7 +53,7 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 		<form method="post" action="<?= e($module->url('consent')) ?>" data-application-consent data-potvrdit="<?= e(t('The applicant withdrew the consent? The application then follows the normal retention.')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace" type="submit"><?= e(t('Consent withdrawn')) ?></button></form>
 <?php endif ?>
 <?php if ($admin): ?>
-		<form method="post" action="<?= e($module->url('delete')) ?>" data-application-delete data-potvrdit="<?= e(t('Delete this application for good, with its CVs, notes and tasks? This cannot be undone.')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
+		<form method="post" action="<?= e($module->url('delete')) ?>" data-application-delete data-potvrdit="<?= e(t('Delete this application for good, with its CVs, notes and tasks? This cannot be undone.') . (($interviews['next'] ?? null) !== null ? ' ' . t('An interview planned for %s is deleted too and the applicant is not told.', format_date($interviews['next'], true)) : '')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
 <?php endif ?>
 	</div></details>
 <?php endif ?>
@@ -81,6 +88,9 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 <?php endif ?>
 </dl>
 </section>
+<?php if ($interviews !== null): ?>
+<?= $app->view->render('admin/applications/interviews_panel', ['app' => $app, 'module' => $module, 'csrf' => $csrf, 'a' => $a, 'interviews' => $interviews]) ?>
+<?php endif ?>
 <?php $statusText = ['sent' => 'E-mail sent', 'queued' => 'Waiting in the mail queue', 'failed' => 'Not delivered']; ?>
 <?php if ($replies !== []): ?>
 <section data-application-replies aria-labelledby="uchazec-odpovedi">
@@ -125,7 +135,7 @@ $tone = fn (string $status): string => $status === 'hired' ? ' stitek-vydano' : 
 	<div class="radek"><label for="uchazec-nastavit"><?= e(t('Then set the status to')) ?></label><div class="uchazec-stav">
 		<select id="uchazec-nastavit" name="status"><option value=""><?= e(t('Keep it (a new one becomes reviewed)')) ?></option>
 <?php foreach (Applications::STATUSES as $status): ?>
-			<option value="<?= e($status) ?>"<?= ($reply['template'] === 'rejection' && $status === 'rejected') || ($reply['template'] === 'interview' && $status === 'interview') ? ' selected' : '' ?>><?= e($label($status)) ?></option>
+			<option value="<?= e($status) ?>"<?= ($reply['template'] === 'rejection' && $status === 'rejected') || ($reply['template'] === 'interview' && $status === 'invited') ? ' selected' : '' ?>><?= e($label($status)) ?></option>
 <?php endforeach ?>
 		</select>
 		<span class="uchazec-duvod"><label for="uchazec-nastavit-duvod"><?= e(t('Reason when rejected')) ?></label>

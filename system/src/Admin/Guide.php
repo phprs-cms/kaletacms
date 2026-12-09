@@ -208,7 +208,9 @@ final class Guide
                 'Applications come from the forms on your job pages and from forms whose Purpose is “Job application”. CVs are stored encrypted.',
                 'An administrator chooses who may open them: tick Applications in Users, or give the ready-made role HR in Roles.',
                 'The list opens on the applications not decided yet. Waiting shows new ones without a reply for more than a week.',
-                'Move an application through New, Reviewed, Interview, Offer and Hired – or Rejected, with a reason. The Board shows the applications of one position in columns.',
+                'Move an application through New, Reviewed, Invited, Interview, Offer and Hired – or Rejected, with a reason. The Board shows the applications of one position in seven columns.',
+                'Plan an interview on the application: the date, the place or a video link and the colleagues taking part. Nothing is sent until you write to the applicant on the next screen – the invitation carries a calendar file and sets Invited to interview.',
+                'The tab Interviews is the calendar of the planned interviews by week or month, filtered by position and colleague. The colleagues taking part see theirs in My work and get a reminder the day before.',
                 'Reply from a template – received, invitation, rejection – and the status moves with it. The templates for each language are in the settings of Applications.',
             ],
             'tips' => [

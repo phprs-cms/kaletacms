@@ -2097,6 +2097,46 @@ table.flotila-okruhy th.cislo, table.flotila-okruhy thead th { white-space: norm
 	table.flotila-okruhy td.cislo { text-align: left; }
 }
 
+/* 4.0.8: interviews of job applications – the panel on the application, the form, the e-mail and the calendar (week or month) */
+.pohovory { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.pohovor { padding: 10px 12px; border: 1px solid var(--linka); border-left: 3px solid var(--ok); border-radius: var(--radius); }
+.pohovor.pohovor-jiny { border-left-color: var(--linka); color: var(--text-slaby); }
+.pohovor p { margin: 0 0 4px; }
+.pohovor-kdy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pohovor-nevi { color: var(--varovani-text); font-weight: 600; }
+.pohovor .pohovor-varovani { margin: 6px 0; }
+.pohovor-akce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pohovor-akce form { margin: 0; }
+.pohovor-akce :is(.tl, .navigace) { min-height: 40px; box-sizing: border-box; }
+.pohovory-drive > summary { cursor: pointer; font-weight: 600; }
+.pohovory-drive > .pohovory { margin-top: 10px; }
+.pohovor-lide { display: grid; gap: 6px; padding-top: 8px; }
+.pohovor-lide label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.pohovor-lide label .napoveda { margin: 0; }
+.pohovor-email { max-width: var(--sirka-formulare); }
+.pohovor-email .formular + .formular { margin-top: 16px; }
+.pohovor-souhrn { margin: 0 0 16px; font-size: 15px; }
+.pohovory-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+.pohovory-lista .flotila-mesice { margin: 0; }
+.pohovory-lista .zalozky { margin: 0; }
+.pohovory-filtr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 0 auto; }
+.pohovory-filtr label { display: inline-flex; align-items: center; gap: 6px; }
+.pohovory-filtr select { min-height: 40px; max-width: 16rem; }
+table.pohovory-tyden td { height: 160px; }
+table.pohovory-kalendar li { display: grid; gap: 1px; padding: 4px 6px; border-left: 3px solid var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 8%, var(--plocha)); }
+table.pohovory-kalendar li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); text-decoration: none; }
+table.pohovory-kalendar li a:hover { text-decoration: underline; }
+table.pohovory-kalendar li.pohovor-rozhodnuto { border-left-color: var(--linka-pole); background: color-mix(in srgb, var(--text) 4%, var(--plocha)); color: var(--text-slaby); }
+.pohovor-pozice, .pohovor-lide-kratce { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-slaby); font-size: 12px; }
+.pohovor-znacka { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border: 1px solid var(--varovani-text); border-radius: 999px; color: var(--varovani-text); font-size: 11px; font-weight: 700; }
+@media (max-width: 640px) {
+	.pohovory-filtr { flex: 1 1 100%; margin: 0; }
+	.pohovory-filtr label { flex: 1 1 100%; justify-content: space-between; }
+	.pohovory-filtr select { flex: 1 1 auto; max-width: none; }
+	table.pohovory-kalendar li { padding: 6px 8px; }
+	.pohovor-pozice, .pohovor-lide-kratce { white-space: normal; }
+}
+
 /* 3.32 (U48): System status – what needs attention first, then the groups; an all-green group is folded to one line */
 .stav-problemy { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); list-style: none; }
 .stav-problemy li { padding: 4px 0; }

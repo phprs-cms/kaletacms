@@ -49,11 +49,16 @@ use Kaleta\Core\ApplicationFiles;
  *  - pool: the talent pool – applications kept for future openings, the soonest to lapse first, with the renewal e-mail.
  *  - stats: twelve months of counts from ka_application_counts (Core\ApplicationCounts) – never a person.
  *  - settings: also the optional webhook of new applications (webhook_applications, https only).
+ *
+ * 4.0.8: interviews (Admin\InterviewActions) – the panel on the detail, planning, the e-mail with the calendar file and
+ * the calendar of the tab Interviews; the status Invited to interview. Whatever sets rejected or hired says when an
+ * interview is still planned (Core\Interviews::stillPlannedText) – it is never cancelled by itself.
  */
 final class Applications extends Module
 {
     use \Kaleta\Admin\CommentActions;
     use \Kaleta\Admin\TaskActions;
+    use \Kaleta\Admin\InterviewActions;
 
     public const string IDENT = \Kaleta\Core\Applications::SECTION;
     public const string NAME = 'Applications';
@@ -66,7 +71,7 @@ final class Applications extends Module
     public const int PAGE = 50;
 
     /** The tabs of the list: the status filter => label ('' = all). */
-    public const array TABS = ['open' => 'Open', 'waiting' => 'Waiting', 'new' => 'New', 'reviewed' => 'Reviewed', 'interview' => 'Interview', 'offer' => 'Offer', 'hired' => 'Hired', 'rejected' => 'Rejected', '' => 'All'];
+    public const array TABS = ['open' => 'Open', 'waiting' => 'Waiting', 'new' => 'New', 'reviewed' => 'Reviewed', 'invited' => 'Invited', 'interview' => 'Interview', 'offer' => 'Offer', 'hired' => 'Hired', 'rejected' => 'Rejected', '' => 'All'];
 
     /** New applications (the number next to the menu item). */
     public static function badge(App $app): int
@@ -150,7 +155,8 @@ final class Applications extends Module
 
             return $this->back(t('Rejected with the rejection template: %d sent, %d waiting in the mail queue.', $r['sent'], $r['queued'])
                 . ($r['no_email'] > 0 ? ' ' . t('%d had no e-mail address – rejected without a reply.', $r['no_email']) : '')
-                . ($r['skipped'] > 0 ? ' ' . t('%d were already rejected or hired – left unchanged, nothing was sent to them.', $r['skipped']) : ''), '', [], $r['queued'] > 0 ? 'chyba' : 'ok');
+                . ($r['skipped'] > 0 ? ' ' . t('%d were already rejected or hired – left unchanged, nothing was sent to them.', $r['skipped']) : '')
+                . self::withInterview($this->db, $ids), '', [], $r['queued'] > 0 ? 'chyba' : 'ok');
         }
         $changed = 0;
         foreach ($ids as $id) {
@@ -165,7 +171,7 @@ final class Applications extends Module
             }
         }
 
-        return $this->back(t('Applications changed: %d.', $changed));
+        return $this->back(t('Applications changed: %d.', $changed) . ($do === 'status' && in_array($this->request->post('status'), \Kaleta\Core\Applications::DECIDED, true) ? self::withInterview($this->db, $ids) : ''));
     }
 
     protected function actionDetail(): Response
@@ -192,7 +198,21 @@ final class Applications extends Module
             'othersCount' => \Kaleta\Core\Applications::othersCount($this->db, $a['id'], is_string($a['email_norm'] ?? null) ? $a['email_norm'] : null),
             'me' => $this->app->auth()->id(), 'admin' => $this->app->auth()->isAdmin(),
             'reply' => $reply, 'replies' => \Kaleta\Core\EnquiryReply::history($this->db, ['replies' => (string) json_encode($a['replies'])]), 'replyBlocked' => \Kaleta\Core\EnquiryReply::unavailable($this->app->settings()), 'replyTo' => (string) ($user['email'] ?? ''),
-            'hasSignature' => $user !== [] && \Kaleta\Core\EnquiryReply::signature($this->app, $user) !== null]);
+            'hasSignature' => $user !== [] && \Kaleta\Core\EnquiryReply::signature($this->app, $user) !== null,
+            'interviews' => $this->interviewPanel($a)]);
+    }
+
+    /**
+     * What a message adds after applications were set to rejected or hired (4.0.8): an interview is still planned – one
+     * application names the date, more say how many; '' = none. The interview is never cancelled by itself.
+     *
+     * @param list<int> $ids
+     */
+    private static function withInterview(\Kaleta\Core\Db $db, array $ids): string
+    {
+        $text = \Kaleta\Core\Interviews::stillPlannedText($db, $ids);
+
+        return $text !== '' ? ' ' . $text : '';
     }
 
     /**
@@ -235,7 +255,9 @@ final class Applications extends Module
             return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
 
-        return $this->back($status || $person ? 'Saved.' : '', 'detail', ['id' => $id]);
+        $planned = $status && in_array($statusValue, \Kaleta\Core\Applications::DECIDED, true) ? self::withInterview($this->db, [$id]) : '';
+
+        return $this->back($status || $person ? t('Saved.') . $planned : '', 'detail', ['id' => $id], $planned !== '' ? 'info' : 'ok');
     }
 
     /**
@@ -266,11 +288,12 @@ final class Applications extends Module
 
             return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
+        $planned = in_array($setStatus, \Kaleta\Core\Applications::DECIDED, true) ? self::withInterview($this->db, [$id]) : '';
         if ($result['status'] === 'sent') {
-            return $this->back(t('The reply was sent to %s.', $result['to']), 'detail', ['id' => $id]);
+            return $this->back(t('The reply was sent to %s.', $result['to']) . $planned, 'detail', ['id' => $id], $planned !== '' ? 'info' : 'ok');
         }
 
-        return $this->back(t('The reply could not be sent right now (%s). It waits in the mail queue and the site tries again in a few minutes – the history below shows when it goes out.', $result['error']), 'detail', ['id' => $id], 'chyba');
+        return $this->back(t('The reply could not be sent right now (%s). It waits in the mail queue and the site tries again in a few minutes – the history below shows when it goes out.', $result['error']) . $planned, 'detail', ['id' => $id], 'chyba');
     }
 
     /** The CV, decrypted in memory and sent as a download – never inline, never cached; one change-log line. */
@@ -323,14 +346,15 @@ final class Applications extends Module
 
             return $board !== null ? $this->boardBack($e->getMessage(), $board['job'], $id, 'chyba') : $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
         }
+        $planned = $changed && in_array($status, \Kaleta\Core\Applications::DECIDED, true) ? self::withInterview($this->db, [$id]) : '';
         if ($json) {
-            return Response::json(['ok' => true, 'status' => $status, 'zprava' => t('Application #%d: %s.', $id, t(\Kaleta\Core\Applications::STATUS_LABELS[$status] ?? ''))]);
+            return Response::json(['ok' => true, 'status' => $status, 'zprava' => t('Application #%d: %s.', $id, t(\Kaleta\Core\Applications::STATUS_LABELS[$status] ?? '')) . $planned]);
         }
         if ($board !== null) {
-            return $this->boardBack($changed ? t('Application #%d: %s.', $id, t(\Kaleta\Core\Applications::STATUS_LABELS[$this->request->post('status')] ?? '')) : '', $board['job'], $id);
+            return $this->boardBack($changed ? t('Application #%d: %s.', $id, t(\Kaleta\Core\Applications::STATUS_LABELS[$this->request->post('status')] ?? '')) . $planned : '', $board['job'], $id, $planned !== '' ? 'info' : 'ok');
         }
 
-        return $this->back($changed ? 'The status was changed.' : '', 'detail', ['id' => $id]);
+        return $this->back($changed ? t('The status was changed.') . $planned : '', 'detail', ['id' => $id], $planned !== '' ? 'info' : 'ok');
     }
 
     protected function actionAssign(): Response
@@ -431,9 +455,10 @@ final class Applications extends Module
             $job = $jobs[0]['job_item_id'] !== null ? (string) $jobs[0]['job_item_id'] : 'none';
         }
         $board = $job !== '' ? \Kaleta\Core\Applications::board($this->db, $job, \Kaleta\Core\Clock::today()) : ['columns' => array_fill_keys(\Kaleta\Core\Applications::STATUSES, []), 'more' => array_fill_keys(\Kaleta\Core\Applications::STATUSES, 0)];
-        $assignees = [];
+        $assignees = $cardIds = [];
         foreach ($board['columns'] as $cards) {
             $assignees = [...$assignees, ...array_filter(array_column($cards, 'assignee_id'))];
+            $cardIds = [...$cardIds, ...array_column($cards, 'id')];
         }
         $title = $job === 'all' ? t('All positions') : '';
         foreach ($jobs as $j) {
@@ -443,6 +468,7 @@ final class Applications extends Module
         }
 
         return $this->view('board', 'Applications', ['jobs' => $jobs, 'job' => $job, 'title' => $title, 'board' => $board, 'names' => Assignment::labels($this->db, array_values(array_unique($assignees))),
+            'upcoming' => \Kaleta\Core\Interviews::upcomingFor($this->db, $cardIds), // 4.0.8: the next interview on the card
             'admin' => $this->app->auth()->isAdmin()]);
     }
 

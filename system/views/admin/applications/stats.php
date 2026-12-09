@@ -1,6 +1,7 @@
 <?php
 /**
- * The statistics of job applications (3.40, design B10): the last twelve months – received, invited to an interview,
+ * The statistics of job applications (3.40, design B10): the last twelve months – received, invited to an interview (4.0.8:
+ * the column counts each application's first invitation, or an interview without one),
  * offers, hired and rejected per month (each status once per application and month) – and the same per position. Counts
  * only, from ka_application_counts (Core\ApplicationCounts): they stay after the retention deleted the applications, and
  * nothing here names a person.
@@ -13,7 +14,7 @@
  */
 use Kaleta\Core\ApplicationCounts;
 
-$heads = ['received' => t('Received'), 'interview' => t('Interview'), 'offer' => t('Offer'), 'hired' => t('Hired'), 'rejected' => t('Rejected')];
+$heads = ['received' => t('Received'), 'interview' => t('Invited'), 'offer' => t('Offer'), 'hired' => t('Hired'), 'rejected' => t('Rejected')];
 $monthName = fn (string $month): string => Kaleta\Core\ReportPage::monthName($month);
 ?>
 <?= $app->view->render('admin/applications/tabs', ['module' => $module, 'current' => 'stats', 'admin' => $admin]) ?>
