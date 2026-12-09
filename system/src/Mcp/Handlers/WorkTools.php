@@ -26,7 +26,7 @@ trait WorkTools
     public static function workToolsDefinitions(): array
     {
         return [
-            'my_work' => ['What waits for the connected user (read-only) – My work of the administration, each list only for a section the user may open: open tasks (tasks: overdue | today | upcoming | later); enquiries assigned to them or handled by nobody, read or not, while still new or no older than 30 days (form, about, status – no personal data); pages and items they are responsible for with a review due within 14 days, unpublished changes or unresolved comments; requests where Claude wrote last; open deals (deals); with Quotes, own and unowned drafts (quotes_drafts), sent ones unanswered a week (quotes_waiting), validity ending within 7 days (quotes_expiring) – no amounts. Every row has admin_url.',
+            'my_work' => ['What waits for the connected user (read-only) – My work of the administration, each list only for a section the user may open: open tasks (tasks: overdue | today | upcoming | later); enquiries assigned to them or handled by nobody, read or not, while still new or no older than 30 days (form, about, status – no personal data); pages and items they are responsible for with a review due within 14 days, unpublished changes or unresolved comments; requests where Claude wrote last; open deals (deals); with Quotes, own and unowned drafts (quotes_drafts), sent ones unanswered a week (quotes_waiting), validity ending within 7 days (quotes_expiring) – no amounts; their interviews. Every row has admin_url.',
                 Schema::object([])],
             'assign' => ['Makes a person responsible for a page or a collection item, or the one who handles an enquiry (the connected user must be able to open that section). Responsibility only – it shows in that person\'s My work and e-mails them a link when it is someone else; it never changes who may edit. The person must be able to open the section too, otherwise nothing changes. user "none" removes the responsible person.',
                 Schema::object(['target' => Schema::text('page | item | enquiry | application'), 'id' => Schema::number('ID of the page (list_pages), the collection item (list_collection_items), the enquiry (list_enquiries) or the job application (list_applications)'),
@@ -130,7 +130,11 @@ trait WorkTools
         };
         // 3.27: the open tasks as list_tasks shows them (only additive keys: tasks)
         $tasks = $lists['tasks'] ?? [];
-        unset($lists['tasks'], $lists['interviews']); // 4.0.8 lane A: the interviews of My work have no key here yet (lane D)
+        // 4.0.8: the interviews the user takes part in, out of $lists before the loop over $keys – only while the site lets Claude
+        // read applications; by application number, position, time and place, never the applicant (also for a user without the section)
+        $interviews = $this->app->settings()->bool('applications_claude') ? ($lists['interviews'] ?? []) : [];
+        $mayOpenApplications = \Kaleta\Core\Handover::mayOpen($this->app->db(), $this->app->settings(), $userId, \Kaleta\Core\Applications::SECTION);
+        unset($lists['tasks'], $lists['interviews']);
         $keys = ['assigned' => 'enquiries_assigned', 'unassigned' => 'enquiries_unassigned',
             'bookings' => 'bookings_waiting', // 4.0.6: by number, service and time ($row leaves the customer's name out)
             'pages' => 'pages', 'items' => 'items', 'requests' => 'requests', 'deals' => 'deals',
@@ -162,13 +166,20 @@ trait WorkTools
                 + ($d['expected_close'] !== null ? ['expected_close' => $d['expected_close']] : []) + ($d['overdue'] ? ['overdue' => true] : [])
                 + ['admin_url' => $origin . $this->app->url($d['url'])], $deals);
         }
-        $total = array_sum(array_map(count(...), $lists)) + count($tasks) + count($deals ?? []);
+        if ($interviews !== []) {
+            $out['interviews'] = array_map(fn (array $i): array => ['id' => (int) $i['id'], 'application' => (int) $i['application_id'],
+                'position' => (string) $i['job_title'] !== '' ? (string) $i['job_title'] : 'no position', 'starts_at' => substr((string) $i['starts_at'], 0, 16), 'ends_at' => substr((string) $i['ends_at'], 0, 16)]
+                + ((string) $i['place'] !== '' ? ['place' => (string) $i['place']] : []) + ((string) $i['video_url'] !== '' ? ['video_url' => (string) $i['video_url']] : [])
+                + ['admin_url' => $origin . $this->app->url($mayOpenApplications ? \Kaleta\Core\Applications::adminPath((int) $i['application_id']) : 'admin.php?module=my_work#interview-' . (int) $i['id'])], $interviews);
+        }
+        $total = array_sum(array_map(count(...), $lists)) + count($tasks) + count($deals ?? []) + count($interviews);
         // 3.44 (N128): enquiries are titled by the visitor's name and words, deals made from them too, tasks name what they are about;
         // quotes prepared from enquiries are titled from the customer's words (N144)
         $marked = array_values(array_intersect(['tasks', 'enquiries_assigned', 'enquiries_unassigned', 'deals', 'quotes_drafts', 'quotes_waiting', 'quotes_expiring'], array_keys($out)));
 
         return $out + ($marked !== [] ? \Kaleta\Mcp\Untrusted::mark($marked) : []) + ['total' => $total,
             'reasons' => 'tasks: group overdue | today | upcoming (7 days) | later (complete_task, save_task to snooze); overdue = the review date has passed, review = review due within ' . \Kaleta\Core\MyWork::REVIEW_DAYS . ' days, draft = unpublished changes, comments = unresolved comments on the draft, hidden = a hidden item changed lately; quotes (3.44): prepared = a draft Kaleta made from an enquiry, unowned = nobody is responsible yet, no_answer = sent ' . \Kaleta\Core\MyWork::QUOTE_WAITING_DAYS . ' or more days ago without a decision, expires = the validity ends within ' . \Kaleta\Core\MyWork::QUOTE_EXPIRING_DAYS . ' days (get_quote, mark_quote)'
+                . (isset($out['interviews']) ? '; interviews (4.0.8): job interviews the user takes part in, the time on the site\'s clock (list_interviews and save_interview for people who may open Applications)' : '')
                 . (isset($out['bookings_waiting']) ? '; bookings_waiting (4.0.6): requests of the whole site, counted in total, for anyone with Bookings to answer (confirm_booking, decline_booking, propose_booking_times – each e-mails the customer, only when the user asks)' : ''),
             'next' => $total === 0 ? 'Nothing waits for this user.' : 'Tell the user what waits and where (admin_url). Enquiries contain personal data – open one with list_enquiries only when the user asks.'];
     }

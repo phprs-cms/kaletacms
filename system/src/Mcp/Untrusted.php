@@ -37,6 +37,7 @@ final class Untrusted
         'list_comments' => ['comments'], 'list_draft_comments' => ['comments'], 'list_collection_items' => ['name', 'values'],
         'get_stats' => ['landing_pages', 'campaigns', 'referrers', 'referrers_of_enquiries', 'site_search'], 'read_old_page' => ['old_page'],
         'list_applications' => ['applications'], 'get_application' => ['name', 'email', 'phone', 'fields', 'attachments', 'notes'],
+        'list_interviews' => ['interviews'], // 4.0.8: the applicants' names
         // 3.44 (N128): the 404 addresses of the audit, deals titled from enquiries, tasks about them, my_work, the monthly report
         'site_audit' => ['where', 'target'], 'list_deals' => ['title', 'contact', 'company'], 'save_deal' => ['title', 'contact', 'company'],
         'move_deal' => ['title', 'contact', 'company'], 'list_tasks' => ['title'], 'save_task' => ['title'],
@@ -63,7 +64,7 @@ final class Untrusted
      *
      * @var list<string>
      */
-    public const array NONE = [];
+    public const array NONE = ['save_interview']; // 4.0.8: the interview without the applicant – the place and link are the team's
 
     /**
      * The marker for a result object: the keys of that object that hold untrusted text.

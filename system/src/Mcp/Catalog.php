@@ -241,6 +241,9 @@ final class Catalog
         'get_application' => ['read', 'applications'],
         'update_application' => ['draft', 'applications'],
         'reply_to_application' => ['destructive', 'applications'],
+        // 4.0.8: interviews (Core\Interviews) – the same users and switch; planning sends nothing, so a full connection only (write)
+        'list_interviews' => ['read', 'applications'],
+        'save_interview' => ['write', 'applications'],
         // Internal prices (3.38, Core\Prices): business secrets for people with the section Quotes – no other tool returns a price;
         // never journaled for undo (save_price returns the previous values)
         'list_prices' => ['read', 'quotes'],
@@ -444,6 +447,8 @@ final class Catalog
         'get_application' => 'Get a job application',
         'update_application' => 'Update a job application',
         'reply_to_application' => 'Send a reply to a job applicant',
+        'list_interviews' => 'List interviews of job applications',
+        'save_interview' => 'Plan, change or cancel an interview',
         'list_prices' => 'List internal prices',
         'save_price' => 'Save internal prices',
         'send_quote' => 'Send a quote to the customer',
@@ -496,7 +501,7 @@ final class Catalog
     public const array SITE_NEUTRAL = ['assign', 'update_enquiry', 'delete_enquiry', 'import_enquiries', 'request_testimonial', 'reply_to_enquiry', 'write_notebook',
         'delete_notebook_entry', 'update_request', 'report_agent_run', 'resolve_draft_comment', 'save_section', 'delete_section', 'ignore_not_found',
         'update_social_draft', 'draft_newsletter', 'send_test_newsletter', 'send_newsletter', 'delete_newsletter', 'add_comment', 'save_task', 'complete_task',
-        'save_contact', 'log_activity', 'merge_contacts', 'save_deal', 'move_deal', 'update_application', 'reply_to_application', 'layout_queue', 'save_price', 'save_quote', 'mark_quote', 'send_quote',
+        'save_contact', 'log_activity', 'merge_contacts', 'save_deal', 'move_deal', 'update_application', 'reply_to_application', 'save_interview', 'layout_queue', 'save_price', 'save_quote', 'mark_quote', 'send_quote',
         'save_internal_file']; // 3.42: internal files are never on the site
 
     /**
@@ -622,7 +627,8 @@ final class Catalog
         'list_prices', 'save_price', 'send_quote', // 3.38: internal prices – one find_tools away (design A8: outside the essentials and the work set)
         // 3.38 B: list_quotes, get_quote, save_quote and mark_quote moved to the work set in 3.44 (WORK_FEATURES, listed while quotes are on)
         'list_internal_files', 'get_internal_file', 'save_internal_file', // 3.42: internal files – the work set is at its budget, one find_tools away
-        'search', 'search_site']; // 3.52 (A4, B1): the sets are at their budgets – one find_tools away
+        'search', 'search_site', // 3.52 (A4, B1): the sets are at their budgets – one find_tools away
+        'list_interviews', 'save_interview']; // 4.0.8: interviews – the work set is at its budget, one find_tools away
 
     /**
      * The focused sets that list a tool by its English name (3.36): [] for a tool of ON_DEMAND (or an add-on's tool).
