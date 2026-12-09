@@ -47,7 +47,7 @@ expect "3.47 U65: status with format=json answers JSON and moves the application
 curl -s -b "$B347_JH" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=applications&action=board&job=all" > "$WORK/b347-code"
 expect "3.47 U65: job=all shows the cards of every position, each naming its position" \
   "$(cat "$WORK/b347-code")|$(grep -c '<option value="all" selected>' "$WORK/response")|$(grep -c "data-board-card=\"$B347_B\"" "$WORK/response")|$(grep -c "data-board-card=\"$B347_C\"" "$WORK/response")|$(grep -c 'data-board-position' "$WORK/response" | awk '{print ($1 >= 2)}')|$(grep -c 'data-board-status=' "$WORK/response")" \
-  "200|1|1|1|1|6"
+  "200|1|1|1|1|7"
 
 # U66: several files at once, from All folders, a refusal named, the preview
 B347_TOKEN=$(b347_csrf "$JAR" internal_files)
