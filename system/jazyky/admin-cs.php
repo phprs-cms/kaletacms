@@ -9300,4 +9300,6 @@ return [
     'Invite to the interview' => 'Pozvat na pohovor',
     'Tell the applicant about the change' => 'Oznámit uchazeči změnu',
     'Tell the applicant it is cancelled' => 'Oznámit uchazeči zrušení',
+    '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => 'Zůstává tady: %d – mají naplánovaný pohovor. Nejdřív pohovor zrušte u žádosti, pak je přesuňte.',
+    '%d stay here because an interview with them is planned – cancel it on the application first.' => 'Žádosti, které zůstávají tady, protože mají naplánovaný pohovor (nejdřív ho zrušte u žádosti): %d.',
 ];

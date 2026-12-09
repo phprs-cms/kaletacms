@@ -653,7 +653,8 @@ final class Applications extends Module
             return $this->back(t('Moved back to Enquiries: %d. Left of this form: %d.', $result['moved'], $result['left'])
                 . ($result['skipped'] > 0 ? ' ' . t('%d application(s) stay here: their CVs could not be opened or written back (encryption key, disk) – nothing of them was moved or deleted.', $result['skipped']) : '')
                 . ($result['expired'] > 0 ? ' ' . t('%d stay here because the retention of enquiries would delete them at once.', $result['expired']) : '')
-                . ($result['kept'] > 0 ? ' ' . t('%d stay here because they are hired or kept for future openings.', $result['kept']) : ''),
+                . ($result['kept'] > 0 ? ' ' . t('%d stay here because they are hired or kept for future openings.', $result['kept']) : '')
+                . ($result['interviews'] > 0 ? ' ' . t('%d stay here because an interview with them is planned – cancel it on the application first.', $result['interviews']) : ''),
                 'move', [], $result['skipped'] > 0 ? 'chyba' : 'ok');
         }
         $result = \Kaleta\Core\ApplicationMove::toApplications($this->app, $form['form'], $form['source']);

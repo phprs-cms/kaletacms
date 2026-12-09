@@ -59,10 +59,19 @@ expect "4.0.8 counting: invited, then interviewed counts one invitation in the m
   $db->run("UPDATE {application_counts} SET interview = GREATEST(interview - ?, 0) WHERE month = ?", [$added, "2027-03"]);
   echo $added;' "$S6510_APP" "$S6510_ORG")" "1"
 
-expect "4.0.8 moving back to Enquiries: an application with an interview ahead stays (counted as kept); still planned is said after a decision" "$(app_db_php '
+expect "4.0.8 moving back to Enquiries: an application with an interview ahead stays (counted as interviews, not as kept); still planned is said after a decision" "$(app_db_php '
   use Kaleta\Core\{ApplicationMove, Clock, Interviews}; $app6510 = (int) $a[0]; Clock::freeze("2027-03-11 08:00:00"); $p = ApplicationMove::backPreview($app, "s6510-form", "s6510", false);
-  echo json_encode([$p["total"], $p["move"], $p["kept"], Interviews::upcomingFor($db, [$app6510]), str_contains(Interviews::stillPlannedText($db, [$app6510]), "still planned"), Interviews::stillPlannedText($db, [$app6510 + 100000])]);' "$S6510_APP")" \
-  "[1,0,1,{\"$S6510_APP\":\"2027-03-12 14:00:00\"},true,\"\"]"
+  echo json_encode([$p["total"], $p["move"], $p["kept"], $p["interviews"], Interviews::upcomingFor($db, [$app6510]), str_contains(Interviews::stillPlannedText($db, [$app6510]), "still planned"), Interviews::stillPlannedText($db, [$app6510 + 100000])]);' "$S6510_APP")" \
+  "[1,0,0,1,{\"$S6510_APP\":\"2027-03-12 14:00:00\"},true,\"\"]"
+# the screen (the administrator's Czech) says why it stays and offers no box that would not move it (review: "hired or kept", and the box moved nothing)
+applications_get "action=move&back=$(php -r 'echo rawurlencode($argv[1]);' -- 's6510|s6510-form')" > /dev/null
+expect "4.0.8 moving back to Enquiries: the review names the planned interview, not hired or kept, and offers no Move them too" \
+  "$(grep -o 'data-move-back-interviews="[0-9]*"' "$WORK/response")|$(grep -c 'Nejdřív pohovor zrušte u žádosti' "$WORK/response")|$(grep -c 'přijatí uchazeči a žádosti uchovávané' "$WORK/response")|$(grep -c 'name="include_kept"' "$WORK/response")" \
+  'data-move-back-interviews="1"|1|0|0'
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=move_run" -d "_csrf=$(csrf)" -d direction=back -d confirmed=1 -d include_kept=1 --data-urlencode 'form=s6510|s6510-form'
+applications_get "action=move" > /dev/null
+expect "4.0.8 moving back to Enquiries: run with the box ticked anyway – it stays, and the message says it is the interview" \
+  "$(sq "SELECT COUNT(*) FROM ka_applications WHERE id = $S6510_APP")|$(grep -c 'protože mají naplánovaný pohovor' "$WORK/response")|$(grep -c 'protože jde o přijaté uchazeče' "$WORK/response")" '1|1|0'
 
 expect "4.0.8 cancel: the colleagues are told, the stale sequence refused; an applicant who never heard of it needs no e-mail" "$(app_db_php '
   use Kaleta\Core\{Clock, Interviews}; [$id, $org, $mate] = array_map("intval", $a); Clock::freeze("2027-03-11 08:00:00");
@@ -141,8 +150,8 @@ expect "4.0.8 review: moving back keeps the one with an interview ahead, moves t
   Interviews::save($app, null, $e, ["starts_at" => "2027-06-28 10:00", "place" => "Room S6510"], [$org], null, $org); $r = ApplicationMove::toEnquiries($app, "s6510-move", "s6510m");
   $left = array_map("intval", array_column($db->all("SELECT id FROM {applications} WHERE form = ? ORDER BY id", ["s6510-move"]), "id"));
   $bell = fn (int $i): int => (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ?", ["interview:" . $i]);
-  echo json_encode([$r["moved"], $r["skipped"], $r["kept"], $left === [$e, $g], $bell($fi), $bell($gi)]);' "$S6510_E" "$S6510_F" "$S6510_G" "$S6510_FI" "$S6510_GI" "$S6510_ORG")" \
-  '[1,1,1,true,0,1]'
+  echo json_encode([$r["moved"], $r["skipped"], $r["kept"], $r["interviews"], $left === [$e, $g], $bell($fi), $bell($gi)]);' "$S6510_E" "$S6510_F" "$S6510_G" "$S6510_FI" "$S6510_GI" "$S6510_ORG")" \
+  '[1,1,0,1,true,0,1]'
 sq "DROP TRIGGER ka_s6510_stop; DELETE FROM ka_comments WHERE target IN (SELECT CONCAT('enquiry:', idp) FROM ka_poptavky WHERE formular = 's6510-move'); DELETE FROM ka_poptavky WHERE formular = 's6510-move'" > /dev/null
 
 # retention: an old undecided application with an interview ahead is kept, one without goes (the other old rows of the suite are parked meanwhile)

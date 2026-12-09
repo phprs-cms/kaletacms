@@ -237,9 +237,10 @@ final class ApplicationMove
     /**
      * What going back would do to the applications of one form (N3 – the confirmation says it before anything moves):
      * total, how many move, how many stay because the retention of enquiries would delete them at once (expired), and how
-     * many stay because they are hired or kept for future openings (kept; with $includeKept they move).
+     * many stay because they are hired or kept for future openings (kept; with $includeKept they move). 4.0.8: one with an
+     * interview ahead stays whatever is ticked (interviews) – the interview has to be cancelled first.
      *
-     * @return array{total: int, move: int, expired: int, kept: int, months: int}
+     * @return array{total: int, move: int, expired: int, kept: int, interviews: int, months: int}
      */
     public static function backPreview(App $app, string $form, string $source, bool $includeKept): array
     {
@@ -247,13 +248,13 @@ final class ApplicationMove
         $s = $app->settings();
         $sources = Jobs::sources($db);
         $now = Clock::now();
-        $out = ['total' => 0, 'move' => 0, 'expired' => 0, 'kept' => 0, 'months' => $s->int('enquiries_months')];
+        $out = ['total' => 0, 'move' => 0, 'expired' => 0, 'kept' => 0, 'interviews' => 0, 'months' => $s->int('enquiries_months')];
         $rows = $db->all('SELECT id, received_at, source, status, pool_until FROM {applications} WHERE form = ? AND source = ?', [$form, $source]);
-        $ahead = Interviews::upcomingFor($db, array_map(fn (array $r): int => (int) $r['id'], $rows)); // 4.0.8: an interview ahead keeps it (as kept)
+        $ahead = Interviews::upcomingFor($db, array_map(fn (array $r): int => (int) $r['id'], $rows)); // 4.0.8: an interview ahead keeps it
         foreach ($rows as $row) {
             $out['total']++;
             $reason = self::backReason($row, $s->int('enquiries_months'), $s->int('job_applications_months'), $sources, $now, $includeKept);
-            $out[$reason ?? (isset($ahead[(int) $row['id']]) ? 'kept' : 'move')]++;
+            $out[$reason ?? (isset($ahead[(int) $row['id']]) ? 'interviews' : 'move')]++;
         }
 
         return $out;
@@ -266,9 +267,9 @@ final class ApplicationMove
      * skipped and counted (skipped) and stays an application; a transaction that rolls back removes the plain copies it
      * wrote; the application row and its sealed files go only once the enquiry with everything of it is stored. 3.34
      * second review N3: an application backReason() keeps stays (counted in expired and kept, for the whole form); left =
-     * how many of the form would still move.
+     * how many of the form would still move; 4.0.8: one with an interview ahead stays too (interviews).
      *
-     * @return array{moved: int, left: int, skipped: int, expired: int, kept: int}
+     * @return array{moved: int, left: int, skipped: int, expired: int, kept: int, interviews: int}
      */
     public static function toEnquiries(App $app, string $form, string $source, bool $includeKept = false): array
     {
@@ -304,7 +305,7 @@ final class ApplicationMove
     /**
      * toEnquiries() under the lock.
      *
-     * @return array{moved: int, left: int, skipped: int, expired: int, kept: int}
+     * @return array{moved: int, left: int, skipped: int, expired: int, kept: int, interviews: int}
      */
     private static function toEnquiriesLocked(App $app, string $form, string $source, bool $includeKept): array
     {
@@ -327,7 +328,7 @@ final class ApplicationMove
                 }
                 if (self::backReason($row, $s->int('enquiries_months'), $s->int('job_applications_months'), $sources, $now, $includeKept) !== null
                     || Interviews::upcomingFor($db, [(int) $row['id']]) !== []) {
-                    continue; // N3: it stays (counted by backPreview below); 4.0.8: so does one with an interview ahead (counted as kept)
+                    continue; // N3: it stays (counted by backPreview below); 4.0.8: so does one with an interview ahead (counted as interviews)
                 }
                 if (self::moveBack($app, $s, $row, $now)) {
                     $moved++;
@@ -345,7 +346,7 @@ final class ApplicationMove
                 ['skipped' => $skipped, 'direction' => 'to enquiries']);
         }
 
-        return ['moved' => $moved, 'left' => $preview['move'], 'skipped' => $skipped, 'expired' => $preview['expired'], 'kept' => $preview['kept']];
+        return ['moved' => $moved, 'left' => $preview['move'], 'skipped' => $skipped, 'expired' => $preview['expired'], 'kept' => $preview['kept'], 'interviews' => $preview['interviews']];
     }
 
     /**

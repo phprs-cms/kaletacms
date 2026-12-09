@@ -9559,4 +9559,6 @@ return [
     'Invite to the interview' => 'Invitar a la entrevista',
     'Tell the applicant about the change' => 'Avisar al candidato del cambio',
     'Tell the applicant it is cancelled' => 'Avisar al candidato de la cancelación',
+    '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => '%d se quedan aquí: tienen una entrevista programada. Cancele primero la entrevista en la solicitud y después muévalas.',
+    '%d stay here because an interview with them is planned – cancel it on the application first.' => '%d se quedan aquí porque tienen una entrevista programada – cancélela primero en la solicitud.',
 ];

@@ -1581,4 +1581,6 @@ return [
     'This application has no e-mail address – call the applicant.' => 'Diese Bewerbung hat keine E-Mail-Adresse – ruf die Person an.',
     'Write the text of the e-mail first.' => 'Schreib zuerst den Text der E-Mail.',
     'Applications from your job openings apart from enquiries: their own list in Workspace for the people you choose, seven statuses, interviews with a calendar, CVs encrypted on the server, a retention of their own, and no customer record or deal.' => 'Bewerbungen auf deine Stellenangebote getrennt von Anfragen: eine eigene Liste im Arbeitsbereich für die Personen, die du wählst, sieben Status, Gespräche mit Kalender, auf dem Server verschlüsselte Lebensläufe, eine eigene Aufbewahrung und kein Kundendatensatz oder Deal.',
+    '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => '%d bleiben hier: Mit ihnen ist ein Vorstellungsgespräch geplant. Sag das Gespräch zuerst bei der Bewerbung ab und verschiebe sie dann.',
+    '%d stay here because an interview with them is planned – cancel it on the application first.' => '%d bleiben hier, weil mit ihnen ein Vorstellungsgespräch geplant ist – sag es zuerst bei der Bewerbung ab.',
 ];

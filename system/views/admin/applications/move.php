@@ -10,7 +10,7 @@
  * @var list<array{form: string, source: string, count: int, jobs: int, looks: bool}> $enquiryForms
  * @var list<array{form: string, source: string, count: int}> $applicationForms
  * @var int $batch
- * @var array{key: string, form: string, source: string, preview: array{total: int, move: int, expired: int, kept: int, months: int}, all: array{total: int, move: int, expired: int, kept: int, months: int}}|null $review
+ * @var array{key: string, form: string, source: string, preview: array{total: int, move: int, expired: int, kept: int, interviews: int, months: int}, all: array{total: int, move: int, expired: int, kept: int, interviews: int, months: int}}|null $review
  */
 use Kaleta\Core\ApplicationMove;
 
@@ -50,6 +50,9 @@ $name = fn (string $form, string $source): string => ($form !== '' ? $form : t('
 <?php endif ?>
 <?php if ($p['kept'] > 0): ?>
 <p><?= e(t('%d stay here: they are hired or kept for future openings – tick the box below to move them too.', $p['kept'])) ?></p>
+<?php endif ?>
+<?php if ($p['interviews'] > 0): // 4.0.8: the box does not move these – the interview is cancelled first ?>
+<p data-move-back-interviews="<?= $p['interviews'] ?>"><?= e(t('%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.', $p['interviews'])) ?></p>
 <?php endif ?>
 <p data-move-back-drops><?= e(t('Enquiries have no consent for future openings, no status and no history of statuses: these are dropped (the status goes into an internal note). The fields, CVs, replies, notes, tasks and the responsible person move along.')) ?></p>
 <form class="uchazec-stav" method="post" action="<?= e($module->url('move_run')) ?>" data-move-to-enquiries data-potvrdit="<?= e(t('Move the applications of this form back to Enquiries? Everyone with Enquiries will see them and their CVs.')) ?>">
