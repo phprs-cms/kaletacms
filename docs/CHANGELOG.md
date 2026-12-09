@@ -40,7 +40,8 @@ value `invited` is accepted and returned. Existing tools, parameters and keys un
    administration, the login and the installer, headings included, instead of Bricolage Grotesque. Sites can pick it in
    Site appearance for headings and text, and it is the default of new sites: every style and starter site uses it for the
    text, and for the headings where the style had the system sans-serif. Existing sites look exactly as before – a site
-   that never chose it does not download it.
+   that never chose it does not download it. It comes with Latin, Vietnamese, Cyrillic, Greek, Hebrew and Arabic letters, so a new site in
+   any of Kaleta's languages is in one font; a page downloads only the files its text needs.
 
 Going back to 4.0.7: interviews are not shown there and nothing is sent or reminded; they come back with 4.0.8. 4.0.7 does not
 know the status Invited to interview – such applications appear under New on the board, the tab counts are too low and saving

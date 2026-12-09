@@ -187,9 +187,9 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   (cache sdílená mezi stránkami); Lighthouse na startovacích webech ukázal úsporu inliningu 0–40 ms při skóre 99–100, kritické CSS ani build krok se proto
   nezavádí. Vlastní písma (`vlastni_pisma`, WOFF2 z médií) mají `font-display: swap` a `Seo::head()` předem načítá (`DesignSystem::fontPreloads`) jen soubor
   textového a titulkového řezu (titulky = tučný soubor, když existuje); systémová písma se nenačítají, žádný jiný řez se předem nenačítá.
-  **Google Sans** (4.0.8, SIL OFL) je jediné písmo, které Kaleta nese (`image/pisma/`, latinka a latinka rozšířená, řez 400–700): písmo administrace
+  **Google Sans** (4.0.8, SIL OFL) je jediné písmo, které Kaleta nese (`image/pisma/`, řez 400–700, podmnožiny Google Fonts: latinka, latinka rozšířená, vietnamština, cyrilice, řečtina, hebrejština a arabština – prohlížeč stáhne jen soubory, jejichž znaky text má, latinka je deklarovaná poslední): písmo administrace
   a volba v design systému (`DesignSystem::BUNDLED`), výchozí u nových webů (předvolby, startovací weby); `@font-face` vypíše jen web, který ho
-  používá, a předem se načítá jen jeho latinský soubor. Web bez uloženého design systému dál kreslí systémovým písmem.
+  používá, a předem se načítá jen jeho latinský soubor. Administrace ho má v `image/pismo.css`, které stránky odkazují s `?v=` (žádný `@import` – ten verzi nenese). Web bez uloženého design systému dál kreslí systémovým písmem.
 - **2.0 bez vrstev kompatibility:** žádné aliasy tříd (`class-aliases.php` je od 2.0.1 pryč, od 4.0 ho nenese ani balíček), žádné staré adresy administrace ani
   pomocné funkce, veřejné API pryč. Staré klíče nastavení jen v `Core\OldSettingsKeys` (migrace, MCP `update_settings`, import). **Datová migrace** je
   `system/sql/migrace/NNNN-*.php` (vrací funkci `(Db, Settings)`) a musí mít nejvyšší číslo svého vydání – starý kód aktualizace zná jen `.sql`.
