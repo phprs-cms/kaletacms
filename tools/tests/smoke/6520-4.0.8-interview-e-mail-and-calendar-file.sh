@@ -102,6 +102,45 @@ expect "4.0.8 known: after a move it leaves the status alone" "$(m6520 compose "
 expect "4.0.8 known: the change log says what, never who or where" "$(sq "SELECT GROUP_CONCAT(popis ORDER BY idp SEPARATOR ',') FROM ka_protokol WHERE idp > $M6520_LOG AND akce = 'interview'")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE idp > $M6520_LOG AND popis LIKE '%Secretname%' OR idp > $M6520_LOG AND popis LIKE '%Office M6520%'")" \
   "#$M6520_E interview marked as known,#$M6520_F interview marked as known,#$M6520_F interview marked as known|0"
 
+# ---- review of 4.0.8: planning and the e-mail together, through Interviews::save and cancel
+# m6520_plan <move|cancel> <interview>: moved two days later or cancelled by the administrator, who takes part; prints tell
+m6520_plan() { sq "INSERT IGNORE INTO ka_interview_people (interview_id, user_id) VALUES ($2, $M6520_ADMIN)" > /dev/null; app_db_php 'use Kaleta\Core\Interviews; [$id, $by] = array_map("intval", array_slice($a, 1));
+  $app->auth()->signInAs($db->one("SELECT * FROM {uzivatele} WHERE idu = ?", [$by])); $i = Interviews::find($db, $id);
+  try { echo json_encode($a[0] === "move" ? Interviews::save($app, $id, 0, ["starts_at" => (new DateTimeImmutable($i["starts_at"]))->modify("+2 days")->format("Y-m-d H:i")], null, $i["sequence"], $by)["tell"]
+    : Interviews::cancel($app, $id, $i["sequence"], $by)); } catch (DomainException $e) { echo "refused: ", $e->getMessage(); }' "$1" "$2" "$M6520_ADMIN"; }
+m6520_waiting() { sq "SELECT COUNT(*) FROM ka_posta WHERE idp = (SELECT told_mail_id FROM ka_interviews WHERE id = $1) AND telo IS NOT NULL"; }
+
+M6520_P=$(m6520_application pia-m6520@example.com); M6520_Q=$(m6520_interview "$M6520_P"); smtp_down; m6520 send "$M6520_Q" > /dev/null
+expect "4.0.8 review: a waiting invitation expires at the start of the interview" "$(sq "SELECT JSON_EXTRACT(telo, '\$.expires') FROM ka_posta WHERE idp = (SELECT told_mail_id FROM ka_interviews WHERE id = $M6520_Q)")" \
+  "$(app_db_php 'echo Kaleta\Core\Clock::fromDb($a[0])->getTimestamp();' "$M6520_START")"
+expect "4.0.8 review: moving the interview takes the waiting invitation back – told nothing, offered again" "$(m6520_waiting "$M6520_Q")|$(m6520_plan move "$M6520_Q")|$(m6520_waiting "$M6520_Q")|$(m6520_state "$M6520_Q")|$(m6520 compose "$M6520_Q")" "1|true|0|-|-|1|invited|invitation"
+M6520_R=$(m6520_application rob-m6520@example.com); M6520_S=$(m6520_interview "$M6520_R"); m6520 send "$M6520_S" > /dev/null
+expect "4.0.8 review: cancelling takes the waiting invitation back – nothing to tell the applicant who never got it" "$(m6520_waiting "$M6520_S")|$(m6520_plan cancel "$M6520_S")|$(m6520_waiting "$M6520_S")|$(m6520_state "$M6520_S")" "1|false|0|-|-|1|invited"
+
+# an e-mail claimed while the move was being saved (the move read the row before the claim): the trigger plays the other request
+M6520_T=$(m6520_application tia-m6520@example.com); M6520_U=$(m6520_interview "$M6520_T"); m6520 send "$M6520_U" > /dev/null
+sq "UPDATE ka_interviews SET told_state = NULL WHERE id = $M6520_U;
+  CREATE TRIGGER ka_m6520_claim BEFORE UPDATE ON ka_interviews FOR EACH ROW SET NEW.told_state = IF(NEW.id = $M6520_U AND NEW.sequence > OLD.sequence, 'queued', NEW.told_state),
+    NEW.told_sequence = IF(NEW.id = $M6520_U AND NEW.sequence > OLD.sequence, OLD.sequence, NEW.told_sequence)" > /dev/null
+expect "4.0.8 review: an invitation claimed while the move was being saved is taken back too" "$(m6520_plan move "$M6520_U")|$(m6520_waiting "$M6520_U")|$(sq "SELECT IFNULL(told_state, '-') FROM ka_interviews WHERE id = $M6520_U")" "true|0|-"
+sq "DROP TRIGGER ka_m6520_claim" > /dev/null; smtp_up; m6520_queue_due
+expect "4.0.8 review: … and none of the three old invitations reaches the applicant later" "$(m6520_count pia-m6520@example.com)$(m6520_count rob-m6520@example.com)$(m6520_count tia-m6520@example.com)" "000"
+
+# the organiser stays the sender of the first e-mail when a colleague sends the change
+M6520_SECOND=$(sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('m6520-second', '', 'Second Sender', 'second-m6520@example.com', 'en', 2, '$(site_time)', '$(site_time)', 0, 'off'); SELECT LAST_INSERT_ID()")
+M6520_V=$(m6520_application vic-m6520@example.com); M6520_W=$(m6520_interview "$M6520_V"); m6520 send "$M6520_W" > /dev/null
+sq "UPDATE ka_interviews SET sequence = 1 WHERE id = $M6520_W" > /dev/null
+app_db_php 'use Kaleta\Core\{InterviewMail, Interviews}; $app->auth()->signInAs($db->one("SELECT * FROM {uzivatele} WHERE idu = ?", [(int) $a[1]])); $i = Interviews::find($db, (int) $a[0]); $c = InterviewMail::compose($app, $i);
+  InterviewMail::send($app, $i["id"], $c["subject"], $c["text"], $i["sequence"], $i["told_count"]);' "$M6520_W" "$M6520_SECOND" > /dev/null
+expect "4.0.8 review: a change sent by a colleague keeps the organiser of the first e-mail; the reply goes to the colleague" \
+  "$(m6520_line "$(m6520_last vic-m6520@example.com)" 'SEQUENCE|ORGANIZER')|$(grep -c '^Reply-To: second-m6520@example.com' "$(m6520_last vic-m6520@example.com)")" "SEQUENCE:1#ORGANIZER:mailto:petra-m6520@example.com|1"
+
+M6520_X=$(m6520_application xen-m6520@example.com); M6520_Y=$(m6520_interview "$M6520_X" "$(site_time '-1 hour')" "$(site_time '+1 hour')")
+expect "4.0.8 review: an interview that has started is not told" "$(m6520 send "$M6520_Y")|$(m6520 known "$M6520_Y")|$(m6520_count xen-m6520@example.com)" \
+  "refused: This interview has already started or is over.|refused: This interview has already started or is over.|0"
+expect "4.0.8 review: settle – left out of a restored backup: failed, nobody is told" "$(m6520_given_up ivy-m6520@example.com "$(app_db_php 'echo Kaleta\Core\Mail::LEFT_OUT_OF_BACKUP;')")" "1|0|failed|0"
+sq "DELETE FROM ka_uzivatele WHERE idu = $M6520_SECOND" > /dev/null
+
 sq "DELETE FROM ka_applications WHERE name = 'Olivia Secretname'; DELETE FROM ka_notifications WHERE id > $M6520_NOTE; DELETE FROM ka_posta WHERE idp > $M6520_MAIL; DELETE FROM ka_events WHERE id > $M6520_EVENT; DELETE FROM ka_protokol WHERE idp > $M6520_LOG;
   UPDATE ka_uzivatele u JOIN ka_m6520_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_name'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6520_set; DROP TABLE ka_m6520_set, ka_m6520_user" > /dev/null
