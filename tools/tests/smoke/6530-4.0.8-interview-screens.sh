@@ -19,8 +19,8 @@ M6530_DAY=$(site_time '+9 days' 'Y-m-d')
 m6530_get() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=applications&$1"; }
 # m6530_post <action> <fields…>: the form token from the page last fetched; prints where it leads
 m6530_post() { local action="$1"; shift; curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=applications&action=$action" -d "_csrf=$(csrf)" "$@"; }
-m6530_has() { grep -q -- "$1" "$WORK/response" && echo 1 || echo 0; }
-m6530_mails() { grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | wc -l | tr -d ' '; }
+m6530_has() { grep -qF -- "$1" "$WORK/response" && echo 1 || echo 0; } # the text as written, never a pattern
+m6530_mails() { local n=0 f; for f in "$MAIL_SINK_DIR"/*.eml; do [ -f "$f" ] && [ "$(head -1 "$f" | tr -d '\r')" = "X-Rcpt-To: $1" ] && n=$((n+1)); done; echo "$n"; } # the sink's first line, the address exactly
 
 # the panel and one tap to plan: the record bar, the tab and the status Invited in the list
 check "4.0.8 screens: the application shows the panel Interviews with nothing planned and Plan an interview" 200 "/admin.php?module=applications&action=detail&id=$M6530_A" 'data-interviews-none'
