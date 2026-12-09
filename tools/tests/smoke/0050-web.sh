@@ -19,13 +19,16 @@ grep -q 'class="vypis-stranky-typ">Stránka<' "$WORK/response" && grep -q '<mark
   && echo "  ok     3.52: the search result names its kind (Stránka)" || { echo "  CHYBA  3.52: the search result has no kind"; ERRORS=$((ERRORS+1)); }
 for u in /rss.xml /feed.json /sitemap.xml /robots.txt /llms.txt /novinky/vitejte-v-kalete.md; do check "$u" 200 "$u"; done
 # 4.0.8: a new site (the business starter) writes in the bundled Google Sans from its own server – one preload (the Latin file),
-# two @font-face (Latin, Latin Extended) – and the files are served; nothing is loaded from Google
+# nine @font-face (the subsets, Latin last) – and the files are served; nothing is loaded from Google
 curl -s -o "$WORK/response" "$B/"
-expect "4.0.8: the home page of a new site preloads Google Sans once and declares its two faces" \
-  "$(grep -c '<link rel="preload" href="/image/pisma/google-sans-latin.woff2" as="font" type="font/woff2" crossorigin>' "$WORK/response"),$(grep -o '@font-face { font-family: "Google Sans"' "$WORK/response" | wc -l | tr -d ' '),$(grep -c 'google-sans-latin-ext.woff2" as="font"' "$WORK/response"),$(grep -ci 'fonts.googleapis\|fonts.gstatic' "$WORK/response")" "1,2,0,0"
+expect "4.0.8: the home page of a new site preloads Google Sans once and declares its nine faces" \
+  "$(grep -c '<link rel="preload" href="/image/pisma/google-sans-latin.woff2" as="font" type="font/woff2" crossorigin>' "$WORK/response"),$(grep -o '@font-face { font-family: "Google Sans"' "$WORK/response" | wc -l | tr -d ' '),$(grep -c 'google-sans-latin-ext.woff2" as="font"' "$WORK/response"),$(grep -ci 'fonts.googleapis\|fonts.gstatic' "$WORK/response")" "1,9,0,0"
 grep -q -- '--ka-pismo-text: "Google Sans"' "$WORK/response" && grep -q -- '--ka-pismo-titulky: "Google Sans"' "$WORK/response" \
   && echo "  ok     4.0.8: headings and text of the business starter are Google Sans" || { echo "  CHYBA  4.0.8: the business starter does not use Google Sans"; ERRORS=$((ERRORS+1)); }
-expect "4.0.8: the Google Sans files are served as WOFF2" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/image/pisma/google-sans-latin.woff2" | cut -c1-14),$(curl -s -o /dev/null -w '%{http_code}' "$B/image/pisma/google-sans-latin-ext.woff2")" "200 font/woff2,200"
+expect "4.0.8: the Google Sans files are served as WOFF2" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/image/pisma/google-sans-latin.woff2" | cut -c1-14),$(for f in $(grep -o 'image/pisma/google-sans-[a-z-]*\.woff2' "$WORK/response" | sort -u); do curl -s -o /dev/null -w '%{http_code} ' "$B/$f"; done)" "200 font/woff2,200 200 200 200 200 200 200 200 200 "
+# review: the login page links the admin font with the version, so a browser that cached the 4.0.7 pismo.css gets the new one
+curl -s -o "$WORK/response" "$B/admin.php"
+expect "4.0.8: the login page links image/pismo.css with the version, before admin.css" "$(grep -A1 'image/pismo.css?v=' "$WORK/response" | grep -c 'image/admin.css?v=')" "1"
 check "mapa webu obsahuje novinku" 200 /sitemap.xml "/novinky/vitejte-v-kalete"
 check "llms.txt vyjmenuje stránky" 200 /llms.txt "## Stránky"
 # a news intro with entities (&nbsp; from WordPress or a Kaleta site import, &amp;) is plain text wherever it is a summary:
