@@ -20,6 +20,7 @@ $siteUrl = $data['stranka']['adresa'] . ($data['stranka']['zobrazena'] || str_co
 <script src="<?= e($app->url('image/tema.js')) ?>?v=<?= $version ?>"></script>
 <title><?= e($title) ?> · <?= e(t('Builder')) ?> – <?= e($app->siteTitle()) ?></title>
 <link rel="icon" type="image/svg+xml" href="<?= e($app->url('')) ?>image/kaleta-znacka.svg">
+<link rel="stylesheet" href="<?= e($app->url('image/pismo.css')) ?>?v=<?= $version ?>">
 <link rel="stylesheet" href="<?= e($app->url('image/admin.css')) ?>?v=<?= $version ?>">
 <link rel="stylesheet" href="<?= e($app->url('image/editor.css')) ?>?v=<?= $version ?>">
 <link rel="stylesheet" href="<?= e($app->url('image/stavitel.css')) ?>?v=<?= $version ?>">

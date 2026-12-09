@@ -575,7 +575,6 @@ return [
     'Where:' => 'Wo:',
     'The log is kept for six months.' => 'Das Protokoll wird sechs Monate lang aufbewahrt.',
     'custom font' => 'eigene Schrift',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Systemschriften laden nichts herunter. Eine eigene Schrift liegt auf Ihrem eigenen Server – auch sie braucht keine Einwilligung der Besucher.',
     'Brand fonts (WOFF2)' => 'Markenschriften (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Laden Sie die Schriftdateien (.woff2) in die Medien hoch und fügen Sie hier ihre Adresse ein. Eine variable Schriftdatei genügt, oder ein normaler und ein fetter Schnitt. Nach dem Speichern wählen Sie die Schrift oben aus.',
     'Font %d' => 'Schrift %d',

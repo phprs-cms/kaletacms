@@ -127,7 +127,7 @@ check('3.12 FontScripts: an elegant serif for headings has neither Arabic nor Cy
     array_map(fn (array $p): string => $p['role'] . ':' . $p['script'] . ':' . implode(',', $p['languages']) . ':' . ($p['known'] ? 'known' : 'unknown'), $fsProblems),
     $fsProblems[0]['offered'], $fsProblems[0]['upload'][0], Kaleta\Builder\FontScripts::problems(['pismo_titulky' => 'arabske', 'pismo_text' => 'arabske'] + $fsDs, ['en', 'ar']),
     str_contains(Kaleta\Core\Language::runWith('en', fn (): string => Kaleta\Builder\FontScripts::message($fsProblems[0], Kaleta\Front\SiteIdentity::TITLE_FONTS), 'admin-'), 'Noto Sans Arabic')],
-    [['headings:arabic:ar:known', 'headings:cyrillic:ru:known'], ['moderni', 'arabske'], 'Noto Sans Arabic', [], true]);
+    [['headings:arabic:ar:known', 'headings:cyrillic:ru:known'], ['google-sans', 'moderni', 'arabske'], 'Noto Sans Arabic', [], true]); // 4.0.8: Google Sans has Arabic too
 // 3.9.1: the phone menu – rows close together whatever the element's gap, and every arrow in the same place
 $navCss = Kaleta\Builder\Elements\Navigation::baseCss();
 // 3.9.2 N67: an imported Kaleta export may not place a file with a dangerous extension inside its name, and media/.htaccess

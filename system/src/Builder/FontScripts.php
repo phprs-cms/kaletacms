@@ -12,7 +12,7 @@ use Kaleta\Front\SiteIdentity;
  * visitor's device falls back to – readable, but not the chosen design. Site appearance and the site audit warn and
  * suggest fonts that have them.
  *
- * The fonts Kaleta offers are system font stacks (Front\SiteIdentity) and the site's own WOFF2 files; neither comes with
+ * The fonts Kaleta offers are system font stacks (Front\SiteIdentity), the bundled Google Sans and the site's own WOFF2 files; none comes with
  * subset data, so this is a small static map: the scripts the fonts named first in each offered stack cover, and the
  * scripts of well-known families a custom font may be (matched by the name the administrator gave it). A custom font of
  * a family not in the map is reported as unknown – Kaleta cannot read the file's character map (WOFF2 needs Brotli).
@@ -28,11 +28,13 @@ final class FontScripts
     /**
      * The scripts each offered stack covers besides Latin, by the fonts named before the generic fallback: the device's
      * system font (system-ui) has every script on every current system; Georgia, Helvetica and Arial, Menlo and Consolas,
-     * Cambria have Cyrillic and Greek; Bodoni and the rounded faces have Latin only.
+     * Cambria have Cyrillic and Greek; the bundled Google Sans has its own files of all four (4.0.8); Bodoni and the rounded
+     * faces have Latin only.
      */
     public const array STACKS = [
         'vychozi' => ['arabic', 'hebrew', 'cyrillic', 'greek'],
         'moderni' => ['arabic', 'hebrew', 'cyrillic', 'greek'],
+        'google-sans' => ['arabic', 'hebrew', 'cyrillic', 'greek'], // 4.0.8: the bundled subsets (image/pisma, DesignSystem::BUNDLED)
         'grotesk' => ['cyrillic', 'greek'],
         'klasicke' => ['cyrillic', 'greek'],
         'patkove' => ['cyrillic', 'greek'],

@@ -575,7 +575,6 @@ return [
     'Where:' => 'المكان:',
     'The log is kept for six months.' => 'يُحتفظ بالسجلّ لمدة ستة أشهر.',
     'custom font' => 'خط مخصّص',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'خطوط النظام لا تُنزّل أي شيء. أما الخط المخصّص فيُخزَّن على خادمك الخاص – ولا يحتاج هو أيضًا إلى موافقة الزوار.',
     'Brand fonts (WOFF2)' => 'خطوط العلامة التجارية (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'ارفع ملفات الخط (.woff2) إلى الوسائط والصق عنوانها هنا. يكفي ملف خط متغيّر واحد، أو وزن عادي ووزن عريض. بعد الحفظ، اختر الخط أعلاه.',
     'Font %d' => 'الخط %d',

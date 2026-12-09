@@ -575,7 +575,6 @@ return [
     'Where:' => 'Où :',
     'The log is kept for six months.' => 'Le journal est conservé six mois.',
     'custom font' => 'police personnalisée',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Les polices système ne téléchargent rien. Une police personnalisée est hébergée sur votre propre serveur – elle ne nécessite pas non plus le consentement du visiteur.',
     'Brand fonts (WOFF2)' => 'Polices de la marque (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Téléversez les fichiers de police (.woff2) dans Médias et collez leur adresse ici. Un seul fichier variable suffit, ou une graisse normale et une grasse. Après l’enregistrement, choisissez la police ci-dessus.',
     'Font %d' => 'Police %d',

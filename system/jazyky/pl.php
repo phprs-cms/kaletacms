@@ -575,7 +575,6 @@ return [
     'Where:' => 'Gdzie:',
     'The log is kept for six months.' => 'Dziennik jest przechowywany przez pół roku.',
     'custom font' => 'własny krój pisma',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Czcionki systemowe niczego nie pobierają. Własny krój pisma jest przechowywany na Twoim serwerze – również nie wymaga zgody odwiedzającego.',
     'Brand fonts (WOFF2)' => 'Własne czcionki marki (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Prześlij pliki czcionek (.woff2) do Mediów i wklej tutaj ich adres. Wystarczy jeden plik zmienny albo odmiana zwykła i pogrubiona. Po zapisaniu wybierzesz czcionkę powyżej.',
     'Font %d' => 'Czcionka %d',

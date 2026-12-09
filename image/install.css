@@ -1,7 +1,5 @@
 /* Kaleta - installer */
 
-@import url("pismo.css");
-
 :root {
 	--podklad: #F6F4EE;
 	--plocha: #FFFFFF;
@@ -21,7 +19,7 @@
 * { box-sizing: border-box; }
 body {
 	margin: 0;
-	font: 15px/1.55 "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font: 15px/1.55 "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	color: var(--text);
 	background: var(--podklad);
 	-webkit-font-smoothing: antialiased;

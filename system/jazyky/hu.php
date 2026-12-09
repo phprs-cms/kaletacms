@@ -575,7 +575,6 @@ return [
     'Where:' => 'Hol:',
     'The log is kept for six months.' => 'A naplót hat hónapig őrizzük meg.',
     'custom font' => 'egyéni betűtípus',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'A rendszerbetűtípusok semmit sem töltenek le. Az egyéni betűtípus a saját szerverén található – ehhez sem kell a látogatók hozzájárulása.',
     'Brand fonts (WOFF2)' => 'Márkabetűtípusok (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Töltse fel a betűtípusfájlokat (.woff2) a Médiába, és illessze be ide a címüket. Elég egy változó betűtípusfájl, vagy egy normál és egy félkövér változat. Mentés után válassza ki a betűtípust fent.',
     'Font %d' => '%d. betűtípus',

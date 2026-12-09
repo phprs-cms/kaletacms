@@ -124,7 +124,7 @@ export default async (t) => {
         const surface = page.locator('.st-panel .st-pole .editor-plocha').first();
         await surface.waitFor();
         const font = await surface.evaluate((s) => [getComputedStyle(s).fontFamily, getComputedStyle(s).fontSize, getComputedStyle(s).color, getComputedStyle(s.closest('.editor')).backgroundColor]);
-        if (!/Bricolage/.test(font[0]) || font[1] !== '14px') { throw new Error(`the panel editor (${scheme}) reads ${font[0]} ${font[1]}`); }
+        if (!/Google Sans/.test(font[0]) || font[1] !== '14px') { throw new Error(`the panel editor (${scheme}) reads ${font[0]} ${font[1]}`); }
         if (font[2] === font[3]) { throw new Error(`the panel text (${scheme}) has the colour of its background`); }
         if (SHOTS) { await page.locator('.st-pravy').screenshot({ path: `${SHOTS}/450-panel-font-${scheme}.png` }); }
       }

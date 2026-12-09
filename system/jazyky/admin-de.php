@@ -472,7 +472,6 @@ return [
     'Where:' => 'Wo:',
     'The log is kept for six months.' => 'Das Protokoll wird sechs Monate lang aufbewahrt.',
     'custom font' => 'eigene Schriftart',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Systemschriften laden nichts herunter. Eine eigene Schriftart wird auf Ihrem eigenen Server gespeichert – auch dafür ist keine Einwilligung der Besucher nötig.',
     'Brand fonts (WOFF2)' => 'Markenschriften (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Laden Sie die Schriftdateien (.woff2) in die Medien hoch und fügen Sie hier deren Adresse ein. Eine variable Schriftdatei genügt, oder eine normale und eine fette Ausführung. Wählen Sie die Schriftart nach dem Speichern oben aus.',
     'Font %d' => 'Schriftart %d',
@@ -9545,4 +9544,6 @@ return [
     'An interview you take part in is cancelled – the application was removed' => 'Ein Gespräch, an dem Sie teilnehmen, ist abgesagt – die Bewerbung wurde gelöscht',
     'Cancelled: %s' => 'Abgesagt: %s',
     'An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.' => 'Das für %s geplante Gespräch wird ebenfalls gelöscht: Die teilnehmenden Kolleginnen und Kollegen werden benachrichtigt, die Bewerberin oder der Bewerber erfährt nichts.',
+    'System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.' => 'Systemschriften laden nichts herunter. Google Sans und eigene Schriften liegen auf Ihrem eigenen Server – auch sie brauchen keine Einwilligung der Besucher.',
+    'bundled with Kaleta – friendly and clear, served from your own server' => 'in Kaleta enthalten – freundlich und klar, von Ihrem eigenen Server',
 ];

@@ -471,7 +471,6 @@ return [
     'Where:' => 'Kde:',
     'The log is kept for six months.' => 'Protokol se uchovává půl roku.',
     'custom font' => 'vlastní písmo',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Systémová písma se nic nestahují. Vlastní písmo leží na vašem serveru – také nepotřebuje souhlas návštěvníka.',
     'Brand fonts (WOFF2)' => 'Vlastní písma značky (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Nahrajte soubory písma (.woff2) do Médií a vložte sem jejich adresu. Stačí jeden variabilní soubor, nebo běžný a tučný řez. Po uložení písmo vyberete výše.',
     'Font %d' => 'Písmo %d',
@@ -9304,4 +9303,6 @@ return [
     'An interview you take part in is cancelled – the application was removed' => 'Pohovor, kterého se účastníte, je zrušený – přihláška byla smazána',
     'Cancelled: %s' => 'Zrušeno: %s',
     'An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.' => 'Smaže se i pohovor naplánovaný na %s: kolegové, kteří se ho účastní, dostanou upozornění, uchazeč se nic nedozví.',
+    'System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.' => 'Systémová písma se nic nestahují. Google Sans i vlastní písma leží na vašem serveru – ani ona nepotřebují souhlas návštěvníků.',
+    'bundled with Kaleta – friendly and clear, served from your own server' => 'součást Kalety – přátelské a čitelné, z vašeho vlastního serveru',
 ];

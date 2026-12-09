@@ -11,7 +11,9 @@ use Kaleta\Core\Settings;
  *
  * The frame (image/sablona.css) uses the identity through the CSS custom properties --ka-akcent, --ka-pismo-titulky and
  * --ka-pismo-text, each with its own default value, e.g. --akcent: var(--ka-akcent, #326891).
- * Fonts are system fonts only (no downloads from third-party servers - speed and GDPR).
+ * Fonts are system font stacks, plus Google Sans (4.0.8), the one font Kaleta bundles: its files are in image/pisma and are
+ * served by the site itself (no downloads from third-party servers - speed and GDPR). DesignSystem::css() writes its
+ * @font-face only on a site that picks it (BUNDLED).
  */
 final class SiteIdentity
 {
@@ -21,6 +23,7 @@ final class SiteIdentity
         'elegantni' => ['Elegant serif', 'Bodoni, Didot – elegance and fashion', '"Bodoni 72", Didot, "Bodoni MT", "Playfair Display", Georgia, serif'],
         'klasicke' => ['Classic serif', 'Georgia – serious and easy to read', 'Georgia, "Times New Roman", Times, serif'],
         'knizni' => ['Book', 'Charter, Cambria – calm and literary', 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif'],
+        'google-sans' => ['Google Sans', 'bundled with Kaleta – friendly and clear, served from your own server', '"Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'],
         'moderni' => ['Modern sans-serif', 'the device\'s system font – clean and neutral', 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'],
         'grotesk' => ['Bold grotesque', 'Helvetica, Arial – strong and confident', '"Helvetica Neue", Helvetica, "Arial Nova", Arial, sans-serif'],
         'zaoblene' => ['Rounded', 'friendly, for services and family businesses', 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif'],
@@ -33,6 +36,7 @@ final class SiteIdentity
         'vychozi' => ['Default font', '', ''],
         'patkove' => ['Serif', 'Georgia – comfortable for long reads', 'Georgia, "Times New Roman", Times, serif'],
         'knizni' => ['Book', 'Charter, Cambria', 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif'],
+        'google-sans' => ['Google Sans', 'bundled with Kaleta – friendly and clear, served from your own server', '"Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'],
         'moderni' => ['Sans-serif', 'the device\'s system font', 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'],
         'grotesk' => ['Grotesque', 'Helvetica, Arial', '"Helvetica Neue", Helvetica, "Arial Nova", Arial, sans-serif'],
         'arabske' => ['Arabic sans-serif', 'Noto Sans Arabic, IBM Plex Sans Arabic – for Arabic text', '"Noto Sans Arabic", "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, system-ui, sans-serif'],

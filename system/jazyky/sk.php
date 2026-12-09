@@ -555,7 +555,6 @@ return [
     'Where:' => 'Kde:',
     'The log is kept for six months.' => 'Protokol sa uchováva pol roka.',
     'custom font' => 'vlastné písmo',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Systémové písma nič nesťahujú. Vlastné písmo je uložené na vašom serveri – ani ono nepotrebuje súhlas návštevníka.',
     'Brand fonts (WOFF2)' => 'Vlastné písma značky (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Nahrajte súbory písma (.woff2) do Médií a vložte sem ich adresu. Stačí jeden variabilný súbor alebo bežný a tučný rez. Po uložení písmo vyberiete vyššie.',
     'Font %d' => 'Písmo %d',
