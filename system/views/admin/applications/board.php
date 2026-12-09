@@ -17,6 +17,7 @@
  * @var string $title the position's title
  * @var array{columns: array<string, list<array<string, mixed>>>, more: array<string, int>} $board Core\Applications::board
  * @var array<int, string> $names the responsible people of the cards
+ * @var array<int, string> $upcoming 4.0.8: application id => the start of its next planned interview
  * @var bool $admin
  */
 use Kaleta\Core\Applications;
@@ -63,6 +64,9 @@ $label = fn (string $status): string => t(Applications::STATUS_LABELS[$status] ?
 					<span>#<?= $id ?> · <?= e(format_date((string) $c['received_at'])) ?></span>
 <?php if ($c['waiting']): ?>
 					<span class="stitek stitek-chyba" data-board-waiting><?= e(t('waiting')) ?></span>
+<?php endif ?>
+<?php if (isset($upcoming[$id])): ?>
+					<a class="stitek" href="<?= e($module->url('detail', ['id' => $id])) ?>#interviews" data-board-interview><?= e(t('Interview %s', format_date($upcoming[$id], true))) ?></a>
 <?php endif ?>
 <?php if ($c['pool_until'] !== null): ?>
 					<span class="stitek" title="<?= e(t('Kept for future openings')) ?>"><?= e(t('pool')) ?></span>

@@ -72,8 +72,8 @@ check('3.45 B (U70): the quick actions of 3.34–3.42 follow the sections and th
     $b345Quick(['quotes', 'applications', 'internal_files', 'users'], false), $b345Quick(['quotes', 'applications', 'internal_files', 'users'], true),
     $b345Quick(['my_work'], false), $b345Quick(['pages'], true), $b345Bad,
     array_column(Palette::EVERYONE, 1),
-], [['New quote (POST)', 'Internal prices', 'Applications board', 'Talent pool', 'New user', 'Departments'],
-    ['New quote (POST)', 'Internal prices', 'Price list set-up', 'Applications board', 'Talent pool', 'New folder', 'New user', 'Departments'],
+], [['New quote (POST)', 'Internal prices', 'Applications board', 'Interviews', 'Talent pool', 'New user', 'Departments'],
+    ['New quote (POST)', 'Internal prices', 'Price list set-up', 'Applications board', 'Interviews', 'Talent pool', 'New folder', 'New user', 'Departments'],
     ['Team summary'], ['New page'], [],
     ['action=account', 'action=account&tab=absence', 'action=account&tab=colleagues', 'action=account&tab=colleagues&view=departments', 'action=inbox', 'action=guide']]); // 3.47: the tabs of My account
 // update_settings: English values besides the Czech ones – each English value lands on a valid Czech choice

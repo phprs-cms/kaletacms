@@ -248,7 +248,7 @@ export default async (t) => {
       // Rejected (the last column, scrolled off at 1440 – reached by the keyboard): the card's form opens with the reason, focused; nothing is saved yet
       await page.locator(`#application-${rosa} .obchod-uchyt`).focus();
       await page.keyboard.press('Space');
-      for (let i = 0; i < 5; i++) { await page.keyboard.press('ArrowRight'); }
+      for (let i = 0; i < 6; i++) { await page.keyboard.press('ArrowRight'); } // 4.0.8: seven columns – Invited after Reviewed
       await page.keyboard.press('Space');
       // 3.48 B (U30): the reason popover of the board, focused; Cancel leaves the card where it was
       await page.locator('[data-board-reason-pop]').waitFor({ state: 'visible', timeout: 3000 });
