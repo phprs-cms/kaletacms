@@ -188,7 +188,8 @@ final class InterviewMail
         if (mb_strlen(trim($text)) < 2) {
             throw new \DomainException('Write the text of the e-mail first.');
         }
-        // a calendar answer (Accept, Decline) goes where the replies to the first e-mail go; every later file names the same address
+        // a calendar answer (Accept, Decline) goes to the site's address fixed by the first e-mail – never a person's own, who
+        // may later lose Applications; every later file names the same address (the e-mail's Reply-To stays the sender)
         $interview['organizer'] = $interview['organizer'] !== '' ? $interview['organizer'] : self::organizer($app);
         $count = self::claim($app, $interview, 'queued');
 
@@ -272,11 +273,15 @@ final class InterviewMail
         return $interview['told_count'] + 1;
     }
 
-    /** Where a calendar answer goes: the sender's own address, else where the site wants its replies, else the site. */
-    private static function organizer(App $app): string
+    /**
+     * Where a calendar answer goes (ORGANIZER): where the site wants its replies, else the site's e-mail, else its sender
+     * address – a site address, never the sender's own (the applicant's answer names them and the time, and the person may
+     * lose Applications later; review of 4.0.8). Sending needs mail_from or site_email, so it is never empty then.
+     */
+    public static function organizer(App $app): string
     {
         $s = $app->settings();
-        foreach ([ReplyMail::sender($app)['reply_to'], $s->get('mail_reply_to'), $s->get('site_email'), $s->get('mail_from')] as $address) {
+        foreach ([$s->get('mail_reply_to'), $s->get('site_email'), $s->get('mail_from')] as $address) {
             $valid = Mail::addresses($address);
             if ($valid !== []) {
                 return $valid[0];
@@ -292,11 +297,17 @@ final class InterviewMail
      * Finishes the e-mails that waited in the queue and tells the sender when one could not be delivered (the responsible
      * person when the sender can no longer open Applications). Returns how many it settled. With an interview within a day
      * an e-mail does not wait longer than an hour: the pauses of the queue would say it too late to call.
+     *
+     * Review of 4.0.8: an e-mail the queue was already delivering when it was taken back (a move, a cancellation, the hour
+     * above) went after all – the log has it sent. The applicant then knows the version it told, so the change or the
+     * cancellation is offered instead of "nothing to tell".
      */
     public static function settle(App $app): int
     {
         $db = $app->db();
         try {
+            $late = $db->run("UPDATE {interviews} i JOIN {posta} p ON p.idp = i.told_mail_id SET i.told_state = 'sent', i.known_sequence = i.told_sequence
+                WHERE (i.told_state IS NULL OR i.told_state = 'failed') AND p.odeslano IS NOT NULL AND i.told_sequence IS NOT NULL AND (i.known_sequence IS NULL OR i.known_sequence < i.told_sequence)")->rowCount();
             $rows = $db->all("SELECT i.id, i.application_id, i.starts_at, i.told_count, i.told_mail_id, i.told_at, i.told_by, a.assignee_id, p.idp, p.odeslano, p.dalsi_pokus, p.chyba
                 FROM {interviews} i JOIN {applications} a ON a.id = i.application_id LEFT JOIN {posta} p ON p.idp = i.told_mail_id WHERE i.told_state = 'queued' ORDER BY i.id");
         } catch (\PDOException $e) {
@@ -304,7 +315,7 @@ final class InterviewMail
             return 0; // before migration 0148
         }
 
-        return array_sum(array_map(fn (array $row): int => $db->transaction(fn (): int => self::settleOne($app, $row)), $rows));
+        return $late + array_sum(array_map(fn (array $row): int => $db->transaction(fn (): int => self::settleOne($app, $row)), $rows));
     }
 
     /** @param array<string, mixed> $row */

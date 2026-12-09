@@ -15,7 +15,9 @@ value `invited` is accepted and returned. Existing tools, parameters and keys un
    part – any active account. Another interview, a booking or an absence of a colleague at that time is a warning, never a
    block. Several rounds are several interviews.
 2. **Nothing goes to the applicant until you send it.** After saving, Kaleta offers the e-mail in the applicant's language,
-   ready to edit, with a calendar file; a change and a cancellation update the same entry in the applicant's calendar. Until
+   ready to edit, with a calendar file; a change and a cancellation update the same entry in the applicant's calendar. The
+   calendar file names the site's reply address as the organiser, so the applicant's calendar answers never go to a
+   person's own mailbox; replies to the e-mail go to the sender. Until
    the e-mail goes, the application says that the applicant does not know yet. **The applicant already knows** records a
    call instead. An e-mail that could not be delivered is reported to the person who sent it. The file can also be
    downloaded for your own mail program.
@@ -31,7 +33,9 @@ value `invited` is accepted and returned. Existing tools, parameters and keys un
    My work. Someone without Applications sees the time, place, position and application number, never the applicant's name.
 6. **The tab Interviews** shows all interviews by week or month, filtered by position and colleague.
 7. **Rejecting or hiring with an interview ahead** does not cancel it; the message says so and offers it. Deleting an
-   application deletes its interviews, and the retention keeps an undecided application with an interview ahead.
+   application deletes its interviews: the colleagues taking part in one still ahead get a notification that it is cancelled
+   (the time and position only), the applicant is not told. The retention keeps an undecided application with an interview
+   ahead.
 8. **Claude** can list and plan interviews and sends the e-mail only after you confirm its exact text, date and place.
 9. **The count changed:** the statistics column *Interview* is now *Invited*, and the monthly report line "Invited to an
    interview" counts each application once, in the month of its first invitation (without an invitation, in the month it got

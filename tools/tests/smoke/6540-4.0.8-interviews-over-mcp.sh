@@ -73,6 +73,13 @@ sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('applications_claude',
 expect "4.0.8 MCP reply_to_application with interview: needs confirm, refuses another application's interview and a template" \
   "$(m6540_first "$M6540_TH" reply_to_application "{\"id\":$M6540_A,\"interview\":$M6540_I}" | grep -c 'needs confirm=true')|$(m6540_first "$M6540_TH" reply_to_application "{\"id\":$M6540_A,\"interview\":$M6540_J,\"confirm\":true}" | grep -c 'does not belong to the application')|$(m6540_first "$M6540_TH" reply_to_application "{\"id\":$M6540_A,\"interview\":$M6540_I,\"template\":\"rejection\",\"confirm\":true}" | grep -c 'template cannot go with interview')|$(sink_mails olivia-m6540@example.com)" \
   "1|1|1|0"
+# review of 4.0.8: the summary is what goes – a text or subject too long is refused before any code (never cut after the yes),
+# a text is shown cleaned as it will be sent
+m6540_args() { php -r 'echo json_encode(["id" => (int) $argv[1], "interview" => (int) $argv[2], "subject" => $argv[3], "text" => $argv[4], "confirm" => true], JSON_UNESCAPED_UNICODE);' -- "$M6540_A" "$M6540_I" "$1" "$2"; }
+M6540_CLEAN=$(m6540_first "$M6540_TH" reply_to_application "$(m6540_args "Interview$(printf '\001')soon " "$(printf '  Dear Olivia,\r\nsee you.  ')")")
+expect "4.0.8 MCP confirmation: a text over 10000 or a subject over 200 characters is refused before a code; the summary shows the text as it will go" \
+  "$(m6540_first "$M6540_TH" reply_to_application "$(m6540_args 'Interview' "$(printf 'x%.0s' $(seq 1 10001))")" | grep -c 'at most 10000 go out')|$(m6540_first "$M6540_TH" reply_to_application "$(m6540_args "$(printf 's%.0s' $(seq 1 201))" 'Dear Olivia')" | grep -c 'at most 200 go out')|$(php -r 'echo json_encode($argv[1]);' -- "$(m6540_get "$M6540_CLEAN" summary text)")|$(m6540_get "$M6540_CLEAN" summary subject)|$(sink_mails olivia-m6540@example.com)" \
+  '1|1|"Dear Olivia,\nsee you."|Interview soon|0'
 M6540_ARGS="{\"id\":$M6540_A,\"interview\":$M6540_I,\"text\":\"Dear Olivia, see you at Room M6540. Kind regards\",\"confirm\":true}"
 M6540_F=$(m6540_first "$M6540_TH" reply_to_application "$M6540_ARGS")
 expect "4.0.8 MCP confirmation: the first call sends nothing and shows the e-mail – invitation, to, the text, date, time, place, status after, state" \

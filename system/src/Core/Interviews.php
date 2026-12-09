@@ -158,7 +158,7 @@ final class Interviews
     public const string PAST = 'This interview has already started or is over.';
 
     /** The kinds of notifications about an interview (Core\Inbox::KINDS): the reminder, and to colleagues when added, moved, cancelled. */
-    public const array NOTICES = ['interview_due', 'interview_added', 'interview_moved', 'interview_cancelled'];
+    public const array NOTICES = ['interview_due', 'interview_added', 'interview_moved', 'interview_cancelled', 'interview_removed'];
 
     /**
      * Plans an interview ($id null) or changes one; nothing is sent. Checks everything itself and throws \DomainException
@@ -509,11 +509,14 @@ final class Interviews
 
     /**
      * Before applications are deleted: withdraws the waiting e-mails of their interviews and removes the notifications about
-     * them. The rows go with the applications.
+     * them. The rows go with the applications. The colleagues taking part in a planned interview that has not ended are told
+     * it is cancelled because the application was removed ('interview_removed' – never $by, never the applicant: the start
+     * and the position only, kept in the notice itself, so it outlives the interview). The applicant is not told.
      *
      * @param list<int> $applicationIds
+     * @param int $by who deletes them (0 = Kaleta: the retention, the applicant's own request, a restore)
      */
-    public static function forget(App $app, array $applicationIds): void
+    public static function forget(App $app, array $applicationIds, int $by = 0): void
     {
         $applicationIds = array_values(array_unique(array_filter(array_map(intval(...), $applicationIds), fn (int $id): bool => $id > 0)));
         if ($applicationIds === []) {
@@ -521,10 +524,18 @@ final class Interviews
         }
         $db = $app->db();
         try {
-            $rows = $db->all('SELECT id, told_state FROM {interviews} WHERE application_id IN (' . implode(',', $applicationIds) . ')');
+            $rows = $db->all('SELECT i.id, i.told_state, i.status, i.starts_at, i.ends_at, a.job_title FROM {interviews} i JOIN {applications} a ON a.id = i.application_id WHERE i.application_id IN ('
+                . implode(',', $applicationIds) . ')');
+            $ahead = array_filter($rows, fn (array $r): bool => $r['status'] === 'planned' && (string) $r['ends_at'] > Clock::now());
+            $people = $ahead === [] ? [] : $db->all('SELECT interview_id, user_id FROM {interview_people} WHERE interview_id IN (' . implode(',', array_map(intval(...), array_column($ahead, 'id'))) . ') ORDER BY id');
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
             return; // before migration 0148
+        }
+        $about = array_column($ahead, null, 'id');
+        foreach ($people as $p) {
+            $r = $about[(int) $p['interview_id']];
+            Inbox::notify($app, (int) $p['user_id'], 'interview_removed', '', $by > 0 ? $by : null, substr((string) $r['starts_at'], 0, 16) . ' ' . trim((string) $r['job_title']));
         }
         $waiting = array_map(intval(...), array_column(array_filter($rows, fn (array $r): bool => $r['told_state'] === 'queued'), 'id'));
         if ($waiting !== []) {

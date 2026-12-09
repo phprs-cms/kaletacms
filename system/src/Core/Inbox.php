@@ -35,6 +35,7 @@ final class Inbox
         'deputy_named', 'absence_added', // 3.47 (N166): named as deputy / an administrator recorded my absence (Core\Absences::announce) – the days only, no target
         'reply_failed', // 4.0.4: a reply to an enquiry or a quote the person sent could not be delivered (Core\ReplyGivenUp, target 'enquiry:<id>' | 'quote:<id>')
         'interview_due', 'interview_added', 'interview_moved', 'interview_cancelled', // 4.0.8: an interview one takes part in is coming up / one was added to it, it moved, it was cancelled (Core\Interviews, target 'interview:<id>' – never the applicant)
+        'interview_removed', // 4.0.8: an interview one takes part in is cancelled because its application was deleted (Interviews::forget) – no target, the excerpt keeps the start and the position (accountPlace)
         'form_unreachable']; // 3.50.1: a published job application form can no longer be reached (Builder\ApplicationFormWatch – target "form:page:<id>" | "form:popup:<id>", opens Applications)
 
     /**
@@ -244,7 +245,7 @@ final class Inbox
         return ['rows' => array_map(fn (array $r): array => ['id' => (int) $r['id'], 'kind' => (string) $r['kind'], 'target' => (string) $r['target'],
             'actor_id' => $r['actor_id'] !== null ? (int) $r['actor_id'] : null, 'actor_name' => (string) $r['actor_name'], 'excerpt' => (string) $r['excerpt'],
             'standing_in_for' => (string) $r['standing_in_for'], 'created_at' => (string) $r['created_at'], 'read_at' => $r['read_at'] !== null ? (string) $r['read_at'] : null,
-            'place' => $places[(string) $r['target']] ?? self::accountPlace((string) $r['kind'])], $rows), 'more' => $more];
+            'place' => $places[(string) $r['target']] ?? self::accountPlace((string) $r['kind'], (string) $r['excerpt'])], $rows), 'more' => $more];
     }
 
     /**
@@ -255,14 +256,14 @@ final class Inbox
     public static function one(Db $db, int $userId, int $id): ?array
     {
         try {
-            $row = $db->one('SELECT id, kind, target, read_at FROM {notifications} WHERE id = ? AND user_id = ?', [$id, $userId]);
+            $row = $db->one('SELECT id, kind, target, excerpt, read_at FROM {notifications} WHERE id = ? AND user_id = ?', [$id, $userId]);
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
             return null;
         }
 
         return $row === null ? null : ['id' => (int) $row['id'], 'target' => (string) $row['target'], 'read_at' => $row['read_at'] !== null ? (string) $row['read_at'] : null,
-            'place' => self::places($db, [(string) $row['target']])[(string) $row['target']] ?? self::accountPlace((string) $row['kind'])];
+            'place' => self::places($db, [(string) $row['target']])[(string) $row['target']] ?? self::accountPlace((string) $row['kind'], (string) $row['excerpt'])];
     }
 
     /** Marks one notification of the user as read. Returns whether it changed. */
@@ -418,12 +419,19 @@ final class Inbox
     /**
      * 3.47 (N166): the place of a notification without a target that points to My account – being named as deputy leads to the
      * Colleagues tab, an absence recorded for me to my absences; null for any other
-     * kind. Pure.
+     * kind. 4.0.8: an interview cancelled with its deleted application ('interview_removed') reads its start and position
+     * from the excerpt ("Y-m-d H:i <position>", Interviews::forget) – the interview is gone, the notice and its e-mail stay;
+     * it opens My work. Pure.
      *
-     * @return array{kind: string, id: int, title: string, path: string}|null
+     * @return array{kind: string, id: int, title: string, path: string, starts_at?: string}|null
      */
-    public static function accountPlace(string $kind): ?array
+    public static function accountPlace(string $kind, string $excerpt = ''): ?array
     {
+        if ($kind === 'interview_removed') {
+            return preg_match('/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: (.*))?$/Du', $excerpt, $m) === 1
+                ? ['kind' => 'interview', 'id' => 0, 'title' => trim($m[2] ?? ''), 'starts_at' => $m[1] . ':00', 'path' => 'admin.php?module=my_work'] : null;
+        }
+
         return match ($kind) {
             'deputy_named' => ['kind' => 'account', 'id' => 0, 'title' => '', 'path' => 'admin.php?action=account&tab=colleagues'],
             'absence_added' => ['kind' => 'account', 'id' => 0, 'title' => '', 'path' => 'admin.php?action=account&tab=absence'],
@@ -473,8 +481,18 @@ final class Inbox
             'interview_added' => t('%s added you to an interview', $actor),
             'interview_moved' => t('%s moved an interview you take part in', $actor),
             'interview_cancelled' => t('%s cancelled an interview you take part in', $actor),
+            'interview_removed' => t('An interview you take part in is cancelled – the application was removed'),
             default => $kind,
         };
+    }
+
+    /**
+     * Whether the excerpt of a kind is shown as a quote: never for an assignment (it has none) and never for
+     * 'interview_removed' (4.0.8: the excerpt is the data of its place). Pure.
+     */
+    public static function quotes(string $kind): bool
+    {
+        return !in_array($kind, ['assigned', 'interview_removed'], true);
     }
 
     /** 4.0.8: the start of an interview as a notification names it – the day in words and the time; '' for nothing. */
@@ -549,11 +567,12 @@ final class Inbox
                 'quote_declined' => t('Quote declined: %s', $where),
                 'reply_failed' => t('E-mail not delivered: %s', $where), // 4.0.4: the number only; 4.0.8: neutral, also an applicant
                 'interview_due' => t('Interview on %s: %s', self::when((string) ($place['starts_at'] ?? '')), (string) ($place['title'] ?? '') !== '' ? (string) $place['title'] : t('no position')), // 4.0.8
+                'interview_removed' => t('Cancelled: %s', $where), // 4.0.8: the start and the position only
                 default => self::what($note['kind'], $note['actor_name']),
             };
             $text = (($note['standing_in_for'] ?? '') !== '' ? self::standingIn((string) $note['standing_in_for']) . "\n\n" : '')
                 . self::what($note['kind'], $note['actor_name']) . ': ' . $where . "\n";
-            if ($note['excerpt'] !== '' && $note['kind'] !== 'assigned' && mb_strlen($note['excerpt']) <= self::EXCERPT) {
+            if ($note['excerpt'] !== '' && self::quotes($note['kind']) && mb_strlen($note['excerpt']) <= self::EXCERPT) {
                 $text .= "\n“" . $note['excerpt'] . "”\n";
             }
             $text .= "\n" . t('Open it in the administration:') . "\n" . $url . "\n\n-- \n"
@@ -579,7 +598,7 @@ final class Inbox
             foreach ($notes as $n) {
                 $lines[] = '- ' . self::what($n['kind'], $n['actor_name']) . ' – ' . self::where($n['place'])
                     . (($n['standing_in_for'] ?? '') !== '' ? ' (' . t('standing in for %s', (string) $n['standing_in_for']) . ')' : '')
-                    . ($n['excerpt'] !== '' && $n['kind'] !== 'assigned' ? "\n  “" . $n['excerpt'] . '”' : '') . ($n['url'] !== '' ? "\n  " . $n['url'] : '');
+                    . ($n['excerpt'] !== '' && self::quotes($n['kind']) ? "\n  “" . $n['excerpt'] . '”' : '') . ($n['url'] !== '' ? "\n  " . $n['url'] : '');
             }
             $site = $s->get('site_name');
 
@@ -625,7 +644,7 @@ final class Inbox
                 continue;
             }
             $places = self::places($db, array_map(fn (array $r): string => (string) $r['target'], $rows));
-            $place = fn (array $r): ?array => $places[(string) $r['target']] ?? self::accountPlace((string) $r['kind']); // 3.47 (N166)
+            $place = fn (array $r): ?array => $places[(string) $r['target']] ?? self::accountPlace((string) $r['kind'], (string) $r['excerpt']); // 3.47 (N166)
             $notes = array_map(fn (array $r): array => ['kind' => (string) $r['kind'], 'actor_name' => (string) $r['actor_name'], 'excerpt' => (string) $r['excerpt'],
                 'standing_in_for' => (string) $r['standing_in_for'], 'place' => $place($r), 'url' => $place($r) !== null ? $base . $app->url('admin.php?action=inbox&open=' . (int) $r['id']) : ''], $rows);
             [$subject, $text] = self::digest($s, $user, $notes, $base . $app->url('admin.php?action=inbox'), $base . $app->url('admin.php?action=account#notifications'));
@@ -686,7 +705,7 @@ final class Inbox
             return;
         }
         $db = $app->db();
-        $place = self::places($db, [$note['target']])[$note['target']] ?? self::accountPlace($note['kind']); // 3.47 (N166)
+        $place = self::places($db, [$note['target']])[$note['target']] ?? self::accountPlace($note['kind'], $note['excerpt']); // 3.47 (N166)
         if ($place === null) {
             return;
         }

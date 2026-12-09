@@ -251,11 +251,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   neposílá; e-mail sestaví `InterviewMail::compose` v jazyce žádosti (pozvánka, změna, zrušení – `kind()`), pošle ho jen `send()` přes
   `ApplicationReplies::reply` s přílohou .ics (`Mail` klíč `method` REQUEST/CANCEL; stejné UID, `sequence` + 1 při každé změně času,
   délky, místa, odkazu a při zrušení). Odeslání chrání `sequence` + `told_count` (nikdy dvakrát, nikdy jinak, než se ukázalo); stav e-mailu
-  drží řádek pohovoru (`told_state`), dorovná ho úloha mail (`settle`), nedoručený oznámí odesílateli. Kolize (jiný pohovor, rezervace,
+  drží řádek pohovoru (`told_state`), dorovná ho úloha mail (`settle` – i e-mail, který fronta doručila, když už byl vzatý zpět), nedoručený
+  oznámí odesílateli. ORGANIZER souboru je adresa webu (`mail_reply_to`, `site_email`, `mail_from`) zvolená prvním e-mailem a pevná pro celou
+  řadu – odpověď kalendáře uchazeče nikdy nejde osobě; Reply-To e-mailu zůstává odesílatel. Kolize (jiný pohovor, rezervace,
   nepřítomnost) jen varují a nikdy nejmenují zákazníka. Kolegové = libovolný aktivní účet; bez sekce Applications vidí čas, místo, pozici
   a číslo žádosti, nikdy jméno (`forUser`, Moje práce `interviews`, upozornění `interview_added|moved|cancelled` – nikdy autorovi změny –
   a `interview_due` jednou na osobu a začátek od 07:00 předchozího dne, `Interviews::remind` v úloze tasks). Rozhodnutá žádost pohovor
   neruší (`stillPlannedText` ve hlášení, MCP `interview_still_planned`). Mazání žádosti, retence a návrat do poptávek volají `forget`;
+  kolegové plánovaného pohovoru, který neskončil, dostanou `interview_removed` (bez cíle – začátek a pozici nese výňatek, `Inbox::accountPlace`,
+  takže upozornění i jeho e-mail přežijí smazání; nikdy tomu, kdo maže, a nikdy uchazeči);
   nerozhodnutá žádost s budoucím pohovorem se retencí nemaže. Počty: sloupec `interview` v `ka_application_counts` nově počítá pozvání
   (`ApplicationCounts::column` – jednou na žádost; interview bez pozvání jako dřív), v Statistikách „Invited“. Migrace 0148 obě tabulky
   zahodí a založí znovu (běží znovu jen po obnově zálohy z doby před 4.0.8). MCP: `list_interviews`, `save_interview`, `get_application`

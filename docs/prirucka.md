@@ -1072,15 +1072,20 @@ kteří se zúčastní – kterýkoli aktivní účet, i bez sekce Žádosti. Ji
 jen upozornění, nikdy překážka. Uložení nic neposílá: další obrazovka nabídne e-mail uchazeči v jeho jazyce, připravený
 k úpravě, se souborem do kalendáře. První e-mail – nebo **Uchazeč už to ví**, když jste mu volali – posune novou nebo posouzenou
 žádost na Pozvání na pohovor; nic jiného stav samo nemění. Stejně fungují **Změnit** a **Zrušit**: záznam v kalendáři uchazeče
-upraví nebo zruší až další e-mail a do té doby žádost ukazuje, že to uchazeč ještě neví. Nedoručený e-mail se ohlásí tomu, kdo
+upraví nebo zruší až další e-mail a do té doby žádost ukazuje, že to uchazeč ještě neví. Soubor do kalendáře uvádí jako
+pořadatele adresu webu pro odpovědi (*Odpovědi posílat na* v Nastavení → Pošta, jinak e-mail webu), takže Přijmout nebo
+Odmítnout uchazeče dorazí tam, kdežto odpověď na e-mail dostane ten, kdo ho poslal. Časy jsou hodiny webu v jeho časovém
+pásmu; když se pásmo později změní, uchazeč, který už pozvánku dostal, má v kalendáři původní okamžik, dokud se pohovor
+nezmění a změna se nepošle. Nedoručený e-mail se ohlásí tomu, kdo
 ho poslal. Soubor do kalendáře si můžete i stáhnout a přiložit ve vlastním poštovním programu.
 
 Kolegové, kteří se účastní, dostanou upozornění, když je přidáte, když se změní čas a když se pohovor zruší – nikdy ten, kdo
 změnu udělal – a připomínku od 7:00 den předem. Své pohovory vidí v **Mojí práci**. Kdo nemá sekci Žádosti, uvidí čas, místo,
 pozici a číslo žádosti, nikdy jméno uchazeče; do místa proto o uchazeči nic nepište. Záložka **Pohovory** je kalendář všech
 pohovorů po týdnech nebo měsících s filtrem pozice a kolegy. Zamítnutí nebo přijetí uchazeče s pohovorem před sebou pohovor
-nezruší: hlášení na to upozorní a pohovor nabídne Zrušit. Smazáním žádosti se smažou i její pohovory; záznam, který už má
-uchazeč v kalendáři, mu zůstane. Se zapnutou volbou *Claude smí číst žádosti* (nastavení Žádostí) umí Claude pohovory vypsat
+nezruší: hlášení na to upozorní a pohovor nabídne Zrušit. Smazáním žádosti se smažou i její pohovory: kolegové, kteří se
+účastní pohovoru, který je ještě před námi, dostanou upozornění, že je zrušený, protože žádost byla smazána (jen čas a pozice),
+uchazeč se nic nedozví a záznam, který už má v kalendáři, mu zůstane. Se zapnutou volbou *Claude smí číst žádosti* (nastavení Žádostí) umí Claude pohovory vypsat
 a naplánovat a e-mail pošle, až potvrdíte jeho přesný text, datum a místo.
 
 **Statistika** počítá pozvání ve sloupci *Pozvání*: žádost se započítá jednou, v měsíci, kdy byla poprvé pozvána (bez pozvání

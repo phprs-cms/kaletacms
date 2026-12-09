@@ -53,7 +53,7 @@ $interviews ??= null;
 		<form method="post" action="<?= e($module->url('consent')) ?>" data-application-consent data-potvrdit="<?= e(t('The applicant withdrew the consent? The application then follows the normal retention.')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace" type="submit"><?= e(t('Consent withdrawn')) ?></button></form>
 <?php endif ?>
 <?php if ($admin): ?>
-		<form method="post" action="<?= e($module->url('delete')) ?>" data-application-delete data-potvrdit="<?= e(t('Delete this application for good, with its CVs, notes and tasks? This cannot be undone.') . (($interviews['next'] ?? null) !== null ? ' ' . t('An interview planned for %s is deleted too and the applicant is not told.', format_date($interviews['next'], true)) : '')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
+		<form method="post" action="<?= e($module->url('delete')) ?>" data-application-delete data-potvrdit="<?= e(t('Delete this application for good, with its CVs, notes and tasks? This cannot be undone.') . (($interviews['next'] ?? null) !== null ? ' ' . t('An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.', format_date($interviews['next'], true)) : '')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form>
 <?php endif ?>
 	</div></details>
 <?php endif ?>

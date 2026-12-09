@@ -77,7 +77,7 @@ if ($scale === 'month') {
 <caption class="navod-skryte"><?= e(t('Interviews: %s', $title)) ?></caption>
 <thead><tr><?php foreach ($weekdays as $name): ?><th scope="col"><?= e($name) ?></th><?php endforeach ?></tr></thead>
 <tbody>
-<?php foreach ($grid['weeks'] as $week): ?>
+<?php $now = Kaleta\Core\Clock::now(); foreach ($grid['weeks'] as $week): ?>
 <tr>
 <?php foreach ($week as $day): ?>
 	<td class="<?= $day['in_month'] ? '' : 'flotila-mimo' ?><?= $day['today'] ? ' flotila-dnes-den' : '' ?><?= $day['events'] !== [] ? ' flotila-ma' : '' ?>"<?= $day['today'] ? ' aria-current="date"' : '' ?>>
@@ -87,9 +87,10 @@ if ($scale === 'month') {
 <?php foreach ($day['events'] as $ev):
 	$decided = in_array((string) $ev['application_status'], Applications::DECIDED, true);
 	$knows = in_array(Interviews::applicantState($ev), ['sent', 'known'], true);
+	$ahead = (string) $ev['starts_at'] > $now; // review of 4.0.8: a past interview carries no warning nobody can act on
 	$who = trim((string) $ev['name']) !== '' ? (string) $ev['name'] : t('Application #%s', (string) $ev['application_id']); ?>
 			<li class="pohovor-polozka<?= $decided ? ' pohovor-rozhodnuto' : '' ?>" data-interview="<?= (int) $ev['id'] ?>">
-				<a href="<?= e($module->url('detail', ['id' => (int) $ev['application_id']])) ?>#interviews"><strong><?= e(substr((string) $ev['starts_at'], 11, 5)) ?></strong> <?= bdi($who) ?><?php if (!$knows && !$decided): ?> <span class="pohovor-znacka" title="<?= e(Interviews::applicantLabel($ev)) ?>" data-interview-unaware><span aria-hidden="true">!</span><span class="navod-skryte"><?= e(Interviews::applicantLabel($ev)) ?></span></span><?php endif ?></a>
+				<a href="<?= e($module->url('detail', ['id' => (int) $ev['application_id']])) ?>#interviews"><strong><?= e(substr((string) $ev['starts_at'], 11, 5)) ?></strong> <?= bdi($who) ?><?php if (!$knows && !$decided && $ahead): ?> <span class="pohovor-znacka" title="<?= e(Interviews::applicantLabel($ev)) ?>" data-interview-unaware><span aria-hidden="true">!</span><span class="navod-skryte"><?= e(Interviews::applicantLabel($ev)) ?></span></span><?php endif ?></a>
 				<span class="pohovor-pozice"><?= $decided ? e(t('decided')) . ' · ' : '' ?><?= (string) $ev['job_title'] !== '' ? bdi((string) $ev['job_title']) : e(t('No position')) ?></span>
 				<span class="pohovor-lide-kratce"><?= e(implode(', ', array_map(fn (int $user): string => $names[$user] ?? '', $ev['people']))) ?></span>
 			</li>

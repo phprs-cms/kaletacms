@@ -71,6 +71,22 @@ expect "4.0.8 calendar: a wrong date or view falls back to the current week" \
 check "4.0.8 board: the column Invited and the interview on the card" 200 "/admin.php?module=applications&action=board&job=none" 'data-board-interview'
 expect "4.0.8 board: seven columns" "$(grep -c 'data-board-status=' "$WORK/response")" "7"
 
+# review of 4.0.8: a past interview the applicant was never told of carries no warning in the calendar (nothing can clear it);
+# one ahead does. A start off the 5-minute step (planned over MCP) can be saved again as it is.
+M6530_P=$(sq "INSERT INTO ka_applications (received_at, job_title, name, email, data, status, status_at, last_activity_at) VALUES ('$(site_time)', 'Painter M6530', 'Paul Phoned', 'paul-m6530@example.com', '[]', 'reviewed', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID()")
+m6530_interview() { sq "INSERT INTO ka_interviews (application_id, starts_at, ends_at, place, uid, created_at, updated_at) VALUES ($M6530_P, '$1', '$2', 'Room M6530', LEFT(SHA2(CONCAT('m6530', RAND()), 256), 32), '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID()"; }
+M6530_PAST=$(m6530_interview "$(site_time '-1 day' 'Y-m-d 10:00:00')" "$(site_time '-1 day' 'Y-m-d 11:00:00')")
+M6530_AHEAD=$(m6530_interview "$(site_time '+3 days' 'Y-m-d 10:07:00')" "$(site_time '+3 days' 'Y-m-d 11:07:00')")
+m6530_marked() { applications_get "action=interviews&date=$1" > /dev/null; grep -A1 "data-interview=\"$2\"" "$WORK/response" | grep -c 'data-interview-unaware'; }
+expect "4.0.8 calendar: a past interview never told shows no warning, one ahead does" "$(m6530_marked "$(site_time '-1 day' 'Y-m-d')" "$M6530_PAST")|$(m6530_marked "$(site_time '+3 days' 'Y-m-d')" "$M6530_AHEAD")" "0|1"
+applications_get "action=interview&id=$M6530_AHEAD" > /dev/null
+expect "4.0.8 screens: a start at 10:07 is offered with a one-minute step, a start on the 5-minute grid keeps its step" \
+  "$(m6530_has 'value="10:07" step="60"')|$(applications_get "action=interview&id=$M6530_I" > /dev/null; m6530_has 'step="300"')" "1|1"
+applications_get "action=interview&id=$M6530_AHEAD" > /dev/null
+M6530_TO=$(m6530_post interview_save -d "id=$M6530_AHEAD" -d "application=$M6530_P" -d sequence=0 -d "date=$(site_time '+3 days' 'Y-m-d')" -d time=10:07 -d minutes=60 -d place=Room-M6530-B -d "people[]=$M6530_ADMIN")
+expect "4.0.8 screens: … saved with a new room and the same start" "${M6530_TO##*action=}|$(sq "SELECT CONCAT(TIME(starts_at), '|', place) FROM ka_interviews WHERE id = $M6530_AHEAD")" "interview_mail&id=$M6530_AHEAD|10:07:00|Room-M6530-B"
+sq "DELETE FROM ka_applications WHERE id = $M6530_P" > /dev/null
+
 # a change of the time leads to the e-mail about the change; the applicant already knows keeps the status
 applications_get "action=interview&id=$M6530_I" > /dev/null
 M6530_TO=$(m6530_post interview_save -d "id=$M6530_I" -d "application=$M6530_A" -d "sequence=$(sq "SELECT sequence FROM ka_interviews WHERE id = $M6530_I")" -d "date=$M6530_DAY" -d time=14:30 -d minutes=45 -d place=Boardroom-M6530 -d "people[]=$M6530_ADMIN" -d "people[]=$M6530_KIM")
@@ -101,7 +117,7 @@ m6530_post status -d "id=$M6530_A" -d status=rejected -d reject_reason=other > /
 applications_get "action=detail&id=$M6530_A" > /dev/null
 expect "4.0.8 decision: rejecting says an interview is still planned, the panel warns and offers no new one; nothing is cancelled" \
   "$([ -n "$M6530_PLANNED" ] && m6530_has "$M6530_PLANNED")|$(m6530_has 'data-interview-decided')|$(m6530_has 'data-interview-plan')|$(sq "SELECT status FROM ka_interviews WHERE id = $M6530_I")" "1|1|0|planned"
-expect "4.0.8 decision: the delete confirmation names the interview; Cancel stays, Change is gone" "$(m6530_has 'is deleted too and the applicant is not told')|$(m6530_has 'data-interview-cancel')|$(m6530_has 'data-interview-change')" "1|1|0"
+expect "4.0.8 decision: the delete confirmation names the interview; Cancel stays, Change is gone" "$(m6530_has 'is deleted too: the colleagues taking part are notified, the applicant is not told')|$(m6530_has 'data-interview-cancel')|$(m6530_has 'data-interview-change')" "1|1|0"
 M6530_JSON=$(curl -s -b "$JAR" -c "$JAR" -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6530_A" -d status=hired -d format=json)
 expect "4.0.8 decision: the board's answer says it too" "$(php -r 'echo str_contains(json_decode($argv[1], true)["zprava"] ?? "", $argv[2]) ? 1 : 0;' -- "$M6530_JSON" "$M6530_PLANNED")" "1"
 check "4.0.8 decision: a decided application cannot plan a new interview" 302 "/admin.php?module=applications&action=interview&application=$M6530_A"

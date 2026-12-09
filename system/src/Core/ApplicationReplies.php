@@ -155,6 +155,28 @@ final class ApplicationReplies
     }
 
     /**
+     * Review of 4.0.8: the subject and the text of a reply Claude sends, cleaned exactly as reply() cleans them (the subject
+     * on one line, the text with \n line ends, both trimmed), so what the user confirmed and what text_sent reports is what
+     * goes. A subject over EnquiryReply::MAX_SUBJECT or a text over MAX_TEXT characters is refused (InvalidArgumentException)
+     * – reply() would cut it silently. Pure.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function cleanForSending(string $subject, string $text): array
+    {
+        $subject = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $subject));
+        $text = trim(str_replace("\r\n", "\n", $text));
+        if (mb_strlen($subject) > EnquiryReply::MAX_SUBJECT) {
+            throw new \InvalidArgumentException(sprintf('The subject is %d characters long – at most %d go out. Shorten it.', mb_strlen($subject), EnquiryReply::MAX_SUBJECT));
+        }
+        if (mb_strlen($text) > EnquiryReply::MAX_TEXT) {
+            throw new \InvalidArgumentException(sprintf('The text is %d characters long – at most %d go out. Shorten it.', mb_strlen($text), EnquiryReply::MAX_TEXT));
+        }
+
+        return [$subject, $text];
+    }
+
+    /**
      * Sends a reply to the applicant's own address as the signed-in user (an administration user with the section, or the
      * user of an MCP connection) – the machinery of enquiry replies (Core\EnquiryReply): SMTP only, From = the site, Reply-To =
      * the user, their e-mail signature below the text, the reply kept on the application (replies). $setStatus moves the

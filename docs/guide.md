@@ -1128,7 +1128,11 @@ interview, booking or absence at that time is a warning, never a block. Saving s
 e-mail to the applicant in their language, ready to edit, with a calendar file. The first e-mail – or **The applicant
 already knows**, after a call – moves a new or reviewed application to Invited to interview; nothing else moves the status
 by itself. **Change** and **Cancel** work the same way: the applicant's calendar entry is updated or cancelled by the next
-e-mail, and until then the application says that the applicant does not know yet. An undelivered e-mail is reported to the
+e-mail, and until then the application says that the applicant does not know yet. The calendar file names the site's reply
+address (*Send replies to* in Settings → Mail, else the site e-mail) as the organiser, so the applicant's Accept or Decline goes there, while a
+reply to the e-mail goes to the person who sent it. Times are the site's clock in its time zone; if the time zone is changed
+later, an applicant already invited keeps the old moment in their calendar until the interview is changed and the change
+is sent. An undelivered e-mail is reported to the
 person who sent it. The calendar file can also be downloaded and attached in your own mail program.
 
 The colleagues taking part get a notification when they are added, when the time changes and when the interview is
@@ -1136,8 +1140,9 @@ cancelled – never the one who made the change – and a reminder from 7:00 the
 work**. Someone without Applications sees the time, place, position and application number, never the applicant's name;
 write nothing about the applicant into the place. The tab **Interviews** is the calendar of all interviews by week or month,
 filtered by position and colleague. Rejecting or hiring an applicant with an interview ahead does not cancel it: the message
-says so and the interview offers Cancel. Deleting an application deletes its interviews; an entry already in the applicant's
-calendar stays there. With *Claude may read applications* on (settings of Applications), Claude can list and plan interviews and sends the
+says so and the interview offers Cancel. Deleting an application deletes its interviews: the colleagues taking part in one
+still ahead get a notification that it is cancelled because the application was removed (the time and position only), the
+applicant is not told, and an entry already in the applicant's calendar stays there. With *Claude may read applications* on (settings of Applications), Claude can list and plan interviews and sends the
 e-mail only after you confirm its exact text, date and place.
 
 **Statistics** count invitations in the column *Invited*: an application counts once, in the month it was first invited

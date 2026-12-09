@@ -47,7 +47,7 @@ $emailNote = match ($email) {
 <?php if (($row['standing_in_for'] ?? '') !== ''): ?>
 			<p class="smltxt"><?= e(Kaleta\Core\Inbox::standingIn((string) $row['standing_in_for'])) ?></p>
 <?php endif ?>
-<?php if ($row['excerpt'] !== '' && $row['kind'] !== 'assigned'): ?>
+<?php if ($row['excerpt'] !== '' && Kaleta\Core\Inbox::quotes($row['kind'])): ?>
 			<p class="upozorneni-vynatek"><?= e($row['excerpt']) ?></p>
 <?php endif ?>
 		</div>

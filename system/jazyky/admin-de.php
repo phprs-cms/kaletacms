@@ -9482,7 +9482,6 @@ return [
     'By phone, in person, or the change does not matter to them. Nothing is sent.' => 'Telefonisch, persönlich, oder die Änderung spielt für die Person keine Rolle. Es wird nichts gesendet.',
     'The status changes to Invited to interview.' => 'Der Status wechselt auf „Zum Gespräch eingeladen“.',
     'Interview %s' => 'Gespräch %s',
-    'An interview planned for %s is deleted too and the applicant is not told.' => 'Das für %s geplante Gespräch wird ebenfalls gelöscht, und die Person erfährt nichts davon.',
     '%s can no longer take part – the account is blocked or was removed. Choose someone else.' => '%s kann nicht mehr teilnehmen – das Konto ist gesperrt oder wurde entfernt. Wählen Sie jemand anderen.',
     '%s already has another interview then (%s).' => '%s hat zu dieser Zeit schon ein anderes Gespräch (%s).',
     '%s has a booking then (%s).' => '%s hat zu dieser Zeit eine Buchung (%s).',
@@ -9543,4 +9542,7 @@ return [
     'Tell the applicant it is cancelled' => 'Der Person die Absage mitteilen',
     '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => '%d bleiben hier: Mit ihnen ist ein Vorstellungsgespräch geplant. Sagen Sie das Gespräch zuerst bei der Bewerbung ab und verschieben Sie sie dann.',
     '%d stay here because an interview with them is planned – cancel it on the application first.' => '%d bleiben hier, weil mit ihnen ein Vorstellungsgespräch geplant ist – sagen Sie es zuerst bei der Bewerbung ab.',
+    'An interview you take part in is cancelled – the application was removed' => 'Ein Gespräch, an dem Sie teilnehmen, ist abgesagt – die Bewerbung wurde gelöscht',
+    'Cancelled: %s' => 'Abgesagt: %s',
+    'An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.' => 'Das für %s geplante Gespräch wird ebenfalls gelöscht: Die teilnehmenden Kolleginnen und Kollegen werden benachrichtigt, die Bewerberin oder der Bewerber erfährt nichts.',
 ];

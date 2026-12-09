@@ -835,7 +835,9 @@ final class Applications
                 $rows[] = (int) $row['id'];
             }
             if ($rows !== []) {
-                Interviews::forget($app, $rows); // 4.0.8: their waiting e-mails and notifications – the interviews go with the rows (foreign key)
+                // 4.0.8: their waiting e-mails and notifications – the interviews go with the rows (foreign key); the colleagues of a
+                // planned one are told, never the one who deletes it (a clean-up without $log is Kaleta's own)
+                Interviews::forget($app, $rows, $log ? $app->auth()->id() : 0);
                 self::forgetTwins($app, $rows); // F4: an enquiry twin a restored backup brought back would surface once its application went
                 $deleted += $db->run('DELETE FROM {applications} WHERE id IN (' . implode(',', $rows) . ')')->rowCount();
                 $gone = [...$gone, ...$rows];

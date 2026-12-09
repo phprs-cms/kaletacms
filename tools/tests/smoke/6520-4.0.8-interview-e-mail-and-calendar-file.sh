@@ -3,9 +3,9 @@ background_jobs hold; background_jobs settle
 M6520_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'"); features +applications
 M6520_MAIL=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta"); M6520_NOTE=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_notifications"); M6520_LOG=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_protokol")
 M6520_EVENT=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events"); M6520_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
-sq "DROP TABLE IF EXISTS ka_m6520_set, ka_m6520_user; CREATE TABLE ka_m6520_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_name');
+sq "DROP TABLE IF EXISTS ka_m6520_set, ka_m6520_user; CREATE TABLE ka_m6520_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_name', 'mail_reply_to');
   CREATE TABLE ka_m6520_user AS SELECT idu, email, notify_email FROM ka_uzivatele WHERE idu = $M6520_ADMIN;
-  REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_from', 'web@example.cz'), ('company_name', 'Northfield M6520');
+  REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_from', 'web@example.cz'), ('company_name', 'Northfield M6520'), ('mail_reply_to', 'jobs-m6520@example.com');
   UPDATE ka_uzivatele SET email = 'petra-m6520@example.com', notify_email = 'off' WHERE idu = $M6520_ADMIN" > /dev/null; smtp_up
 M6520_START=$(site_time '+10 days' 'Y-m-d 10:00:00'); M6520_END=$(site_time '+10 days' 'Y-m-d 11:00:00')
 
@@ -39,9 +39,9 @@ expect "4.0.8 e-mail: an invitation goes, the application is invited, the applic
 M6520_EML=$(m6520_last olivia-m6520@example.com)
 expect "4.0.8 e-mail: the calendar is the last alternative of the text with its method, and the same file is attached once as application/ics" "$(m6520_parts "$M6520_EML")" \
   'Content-Type: multipart/mixed#Content-Type: multipart/alternative#Content-Type: text/plain; charset=utf-8#Content-Type: text/html; charset=utf-8#Content-Type: text/calendar; charset=utf-8; method=REQUEST#Content-Type: application/ics; name="interview.ics"'
-expect "4.0.8 e-mail: the file invites the applicant from the sender's own address, version 0, never a colleague" \
+expect "4.0.8 e-mail: the file invites the applicant from the site's reply address (never a person's own), version 0, never a colleague" \
   "$(m6520_line "$M6520_EML" 'METHOD|SEQUENCE|ORGANIZER|ATTENDEE|LOCATION')|$(m6520_ics "$M6520_EML" | grep -c 'Secretname\|admin')" \
-  "METHOD:REQUEST#SEQUENCE:0#LOCATION:Office M6520#ORGANIZER:mailto:petra-m6520@example.com#ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:olivia-m6520@example.com|0"
+  "METHOD:REQUEST#SEQUENCE:0#LOCATION:Office M6520#ORGANIZER:mailto:jobs-m6520@example.com#ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:olivia-m6520@example.com|0"
 expect "4.0.8 e-mail: the mail log names the application and the site, never the applicant" "$(sq "SELECT predmet FROM ka_posta WHERE idp > $M6520_MAIL AND komu = 'olivia-m6520@example.com'")" \
   "Interview e-mail for application #$M6520_A: $(app_db_php 'echo $app->settings()->get("site_name");')"
 expect "4.0.8 e-mail: a second click with the old numbers sends nothing" "$(m6520 send_stale "$M6520_I" | cut -c1-40)|$(m6520 send "$M6520_I" | cut -c1-30)|$(sink_mails olivia-m6520@example.com)" \
@@ -132,7 +132,7 @@ sq "UPDATE ka_interviews SET sequence = 1 WHERE id = $M6520_W" > /dev/null
 app_db_php 'use Kaleta\Core\{InterviewMail, Interviews}; $app->auth()->signInAs($db->one("SELECT * FROM {uzivatele} WHERE idu = ?", [(int) $a[1]])); $i = Interviews::find($db, (int) $a[0]); $c = InterviewMail::compose($app, $i);
   InterviewMail::send($app, $i["id"], $c["subject"], $c["text"], $i["sequence"], $i["told_count"]);' "$M6520_W" "$M6520_SECOND" > /dev/null
 expect "4.0.8 review: a change sent by a colleague keeps the organiser of the first e-mail; the reply goes to the colleague" \
-  "$(m6520_line "$(m6520_last vic-m6520@example.com)" 'SEQUENCE|ORGANIZER')|$(grep -c '^Reply-To: second-m6520@example.com' "$(m6520_last vic-m6520@example.com)")" "SEQUENCE:1#ORGANIZER:mailto:petra-m6520@example.com|1"
+  "$(m6520_line "$(m6520_last vic-m6520@example.com)" 'SEQUENCE|ORGANIZER')|$(grep -c '^Reply-To: second-m6520@example.com' "$(m6520_last vic-m6520@example.com)")" "SEQUENCE:1#ORGANIZER:mailto:jobs-m6520@example.com|1"
 
 M6520_X=$(m6520_application xen-m6520@example.com); M6520_Y=$(m6520_interview "$M6520_X" "$(site_time '-1 hour')" "$(site_time '+1 hour')")
 expect "4.0.8 review: an interview that has started is not told" "$(m6520 send "$M6520_Y")|$(m6520 known "$M6520_Y")|$(sink_mails xen-m6520@example.com)" \
@@ -140,7 +140,32 @@ expect "4.0.8 review: an interview that has started is not told" "$(m6520 send "
 expect "4.0.8 review: settle – left out of a restored backup: failed, nobody is told" "$(m6520_given_up ivy-m6520@example.com "$(app_db_php 'echo Kaleta\Core\Mail::LEFT_OUT_OF_BACKUP;')")" "1|0|failed|0"
 sq "DELETE FROM ka_uzivatele WHERE idu = $M6520_SECOND" > /dev/null
 
+# review of 4.0.8: the organiser is the site's address chosen by the first e-mail and fixed for the series – a later change of
+# the setting does not move it, and without a reply address the site e-mail or the sender address is the organiser
+M6520_OA=$(m6520_application ora-m6520@example.com); M6520_OI=$(m6520_interview "$M6520_OA")
+sq "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna = 'mail_reply_to'" > /dev/null
+expect "4.0.8 review: without a reply address the organiser is the site e-mail or the sender address, never the sender's own" \
+  "$(m6520 send "$M6520_OI")|$(m6520_line "$(m6520_last ora-m6520@example.com)" 'ORGANIZER')" \
+  "sent|ORGANIZER:mailto:$(app_db_php '$s = $app->settings(); echo $s->get("site_email") !== "" ? $s->get("site_email") : $s->get("mail_from");')"
+sq "UPDATE ka_nastaveni SET hodnota = 'jobs-m6520@example.com' WHERE promenna = 'mail_reply_to'; UPDATE ka_interviews SET sequence = 1 WHERE id = $M6520_OI" > /dev/null
+expect "4.0.8 review: … and stays so for the change, though a reply address is set meanwhile" "$(m6520 send "$M6520_OI")|$(m6520_line "$(m6520_last ora-m6520@example.com)" 'SEQUENCE|ORGANIZER')" \
+  "sent|SEQUENCE:1#ORGANIZER:mailto:$(app_db_php '$s = $app->settings(); echo $s->get("site_email") !== "" ? $s->get("site_email") : $s->get("mail_from");')"
+
+# review of 4.0.8: cancelled while the queue was delivering its invitation – the withdrawal came too late (told_state cleared,
+# the e-mail went anyway); once the log has it sent, the applicant knows version 0 and the cancellation is offered
+M6520_LA=$(m6520_application lia-m6520@example.com); M6520_LI=$(m6520_interview "$M6520_LA"); smtp_down; m6520 send "$M6520_LI" > /dev/null
+sq "UPDATE ka_interviews SET told_state = NULL, status = 'cancelled', sequence = 1, cancelled_at = '$(site_time)' WHERE id = $M6520_LI" > /dev/null
+smtp_up; m6520_queue_due
+expect "4.0.8 review: the invitation went during the cancellation – settled as sent, the cancellation is offered and goes" \
+  "$(sink_mails lia-m6520@example.com)|$(m6520 settle "$M6520_LI")|$(m6520_state "$M6520_LI")|$(m6520 compose "$M6520_LI")|$(m6520 send "$M6520_LI")|$(m6520_line "$(m6520_last lia-m6520@example.com)" 'METHOD|SEQUENCE')" \
+  "1|1|sent|0|1|invited|cancellation|sent|METHOD:CANCEL#SEQUENCE:1"
+M6520_WA=$(m6520_application wyn-m6520@example.com); M6520_WI=$(m6520_interview "$M6520_WA"); smtp_down; m6520 send "$M6520_WI" > /dev/null
+expect "4.0.8 review: one truly taken back stays untold – nothing is offered for a cancellation the applicant never heard of" \
+  "$(m6520 withdraw "$M6520_WI")|$(sq "UPDATE ka_interviews SET status = 'cancelled', sequence = 1 WHERE id = $M6520_WI"; m6520 settle "$M6520_WI")|$(m6520_state "$M6520_WI")|$(m6520 compose "$M6520_WI" | cut -c1-30)" \
+  "withdrawn|0|-|-|1|invited|refused: There is nothing to t"
+smtp_up
+
 sq "DELETE FROM ka_applications WHERE name = 'Olivia Secretname'; DELETE FROM ka_notifications WHERE id > $M6520_NOTE; DELETE FROM ka_posta WHERE idp > $M6520_MAIL; DELETE FROM ka_events WHERE id > $M6520_EVENT; DELETE FROM ka_protokol WHERE idp > $M6520_LOG;
   UPDATE ka_uzivatele u JOIN ka_m6520_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email;
-  DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_name'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6520_set; DROP TABLE ka_m6520_set, ka_m6520_user" > /dev/null
+  DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_name', 'mail_reply_to'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6520_set; DROP TABLE ka_m6520_set, ka_m6520_user" > /dev/null
 smtp_up; features --exact "$M6520_EXT"; background_jobs resume

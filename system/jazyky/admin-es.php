@@ -9500,7 +9500,6 @@ return [
     'By phone, in person, or the change does not matter to them. Nothing is sent.' => 'Por teléfono, en persona, o el cambio no le afecta. No se envía nada.',
     'The status changes to Invited to interview.' => 'El estado cambia a Invitación a entrevista.',
     'Interview %s' => 'Entrevista %s',
-    'An interview planned for %s is deleted too and the applicant is not told.' => 'También se elimina la entrevista planificada para el %s y no se avisa al candidato.',
     '%s can no longer take part – the account is blocked or was removed. Choose someone else.' => '%s ya no puede participar: la cuenta está bloqueada o se eliminó. Elige a otra persona.',
     '%s already has another interview then (%s).' => '%s ya tiene otra entrevista a esa hora (%s).',
     '%s has a booking then (%s).' => '%s tiene una reserva a esa hora (%s).',
@@ -9561,4 +9560,7 @@ return [
     'Tell the applicant it is cancelled' => 'Avisar al candidato de la cancelación',
     '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => '%d se quedan aquí: tienen una entrevista programada. Cancele primero la entrevista en la solicitud y después muévalas.',
     '%d stay here because an interview with them is planned – cancel it on the application first.' => '%d se quedan aquí porque tienen una entrevista programada – cancélela primero en la solicitud.',
+    'An interview you take part in is cancelled – the application was removed' => 'Una entrevista en la que participas está cancelada: la candidatura se ha eliminado',
+    'Cancelled: %s' => 'Cancelada: %s',
+    'An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.' => 'También se elimina la entrevista prevista para %s: los compañeros que participan reciben un aviso, al candidato no se le comunica nada.',
 ];

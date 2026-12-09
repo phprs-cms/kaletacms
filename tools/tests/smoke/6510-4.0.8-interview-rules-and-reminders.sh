@@ -87,6 +87,41 @@ expect "4.0.8 deletion: deleting the application takes its interviews, the peopl
     (int) $db->value("SELECT COUNT(*) FROM {notifications} WHERE target = ?", ["interview:" . $id])]);' "$S6510_APP" "$S6510_ID")" \
   '[0,0,0]'
 
+# the owner's decision (review of 4.0.8): a deleted application cancels its planned interview for the colleagues – a notice that
+# outlives the interview, with its instant e-mail; never the one who deletes it, never the applicant, nothing for a cancelled or past one
+S6510_MAIL=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
+sq "UPDATE ka_uzivatele SET notify_email = 'instant' WHERE idu = $S6510_MATE" > /dev/null
+expect "4.0.8 deletion: the colleagues of a planned interview are told it is cancelled – the start and position only, an e-mail too; the deleter and the applicant not" "$(app_db_php '
+  use Kaleta\Core\{Applications, Clock, Inbox, Interviews}; [$org, $mate] = array_map("intval", $a); Clock::freeze("2027-05-03 09:00:00");
+  $app->auth()->signInAs($db->one("SELECT * FROM {uzivatele} WHERE idu = ?", [$org]));
+  $new = fn (): int => (int) $db->insert("applications", ["received_at" => "2027-05-01 10:00:00", "form" => "s6510-del", "source" => "s6510", "job_title" => "Welder S6510", "name" => "Viktor Applicant",
+    "email" => "viktor-s6510@example.com", "data" => "[]", "status" => "reviewed", "status_at" => "2027-05-01 10:00:00", "last_activity_at" => "2027-05-01 10:00:00"]);
+  [$ahead, $cancelled, $past] = [$new(), $new(), $new()];
+  $i = Interviews::save($app, null, $ahead, ["starts_at" => "2027-05-12 10:30", "place" => "Room S6510"], [$org, $mate], null, $org)["id"];
+  $c = Interviews::save($app, null, $cancelled, ["starts_at" => "2027-05-13 10:00", "place" => "Room S6510"], [$org, $mate], null, $org)["id"]; Interviews::cancel($app, $c, 0, $org);
+  $db->run("INSERT INTO {interviews} (application_id, starts_at, ends_at, place, uid, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [$past, "2027-05-02 10:00:00", "2027-05-02 11:00:00", "Room S6510", "s6510past" . $past, Clock::now(), Clock::now()]);
+  $db->run("INSERT INTO {interview_people} (interview_id, user_id) VALUES (?, ?)", [(int) $db->value("SELECT id FROM {interviews} WHERE application_id = ?", [$past]), $mate]);
+  $since = (int) $db->value("SELECT IFNULL(MAX(id), 0) FROM {notifications}");
+  Applications::delete($app, [$ahead, $cancelled, $past]);
+  $bell = $db->all("SELECT user_id, kind, target, actor_name, excerpt FROM {notifications} WHERE id > ? ORDER BY id", [$since]);
+  $note = Inbox::list($db, $mate)["rows"][0];
+  echo json_encode([count($bell), (int) $bell[0]["user_id"] === $mate, $bell[0]["kind"], $bell[0]["target"], $bell[0]["actor_name"], $bell[0]["excerpt"], $db->value("SELECT COUNT(*) FROM {interviews} WHERE id = ?", [$i]),
+    $note["place"]["path"] ?? null, Inbox::where($note["place"]) === Inbox::where(["kind" => "interview", "starts_at" => "2027-05-12 10:30:00", "title" => "Welder S6510"]), str_contains(json_encode($bell), "Viktor")], JSON_UNESCAPED_UNICODE);' "$S6510_ORG" "$S6510_MATE")" \
+  '[1,true,"interview_removed","","Olga Planner","2027-05-12 10:30 Welder S6510",0,"admin.php?module=my_work",true,false]'
+expect "4.0.8 deletion: … the colleague's e-mail names the start and the position, never the applicant or a link to the application" \
+  "$(sq "SELECT CONCAT(COUNT(*), '|', MAX(predmet LIKE 'Cancelled: Interview on %10:30 · Welder S6510'), '|', MAX(telo LIKE '%Viktor%' OR telo LIKE '%module=applications%'), '|', MAX(telo LIKE '%the application was removed%')) FROM ka_posta WHERE idp > $S6510_MAIL AND komu = 'milan-s6510@example.com' AND predmet LIKE 'Cancelled: %'")" "1|1|0|1"
+expect "4.0.8 deletion: a clean-up of Kaleta's own (the retention) tells everyone taking part, named as Kaleta" "$(app_db_php '
+  use Kaleta\Core\{Applications, Clock, Interviews}; [$org, $mate] = array_map("intval", $a); Clock::freeze("2027-05-03 09:00:00");
+  $app->auth()->signInAs($db->one("SELECT * FROM {uzivatele} WHERE idu = ?", [$org]));
+  $id = (int) $db->insert("applications", ["received_at" => "2027-05-01 10:00:00", "form" => "s6510-del", "source" => "s6510", "job_title" => "", "name" => "Viktor Applicant",
+    "email" => "viktor-s6510@example.com", "data" => "[]", "status" => "reviewed", "status_at" => "2027-05-01 10:00:00", "last_activity_at" => "2027-05-01 10:00:00"]);
+  Interviews::save($app, null, $id, ["starts_at" => "2027-05-14 09:00", "place" => "Room S6510"], [$org, $mate], null, $org);
+  $db->run("UPDATE {applications} SET status = ? WHERE id = ?", ["rejected", $id]); $since = (int) $db->value("SELECT IFNULL(MAX(id), 0) FROM {notifications}");
+  Applications::delete($app, [$id], false);
+  echo json_encode(array_map(fn (array $r): string => $r["user_id"] . ":" . $r["kind"] . ":" . $r["actor_name"] . ":" . $r["excerpt"], $db->all("SELECT user_id, kind, actor_name, excerpt FROM {notifications} WHERE id > ? ORDER BY user_id", [$since])));' "$S6510_ORG" "$S6510_MATE")" \
+  "[\"$(( S6510_ORG < S6510_MATE ? S6510_ORG : S6510_MATE )):interview_removed::2027-05-14 09:00\",\"$(( S6510_ORG < S6510_MATE ? S6510_MATE : S6510_ORG )):interview_removed::2027-05-14 09:00\"]"
+sq "UPDATE ka_uzivatele SET notify_email = 'off' WHERE idu = $S6510_MATE; DELETE FROM ka_posta WHERE idp > $S6510_MAIL" > /dev/null
+
 
 # ---- review of 4.0.8: the seams between planning, the mail, moving back, retention and the bell, through the public entry points
 # s6510_app <status> <received_at> [form] [source]: one more application of this section (job title Welder S6510, its own address)

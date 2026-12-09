@@ -220,6 +220,7 @@ trait ApplicationTools
             throw new \InvalidArgumentException('Give text, or a template (' . implode(' | ', array_keys(ApplicationReplies::TEMPLATES)) . ').');
         }
         $status = is_string($a['set_status'] ?? null) && trim($a['set_status']) !== '' ? strtolower(trim($a['set_status'])) : null;
+        [$subject, $text] = ApplicationReplies::cleanForSending($subject, $text); // review of 4.0.8: text_sent is what went, a too long text is refused
         $result = Language::runWith('en', fn (): array => ApplicationReplies::reply($this->app, $id, $subject, $text, $status, is_string($a['reject_reason'] ?? null) ? $a['reject_reason'] : '', 'mcp'), 'admin-');
 
         return ['id' => $id] + $result + ['text_sent' => $text, 'next' => $result['status'] === 'sent'

@@ -223,9 +223,15 @@ final class Confirmation
             throw new \DomainException('This application has no e-mail address – call the applicant.');
         }
         $status = is_string($arguments['set_status'] ?? null) && trim($arguments['set_status']) !== '' ? strtolower(trim($arguments['set_status'])) : $mail['status_after'];
+        // review of 4.0.8: the summary shows the subject and the text exactly as they will be sent – cleaned as
+        // ApplicationReplies::reply cleans them, and refused when too long instead of cut after the user's yes
+        [$subject, $text] = \Kaleta\Core\ApplicationReplies::cleanForSending(
+            is_string($arguments['subject'] ?? null) && trim($arguments['subject']) !== '' ? $arguments['subject'] : $mail['subject'],
+            is_string($arguments['text'] ?? null) && trim($arguments['text']) !== '' ? $arguments['text'] : $mail['text']);
+        $subject = $subject !== '' ? $subject : \Kaleta\Core\ApplicationReplies::cleanForSending($mail['subject'], '')[0]; // a subject of control characters only: the prepared one goes
         $summary = ['application' => $interview['application_id'], 'interview' => $interview['id'], 'email' => $mail['kind'], 'to' => $mail['to'],
-            'subject' => is_string($arguments['subject'] ?? null) && trim($arguments['subject']) !== '' ? $arguments['subject'] : $mail['subject'],
-            'text' => is_string($arguments['text'] ?? null) && trim($arguments['text']) !== '' ? $arguments['text'] : $mail['text'],
+            'subject' => $subject,
+            'text' => $text,
             'date' => substr((string) $interview['starts_at'], 0, 10), 'time' => substr((string) $interview['starts_at'], 11, 5) . '–' . substr((string) $interview['ends_at'], 11, 5),
             'time_zone' => date_default_timezone_get()]
             + ((string) $interview['place'] !== '' ? ['place' => (string) $interview['place']] : []) + ((string) $interview['video_url'] !== '' ? ['video_url' => (string) $interview['video_url']] : [])

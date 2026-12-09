@@ -30,7 +30,7 @@ $chosen = array_map('intval', $values['people']);
 	<div class="radek"><span class="popisek"><?= e(t('Applicant')) ?></span><div><strong><?= bdi(Kaleta\Admin\Modules\Applications::personTitle($a)) ?></strong></div></div>
 	<div class="radek"><span class="popisek"><?= e(t('Position')) ?></span><div><?= (string) $a['job_title'] !== '' ? bdi((string) $a['job_title']) : '<span class="napoveda">' . e(t('No position')) . '</span>' ?></div></div>
 	<div class="radek"><label for="pohovor-den"><?= e(t('Date')) ?></label><div><input class="textpole" type="date" id="pohovor-den" name="date" value="<?= e($values['date']) ?>" required></div></div>
-	<div class="radek"><label for="pohovor-cas"><?= e(t('Start')) ?></label><div><input class="textpole" type="time" id="pohovor-cas" name="time" value="<?= e($values['time']) ?>" step="300" required></div></div>
+	<div class="radek"><label for="pohovor-cas"><?= e(t('Start')) ?></label><div><input class="textpole" type="time" id="pohovor-cas" name="time" value="<?= e($values['time']) ?>" step="<?= (int) substr($values['time'], 3, 2) % 5 === 0 ? 300 : 60 ?>" required></div></div>
 	<div class="radek"><label for="pohovor-delka"><?= e(t('Length')) ?></label><div><select id="pohovor-delka" name="minutes">
 <?php foreach ($lengths as $minutes): ?>
 		<option value="<?= $minutes ?>"<?= $minutes === (int) $values['minutes'] ? ' selected' : '' ?>><?= e(t('%d minutes', $minutes)) ?></option>

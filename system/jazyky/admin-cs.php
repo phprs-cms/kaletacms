@@ -9241,7 +9241,6 @@ return [
     'By phone, in person, or the change does not matter to them. Nothing is sent.' => 'Telefonicky, osobně, nebo pro něj změna nehraje roli. Nic se neodešle.',
     'The status changes to Invited to interview.' => 'Stav se změní na Pozvání na pohovor.',
     'Interview %s' => 'Pohovor %s',
-    'An interview planned for %s is deleted too and the applicant is not told.' => 'Smaže se i pohovor naplánovaný na %s a uchazeč se o tom nedozví.',
     '%s can no longer take part – the account is blocked or was removed. Choose someone else.' => '%s se už nemůže účastnit – účet je zablokovaný nebo byl odstraněn. Vyberte někoho jiného.',
     '%s already has another interview then (%s).' => '%s má v tu dobu jiný pohovor (%s).',
     '%s has a booking then (%s).' => '%s má v tu dobu rezervaci (%s).',
@@ -9302,4 +9301,7 @@ return [
     'Tell the applicant it is cancelled' => 'Oznámit uchazeči zrušení',
     '%d stay here: an interview with them is planned. Cancel the interview on the application first, then move them.' => 'Zůstává tady: %d – mají naplánovaný pohovor. Nejdřív pohovor zrušte u žádosti, pak je přesuňte.',
     '%d stay here because an interview with them is planned – cancel it on the application first.' => 'Žádosti, které zůstávají tady, protože mají naplánovaný pohovor (nejdřív ho zrušte u žádosti): %d.',
+    'An interview you take part in is cancelled – the application was removed' => 'Pohovor, kterého se účastníte, je zrušený – přihláška byla smazána',
+    'Cancelled: %s' => 'Zrušeno: %s',
+    'An interview planned for %s is deleted too: the colleagues taking part are notified, the applicant is not told.' => 'Smaže se i pohovor naplánovaný na %s: kolegové, kteří se ho účastní, dostanou upozornění, uchazeč se nic nedozví.',
 ];
