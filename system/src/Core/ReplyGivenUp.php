@@ -158,10 +158,12 @@ final class ReplyGivenUp
      * Notifies the first of the people who may open the record. The notification names the record by its number – never the
      * customer or the text – and its own e-mail belongs to no record, so a failure of that one rings for nobody.
      *
+     * 4.0.8: InterviewMail::settle tells of an e-mail about an interview in the same way.
+     *
      * @param list<int> $people
      * @param callable(int): bool $mayOpen
      */
-    private static function tell(App $app, string $target, array $people, callable $mayOpen): int
+    public static function tell(App $app, string $target, array $people, callable $mayOpen): int
     {
         foreach ($people as $user) {
             if ($user > 0 && $mayOpen($user)) {
