@@ -146,13 +146,29 @@ final class Interviews
         return $row + ['date' => substr((string) $row['starts_at'], 0, 10)];
     }
 
-    /* ---------- planning (lane A) ---------- */
+    /* ---------- planning ---------- */
+
+    /** The refusals of save() and cancel(), in English (the caller translates them with t()). */
+    public const string STALE = 'Someone changed this interview meanwhile – check it and save again.';
+
+    public const string DECIDED = 'This application is decided – open it again first.';
+
+    public const string GONE = 'The interview does not exist.';
+
+    public const string PAST = 'This interview has already started or is over.';
+
+    /** The kinds of notifications about an interview (Core\Inbox::KINDS): the reminder, and to colleagues when added, moved, cancelled. */
+    public const array NOTICES = ['interview_due', 'interview_added', 'interview_moved', 'interview_cancelled'];
 
     /**
      * Plans an interview ($id null) or changes one; nothing is sent. Checks everything itself and throws \DomainException
      * with an English message for the person (the caller translates it with t()).
      *
-     * @param int $applicationId the application of a new one; with $id it must be the interview's own
+     * Colleagues are saved as a difference, so whoever stays keeps their reminder. The ones added and – when the time or the
+     * length changed – the ones staying get a notification (never $by). Whoever saves it inside the reminder window and takes
+     * part is marked reminded: no reminder of what they have just entered.
+     *
+     * @param int $applicationId the application of a new one; with $id it must be the interview's own (0 = any)
      * @param array{starts_at?: string, minutes?: int, place?: string, video_url?: string} $data starts_at = 'Y-m-d H:i' of the site's clock; with $id a missing key keeps the stored value
      * @param list<int>|null $people accounts taking part; null = as they are (only with $id)
      * @param int|null $sequence the sequence the person saw; null only for a new one
@@ -161,23 +177,143 @@ final class Interviews
      */
     public static function save(App $app, ?int $id, int $applicationId, array $data, ?array $people, ?int $sequence, int $by): array
     {
-        throw new \LogicException('Interviews::save() is not written yet.');
+        $db = $app->db();
+        $old = null;
+        if ($id !== null) {
+            $old = self::find($db, $id);
+            if ($old === null || ($applicationId > 0 && $old['application_id'] !== $applicationId)) {
+                throw new \DomainException(self::GONE);
+            }
+            if ($old['status'] !== 'planned' || $sequence !== $old['sequence']) {
+                throw new \DomainException(self::STALE);
+            }
+            if ((string) $old['starts_at'] <= Clock::now()) {
+                throw new \DomainException(self::PAST);
+            }
+            $applicationId = $old['application_id'];
+            $status = (string) $old['application_status'];
+        } else {
+            $status = $db->value('SELECT status FROM {applications} WHERE id = ?', [$applicationId]);
+            if (!is_string($status)) {
+                throw new \DomainException('The application does not exist.');
+            }
+        }
+        if (in_array($status, Applications::DECIDED, true)) {
+            throw new \DomainException(self::DECIDED);
+        }
+        $storedMinutes = $old !== null ? self::minutes((string) $old['starts_at'], (string) $old['ends_at']) : self::DEFAULT_LENGTH;
+        $start = array_key_exists('starts_at', $data) ? self::start((string) $data['starts_at']) : (string) ($old['starts_at'] ?? self::start(''));
+        $minutes = array_key_exists('minutes', $data) ? (int) $data['minutes'] : $storedMinutes;
+        if ($minutes !== $storedMinutes && !in_array($minutes, self::LENGTHS, true)) {
+            throw new \DomainException('Choose a length from the list.');
+        }
+        $place = array_key_exists('place', $data) ? self::line((string) $data['place'], 200) : (string) ($old['place'] ?? '');
+        $video = array_key_exists('video_url', $data) ? self::line((string) $data['video_url'], 500) : (string) ($old['video_url'] ?? '');
+        if ($video !== '' && (!str_starts_with(strtolower($video), 'https://') || filter_var($video, FILTER_VALIDATE_URL) === false)) {
+            throw new \DomainException('The video link must start with https://.');
+        }
+        if ($place === '' && $video === '') {
+            throw new \DomainException('Fill in a place or a video link.');
+        }
+        $moved = $old === null || $start !== $old['starts_at'] || $minutes !== $storedMinutes;
+        if ($moved && ($start <= Clock::now() || $start > Clock::at('+1 year'))) {
+            throw new \DomainException('The interview must start in the future, within a year.');
+        }
+        $end = (new \DateTimeImmutable($start))->modify('+' . $minutes . ' minutes')->format('Y-m-d H:i:s');
+        $stored = $old['people'] ?? [];
+        $chosen = $people === null ? $stored : self::chosen($app, $people, $stored);
+        if ($chosen === []) {
+            throw new \DomainException('Choose at least one colleague.');
+        }
+        $changed = $old === null || $moved || $place !== $old['place'] || $video !== $old['video_url'];
+        $added = array_values(array_diff($chosen, $stored));
+        $removed = array_values(array_diff($stored, $chosen));
+        if ($old !== null && !$changed && $added === [] && $removed === []) {
+            return ['id' => $old['id'], 'tell' => false];
+        }
+        $now = Clock::now();
+        if ($old !== null && $changed && $old['told_state'] === 'queued') {
+            InterviewMail::withdraw($app, [$old['id']]); // a waiting e-mail tells what is no longer true
+        }
+        $id = $db->transaction(function () use ($db, $old, $applicationId, $start, $end, $place, $video, $changed, $added, $removed, $now, $by): int {
+            if ($old === null) {
+                $id = $db->insert('interviews', ['application_id' => $applicationId, 'starts_at' => $start, 'ends_at' => $end, 'place' => $place, 'video_url' => $video,
+                    'uid' => bin2hex(random_bytes(16)), 'created_by' => $by > 0 ? $by : null, 'created_at' => $now, 'updated_at' => $now]);
+            } else {
+                $id = $old['id'];
+                $set = $changed ? ', starts_at = ?, ends_at = ?, place = ?, video_url = ?, sequence = sequence + 1' : '';
+                if ($db->run('UPDATE {interviews} SET updated_at = ?' . $set . " WHERE id = ? AND sequence = ? AND status = 'planned'",
+                    [$now, ...($changed ? [$start, $end, $place, $video] : []), $id, $old['sequence']])->rowCount() !== 1) {
+                    throw new \DomainException(self::STALE);
+                }
+            }
+            foreach ($added as $user) {
+                $db->insert('interview_people', ['interview_id' => $id, 'user_id' => $user]);
+            }
+            if ($removed !== []) {
+                $db->run('DELETE FROM {interview_people} WHERE interview_id = ? AND user_id IN (' . implode(',', $removed) . ')', [$id]);
+            }
+            if (in_array($by, [...$added, ...($old['people'] ?? [])], true) && $now >= self::reminderFrom($start)) {
+                $db->run('UPDATE {interview_people} SET reminded_for = ? WHERE interview_id = ? AND user_id = ?', [$start, $id, $by]);
+            }
+
+            return $id;
+        });
+        Applications::touch($db, $applicationId);
+        $timeMoved = $old !== null && $moved;
+        if ($old === null || $changed) {
+            Applications::log($app, $old === null ? 'interview' : 'interview_change', sprintf('#%d interview %s %s', $applicationId, $old === null ? 'planned' : ($timeMoved ? 'moved' : 'changed'), substr($start, 0, 16)));
+        }
+        foreach ($added as $user) {
+            Inbox::notify($app, $user, 'interview_added', 'interview:' . $id, $by);
+        }
+        if ($timeMoved) {
+            foreach (array_diff($chosen, $added) as $user) {
+                Inbox::notify($app, $user, 'interview_moved', 'interview:' . $id, $by);
+            }
+        }
+
+        return ['id' => $id, 'tell' => $changed];
     }
 
     /**
      * Cancels a planned interview that has not started; nothing is sent. Throws \DomainException as save(), also when
-     * $sequence is no longer the stored one.
+     * $sequence is no longer the stored one. The colleagues taking part are told (never $by).
      *
      * @return bool the applicant should be told (InterviewMail::kind() of the cancelled interview is not null)
      */
     public static function cancel(App $app, int $id, int $sequence, int $by): bool
     {
-        throw new \LogicException('Interviews::cancel() is not written yet.');
+        $db = $app->db();
+        $old = self::find($db, $id) ?? throw new \DomainException(self::GONE);
+        if ($old['status'] !== 'planned' || $old['sequence'] !== $sequence) {
+            throw new \DomainException(self::STALE);
+        }
+        if ((string) $old['starts_at'] <= Clock::now()) {
+            throw new \DomainException(self::PAST);
+        }
+        if ($old['told_state'] === 'queued') {
+            InterviewMail::withdraw($app, [$id]);
+        }
+        $now = Clock::now();
+        if ($db->run("UPDATE {interviews} SET status = 'cancelled', sequence = sequence + 1, cancelled_at = ?, updated_at = ? WHERE id = ? AND sequence = ? AND status = 'planned'",
+            [$now, $now, $id, $sequence])->rowCount() !== 1) {
+            throw new \DomainException(self::STALE);
+        }
+        Applications::touch($db, $old['application_id']);
+        Applications::log($app, 'interview_cancel', sprintf('#%d interview cancelled %s', $old['application_id'], substr((string) $old['starts_at'], 0, 16)));
+        foreach ($old['people'] as $user) {
+            Inbox::notify($app, $user, 'interview_cancelled', 'interview:' . $id, $by);
+        }
+        $cancelled = self::find($db, $id);
+
+        return $cancelled !== null && InterviewMail::kind($cancelled) !== null;
     }
 
     /**
      * Who of the people is taken or away between two moments ('Y-m-d H:i:s'), or can no longer take part: finished sentences
      * through t(), never a customer, a reason of an absence or the applicant of the other interview. A warning, never a block.
+     * Interviews of decided applications do not count; bookings only while Bookings is on.
      *
      * @param list<int> $people
      * @param int $exceptId the interview being looked at (0 = a new one)
@@ -185,15 +321,148 @@ final class Interviews
      */
     public static function conflicts(App $app, array $people, string $start, string $end, int $exceptId = 0): array
     {
-        throw new \LogicException('Interviews::conflicts() is not written yet.');
+        $db = $app->db();
+        $people = array_values(array_unique(array_filter(array_map(intval(...), $people), fn (int $id): bool => $id > 0)));
+        if ($people === []) {
+            return [];
+        }
+        $active = array_map(intval(...), array_column($db->all('SELECT idu FROM {uzivatele} WHERE blokovat = 0 AND idu IN (' . implode(',', $people) . ')'), 'idu'));
+        $span = fn (string $from, string $to): string => substr($from, 11, 5) . '–' . substr($to, 11, 5);
+        $out = [];
+        foreach (array_diff($people, $active) as $user) {
+            $out[] = t('%s can no longer take part – the account is blocked or was removed. Choose someone else.', Assignment::label($db, $user));
+        }
+        if ($active === []) {
+            return $out;
+        }
+        $taken = [];
+        try {
+            $rows = $db->all('SELECT p.user_id, i.starts_at, i.ends_at FROM {interview_people} p JOIN {interviews} i ON i.id = p.interview_id JOIN {applications} a ON a.id = i.application_id'
+                . " WHERE p.user_id IN (" . implode(',', $active) . ") AND i.status = 'planned' AND i.id <> ? AND a.status NOT IN ('hired', 'rejected') AND i.starts_at < ? AND i.ends_at > ?"
+                . ' ORDER BY i.starts_at, i.id', [$exceptId, $end, $start]);
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            $rows = []; // before migration 0148
+        }
+        foreach ($rows as $r) {
+            $taken[(int) $r['user_id']] ??= $span((string) $r['starts_at'], (string) $r['ends_at']);
+        }
+        foreach ($taken as $user => $when) {
+            $out[] = t('%s already has another interview then (%s).', Assignment::label($db, $user), $when);
+        }
+        if (Booking::isOn($app->settings())) {
+            foreach (Booking::busyUsers($db, $active, $start, $end) as $user => $when) {
+                $out[] = t('%s has a booking then (%s).', Assignment::label($db, $user), $when);
+            }
+        }
+        foreach (array_keys(Absences::between($db, $active, substr($start, 0, 10), substr($end, 0, 10))) as $user) {
+            $out[] = t('%s is away that day.', Assignment::label($db, $user));
+        }
+
+        return $out;
     }
 
-    /* ---------- reminders, deletion, places (lane A) ---------- */
+    /** 'Y-m-d H:i' of the site's clock as 'Y-m-d H:i:s'; refuses a malformed value and a time the clocks skip. */
+    private static function start(string $value): string
+    {
+        $value = trim($value);
+        $at = preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/D', $value) === 1 ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $value) : false;
+        $errors = \DateTimeImmutable::getLastErrors();
+        if ($at === false || ($errors !== false && $errors['warning_count'] > 0)) {
+            throw new \DomainException('Choose a date and a time.');
+        }
+        if ($at->format('Y-m-d H:i') !== $value) {
+            throw new \DomainException('This time does not exist on that day (the clocks change).');
+        }
 
-    /** The reminder of the day before to everyone taking part, once per person and start (the job 'tasks'). Returns how many went. */
+        return $at->format('Y-m-d H:i:s');
+    }
+
+    /** Real minutes between two moments of the site's clock (across a change of the clocks too). */
+    private static function minutes(string $start, string $end): int
+    {
+        return (int) round(((new \DateTimeImmutable($end))->getTimestamp() - (new \DateTimeImmutable($start))->getTimestamp()) / 60);
+    }
+
+    /** One line of text: no control characters, at most $max characters. */
+    private static function line(string $value, int $max): string
+    {
+        return mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F\x{2028}\x{2029}]+/u', ' ', $value)), 0, $max);
+    }
+
+    /**
+     * The accounts that may take part: any active one; someone stored already stays even when blocked meanwhile (the
+     * warning asks to choose someone else). In the order given.
+     *
+     * @param list<int> $people
+     * @param list<int> $stored
+     * @return list<int>
+     */
+    private static function chosen(App $app, array $people, array $stored): array
+    {
+        $eligible = Handover::eligible($app->db(), $app->settings(), []);
+
+        return array_values(array_unique(array_filter(array_map(intval(...), $people), fn (int $id): bool => isset($eligible[$id]) || in_array($id, $stored, true))));
+    }
+
+    /* ---------- reminders, deletion, places ---------- */
+
+    /**
+     * The reminder of the day before to everyone taking part, once per person and start (the job 'tasks'): planned, the
+     * application undecided, the feature on, an active account, the start ahead, and now at or after reminderFrom(). The
+     * claim comes first – a run that dies in between loses a reminder, never doubles it. A moved interview reminds again.
+     * Returns how many went.
+     */
     public static function remind(App $app): int
     {
-        throw new \LogicException('Interviews::remind() is not written yet.');
+        if (!Applications::isOn($app->settings())) {
+            return 0;
+        }
+        $db = $app->db();
+        $now = Clock::now();
+        // reminderFrom(start) <= now  <=>  start before the day after tomorrow (from 07:00) or before tomorrow (until then)
+        $until = (new \DateTimeImmutable(substr($now, 0, 10)))->modify(substr($now, 11) >= '07:00:00' ? '+2 days' : '+1 day')->format('Y-m-d H:i:s');
+        try {
+            $due = $db->all('SELECT p.id, p.user_id, i.id AS interview_id, i.starts_at, i.status, i.sequence, i.known_sequence, i.told_sequence, i.told_state, u.jazyk, u.register'
+                . ' FROM {interview_people} p JOIN {interviews} i ON i.id = p.interview_id JOIN {applications} a ON a.id = i.application_id JOIN {uzivatele} u ON u.idu = p.user_id AND u.blokovat = 0'
+                . " WHERE i.status = 'planned' AND a.status NOT IN ('hired', 'rejected') AND i.starts_at > ? AND i.starts_at < ? AND (p.reminded_for IS NULL OR p.reminded_for <> i.starts_at)"
+                . ' ORDER BY i.starts_at, p.id LIMIT 200', [$now, $until]);
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            return 0; // before migration 0148
+        }
+        $sent = 0;
+        foreach ($due as $r) {
+            if ($now < self::reminderFrom((string) $r['starts_at'])
+                || $db->run('UPDATE {interview_people} SET reminded_for = ? WHERE id = ? AND (reminded_for IS NULL OR reminded_for <> ?)', [$r['starts_at'], (int) $r['id'], $r['starts_at']])->rowCount() !== 1) {
+                continue; // another run took it
+            }
+            Inbox::notify($app, (int) $r['user_id'], 'interview_due', 'interview:' . (int) $r['interview_id'], null, self::reminderNote($app, $r));
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    /**
+     * The excerpt of a reminder: for someone who may open Applications, that the applicant was not told (in their
+     * administration language); '' otherwise – never the applicant.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function reminderNote(App $app, array $row): string
+    {
+        if (!Assignment::allowed($app->db(), 'application', (int) $row['user_id'])) {
+            return '';
+        }
+        $text = match (self::applicantState($row)) {
+            'no' => 'The applicant has not been told yet',
+            'outdated' => 'The applicant does not know about the change yet',
+            default => '',
+        };
+
+        return $text === '' ? '' : (string) Language::runWith((string) ($row['jazyk'] ?? '') ?: Language::defaults($app->settings()), fn (): string => t($text), 'admin-',
+            Language::normalizeRegister((string) ($row['register'] ?? '')));
     }
 
     /**
@@ -204,7 +473,22 @@ final class Interviews
      */
     public static function forget(App $app, array $applicationIds): void
     {
-        throw new \LogicException('Interviews::forget() is not written yet.');
+        $applicationIds = array_values(array_unique(array_filter(array_map(intval(...), $applicationIds), fn (int $id): bool => $id > 0)));
+        if ($applicationIds === []) {
+            return;
+        }
+        $db = $app->db();
+        try {
+            $rows = $db->all('SELECT id, told_state FROM {interviews} WHERE application_id IN (' . implode(',', $applicationIds) . ')');
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            return; // before migration 0148
+        }
+        $waiting = array_map(intval(...), array_column(array_filter($rows, fn (array $r): bool => $r['told_state'] === 'queued'), 'id'));
+        if ($waiting !== []) {
+            InterviewMail::withdraw($app, $waiting);
+        }
+        Inbox::forgetTargets($db, array_map(fn (array $r): string => 'interview:' . (int) $r['id'], $rows));
     }
 
     /**
@@ -215,7 +499,20 @@ final class Interviews
      */
     public static function upcomingFor(Db $db, array $applicationIds): array
     {
-        throw new \LogicException('Interviews::upcomingFor() is not written yet.');
+        $applicationIds = array_values(array_unique(array_filter(array_map(intval(...), $applicationIds), fn (int $id): bool => $id > 0)));
+        $out = [];
+        try {
+            foreach (array_chunk($applicationIds, 500) as $chunk) {
+                foreach ($db->all("SELECT application_id, MIN(starts_at) AS next FROM {interviews} WHERE application_id IN (" . implode(',', $chunk) . ") AND status = 'planned' AND starts_at > ? GROUP BY application_id", [Clock::now()]) as $r) {
+                    $out[(int) $r['application_id']] = (string) $r['next'];
+                }
+            }
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            return []; // before migration 0148
+        }
+
+        return $out;
     }
 
     /**
@@ -225,41 +522,91 @@ final class Interviews
      */
     public static function stillPlannedText(Db $db, array $applicationIds): string
     {
-        throw new \LogicException('Interviews::stillPlannedText() is not written yet.');
+        $upcoming = self::upcomingFor($db, $applicationIds);
+        if ($upcoming === []) {
+            return '';
+        }
+
+        return count(array_unique(array_map(intval(...), $applicationIds))) === 1
+            ? t('An interview is still planned for %s – cancel it on the application.', format_date(reset($upcoming), true))
+            : t('%d of them still have a planned interview – open them to cancel it.', count($upcoming));
     }
 
     /**
-     * The places of notifications about interviews (Inbox::places): the date and the position, never the applicant.
+     * The places of notifications about interviews (Inbox::places): the start and the position, never the applicant – a
+     * colleague without Applications gets them too, so they open My work. A cancelled interview keeps its place.
      *
      * @param list<int> $ids
-     * @return array<string, array{kind: string, id: int, title: string, path: string}> 'interview:<id>' => place
+     * @return array<string, array{kind: string, id: int, title: string, starts_at: string, path: string}> 'interview:<id>' => place
      */
     public static function places(Db $db, array $ids): array
     {
-        throw new \LogicException('Interviews::places() is not written yet.');
+        $ids = array_values(array_unique(array_filter(array_map(intval(...), $ids), fn (int $id): bool => $id > 0)));
+        $out = [];
+        try {
+            foreach ($ids === [] ? [] : $db->all('SELECT i.id, i.starts_at, a.job_title FROM {interviews} i JOIN {applications} a ON a.id = i.application_id WHERE i.id IN (' . implode(',', $ids) . ')') as $r) {
+                $out['interview:' . (int) $r['id']] = ['kind' => 'interview', 'id' => (int) $r['id'], 'title' => (string) $r['job_title'], 'starts_at' => (string) $r['starts_at'],
+                    'path' => 'admin.php?module=my_work#interview-' . (int) $r['id']];
+            }
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            // before migration 0148
+        }
+
+        return $out;
     }
 
-    /* ---------- pure (lane A) ---------- */
+    /* ---------- pure ---------- */
 
     /**
-     * What the applicant knows of the interview as it is now (the key applicant_told of the MCP tools). Pure.
+     * What the applicant knows of the interview as it is now (the key applicant_told of the MCP tools): no (never told, or
+     * a cancelled one they never knew of), queued (an e-mail waits), sent or known (they know the current state – by e-mail,
+     * or a person marked it), failed (the last e-mail about the current state probably did not go out), outdated (they know
+     * an older state). Pure.
      *
      * @param array<string, mixed> $interview
      * @return 'no'|'queued'|'sent'|'failed'|'known'|'outdated'
      */
     public static function applicantState(array $interview): string
     {
-        throw new \LogicException('Interviews::applicantState() is not written yet.');
+        $told = $interview['told_state'] ?? null;
+        if ($told === 'queued') {
+            return 'queued';
+        }
+        $sequence = (int) $interview['sequence'];
+        $known = isset($interview['known_sequence']) ? (int) $interview['known_sequence'] : null;
+        $failedNow = $told === 'failed' && (int) ($interview['told_sequence'] ?? -1) === $sequence;
+        if ($known === $sequence) {
+            return $told === 'known' ? 'known' : 'sent';
+        }
+        if ($failedNow) {
+            return 'failed';
+        }
+        if ($known === null) {
+            return $told === 'failed' && ($interview['status'] ?? '') === 'planned' ? 'failed' : 'no';
+        }
+
+        return 'outdated';
     }
 
     /**
-     * The same as a sentence for the screens, through t(). Pure.
+     * The same as a sentence for the screens, through t(); '' for a cancelled interview the applicant never knew of. Pure
+     * apart from the dictionaries.
      *
      * @param array<string, mixed> $interview
      */
     public static function applicantLabel(array $interview): string
     {
-        throw new \LogicException('Interviews::applicantLabel() is not written yet.');
+        $cancelled = ($interview['status'] ?? '') === 'cancelled';
+
+        return match (self::applicantState($interview)) {
+            'no' => $cancelled ? '' : t('The applicant has not been invited yet'),
+            'queued' => t('E-mail waiting in the mail queue'),
+            'sent' => t('Applicant told by e-mail on %s', format_date((string) ($interview['told_at'] ?? ''), true)),
+            'known' => t('The applicant knows (marked on %s)', format_date((string) ($interview['told_at'] ?? ''), true)),
+            'failed' => t('The e-mail probably did not go out – send it again or call'),
+            'outdated' => $cancelled ? t('The applicant does not know it was cancelled yet') : t('The applicant does not know about the change yet'),
+        };
     }
 
     /**
@@ -271,12 +618,28 @@ final class Interviews
      */
     public static function week(array $events, string $day, string $today): array
     {
-        throw new \LogicException('Interviews::week() is not written yet.');
+        $at = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day) === 1 ? \DateTimeImmutable::createFromFormat('!Y-m-d', $day) : false;
+        if ($at === false || $at->format('Y-m-d') !== $day || (int) $at->format('Y') < 2000 || (int) $at->format('Y') > 2100) {
+            $at = \DateTimeImmutable::createFromFormat('!Y-m-d', $today) ?: new \DateTimeImmutable('today');
+        }
+        $monday = $at->modify('-' . ((int) $at->format('N') - 1) . ' days');
+        $byDay = [];
+        foreach ($events as $e) {
+            $byDay[(string) $e['date']][] = $e;
+        }
+        $week = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d = $monday->modify('+' . $i . ' days');
+            $date = $d->format('Y-m-d');
+            $week[] = ['date' => $date, 'day' => (int) $d->format('j'), 'in_month' => true, 'today' => $date === $today, 'events' => $byDay[$date] ?? []];
+        }
+
+        return ['from' => $week[0]['date'], 'to' => $week[6]['date'], 'previous' => $monday->modify('-7 days')->format('Y-m-d'), 'next' => $monday->modify('+7 days')->format('Y-m-d'), 'weeks' => [$week]];
     }
 
     /** From when an interview is reminded of: 07:00 of the day before ('Y-m-d H:i:s'). Pure. */
     public static function reminderFrom(string $start): string
     {
-        throw new \LogicException('Interviews::reminderFrom() is not written yet.');
+        return (new \DateTimeImmutable(substr($start, 0, 10)))->modify('-1 day')->format('Y-m-d') . ' 07:00:00';
     }
 }

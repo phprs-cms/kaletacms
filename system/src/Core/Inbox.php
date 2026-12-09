@@ -34,6 +34,7 @@ final class Inbox
         'quote_prepared', // 3.42: a draft quote was prepared from a new enquiry about products (Core\QuoteIntake::prepareDraft) – never an amount
         'deputy_named', 'absence_added', // 3.47 (N166): named as deputy / an administrator recorded my absence (Core\Absences::announce) – the days only, no target
         'reply_failed', // 4.0.4: a reply to an enquiry or a quote the person sent could not be delivered (Core\ReplyGivenUp, target 'enquiry:<id>' | 'quote:<id>')
+        'interview_due', 'interview_added', 'interview_moved', 'interview_cancelled', // 4.0.8: an interview one takes part in is coming up / one was added to it, it moved, it was cancelled (Core\Interviews, target 'interview:<id>' – never the applicant)
         'form_unreachable']; // 3.50.1: a published job application form can no longer be reached (Builder\ApplicationFormWatch – target "form:page:<id>" | "form:popup:<id>", opens Applications)
 
     /**
@@ -335,7 +336,7 @@ final class Inbox
      */
     public static function switchedOff(Settings $settings, string $kind): bool
     {
-        $feature = ['contact' => 'customers', 'company' => 'customers', 'deal' => 'pipeline', 'applications' => Applications::EXTENSION][$kind] ?? '';
+        $feature = ['contact' => 'customers', 'company' => 'customers', 'deal' => 'pipeline', 'applications' => Applications::EXTENSION, 'interview' => Applications::EXTENSION][$kind] ?? '';
 
         return $feature !== '' && !Extensions::isEnabled($settings, $feature);
     }
@@ -390,6 +391,9 @@ final class Inbox
         if (isset($ids['application'])) {
             $out += Applications::places($db, $ids['application']); // 3.34: a job application, by its number and position only
         }
+        if (isset($ids['interview'])) {
+            $out += Interviews::places($db, $ids['interview']); // 4.0.8: the start and the position – it opens My work, also for someone without Applications
+        }
         if (isset($ids['quote'])) {
             $out += QuoteDelivery::places($db, $ids['quote']); // 3.38: a quote, by its number only – never an amount or the customer
         }
@@ -430,13 +434,14 @@ final class Inbox
 
     /**
      * A target string as [kind, id] – "enquiry:12", "page:5", "item:9", "task:3" (3.27), "contact:4", "company:2" (3.28),
-     * "fleet_site:4", "fleet_customer:2" (3.30: console tasks, calendar reminders), "deal:7" (3.31), "application:5" (3.34); null for anything else. Pure.
+     * "fleet_site:4", "fleet_customer:2" (3.30: console tasks, calendar reminders), "deal:7" (3.31), "application:5" (3.34), "interview:3" (4.0.8);
+     * null for anything else. Pure.
      *
      * @return array{0: string, 1: int}|null
      */
     public static function parse(string $target): ?array
     {
-        return preg_match('/^(enquiry|page|item|task|contact|company|fleet_site|fleet_customer|deal|application|quote):([1-9]\d{0,9})$/D', $target, $m) === 1 ? [$m[1], (int) $m[2]] : null;
+        return preg_match('/^(enquiry|page|item|task|contact|company|fleet_site|fleet_customer|deal|application|quote|interview):([1-9]\d{0,9})$/D', $target, $m) === 1 ? [$m[1], (int) $m[2]] : null;
     }
 
     /**
@@ -463,9 +468,19 @@ final class Inbox
             'deputy_named' => t('%s named you as deputy', $actor), // 3.47 (N166)
             'absence_added' => t('%s recorded an absence for you', $actor),
             'form_unreachable' => t('A job application form can no longer be reached on the site'), // 3.50.1: the excerpt names the page or the pop-up
-            'reply_failed' => t('An e-mail to the customer could not be delivered'), // 4.0.4
+            'reply_failed' => t('An e-mail could not be delivered'), // 4.0.4; 4.0.8: also a reply to an applicant – no longer "customer"
+            'interview_due' => t('An interview is coming up'), // 4.0.8
+            'interview_added' => t('%s added you to an interview', $actor),
+            'interview_moved' => t('%s moved an interview you take part in', $actor),
+            'interview_cancelled' => t('%s cancelled an interview you take part in', $actor),
             default => $kind,
         };
+    }
+
+    /** 4.0.8: the start of an interview as a notification names it – the day in words and the time; '' for nothing. */
+    private static function when(string $start): string
+    {
+        return $start === '' ? '' : format_date_long(substr($start, 0, 10)) . ', ' . substr($start, 11, 5);
     }
 
     /** 3.42: the line of a stand-in's copy, in the current language: "You are standing in for Jana, who is away." Pure. */
@@ -497,6 +512,8 @@ final class Inbox
             'quote' => t('Quote %s', (string) $place['title']), // 3.38: the number only
             'account' => t('My account'), // 3.47 (N166): a note about an absence
             'applications' => t('Applications'), // 3.50.1: an application form that can no longer be reached
+            // 4.0.8: the start and the position – never the applicant (colleagues without Applications get it too)
+            'interview' => t('Interview on %s · %s', self::when((string) $place['starts_at']), (string) $place['title'] !== '' ? (string) $place['title'] : t('no position')),
             default => t('(no longer available)'),
         };
     }
@@ -530,7 +547,8 @@ final class Inbox
                 'quote_expired' => t('Quote expired: %s', $where),
                 'quote_accepted' => t('Quote accepted: %s', $where),
                 'quote_declined' => t('Quote declined: %s', $where),
-                'reply_failed' => t('E-mail to the customer not delivered: %s', $where), // 4.0.4: the number only
+                'reply_failed' => t('E-mail not delivered: %s', $where), // 4.0.4: the number only; 4.0.8: neutral, also an applicant
+                'interview_due' => t('Interview on %s: %s', self::when((string) ($place['starts_at'] ?? '')), (string) ($place['title'] ?? '') !== '' ? (string) $place['title'] : t('no position')), // 4.0.8
                 default => self::what($note['kind'], $note['actor_name']),
             };
             $text = (($note['standing_in_for'] ?? '') !== '' ? self::standingIn((string) $note['standing_in_for']) . "\n\n" : '')
@@ -643,7 +661,11 @@ final class Inbox
                 }
             }
 
-            return $deleted + self::forgetTargets($db, array_values(array_filter($targets, fn (string $t): bool => !isset($existing[$t]))));
+            $deleted += self::forgetTargets($db, array_values(array_filter($targets, fn (string $t): bool => !isset($existing[$t]))));
+            // 4.0.8: about interviews that are gone (an application deleted by a path that did not call Interviews::forget)
+            $interviews = array_map(fn (array $r): string => (string) $r['target'], $db->all("SELECT DISTINCT target FROM {notifications} WHERE target LIKE 'interview:%'"));
+
+            return $deleted + ($interviews === [] ? 0 : self::forgetTargets($db, array_values(array_diff($interviews, array_keys(Interviews::places($db, array_map(fn (string $t): int => self::parse($t)[1] ?? 0, $interviews)))))));
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
             return 0;
