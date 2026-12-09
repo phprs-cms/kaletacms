@@ -415,16 +415,27 @@ final class DesignSystem
     }
 
     /**
-     * Fonts Kaleta bundles (4.0.8): Front\SiteIdentity key => [family, weight range, [file => unicode-range]] – the files
-     * of image/pisma, the same ones the admin uses (image/pismo.css), served by the site itself. css() writes their
-     * @font-face only when the heading or text font is one of them (nothing unused gets a style, and a site that never
-     * picked one renders as before); fontPreloads() preloads only the first file, the Latin one.
+     * Fonts Kaleta bundles (4.0.8): Front\SiteIdentity key => [family, weight range, [file => unicode-range], file to preload]
+     * – the files of image/pisma, the same ones the admin uses (image/pismo.css), served by the site itself. css() writes
+     * their @font-face only when the heading or text font is one of them (nothing unused gets a style, and a site that never
+     * picked one renders as before); the browser downloads only the files whose range the page's text touches.
+     * fontPreloads() preloads only the Latin file. Google Sans is the default of new sites in every language, so it comes
+     * with the scripts of Kaleta's languages (FontScripts): Arabic, Hebrew, Cyrillic, Greek and Vietnamese next to Latin
+     * (the Google Fonts subsets). Latin is declared last: where ranges overlap, the face declared last is tried first, so
+     * Latin text never pulls in another file.
      */
     public const array BUNDLED = [
         'google-sans' => ['Google Sans', '400 700', [
-            'image/pisma/google-sans-latin.woff2' => 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+            'image/pisma/google-sans-arabic.woff2' => 'U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC',
+            'image/pisma/google-sans-hebrew.woff2' => 'U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F',
+            'image/pisma/google-sans-cyrillic-ext.woff2' => 'U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F',
+            'image/pisma/google-sans-cyrillic.woff2' => 'U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116',
+            'image/pisma/google-sans-greek-ext.woff2' => 'U+1F00-1FFF',
+            'image/pisma/google-sans-greek.woff2' => 'U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF',
+            'image/pisma/google-sans-vietnamese.woff2' => 'U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB',
             'image/pisma/google-sans-latin-ext.woff2' => 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
-        ]],
+            'image/pisma/google-sans-latin.woff2' => 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+        ], 'image/pisma/google-sans-latin.woff2'],
     ];
 
     /**
@@ -459,7 +470,7 @@ final class DesignSystem
         $files = [];
         foreach (['pismo_text' => false, 'pismo_titulky' => true] as $key => $forHeadings) {
             if (isset(self::BUNDLED[$ds[$key] ?? ''])) {
-                $files[(string) array_key_first(self::BUNDLED[$ds[$key]][2])] = true;
+                $files[self::BUNDLED[$ds[$key]][3]] = true;
             } elseif (preg_match('/^vlastni-([1-3])$/D', (string) ($ds[$key] ?? ''), $m) && isset($ds['vlastni_pisma'][(int) $m[1] - 1])) {
                 $font = $ds['vlastni_pisma'][(int) $m[1] - 1];
                 $file = $forHeadings && $font['tucny'] !== '' ? $font['tucny'] : $font['soubor'];

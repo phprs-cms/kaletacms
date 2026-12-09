@@ -28,12 +28,13 @@ final class FontScripts
     /**
      * The scripts each offered stack covers besides Latin, by the fonts named before the generic fallback: the device's
      * system font (system-ui) has every script on every current system; Georgia, Helvetica and Arial, Menlo and Consolas,
-     * Cambria have Cyrillic and Greek; Bodoni, the rounded faces and the bundled Google Sans have Latin only.
+     * Cambria have Cyrillic and Greek; the bundled Google Sans has its own files of all four (4.0.8); Bodoni and the rounded
+     * faces have Latin only.
      */
     public const array STACKS = [
         'vychozi' => ['arabic', 'hebrew', 'cyrillic', 'greek'],
         'moderni' => ['arabic', 'hebrew', 'cyrillic', 'greek'],
-        'google-sans' => [], // 4.0.8: the bundled files are cut to Latin and Latin Extended (image/pisma)
+        'google-sans' => ['arabic', 'hebrew', 'cyrillic', 'greek'], // 4.0.8: the bundled subsets (image/pisma, DesignSystem::BUNDLED)
         'grotesk' => ['cyrillic', 'greek'],
         'klasicke' => ['cyrillic', 'greek'],
         'patkove' => ['cyrillic', 'greek'],
