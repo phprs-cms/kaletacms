@@ -240,6 +240,8 @@ settings_form_as() { # <jar> <tab> <file>: settings_form of 0060 for another ses
 # config.php). Each busy list stays under its budget, and 30 more customers, deals and enquiries do not add one statement –
 # the cheapest guard against a query per row (N+1) creeping into a list
 admin_queries() { curl -s -b "$JAR" -D - -o /dev/null "$B/admin.php?$1" | tr -d '\r' | sed -n 's/^[Xx]-[Kk]aleta-[Qq]ueries: //p'; }
+# applications_get <query>: an Applications page as the administrator into $WORK/response; prints the HTTP code (4.0.8: 6530, 6550)
+applications_get() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=applications&$1"; }
 app_db_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $db = $app->db(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 app_tz_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); $app->applyTimezone(); $a = array_slice($argv, 1); '"$1" -- "${@:2}"); }
 # the count of one cell of the summary table: r341a_cell <file> <data-person> <count>

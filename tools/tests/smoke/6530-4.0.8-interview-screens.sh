@@ -16,7 +16,6 @@ curl -s -c "$M6530_JK" -b "$M6530_JK" -o "$WORK/response" "$B/admin.php"; curl -
 
 M6530_A=$(sq "INSERT INTO ka_applications (received_at, job_title, name, email, data, status, status_at, last_activity_at) VALUES ('$(site_time)', 'Welder M6530', 'Olivia Hartwell-Montgomery', 'olivia-m6530@example.com', '[]', 'reviewed', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID()")
 M6530_DAY=$(site_time '+9 days' 'Y-m-d')
-m6530_get() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=applications&$1"; }
 # m6530_post <action> <fields…>: the form token from the page last fetched; prints where it leads
 m6530_post() { local action="$1"; shift; curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=applications&action=$action" -d "_csrf=$(csrf)" "$@"; }
 m6530_has() { grep -qF -- "$1" "$WORK/response" && echo 1 || echo 0; } # the text as written, never a pattern
@@ -25,14 +24,14 @@ m6530_mails() { local n=0 f; for f in "$MAIL_SINK_DIR"/*.eml; do [ -f "$f" ] && 
 # the panel and one tap to plan: the record bar, the tab and the status Invited in the list
 check "4.0.8 screens: the application shows the panel Interviews with nothing planned and Plan an interview" 200 "/admin.php?module=applications&action=detail&id=$M6530_A" 'data-interviews-none'
 expect "4.0.8 screens: Plan an interview in the record bar and in the panel; the tab Interviews and the status Invited" \
-  "$(m6530_has 'data-record-interview')|$(m6530_has 'data-interview-plan')|$(m6530_get "action=list" > /dev/null; m6530_has 'action=interviews')|$(m6530_has 'status=invited')" "1|1|1|1"
+  "$(m6530_has 'data-record-interview')|$(m6530_has 'data-interview-plan')|$(applications_get "action=list" > /dev/null; m6530_has 'action=interviews')|$(m6530_has 'status=invited')" "1|1|1|1"
 check "4.0.8 screens: the planning form starts with the address from Business details and the planner ticked" 200 "/admin.php?module=applications&action=interview&application=$M6530_A" 'value="Mill Lane 4, 602 00 Brno"'
 expect "4.0.8 screens: … Kim is offered and marked as without access to Applications; nothing is sent yet" \
   "$(grep -c "value=\"$M6530_ADMIN\" checked" "$WORK/response")|$(m6530_has 'Kim Colleague M6530')|$(m6530_has 'without access to Applications')|$(m6530_has 'Nothing is sent yet.')" "1|1|1|1"
 
 # a refused save comes back as written, with the reason
 M6530_TO=$(m6530_post interview_save -d "application=$M6530_A" -d date=2001-01-01 -d time=10:00 -d minutes=60 -d place=Boardroom-M6530 -d "people[]=$M6530_ADMIN")
-m6530_get "action=interview&application=$M6530_A" > /dev/null
+applications_get "action=interview&application=$M6530_A" > /dev/null
 expect "4.0.8 screens: a past date is refused – the form again, the place kept, the reason shown, nothing stored" \
   "${M6530_TO##*action=}|$(m6530_has 'value="Boardroom-M6530"')|$(m6530_has 'The interview must start in the future, within a year.')|$(sq "SELECT COUNT(*) FROM ka_interviews WHERE application_id = $M6530_A")" "interview&application=$M6530_A|1|1|0"
 
@@ -47,7 +46,7 @@ expect "4.0.8 screens: … the recipient, the calendar file, the status after se
   "$(m6530_has 'olivia-m6530@example.com')|$(m6530_has 'interview.ics')|$(m6530_has 'the status changes to Invited to interview')|$(m6530_has 'data-interview-told')" "1|1|1|1"
 M6530_SEQ=$(sq "SELECT CONCAT('sequence=', sequence, '&told_count=', told_count) FROM ka_interviews WHERE id = $M6530_I")
 M6530_TO=$(m6530_post interview_send -d "id=$M6530_I" -d "$M6530_SEQ" -d "subject=Interview M6530" --data-urlencode "text=Dear Olivia, see you on $M6530_DAY.")
-m6530_get "action=detail&id=$M6530_A" > /dev/null
+applications_get "action=detail&id=$M6530_A" > /dev/null
 expect "4.0.8 screens: sent once – back on the application with the message, the status Invited, the applicant knows" \
   "${M6530_TO##*action=}|$(m6530_mails olivia-m6530@example.com)|$(sq "SELECT status FROM ka_applications WHERE id = $M6530_A")|$(m6530_has 'The e-mail was sent to olivia-m6530@example.com.')|$(m6530_has 'data-interview-applicant="sent"')" \
   "detail&id=$M6530_A#interviews|1|invited|1|1"
@@ -57,39 +56,39 @@ M6530_TO=$(m6530_post interview_send -d "id=$M6530_I" -d "$M6530_SEQ" -d "subjec
 expect "4.0.8 screens: the same form sent twice sends nothing more" "${M6530_TO##*action=}|$(m6530_mails olivia-m6530@example.com)" "detail&id=$M6530_A#interviews|1"
 
 # the calendar: the week of the interview, the month, the filters, a wrong date or view
-m6530_get "action=interviews&date=$M6530_DAY" > /dev/null
+applications_get "action=interviews&date=$M6530_DAY" > /dev/null
 expect "4.0.8 calendar: the week shows the time, the applicant, the position and the colleagues, linked to the application" \
   "$(m6530_has 'data-interviews-count="1"')|$(m6530_has '<strong>10:00</strong> <bdi>Olivia Hartwell-Montgomery</bdi>')|$(m6530_has 'Welder M6530')|$(m6530_has 'Kim Colleague M6530')|$(m6530_has "action=detail&amp;id=$M6530_A#interviews")" "1|1|1|1|1"
 expect "4.0.8 calendar: the month, the filters No position and Kim keep it; another colleague, another position or the week before show none" \
-  "$(m6530_get "action=interviews&view=month&date=$M6530_DAY" > /dev/null; m6530_has 'data-interviews-count="1"')|$(m6530_get "action=interviews&date=$M6530_DAY&job=none&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="1"')|$(m6530_get "action=interviews&date=$M6530_DAY&person=me" > /dev/null; m6530_has 'data-interviews-count="1"')|$(m6530_get "action=interviews&date=$M6530_DAY&job=987654" > /dev/null; m6530_has 'data-interviews-count="0"')|$(m6530_get "action=interviews&date=$(php -r 'echo date("Y-m-d", strtotime($argv[1] . " -7 days"));' -- "$M6530_DAY")&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="0"')" \
+  "$(applications_get "action=interviews&view=month&date=$M6530_DAY" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&job=none&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&person=me" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&job=987654" > /dev/null; m6530_has 'data-interviews-count="0"')|$(applications_get "action=interviews&date=$(php -r 'echo date("Y-m-d", strtotime($argv[1] . " -7 days"));' -- "$M6530_DAY")&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="0"')" \
   "1|1|1|1|1"
-m6530_get "action=interviews&date=$(site_time '+400 days' 'Y-m-d')" > /dev/null
+applications_get "action=interviews&date=$(site_time '+400 days' 'Y-m-d')" > /dev/null
 expect "4.0.8 calendar: an empty week says so and where to plan" "$(m6530_has 'No interviews in this week.')|$(m6530_has 'Plan one on an application.')" "1|1"
 expect "4.0.8 calendar: a wrong date or view falls back to the current week" \
-  "$(m6530_get "action=interviews&date=2026-13-45&view=year")|$(m6530_has 'data-interviews-calendar="week"')|$(m6530_has 'aria-current="date"')" "200|1|1"
+  "$(applications_get "action=interviews&date=2026-13-45&view=year")|$(m6530_has 'data-interviews-calendar="week"')|$(m6530_has 'aria-current="date"')" "200|1|1"
 
 # the board: seven columns, the card names the interview
 check "4.0.8 board: the column Invited and the interview on the card" 200 "/admin.php?module=applications&action=board&job=none" 'data-board-interview'
 expect "4.0.8 board: seven columns" "$(grep -c 'data-board-status=' "$WORK/response")" "7"
 
 # a change of the time leads to the e-mail about the change; the applicant already knows keeps the status
-m6530_get "action=interview&id=$M6530_I" > /dev/null
+applications_get "action=interview&id=$M6530_I" > /dev/null
 M6530_TO=$(m6530_post interview_save -d "id=$M6530_I" -d "application=$M6530_A" -d "sequence=$(sq "SELECT sequence FROM ka_interviews WHERE id = $M6530_I")" -d "date=$M6530_DAY" -d time=14:30 -d minutes=45 -d place=Boardroom-M6530 -d "people[]=$M6530_ADMIN" -d "people[]=$M6530_KIM")
 check "4.0.8 screens: a moved interview offers the e-mail about the change" 200 "/admin.php?module=applications&action=interview_mail&id=$M6530_I" 'data-interview-mail="change"'
 expect "4.0.8 screens: … the status stays Invited when it is sent" "${M6530_TO##*action=}|$(m6530_has 'The status stays Invited to interview.')" "interview_mail&id=$M6530_I|1"
 M6530_TO=$(m6530_post interview_told -d "id=$M6530_I" -d "$(sq "SELECT CONCAT('sequence=', sequence, '&told_count=', told_count) FROM ka_interviews WHERE id = $M6530_I")")
 expect "4.0.8 screens: the applicant already knows – nothing sent, the status stays" "${M6530_TO##*action=}|$(m6530_mails olivia-m6530@example.com)|$(sq "SELECT CONCAT(status, '|', (SELECT told_state FROM ka_interviews WHERE id = $M6530_I)) FROM ka_applications WHERE id = $M6530_A")" "detail&id=$M6530_A#interviews|1|invited|known"
 # only the colleagues change: back on the application, nothing to tell
-m6530_get "action=interview&id=$M6530_I" > /dev/null
+applications_get "action=interview&id=$M6530_I" > /dev/null
 M6530_TO=$(m6530_post interview_save -d "id=$M6530_I" -d "application=$M6530_A" -d "sequence=$(sq "SELECT sequence FROM ka_interviews WHERE id = $M6530_I")" -d "date=$M6530_DAY" -d time=14:30 -d minutes=45 -d place=Boardroom-M6530 -d "people[]=$M6530_ADMIN")
 expect "4.0.8 screens: only the colleagues changed – back on the application" "${M6530_TO##*action=}|$(sq "SELECT COUNT(*) FROM ka_interview_people WHERE interview_id = $M6530_I")" "detail&id=$M6530_A#interviews|1"
 check "4.0.8 screens: the calendar file to attach by hand" 200 "/admin.php?module=applications&action=interview_ics&id=$M6530_I" 'BEGIN:VCALENDAR'
 
 # rejected with an interview ahead: the message says so, the panel warns, Plan is gone; the interview stays
 M6530_PLANNED=$(app_db_php 'Kaleta\Core\Language::set("en", "admin-"); echo Kaleta\Core\Interviews::stillPlannedText($db, [(int) $a[0]]);' "$M6530_A")
-m6530_get "action=detail&id=$M6530_A" > /dev/null
+applications_get "action=detail&id=$M6530_A" > /dev/null
 m6530_post status -d "id=$M6530_A" -d status=rejected -d reject_reason=other > /dev/null
-m6530_get "action=detail&id=$M6530_A" > /dev/null
+applications_get "action=detail&id=$M6530_A" > /dev/null
 expect "4.0.8 decision: rejecting says an interview is still planned, the panel warns and offers no new one; nothing is cancelled" \
   "$([ -n "$M6530_PLANNED" ] && m6530_has "$M6530_PLANNED")|$(m6530_has 'data-interview-decided')|$(m6530_has 'data-interview-plan')|$(sq "SELECT status FROM ka_interviews WHERE id = $M6530_I")" "1|1|0|planned"
 expect "4.0.8 decision: the delete confirmation names the interview; Cancel stays, Change is gone" "$(m6530_has 'is deleted too and the applicant is not told')|$(m6530_has 'data-interview-cancel')|$(m6530_has 'data-interview-change')" "1|1|0"
@@ -98,15 +97,15 @@ expect "4.0.8 decision: the board's answer says it too" "$(php -r 'echo str_cont
 check "4.0.8 decision: a decided application cannot plan a new interview" 302 "/admin.php?module=applications&action=interview&application=$M6530_A"
 
 # cancelled: the applicant knew, so the e-mail about it is offered; then Past/Cancelled in Earlier
-m6530_get "action=detail&id=$M6530_A" > /dev/null
+applications_get "action=detail&id=$M6530_A" > /dev/null
 M6530_TO=$(m6530_post interview_cancel -d "id=$M6530_I" -d "sequence=$(sq "SELECT sequence FROM ka_interviews WHERE id = $M6530_I")")
 check "4.0.8 cancel: cancelling offers to tell the applicant" 200 "/admin.php?module=applications&action=interview_mail&id=$M6530_I" 'data-interview-mail="cancellation"'
-expect "4.0.8 cancel: … the interview is cancelled and leaves the calendar" "${M6530_TO##*action=}|$(sq "SELECT status FROM ka_interviews WHERE id = $M6530_I")|$(m6530_get "action=interviews&date=$M6530_DAY" > /dev/null; m6530_has 'data-interviews-count="0"')" "interview_mail&id=$M6530_I|cancelled|1"
+expect "4.0.8 cancel: … the interview is cancelled and leaves the calendar" "${M6530_TO##*action=}|$(sq "SELECT status FROM ka_interviews WHERE id = $M6530_I")|$(applications_get "action=interviews&date=$M6530_DAY" > /dev/null; m6530_has 'data-interviews-count="0"')" "interview_mail&id=$M6530_I|cancelled|1"
 
 # only people with Applications: Kim gets 403 on every screen and save; a missing interview is 404
 expect "4.0.8 access: without Applications every interview screen is refused" \
   "$(for q in "action=interviews" "action=interview&application=$M6530_A" "action=interview_mail&id=$M6530_I" "action=interview_ics&id=$M6530_I"; do curl -s -b "$M6530_JK" -o /dev/null -w '%{http_code} ' "$B/admin.php?module=applications&$q"; done)" "403 403 403 403 "
-expect "4.0.8 access: a missing interview" "$(m6530_get "action=interview&id=987654321")|$(m6530_get "action=interview_ics&id=987654321")" "404|404"
+expect "4.0.8 access: a missing interview" "$(applications_get "action=interview&id=987654321")|$(applications_get "action=interview_ics&id=987654321")" "404|404"
 
 sq "DELETE FROM ka_applications WHERE id = $M6530_A; DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $M6530_KIM; DELETE FROM ka_uzivatele WHERE idu = $M6530_KIM;
   DELETE FROM ka_notifications WHERE id > $M6530_NOTE; DELETE FROM ka_posta WHERE idp > $M6530_MAIL; DELETE FROM ka_events WHERE id > $M6530_EVENT; DELETE FROM ka_protokol WHERE idp > $M6530_LOG;
