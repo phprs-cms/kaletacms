@@ -92,7 +92,7 @@ m6530_post status -d "id=$M6530_A" -d status=rejected -d reject_reason=other > /
 m6530_get "action=detail&id=$M6530_A" > /dev/null
 expect "4.0.8 decision: rejecting says an interview is still planned, the panel warns and offers no new one; nothing is cancelled" \
   "$([ -n "$M6530_PLANNED" ] && m6530_has "$M6530_PLANNED")|$(m6530_has 'data-interview-decided')|$(m6530_has 'data-interview-plan')|$(sq "SELECT status FROM ka_interviews WHERE id = $M6530_I")" "1|1|0|planned"
-expect "4.0.8 decision: the delete confirmation names the interview" "$(m6530_has 'is deleted too and the applicant is not told')" "1"
+expect "4.0.8 decision: the delete confirmation names the interview; Cancel stays, Change is gone" "$(m6530_has 'is deleted too and the applicant is not told')|$(m6530_has 'data-interview-cancel')|$(m6530_has 'data-interview-change')" "1|1|0"
 M6530_JSON=$(curl -s -b "$JAR" -c "$JAR" -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6530_A" -d status=hired -d format=json)
 expect "4.0.8 decision: the board's answer says it too" "$(php -r 'echo str_contains(json_decode($argv[1], true)["zprava"] ?? "", $argv[2]) ? 1 : 0;' -- "$M6530_JSON" "$M6530_PLANNED")" "1"
 check "4.0.8 decision: a decided application cannot plan a new interview" 302 "/admin.php?module=applications&action=interview&application=$M6530_A"

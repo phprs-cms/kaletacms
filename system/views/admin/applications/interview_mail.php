@@ -58,7 +58,7 @@ $where = implode(' · ', array_filter([trim((string) $interview['place']), trim(
 		    $hasSignature => t('Sent from the site’s address; when the applicant answers, it comes to you (%s). Your e-mail signature from My account is added below the text.', $replyTo),
 		    default => t('Sent from the site’s address; when the applicant answers, it comes to you (%s). You have no e-mail signature yet, so the reply goes without one – see My account → My e-mail signature.', $replyTo),
 		}) ?></span></div></div>
-	<div class="radek"><span class="popisek"><?= e(t('Attached')) ?></span><div><?= e(t('Attached: interview.ics – the applicant adds the interview to their calendar.')) ?></div></div>
+	<p data-interview-attached><?= e(t('Attached: interview.ics – the applicant adds the interview to their calendar.')) ?></p>
 	<p class="napoveda" data-interview-status-after><?= e($mail['status_after'] !== null ? t('After sending, the status changes to Invited to interview – also when the e-mail has to wait in the mail queue.')
 	    : t('The status stays %s.', t(Applications::STATUS_LABELS[(string) $interview['application_status']] ?? (string) $interview['application_status']))) ?></p>
 	<p class="tlacitka"><button class="tl" type="submit"><?= e(t('Send the e-mail')) ?></button> <a class="navigace" href="<?= e($module->url('detail', ['id' => $applicationId])) ?>#interviews"><?= e(t('Not now')) ?></a></p>

@@ -30,13 +30,15 @@ $item = function (array $i) use ($module, $csrf, $states, $when, $interviews): v
 <?php foreach ($i['warnings'] as $warning): ?>
 		<p class="hlaska hlaska-varovani pohovor-varovani" data-interview-warning><?= e($warning) ?></p>
 <?php endforeach ?>
-<?php if ($i['write'] || $i['change']): ?>
+<?php if ($i['write'] || $i['cancel']): ?>
 		<div class="pohovor-akce">
 <?php if ($i['write']): ?>
 			<a class="tl" href="<?= e($module->url('interview_mail', ['id' => (int) $i['id']])) ?>" data-interview-write><?= e(t('Write to the applicant')) ?></a>
 <?php endif ?>
 <?php if ($i['change']): ?>
 			<a class="navigace" href="<?= e($module->url('interview', ['id' => (int) $i['id']])) ?>" data-interview-change><?= e(t('Change')) ?></a>
+<?php endif ?>
+<?php if ($i['cancel']): ?>
 			<form method="post" action="<?= e($module->url('interview_cancel')) ?>" data-interview-cancel data-potvrdit="<?= e(t('Cancel this interview? Nothing is sent – on the next screen you can tell the applicant.')) ?>">
 				<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><input type="hidden" name="sequence" value="<?= (int) $i['sequence'] ?>">
 				<button class="navigace nebezpecne" type="submit"><?= e(t('Cancel the interview')) ?></button>

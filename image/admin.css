@@ -2098,6 +2098,7 @@ table.flotila-okruhy th.cislo, table.flotila-okruhy thead th { white-space: norm
 }
 
 /* 4.0.8: interviews of job applications – the panel on the application, the form, the e-mail and the calendar (week or month) */
+.zaznam-panel.pohovory-panel { margin: 16px 0; }
 .pohovory { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
 .pohovor { padding: 10px 12px; border: 1px solid var(--linka); border-left: 3px solid var(--ok); border-radius: var(--radius); }
 .pohovor.pohovor-jiny { border-left-color: var(--linka); color: var(--text-slaby); }
@@ -2112,7 +2113,7 @@ table.flotila-okruhy th.cislo, table.flotila-okruhy thead th { white-space: norm
 .pohovory-drive > .pohovory { margin-top: 10px; }
 .pohovor-lide { display: grid; gap: 6px; padding-top: 8px; }
 .pohovor-lide label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.pohovor-lide label .napoveda { margin: 0; }
+.pohovor-lide label .napoveda { flex-basis: 100%; margin: 0; padding-left: 24px; }
 .pohovor-email { max-width: var(--sirka-formulare); }
 .pohovor-email .formular + .formular { margin-top: 16px; }
 .pohovor-souhrn { margin: 0 0 16px; font-size: 15px; }
@@ -2123,6 +2124,7 @@ table.flotila-okruhy th.cislo, table.flotila-okruhy thead th { white-space: norm
 .pohovory-filtr label { display: inline-flex; align-items: center; gap: 6px; }
 .pohovory-filtr select { min-height: 40px; max-width: 16rem; }
 table.pohovory-tyden td { height: 160px; }
+table.pohovory-tyden td.flotila-dnes-den .flotila-den { padding: 0 8px; }
 table.pohovory-kalendar li { display: grid; gap: 1px; padding: 4px 6px; border-left: 3px solid var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 8%, var(--plocha)); }
 table.pohovory-kalendar li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); text-decoration: none; }
 table.pohovory-kalendar li a:hover { text-decoration: underline; }
@@ -2133,6 +2135,7 @@ table.pohovory-kalendar li.pohovor-rozhodnuto { border-left-color: var(--linka-p
 	.pohovory-filtr { flex: 1 1 100%; margin: 0; }
 	.pohovory-filtr label { flex: 1 1 100%; justify-content: space-between; }
 	.pohovory-filtr select { flex: 1 1 auto; max-width: none; }
+	table.pohovory-tyden td { height: auto; }
 	table.pohovory-kalendar li { padding: 6px 8px; }
 	.pohovor-pozice, .pohovor-lide-kratce { white-space: normal; }
 }

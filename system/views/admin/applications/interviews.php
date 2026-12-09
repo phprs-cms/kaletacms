@@ -90,7 +90,7 @@ if ($scale === 'month') {
 	$who = trim((string) $ev['name']) !== '' ? (string) $ev['name'] : t('Application #%s', (string) $ev['application_id']); ?>
 			<li class="pohovor-polozka<?= $decided ? ' pohovor-rozhodnuto' : '' ?>" data-interview="<?= (int) $ev['id'] ?>">
 				<a href="<?= e($module->url('detail', ['id' => (int) $ev['application_id']])) ?>#interviews"><strong><?= e(substr((string) $ev['starts_at'], 11, 5)) ?></strong> <?= bdi($who) ?><?php if (!$knows && !$decided): ?> <span class="pohovor-znacka" title="<?= e(Interviews::applicantLabel($ev)) ?>" data-interview-unaware><span aria-hidden="true">!</span><span class="navod-skryte"><?= e(Interviews::applicantLabel($ev)) ?></span></span><?php endif ?></a>
-				<span class="pohovor-pozice"><?= (string) $ev['job_title'] !== '' ? bdi((string) $ev['job_title']) : e(t('No position')) ?><?= $decided ? ' · ' . e(t('decided')) : '' ?></span>
+				<span class="pohovor-pozice"><?= $decided ? e(t('decided')) . ' · ' : '' ?><?= (string) $ev['job_title'] !== '' ? bdi((string) $ev['job_title']) : e(t('No position')) ?></span>
 				<span class="pohovor-lide-kratce"><?= e(implode(', ', array_map(fn (int $user): string => $names[$user] ?? '', $ev['people']))) ?></span>
 			</li>
 <?php endforeach ?>

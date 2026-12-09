@@ -279,7 +279,8 @@ trait InterviewActions
             $i['state'] = $planned ? ($future ? 'planned' : 'past') : 'cancelled';
             $i['applicant'] = $future ? Interviews::applicantLabel($i) : '';
             $i['write'] = $future && $kind !== null && $i['told_state'] !== 'queued';
-            $i['change'] = $future && $planned;
+            $i['cancel'] = $future && $planned;
+            $i['change'] = $i['cancel'] && !$decided; // a decided application is opened again before a change (Interviews::DECIDED)
             $i['warnings'] = $future && $planned && !$decided ? Interviews::conflicts($this->app, $i['people'], (string) $i['starts_at'], (string) $i['ends_at'], $i['id']) : [];
             if ($future && ($planned || $i['write'])) {
                 $coming[] = $i;
