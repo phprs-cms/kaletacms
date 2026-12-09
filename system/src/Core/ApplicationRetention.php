@@ -218,6 +218,9 @@ final class ApplicationRetention
         $rows = $db->all('SELECT id, status, decided_at, last_activity_at, pool_until, assignee_id' . $warnedColumn . ' FROM {applications} WHERE COALESCE(decided_at, last_activity_at) < ?'
             . ' AND (source_enquiry_id IS NULL OR id <= ' . self::confirmedUpTo($app->settings()) . ')',
             [(new \DateTimeImmutable($today))->modify('-' . $months . ' months')->modify('+' . (self::WARN_DAYS + 1) . ' days')->format('Y-m-d')]);
+        // 4.0.8: an undecided application with an interview ahead is neither announced nor deleted – decided ones follow the retention
+        $ahead = Interviews::upcomingFor($db, array_map(fn (array $r): int => (int) $r['id'], array_filter($rows, fn (array $r): bool => !in_array($r['status'], Applications::DECIDED, true))));
+        $rows = array_values(array_filter($rows, fn (array $r): bool => !isset($ahead[(int) $r['id']])));
         // 3.40: the day announced (deletion_warned_on); a bell entry of 3.34 without it counts as announced for good
         $warned = array_fill_keys(array_map(fn (array $r): int => (int) substr((string) $r['target'], 12), $db->all("SELECT target FROM {notifications} WHERE kind = 'deletion_due' AND target LIKE 'application:%'")), true);
         foreach ($rows as $r) {

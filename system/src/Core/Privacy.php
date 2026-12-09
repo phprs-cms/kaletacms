@@ -454,6 +454,8 @@ final class Privacy
                 t('%d days before that consent lapses, the applicant is asked by e-mail whether to keep the application for another period or delete it now.', TalentPool::RENEW_DAYS), // 3.40
                 t('Legal basis: steps before a contract (Art. 6(1)(b)) for the selection; consent (Art. 6(1)(a)) only for keeping the application for future openings.'),
                 t('Recipients: the people with access to Applications in the administration. The CVs are stored encrypted and are never part of the site export.'),
+                // 4.0.8 (Core\Interviews)
+                t('Interviews: the date, place and colleagues taking part are kept with the application and deleted with it. A colleague without access to Applications sees the time, place and position only.'),
                 // 3.46.2: the notification of a new application – the full details only when switched on; the CVs only as links
                 $s->bool('applications_notify_full')
                     ? t('The notification e-mail to the recipients of the application forms (Enquiries and form messages above) carries the applicant’s full details; copies stay in their mailboxes, out of reach of the erasure in Kaleta.')

@@ -7,6 +7,8 @@
  * is responsible for (Core\Deals::forOwner) – title, stage, customer, expected close, overdue marked. 3.44 (CPO 2): with
  * Quotes, the person's drafts (and prepared ones nobody owns), sent ones waiting for an answer and those whose validity ends soon.
  * 4.0.6: with Bookings, the booking requests waiting for an answer, the nearest appointment first.
+ * 4.0.8: the interviews the person takes part in, the soonest first (Core\Interviews::forUser) – the applicant's name and whether
+ * they were told only with Applications; without it "Application #12 · Welder" as plain text. Row anchor #interview-<id>.
  *
  * @var array{action: string, people: array<int, string>, draft: string} $newTask
  * @var string $csrf
@@ -30,6 +32,7 @@ $headings = [
     'quotes_drafts' => 'Draft quotes', // 3.44 (CPO 2): mine and the prepared ones nobody is responsible for
     'quotes_waiting' => 'Sent quotes without an answer',
     'quotes_expiring' => 'Quotes whose validity ends soon',
+    'interviews' => 'Interviews you take part in', // 4.0.8
 ];
 $reason = fn (string $code, array $row): string => match ($code) {
     'overdue' => t('Review overdue since %s', format_date((string) $row['review_by'])),
@@ -158,6 +161,21 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 	<td><a href="<?= e($app->url($r['url'])) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : t('Application #%s', (string) $r['id'])) ?></a><br><span class="smltxt"><?= e(t('Application #%s · %s', (string) $r['id'], $r['title'] !== '' ? $r['title'] : t('no position'))) ?></span></td>
 	<td><span class="stitek<?= $r['status'] === 'new' ? ' stitek-koncept' : '' ?>"><?= e(t(Kaleta\Core\Applications::STATUS_LABELS[$r['status']] ?? $r['status'])) ?></span></td>
 	<td class="cislo"><?= e(format_date($r['date'], true)) ?></td>
+</tr>
+<?php endforeach ?>
+</tbody>
+<?php elseif ($list === 'interviews'): /* 4.0.8: rows of Core\Interviews::forUser – 'name' is there only for someone with Applications */ ?>
+<thead><tr><th scope="col"><?= e(t('When')) ?></th><th scope="col"><?= e(t('Interview')) ?></th><th scope="col"><?= e(t('Where')) ?></th></tr></thead>
+<tbody>
+<?php foreach ($rows as $r): $about = t('Application #%s · %s', (string) $r['application_id'], (string) $r['job_title'] !== '' ? (string) $r['job_title'] : t('no position')); ?>
+<tr id="interview-<?= (int) $r['id'] ?>" data-interview="<?= (int) $r['id'] ?>">
+	<td class="cislo"><?= e(Kaleta\Core\Booking::when((string) $r['starts_at'], (string) $r['ends_at'])) ?></td>
+<?php if (array_key_exists('name', $r)): $state = Kaleta\Core\Interviews::applicantState($r); ?>
+	<td><a href="<?= e($app->url(Kaleta\Core\Applications::adminPath((int) $r['application_id']) . '#interviews')) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : t('Application #%s', (string) $r['application_id'])) ?></a><br><span class="smltxt"><?= e($about) ?></span><?php if (!in_array($state, ['sent', 'known'], true)): ?><br><span class="stitek stitek-koncept" data-interview-told="<?= e($state) ?>"><?= e(Kaleta\Core\Interviews::applicantLabel($r)) ?></span><?php endif ?></td>
+<?php else: ?>
+	<td><?= e($about) ?></td>
+<?php endif ?>
+	<td><?= bdi((string) $r['place']) ?><?php if ((string) $r['video_url'] !== ''): ?><?= (string) $r['place'] !== '' ? '<br>' : '' ?><a href="<?= e((string) $r['video_url']) ?>" rel="noopener noreferrer"><?= e(t('Video call')) ?></a><?php endif ?></td>
 </tr>
 <?php endforeach ?>
 </tbody>

@@ -130,7 +130,7 @@ trait WorkTools
         };
         // 3.27: the open tasks as list_tasks shows them (only additive keys: tasks)
         $tasks = $lists['tasks'] ?? [];
-        unset($lists['tasks']);
+        unset($lists['tasks'], $lists['interviews']); // 4.0.8 lane A: the interviews of My work have no key here yet (lane D)
         $keys = ['assigned' => 'enquiries_assigned', 'unassigned' => 'enquiries_unassigned',
             'bookings' => 'bookings_waiting', // 4.0.6: by number, service and time ($row leaves the customer's name out)
             'pages' => 'pages', 'items' => 'items', 'requests' => 'requests', 'deals' => 'deals',

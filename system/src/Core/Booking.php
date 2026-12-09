@@ -1096,6 +1096,29 @@ final class Booking
     }
 
     /**
+     * 4.0.8 (Core\Interviews::conflicts): which of these accounts a booking occupies between two moments – the rule of
+     * occupied(), through the person's account (ka_booking_staff.user_id). Account id => the time of the first such booking
+     * ('H:i–H:i'); never the customer or the service.
+     *
+     * @param list<int> $userIds
+     * @return array<int, string>
+     */
+    public static function busyUsers(Db $db, array $userIds, string $start, string $end): array
+    {
+        $userIds = array_values(array_unique(array_filter(array_map(intval(...), $userIds), fn (int $id): bool => $id > 0)));
+        if ($userIds === []) {
+            return [];
+        }
+        $out = [];
+        foreach ($db->all("SELECT s.user_id, b.starts_at, b.ends_at FROM {bookings} b JOIN {booking_staff} s ON s.id = b.staff_id WHERE s.user_id IN (" . implode(',', $userIds) . ')'
+            . " AND (b.status IN ('confirmed', 'done') OR (b.status = 'pending' AND b.hold_until > ?)) AND b.starts_at < ? AND b.ends_at > ? ORDER BY b.starts_at, b.id", [Clock::now(), $end, $start]) as $r) {
+            $out[(int) $r['user_id']] ??= substr((string) $r['starts_at'], 11, 5) . '–' . substr((string) $r['ends_at'], 11, 5);
+        }
+
+        return $out;
+    }
+
+    /**
      * 4.0.6: whether a time has already started – of a request (it can no longer be accepted, only answered with other times
      * or declined) or one the provider proposed (the customer can no longer pick it). The two are separate: a request whose own
      * time has passed lives on while a proposed time is still ahead.

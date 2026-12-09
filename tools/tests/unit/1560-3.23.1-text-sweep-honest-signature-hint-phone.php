@@ -424,7 +424,7 @@ check('3.26 Inbox: the contract – notify(App, int, string, string, ?int, strin
     Kaleta\Core\Inbox::record($i326Db, 5, 'mention', 'page:1', 5), Kaleta\Core\Inbox::record($i326Db, 0, 'mention', 'page:1', 5), Kaleta\Core\Inbox::record($i326Db, 6, 'like', 'page:1', 5),
     Kaleta\Core\Inbox::KINDS, Kaleta\Core\Inbox::EMAIL, Kaleta\Core\Inbox::KEEP_DAYS, Kaleta\Core\Inbox::EXCERPT],
     ['Kaleta\Core\App $app, int $userId, string $kind, string $target, ?int $actorId, string $excerpt = \'\'', 'void', true, null, null, null,
-    ['mention', 'assigned', 'comment', 'review_due', 'task_due', 'fleet_expiry', 'deletion_due', 'quote_expiring', 'quote_expired', 'quote_accepted', 'quote_declined', 'escalated', 'quote_prepared', 'deputy_named', 'absence_added', 'reply_failed', 'form_unreachable'], ['instant', 'daily', 'off'], 90, 200]); // 3.50.1: the application form watch; 3.47: the absence bell; 3.27: task_due; 3.30: fleet_expiry; 3.34: deletion_due; 3.38: quotes; 3.40: the customer's answer; 3.42: escalated, a prepared draft
+    ['mention', 'assigned', 'comment', 'review_due', 'task_due', 'fleet_expiry', 'deletion_due', 'quote_expiring', 'quote_expired', 'quote_accepted', 'quote_declined', 'escalated', 'quote_prepared', 'deputy_named', 'absence_added', 'reply_failed', 'interview_due', 'interview_added', 'interview_moved', 'interview_cancelled', 'form_unreachable'], ['instant', 'daily', 'off'], 90, 200]); // 4.0.8: interviews; 3.50.1: the application form watch; 3.47: the absence bell; 3.27: task_due; 3.30: fleet_expiry; 3.34: deletion_due; 3.38: quotes; 3.40: the customer's answer; 3.42: escalated, a prepared draft
 Kaleta\Core\Inbox::notify($i326App, 5, 'mention', 'page:1', 5, 'x'); // must not throw – the actor themself, nothing happens
 check('3.26 Inbox: the e-mail choice, the excerpt (plain text, one line, at most 200 characters), the targets and the daily hour', [
     Kaleta\Core\Inbox::emailMode('daily'), Kaleta\Core\Inbox::emailMode(''), Kaleta\Core\Inbox::emailMode('weekly'),
@@ -790,7 +790,7 @@ check('[source-pin] 3.27: the job "tasks" every 5 minutes on visits too, before 
     array_search('tasks', array_keys(Kaleta\Core\Scheduler::JOBS), true) < array_search('mail', array_keys(Kaleta\Core\Scheduler::JOBS), true),
     Kaleta\Core\AgentJournal::journaled('tasks'), in_array('tasks', Kaleta\Core\AgentJournal::PERSONAL_TABLES, true),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Tasks.php'), "\$journal = \$db->journal !== null && !self::personal(\$task['target']);")], // 3.28: nor about a contact
-    [[300, 'any', 'Task reminders'], true, true, false, true, true]);
+    [[300, 'any', 'Task and interview reminders'], true, true, false, true, true]);
 check('[source-pin] 3.27: the hand-over counts open tasks (no section of their own), the processing record names them, the cleanup paths of enquiries, pages and items take them along', [
     Kaleta\Core\Handover::describe(['page' => 0, 'item' => 1, 'enquiry' => 0, 'task' => 4]), Kaleta\Core\Handover::describe(['page' => 2, 'item' => 0, 'enquiry' => 0]),
     Kaleta\Core\Handover::sectionsOf(['page' => 1, 'item' => 0, 'enquiry' => 2, 'task' => 3]),

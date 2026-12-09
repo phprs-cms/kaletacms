@@ -27,7 +27,7 @@ final class Scheduler
         'time_zone' => [0, 'any', 'Saved dates converted to a new time zone'],
         'notifications' => [0, 'any', 'Scheduled publishing and announcements'],
         // 3.27 (Core\Tasks): before the mail, so a reminder e-mail queued now goes out in the same run
-        'tasks' => [300, 'any', 'Task reminders'],
+        'tasks' => [300, 'any', 'Task and interview reminders'], // 4.0.8: Core\Interviews::remind too
         'mail' => [0, 'any', 'Sending e-mail'],
         'webhooks' => [0, 'any', 'Webhook deliveries'],
         // 3.52 (B1): no longer on every search of the site; 3.53 (A3, Core\SearchIndex): pages, items and news, after the mail
@@ -130,11 +130,12 @@ final class Scheduler
 
                 return SearchIndex::run($app->db(), $app->settings(), min($cap, self::remaining()));
             },
-            'tasks' => fn (App $app): string => Tasks::run($app), // 3.27: due tasks notify their assignee once
+            'tasks' => fn (App $app): string => Tasks::run($app) . ', interviews ' . Interviews::remind($app), // 3.27: due tasks notify their assignee once; 4.0.8: the day before an interview
             'mail' => function (App $app, string $source): string {
                 $sent = Mail::processQueue($app->settings(), $source === 'cron' ? 30 : (Notifications::answersFirst() ? 10 : 2)); // 4.0.4: 2 where the visitor waits
                 Testimonials::settle($app->db()); // 3.51 review: a request whose queued e-mail was given up is no longer e-mailed
                 ReplyGivenUp::settle($app); // 4.0.4: whoever sent a reply or a quote the queue gave up on is told
+                InterviewMail::settle($app); // 4.0.8: an interview e-mail that went out, or did not – the sender is told
 
                 return 'sent ' . $sent;
             },

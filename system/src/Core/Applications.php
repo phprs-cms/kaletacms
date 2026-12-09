@@ -665,8 +665,9 @@ final class Applications
         $db->update('applications', ['status' => $status, 'status_at' => $now, 'decided_at' => $decided ? $now : null, 'reject_reason' => $reason,
             'history' => self::appendHistory($row['history'] ?? null, ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'from' => (string) $row['status'], 'to' => $status]),
             'last_activity_at' => $now], ['id' => $id]);
-        if ($row['status'] !== $status && ApplicationCounts::counts($status, $row['history'] ?? null, $now)) {
-            ApplicationCounts::bump($db, $status, $row['job_item_id'] !== null ? (int) $row['job_item_id'] : null, (string) $row['job_title'], $now); // 3.40
+        $column = $row['status'] !== $status ? ApplicationCounts::column($status, $row['history'] ?? null, $now) : null; // 4.0.8: an invitation counts in interview
+        if ($column !== null) {
+            ApplicationCounts::bump($db, $column, $row['job_item_id'] !== null ? (int) $row['job_item_id'] : null, (string) $row['job_title'], $now); // 3.40
         }
         ChangeLog::write($app, self::SECTION, 'status', sprintf('#%d %s → %s', $id, (string) $row['status'], $status));
 
@@ -834,6 +835,7 @@ final class Applications
                 $rows[] = (int) $row['id'];
             }
             if ($rows !== []) {
+                Interviews::forget($app, $rows); // 4.0.8: their waiting e-mails and notifications – the interviews go with the rows (foreign key)
                 self::forgetTwins($app, $rows); // F4: an enquiry twin a restored backup brought back would surface once its application went
                 $deleted += $db->run('DELETE FROM {applications} WHERE id IN (' . implode(',', $rows) . ')')->rowCount();
                 $gone = [...$gone, ...$rows];
@@ -918,7 +920,10 @@ final class Applications
                 'pool_renewal_sent_at' => $a['pool_renewal_sent_at'] ?? null, // 3.40: the renewal e-mail of the consent
                 'replies' => array_map(fn (array $x): array => ['at' => $x['at'], 'by' => $x['by'], 'subject' => $x['subject'], 'text' => $x['text']], $a['replies']),
                 'notes' => array_map(fn (array $n): array => ['at' => $n['at'], 'by' => $n['by'], 'text' => $n['text']], Comments::of($db, $target)),
-                'tasks' => array_map(fn (array $t): array => ['title' => $t['title'], 'due_at' => $t['due_at'], 'done_at' => $t['done_at'], 'created_at' => $t['created_at']], Tasks::forTarget($db, $target))];
+                'tasks' => array_map(fn (array $t): array => ['title' => $t['title'], 'due_at' => $t['due_at'], 'done_at' => $t['done_at'], 'created_at' => $t['created_at']], Tasks::forTarget($db, $target)),
+                // 4.0.8: the interviews – when, where, planned or cancelled, what the applicant was told; the colleagues only by their number
+                'interviews' => array_map(fn (array $i): array => ['starts_at' => $i['starts_at'], 'ends_at' => $i['ends_at'], 'place' => $i['place'], 'video_url' => $i['video_url'],
+                    'status' => $i['status'], 'told' => $i['told_state'], 'told_at' => $i['told_at'], 'colleagues' => count($i['people'])], Interviews::of($db, $a['id']))];
         }, $rows);
     }
 }
