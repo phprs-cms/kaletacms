@@ -87,6 +87,8 @@ claude_used() { sq "SELECT COALESCE(SUM(CASE WHEN akce IN ('save_redirects','sav
 redirect_form() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=save" -d "_csrf=$TOKEN" "$@"; }
 save_page() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=pages&action=save" -d "_csrf=$TOKEN" "$@"; }
 tok() { php -r 'echo bin2hex(random_bytes(16));'; }
+# sink_mails <address>: how many messages of the suite's mail sink went to the address (4.0.8)
+sink_mails() { grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | wc -l | tr -d ' '; }
 # eml <file>: headers, the decoded subject and the decoded text and HTML parts of a captured message
 eml() { php -r '[$h, $b] = explode("\r\n\r\n", file_get_contents($argv[1]), 2); echo $h, "\n"; preg_match("/^Subject: (.*)$/m", $h, $s); echo "Subject-Decoded: ", mb_decode_mimeheader(trim($s[1] ?? "")), "\n";
   preg_match_all("/base64\r\n\r\n([A-Za-z0-9+\/=\r\n]+)/", $b, $p); foreach ($p[1] as $x) { echo base64_decode($x), "\n"; }

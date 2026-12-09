@@ -24,7 +24,6 @@ m6520() { app_db_php 'use Kaleta\Core\InterviewMail; $app->auth()->signInAs($db-
     "withdraw" => (function () use ($app, $i): string { InterviewMail::withdraw($app, [$i["id"]]); return "withdrawn"; })(),
   }; } catch (DomainException $e) { echo "refused: ", $e->getMessage(); }' "$1" "$2" "$M6520_ADMIN"; }
 m6520_state() { sq "SELECT CONCAT_WS('|', IFNULL(i.told_state, '-'), IFNULL(i.known_sequence, '-'), i.told_count, a.status) FROM ka_interviews i JOIN ka_applications a ON a.id = i.application_id WHERE i.id = $1"; }
-m6520_count() { grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | wc -l | tr -d ' '; }
 m6520_last() { grep -l "^X-Rcpt-To: $1" "$MAIL_SINK_DIR"/*.eml 2>/dev/null | sort | tail -1; }
 # m6520_parts <eml>: the content types of the message, boundaries left out; m6520_ics <eml>: the calendar part, unfolded
 m6520_parts() { grep -i '^Content-Type:' "$1" | sed 's/; boundary="[^"]*"//' | tr -d '\r' | paste -sd '#' -; }
@@ -36,7 +35,7 @@ m6520_bells() { sq "SELECT COUNT(*) FROM ka_notifications WHERE id > $M6520_NOTE
 
 # the invitation: one e-mail, the calendar part with its method, the status, a second click sends nothing
 M6520_A=$(m6520_application olivia-m6520@example.com); M6520_I=$(m6520_interview "$M6520_A")
-expect "4.0.8 e-mail: an invitation goes, the application is invited, the applicant knows version 0" "$(m6520 compose "$M6520_I")|$(m6520 send "$M6520_I")|$(m6520_state "$M6520_I")|$(m6520_count olivia-m6520@example.com)" "invitation|sent|sent|0|1|invited|1"
+expect "4.0.8 e-mail: an invitation goes, the application is invited, the applicant knows version 0" "$(m6520 compose "$M6520_I")|$(m6520 send "$M6520_I")|$(m6520_state "$M6520_I")|$(sink_mails olivia-m6520@example.com)" "invitation|sent|sent|0|1|invited|1"
 M6520_EML=$(m6520_last olivia-m6520@example.com)
 expect "4.0.8 e-mail: the calendar is the last alternative of the text with its method, and the same file is attached once as application/ics" "$(m6520_parts "$M6520_EML")" \
   'Content-Type: multipart/mixed#Content-Type: multipart/alternative#Content-Type: text/plain; charset=utf-8#Content-Type: text/html; charset=utf-8#Content-Type: text/calendar; charset=utf-8; method=REQUEST#Content-Type: application/ics; name="interview.ics"'
@@ -45,7 +44,7 @@ expect "4.0.8 e-mail: the file invites the applicant from the sender's own addre
   "METHOD:REQUEST#SEQUENCE:0#LOCATION:Office M6520#ORGANIZER:mailto:petra-m6520@example.com#ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:olivia-m6520@example.com|0"
 expect "4.0.8 e-mail: the mail log names the application and the site, never the applicant" "$(sq "SELECT predmet FROM ka_posta WHERE idp > $M6520_MAIL AND komu = 'olivia-m6520@example.com'")" \
   "Interview e-mail for application #$M6520_A: $(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'site_name'")"
-expect "4.0.8 e-mail: a second click with the old numbers sends nothing" "$(m6520 send_stale "$M6520_I" | cut -c1-40)|$(m6520 send "$M6520_I" | cut -c1-30)|$(m6520_count olivia-m6520@example.com)" \
+expect "4.0.8 e-mail: a second click with the old numbers sends nothing" "$(m6520 send_stale "$M6520_I" | cut -c1-40)|$(m6520 send "$M6520_I" | cut -c1-30)|$(sink_mails olivia-m6520@example.com)" \
   "refused: This e-mail has already been se|refused: There is nothing to t|1"
 
 # the change and the cancellation: the same UID, a higher SEQUENCE, the status stays
@@ -69,7 +68,7 @@ M6520_C=$(m6520_application cara-m6520@example.com); M6520_K=$(m6520_interview "
 expect "4.0.8 withdraw: the waiting e-mail leaves the queue and the interview has nothing told" "$(m6520 withdraw "$M6520_K")|$(m6520_state "$M6520_K")|$(sq "SELECT CONCAT(telo IS NULL, dalsi_pokus IS NULL) FROM ka_posta WHERE idp = (SELECT told_mail_id FROM ka_interviews WHERE id = $M6520_K)")" \
   "withdrawn|-|-|1|invited|11"
 smtp_up; m6520_queue_due
-expect "4.0.8 withdraw: nothing goes later; the invitation is offered and goes again" "$(m6520_count cara-m6520@example.com)|$(m6520 compose "$M6520_K")|$(m6520 send "$M6520_K")|$(m6520_count cara-m6520@example.com)|$(m6520_bells "$M6520_C")" "0|invitation|sent|1|0"
+expect "4.0.8 withdraw: nothing goes later; the invitation is offered and goes again" "$(sink_mails cara-m6520@example.com)|$(m6520 compose "$M6520_K")|$(m6520 send "$M6520_K")|$(sink_mails cara-m6520@example.com)|$(m6520_bells "$M6520_C")" "0|invitation|sent|1|0"
 
 # an interview tomorrow and the mail server away for an hour: the sender is told once, the e-mail never goes late
 M6520_D=$(m6520_application dan-m6520@example.com); M6520_L=$(m6520_interview "$M6520_D" "$(site_time '+20 hours')" "$(site_time '+21 hours')"); smtp_down; m6520 send "$M6520_L" > /dev/null
@@ -77,7 +76,7 @@ expect "4.0.8 settle: within the hour it keeps waiting" "$(m6520 settle "$M6520_
 sq "UPDATE ka_interviews SET told_at = '$(site_time '-61 minutes')' WHERE id = $M6520_L" > /dev/null
 expect "4.0.8 settle: an hour later, with the interview within a day, it is taken back and the sender gets exactly one notification" "$(m6520 settle "$M6520_L")|$(m6520_state "$M6520_L")|$(m6520_bells "$M6520_D")|$(m6520 settle "$M6520_L")|$(m6520_bells "$M6520_D")" "1|failed|-|1|invited|1|0|1"
 smtp_up; m6520_queue_due
-expect "4.0.8 settle: … and nothing reaches the applicant later" "$(m6520_count dan-m6520@example.com)" "0"
+expect "4.0.8 settle: … and nothing reaches the applicant later" "$(sink_mails dan-m6520@example.com)" "0"
 
 # given up by the queue: one notification; stopped by a restore: none; the log row gone: none
 m6520_given_up() { local app it; app=$(m6520_application "$1"); it=$(m6520_interview "$app"); smtp_down; m6520 send "$it" > /dev/null; smtp_up
@@ -93,7 +92,7 @@ expect "4.0.8 settle: the log cleaned after an e-mail went – it stays told" "$
 # no SMTP or no address: sending is refused, "already knows" works and moves only an invitation
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_mode', '')" > /dev/null
 M6520_E=$(m6520_application hal-m6520@example.com); M6520_M=$(m6520_interview "$M6520_E")
-expect "4.0.8 known: without SMTP the e-mail is refused, marking it as known invites the application" "$(m6520 send "$M6520_M" | cut -c1-40)|$(m6520 known "$M6520_M")|$(m6520_state "$M6520_M")|$(m6520_count hal-m6520@example.com)" \
+expect "4.0.8 known: without SMTP the e-mail is refused, marking it as known invites the application" "$(m6520 send "$M6520_M" | cut -c1-40)|$(m6520 known "$M6520_M")|$(m6520_state "$M6520_M")|$(sink_mails hal-m6520@example.com)" \
   "refused: Replies are sent only through a|invited|known|0|1|invited|0"
 smtp_up; M6520_F=$(m6520_application '' reviewed); M6520_N=$(m6520_interview "$M6520_F")
 expect "4.0.8 known: without an address likewise" "$(m6520 send "$M6520_N" | cut -c1-48)|$(m6520 known "$M6520_N")|$(m6520_state "$M6520_N")" "refused: This application has no e-mail address |invited|known|0|1|invited"
@@ -124,7 +123,7 @@ sq "UPDATE ka_interviews SET told_state = NULL WHERE id = $M6520_U;
     NEW.told_sequence = IF(NEW.id = $M6520_U AND NEW.sequence > OLD.sequence, OLD.sequence, NEW.told_sequence)" > /dev/null
 expect "4.0.8 review: an invitation claimed while the move was being saved is taken back too" "$(m6520_plan move "$M6520_U")|$(m6520_waiting "$M6520_U")|$(sq "SELECT IFNULL(told_state, '-') FROM ka_interviews WHERE id = $M6520_U")" "true|0|-"
 sq "DROP TRIGGER ka_m6520_claim" > /dev/null; smtp_up; m6520_queue_due
-expect "4.0.8 review: … and none of the three old invitations reaches the applicant later" "$(m6520_count pia-m6520@example.com)$(m6520_count rob-m6520@example.com)$(m6520_count tia-m6520@example.com)" "000"
+expect "4.0.8 review: … and none of the three old invitations reaches the applicant later" "$(sink_mails pia-m6520@example.com)$(sink_mails rob-m6520@example.com)$(sink_mails tia-m6520@example.com)" "000"
 
 # the organiser stays the sender of the first e-mail when a colleague sends the change
 M6520_SECOND=$(sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('m6520-second', '', 'Second Sender', 'second-m6520@example.com', 'en', 2, '$(site_time)', '$(site_time)', 0, 'off'); SELECT LAST_INSERT_ID()")
@@ -136,7 +135,7 @@ expect "4.0.8 review: a change sent by a colleague keeps the organiser of the fi
   "$(m6520_line "$(m6520_last vic-m6520@example.com)" 'SEQUENCE|ORGANIZER')|$(grep -c '^Reply-To: second-m6520@example.com' "$(m6520_last vic-m6520@example.com)")" "SEQUENCE:1#ORGANIZER:mailto:petra-m6520@example.com|1"
 
 M6520_X=$(m6520_application xen-m6520@example.com); M6520_Y=$(m6520_interview "$M6520_X" "$(site_time '-1 hour')" "$(site_time '+1 hour')")
-expect "4.0.8 review: an interview that has started is not told" "$(m6520 send "$M6520_Y")|$(m6520 known "$M6520_Y")|$(m6520_count xen-m6520@example.com)" \
+expect "4.0.8 review: an interview that has started is not told" "$(m6520 send "$M6520_Y")|$(m6520 known "$M6520_Y")|$(sink_mails xen-m6520@example.com)" \
   "refused: This interview has already started or is over.|refused: This interview has already started or is over.|0"
 expect "4.0.8 review: settle – left out of a restored backup: failed, nobody is told" "$(m6520_given_up ivy-m6520@example.com "$(app_db_php 'echo Kaleta\Core\Mail::LEFT_OUT_OF_BACKUP;')")" "1|0|failed|0"
 sq "DELETE FROM ka_uzivatele WHERE idu = $M6520_SECOND" > /dev/null
