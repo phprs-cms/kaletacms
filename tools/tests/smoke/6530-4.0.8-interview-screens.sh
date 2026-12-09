@@ -4,9 +4,9 @@ M6530_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 M6530_MAIL=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta"); M6530_NOTE=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_notifications"); M6530_LOG=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_protokol")
 M6530_EVENT=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events"); M6530_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 sq "DROP TABLE IF EXISTS ka_m6530_set, ka_m6530_user; CREATE TABLE ka_m6530_set AS SELECT * FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_street', 'company_city', 'company_postcode');
-  CREATE TABLE ka_m6530_user AS SELECT idu, email, notify_email FROM ka_uzivatele WHERE idu = $M6530_ADMIN;
+  CREATE TABLE ka_m6530_user AS SELECT idu, email, notify_email, jazyk FROM ka_uzivatele WHERE idu = $M6530_ADMIN;
   REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('mail_from', 'web@example.cz'), ('company_street', 'Mill Lane 4'), ('company_city', 'Brno'), ('company_postcode', '602 00');
-  UPDATE ka_uzivatele SET email = 'petra-m6530@example.com', notify_email = 'off' WHERE idu = $M6530_ADMIN" > /dev/null; smtp_up
+  UPDATE ka_uzivatele SET email = 'petra-m6530@example.com', notify_email = 'off', jazyk = 'en' WHERE idu = $M6530_ADMIN" > /dev/null; smtp_up
 # Kim: a colleague with Pages only – takes part, never opens Applications
 M6530_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' -- "$PASSWORD")
 M6530_KIM=$(sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno, blokovat, notify_email) VALUES ('m6530-kim', '$M6530_HASH', 'Kim Colleague M6530', 'kim-m6530@example.com', 'en', 1, '$(site_time)', '$(site_time)', 0, 'off'); SELECT LAST_INSERT_ID()")
@@ -86,7 +86,7 @@ expect "4.0.8 screens: only the colleagues changed – back on the application" 
 check "4.0.8 screens: the calendar file to attach by hand" 200 "/admin.php?module=applications&action=interview_ics&id=$M6530_I" 'BEGIN:VCALENDAR'
 
 # rejected with an interview ahead: the message says so, the panel warns, Plan is gone; the interview stays
-M6530_PLANNED=$(app_db_php 'echo Kaleta\Core\Interviews::stillPlannedText($db, [(int) $a[0]]);' "$M6530_A")
+M6530_PLANNED=$(app_db_php 'Kaleta\Core\Language::set("en", "admin-"); echo Kaleta\Core\Interviews::stillPlannedText($db, [(int) $a[0]]);' "$M6530_A")
 m6530_get "action=detail&id=$M6530_A" > /dev/null
 m6530_post status -d "id=$M6530_A" -d status=rejected -d reject_reason=other > /dev/null
 m6530_get "action=detail&id=$M6530_A" > /dev/null
@@ -110,6 +110,6 @@ expect "4.0.8 access: a missing interview" "$(m6530_get "action=interview&id=987
 
 sq "DELETE FROM ka_applications WHERE id = $M6530_A; DELETE FROM ka_uzivatele_prava WHERE fk_id_user = $M6530_KIM; DELETE FROM ka_uzivatele WHERE idu = $M6530_KIM;
   DELETE FROM ka_notifications WHERE id > $M6530_NOTE; DELETE FROM ka_posta WHERE idp > $M6530_MAIL; DELETE FROM ka_events WHERE id > $M6530_EVENT; DELETE FROM ka_protokol WHERE idp > $M6530_LOG;
-  UPDATE ka_uzivatele u JOIN ka_m6530_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email;
+  UPDATE ka_uzivatele u JOIN ka_m6530_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email, u.jazyk = g.jazyk;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'company_street', 'company_city', 'company_postcode'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6530_set; DROP TABLE ka_m6530_set, ka_m6530_user" > /dev/null
 rm -f "$M6530_JK"; smtp_up; features --exact "$M6530_EXT"; background_jobs resume
