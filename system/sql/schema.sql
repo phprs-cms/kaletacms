@@ -779,7 +779,7 @@ CREATE TABLE ka_deal_stage_history (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
 -- 3.34: job applications apart from enquiries (Core\Applications): an application form stores here instead of ka_poptavky –
--- no customer record, no deal, six fixed statuses, its own retention (applications_months after the decision or without
+-- no customer record, no deal, seven fixed statuses, its own retention (applications_months after the decision or without
 -- activity; pool_until with the consent for future openings), CVs sealed at rest in storage/applications/ (attachments is
 -- sealed JSON with each file's own key). source_enquiry_id = moved from that enquiry (migration 0120, repeatable).
 CREATE TABLE ka_applications (
@@ -800,7 +800,7 @@ CREATE TABLE ka_applications (
     data              MEDIUMTEXT NOT NULL,                    -- JSON list of [label, value], as ka_poptavky.data (never a file path)
     attachments       TEXT NULL,                              -- sealed (Core\Vault, purpose applications) JSON [{field, name, size, path, key, sealed, from}]
     attachment_paths  TEXT NULL,                              -- JSON {bin: [...], old: [...]} – where the files are (random names only), readable whatever happens to the key
-    status            VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'new',   -- new | reviewed | interview | offer | hired | rejected
+    status            VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'new',   -- new | reviewed | invited (4.0.8) | interview | offer | hired | rejected
     status_at         DATETIME NOT NULL,
     decided_at        DATETIME NULL,                          -- set by hired and rejected, cleared when reopened
     reject_reason     VARCHAR(20) CHARACTER SET ascii NULL,   -- not_suitable | position_filled | withdrew | no_response | other
@@ -844,6 +844,49 @@ CREATE TABLE ka_application_counts (
     hired       INT UNSIGNED NOT NULL DEFAULT 0,
     rejected    INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (month, job_item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- 4.0.8: interviews of job applications (Core\Interviews, migration 0148): one row per round; they go with their application.
+-- Times are the clock on the wall of the site, like ka_bookings.
+CREATE TABLE ka_interviews (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    application_id INT UNSIGNED NOT NULL,
+    starts_at      DATETIME NOT NULL,                                  -- site time zone, never converted
+    ends_at        DATETIME NOT NULL,                                  -- start + the length
+    place          VARCHAR(200) NOT NULL DEFAULT '',                   -- seen by every colleague taking part: never the applicant's name
+    video_url      VARCHAR(500) NOT NULL DEFAULT '',                   -- https only
+    status         VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'planned',   -- planned | cancelled
+    uid            CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,      -- random; UID of the calendar file, never changes
+    organizer      VARCHAR(190) NOT NULL DEFAULT '',                   -- ORGANIZER of the calendar file, set by the first e-mail, then fixed
+    sequence       INT UNSIGNED NOT NULL DEFAULT 0,                    -- +1 with each change of time, length, place, link and with the cancellation
+    known_sequence INT UNSIGNED NULL,                                  -- the sequence the applicant certainly knows; NULL = nothing
+    told_count     INT UNSIGNED NOT NULL DEFAULT 0,                    -- counter that claims a sending; only grows
+    told_sequence  INT UNSIGNED NULL,                                  -- the sequence of the last telling
+    told_state     VARCHAR(10) CHARACTER SET ascii NULL,               -- last telling: queued | sent | failed | known; NULL = none or withdrawn
+    told_mail_id   INT UNSIGNED NULL,                                  -- ka_posta.idp (no foreign key: the log is cleaned)
+    told_at        DATETIME NULL,
+    told_by        INT UNSIGNED NULL,                                  -- who sent it: told when it was not delivered
+    created_by     INT UNSIGNED NULL,
+    created_at     DATETIME NOT NULL,
+    updated_at     DATETIME NOT NULL,
+    cancelled_at   DATETIME NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY ux_interviews_uid (uid),
+    KEY ix_interviews_application (application_id, starts_at),
+    KEY ix_interviews_start (status, starts_at),
+    CONSTRAINT fk_interviews_application FOREIGN KEY (application_id) REFERENCES ka_applications (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- The colleagues taking part. An id of its own: Core\RestoreLedger::SENT_FLAGS needs one id column.
+CREATE TABLE ka_interview_people (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    interview_id INT UNSIGNED NOT NULL,
+    user_id      INT UNSIGNED NOT NULL,                                -- ka_uzivatele.idu, no foreign key: a removed account shows as "(former user)"
+    reminded_for DATETIME NULL,                                        -- the start this person was reminded of; a moved interview reminds again
+    PRIMARY KEY (id),
+    UNIQUE KEY ux_interview_people (interview_id, user_id),
+    KEY ix_interview_people_user (user_id),
+    CONSTRAINT fk_interview_people_interview FOREIGN KEY (interview_id) REFERENCES ka_interviews (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
 -- 3.38: internal prices and quotes (Core\Prices, Core\Quotes, migration 0123) – never read by the public site; prices are not

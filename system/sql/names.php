@@ -85,6 +85,8 @@ return [
     'deal_stage_history' => ['deal_stage_history', []],
     'applications' => ['applications', []], // 3.34
     'application_counts' => ['application_counts', []], // 3.40
+    'interviews' => ['interviews', []], // 4.0.8
+    'interview_people' => ['interview_people', []],
     'price_lists' => ['price_lists', []], // 3.38
     'prices' => ['prices', []],
     'quotes' => ['quotes', []],

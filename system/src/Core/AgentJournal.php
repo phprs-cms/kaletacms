@@ -41,6 +41,7 @@ final class AgentJournal
     /** Tables with visitors' personal data: never journaled; rows an older release journaled are redacted by forget(). */
     public const array PERSONAL_TABLES = ['poptavky', 'testimonial_requests', 'bookings', 'odberatele', 'posta', 'odber_fronta', 'newsletter_queue', 'comments', 'tasks',
         'contacts', 'companies', 'contact_activities', 'deals', 'deal_stage_history', 'applications', // 3.34: job applications
+        'interviews', 'interview_people', // 4.0.8: the interviews of job applications
         'price_lists', 'prices', 'quotes', 'quote_lines', 'quote_counters', 'quote_line_sets', // 3.38: internal prices are business secrets, quotes name customers – never journaled; 3.40: saved line sets hold prices
         'internal_folders', 'internal_files', 'internal_file_versions', // 3.42: internal files are company documents – never journaled (the bytes on disk could not be undone anyway)
         'internal_file_links']; // 3.49 B: links of files to records – live changes, never journaled (undo_agent_session does not take them back)

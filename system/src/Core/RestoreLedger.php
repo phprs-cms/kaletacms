@@ -75,6 +75,7 @@ final class RestoreLedger
         'novinky' => ['idc', ['oznameno']],                      // the publishing announcement (webhook, IndexNow)
         'applications' => ['id', ['pool_renewal_sent_at']],     // the talent-pool renewal e-mail
         'bookings' => ['id', ['reminded_at', 'hold_reminded_at']], // booking reminders
+        'interview_people' => ['id', ['reminded_for']],         // 4.0.8: interview reminders
         'tasks' => ['id', ['notified_at', 'escalated_at']],     // task reminders and escalations
         'notifications' => ['id', ['emailed_at']],              // the e-mails of the bell
     ];

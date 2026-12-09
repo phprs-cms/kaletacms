@@ -85,6 +85,7 @@ final class TimeZoneConversion
         'deals' => ['closed_at', 'created_at', 'updated_at'], // 3.31
         'deal_stage_history' => ['at'],
         'applications' => ['received_at', 'status_at', 'decided_at', 'pool_consent_at', 'last_activity_at', 'moved_at', 'pool_token_until', 'pool_renewal_sent_at'], // 3.34, 3.40
+        'interviews' => ['told_at', 'created_at', 'updated_at', 'cancelled_at'], // 4.0.8
         'price_lists' => ['archived_at', 'created_at', 'updated_at'], // 3.38
         'prices' => ['updated_at'],
         'quotes' => ['token_expires_at', 'sent_at', 'decided_at', 'created_at', 'updated_at', 'anonymised_at', 'first_opened_at'], // 3.40: first_opened_at
@@ -177,6 +178,7 @@ final class TimeZoneConversion
         // opening hours exceptions (holidays), appointments, days off and proposed times: a 10:00 appointment stays at 10:00
         'hours_exceptions' => ['date_from', 'date_to'],
         'bookings' => ['starts_at', 'ends_at'],
+        'interviews' => ['starts_at', 'ends_at'], 'interview_people' => ['reminded_for'], // 4.0.8: reminded_for is a copy of starts_at
         'booking_off' => ['off_from', 'off_to'],
         'booking_proposals' => ['starts_at', 'ends_at'],
         // a scheduled Claude run "every day at 07:00" stays at 07:00 on the site's clock
