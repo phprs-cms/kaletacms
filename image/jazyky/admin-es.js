@@ -467,7 +467,6 @@ window.KALETA_PREKLAD = {
 	"Where:": "Dónde:",
 	"The log is kept for six months.": "El registro se conserva seis meses.",
 	"custom font": "fuente propia",
-	"System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.": "Las fuentes del sistema no descargan nada. Una fuente propia se guarda en tu propio servidor – tampoco necesita el consentimiento de los visitantes.",
 	"Brand fonts (WOFF2)": "Fuentes de la marca (WOFF2)",
 	"Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.": "Sube los archivos de fuente (.woff2) a Medios y pega aquí su dirección. Basta con un archivo de fuente variable, o con un peso normal y uno negrita. Después de guardar, elige la fuente arriba.",
 	"Font %d": "Fuente %d",

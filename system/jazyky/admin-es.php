@@ -472,7 +472,6 @@ return [
     'Where:' => 'Dónde:',
     'The log is kept for six months.' => 'El registro se conserva seis meses.',
     'custom font' => 'fuente propia',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Las fuentes del sistema no descargan nada. Una fuente propia se guarda en tu propio servidor – tampoco necesita el consentimiento de los visitantes.',
     'Brand fonts (WOFF2)' => 'Fuentes de la marca (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Sube los archivos de fuente (.woff2) a Medios y pega aquí su dirección. Basta con un archivo de fuente variable, o con un peso normal y uno negrita. Después de guardar, elige la fuente arriba.',
     'Font %d' => 'Fuente %d',
@@ -9559,4 +9558,6 @@ return [
     'Invite to the interview' => 'Invitar a la entrevista',
     'Tell the applicant about the change' => 'Avisar al candidato del cambio',
     'Tell the applicant it is cancelled' => 'Avisar al candidato de la cancelación',
+    'System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.' => 'Las fuentes del sistema no descargan nada. Google Sans y las fuentes propias se guardan en tu propio servidor: tampoco necesitan el consentimiento de los visitantes.',
+    'bundled with Kaleta – friendly and clear, served from your own server' => 'incluida en Kaleta: amable y clara, desde tu propio servidor',
 ];

@@ -575,7 +575,6 @@ return [
     'Where:' => '位置：',
     'The log is kept for six months.' => '日志保留六个月。',
     'custom font' => '自定义字体',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => '系统字体无需下载。自定义字体存放在您自己的服务器上——同样无需访客同意。',
     'Brand fonts (WOFF2)' => '品牌字体（WOFF2）',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => '将字体文件（.woff2）上传到“媒体”，并在此处粘贴其地址。一个可变字体文件即可，或者常规和粗体两个字重。保存后可在上方选择该字体。',
     'Font %d' => '字体 %d',

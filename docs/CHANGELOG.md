@@ -36,6 +36,11 @@ value `invited` is accepted and returned. Existing tools, parameters and keys un
 9. **The count changed:** the statistics column *Interview* is now *Invited*, and the monthly report line "Invited to an
    interview" counts each application once, in the month of its first invitation (without an invitation, in the month it got
    the status Interview, as before). Months before the update counted the status Interview, so the months around it mix both.
+10. **Google Sans** (SIL Open Font License, served from your own server like everything else) is the font of the whole
+   administration, the login and the installer, headings included, instead of Bricolage Grotesque. Sites can pick it in
+   Site appearance for headings and text, and it is the default of new sites: every style and starter site uses it for the
+   text, and for the headings where the style had the system sans-serif. Existing sites look exactly as before – a site
+   that never chose it does not download it.
 
 Going back to 4.0.7: interviews are not shown there and nothing is sent or reminded; they come back with 4.0.8. 4.0.7 does not
 know the status Invited to interview – such applications appear under New on the board, the tab counts are too low and saving

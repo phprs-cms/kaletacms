@@ -575,7 +575,6 @@ return [
     'Where:' => 'Dove:',
     'The log is kept for six months.' => 'Il registro viene conservato per sei mesi.',
     'custom font' => 'font personalizzato',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'I font di sistema non scaricano nulla. Un font personalizzato si trova sul Suo server – anch’esso non richiede il consenso del visitatore.',
     'Brand fonts (WOFF2)' => 'Font del marchio (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Carichi i file del font (.woff2) in Media e inserisca qui il loro indirizzo. Basta un solo file variabile, oppure uno stile normale e uno grassetto. Dopo il salvataggio, scelga il font qui sopra.',
     'Font %d' => 'Font %d',

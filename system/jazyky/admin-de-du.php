@@ -75,7 +75,6 @@ return [
     'This site requires two-factor sign-in. Please turn it on below – until then the administration is locked.' => 'Diese Website erfordert die Zwei-Faktor-Anmeldung. Bitte aktiviere sie unten – bis dahin ist die Administration gesperrt.',
     'Click in the preview on what must stay visible when the photo is cropped to another shape (card, section background).' => 'Klicke in der Vorschau auf die Stelle, die sichtbar bleiben muss, wenn das Foto auf eine andere Form zugeschnitten wird (Karte, Abschnittshintergrund).',
     'Try another word or status.' => 'Versuche ein anderes Wort oder einen anderen Status.',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Systemschriften laden nichts herunter. Eine eigene Schriftart wird auf deinem eigenen Server gespeichert – auch dafür ist keine Einwilligung der Besucher nötig.',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Lade die Schriftdateien (.woff2) in die Medien hoch und füge hier deren Adresse ein. Eine variable Schriftdatei genügt, oder eine normale und eine fette Ausführung. Wähle die Schriftart nach dem Speichern oben aus.',
     'A few short steps and your website is running. Everything can be changed later in the administration.' => 'Ein paar kurze Schritte, und deine Website läuft. Alles lässt sich später in der Administration ändern.',
     'What you want switched on' => 'Was du aktivieren möchtest',
@@ -1581,4 +1580,6 @@ return [
     'This application has no e-mail address – call the applicant.' => 'Diese Bewerbung hat keine E-Mail-Adresse – ruf die Person an.',
     'Write the text of the e-mail first.' => 'Schreib zuerst den Text der E-Mail.',
     'Applications from your job openings apart from enquiries: their own list in Workspace for the people you choose, seven statuses, interviews with a calendar, CVs encrypted on the server, a retention of their own, and no customer record or deal.' => 'Bewerbungen auf deine Stellenangebote getrennt von Anfragen: eine eigene Liste im Arbeitsbereich für die Personen, die du wählst, sieben Status, Gespräche mit Kalender, auf dem Server verschlüsselte Lebensläufe, eine eigene Aufbewahrung und kein Kundendatensatz oder Deal.',
+    'System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.' => 'Systemschriften laden nichts herunter. Google Sans und eigene Schriften liegen auf deinem eigenen Server – auch sie brauchen keine Einwilligung der Besucher.',
+    'bundled with Kaleta – friendly and clear, served from your own server' => 'in Kaleta enthalten – freundlich und klar, von deinem eigenen Server',
 ];

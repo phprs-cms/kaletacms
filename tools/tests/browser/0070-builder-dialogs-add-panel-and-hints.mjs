@@ -13,7 +13,7 @@ export default async (t) => {
       await dialog.waitFor();
       const bad = await dialog.locator('button').evaluateAll((list) => list.map((b) => {
         const s = getComputedStyle(b);
-        return s.color === s.backgroundColor || !/Bricolage/.test(s.fontFamily) ? `${b.textContent.trim()}: ${s.color} on ${s.backgroundColor}, ${s.fontFamily}` : '';
+        return s.color === s.backgroundColor || !/Google Sans/.test(s.fontFamily) ? `${b.textContent.trim()}: ${s.color} on ${s.backgroundColor}, ${s.fontFamily}` : '';
       }).filter(Boolean));
       await page.keyboard.press('Escape');
       if (bad.length) { throw new Error(`system ${system}, admin ${admin}: ${bad.join('; ')}`); }

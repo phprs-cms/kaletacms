@@ -47,7 +47,8 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
   přepisují práva a úroveň členů. Sekce s `Module::GRANTED_EXPLICITLY` se přidělují výslovně.
 - **Administrace:** CSP `script-src 'self'` – žádné inline skripty ani `on*=`, chování do `image/admin.js` přes `data-`; nikdy
   `window.confirm()` (atribut `data-potvrdit="text"`); prázdný výpis přes `views/admin/empty.php`; jediný vzhled `image/admin.css`,
-  kontrola ve světlém i tmavém režimu a v šířce telefonu; písmo Bricolage Grotesque z `image/pisma/`.
+  kontrola ve světlém i tmavém režimu a v šířce telefonu; písmo Google Sans (SIL OFL, od 4.0.8, dřív Bricolage Grotesque)
+  z `image/pisma/`, i nadpisy; logo není písmo (`views/admin/logo.php`, `image/kaleta-*`).
 - **Značka:** „kaleta.“ se signální tečkou, ikona „k.“; Ink `#121212`, Paper `#F6F4EE`, Signal `#FF4F2E` (jen tečka a akcenty,
   nikdy malý text). Logo jen z `views/admin/logo.php` / `image/kaleta-*`, nikdy písmem ani na webech uživatelů.
 

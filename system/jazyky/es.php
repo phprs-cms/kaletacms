@@ -575,7 +575,6 @@ return [
     'Where:' => 'Dónde:',
     'The log is kept for six months.' => 'El registro se conserva seis meses.',
     'custom font' => 'fuente propia',
-    'System fonts download nothing. A custom font is stored on your own server – it does not need visitor consent either.' => 'Las fuentes del sistema no descargan nada. Una fuente propia se aloja en su servidor – tampoco necesita el consentimiento del visitante.',
     'Brand fonts (WOFF2)' => 'Fuentes de marca (WOFF2)',
     'Upload the font files (.woff2) to Media and paste their address here. One variable font file is enough, or a regular and a bold weight. After saving, choose the font above.' => 'Suba los archivos de fuente (.woff2) a Medios y pegue aquí su dirección. Basta con un archivo de fuente variable, o con un peso normal y otro negrita. Después de guardar, elija la fuente arriba.',
     'Font %d' => 'Fuente %d',
