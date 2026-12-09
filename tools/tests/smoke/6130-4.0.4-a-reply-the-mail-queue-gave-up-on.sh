@@ -38,10 +38,12 @@ expect "4.0.4: given up on – its sender gets one notification, the enquiry is 
   "$G6130_ADMIN|1|1|Kaleta|#$G6130_A (the reply could not be delivered)"
 sq "UPDATE ka_poptavky SET stav = 2 WHERE idp = $G6130_A" > /dev/null; run_job mail > /dev/null
 expect "4.0.4: the next run neither rings nor reopens it again" "$(g6130_bells "enquiry:$G6130_A")|$(g6130_state "$G6130_A")" "$G6130_ADMIN|2"
-check "4.0.4: the notification on its screen" 200 "/admin.php?action=inbox" 'E-mail zákazníkovi se nepodařilo doručit'
+# 4.0.8: the texts no longer say "customer" (an applicant gets them too) – read from the Czech administration dictionary, whatever it says
+G6130_SAYS=$(app_db_php 'echo Kaleta\Core\Language::runWith("cs", fn (): string => t("An e-mail could not be delivered") . "|" . t("E-mail not delivered: %s", ""), "admin-");')
+check "4.0.4: the notification on its screen" 200 "/admin.php?action=inbox" "${G6130_SAYS%%|*}"
 G6130_EML=$(grep -l '^X-Rcpt-To: sender-g6130@example.com' "$MAIL_SINK_DIR"/*.eml 2>/dev/null | sort | tail -1 || true); if [ -n "$G6130_EML" ]; then eml "$G6130_EML" > "$WORK/g6130.txt"; else : > "$WORK/g6130.txt"; fi
 expect "4.0.4: its e-mail names the enquiry by its number – never the customer's address, the message or the reply" \
-  "$(grep -c "E-mail zákazníkovi se nepodařilo doručit: Poptávka č. $G6130_A · Contact G6130" "$WORK/g6130.txt")|$(grep -c 'odmitnout-a\|Secret words\|Answer G6130' "$WORK/g6130.txt")" "1|0"
+  "$(grep -c "${G6130_SAYS#*|}Poptávka č. $G6130_A · Contact G6130" "$WORK/g6130.txt")|$(grep -c 'odmitnout-a\|Secret words\|Answer G6130' "$WORK/g6130.txt")" "1|0"
 
 # the notification's own e-mail fails for good: an event, no further notification
 sq "UPDATE ka_uzivatele SET email = 'odmitnout-bell-g6130@example.com' WHERE idu = $G6130_ADMIN" > /dev/null
