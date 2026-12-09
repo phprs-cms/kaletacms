@@ -33,6 +33,12 @@ final class Mail
     /** The ka_posta row of the last send() (3.22): a reply to an enquiry follows its delivery there; null = not logged. */
     public static ?int $lastId = null;
 
+    /** The id of the last message logged in this request (null = none since it was reset). */
+    public static function lastId(): ?int
+    {
+        return self::$lastId;
+    }
+
     /** @var resource|null open SMTP connection */
     private static $connection = null;
 

@@ -202,7 +202,8 @@ final class InterviewMail
                 'log_subject' => t('Interview e-mail for application #%d: %s', $interview['application_id'], $s->get('site_name'))]);
         } catch (\Throwable $e) {
             // refused before anything went: as it was before the claim. Failed after the mail server had it: the log knows how it ended
-            $app->db()->update('interviews', Mail::$lastId !== null ? ['told_mail_id' => Mail::$lastId]
+            $logged = Mail::lastId(); // reply() sets it when the message reached the log
+            $app->db()->update('interviews', $logged !== null ? ['told_mail_id' => $logged]
                 : array_intersect_key($interview, ['told_state' => 1, 'told_sequence' => 1, 'told_mail_id' => 1, 'told_at' => 1, 'told_by' => 1]), ['id' => $id, 'told_count' => $count]);
             throw $e;
         }
