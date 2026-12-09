@@ -790,7 +790,7 @@ check('[source-pin] 3.27: the job "tasks" every 5 minutes on visits too, before 
     array_search('tasks', array_keys(Kaleta\Core\Scheduler::JOBS), true) < array_search('mail', array_keys(Kaleta\Core\Scheduler::JOBS), true),
     Kaleta\Core\AgentJournal::journaled('tasks'), in_array('tasks', Kaleta\Core\AgentJournal::PERSONAL_TABLES, true),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Tasks.php'), "\$journal = \$db->journal !== null && !self::personal(\$task['target']);")], // 3.28: nor about a contact
-    [[300, 'any', 'Task reminders'], true, true, false, true, true]);
+    [[300, 'any', 'Task and interview reminders'], true, true, false, true, true]);
 check('[source-pin] 3.27: the hand-over counts open tasks (no section of their own), the processing record names them, the cleanup paths of enquiries, pages and items take them along', [
     Kaleta\Core\Handover::describe(['page' => 0, 'item' => 1, 'enquiry' => 0, 'task' => 4]), Kaleta\Core\Handover::describe(['page' => 2, 'item' => 0, 'enquiry' => 0]),
     Kaleta\Core\Handover::sectionsOf(['page' => 1, 'item' => 0, 'enquiry' => 2, 'task' => 3]),

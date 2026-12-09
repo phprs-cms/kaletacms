@@ -16,7 +16,7 @@ namespace Kaleta\Core;
  */
 final class ApplicationCounts
 {
-    /** The statuses that are counted when an application reaches them (with received). */
+    /** The statuses that are counted when an application reaches them (with received); 4.0.8: invited counts in interview (column()). */
     public const array STATUSES = ['interview', 'offer', 'hired', 'rejected'];
 
     /** The columns of a month: received and the counted statuses. */
@@ -59,6 +59,64 @@ final class ApplicationCounts
         $to = (new \DateTimeImmutable($from))->modify('+1 month')->format('Y-m-d H:i:s');
 
         return !in_array($status, self::movesIn(is_string($history) ? $history : '', $from, $to), true);
+    }
+
+    /**
+     * The column a status change counts in, or null (4.0.8). The column interview counts invitations: invited counts once
+     * per application (when it was never invited nor interviewed before); interview counts only an application that was
+     * never invited, once per month as before 4.0.8; offer, hired and rejected as counts(). $history is the application's
+     * history JSON before the change. Pure.
+     */
+    public static function column(string $status, mixed $history, string $now): ?string
+    {
+        $reached = array_column(self::changes(is_string($history) ? $history : ''), 'to');
+        if ($status === 'invited') {
+            return in_array('invited', $reached, true) || in_array('interview', $reached, true) ? null : 'interview';
+        }
+        if ($status === 'interview' && in_array('invited', $reached, true)) {
+            return null;
+        }
+
+        return self::counts($status, $history, $now) ? $status : null;
+    }
+
+    /**
+     * The changes of a history JSON that have a moment and a status, in their order. Pure.
+     *
+     * @return list<array{at: string, to: string}>
+     */
+    private static function changes(string $history): array
+    {
+        $list = json_decode($history, true);
+        $out = [];
+        foreach (is_array($list) ? $list : [] as $change) {
+            if (is_array($change) && is_string($change['at'] ?? null) && is_string($change['to'] ?? null)) {
+                $out[] = ['at' => $change['at'], 'to' => $change['to']];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The counted columns an application's history adds between $from and $to – column() over each change with the history
+     * before it (the fallback of the monthly report when ka_application_counts has nothing for the month). Pure.
+     *
+     * @return list<string>
+     */
+    public static function columnsIn(string $history, string $from, string $to): array
+    {
+        $before = [];
+        $out = [];
+        foreach (self::changes($history) as $change) {
+            $column = self::column($change['to'], (string) json_encode($before), $change['at']);
+            if ($column !== null && $change['at'] >= $from && $change['at'] < $to) {
+                $out[] = $column;
+            }
+            $before[] = $change;
+        }
+
+        return $out;
     }
 
     /**
@@ -206,9 +264,9 @@ final class ApplicationCounts
                 $db->all("SELECT job_title AS title, COUNT(*) AS n FROM {applications} WHERE received_at >= ? AND received_at < ? AND job_title <> '' GROUP BY job_title ORDER BY n DESC, job_title LIMIT 5", [$from, $to]));
             $moves = array_fill_keys(['interview', 'hired', 'rejected'], 0);
             foreach ($db->all('SELECT history FROM {applications} WHERE status_at >= ? AND history IS NOT NULL', [$from]) as $r) {
-                foreach (self::movesIn((string) $r['history'], $from, $to) as $status) {
-                    if (isset($moves[$status])) {
-                        $moves[$status]++;
+                foreach (self::columnsIn((string) $r['history'], $from, $to) as $column) { // 4.0.8: the rule of setStatus (column())
+                    if (isset($moves[$column])) {
+                        $moves[$column]++;
                     }
                 }
             }

@@ -25,6 +25,8 @@ namespace Kaleta\Core;
  *    without an answer after a week, and my sent quotes whose validity ends within a week – never an amount.
  *  - (4.0.6) with the section Bookings: the booking requests waiting for an answer, whoever they are for (as the Bookings
  *    screen) – by number, service and time (the customer's name only on the screen, never in the MCP result).
+ *  - (4.0.8) the interviews the person takes part in (Core\Interviews::forUser), for everyone while Applications is on – the
+ *    applicant's name only with the section. The tile counts those starting by the end of tomorrow.
  *
  * Every query starts from an indexed column (prirazeno + stav, owner_id, requests of one author) and is capped by LIMIT.
  */
@@ -79,6 +81,10 @@ final class MyWork
     public static function lists(App $app, array $modules, int $userId, array $skip = []): array
     {
         $out = ['tasks' => self::tasks($app->db(), $userId)];
+        // 4.0.8: needs no section – a colleague without Applications gets the time, place and position (forUser leaves the applicant out)
+        if (!in_array('interviews', $skip, true) && Applications::isOn($app->settings())) {
+            $out['interviews'] = Interviews::forUser($app->db(), $userId, isset($modules[Applications::SECTION]));
+        }
         foreach (self::LISTS as $list => $section) {
             if (!isset($modules[$section]) || in_array($list, $skip, true)) {
                 continue;
@@ -107,9 +113,12 @@ final class MyWork
         $lists = self::lists($app, $modules, $userId, $skip); // a skipped list is not queried
         // 3.31: of the open deals only those whose expected close has passed
         $deals = in_array('deals', $skip, true) ? 0 : count(array_filter($lists['deals'] ?? [], fn (array $d): bool => (bool) ($d['overdue'] ?? false)));
+        // 4.0.8: of the interviews only those starting by the end of tomorrow
+        $soon = Clock::day('+2 days') . ' 00:00:00';
+        $interviews = count(array_filter($lists['interviews'] ?? [], fn (array $i): bool => (string) $i['starts_at'] < $soon));
 
-        return array_sum(array_map(count(...), array_diff_key($lists, array_flip([...$skip, 'tasks', 'deals']))))
-            + (in_array('tasks', $skip, true) ? 0 : $tasks['overdue'] + $tasks['today']) + $deals;
+        return array_sum(array_map(count(...), array_diff_key($lists, array_flip([...$skip, 'tasks', 'deals', 'interviews']))))
+            + (in_array('tasks', $skip, true) ? 0 : $tasks['overdue'] + $tasks['today']) + $deals + $interviews;
     }
 
     /**

@@ -248,10 +248,12 @@ final class ApplicationMove
         $sources = Jobs::sources($db);
         $now = Clock::now();
         $out = ['total' => 0, 'move' => 0, 'expired' => 0, 'kept' => 0, 'months' => $s->int('enquiries_months')];
-        foreach ($db->all('SELECT received_at, source, status, pool_until FROM {applications} WHERE form = ? AND source = ?', [$form, $source]) as $row) {
+        $rows = $db->all('SELECT id, received_at, source, status, pool_until FROM {applications} WHERE form = ? AND source = ?', [$form, $source]);
+        $ahead = Interviews::upcomingFor($db, array_map(fn (array $r): int => (int) $r['id'], $rows)); // 4.0.8: an interview ahead keeps it (as kept)
+        foreach ($rows as $row) {
             $out['total']++;
             $reason = self::backReason($row, $s->int('enquiries_months'), $s->int('job_applications_months'), $sources, $now, $includeKept);
-            $out[$reason ?? 'move']++;
+            $out[$reason ?? (isset($ahead[(int) $row['id']]) ? 'kept' : 'move')]++;
         }
 
         return $out;
@@ -323,8 +325,9 @@ final class ApplicationMove
                 if ($moved >= self::BATCH) {
                     break 2;
                 }
-                if (self::backReason($row, $s->int('enquiries_months'), $s->int('job_applications_months'), $sources, $now, $includeKept) !== null) {
-                    continue; // N3: it stays (counted by backPreview below)
+                if (self::backReason($row, $s->int('enquiries_months'), $s->int('job_applications_months'), $sources, $now, $includeKept) !== null
+                    || Interviews::upcomingFor($db, [(int) $row['id']]) !== []) {
+                    continue; // N3: it stays (counted by backPreview below); 4.0.8: so does one with an interview ahead (counted as kept)
                 }
                 if (self::moveBack($app, $s, $row, $now)) {
                     $moved++;
@@ -358,6 +361,7 @@ final class ApplicationMove
         if (ApplicationFiles::attachmentsLocked($s, $row['attachments'] ?? null)) {
             return false; // the list of CVs cannot be opened (the encryption key) – moving would lose them
         }
+        $interviews = Interviews::of($db, $id); // 4.0.8: past and cancelled ones are named in the note (one ahead keeps it here – the caller)
         $data = array_values(array_filter($a['data'], fn (mixed $f): bool => is_array($f) && is_scalar($f[0] ?? null) && is_scalar($f[1] ?? null)));
         $data = array_map(fn (array $f): array => [(string) $f[0], (string) $f[1]], $data);
         $written = [];
@@ -400,7 +404,9 @@ final class ApplicationMove
             }
         }
         try {
-            $db->transaction(function () use ($db, $s, $id, $data, $now, $row): void {
+            Interviews::forget($app, [$id]); // 4.0.8: the notifications about its interviews (the rows go with the application)
+            $held = array_map(fn (array $i): string => substr((string) $i['starts_at'], 0, 16) . ($i['status'] === 'cancelled' ? ' cancelled' : ''), $interviews);
+            $db->transaction(function () use ($db, $s, $id, $data, $now, $row, $held): void {
                 // 3.34 third review F7: the row again, locked – a reply, a status or a responsible person changed since it was
                 // read moves with it; a CV list changed meanwhile rolls back (N4)
                 $current = $db->one('SELECT * FROM {applications} WHERE id = ? FOR UPDATE', [$id]);
@@ -418,7 +424,8 @@ final class ApplicationMove
                     $db->run('UPDATE {' . $table . '} SET target = ? WHERE target = ?', [Comments::enquiry($idp), Applications::target($id)]);
                 }
                 $db->insert('comments', ['target' => Comments::enquiry($idp), 'kind' => 'note', 'author_id' => null, 'author_name' => 'Kaleta', 'via' => 'admin', 'created_at' => $now,
-                    'text' => 'Moved back from Applications (application #' . $id . ', status ' . $a['status'] . ($a['job_title'] !== '' ? ', position ' . mb_substr((string) $a['job_title'], 0, 200) : '') . ').']);
+                    'text' => 'Moved back from Applications (application #' . $id . ', status ' . $a['status'] . ($a['job_title'] !== '' ? ', position ' . mb_substr((string) $a['job_title'], 0, 200) : '')
+                        . ($held !== [] ? ', interviews ' . implode(', ', array_slice($held, 0, 20)) : '') . ').']);
                 // N4: only the application as it was read – a list sealed or changed meanwhile rolls back and the row stays
                 if ($db->run('DELETE FROM {applications} WHERE id = ? AND attachments <=> ?', [$id, $row['attachments']])->rowCount() !== 1) {
                     throw new \RuntimeException('The application changed meanwhile.');
