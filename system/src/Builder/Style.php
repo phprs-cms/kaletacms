@@ -526,12 +526,16 @@ final class Style
     /**
      * CSS for a selector from the style: base, :hover, then breakpoints (from larger to smaller, so that the smaller wins).
      * The own declarations of a state (STATE_CSS) follow its properties in the same rule, as $customCss does in the base.
+     * $phone (4.0.9, element styles only) gives the smaller file of a background image a phone gets instead (phoneImage()).
      *
      * @param array<string, array<string, string>> $style
+     * @param (callable(string): ?string)|null $phone
      */
-    public static function css(string $selector, array $style, string $customCss = '', string $base = '', ?callable $focal = null): string
+    public static function css(string $selector, array $style, string $customCss = '', string $base = '', ?callable $focal = null, ?callable $phone = null): string
     {
         $css = '';
+        // the phone's file as a whole url() now: $base names the base state's declarations further down
+        $phoneUrl = ($phoneImage = self::phoneImage($style, $customCss, $phone)) !== null ? self::imageUrl($phoneImage, $base) : null;
         // 3.58 (A2): the base state's background image – a smaller screen that sets only the position "focal point" uses its focal point
         $baseImage = isset($style['zaklad']['obrazek_pozadi']) ? self::value('obrazek_pozadi', (string) $style['zaklad']['obrazek_pozadi']) : null;
         $declarations = function (array $properties, bool $isBase = false) use ($base, $focal, $baseImage): string {
@@ -593,10 +597,7 @@ final class Style
                 }
             }
             if ($image !== null) {
-                // the site's media always from the installation root – a relative url() would be looked up elsewhere on /en/… or /kolekce/polozka
-                if (!str_starts_with($image, 'https://') && !str_starts_with($image, '/')) {
-                    $image = $base . '/' . $image;
-                }
+                $image = self::imageUrl($image, $base);
                 // the background image covers the area unless the state says otherwise; an optional overlay (--ka-prekryv) goes over it for text legibility
                 $rows[] = 'background-image: linear-gradient(var(--ka-prekryv, transparent), var(--ka-prekryv, transparent)), url("' . $image . '")';
             }
@@ -641,7 +642,12 @@ final class Style
         }
         foreach (['tablet', 'mobil'] as $state) {
             $block = '';
-            if (($d = $inState($state)) !== '') {
+            $d = $inState($state);
+            if ($state === 'mobil' && $phoneUrl !== null) {
+                // 4.0.9: the same picture in its smaller file – the size, position and overlay stay those of the wider screens
+                $d = trim($d . ' background-image: linear-gradient(var(--ka-prekryv, transparent), var(--ka-prekryv, transparent)), url("' . $phoneUrl . '");');
+            }
+            if ($d !== '') {
                 $block .= $selector . ' { ' . $d . ' } ';
             }
             if (($d = $inState('hover_' . $state)) !== '') {
@@ -667,11 +673,12 @@ final class Style
      *
      * @param array<string, array<string, string>> $style
      */
-    public static function backgroundPreload(array $style, string $customCss = '', string $base = ''): string
+    public static function backgroundPreload(array $style, string $customCss = '', string $base = '', ?callable $phone = null): string
     {
         if (preg_match('/\b(background|display|visibility|all)\b[a-z-]*\s*:/i', $customCss) === 1 || !empty($style[self::STATE_CSS])) {
             return '';
         }
+        $phoneImage = self::phoneImage($style, $customCss, $phone);
         $images = [];
         [$image, $hidden] = ['', false];
         foreach (['zaklad' => '(min-width: 1024px)', 'tablet' => '(min-width: 768px) and (max-width: 1023px)', 'mobil' => '(max-width: 767px)'] as $state => $media) {
@@ -680,8 +687,10 @@ final class Style
                 return '';
             }
             $own = isset($properties['obrazek_pozadi']) ? self::value('obrazek_pozadi', (string) $properties['obrazek_pozadi']) : null;
-            if ($own !== null) {
-                $image = str_starts_with($own, 'https://') ? '' : (str_starts_with($own, '/') ? $own : $base . '/' . $own);
+            if ($state === 'mobil' && $phoneImage !== null && $image !== '') {
+                $image = self::imageUrl($phoneImage, $base); // 4.0.9: the file css() gives a phone – the very same address
+            } elseif ($own !== null) {
+                $image = str_starts_with($own, 'https://') ? '' : self::imageUrl($own, $base);
             } elseif (isset($properties['prechod'])) {
                 $image = '';
             }
@@ -693,6 +702,54 @@ final class Style
 
         return count(array_unique($images)) === 1 ? $link(end($images), '')
             : implode("\n", array_filter(array_map($link, $images, array_keys($images))));
+    }
+
+    /**
+     * 4.0.9: the smaller file of the base state's background image that a phone (STATUSES['mobil']) gets instead of the
+     * original of up to 2000 px – what $phone says for the stored address (Context::phoneImage: the 1200 px variant of a Media
+     * image, when its file exists). Only when the tablet and the phone show the base image unchanged: no image or gradient of
+     * their own, no pattern, and no own CSS that decides about the background. css() and backgroundPreload() both ask here,
+     * so a preloaded phone file is the file the phone's CSS shows.
+     *
+     * @param array<string, mixed> $style
+     * @param (callable(string): ?string)|null $phone
+     */
+    public static function phoneImage(array $style, string $customCss, ?callable $phone): ?string
+    {
+        if ($phone === null || !empty($style[self::STATE_CSS]) || preg_match('/\b(background|all)\b[a-z-]*\s*:/i', $customCss) === 1) {
+            return null;
+        }
+        $image = isset($style['zaklad']['obrazek_pozadi']) ? self::value('obrazek_pozadi', (string) $style['zaklad']['obrazek_pozadi']) : null;
+        if ($image === null || str_starts_with($image, 'https://')) {
+            return null;
+        }
+        foreach (['zaklad', 'tablet', 'mobil'] as $state) {
+            if (($style[$state]['velikost_pozadi'] ?? '') === 'vzor' || ($state !== 'zaklad' && (isset($style[$state]['obrazek_pozadi']) || isset($style[$state]['prechod'])))) {
+                return null;
+            }
+        }
+        $variant = $phone($image);
+
+        return is_string($variant) && $variant !== '' && $variant !== $image && self::value('obrazek_pozadi', $variant) === $variant ? $variant : null;
+    }
+
+    /**
+     * 4.0.9: the name of the 1200 px variant Images::save() makes of a Media image (media/2026/12/hero.jpg → media/2026/12/hero-1200.jpg),
+     * with the stored address's own prefix; null for anything else, a variant itself included. Pure: whether the file exists is the caller's.
+     */
+    public static function mediumVariant(string $image): ?string
+    {
+        if (preg_match('#^(/?(?:[A-Za-z0-9_.-]+/){0,3}?media/\d{4}/\d{2}/[a-z0-9-]+)\.(jpg|png|webp)$#D', $image, $m) !== 1 || preg_match('/-(1200|nahled)$/D', $m[1]) === 1) {
+            return null;
+        }
+
+        return $m[1] . '-' . \Kaleta\Core\Images::MEDIUM_SIDE . '.' . $m[2];
+    }
+
+    /** The site's media always from the installation root – a relative url() would be looked up elsewhere on /en/… or /kolekce/polozka. */
+    private static function imageUrl(string $image, string $base): string
+    {
+        return str_starts_with($image, 'https://') || str_starts_with($image, '/') ? $image : $base . '/' . $image;
     }
 
     /** 3.58 (A2): the declarations of a background size choice. @return list<string> */

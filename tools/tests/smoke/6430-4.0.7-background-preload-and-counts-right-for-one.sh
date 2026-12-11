@@ -23,12 +23,14 @@ H6430_IMG="{\"id\":\"i6430\",\"typ\":\"obrazek\",\"znacka\":\"img\",\"obsah\":{\
 H6430_IDK=$(sq "INSERT INTO ka_kolekce (nazev, seo_link, pole, detail, stavba, zmeneno) VALUES ('H6430', 'h6430-items', '[]', 1, '{\"v\":1,\"deti\":[$H6430_HERO]}', '$(site_time)'); SELECT LAST_INSERT_ID();")
 sq "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, zobrazit, datum) VALUES ($H6430_IDK, 'One', 'one', '{}', 1, '$(site_time)')" > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html
-expect "4.0.7: a page and an item page preload the image their first section shows, the same from the page cache" "$(h6430_links /h6430-hero)|$(h6430_links /h6430-hero)|$(h6430_links /h6430-items/one)" "all|all|all"
-expect "4.0.7: a phone with its own image gets that one; the conditions exclude each other" "$(h6430_links /h6430-phone)" "(min-width: 1024px), (min-width: 768px) and (max-width: 1023px), (max-width: 767px)"
+# 4.0.9: the photo is 1500 px wide, so a phone gets its 1200 px file (smoke 6620): three links whose conditions exclude each other
+H6430_ALL="(min-width: 1024px), (min-width: 768px) and (max-width: 1023px), (max-width: 767px)"
+expect "4.0.7: a page and an item page preload the image their first section shows, the same from the page cache" "$(h6430_links /h6430-hero)|$(h6430_links /h6430-hero)|$(h6430_links /h6430-items/one)" "$H6430_ALL|$H6430_ALL|$H6430_ALL"
+expect "4.0.7: a phone with its own image gets that one; the conditions exclude each other" "$(h6430_links /h6430-phone)" "$H6430_ALL"
 expect "4.0.7: nothing for a section lower down, with a display condition or with the image of a class; the home page has none" \
   "$(h6430_links /h6430-second)|$(h6430_links /h6430-condition)|$(h6430_links /h6430-class)|$(h6430_links /)" "-|-|-|no image"
-expect "4.0.7: a class that only adds to the section changes nothing; one that hides it or forces a background stops the preload" "$(h6430_links /h6430-plain)|$(h6430_links /h6430-hides)|$(h6430_links /h6430-forces)" "all|-|-"
-expect "4.0.7: the first image of the page keeps its priority alone; an image left for later does not matter" "$(h6430_links /h6430-image)|$(grep -c 'fetchpriority="high"' "$WORK/h6430")|$(h6430_links /h6430-lazy)" "-|1|all"
+expect "4.0.7: a class that only adds to the section changes nothing; one that hides it or forces a background stops the preload" "$(h6430_links /h6430-plain)|$(h6430_links /h6430-hides)|$(h6430_links /h6430-forces)" "$H6430_ALL|-|-"
+expect "4.0.7: the first image of the page keeps its priority alone; an image left for later does not matter" "$(h6430_links /h6430-image)|$(grep -c 'fetchpriority="high"' "$WORK/h6430")|$(h6430_links /h6430-lazy)" "-|1|$H6430_ALL"
 curl -s -b "$JAR" -c "$JAR" -A "Mozilla/5.0 test" -o "$WORK/h6430" "$B/h6430-hero?build=koncept&editor=1"
 expect "4.0.7: the canvas of the builder has the section and no preload" "$(grep -c 'data-ka-id="a6430"' "$WORK/h6430")|$(grep -c 'as="image"' "$WORK/h6430" || true)" "1|0"
 

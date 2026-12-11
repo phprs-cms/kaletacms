@@ -625,7 +625,7 @@ final class Build
     private static function preloadBackground(mixed $section, Context $k): void
     {
         if (is_array($section) && ($section['typ'] ?? '') === Elements\Section::TYPE && ($section['podminky'] ?? []) === [] && is_array($section['styl'] ?? null)) {
-            $k->preload = Style::backgroundPreload($section['styl'], is_string($section['css'] ?? null) ? $section['css'] : '', $k->app->request->basePath());
+            $k->preload = Style::backgroundPreload($section['styl'], is_string($section['css'] ?? null) ? $section['css'] : '', $k->app->request->basePath(), $k->phoneImage(...));
             $k->preloadClasses = self::userClasses($section['tridy'] ?? null);
         }
     }
@@ -783,7 +783,7 @@ final class Build
         $classes = array_merge($isRepeated && $hasStyle ? ['s-' . $p['id']] : [], $own);
         if ($hasStyle && !isset($k->styles[$p['id']])) {
             $k->styles[$p['id']] = true;
-            $k->css .= Style::css($isRepeated ? '.s-' . $p['id'] : '#' . $id, $style, $customCss, $k->app->request->basePath(), $k->focalPoint(...));
+            $k->css .= Style::css($isRepeated ? '.s-' . $p['id'] : '#' . $id, $style, $customCss, $k->app->request->basePath(), $k->focalPoint(...), $k->phoneImage(...));
         }
         foreach ($own as $t) {
             $k->classes[$t] = true;
