@@ -25,9 +25,13 @@ expect "4.0.9: a portrait photo's variant is narrower than 1200 px (the longer s
   "$(s6620_phone /s6620-tall)|$([ -f "$WORK/web/${S6620_TALL%.jpg}-1200.jpg" ] && echo variant)" "none all no file|variant"
 expect "4.0.9: a background at its original size keeps the original file on a phone" "$(s6620_phone /s6620-auto)" "none all no file"
 expect "4.0.9: the image of a shared class stays the original on a phone" "$(s6620_phone /s6620-class)|$(grep -c -- '-1200.jpg' "$WORK/s6620" || true)" "none - no file|0"
+# language versions keep image/web.js on every page (hreflang – the browser language on the first visit): off for this check,
+# as the full run has them on from an earlier section
+S6620_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'"); features -jazyky; rm -f "$WORK"/web/storage/cache/stranky/*.html
 curl -s -A "Mozilla/5.0 test" -o "$WORK/s6620" "$B/s6620-video"
 expect "4.0.9: a page with a section's background video keeps image/web.js (its pause button); a page without one does not" \
   "$(grep -c 'class="ka-video-pozadi"' "$WORK/s6620")|$(grep -c '/image/web.js' "$WORK/s6620")|$(curl -s -A "Mozilla/5.0 test" "$B/s6620-plain" | grep -c '/image/web.js' || true)" "1|1|0"
+features --exact "$S6620_EXT"
 
 sq "DELETE FROM ka_stranky WHERE seo_link LIKE 's6620-%'; DELETE FROM ka_tridy WHERE nazev = 's6620-photo'; DELETE FROM ka_media WHERE nazev = 's6620'" > /dev/null
 rm -f "$WORK/web/${S6620_BIG%.jpg}"* "$WORK/web/${S6620_SMALL%.jpg}"* "$WORK/web/${S6620_TALL%.jpg}"* "$WORK/s6620" "$WORK"/web/storage/cache/stranky/*.html
