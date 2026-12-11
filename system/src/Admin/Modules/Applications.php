@@ -70,6 +70,9 @@ final class Applications extends Module
     /** Rows per page of the list. */
     public const int PAGE = 50;
 
+    /** 4.0.9: Move to Interview clicked on an old page (Interviews::advanceOffered no longer offers that interview). */
+    public const string ADVANCE_STALE = 'The application or its interviews changed meanwhile – the status stays as it was. Check them again.';
+
     /** The tabs of the list: the status filter => label ('' = all). */
     public const array TABS = ['open' => 'Open', 'waiting' => 'Waiting', 'new' => 'New', 'reviewed' => 'Reviewed', 'invited' => 'Invited', 'interview' => 'Interview', 'offer' => 'Offer', 'hired' => 'Hired', 'rejected' => 'Rejected', '' => 'All'];
 
@@ -337,6 +340,13 @@ final class Applications extends Module
         }
         $board = $this->request->post('return') === 'board' ? ['job' => self::boardJob($this->request->post('job'))] : null;
         $status = $this->request->post('status');
+        // 4.0.9 Move to Interview on a past interview: the button names the interview it was offered on; when the page is old
+        // (a colleague decided the application, or planned another round) the click changes nothing
+        $advance = $this->request->postInt('advance');
+        if ($advance > 0 && \Kaleta\Core\Interviews::advanceOffered((string) $this->db->value('SELECT status FROM {applications} WHERE id = ?', [$id]),
+            \Kaleta\Core\Interviews::of($this->db, $id), \Kaleta\Core\Clock::now()) !== $advance) {
+            return $this->back(self::ADVANCE_STALE, 'detail', ['id' => $id], 'chyba');
+        }
         try {
             $changed = \Kaleta\Core\Applications::setStatus($this->app, $id, $status, $this->request->post('reject_reason'), $this->app->auth()->id());
         } catch (\DomainException $e) {

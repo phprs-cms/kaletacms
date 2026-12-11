@@ -4,7 +4,8 @@
  * the coming ones first, each with its time, place, video link, the colleagues taking part, one label of its own (Planned,
  * Cancelled, Past – never "took place"), what the applicant knows, the warnings worked out now and its buttons; the earlier
  * ones folded. Nothing here sends anything: Write to the applicant opens the e-mail first. 4.0.9: the latest past interview
- * of an application still invited offers Move to Interview (the status action; the folded list is then open).
+ * of an application still invited offers Move to Interview (the status action; the folded list is then open). The button
+ * names its interview (advance), so a click from an old page changes nothing (Applications::ADVANCE_STALE).
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Applications $module
@@ -47,7 +48,7 @@ $item = function (array $i) use ($module, $csrf, $states, $when, $interviews): v
 <?php endif ?>
 <?php if ($i['advance']): ?>
 			<form method="post" action="<?= e($module->url('status')) ?>" data-interview-advance>
-				<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $i['application_id'] ?>"><input type="hidden" name="status" value="interview">
+				<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $i['application_id'] ?>"><input type="hidden" name="status" value="interview"><input type="hidden" name="advance" value="<?= (int) $i['id'] ?>">
 				<button class="tl" type="submit"><?= e(t('Move to Interview')) ?></button>
 			</form>
 <?php endif ?>

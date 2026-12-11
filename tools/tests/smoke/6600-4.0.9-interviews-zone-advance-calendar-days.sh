@@ -79,7 +79,7 @@ M6600_B2=$(m6600_interview "$M6600_B" "$(m6600_at '-2 days' '10:00:00')" "$(m660
 applications_get "action=detail&id=$M6600_B" > /dev/null
 expect "4.0.9 advance: an invited application whose interview took place offers Move to Interview on the latest one, the earlier list open" \
   "$(grep -c 'data-interview-advance' "$WORK/response")|$(grep -A20 "id=\"interview-$M6600_B2\"" "$WORK/response" | grep -m1 -c 'data-interview-advance')|$(response_has_text 'data-interviews-earlier open')|$(response_has_text 'Move to Interview')" "1|1|1|1"
-curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_B" -d status=interview
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_B" -d status=interview -d "advance=$M6600_B2"
 applications_get "action=detail&id=$M6600_B" > /dev/null
 expect "4.0.9 advance: … clicked: the status is Interview, the button is gone" "$(sq "SELECT status FROM ka_applications WHERE id = $M6600_B")|$(grep -c 'data-interview-advance' "$WORK/response")|$(response_has_text 'data-interviews-earlier open')" "interview|0|0"
 M6600_C=$(m6600_application cara-m6600@example.com invited)
@@ -90,8 +90,24 @@ m6600_interview "$M6600_E" "$(m6600_at '-2 days' '10:00:00')" "$(m6600_at '-2 da
 expect "4.0.9 advance: not offered with another round ahead, nor for an application that is not invited; cancelling the round ahead brings it back" \
   "$(applications_get "action=detail&id=$M6600_C" > /dev/null; grep -c 'data-interview-advance' "$WORK/response")|$(applications_get "action=detail&id=$M6600_E" > /dev/null; grep -c 'data-interview-advance' "$WORK/response")|$(sq "UPDATE ka_interviews SET status = 'cancelled', sequence = sequence + 1 WHERE id = $M6600_C2" > /dev/null; applications_get "action=detail&id=$M6600_C" > /dev/null; grep -c 'data-interview-advance' "$WORK/response")" \
   "0|0|1"
+# a click from an old page: the button names its interview, and the status action checks it is still offered
+M6600_F=$(m6600_application fay-m6600@example.com invited)
+M6600_F1=$(m6600_interview "$M6600_F" "$(m6600_at '-2 days' '10:00:00')" "$(m6600_at '-2 days' '11:00:00')")
+M6600_G=$(m6600_application gil-m6600@example.com invited)
+M6600_G1=$(m6600_interview "$M6600_G" "$(m6600_at '-2 days' '10:00:00')" "$(m6600_at '-2 days' '11:00:00')")
+applications_get "action=detail&id=$M6600_F" > /dev/null; M6600_FSHOWN=$(grep -A20 "id=\"interview-$M6600_F1\"" "$WORK/response" | grep -m1 -c "name=\"advance\" value=\"$M6600_F1\"")
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_F" -d status=rejected -d reject_reason=not_suitable
+M6600_FDECIDED=$(sq "SELECT CONCAT(status, '/', reject_reason, '/', decided_at IS NOT NULL) FROM ka_applications WHERE id = $M6600_F")
+jar_post "$JAR" "module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_F" -d status=interview -d "advance=$M6600_F1"
+expect "4.0.9 advance: a colleague rejected the application after the page was opened – the old button changes nothing and says so" \
+  "$M6600_FSHOWN|$M6600_FDECIDED|$(sq "SELECT CONCAT(status, '/', reject_reason, '/', decided_at IS NOT NULL) FROM ka_applications WHERE id = $M6600_F")|$(response_has_text 'The application or its interviews changed meanwhile')" \
+  "1|rejected/not_suitable/1|rejected/not_suitable/1|1"
+m6600_interview "$M6600_G" "$(m6600_at '+4 days' '10:00:00')" "$(m6600_at '+4 days' '11:00:00')" > /dev/null
+jar_post "$JAR" "module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_G" -d status=interview -d "advance=$M6600_G1"
+expect "4.0.9 advance: another round was planned after the page was opened – the old button leaves the application invited" \
+  "$(sq "SELECT status FROM ka_applications WHERE id = $M6600_G")|$(response_has_text 'The application or its interviews changed meanwhile')" "invited|1"
 
-sq "DELETE FROM ka_applications WHERE id IN ($M6600_A, $M6600_Q, $M6600_B, $M6600_C, $M6600_D, $M6600_E);
+sq "DELETE FROM ka_applications WHERE id IN ($M6600_A, $M6600_Q, $M6600_B, $M6600_C, $M6600_D, $M6600_E, $M6600_F, $M6600_G);
   DELETE FROM ka_notifications WHERE id > $M6600_NOTE; DELETE FROM ka_posta WHERE idp > $M6600_MAIL; DELETE FROM ka_events WHERE id > $M6600_EVENT; DELETE FROM ka_protokol WHERE idp > $M6600_LOG;
   UPDATE ka_uzivatele u JOIN ka_m6600_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email, u.jazyk = g.jazyk;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'time_zone'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6600_set; DROP TABLE ka_m6600_set, ka_m6600_user" > /dev/null
