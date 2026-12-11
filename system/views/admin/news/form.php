@@ -91,7 +91,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php endif ?>
 <p class="tlacitka ulozit-lista">
 	<button class="tl" type="submit" name="po_ulozeni" value="vypis"<?= $readOnly ? ' disabled' : '' ?>><?= e(t('Save')) ?></button>
-	<button class="tl" type="submit" name="po_ulozeni" value="zustat"<?= $readOnly ? ' disabled' : '' ?>><?= e(t('Save and continue')) ?></button>
+	<button class="tl" type="submit" name="po_ulozeni" value="zustat"<?= $readOnly ? ' disabled' : '' ?> data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save and continue')) ?></button>
 <?php if ($newsItem['idc']): ?>
 	<a class="navigace" href="<?= e($module->app()->url('novinky/' . $newsItem['seo_link'] . '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t('Preview')) ?></a>
 <?php endif ?>

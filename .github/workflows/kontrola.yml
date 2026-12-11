@@ -98,6 +98,37 @@ jobs:
       - name: Updaters of 3.15.0, 3.31.1 and 3.60.0 refuse the new major, a manual upload stops cleanly (NEW-2)
         run: for from in v3.15.0 v3.31.1 v3.60.0; do REFUSAL=1 FROM=$from tools/test-update.sh || exit 1; done
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root }
+  mariadb:
+    # 4.0.9 (Q3): the job applications and the interviews on MariaDB as hostings run it – FOR UPDATE claims, UPDATE … JOIN when an
+    # interview e-mail settles, the upsert of the application counts. Only their smoke sections (a partial run of tools/test.sh on a
+    # fresh install, a few minutes), not the whole suite: the smoke job above runs everything on MySQL. 0120 sets the site's e-mail
+    # that the application notifications go to; 2180 (move by form) is an application section whose name does not say so.
+    # tools/tests/unit/6630-… checks that the selection keeps every 21xx and 65xx section.
+    name: applications and interviews (${{ matrix.db.image }})
+    runs-on: ubuntu-latest
+    env: { TZ: Europe/Prague } # PHP in a zone with summer time, the database in UTC (see the test job)
+    strategy:
+      fail-fast: false
+      matrix:
+        db:
+          - { image: 'mariadb:10.6', health: 'healthcheck.sh --connect --innodb_initialized' }
+          - { image: 'mariadb:11.4', health: 'healthcheck.sh --connect --innodb_initialized' }
+    services:
+      db:
+        image: ${{ matrix.db.image }}
+        env: { MARIADB_ROOT_PASSWORD: root }
+        ports: ['3306:3306']
+        options: --health-cmd="${{ matrix.db.health }}" --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with: { php-version: '8.4', extensions: 'pdo_mysql, pdo_sqlite, mbstring, gd, zip, sodium, intl, exif', coverage: none, ini-values: date.timezone=Europe/Prague }
+      - name: Applications and interviews on ${{ matrix.db.image }}
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, ONLY: '0120,applica,interview,2180', DB_IMAGE: '${{ matrix.db.image }}' }
+        run: |
+          start=$(date +%s)
+          trap 'took=$(( $(date +%s) - start )); printf "applications and interviews on %s: %dm %02ds\n" "$DB_IMAGE" $((took / 60)) $((took % 60)) | tee -a "$GITHUB_STEP_SUMMARY"' EXIT
+          tools/test.sh
   phpstan:
     # static analysis (phpstan.neon.dist): level 6 against PHP 8.3, the oldest supported (3.7); the findings of 2.1.0 in phpstan-baseline.neon – new code adds none.
     # 3.45 (Q11, T6): the templates too (phpstan-views.neon.dist, level 2); the count at level 8 is reported by the last step, not blocking
