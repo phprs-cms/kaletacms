@@ -2230,7 +2230,7 @@ final class Kernel
             $html = (string) preg_replace('/<body[^>]*>/', '$0' . $this->previewBar(), $html, 1);
         }
         $html = $this->localizeSystemLinks($html);
-        // image/web.js only on pages that need it (gallery and photos in text, video, sharing, tabs, carousel, before and after, modal, form,
+        // image/web.js only on pages that need it (gallery and photos in text, video, a section's background video – its pause button, sharing, tabs, carousel, before and after, modal, form,
         // counter, countdown, submenu – Esc closes it, popups, language versions – browser language on the first visit,
         // collection lists with filters or pages – swapped without a reload, the store locator – search, nearest, map, the
         // enquiry basket and comparing products). Contact clicks (2.12, Core\Conversions): a phone number, an e-mail address
@@ -2238,7 +2238,7 @@ final class Kernel
         // when a click would be counted (the statistics are on, a visitor, no preview: the same switch as the speed beacon).
         // "Edit here" keeps it as well (3.23.1, N-U16): the script skips the page transition into the administration
         $countsClicks = !empty($meta['vitals']) && preg_match(\Kaleta\Core\Conversions::LINK_PATTERN, $html);
-        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
+        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|class="ka-video-pozadi"|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
             $html = (string) preg_replace('#<script src="[^"]*/image/web\.js[^"]*"[^>]*></script>\n?#', '', $html);
         }
         if (empty($meta['soukroma'])) {

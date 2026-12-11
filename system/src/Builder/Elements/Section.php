@@ -50,7 +50,8 @@ final class Section extends Element
 .ka-obal > * + * { margin-block-start: var(--ka-mezera-m); }
 .ka-s-videem { position: relative; isolation: isolate; overflow: hidden; }
 .ka-video-pozadi { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
-@media (prefers-reduced-motion: reduce) { .ka-video-pozadi { display: none; } }';
+@media (prefers-reduced-motion: reduce) { .ka-video-pozadi, .ka-video-pauza { display: none; } }
+:root.ka-klid :is(.ka-video-pozadi, .ka-video-pauza) { display: none; }';
     }
 
     /**
@@ -103,7 +104,8 @@ final class Section extends Element
         $width = $p['obsah']['sirka'] ?? 'obsah';
         $content = $width === 'plna' ? $children : '<div class="ka-obal' . ($width === 'uzka' ? ' ka-obal--uzka' : '') . '">' . $children . '</div>';
 
-        // background video: only a file from Media (a third-party player would send data without consent); muted, looped, hidden from screen readers
+        // background video: only a file from Media (a third-party player would send data without consent); muted, looped, hidden from screen readers;
+        // image/web.js adds a pause button (4.0.9) – the class ka-video-pozadi keeps the script on the page (Front\Kernel)
         $video = (string) ($p['obsah']['video'] ?? '');
         if (preg_match('#^/?(media/[A-Za-z0-9/_.-]{1,300}\.(mp4|webm))$#iD', $video, $m) && !str_contains($m[1], '..')) {
             $content = '<video class="ka-video-pozadi" src="' . e($k->app->request->basePath() . '/' . $m[1]) . '" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>' . $content;
