@@ -50,8 +50,7 @@ final class Section extends Element
 .ka-obal > * + * { margin-block-start: var(--ka-mezera-m); }
 .ka-s-videem { position: relative; isolation: isolate; overflow: hidden; }
 .ka-video-pozadi { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
-@media (prefers-reduced-motion: reduce) { .ka-video-pozadi, .ka-video-pauza { display: none; } }
-:root.ka-klid :is(.ka-video-pozadi, .ka-video-pauza) { display: none; }';
+@media (prefers-reduced-motion: reduce) { .ka-video-pozadi { display: none; } }';
     }
 
     /**

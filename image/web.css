@@ -54,6 +54,10 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 :where(.ka-video-pauza) { position: absolute; inset-block-end: 12px; inset-inline-end: 12px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 50%; background: rgb(10 10 12 / 0.6); color: #fff; cursor: pointer; }
 :where(.ka-video-pauza):is(:hover, :focus-visible) { background: rgb(10 10 12 / 0.85); }
 :where(.ka-video-pauza):focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px rgb(10 10 12 / 0.85); }
+/* no motion wanted, or the calm mode of the accessibility toolbar: the video stops (web.js) and hides with its button – nothing
+   in the section's own CSS sets their display, so this shared rule is enough */
+@media (prefers-reduced-motion: reduce) { :where(.ka-video-pauza) { display: none; } }
+:where(:root.ka-klid) :where(.ka-video-pozadi, .ka-video-pauza) { display: none; }
 
 /* ---------- audio and video player ---------- */
 .ka-medium { margin: 0 0 1.6em; aspect-ratio: 16 / 9; background: #111; border-radius: 4px; overflow: hidden; }
