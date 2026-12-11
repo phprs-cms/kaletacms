@@ -58,7 +58,7 @@ expect "4.0.8 screens: the same form sent twice sends nothing more" "${M6530_TO#
 # the calendar: the week of the interview, the month, the filters, a wrong date or view
 applications_get "action=interviews&date=$M6530_DAY" > /dev/null
 expect "4.0.8 calendar: the week shows the time, the applicant, the position and the colleagues, linked to the application" \
-  "$(m6530_has 'data-interviews-count="1"')|$(m6530_has '<strong>10:00</strong> <bdi>Olivia Hartwell-Montgomery</bdi>')|$(m6530_has 'Welder M6530')|$(m6530_has 'Kim Colleague M6530')|$(m6530_has "action=detail&amp;id=$M6530_A#interviews")" "1|1|1|1|1"
+  "$(m6530_has 'data-interviews-count="1"')|$(m6530_has '<strong>10:00</strong> <bdi>Olivia Hartwell-Montgomery</bdi>')|$(m6530_has 'Welder M6530')|$(m6530_has 'Kim Colleague M6530')|$(m6530_has "action=detail&amp;id=$M6530_A#interview-$M6530_I")" "1|1|1|1|1"
 expect "4.0.8 calendar: the month, the filters No position and Kim keep it; another colleague, another position or the week before show none" \
   "$(applications_get "action=interviews&view=month&date=$M6530_DAY" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&job=none&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&person=me" > /dev/null; m6530_has 'data-interviews-count="1"')|$(applications_get "action=interviews&date=$M6530_DAY&job=987654" > /dev/null; m6530_has 'data-interviews-count="0"')|$(applications_get "action=interviews&date=$(php -r 'echo date("Y-m-d", strtotime($argv[1] . " -7 days"));' -- "$M6530_DAY")&person=$M6530_KIM" > /dev/null; m6530_has 'data-interviews-count="0"')" \
   "1|1|1|1|1"
