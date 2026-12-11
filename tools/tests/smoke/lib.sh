@@ -261,6 +261,7 @@ admin_csrf() { curl -s -b "$JAR" -c "$JAR" "$B/admin.php?${1:-module=internal_fi
 admin_page() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?$1"; }
 admin_page_as() { curl -s -b "${2:-$JAR}" -c "${2:-$JAR}" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?$1"; }
 response_has() { grep -c -- "$1" "$WORK/response" | sed 's/^[1-9][0-9]*$/1/'; }
+response_has_text() { grep -qF -- "$1" "$WORK/response" && echo 1 || echo 0; } # the text as written, never a pattern
 jar_post() { local jar="$1" query="$2"; shift 2; curl -s -b "$jar" -c "$jar" -o "$WORK/response" -L "$B/admin.php?$query" "$@"; } # follows the redirect: the flash is in $WORK/response
 jar_csrf() { admin_page_as "${2:-module=dashboard}" "$1" > /dev/null; csrf; }
 file_links() { sq "SELECT IFNULL(GROUP_CONCAT(CONCAT(file_id, '@', kind, ':', record_id) ORDER BY file_id, kind, record_id SEPARATOR ' '), '-') FROM ka_internal_file_links WHERE $1"; }

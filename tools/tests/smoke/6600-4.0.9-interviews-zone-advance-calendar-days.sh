@@ -14,7 +14,6 @@ m6600_application() { sq "INSERT INTO ka_applications (received_at, job_title, n
 m6600_interview() { sq "INSERT INTO ka_interviews (application_id, starts_at, ends_at, place, video_url, uid, created_at, updated_at) VALUES ($1, '$2', '$3', '${4-Room M6600}', '${5:-}', LEFT(SHA2(CONCAT('m6600', RAND()), 256), 32), NOW(), NOW()); SELECT LAST_INSERT_ID()
   ; INSERT INTO ka_interview_people (interview_id, user_id) VALUES (LAST_INSERT_ID(), $M6600_ADMIN)" | head -1; }
 m6600_told() { sq "UPDATE ka_interviews SET known_sequence = sequence, told_sequence = sequence, told_state = 'known', told_count = told_count + 1 WHERE id = $1" > /dev/null; }
-m6600_has() { grep -qF -- "$1" "$WORK/response" && echo 1 || echo 0; } # the text as written, never a pattern
 m6600_kind() { app_db_php 'echo Kaleta\Core\InterviewMail::kind(Kaleta\Core\Interviews::find($db, (int) $a[0])) ?? "none";' "$1"; }
 m6600_zone() { # m6600_zone <to> <keep|convert>: through the confirmation screen; the page it leads to is in $WORK/response
   curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&action=time_zone&zone=$1"
@@ -37,11 +36,11 @@ expect "4.0.9 zone: before – the told interview has nothing to tell, the invit
   "$(m6600_kind "$M6600_TOLD")|$(cat "$WORK/m6600-sent")|$(sq "SELECT told_state FROM ka_interviews WHERE id = $M6600_QUEUED")|$([ "$M6600_QMAIL" -gt 0 ] && sq "SELECT telo IS NOT NULL FROM ka_posta WHERE idp = $M6600_QMAIL")" "none|queued|queued|1"
 m6600_zone Europe/Berlin keep
 expect "4.0.9 zone: Prague → Berlin names the same moments – nothing is touched, no message about interviews" \
-  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_NEW, $M6600_PAST, $M6600_QUEUED)")|$(m6600_has 'Interviews to announce again')|$(sq "SELECT told_state FROM ka_interviews WHERE id = $M6600_QUEUED")" \
+  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_NEW, $M6600_PAST, $M6600_QUEUED)")|$(response_has_text 'Interviews to announce again')|$(sq "SELECT told_state FROM ka_interviews WHERE id = $M6600_QUEUED")" \
   "Europe/Berlin|0,0,0,0|0|queued"
 m6600_zone Europe/London keep
 expect "4.0.9 zone: Berlin → London – the message counts the two announced interviews ahead; the clock times stay" \
-  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(m6600_has 'Interviews to announce again: 2.')|$(sq "SELECT TIME(starts_at) FROM ka_interviews WHERE id = $M6600_TOLD")" "Europe/London|1|10:00:00"
+  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(response_has_text 'Interviews to announce again: 2.')|$(sq "SELECT TIME(starts_at) FROM ka_interviews WHERE id = $M6600_TOLD")" "Europe/London|1|10:00:00"
 expect "4.0.9 zone: … the told one and the waiting one have a new version; the never told, the past one stay; the waiting e-mail is taken out of the queue, nothing was sent" \
   "$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_NEW, $M6600_PAST, $M6600_QUEUED)")|$(sq "SELECT IFNULL(told_state, '-') FROM ka_interviews WHERE id = $M6600_QUEUED")|$(sq "SELECT CONCAT(telo IS NULL, odeslano IS NULL) FROM ka_posta WHERE idp = $M6600_QMAIL")|$(sink_mails olivia-m6600@example.com)|$(sink_mails quinn-m6600@example.com)" \
   "1,0,0,1|-|11|0|0"
@@ -59,10 +58,10 @@ M6600_DAY=$(sq "SELECT DATE(starts_at) FROM ka_interviews WHERE id = $M6600_TOLD
 M6600_VIDEO=$(m6600_interview "$M6600_A" "$M6600_DAY 14:00:00" "$M6600_DAY 15:00:00" '' 'https://meet.example.com/m6600')
 applications_get "action=interviews&date=$M6600_DAY" > /dev/null
 expect "4.0.9 calendar: an entry leads to that interview on the application, shows its place or the video call, and offers Change" \
-  "$(m6600_has "action=detail&amp;id=$M6600_A#interview-$M6600_TOLD")|$(grep -A6 "data-interview=\"$M6600_TOLD\"" "$WORK/response" | grep -c 'data-interview-where><bdi>Room M6600</bdi>')|$(grep -A6 "data-interview=\"$M6600_VIDEO\"" "$WORK/response" | grep -c 'data-interview-where>Video call<')|$(grep -A8 "data-interview=\"$M6600_TOLD\"" "$WORK/response" | grep -c "action=interview&amp;id=$M6600_TOLD\" data-interview-change")" \
+  "$(response_has_text "action=detail&amp;id=$M6600_A#interview-$M6600_TOLD")|$(grep -A6 "data-interview=\"$M6600_TOLD\"" "$WORK/response" | grep -c 'data-interview-where><bdi>Room M6600</bdi>')|$(grep -A6 "data-interview=\"$M6600_VIDEO\"" "$WORK/response" | grep -c 'data-interview-where>Video call<')|$(grep -A8 "data-interview=\"$M6600_TOLD\"" "$WORK/response" | grep -c "action=interview&amp;id=$M6600_TOLD\" data-interview-change")" \
   "1|1|1|1"
 applications_get "action=interviews&date=$(sq "SELECT DATE(starts_at) FROM ka_interviews WHERE id = $M6600_PAST")" > /dev/null
-expect "4.0.9 calendar: a past interview offers no Change" "$(grep -A8 "data-interview=\"$M6600_PAST\"" "$WORK/response" | grep -c 'data-interview-change')|$(m6600_has "#interview-$M6600_PAST")" "0|1"
+expect "4.0.9 calendar: a past interview offers no Change" "$(grep -A8 "data-interview=\"$M6600_PAST\"" "$WORK/response" | grep -c 'data-interview-change')|$(response_has_text "#interview-$M6600_PAST")" "0|1"
 M6600_D=$(m6600_application dora-m6600@example.com rejected)
 M6600_DI=$(m6600_interview "$M6600_D" "$M6600_DAY 16:00:00" "$M6600_DAY 17:00:00")
 applications_get "action=interviews&date=$M6600_DAY" > /dev/null
@@ -71,7 +70,7 @@ check "4.0.9 calendar: Change opens the form of that interview" 200 "/admin.php?
 
 # ---------- the date picker: today up to a year ahead ----------
 check "4.0.9 days: a new interview's date picker offers today to a year ahead" 200 "/admin.php?module=applications&action=interview&application=$M6600_A" 'data-interview-form'
-expect "4.0.9 days: … min today, max a year ahead" "$(m6600_has "min=\"$(m6600_at 'now' '' | cut -c1-10)\" max=\"$(m6600_at '+1 year' '' | cut -c1-10)\"")" "1"
+expect "4.0.9 days: … min today, max a year ahead" "$(response_has_text "min=\"$(m6600_at 'now' '' | cut -c1-10)\" max=\"$(m6600_at '+1 year' '' | cut -c1-10)\"")" "1"
 
 # ---------- Move to Interview: on the latest interview that took place, a person clicks it ----------
 M6600_B=$(m6600_application ben-m6600@example.com invited)
@@ -79,10 +78,10 @@ M6600_B1=$(m6600_interview "$M6600_B" "$(m6600_at '-9 days' '10:00:00')" "$(m660
 M6600_B2=$(m6600_interview "$M6600_B" "$(m6600_at '-2 days' '10:00:00')" "$(m6600_at '-2 days' '11:00:00')")
 applications_get "action=detail&id=$M6600_B" > /dev/null
 expect "4.0.9 advance: an invited application whose interview took place offers Move to Interview on the latest one, the earlier list open" \
-  "$(grep -c 'data-interview-advance' "$WORK/response")|$(grep -A20 "id=\"interview-$M6600_B2\"" "$WORK/response" | grep -m1 -c 'data-interview-advance')|$(m6600_has 'data-interviews-earlier open')|$(m6600_has 'Move to Interview')" "1|1|1|1"
+  "$(grep -c 'data-interview-advance' "$WORK/response")|$(grep -A20 "id=\"interview-$M6600_B2\"" "$WORK/response" | grep -m1 -c 'data-interview-advance')|$(response_has_text 'data-interviews-earlier open')|$(response_has_text 'Move to Interview')" "1|1|1|1"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M6600_B" -d status=interview
 applications_get "action=detail&id=$M6600_B" > /dev/null
-expect "4.0.9 advance: … clicked: the status is Interview, the button is gone" "$(sq "SELECT status FROM ka_applications WHERE id = $M6600_B")|$(grep -c 'data-interview-advance' "$WORK/response")|$(m6600_has 'data-interviews-earlier open')" "interview|0|0"
+expect "4.0.9 advance: … clicked: the status is Interview, the button is gone" "$(sq "SELECT status FROM ka_applications WHERE id = $M6600_B")|$(grep -c 'data-interview-advance' "$WORK/response")|$(response_has_text 'data-interviews-earlier open')" "interview|0|0"
 M6600_C=$(m6600_application cara-m6600@example.com invited)
 m6600_interview "$M6600_C" "$(m6600_at '-2 days' '10:00:00')" "$(m6600_at '-2 days' '11:00:00')" > /dev/null
 M6600_C2=$(m6600_interview "$M6600_C" "$(m6600_at '+5 days' '10:00:00')" "$(m6600_at '+5 days' '11:00:00')")
