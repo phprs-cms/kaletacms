@@ -22,6 +22,8 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Barva lišty prohlížeče (`theme-color`, `SiteIdentity::themeColor`) jde podle něj i podle volby návštěvníka (skript v hlavičce `base.php` a přepínač ve `web.js`).
 - **Společné prvky** (galerie, prohlížečka fotek, video, osnova, sdílení, FAQ, úprava na webu) mají styl a skript v `image/web.css` a `image/web.js`
   (vkládá `Seo::head()`); pravidla v `:where()` s nulovou vahou, aby je šablona přebila. Doplňky textu novinky vkládá `Front\NewsText`.
+  Video na pozadí sekce má od 4.0.9 tlačítko pauzy `.ka-video-pauza`, které přidá `web.js`; omezený pohyb a klidný režim `ka-klid` video zastaví a skryjí
+  ho i s tlačítkem pravidla `web.css`, popisky tlačítka jsou v `Seo::SCRIPT_TEXTS`.
 - **Texty webu přes `t('Česky')`** (`Core\Language`, slovníky `system/jazyky/<kód>.php`; administrace `admin-<kód>.php`, instalátor
   `install-<kód>.php` – úplnost hlídá `tools/unit-tests.php`). Jazyky: čeština a angličtina (`Language::AVAILABLE`, `Language::CODES`).
   Doplňuj nástrojem `tools/add-translations.py`. Hodnoty formulářů se nepřekládají.
@@ -132,7 +134,9 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `var(--ka-…)` se na token mění jen jako celá hodnota nebo celá část zkratky, nikdy uvnitř `calc()`/`min()`/`clamp()`; `text-decoration` je vlastnost `podtrzeni`.
 - **Obrázky a pozadí (3.58):** `Style` `velikost_pozadi` (cover | contain | auto | vzor) a `poloha_pozadi` (ohnisko | strany a rohy), po stavech; obrázek pozadí bez
   polohy bere ohnisko z Médií (`Context::focalPoint` – jen média webu, varianta = originál, jednou za požadavek; `Style::css(..., $focal)`, `Style::focalValue`),
-  jinak střed. MCP `update_media` `focal_point`, `list_media` ho vrací. Obrázek `dekorativni` (alt="" vždy, bez nálezu alt, ale nález u obrázku s odkazem;
+  jinak střed. **Telefon (4.0.9):** stav `mobil` dostane variantu 1200 px (`Style::css(..., $phone)`, `Context::phoneImage` – jen když soubor
+  existuje a je opravdu 1200 px široký, portrét si nechá originál; `Style::phoneImage` vrací null při `vzor` nebo `auto` v kterémkoli stavu)
+  a přednačtení první sekce (`Style::backgroundPreload`) jmenuje stejný soubor. MCP `update_media` `focal_point`, `list_media` ho vrací. Obrázek `dekorativni` (alt="" vždy, bez nálezu alt, ale nález u obrázku s odkazem;
   import a převod HTML ho nenastaví). Text `odkazy` ('' | jemne | barva_textu – třída na obalu, pravidla `:where()` ve vrstvě `stavitel` přes `Context::$baseCss`,
   jen na stránce, která je použije). Výpis kolekce `trida_pole` + `tridy_hodnot` (`CollectionList::classMap`, nejvýš 20, jen třídy webu, hodnota položky nikdy
   do atributu). Lišta formátování na plátně (`canvasFormatBar` v `image/stavitel.js`, okno odkazu `window.kaletaOdkazDialog` z `image/editor.js`).
@@ -267,6 +271,14 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   (`ApplicationCounts::column` – jednou na žádost; interview bez pozvání jako dřív), v Statistikách „Invited“. Migrace 0148 obě tabulky
   zahodí a založí znovu (běží znovu jen po obnově zálohy z doby před 4.0.8). MCP: `list_interviews`, `save_interview`, `get_application`
   klíč `interviews`, `reply_to_application` s `interview` (potvrzení vázané na text, datum a místo), `my_work` `interviews` bez jmen.
+  **4.0.9** (bez migrace a beze změny MCP): změna časového pásma v Nastavení → Obecné (obě volby) volá `Interviews::afterZoneChange` – plánované
+  budoucí pohovory, o kterých uchazeč ví nebo jejichž e-mail čeká ve frontě a jejichž okamžik se mezi pásmy opravdu liší (`zoneMoves`, začátek
+  i konec zvlášť), dostanou novou verzi (nabídnou „Write to the applicant“ s opraveným souborem), čekající e-mail se vezme z fronty, nic se
+  nepošle a časy se nepřepisují. Kalendář pohovorů odkazuje na `#interview-<id>` u žádosti, ukáže místo nebo „Video call“ a Změnit jen
+  u plánovaných budoucích pohovorů nerozhodnutých žádostí. **Move to Interview** (`Interviews::advanceOffered`): na posledním skončeném
+  pohovoru žádosti ve stavu invited bez dalšího plánovaného kola; posílá stávající akci `status` s `advance=<id>` a ta nabídku ověří znovu
+  (jinak `Applications::ADVANCE_STALE`, stav se nemění; `Applications::setStatus` a MCP beze změny). Pole data `min`/`max` = `Interviews::dateLimits`
+  (dnes až za rok jako při uložení; uložený den mimo zůstává volitelný).
 - **Záchranná síť (3.32):** zastaralá funkce PHP se loguje, nehází (`App::handleError`; `Core\ErrorLog` je jediný zapisovatel `chyby.log`;
   testy definují `KALETA_STRICT_DEPRECATIONS`; rotace pod zámkem s novou kontrolou souboru). Žádné mazání při GET – úklid patří do úlohy
   Scheduleru (`trash`, `cleanup`; Stav systému varuje, když `cleanup` neuspěl přes 2 dny – `Scheduler::cleanupStale`). Nová migrace
@@ -487,6 +499,9 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   combobox (šipky, Enter jen se zvoleným řádkem – s napsaným hledáním formulář neodešle, Escape, živý region), pod dva znaky filtr
   možností, od dvou čtecí adresy `search_json` (kontakty, firmy, otevřené obchody, produkty, hotové interní soubory); formulář
   obchodu, editor nabídky, formulář kontaktu; „Nový zákazník…“ na formuláři obchodu (existující kontakt podle e-mailu se použije).
+- **Ctrl+S / ⌘S (4.0.9):** formulář novinky a položky kolekce – tlačítko „Save and continue“ má `data-save-shortcut` a `aria-keyshortcuts`;
+  `image/admin.js` ho stiskne přes `requestSubmit` jen s fokusem uvnitř toho formuláře a bez otevřeného dialogu, zakázané tlačítko nechá
+  prohlížeči a druhý stisk po odeslání (formulář označený jako odeslaný, zrušeno na `pageshow`) nic neudělá.
 - **Blok Přílohy nabízí soubory záznamu (3.49):** odpověď na poptávku nabídne soubory připojené k zákazníkovi poptávky, e-mail
   nabídky soubory nabídky – nezaškrtnuté řádky téhož seznamu (`AttachmentBox::data` s `records`, `InternalFileLinks::ofRecords`).
 - **Souhrn týmu (3.41, `Core\TeamSummary`):** Moje práce → Souhrn a MCP `team_summary` (sada Work) – jen počty za období pro sekce,

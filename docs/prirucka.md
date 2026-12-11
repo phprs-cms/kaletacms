@@ -116,12 +116,15 @@ uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozlo�
   drobečková navigace, **počítadlo**, **ukazatele průběhu**, **hodnocení** hvězdičkami, **odpočet**, **sociální sítě**,
   **vyhledávání**, **tlačítko nahoru** a **odběr novinek**. Prvek **vyhledávání** je pole s tlačítkem nebo **ikona**,
   která pole otevře (Vzhled) – hodí se do záhlaví. Sekce umí **video na pozadí**, video **plakát**, navigace
-  **mega menu** a obrázek pozadí **paralaxu**.
+  **mega menu** a obrázek pozadí **paralaxu**. Video na pozadí má pro návštěvníky **tlačítko pauzy** (4.0.9); s omezeným
+  pohybem a v klidném režimu panelu přístupnosti se nepřehrává.
 - **Obrázky na pozadí (3.58):** Styl → Pozadí nastaví **velikost pozadí** – vyplnit plochu (oříznout, výchozí), celý
   obrázek, původní velikost nebo opakovat jako vzor – a **polohu pozadí**: na střed, k okraji nebo do rohu, nebo
   **ohnisko** označené v Médiích. Obojí jde zvlášť pro každé zařízení. **Obrázek pozadí bez nastavené polohy se řídí svým
   ohniskem z Médií** (obrázek bez ohniska zůstává na středu jako dřív) – portrét nebo výrobek v úvodní sekci tak zůstane
-  vidět i na telefonu. Jinou polohou ho umístíte jinak.
+  vidět i na telefonu. Jinou polohou ho umístíte jinak. **Na telefonu (4.0.9)** dostane obrázek pozadí svůj menší
+  soubor o 1200 px, když je na něm dost ostrý, a stránka se načte rychleji; obrázek v původní velikosti nebo jako vzor
+  zůstane v původním souboru.
 - **Dekorativní obrázek (3.58):** obrázek, který jen zdobí (vzor, náladová fotka vedle textu, který řekne vše), dostane
   v panelu Obsah **Dekorativní obrázek**: web mu dá prázdný popis, čtečky obrazovky ho přeskočí a pole popisu i jeho
   kontrola před publikováním zmizí. Dekorativní obrázek s odkazem kontrola nahlásí – odkaz potřebuje název. Importované
@@ -143,7 +146,8 @@ obsah se stylem (vybíráte ho při instalaci) a **styl** je hotová sada barev,
 Stránka má záložky:
 
 - **Styl** – styl vyberete jedním klikem a v dalších záložkách ho dolaďte. Styl, ze kterého web vychází, je označený
-  jako *aktuální*. Vzhled podle vaší značky nechte navrhnout Clauda – barvy a písma uloží do design systému.
+  jako *aktuální*; když barvy sedí, ale písma se liší (web z doby před 4.0.8 má systémové písmo tam, kde styl nově má
+  Google Sans), je označený *aktuální barvy* a poznámka řekne, jaká písma by kliknutí nastavilo. Vzhled podle vaší značky nechte navrhnout Clauda – barvy a písma uloží do design systému.
 - **Barvy** – hlavní, doplňková, text, pozadí, plocha. Odstíny se dopočítají samy. Blok **Čitelnost** hlídá kontrast
   podle WCAG; červeně označenou dvojici barev změňte.
 - **Tmavý režim** – vypnutý (vždy světlý), podle zařízení návštěvníka, nebo vždy tmavý – s vlastní barvou textu, pozadí
@@ -226,7 +230,8 @@ Co se má u každého použití lišit, nastavte jako **vlastnosti** (např. Nad
 **Obsah → Kolekce** jsou seznamy podobných věcí s vlastními poli – reference, tým, produkty, pobočky, ceník.
 
 1. Založte kolekci a pole (krátký text, delší text, formátovaný text, obrázek, odkaz, číslo, datum).
-2. Přidejte položky. *Uložit a přidat další* otevře další prázdnou, *Uložit a pokračovat* nechá položku otevřenou
+2. Přidejte položky. *Uložit a přidat další* otevře další prázdnou, *Uložit a pokračovat* (nebo **Ctrl+S**, na Macu ⌘S – 4.0.9)
+   nechá položku otevřenou
    a *Zobrazit na webu* ji ukáže, když má kolekce stránky položek. V seznamu je ve sloupci **Pořadí** číselné pole: napište
    čísla a jednou stiskněte **Uložit pořadí** (menší číslo je dřív).
 3. V builderu vložte prvek **Výpis kolekce**. Jeho vnitřek je vzor jedné karty – do textů, obrázků a odkazů vložte
@@ -575,7 +580,8 @@ je na webu. Claude fakta čte a mění nástroji `list_facts` a `save_fact`.
 
 ## 9. Novinky, SEO a jazyky
 
-**Novinky** jsou blog firmy: kategorie, štítky, plánované vydání, koš, historie verzí. SEO se stará samo (mapa webu,
+**Novinky** jsou blog firmy: kategorie, štítky, plánované vydání, koš, historie verzí. V editoru **Ctrl+S** (na Macu
+⌘S, 4.0.9) udělá *Uložit a pokračovat*. SEO se stará samo (mapa webu,
 kanonické adresy, strukturovaná data, `llms.txt` pro AI vyhledávače). Další jazykové verze (`/de/…`) zapnete v
 **Rozšíření → Jazykové verze webu** a jazyky vyberete v Nastavení – na výběr je kolem čtyřiceti jazyků včetně všech
 jazyků EU. Texty pro návštěvníky (Hledat, Číst dál, formuláře, cookie lišta) jsou přeložené do češtiny, angličtiny,
@@ -1077,14 +1083,18 @@ k úpravě, se souborem do kalendáře. První e-mail – nebo **Uchazeč už to
 upraví nebo zruší až další e-mail a do té doby žádost ukazuje, že to uchazeč ještě neví. Soubor do kalendáře uvádí jako
 pořadatele adresu webu pro odpovědi (*Odpovědi posílat na* v Nastavení → Pošta, jinak e-mail webu), takže Přijmout nebo
 Odmítnout uchazeče dorazí tam, kdežto odpověď na e-mail dostane ten, kdo ho poslal. Časy jsou hodiny webu v jeho časovém
-pásmu; když se pásmo později změní, uchazeč, který už pozvánku dostal, má v kalendáři původní okamžik, dokud se pohovor
-nezmění a změna se nepošle. Nedoručený e-mail se ohlásí tomu, kdo
+pásmu; pole data nabídne dny od dneška do roka. Když se v Nastavení → Obecné změní časové pásmo (4.0.9), označí se každý
+naplánovaný pohovor před námi, o kterém uchazeč ví – nebo jehož e-mail ještě čeká na odeslání – a jehož okamžik se opravdu
+posune: hlášení řekne kolik, čekající e-mail se starým časem se vezme zpět a **Napsat uchazeči** u každého pošle opravenou
+položku kalendáře. Samo nic neodejde. Nedoručený e-mail se ohlásí tomu, kdo
 ho poslal. Soubor do kalendáře si můžete i stáhnout a přiložit ve vlastním poštovním programu.
 
 Kolegové, kteří se účastní, dostanou upozornění, když je přidáte, když se změní čas a když se pohovor zruší – nikdy ten, kdo
 změnu udělal – a připomínku od 7:00 den předem. Své pohovory vidí v **Mojí práci**. Kdo nemá sekci Žádosti, uvidí čas, místo,
 pozici a číslo žádosti, nikdy jméno uchazeče; do místa proto o uchazeči nic nepište. Záložka **Pohovory** je kalendář všech
-pohovorů po týdnech nebo měsících s filtrem pozice a kolegy. Zamítnutí nebo přijetí uchazeče s pohovorem před sebou pohovor
+pohovorů po týdnech nebo měsících s filtrem pozice a kolegy; položka ukáže místo (nebo *Videohovor*), otevře ten pohovor
+u jeho žádosti a pohovoru před námi nabídne **Změnit**. Když poslední pohovor skončí, žádost ve stavu *Pozvání na pohovor*
+u něj nabídne **Přesunout do stavu Pohovor** – jedno kliknutí místo nabídky stavů. Zamítnutí nebo přijetí uchazeče s pohovorem před sebou pohovor
 nezruší: hlášení na to upozorní a pohovor nabídne Zrušit. Smazáním žádosti se smažou i její pohovory: kolegové, kteří se
 účastní pohovoru, který je ještě před námi, dostanou upozornění, že je zrušený, protože žádost byla smazána (jen čas a pozice),
 uchazeč se nic nedozví a záznam, který už má v kalendáři, mu zůstane. Se zapnutou volbou *Claude smí číst žádosti* (nastavení Žádostí) umí Claude pohovory vypsat

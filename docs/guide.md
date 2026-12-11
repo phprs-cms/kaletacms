@@ -126,12 +126,15 @@ form, saved as a draft or published; pictures, links, forms and the layout wait 
   breadcrumbs, **counter**, **progress bars**, star **rating**, **countdown**, **social networks**, **search**,
   **back-to-top button** and **newsletter sign-up**. The **search** element is a field with a button or an **icon** that
   opens the field (Appearance), handy in a header. Sections support a **background video**, videos a **poster**,
-  navigation a **mega menu** and background images **parallax**.
+  navigation a **mega menu** and background images **parallax**. A background video has a **pause button** for visitors
+  (4.0.9); it does not play with reduced motion or in the calm mode of the accessibility toolbar.
 - **Background images (3.58):** Style → Background sets the **background size** – fill the area (crop, the default),
   whole image, original size or repeat as a pattern – and the **background position**: the centre, a side or a corner,
   or the **focal point** marked in Media. Both work per device. **A background image that sets no position follows its
   focal point from Media** (an image without one stays centred, as before) – so a portrait or a product in a hero stays in
-  view on a phone. Set a position to place it otherwise.
+  view on a phone. Set a position to place it otherwise. **On phones (4.0.9)** a background image comes as its smaller
+  1200 px file when that file is sharp enough there, so the page loads faster; an image at its original size or as a
+  pattern keeps the original file.
 - **Decorative image (3.58):** an image that only decorates (a pattern, a mood photo next to a text that says it all)
   gets **Decorative image** in its Content panel: the site gives it an empty description, screen readers skip it, and the
   description field and its check before publishing go away. A decorative image that is a link is flagged – a link needs a
@@ -154,7 +157,8 @@ the builder.
 The page has tabs:
 
 - **Style** – pick a style in one click, then fine-tune it in the other tabs. The style your site is using is marked
-  *current*. For a look built from your brand, ask Claude – it saves colours and fonts to the design system.
+  *current*; when its colours match but its fonts differ (a site from before 4.0.8 keeps the system font where the style
+  now has Google Sans), it is marked *current colours* and a note says which fonts clicking it would set. For a look built from your brand, ask Claude – it saves colours and fonts to the design system.
 - **Colours** – primary, secondary, text, background, surface. Shades are derived automatically. The **Readability** block
   checks WCAG contrast; change any pair marked in red.
 - **Dark mode** – off (always light), matching the visitor's device, or always dark – with its own text, background and surface
@@ -244,7 +248,7 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
 **Content → Collections** are lists of similar things with their own fields – testimonials, team, products, branches, a price list.
 
 1. Create a collection and its fields (short text, longer text, formatted text, image, link, number, date).
-2. Add items. *Save and add another* opens the next empty one, *Save and continue* keeps the item open and *View on site*
+2. Add items. *Save and add another* opens the next empty one, *Save and continue* (or **Ctrl+S**, ⌘S on a Mac – 4.0.9) keeps the item open and *View on site*
    shows it when the collection has item pages. The list has a number field in its **Order** column: type the numbers and
    press **Save order** once (a smaller number comes earlier).
 3. In the builder, insert a **Collection list**. Its inside is the template for one card – put `{{nazev}}` (name),
@@ -609,7 +613,8 @@ with `list_facts` and `save_fact`.
 
 ## 9. News, SEO and languages
 
-**News** is the company blog: categories, tags, scheduled publishing, trash, version history. SEO takes care of itself
+**News** is the company blog: categories, tags, scheduled publishing, trash, version history. In the editor **Ctrl+S**
+(⌘S on a Mac, 4.0.9) does *Save and continue*. SEO takes care of itself
 (sitemap, canonical URLs, structured data, `llms.txt` for AI search). Enable further language versions (`/de/…`) under
 **Features → Language versions** and pick the languages in Settings – around forty languages, including all EU languages.
 Visitor texts (Search, Read more, forms, cookie bar) are translated into Czech, English, German, French, Spanish, Italian,
@@ -1132,16 +1137,19 @@ already knows**, after a call – moves a new or reviewed application to Invited
 by itself. **Change** and **Cancel** work the same way: the applicant's calendar entry is updated or cancelled by the next
 e-mail, and until then the application says that the applicant does not know yet. The calendar file names the site's reply
 address (*Send replies to* in Settings → Mail, else the site e-mail) as the organiser, so the applicant's Accept or Decline goes there, while a
-reply to the e-mail goes to the person who sent it. Times are the site's clock in its time zone; if the time zone is changed
-later, an applicant already invited keeps the old moment in their calendar until the interview is changed and the change
-is sent. An undelivered e-mail is reported to the
+reply to the e-mail goes to the person who sent it. Times are the site's clock in its time zone; the date field offers today up to a year ahead. When the time zone is
+changed in Settings → General (4.0.9), every planned interview ahead whose applicant was told – or whose e-mail is still
+waiting to go – and whose moment really moves is marked: the message says how many, a waiting e-mail with the old time is
+taken back, and **Write to the applicant** on each sends the corrected calendar entry. Nothing goes out by itself. An undelivered e-mail is reported to the
 person who sent it. The calendar file can also be downloaded and attached in your own mail program.
 
 The colleagues taking part get a notification when they are added, when the time changes and when the interview is
 cancelled – never the one who made the change – and a reminder from 7:00 the day before. They see their interviews in **My
 work**. Someone without Applications sees the time, place, position and application number, never the applicant's name;
 write nothing about the applicant into the place. The tab **Interviews** is the calendar of all interviews by week or month,
-filtered by position and colleague. Rejecting or hiring an applicant with an interview ahead does not cancel it: the message
+filtered by position and colleague; an entry shows the place (or *Video call*), opens that interview on its application and
+offers **Change** for an interview still ahead. After the last interview has ended, an application still *Invited to
+interview* offers **Move to Interview** on it – one click instead of the status menu. Rejecting or hiring an applicant with an interview ahead does not cancel it: the message
 says so and the interview offers Cancel. Deleting an application deletes its interviews: the colleagues taking part in one
 still ahead get a notification that it is cancelled because the application was removed (the time and position only), the
 applicant is not told, and an entry already in the applicant's calendar stays there. With *Claude may read applications* on (settings of Applications), Claude can list and plan interviews and sends the

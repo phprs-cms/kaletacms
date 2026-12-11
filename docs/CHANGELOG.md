@@ -4,6 +4,44 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.9 – interviews after a time zone change, Move to Interview, Ctrl+S and a pause button for background videos (11 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** unchanged – the same tools, parameters, keys and descriptions as 4.0.8.
+
+1. **A corrected time zone reaches the applicant's calendar.** Interviews keep their clock time when the time zone changes
+   in Settings → General, but the calendar entry an applicant already got still named the old moment. Now every planned
+   interview ahead that the applicant was told about (or whose e-mail is still waiting to go), and whose moment really
+   moves, is marked: the message after saving says how many interviews to announce again, an e-mail still waiting with the
+   old time is taken back, and **Write to the applicant** on each sends the corrected calendar entry. Nothing is sent by
+   itself. A change between zones with the same clock (Prague and Berlin) touches nothing.
+2. **Move to Interview.** When the last interview of an application still *Invited to interview* has ended and no other
+   round is planned, the interview offers **Move to Interview** – one click instead of the status menu (the folded list of
+   earlier interviews opens so you see it). A click from an old page, after the application was decided or another round
+   planned meanwhile, changes nothing and says so.
+3. **The interview calendar** shows the place of each interview (or *Video call*), opens that very interview on its
+   application and offers **Change** for an interview still ahead.
+4. **The date of an interview** can be picked from today up to a year ahead – the same limit saving always had.
+5. **Ctrl+S** (⌘S on a Mac) saves a news item or a collection item and keeps it open, like *Save and continue*. Pressing it
+   twice saves once.
+6. **A background video has a pause button** for visitors, and the calm mode of the accessibility toolbar stops it, like
+   reduced motion in the device settings.
+7. **Phones get the smaller background image.** A section's background image comes to a phone as its 1200 px file when
+   that file is sharp enough there, so the page loads faster; a portrait photo, an image at its original size and a
+   pattern keep the original. The preload of the first section names the same file.
+8. **Site appearance tells current colours from a current style.** A style whose colours match the site but whose fonts
+   differ – a site from before 4.0.8 keeps the system font where the style now has Google Sans – is marked *current colours*,
+   and a note says which fonts clicking it would set. Under the font choice, Site appearance says which letters Google Sans
+   has.
+9. **A correction to 4.0.8:** its note said that with Google Sans "a new site in any of Kaleta's languages is in one font".
+   That was too broad. Google Sans has Latin (with Vietnamese), Cyrillic, Greek, Hebrew and Arabic letters; Chinese,
+   Japanese, Korean and Hindi are shown in the device's own font.
+10. **Checked on MariaDB too:** the release check runs the tests of applications and interviews on MariaDB 10.6 and 11.4
+   on every push, not only on MySQL.
+
+Going back to 4.0.8: nothing to do – the database is the same. Ctrl+S, the pause button, the smaller background file on
+phones, Move to Interview and the place in the interview calendar disappear; interviews already marked after a time zone
+change still offer *Write to the applicant* there.
+
 ## 4.0.8 – interviews of job applications (9 December 2026)
 
 **Database 148** (migration 0148: the tables `ka_interviews` and `ka_interview_people`). **MCP:** new tools `list_interviews`
