@@ -141,10 +141,13 @@ class Settings extends SettingsForm
             return $this->back(t('The time zone was not changed: it has just been changed in another window, or saved dates are still being converted.'), '', ['tab' => 'general'], 'chyba');
         }
         $this->app->applyTimezone(); // the rest of this request (the change log, the messages) runs on the new clock
+        // 4.0.9: interviews keep their clock time either way, so an applicant's calendar entry now names another moment
+        $interviews = \Kaleta\Core\Interviews::afterZoneChange($this->app, $from, $to);
+        $retell = $interviews > 0 ? ' ' . t('Interviews to announce again: %d. Write to the applicant on each sends the corrected calendar entry.', $interviews) : '';
         if (!$convert) {
             \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'time_zone', $from . ' → ' . $to . ': saved dates keep their clock time');
 
-            return $this->back(t('The time zone is now %s. Dates already saved keep their clock time.', $to), '', ['tab' => 'general']);
+            return $this->back(t('The time zone is now %s. Dates already saved keep their clock time.', $to) . $retell, '', ['tab' => 'general']);
         }
         \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'time_zone', $from . ' → ' . $to . ': converting saved dates');
         // a larger site: the first batches right away, under the background jobs' lock, so no job writes into a table
@@ -164,10 +167,10 @@ class Settings extends SettingsForm
             \Kaleta\Core\TimeZoneConversion::logFinished($this->app, $state);
         }
 
-        return $this->back($state !== null && $state['done']
+        return $this->back(($state !== null && $state['done']
             ? t('The time zone is now %s. Saved dates were converted: %d values in %d tables.', $to, $state['values'], $state['tables'])
                 . ($state['out_of_range'] + count($state['failed']) > 0 ? ' ' . t('Some were left as they were – see the time zone below and System status.') : '')
-            : t('The time zone is now %s. Saved dates are being converted in the background – the progress is under the time zone below.', $to), '', ['tab' => 'general']);
+            : t('The time zone is now %s. Saved dates are being converted in the background – the progress is under the time zone below.', $to)) . $retell, '', ['tab' => 'general']);
     }
 
     /**

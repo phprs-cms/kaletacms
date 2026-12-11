@@ -101,6 +101,7 @@ trait InterviewActions
         }
 
         return $this->view('interview', $interview !== null ? 'Change the interview' : 'Plan an interview', ['a' => $application, 'interview' => $interview, 'values' => $values,
+            'days' => Interviews::dateLimits((string) ($interview['starts_at'] ?? ''), Clock::now()),
             'colleagues' => $colleagues, 'withSection' => Assignment::candidates($this->db, 'application'), 'me' => $me, 'lengths' => self::lengths((int) $values['minutes'])]);
     }
 
@@ -265,7 +266,7 @@ trait InterviewActions
      * The interviews of an application for its panel: the coming ones first (planned, or cancelled with the applicant still
      * to be told), then the earlier ones, the latest first. Each with what the screen says about it.
      *
-     * @return array{coming: list<array<string, mixed>>, earlier: list<array<string, mixed>>, names: array<int, string>, next: ?string}|null null = the feature is off
+     * @return array{coming: list<array<string, mixed>>, earlier: list<array<string, mixed>>, names: array<int, string>, next: ?string, advance: ?int}|null null = the feature is off; advance = the interview offering Move to Interview
      */
     private function interviewPanel(array $application): ?array
     {
@@ -277,7 +278,9 @@ trait InterviewActions
         $decided = in_array((string) $application['status'], Applications::DECIDED, true);
         $coming = $earlier = $people = [];
         $next = null;
-        foreach (Interviews::of($this->db, (int) $application['id']) as $i) {
+        $all = Interviews::of($this->db, (int) $application['id']);
+        $advance = Interviews::advanceOffered((string) $application['status'], $all, $now); // 4.0.9: Move to Interview
+        foreach ($all as $i) {
             $people = [...$people, ...$i['people']];
             $future = (string) $i['starts_at'] > $now;
             $planned = $i['status'] === 'planned';
@@ -287,6 +290,7 @@ trait InterviewActions
             $i['write'] = $future && $kind !== null && $i['told_state'] !== 'queued';
             $i['cancel'] = $future && $planned;
             $i['change'] = $i['cancel'] && !$decided; // a decided application is opened again before a change (Interviews::DECIDED)
+            $i['advance'] = $i['id'] === $advance;
             $i['warnings'] = $future && $planned && !$decided ? Interviews::conflicts($this->app, $i['people'], (string) $i['starts_at'], (string) $i['ends_at'], $i['id']) : [];
             if ($future && ($planned || $i['write'])) {
                 $coming[] = $i;
@@ -296,7 +300,7 @@ trait InterviewActions
             }
         }
 
-        return ['coming' => $coming, 'earlier' => array_reverse($earlier), 'names' => Assignment::labels($this->db, $people), 'next' => $next];
+        return ['coming' => $coming, 'earlier' => array_reverse($earlier), 'names' => Assignment::labels($this->db, $people), 'next' => $next, 'advance' => $advance];
     }
 
     /** The lengths the form offers: the usual ones and a stored other one. @return list<int> */

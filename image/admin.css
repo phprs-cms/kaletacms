@@ -2127,7 +2127,8 @@ table.pohovory-kalendar li { display: grid; gap: 1px; padding: 4px 6px; border-l
 table.pohovory-kalendar li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); text-decoration: none; }
 table.pohovory-kalendar li a:hover { text-decoration: underline; }
 table.pohovory-kalendar li.pohovor-rozhodnuto { border-left-color: var(--linka-pole); background: color-mix(in srgb, var(--text) 4%, var(--plocha)); color: var(--text-slaby); }
-.pohovor-pozice, .pohovor-lide-kratce { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-slaby); font-size: 12px; }
+.pohovor-pozice, .pohovor-misto, .pohovor-lide-kratce { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-slaby); font-size: 12px; }
+table.pohovory-kalendar li a.pohovor-zmenit { justify-self: start; font-size: 12px; text-decoration: underline; }
 .pohovor-znacka { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border: 1px solid var(--varovani-text); border-radius: 999px; color: var(--varovani-text); font-size: 11px; font-weight: 700; }
 @media (max-width: 640px) {
 	.pohovory-filtr { flex: 1 1 100%; margin: 0; }
@@ -2135,7 +2136,8 @@ table.pohovory-kalendar li.pohovor-rozhodnuto { border-left-color: var(--linka-p
 	.pohovory-filtr select { flex: 1 1 auto; max-width: none; }
 	table.pohovory-tyden td { height: auto; }
 	table.pohovory-kalendar li { padding: 6px 8px; }
-	.pohovor-pozice, .pohovor-lide-kratce { white-space: normal; }
+	.pohovor-pozice, .pohovor-misto, .pohovor-lide-kratce { white-space: normal; }
+	table.pohovory-kalendar li a.pohovor-zmenit { padding: 6px 0; }
 }
 
 /* 3.32 (U48): System status – what needs attention first, then the groups; an all-green group is folded to one line */
