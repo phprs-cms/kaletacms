@@ -1,5 +1,5 @@
 echo "== 4.0.9 Ctrl+S (⌘S) in News and collection items: the Save and continue button carries the shortcut, a read-only item does not"
-# image/admin.js presses the one button[data-save-shortcut] of the form the focus is in (tools/tests/browser/0533-… walks it in
+# image/admin.js presses the one button[data-save-shortcut] of the form the focus is in (tools/tests/browser/0560-… walks it in
 # Chrome); here: which buttons carry it. Only the Save and continue button of the main form, never a delete form, and a
 # disabled one where an author sees a published item they cannot save.
 s6630_buttons() { php -r '

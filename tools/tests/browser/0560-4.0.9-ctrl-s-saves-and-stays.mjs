@@ -1,4 +1,4 @@
-// Kaleta browser steps 0533 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
+// Kaleta browser steps 0560 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
 // the contract; tools/tests/README.md). 4.0.9 – Ctrl+S (⌘S on a Mac) in a News item and in a collection item presses
 // "Save and continue": the item is saved and the form stays open. Nothing happens while the focus is outside the form, while a
 // dialog is open, or when the button is disabled (a published news item its author cannot save). The site is in English.
