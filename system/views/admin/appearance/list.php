@@ -30,15 +30,9 @@ $contrastsHtml = function (array $contrasts): string {
 
     return $html;
 };
-// the style the current appearance is based on (its primary and secondary colour – each style has its own pair; since 4.0.8
-// the styles have Google Sans where a site from an older version keeps the system font, so the font is not compared)
-$current = null;
-foreach ($presets as $key => $p) {
-    if ($p['ds']['barvy']['primarni'] === $ds['barvy']['primarni'] && $p['ds']['barvy']['sekundarni'] === $ds['barvy']['sekundarni']) {
-        $current = $key;
-        break;
-    }
-}
+// the style the current appearance is based on (its primary and secondary colour – each style has its own pair); 4.0.9: it is
+// "current" only when clicking it changes no font – a site from before 4.0.8 keeps the system font where the style has Google Sans
+['key' => $current, 'fonts' => $currentFonts] = DesignSystem::currentPreset($ds);
 $tabs = ['styl' => 'Styles', 'barvy' => 'Colours', 'tmavy' => 'Dark mode', 'pismo' => 'Fonts and sizes', 'tvary' => 'Shapes', 'znacka' => 'Logo and icon', 'export' => 'Import and export'];
 ?>
 <div class="vzhled" data-zalozky>
@@ -60,7 +54,9 @@ $tabs = ['styl' => 'Styles', 'barvy' => 'Colours', 'tmavy' => 'Dark mode', 'pism
 		<span class="vzhled-vzorky"><?php foreach (['primarni', 'sekundarni', 'text', 'plocha'] as $b): ?><i style="background:<?= e($p['ds']['barvy'][$b]) ?>"></i><?php endforeach ?></span>
 		<strong style="font-family:<?= e(SiteIdentity::TITLE_FONTS[$p['ds']['pismo_titulky']][2]) ?>"><?= e(t($p['nazev'])) ?></strong>
 		<small><?= e(t($p['popis'])) ?></small>
-<?php if ($key === $current): ?>		<span class="stitek stitek-vydano"><?= e(t('current')) ?></span>
+<?php if ($key === $current && $currentFonts === []): ?>		<span class="stitek stitek-vydano"><?= e(t('current')) ?></span>
+<?php elseif ($key === $current): ?>		<span class="stitek stitek-vydano"><?= e(t('current colours')) ?></span>
+		<small><?= e(DesignSystem::presetFontNote($currentFonts)) ?></small>
 <?php endif ?>
 	</button>
 <?php endforeach ?>
@@ -142,7 +138,8 @@ $tabs = ['styl' => 'Styles', 'barvy' => 'Colours', 'tmavy' => 'Dark mode', 'pism
 		<option value="vlastni-<?= $i + 1 ?>"<?= $ds['pismo_text'] === 'vlastni-' . ($i + 1) ? ' selected' : '' ?>><?= e($vp['nazev'] . ' – ' . t('custom font')) ?></option>
 <?php endforeach ?>
 	</select>
-	<span class="napoveda"><?= e(t('System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.')) ?></span></div>
+	<span class="napoveda"><?= e(t('System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.')) ?>
+	<?= e(t('Google Sans has Latin, Vietnamese, Cyrillic, Greek, Hebrew and Arabic letters; Chinese, Japanese, Korean and Hindi are shown in the device\'s own font.')) ?></span></div>
 </div>
 <?php foreach ($fontProblems as $problem): ?>
 <p class="hlaska hlaska-varovani"><?= e(Kaleta\Builder\FontScripts::message($problem, $problem['role'] === 'headings' ? SiteIdentity::TITLE_FONTS : SiteIdentity::TEXT_FONTS)) ?></p>
