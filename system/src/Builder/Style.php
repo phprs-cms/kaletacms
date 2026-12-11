@@ -708,7 +708,7 @@ final class Style
      * 4.0.9: the smaller file of the base state's background image that a phone (STATUSES['mobil']) gets instead of the
      * original of up to 2000 px – what $phone says for the stored address (Context::phoneImage: the 1200 px variant of a Media
      * image, when its file exists). Only when the tablet and the phone show the base image unchanged: no image or gradient of
-     * their own, no pattern, and no own CSS that decides about the background. css() and backgroundPreload() both ask here,
+     * their own, no pattern or original size, and no own CSS that decides about the background. css() and backgroundPreload() both ask here,
      * so a preloaded phone file is the file the phone's CSS shows.
      *
      * @param array<string, mixed> $style
@@ -724,7 +724,8 @@ final class Style
             return null;
         }
         foreach (['zaklad', 'tablet', 'mobil'] as $state) {
-            if (($style[$state]['velikost_pozadi'] ?? '') === 'vzor' || ($state !== 'zaklad' && (isset($style[$state]['obrazek_pozadi']) || isset($style[$state]['prechod'])))) {
+            // a pattern or the original size draws the file at its own pixels: the smaller file would be a smaller picture
+            if (in_array($style[$state]['velikost_pozadi'] ?? '', ['vzor', 'auto'], true) || ($state !== 'zaklad' && (isset($style[$state]['obrazek_pozadi']) || isset($style[$state]['prechod'])))) {
                 return null;
             }
         }

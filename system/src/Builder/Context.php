@@ -134,15 +134,25 @@ final class Context
         return $this->focalPoints[$path];
     }
 
+    /** @var array<string, ?string> 4.0.9: phone files of background images already looked up in this request (stored address => variant | null) */
+    private array $phoneImages = [];
+
     /**
-     * 4.0.9: the 1200 px variant of a background image from Media (Style::mediumVariant) when its file exists, else null – an
-     * original no wider than that has none. For Style::css() and Style::backgroundPreload() of an element's own style.
+     * 4.0.9: the 1200 px variant of a background image from Media (Style::mediumVariant) when its file exists and is 1200 px
+     * wide, else null – an original no wider than that has none. Images::save() measures the longer side, so the variant of a
+     * portrait photo is narrower (800 × 1200 of 1333 × 2000) and would be upscaled across a phone: that one keeps the original.
+     * For Style::css() and Style::backgroundPreload() of an element's own style; one look at the file per image and request.
      */
     public function phoneImage(string $src): ?string
     {
-        $variant = Style::mediumVariant($src);
+        if (!array_key_exists($src, $this->phoneImages)) {
+            $variant = Style::mediumVariant($src);
+            $file = $variant !== null ? KALETA_ROOT . '/' . $this->mediaPath($variant) : '';
+            $size = $file !== '' && Files::isFile($file) ? @getimagesize($file) : false;
+            $this->phoneImages[$src] = is_array($size) && $size[0] >= Images::MEDIUM_SIDE ? $variant : null;
+        }
 
-        return $variant !== null && Files::isFile(KALETA_ROOT . '/' . $this->mediaPath($variant)) ? $variant : null;
+        return $this->phoneImages[$src];
     }
 
     /** Image url from media/ completed with the installation path; a foreign url stays. */

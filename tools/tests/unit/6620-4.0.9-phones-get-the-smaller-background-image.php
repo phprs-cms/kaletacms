@@ -66,3 +66,9 @@ check('4.0.9: a variant that would not pass as a background image is not used', 
     Style::phoneImage(['zaklad' => ['obrazek_pozadi' => $u6620Img]], '', fn (string $i): string => $i),
     Style::phoneImage(['zaklad' => ['obrazek_pozadi' => $u6620Img]], '', $u6620Phone),
 ], [null, null, $u6620Mid]);
+check('4.0.9: the original size (auto) in any state keeps the original on a phone – the 1200 px file would draw a smaller picture', [
+    $u6620Same(['zaklad' => ['obrazek_pozadi' => $u6620Img, 'velikost_pozadi' => 'auto']]),
+    $u6620Same(['zaklad' => ['obrazek_pozadi' => $u6620Img], 'tablet' => ['velikost_pozadi' => 'auto']]),
+    $u6620Same(['zaklad' => ['obrazek_pozadi' => $u6620Img], 'mobil' => ['velikost_pozadi' => 'auto']]),
+    Style::phoneImage(['zaklad' => ['obrazek_pozadi' => $u6620Img, 'velikost_pozadi' => 'cover']], '', $u6620Phone),
+], [[true, true], [true, true], [true, true], $u6620Mid]);
