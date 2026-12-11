@@ -90,9 +90,15 @@ if ($scale === 'month') {
 	$ahead = (string) $ev['starts_at'] > $now; // review of 4.0.8: a past interview carries no warning nobody can act on
 	$who = trim((string) $ev['name']) !== '' ? (string) $ev['name'] : t('Application #%s', (string) $ev['application_id']); ?>
 			<li class="pohovor-polozka<?= $decided ? ' pohovor-rozhodnuto' : '' ?>" data-interview="<?= (int) $ev['id'] ?>">
-				<a href="<?= e($module->url('detail', ['id' => (int) $ev['application_id']])) ?>#interviews"><strong><?= e(substr((string) $ev['starts_at'], 11, 5)) ?></strong> <?= bdi($who) ?><?php if (!$knows && !$decided && $ahead): ?> <span class="pohovor-znacka" title="<?= e(Interviews::applicantLabel($ev)) ?>" data-interview-unaware><span aria-hidden="true">!</span><span class="navod-skryte"><?= e(Interviews::applicantLabel($ev)) ?></span></span><?php endif ?></a>
+				<a href="<?= e($module->url('detail', ['id' => (int) $ev['application_id']])) ?>#interview-<?= (int) $ev['id'] ?>"><strong><?= e(substr((string) $ev['starts_at'], 11, 5)) ?></strong> <?= bdi($who) ?><?php if (!$knows && !$decided && $ahead): ?> <span class="pohovor-znacka" title="<?= e(Interviews::applicantLabel($ev)) ?>" data-interview-unaware><span aria-hidden="true">!</span><span class="navod-skryte"><?= e(Interviews::applicantLabel($ev)) ?></span></span><?php endif ?></a>
 				<span class="pohovor-pozice"><?= $decided ? e(t('decided')) . ' · ' : '' ?><?= (string) $ev['job_title'] !== '' ? bdi((string) $ev['job_title']) : e(t('No position')) ?></span>
+<?php if ((string) $ev['place'] !== '' || (string) $ev['video_url'] !== ''): ?>
+				<span class="pohovor-misto" data-interview-where><?= (string) $ev['place'] !== '' ? bdi((string) $ev['place']) : '' ?><?= (string) $ev['place'] !== '' && (string) $ev['video_url'] !== '' ? ' · ' : '' ?><?= (string) $ev['video_url'] !== '' ? e(t('Video call')) : '' ?></span>
+<?php endif ?>
 				<span class="pohovor-lide-kratce"><?= e(implode(', ', array_map(fn (int $user): string => $names[$user] ?? '', $ev['people']))) ?></span>
+<?php if ($ahead && !$decided): ?>
+				<a class="pohovor-zmenit" href="<?= e($module->url('interview', ['id' => (int) $ev['id']])) ?>" data-interview-change><?= e(t('Change')) ?><span class="navod-skryte"> – <?= bdi($who) ?></span></a>
+<?php endif ?>
 			</li>
 <?php endforeach ?>
 		</ul>

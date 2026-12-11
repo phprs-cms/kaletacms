@@ -3,13 +3,14 @@
  * The interviews of an application (4.0.8, Admin\InterviewActions::interviewPanel) – a panel of the detail's main column:
  * the coming ones first, each with its time, place, video link, the colleagues taking part, one label of its own (Planned,
  * Cancelled, Past – never "took place"), what the applicant knows, the warnings worked out now and its buttons; the earlier
- * ones folded. Nothing here sends anything: Write to the applicant opens the e-mail first.
+ * ones folded. Nothing here sends anything: Write to the applicant opens the e-mail first. 4.0.9: the latest past interview
+ * of an application still invited offers Move to Interview (the status action; the folded list is then open).
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Applications $module
  * @var string $csrf
  * @var array<string, mixed> $a Core\Applications::get
- * @var array{coming: list<array<string, mixed>>, earlier: list<array<string, mixed>>, names: array<int, string>, next: ?string} $interviews
+ * @var array{coming: list<array<string, mixed>>, earlier: list<array<string, mixed>>, names: array<int, string>, next: ?string, advance: ?int} $interviews
  */
 use Kaleta\Core\Applications;
 
@@ -30,7 +31,7 @@ $item = function (array $i) use ($module, $csrf, $states, $when, $interviews): v
 <?php foreach ($i['warnings'] as $warning): ?>
 		<p class="hlaska hlaska-varovani pohovor-varovani" data-interview-warning><?= e($warning) ?></p>
 <?php endforeach ?>
-<?php if ($i['write'] || $i['cancel']): ?>
+<?php if ($i['write'] || $i['cancel'] || $i['advance']): ?>
 		<div class="pohovor-akce">
 <?php if ($i['write']): ?>
 			<a class="tl" href="<?= e($module->url('interview_mail', ['id' => (int) $i['id']])) ?>" data-interview-write><?= e(t('Write to the applicant')) ?></a>
@@ -42,6 +43,12 @@ $item = function (array $i) use ($module, $csrf, $states, $when, $interviews): v
 			<form method="post" action="<?= e($module->url('interview_cancel')) ?>" data-interview-cancel data-potvrdit="<?= e(t('Cancel this interview? Nothing is sent – on the next screen you can tell the applicant.')) ?>">
 				<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><input type="hidden" name="sequence" value="<?= (int) $i['sequence'] ?>">
 				<button class="navigace nebezpecne" type="submit"><?= e(t('Cancel the interview')) ?></button>
+			</form>
+<?php endif ?>
+<?php if ($i['advance']): ?>
+			<form method="post" action="<?= e($module->url('status')) ?>" data-interview-advance>
+				<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $i['application_id'] ?>"><input type="hidden" name="status" value="interview">
+				<button class="tl" type="submit"><?= e(t('Move to Interview')) ?></button>
 			</form>
 <?php endif ?>
 		</div>
@@ -65,7 +72,7 @@ $item = function (array $i) use ($module, $csrf, $states, $when, $interviews): v
 <p class="tlacitka"><a class="<?= $interviews['coming'] === [] ? 'tl' : 'navigace' ?>" href="<?= e($module->url('interview', ['application' => $id])) ?>" data-interview-plan><?= e(t('Plan an interview')) ?></a></p>
 <?php endif ?>
 <?php if ($interviews['earlier'] !== []): ?>
-<details class="pohovory-drive" data-interviews-earlier><summary><?= e(t('Earlier')) ?> <small><?= format_count(count($interviews['earlier'])) ?></small></summary>
+<details class="pohovory-drive" data-interviews-earlier<?= $interviews['advance'] !== null ? ' open' : '' ?>><summary><?= e(t('Earlier')) ?> <small><?= format_count(count($interviews['earlier'])) ?></small></summary>
 <ol class="pohovory">
 <?php foreach ($interviews['earlier'] as $i) { $item($i); } ?>
 </ol>

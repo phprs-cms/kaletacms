@@ -391,6 +391,86 @@ final class Interviews
         }
     }
 
+    /**
+     * After the site's time zone changed from $from to $to (4.0.9, Admin\Modules\Settings::actionTimeZone, either choice):
+     * the interviews keep their clock time (TimeZoneConversion::CIVIL), but the calendar file an applicant got named the old
+     * zone's moment. Every planned interview ahead that the applicant was told of, or that waits in the mail queue, and whose
+     * moment moved gets a new version – Write to the applicant then offers the change with the corrected file. A waiting
+     * e-mail with the old moment is taken out of the queue. Nothing is sent. Returns how many interviews were touched.
+     */
+    public static function afterZoneChange(App $app, string $from, string $to): int
+    {
+        $db = $app->db();
+        $now = Clock::now();
+        $ids = [];
+        foreach ($db->all("SELECT id, starts_at, ends_at FROM {interviews} WHERE status = 'planned' AND starts_at > ? AND (known_sequence IS NOT NULL OR told_state = 'queued')", [$now]) as $r) {
+            if (self::zoneMoves((string) $r['starts_at'], $from, $to) || self::zoneMoves((string) $r['ends_at'], $from, $to)) {
+                $ids[] = (int) $r['id'];
+            }
+        }
+        if ($ids === []) {
+            return 0;
+        }
+        // only the version: a moment written now could be converted once more by the batches of a large site
+        $db->run("UPDATE {interviews} SET sequence = sequence + 1 WHERE status = 'planned' AND id IN (" . implode(',', $ids) . ')');
+        InterviewMail::withdraw($app, $ids);
+
+        return count($ids);
+    }
+
+    /** Whether a moment of the site's clock ('Y-m-d H:i:s') is another instant in zone $to than in zone $from. Pure. */
+    public static function zoneMoves(string $wall, string $from, string $to): bool
+    {
+        return (new \DateTimeImmutable($wall, new \DateTimeZone($from)))->getTimestamp() !== (new \DateTimeImmutable($wall, new \DateTimeZone($to)))->getTimestamp();
+    }
+
+    /**
+     * The interview of an application that offers "Move to Interview" (4.0.9): the application is still invited, no planned
+     * interview is ahead or under way, and one planned interview has ended – the latest of them; null otherwise. A person
+     * clicks it; nothing moves by itself. Pure.
+     *
+     * @param list<array<string, mixed>> $interviews Interviews::of
+     * @param string $now 'Y-m-d H:i:s' of the site's clock
+     */
+    public static function advanceOffered(string $applicationStatus, array $interviews, string $now): ?int
+    {
+        if ($applicationStatus !== 'invited') {
+            return null;
+        }
+        $offered = null;
+        foreach ($interviews as $i) {
+            if ($i['status'] !== 'planned') {
+                continue;
+            }
+            if ((string) $i['ends_at'] > $now) {
+                return null; // another round ahead, or this one still going on
+            }
+            $offered = (int) $i['id']; // of() is the earliest first
+        }
+
+        return $offered;
+    }
+
+    /**
+     * The days the date picker of the form offers (4.0.9): today up to a year ahead, as save() allows for a new or moved
+     * interview; a stored day outside stays selectable, so an unchanged interview can still be saved. Pure.
+     *
+     * @param string $stored the stored start ('' for a new interview)
+     * @param string $now 'Y-m-d H:i:s' of the site's clock
+     * @return array{0: string, 1: string} min, max as 'Y-m-d'
+     */
+    public static function dateLimits(string $stored, string $now): array
+    {
+        $min = substr($now, 0, 10);
+        $max = (new \DateTimeImmutable($now))->modify('+1 year')->format('Y-m-d');
+        $day = substr($stored, 0, 10);
+        if ($day !== '') {
+            [$min, $max] = [min($min, $day), max($max, $day)];
+        }
+
+        return [$min, $max];
+    }
+
     /** Whether a moment of the site's clock ('Y-m-d H:i:s') occurs twice – the night the clocks go back. */
     private static function twice(string $wall): bool
     {
