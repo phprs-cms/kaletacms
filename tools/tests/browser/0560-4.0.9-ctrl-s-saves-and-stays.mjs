@@ -1,7 +1,8 @@
 // Kaleta browser steps 0560 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
 // the contract; tools/tests/README.md). 4.0.9 – Ctrl+S (⌘S on a Mac) in a News item and in a collection item presses
 // "Save and continue": the item is saved and the form stays open. Nothing happens while the focus is outside the form, while a
-// dialog is open, or when the button is disabled (a published news item its author cannot save). The site is in English.
+// dialog is open, when the button is disabled (a published news item its author cannot save), or while the form is already
+// on its way (a second press on a slow server). The site is in English.
 export default async (t) => {
   const { sql, page, step, visit } = t;
   const stays = async () => { await page.waitForTimeout(700); return page.url(); };
@@ -70,6 +71,38 @@ export default async (t) => {
       const rows = sql(`SELECT nazev FROM ka_kolekce_polozky WHERE idk = ${idk} AND smazano IS NULL`).trim();
       if (rows !== 'Item B409 renamed') { throw new Error(`the second Ctrl+S left: ${rows}`); }
     } finally {
+      sql(`DELETE FROM ka_kolekce_polozky WHERE idk = ${idk}; DELETE FROM ka_kolekce WHERE idk = ${idk}`);
+    }
+  });
+
+  await step('4.0.9 collection item: a second Ctrl+S while a slow save is still on its way sends nothing – one new item, not two', async () => {
+    sql("INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('Twin B409', 'twin-b409', '[{\"klic\":\"code\",\"popisek\":\"Code\",\"typ\":\"text\"}]', 1)");
+    const idk = Number(sql("SELECT idk FROM ka_kolekce WHERE seo_link = 'twin-b409'").trim());
+    const posts = [];
+    const count = (r) => { if (r.method() === 'POST' && r.url().includes('action=save_item')) { posts.push(r.url()); } };
+    // a hosting that takes its time: the save is held 1.5 s in the browser before it leaves
+    const slow = async (route) => { if (route.request().method() === 'POST') { await new Promise((r) => setTimeout(r, 1500)); } await route.continue().catch(() => {}); };
+    try {
+      await visit(`/admin.php?module=collections&action=item&id=${idk}`);
+      await page.fill('input[name="nazev"]', 'Twin B409');
+      page.on('request', count);
+      await page.route(/action=save_item/, slow);
+      const navigated = page.waitForNavigation();
+      await page.keyboard.press('ControlOrMeta+s');
+      await page.waitForTimeout(250);
+      await page.keyboard.press('ControlOrMeta+s');
+      await navigated;
+      await page.unroute(/action=save_item/, slow);
+      page.off('request', count);
+      const rows = sql(`SELECT COUNT(*) FROM ka_kolekce_polozky WHERE idk = ${idk}`).trim();
+      if (posts.length !== 1 || rows !== '1') { throw new Error(`two presses sent ${posts.length} saves and left ${rows} items`); }
+      // back on the saved item's form the shortcut works again
+      await page.fill('input[name="nazev"]', 'Twin B409 renamed');
+      await Promise.all([page.waitForNavigation(), page.keyboard.press('ControlOrMeta+s')]);
+      if (sql(`SELECT nazev FROM ka_kolekce_polozky WHERE idk = ${idk}`).trim() !== 'Twin B409 renamed') { throw new Error('Ctrl+S on the saved item\'s form did not save'); }
+    } finally {
+      page.off('request', count);
+      await page.unroute(/action=save_item/, slow).catch(() => {});
       sql(`DELETE FROM ka_kolekce_polozky WHERE idk = ${idk}; DELETE FROM ka_kolekce WHERE idk = ${idk}`);
     }
   });

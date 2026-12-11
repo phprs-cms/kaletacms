@@ -772,7 +772,15 @@
 	// 4.0.9: Ctrl+S (⌘S on a Mac) in a News item or a collection item presses its "Save and continue" ([data-save-shortcut]) –
 	// only while the focus is inside that form (its text editor included) and no dialog is open. requestSubmit with the button
 	// runs the form's own submit handlers (the editor writes its text back, the confirmation and unsaved-changes guards).
-	// A disabled button (a published news item its author cannot save) leaves the key to the browser.
+	// A disabled button (a published news item its author cannot save) leaves the key to the browser. Once the form has gone
+	// (a submit no check stopped – registered after the confirmation and unsaved-changes listeners), a second press waits for
+	// the page: on a slower server it would send a new item twice; the back-forward cache brings the form back ready again.
+	document.addEventListener('submit', function (e) {
+		if (!e.defaultPrevented && e.target.querySelector && e.target.querySelector('button[data-save-shortcut]')) { e.target.kaletaSaving = true; }
+	});
+	window.addEventListener('pageshow', function () {
+		document.querySelectorAll('form').forEach(function (f) { f.kaletaSaving = false; });
+	});
 	document.addEventListener('keydown', function (e) {
 		if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing || String(e.key || '').toLowerCase() !== 's') { return; }
 		var active = document.activeElement;
@@ -782,7 +790,7 @@
 		})[0];
 		if (!button || button.disabled) { return; }
 		e.preventDefault();
-		if (e.repeat) { return; } // a held key sends the form once
+		if (e.repeat || button.form.kaletaSaving) { return; } // a held key or a second press sends the form once
 		if (button.form.requestSubmit) { button.form.requestSubmit(button); } else { button.click(); }
 	});
 	// Media: crop focal point – a tap in the preview sets both fields (in percent)
