@@ -435,6 +435,33 @@
 		});
 	}
 
+	/* ---------- background video of a section (4.0.9): a pause button in the corner (WCAG 2.2.2), and the calm mode of the
+	   accessibility toolbar (class ka-klid on <html>) stops it – the CSS of the section hides it then, as for reduced motion ---------- */
+
+	var rootClasses = document.documentElement.classList;
+	var stillMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	document.querySelectorAll('video.ka-video-pozadi').forEach(function (video) {
+		var paused = false; // the visitor's own choice on this page
+		var toggle = document.createElement('button');
+		toggle.type = 'button';
+		toggle.className = 'ka-video-pauza';
+		var show = function () {
+			toggle.setAttribute('aria-label', T(paused ? 'Play background video' : 'Pause background video'));
+			toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+			toggle.innerHTML = paused
+				? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
+				: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+		};
+		var sync = function () {
+			if (paused || stillMotion.matches || rootClasses.contains('ka-klid')) { video.pause(); } else { var p = video.play(); if (p) { p.catch(function () { /* the browser keeps it stopped */ }); } }
+		};
+		toggle.addEventListener('click', function () { paused = !paused; show(); sync(); });
+		show();
+		video.insertAdjacentElement('afterend', toggle);
+		if (window.MutationObserver) { new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }
+		sync();
+	});
+
 	/* ---------- counter and countdown ---------- */
 
 	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

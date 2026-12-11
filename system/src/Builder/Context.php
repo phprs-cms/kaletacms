@@ -134,6 +134,17 @@ final class Context
         return $this->focalPoints[$path];
     }
 
+    /**
+     * 4.0.9: the 1200 px variant of a background image from Media (Style::mediumVariant) when its file exists, else null – an
+     * original no wider than that has none. For Style::css() and Style::backgroundPreload() of an element's own style.
+     */
+    public function phoneImage(string $src): ?string
+    {
+        $variant = Style::mediumVariant($src);
+
+        return $variant !== null && Files::isFile(KALETA_ROOT . '/' . $this->mediaPath($variant)) ? $variant : null;
+    }
+
     /** Image url from media/ completed with the installation path; a foreign url stays. */
     public function image(string $src): string
     {
