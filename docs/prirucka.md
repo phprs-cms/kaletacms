@@ -150,7 +150,8 @@ Stránka má záložky:
   a plochy. **Přepínač pro návštěvníky** přidá do záhlaví vedle jazyků volbu světlý / tmavý / podle zařízení; volba se
   pamatuje v prohlížeči návštěvníka.
 - **Písmo a velikosti** – písmo titulků a textu: systémová písma, **Google Sans** (je součástí Kalety a načítá se z vašeho
-  serveru, od 4.0.8 výchozí u nových webů) nebo vlastní soubory WOFF2; základní písmo na telefonu a monitoru, poměr
+  serveru, od 4.0.8 výchozí u nových webů – má latinku, vietnamštinu, cyrilici, řečtinu, hebrejštinu a arabštinu; čínštinu,
+  japonštinu, korejštinu a hindštinu ukáže písmem zařízení) nebo vlastní soubory WOFF2; základní písmo na telefonu a monitoru, poměr
   nadpisů, šířka obsahu a **typografické styly** (Hlavní titulek, Nadpis sekce, Perex…), které v builderu vyberete u prvku.
 - **Tvary** – zaoblení tlačítek, karet, obrázků a polí formulářů.
 - **Logo a ikona**.

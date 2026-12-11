@@ -119,6 +119,47 @@ final class DesignSystem
         return isset(self::PRESETS[$key]) ? self::sanitize(self::PRESETS[$key][2] + self::DEFAULTS) : null;
     }
 
+    /**
+     * The style the look is based on (4.0.9, Site appearance): the first style with the same primary and secondary colour – each
+     * style has its own pair – and the fonts clicking it would change (pismo_titulky / pismo_text => the style's font key).
+     * Since 4.0.8 the styles have Google Sans where a site from an older version keeps the system font, so a style is "current"
+     * only without such a change; with one, the administrator is told beforehand which fonts it sets.
+     *
+     * @param array<string, mixed> $ds the design system (sanitized)
+     * @return array{key: ?string, fonts: array<string, string>}
+     */
+    public static function currentPreset(array $ds): array
+    {
+        foreach (array_keys(self::PRESETS) as $key) {
+            $preset = (array) self::preset($key);
+            if ($preset['barvy']['primarni'] === ($ds['barvy']['primarni'] ?? null) && $preset['barvy']['sekundarni'] === ($ds['barvy']['sekundarni'] ?? null)) {
+                $fonts = array_filter(['pismo_titulky' => $preset['pismo_titulky'], 'pismo_text' => $preset['pismo_text']], fn (string $font, string $field): bool => $font !== ($ds[$field] ?? null), ARRAY_FILTER_USE_BOTH);
+
+                return ['key' => $key, 'fonts' => $fonts];
+            }
+        }
+
+        return ['key' => null, 'fonts' => []];
+    }
+
+    /**
+     * The note on a style whose colours are the look's but whose fonts are not (currentPreset): which fonts clicking it sets.
+     *
+     * @param array<string, string> $fonts pismo_titulky / pismo_text => font key (currentPreset()['fonts'])
+     */
+    public static function presetFontNote(array $fonts): string
+    {
+        $name = fn (string $field): string => t((($field === 'pismo_titulky' ? SiteIdentity::TITLE_FONTS : SiteIdentity::TEXT_FONTS)[$fonts[$field]] ?? [$fonts[$field]])[0]);
+
+        return match (true) {
+            isset($fonts['pismo_titulky'], $fonts['pismo_text']) && $fonts['pismo_titulky'] === $fonts['pismo_text'] => t('Clicking it changes the fonts to %s.', $name('pismo_text')),
+            isset($fonts['pismo_titulky'], $fonts['pismo_text']) => t('Clicking it changes the heading font to %s and the text font to %s.', $name('pismo_titulky'), $name('pismo_text')),
+            isset($fonts['pismo_titulky']) => t('Clicking it changes the heading font to %s.', $name('pismo_titulky')),
+            isset($fonts['pismo_text']) => t('Clicking it changes the text font to %s.', $name('pismo_text')),
+            default => '',
+        };
+    }
+
     /** Contrast the automatic dark primary and secondary colours aim for – a little above 4.5 : 1, so rounding and the browser's own colour mixing never drop below it. */
     private const float DARK_TARGET = 4.6;
 

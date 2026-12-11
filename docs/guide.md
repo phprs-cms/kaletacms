@@ -161,7 +161,8 @@ The page has tabs:
   colours. A **switcher for visitors** adds a light / dark / match-device choice to the header next to the languages; the
   choice is remembered in the visitor's browser.
 - **Fonts and sizes** – heading and text fonts: system fonts, **Google Sans** (bundled with Kaleta and served from your own
-  server, the default of new sites since 4.0.8) or your own WOFF2 files; base font on phones and monitors, heading ratio,
+  server, the default of new sites since 4.0.8 – it has Latin, Vietnamese, Cyrillic, Greek, Hebrew and Arabic letters;
+  Chinese, Japanese, Korean and Hindi are shown in the device's own font) or your own WOFF2 files; base font on phones and monitors, heading ratio,
   content width, and the **typography styles** (Main title, Section heading, Lead…) you pick for elements in the builder.
 - **Shapes** – corner radius for buttons, cards, images and form fields.
 - **Logo and icon**.
