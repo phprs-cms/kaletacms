@@ -769,6 +769,22 @@
 			d.querySelector('summary').focus();
 		});
 	});
+	// 4.0.9: Ctrl+S (⌘S on a Mac) in a News item or a collection item presses its "Save and continue" ([data-save-shortcut]) –
+	// only while the focus is inside that form (its text editor included) and no dialog is open. requestSubmit with the button
+	// runs the form's own submit handlers (the editor writes its text back, the confirmation and unsaved-changes guards).
+	// A disabled button (a published news item its author cannot save) leaves the key to the browser.
+	document.addEventListener('keydown', function (e) {
+		if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing || String(e.key || '').toLowerCase() !== 's') { return; }
+		var active = document.activeElement;
+		if (!active || active === document.body || document.querySelector('dialog[open]')) { return; }
+		var button = Array.prototype.filter.call(document.querySelectorAll('button[data-save-shortcut]'), function (b) {
+			return b.form && (b.form.contains(active) || active.form === b.form);
+		})[0];
+		if (!button || button.disabled) { return; }
+		e.preventDefault();
+		if (e.repeat) { return; } // a held key sends the form once
+		if (button.form.requestSubmit) { button.form.requestSubmit(button); } else { button.click(); }
+	});
 	// Media: crop focal point – a tap in the preview sets both fields (in percent)
 	document.querySelectorAll('[data-ohnisko]').forEach(function (box) {
 		var formEl = box.closest('form');
