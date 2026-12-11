@@ -3207,4 +3207,6 @@ return [
     "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "Dobrý den, {{name}},\n\nbohužel musíme zrušit váš pohovor na místo {{position}}, který byl naplánovaný na {{date}} v {{time}}. Ozveme se vám.\n\nPřiložený soubor ho odstraní z vašeho kalendáře.\n\nS pozdravem\n{{company}}",
     'Interview – {{position}}, {{company}}' => 'Pohovor – {{position}}, {{company}}',
     'Interview – {{company}}' => 'Pohovor – {{company}}',
+    'Pause background video' => 'Pozastavit video na pozadí',
+    'Play background video' => 'Přehrát video na pozadí',
 ];

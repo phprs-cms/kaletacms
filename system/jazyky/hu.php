@@ -1388,4 +1388,6 @@ return [
     "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "Kedves {{name}}!\n\nSajnos le kell mondanunk az állásinterjút ({{position}}), amelyet {{date}} {{time}} időpontra terveztünk. Hamarosan jelentkezünk.\n\nA csatolt fájl eltávolítja a naptárából.\n\nÜdvözlettel:\n{{company}}",
     'Interview – {{position}}, {{company}}' => 'Állásinterjú – {{position}}, {{company}}',
     'Interview – {{company}}' => 'Állásinterjú – {{company}}',
+    'Pause background video' => 'Háttérvideó szüneteltetése',
+    'Play background video' => 'Háttérvideó lejátszása',
 ];

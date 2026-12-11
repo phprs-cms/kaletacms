@@ -1585,4 +1585,5 @@ return [
     'An interview you take part in is cancelled – the application was removed' => 'Ein Gespräch, an dem du teilnimmst, ist abgesagt – die Bewerbung wurde gelöscht',
     'System fonts download nothing. Google Sans and custom fonts are stored on your own server – they do not need visitor consent either.' => 'Systemschriften laden nichts herunter. Google Sans und eigene Schriften liegen auf deinem eigenen Server – auch sie brauchen keine Einwilligung der Besucher.',
     'bundled with Kaleta – friendly and clear, served from your own server' => 'in Kaleta enthalten – freundlich und klar, von deinem eigenen Server',
+    'The application or its interviews changed meanwhile – the status stays as it was. Check them again.' => 'Die Bewerbung oder ihre Gespräche haben sich inzwischen geändert – der Status bleibt, wie er war. Prüfe sie erneut.',
 ];

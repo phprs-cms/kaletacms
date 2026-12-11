@@ -1388,4 +1388,6 @@ return [
     "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "{{name}}您好：\n\n很抱歉，我們必須取消原定於{{date}} {{time}}的{{position}}面試。我們會再與您聯繫。\n\n附件可將其從您的行事曆中移除。\n\n敬祝順利\n{{company}}",
     'Interview – {{position}}, {{company}}' => '面試 – {{position}}，{{company}}',
     'Interview – {{company}}' => '面試 – {{company}}',
+    'Pause background video' => '暫停背景影片',
+    'Play background video' => '播放背景影片',
 ];

@@ -1377,4 +1377,6 @@ return [
     "Hello {{name}},\n\nunfortunately we have to cancel your interview for {{position}} on {{date}} at {{time}}. We will get back to you.\n\nThe attached file removes it from your calendar.\n\nKind regards\n{{company}}" => "Ciao {{name}},\n\npurtroppo dobbiamo annullare il tuo colloquio per {{position}} del {{date}} alle {{time}}. Ti ricontatteremo.\n\nIl file allegato lo rimuove dal tuo calendario.\n\nCordiali saluti\n{{company}}",
     'Interview – {{position}}, {{company}}' => 'Colloquio – {{position}}, {{company}}',
     'Interview – {{company}}' => 'Colloquio – {{company}}',
+    'Pause background video' => 'Metti in pausa il video di sfondo',
+    'Play background video' => 'Riproduci il video di sfondo',
 ];
