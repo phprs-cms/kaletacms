@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.9 – interviews after a time zone change, Move to Interview, Ctrl+S and a pause button for background videos (11 December 2026)
+## 4.0.9 – interviews after a time zone change, Move to Interview, Ctrl+S and a pause button for background videos (12 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** unchanged – the same tools, parameters, keys and descriptions as 4.0.8.
 
