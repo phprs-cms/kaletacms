@@ -76,6 +76,7 @@ final class Events
         'application.received' => 'A job application arrived (3.34; its number, the position and the form – never the applicant).',
         'application.replied' => 'A reply to a job application was e-mailed from the administration or by Claude (3.34; the application and who sent it – never the address or the text).',
         'applications.moved' => 'Enquiries were moved to job applications or back (3.34; the counts and the ids of deals that lost their link).',
+        'interviews.zone_failed' => 'After a time zone change the interviews could not be given their new version (4.0.10; the zones and the kind of error) – the change itself went through; announce changed interviews again by hand.',
         'files.sealed' => 'Private files from before 3.46 were sealed at rest by migration 0134 – whistleblowing attachments and internal files (the counts only).',
         'request.created' => 'A staff member wrote a request for Claude (Requests; the id and the title).',
         'links.healed' => 'An address of the site changed and the links to it were rewritten (from, to and how many places).',

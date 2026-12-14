@@ -25,3 +25,6 @@ check('4.0.9 days: the picker offers today up to a year ahead, as saving allows;
     Interviews::dateLimits('', '2026-12-11 14:00:00'), Interviews::dateLimits('2026-12-20 10:00:00', '2026-12-11 14:00:00'),
     Interviews::dateLimits('2027-12-20 10:00:00', '2026-12-11 14:00:00'), Interviews::dateLimits('2026-12-01 10:00:00', '2026-12-11 14:00:00'), Interviews::dateLimits('', '2028-02-29 09:00:00')],
     [['2026-12-11', '2027-12-11'], ['2026-12-11', '2027-12-11'], ['2026-12-11', '2027-12-20'], ['2026-12-01', '2027-12-11'], ['2028-02-29', '2029-03-01']]);
+
+// 4.0.10: a failure after a time zone change is recorded under a known event type (the behaviour: smoke 6600)
+check('4.0.10 zone: the interview step\'s failure has a known event type', isset(Kaleta\Core\Events::TYPES['interviews.zone_failed']), true);
