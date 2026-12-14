@@ -41,6 +41,16 @@ for SITE in $SITES; do
   # the home page and the pages of the starter site from the sitemap
   curl -s "$B/sitemap.xml" > "$WORK/sitemap.xml"
   PAGES=$(grep -o '<loc>[^<]*</loc>' "$WORK/sitemap.xml" | sed 's#<loc>[^/]*//[^/]*##;s#</loc>##' | head -5)
+  # 4.0.10: the first Lighthouse run of a job meets a cold Chrome and scored 85-88 on the first site's home page four times in
+  # about 25 runs (every later page 98-99), failing the run by chance. One warm-up run before the first site's pages: its score
+  # is printed as "warm" but not judged, so a real slowdown of the first visit stays visible in the log. MIN_PERF is unchanged
+  if [ -z "${WARMED:-}" ]; then
+    WARMED=1; curl -s -o /dev/null "$B/"
+    if CHROME_PATH="$CHROME" "$WORK/lh/node_modules/.bin/lighthouse" "$B/" --quiet --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="$WORK/warm.json" \
+      --only-categories=performance,accessibility,best-practices,seo > /dev/null 2>&1; then
+      echo "  warm   /: performance $(node -e 'console.log(Math.round(require(process.argv[1]).categories.performance.score * 100))' "$WORK/warm.json")"
+    else echo "  warm   /: Lighthouse failed (not judged)"; fi
+  fi
   for P in ${PAGES:-/}; do
     curl -s -o /dev/null "$B$P" # a warm page cache, as for a real visitor
     CHROME_PATH="$CHROME" "$WORK/lh/node_modules/.bin/lighthouse" "$B$P" --quiet --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="$WORK/lh.json" \
