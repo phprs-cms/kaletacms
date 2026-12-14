@@ -71,8 +71,15 @@ final class Notebook
     /** How many notes there are and the titles of the pinned ones – site_info, so Claude learns early that notes exist. @return array{count: int, pinned: list<string>} */
     public static function summary(Db $db): array
     {
-        return ['count' => (int) $db->value('SELECT COUNT(*) FROM {notebook}'),
-            'pinned' => array_map('strval', array_column($db->all("SELECT title FROM {notebook} WHERE pinned = 1 AND access <> 'drafts' ORDER BY updated_at DESC, id DESC LIMIT 20"), 'title'))];
+        try {
+            return ['count' => (int) $db->value('SELECT COUNT(*) FROM {notebook}'),
+                'pinned' => array_map('strval', array_column($db->all("SELECT title FROM {notebook} WHERE pinned = 1 AND access <> 'drafts' ORDER BY updated_at DESC, id DESC LIMIT 20"), 'title'))];
+        } catch (\Throwable $e) {
+            // 4.0.11: site_info opens every Claude conversation – a broken notebook is logged, never the end of the connection
+            ErrorLog::write(ErrorLog::exception($e));
+
+            return ['count' => 0, 'pinned' => []];
+        }
     }
 
     /**

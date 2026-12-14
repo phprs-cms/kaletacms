@@ -34,8 +34,8 @@ g11_mend agent_schedules
 
 # the notebook of Claude is data: an error, never "no notes"
 g11_break notebook
-expect "4.0.11: with the notebook broken read_notebook and site_info answer an error, never an empty notebook" \
-  "$(g11_mcp read_notebook '{}')|$(grep -c '"count' "$WORK/response" || true)|$(g11_mcp site_info '{}')" "500|0|500"
+expect "4.0.11: with the notebook broken read_notebook answers an error, never an empty notebook, and site_info still opens the conversation" \
+  "$(g11_mcp read_notebook '{}')|$(grep -c '"count' "$WORK/response" || true)|$(g11_mcp site_info '{}')" "500|0|200"
 g11_mend notebook
 expect "4.0.11: … mended, both answer again" "$(g11_mcp read_notebook '{}')|$(g11_mcp site_info '{}')" "200|200"
 

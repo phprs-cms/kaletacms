@@ -149,14 +149,14 @@ $g4011Fails = function (callable $read): bool {
         return true;
     }
 };
-check('4.0.11: the notebook and its summary for site_info throw a database error, they do not answer "no notes"',
-    [$g4011Fails(fn () => Notebook::all($g4011Db)), $g4011Fails(fn () => Notebook::summary($g4011Db))], [true, true]);
+check('4.0.11: the notebook throws a database error, it does not answer "no notes"',
+    [$g4011Fails(fn () => Notebook::all($g4011Db))], [true]);
 $g4011Log = sys_get_temp_dir() . '/kaleta-g4011-' . bin2hex(random_bytes(4)) . '.log';
 ErrorLog::$path = $g4011Log;
-$g4011Kept = [SocialDrafts::forNews($g4011Db, 1), AskClaude::routine($g4011Db)];
+$g4011Kept = [SocialDrafts::forNews($g4011Db, 1), AskClaude::routine($g4011Db), Notebook::summary($g4011Db)];
 $g4011Lines = is_file($g4011Log) ? (array) file($g4011Log, FILE_IGNORE_NEW_LINES) : [];
-check('4.0.11: … the drafts box of a news item and the Ask Claude card keep their page, and each failure is one line of the error log',
-    [$g4011Kept, count($g4011Lines), count(array_filter($g4011Lines, fn (string $l): bool => str_contains($l, 'PDOException')))], [[[], null], 2, 2]);
+check('4.0.11: … the drafts box of a news item, the Ask Claude card and the notebook line of site_info keep their page, and each failure is one line of the error log',
+    [$g4011Kept, count($g4011Lines), count(array_filter($g4011Lines, fn (string $l): bool => str_contains($l, 'PDOException')))], [[[], null, ['count' => 0, 'pinned' => []]], 3, 3]);
 ErrorLog::$path = null;
 @unlink($g4011Log);
 $g4011Pdo->exec("CREATE TABLE ka_notebook (id INTEGER PRIMARY KEY, topic TEXT, title TEXT, text TEXT, pinned INTEGER, access TEXT DEFAULT '', updated_at TEXT)");
