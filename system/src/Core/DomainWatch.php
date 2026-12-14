@@ -436,7 +436,7 @@ final class DomainWatch
             } else {
                 $days = (int) $tls['days'];
                 $date = format_date((new \DateTimeImmutable())->setTimestamp((int) $tls['expires']));
-                $add(t('Certificate'), self::level($days), ($days >= 0 ? t('expires in %d days (%s)', $days, $date) : t('expired %d days ago (%s) – browsers warn visitors away from the site', -$days, $date))
+                $add(t('Certificate'), self::level($days), ($days >= 0 ? t('expires on %s (days left: %d)', $date, $days) : t('expired on %s (days since then: %d) – browsers warn visitors away from the site', $date, -$days))
                     . ($days < self::WARNING_DAYS && $days >= 0 ? ' – ' . t('renew it, or check that the automatic renewal (Let’s Encrypt) still works') : ''));
             }
         }
@@ -451,7 +451,7 @@ final class DomainWatch
             } else {
                 $days = (int) $registration['days'];
                 $date = format_date((new \DateTimeImmutable())->setTimestamp((int) $registration['expires']));
-                $add(t('Domain registration'), self::level($days), ($days >= 0 ? t('%s expires in %d days (%s)', $name, $days, $date) : t('%s expired %d days ago (%s)', $name, -$days, $date))
+                $add(t('Domain registration'), self::level($days), ($days >= 0 ? t('%s expires on %s (days left: %d)', $name, $date, $days) : t('%s expired on %s (days since then: %d)', $name, $date, -$days))
                     . ($days < self::WARNING_DAYS ? ' – ' . t('renew the domain with your registrar – an expired domain takes the site and its mail down') : ''));
             }
         }
@@ -484,13 +484,13 @@ final class DomainWatch
         $tls = is_array($result['tls'] ?? null) ? $result['tls'] : null;
         if ($tls !== null && $tls['error'] === null && (int) $tls['days'] < self::WARNING_DAYS) {
             $findings[] = ['key' => 'certificate', 'message' => (int) $tls['days'] >= 0
-                ? t('The site certificate expires in %d days – check that it renews.', (int) $tls['days'])
+                ? t('The site certificate expires soon (days left: %d) – check that it renews.', (int) $tls['days'])
                 : t('The site certificate has expired – browsers warn visitors away from the site.')];
         }
         $registration = is_array($result['domain'] ?? null) ? $result['domain'] : null;
         if ($registration !== null && $registration['error'] === null && $registration['expires'] !== null && (int) $registration['days'] < self::WARNING_DAYS) {
             $findings[] = ['key' => 'domain', 'message' => (int) $registration['days'] >= 0
-                ? t('The domain %s expires in %d days – renew it with the registrar.', (string) $registration['name'], (int) $registration['days'])
+                ? t('The domain %s expires soon (days left: %d) – renew it with the registrar.', (string) $registration['name'], (int) $registration['days'])
                 : t('The domain %s has expired – renew it with the registrar before someone else takes it.', (string) $registration['name'])];
         }
 

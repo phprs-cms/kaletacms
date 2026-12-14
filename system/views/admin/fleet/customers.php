@@ -36,6 +36,6 @@
 </tr>
 <?php endforeach ?>
 </tbody></table></div>
-<?php if ($without > 0): ?><p class="smltxt"><?= e(t('%d sites have no customer.', $without)) ?> <a href="<?= e($module->url('sites', ['show' => 'all'])) ?>"><?= e(t('All sites')) ?></a></p><?php endif ?>
+<?php if ($without > 0): ?><p class="smltxt"><?= e(t('Sites without a customer: %d.', $without)) ?> <a href="<?= e($module->url('sites', ['show' => 'all'])) ?>"><?= e(t('All sites')) ?></a></p><?php endif ?>
 <p class="smltxt"><?= e(t('Renaming to the name of another customer merges the two.')) ?></p>
 <?php endif ?>

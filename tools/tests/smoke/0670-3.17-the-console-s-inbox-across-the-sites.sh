@@ -22,6 +22,8 @@ curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" "$B3/admin.php?module=fl
 grep -q 'name="sites\[\]"' "$WORK/response" && echo "  ok     the list of sites: tick sites to give them a customer" || { echo "  CHYBA  the list of sites: bulk customer"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o /dev/null -X POST "$B3/admin.php?module=fleet&action=customer_bulk" -d "_csrf=$(csrf)" -d "sites[]=$FLEET_ID" -d "sites[]=$BETA317" --data-urlencode "customer=  Acme 317 "
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" "$B3/admin.php?module=fleet&action=detail&id=$GAMMA317"
+# 4.0.11: the flash names the customer before the count ("…Acme 317 now: 2.", not "2 sites belong to…" or the name and the count swapped)
+grep -q 'Webů nyní přiřazených zákazníkovi Acme 317: 2\.\|Sites that belong to Acme 317 now: 2\.' "$WORK/response" && echo "  ok     customers: the bulk flash names the customer, then the count" || { echo "  CHYBA  customers: the bulk flash"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o /dev/null -X POST "$B3/admin.php?module=fleet&action=customer" -d "_csrf=$(csrf)" -d "id=$GAMMA317" -d "customer=Other 317" -d "note=Calls on Mondays"
 ACME317=$(sq3 "SELECT id FROM ka_fleet_customers WHERE name = 'Acme 317'")
 expect "customers: two sites of Acme from the list, Gamma of another customer with the owner's note" "$(sq3 "SELECT CONCAT((SELECT COUNT(*) FROM ka_fleet_sites WHERE customer_id = $ACME317), '|', (SELECT c.name FROM ka_fleet_sites s JOIN ka_fleet_customers c ON c.id = s.customer_id WHERE s.id = $GAMMA317), '|', (SELECT note FROM ka_fleet_sites WHERE id = $GAMMA317))")" "2|Other 317|Calls on Mondays"

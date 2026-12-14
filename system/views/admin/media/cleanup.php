@@ -27,7 +27,7 @@ $file = fn (array $o): string => '<a href="' . e($app->url($o['obr_poloha'])) . 
 $deletable = 0;
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to media')) ?></a></p>
-<p class="smltxt"><?= e(t('%d files in Media. The site found what can be cleaned up – nothing changes until you decide.', $total)) ?></p>
+<p class="smltxt"><?= e(t('Files in Media: %d. The site found what can be cleaned up – nothing changes until you decide.', $total)) ?></p>
 
 <h2><?= e(t('Unused files')) ?> (<?= count($unused) ?>)</h2>
 <?php if ($unused === []): ?>

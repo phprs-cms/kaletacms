@@ -29,7 +29,7 @@ $running = in_array($state['faze'], ['ulozeni', 'obrazky'], true);
 	<div class="dlazdice-polozka"><strong><?= (int) $c['refused'] ?></strong><span><?= e(t('Refused')) ?></span></div>
 	<div class="dlazdice-polozka"><strong><?= (int) $images['stazeno'] ?></strong><span><?= e(t('Images in Media')) ?></span></div>
 </div>
-<?php if ((int) $state['neplatna'] > 0): ?><p class="hlaska hlaska-chyba"><?= e(t('%d items had a field with an invalid value – it was left empty. Check them in the list.', (int) $state['neplatna'])) ?></p><?php endif ?>
+<?php if ((int) $state['neplatna'] > 0): ?><p class="hlaska hlaska-chyba"><?= e(t('Items with a field that had an invalid value and was left empty: %d. Check them in the list.', (int) $state['neplatna'])) ?></p><?php endif ?>
 <?php if ($state['odmitnute'] !== []): ?>
 <details class="pokrocile"><summary><?= e(t('Refused rows: %d', (int) $c['refused'])) ?></summary><ul>
 <?php foreach ($state['odmitnute'] as [$row, $name, $reason]): ?><li><?= e(t('Row %d', (int) $row)) ?><?= $name !== '' ? ' (' . e($name) . ')' : '' ?> – <?= e(t($reason)) ?></li><?php endforeach ?>
@@ -41,7 +41,7 @@ $running = in_array($state['faze'], ['ulozeni', 'obrazky'], true);
 </ul></details>
 <?php endif ?>
 <?php if ($images['chyby'] !== []): ?>
-<details class="pokrocile"><summary><?= e(t('%d images could not be downloaded', (int) $images['chyb'])) ?></summary><ul>
+<details class="pokrocile"><summary><?= e(t('Images that could not be downloaded: %d', (int) $images['chyb'])) ?></summary><ul>
 <?php foreach ($images['chyby'] as [$name, $url, $error]): ?><li><?= e($name) ?> – <?= e($url) ?> – <?= e(t($error)) ?></li><?php endforeach ?>
 </ul></details>
 <?php endif ?>

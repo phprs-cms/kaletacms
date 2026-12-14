@@ -60,7 +60,7 @@ $warn = array_values(array_filter($groups, fn (array $g): bool => $g['state'] !=
 <?php endif ?>
 </ul>
 <?php if ($total === 0): ?>
-<?= $app->view->render('admin/empty', ['icon' => 'web', 'heading' => t('Everything is green on the %d sites.', $summary['sites']),
+<?= $app->view->render('admin/empty', ['icon' => 'web', 'heading' => t('Everything is green on the sites (%d).', $summary['sites']),
     'text' => t('Nothing needs your attention today. The health matrix shows every check of every site.'), 'action' => [$module->url('health'), t('Open the health matrix')]]) ?>
 <?php else: ?>
 <form class="hromadne" method="get" action="<?= e($app->url('admin.php')) ?>">
@@ -91,7 +91,7 @@ $warn = array_values(array_filter($groups, fn (array $g): bool => $g['state'] !=
 <?php foreach ($partGroups as $g): ?>
 <details class="stav-skupina flotila-kontrola" data-fleet-group="<?= e($g['check']) ?>"<?= $part === 'bad' || count($g['items']) <= Health::FOLD_OVER ? ' open' : '' ?>>
 	<summary><h3><?= e($g['label']) ?></h3> <span class="stitek<?= $severityClass[$g['state']] ?>"><span aria-hidden="true"><?= Health::SYMBOLS[$g['state']] ?></span> <?= e($severityLabel[$g['state']]) ?></span>
-		<span class="smltxt" data-fleet-group-sites><?= e($g['check'] === 'rollout' ? t('the whole fleet') : t('%s sites', format_count($g['sites']))) ?><?= $g['bad'] > 0 && $g['warn'] > 0 ? ' · ' . e(t('%d need action, %d warnings', $g['bad'], $g['warn'])) : '' ?></span></summary>
+		<span class="smltxt" data-fleet-group-sites><?= e($g['check'] === 'rollout' ? t('the whole fleet') : t('sites: %s', format_count($g['sites']))) ?><?= $g['bad'] > 0 && $g['warn'] > 0 ? ' · ' . e(t('%d need action, %d warnings', $g['bad'], $g['warn'])) : '' ?></span></summary>
 <div class="tab-obal"><table class="vypis vypis-karty flotila-dnes">
 <thead><tr><th scope="col"><?= e(t('Site')) ?></th><th scope="col"><?= e(t('What needs attention')) ?></th><th scope="col"><?= e(t('Since')) ?></th><th scope="col"><span class="navod-skryte"><?= e(t('Actions')) ?></span></th></tr></thead>
 <tbody>

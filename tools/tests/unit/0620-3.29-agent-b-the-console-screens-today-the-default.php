@@ -59,7 +59,7 @@ check('3.29 Health::sortWorkload – by a count (the sites without it last, eith
     array_column(Kaleta\Fleet\Health::sortWorkload($b329Work['sites'], 'site', 'asc'), 'site_id'), array_column(Kaleta\Fleet\Health::sortWorkload($b329Work['sites'], 'nonsense', 'desc'), 'site_id'),
     $b329Work['totals']['enquiries_this_week'], $b329Work['totals']['median_first_reply_hours'], $b329Work['reporting'], Kaleta\Fleet\Health::age(null, $b329Now), Kaleta\Fleet\Health::age($b329Now - 3 * 86400, $b329Now)],
     [[2, 1, 4, 3], [1, 2, 4, 3], [1, 2, 4, 3], [3, 4, 2, 1], 14, 5, 2, '–', t('%d days', 3)]);
-$b329Keys = ['Needs action', 'Summary of the sites', 'Everything is green on the %d sites.', 'Workload', 'Unanswered over 24 h', 'Median hours to the first reply', 'Severity', 'without a customer',
+$b329Keys = ['Needs action', 'Summary of the sites', 'Everything is green on the sites (%d).', 'Workload', 'Unanswered over 24 h', 'Median hours to the first reply', 'Severity', 'without a customer',
     'Health of the sites: a row per site, a column per check', 'Support the development of Kaleta CMS', ...array_values(Kaleta\Fleet\Health::SHORT), ...array_values(Kaleta\Fleet\Health::STATE_LABELS)];
 $b329Cs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
 check('[source-pin] 3.29: the new texts of the screens are in Czech, German and Spanish; the support link says what the owner asked for in each language', [
