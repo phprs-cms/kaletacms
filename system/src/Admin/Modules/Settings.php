@@ -141,9 +141,18 @@ class Settings extends SettingsForm
             return $this->back(t('The time zone was not changed: it has just been changed in another window, or saved dates are still being converted.'), '', ['tab' => 'general'], 'chyba');
         }
         $this->app->applyTimezone(); // the rest of this request (the change log, the messages) runs on the new clock
-        // 4.0.9: interviews keep their clock time either way, so an applicant's calendar entry now names another moment
-        $interviews = \Kaleta\Core\Interviews::afterZoneChange($this->app, $from, $to);
-        $retell = $interviews > 0 ? ' ' . t('Interviews to announce again: %d. Write to the applicant on each sends the corrected calendar entry.', $interviews) : '';
+        // 4.0.9: interviews keep their clock time either way, so an applicant's calendar entry now names another moment.
+        // 4.0.10: the zone has changed by now – a failure here must not leave it without its change-log line and batches
+        try {
+            $interviews = \Kaleta\Core\Interviews::afterZoneChange($this->app, $from, $to);
+        } catch (\Throwable $e) {
+            $interviews = 0;
+            error_log('Kaleta: interviews after the time zone change: ' . $e->getMessage());
+            \Kaleta\Core\Events::record($this->db, 'interviews.zone_failed', 'warning', t('Interviews were not checked after the time zone change – announce the changed interviews again yourself.'),
+                ['from' => $from, 'to' => $to, 'error' => $e::class]);
+        }
+        // with Applications off the interviews still get their new version, only the message is left out
+        $retell = $interviews > 0 && \Kaleta\Core\Extensions::isEnabled($settings, \Kaleta\Core\Applications::EXTENSION) ? ' ' . t('Interviews to announce again: %d. Write to the applicant on each sends the corrected calendar entry.', $interviews) : '';
         if (!$convert) {
             \Kaleta\Core\ChangeLog::write($this->app, 'settings', 'time_zone', $from . ' → ' . $to . ': saved dates keep their clock time');
 

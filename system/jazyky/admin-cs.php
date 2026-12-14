@@ -9315,4 +9315,5 @@ return [
     'Google Sans has Latin, Vietnamese, Cyrillic, Greek, Hebrew and Arabic letters; Chinese, Japanese, Korean and Hindi are shown in the device\'s own font.' => 'Google Sans má latinku včetně vietnamštiny, cyrilici, řecká, hebrejská a arabská písmena; čínštinu, japonštinu, korejštinu a hindštinu zařízení zobrazí vlastním písmem.',
     'Ctrl+S (⌘S on a Mac) saves and keeps the form open' => 'Ctrl+S (na Macu ⌘S) uloží a nechá formulář otevřený',
     'The application or its interviews changed meanwhile – the status stays as it was. Check them again.' => 'Žádost o místo nebo její pohovory se mezitím změnily – stav zůstává, jak byl. Zkontrolujte je znovu.',
+    'Interviews were not checked after the time zone change – announce the changed interviews again yourself.' => 'Pohovory se po změně časového pásma nepodařilo zkontrolovat – změněné pohovory oznamte znovu sami.',
 ];

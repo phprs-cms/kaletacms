@@ -21,6 +21,7 @@ final class Events
         'booking.cancelled' => 'An appointment was cancelled – by the customer, the administration or Claude.',
         'booking.confirmed' => 'A requested appointment was accepted (3.3) – by the provider, or by the customer picking a proposed time.',
         'booking.declined' => 'A requested appointment was declined by the provider (3.3).',
+        'interviews.zone_failed' => 'After a time zone change the interviews could not be given their new version (4.0.10; the zones and the kind of error) – the change itself went through; announce changed interviews again by hand.',
         'booking.expired' => 'Requested appointments nobody answered were closed a day after their time (4.0.6; once per hourly run: the count and the booking ids) – not a refusal, the customers got no e-mail.',
         'connector.connected' => 'An outside service was connected.',
         'connector.failed' => 'A delivery to an outside service failed after all retries.',

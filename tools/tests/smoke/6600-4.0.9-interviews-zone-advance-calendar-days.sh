@@ -51,6 +51,33 @@ expect "4.0.9 zone: … the told one offers the e-mail about the change, the one
 expect "4.0.9 zone: … the corrected calendar file names the London moment" \
   "$(app_db_php 'echo preg_match("/DTSTART:(\S+)/", Kaleta\Core\InterviewMail::download($app, Kaleta\Core\Interviews::find($db, (int) $a[0])), $m) ? $m[1] : "";' "$M6600_TOLD")" \
   "$(php -r 'echo (new DateTimeImmutable($argv[1], new DateTimeZone("Europe/London")))->setTimezone(new DateTimeZone("UTC"))->format("Ymd\THis\Z");' -- "$(sq "SELECT starts_at FROM ka_interviews WHERE id = $M6600_TOLD")")"
+
+# 4.0.10: a rejected application's interview is left alone, a hired one's still counts
+M6600_R=$(m6600_application rita-m6600@example.com rejected)
+M6600_RI=$(m6600_interview "$M6600_R" "$(m6600_at '+13 days' '10:00:00')" "$(m6600_at '+13 days' '11:00:00')"); m6600_told "$M6600_RI"
+M6600_H=$(m6600_application hugo-m6600@example.com hired)
+M6600_HI=$(m6600_interview "$M6600_H" "$(m6600_at '+14 days' '10:00:00')" "$(m6600_at '+14 days' '11:00:00')"); m6600_told "$M6600_HI"
+m6600_zone Europe/Berlin keep
+expect "4.0.10 zone: London → Berlin – the rejected application's interview is not raised nor counted; the hired one's and the invited one's are" \
+  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(response_has_text 'Interviews to announce again: 2.')|$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_RI, $M6600_HI)")" \
+  "Europe/Berlin|1|2,0,1"
+# with Applications off the interviews still get their new version (offered once it is on again); only the message is left out
+features -applications
+m6600_zone Europe/London keep
+features +applications
+expect "4.0.10 zone: with Applications off – the zone changes, the interviews are raised quietly, no message about them" \
+  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(response_has_text 'The time zone is now Europe/London')|$(response_has_text 'Interviews to announce again')|$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_RI, $M6600_HI)")" \
+  "Europe/London|1|0|3,0,2"
+# a failure in the interview step: the zone change still completes with its change-log line and message, a warning event says so
+M6600_LOG2=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_protokol"); M6600_EVENT2=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events")
+curl -s -b "$JAR" -c "$JAR" -o /dev/null "$B/admin.php?module=settings&action=time_zone&zone=Europe/Berlin"
+sq "RENAME TABLE ka_interviews TO ka_m6600_interviews" > /dev/null
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=settings&action=time_zone" --data-urlencode "_csrf=$(csrf)" --data-urlencode "zone=Europe/Berlin" -d "choice=keep"
+sq "RENAME TABLE ka_m6600_interviews TO ka_interviews" > /dev/null
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=general"
+expect "4.0.10 zone: the interview step fails – the zone changed, the change log has its line, the success message shows, a warning event is recorded" \
+  "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'time_zone'")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE idp > $M6600_LOG2 AND akce = 'time_zone' AND popis LIKE 'Europe/London → Europe/Berlin%'")|$(response_has_text 'The time zone is now Europe/Berlin')|$(sq "SELECT CONCAT(COUNT(*), '/', IFNULL(MAX(severity), '-')) FROM ka_events WHERE id > $M6600_EVENT2 AND type = 'interviews.zone_failed'")|$(sq "SELECT GROUP_CONCAT(sequence ORDER BY id) FROM ka_interviews WHERE id IN ($M6600_TOLD, $M6600_RI, $M6600_HI)")" \
+  "Europe/Berlin|1|1|1/warning|3,0,2"
 sq "UPDATE ka_nastaveni SET hodnota = 'Europe/Prague' WHERE promenna = 'time_zone'" > /dev/null
 
 # ---------- the calendar: the exact interview, where it is, Change ----------
@@ -107,7 +134,7 @@ jar_post "$JAR" "module=applications&action=status" -d "_csrf=$(csrf)" -d "id=$M
 expect "4.0.9 advance: another round was planned after the page was opened – the old button leaves the application invited" \
   "$(sq "SELECT status FROM ka_applications WHERE id = $M6600_G")|$(response_has_text 'The application or its interviews changed meanwhile')" "invited|1"
 
-sq "DELETE FROM ka_applications WHERE id IN ($M6600_A, $M6600_Q, $M6600_B, $M6600_C, $M6600_D, $M6600_E, $M6600_F, $M6600_G);
+sq "DELETE FROM ka_applications WHERE id IN ($M6600_A, $M6600_Q, $M6600_R, $M6600_H, $M6600_B, $M6600_C, $M6600_D, $M6600_E, $M6600_F, $M6600_G);
   DELETE FROM ka_notifications WHERE id > $M6600_NOTE; DELETE FROM ka_posta WHERE idp > $M6600_MAIL; DELETE FROM ka_events WHERE id > $M6600_EVENT; DELETE FROM ka_protokol WHERE idp > $M6600_LOG;
   UPDATE ka_uzivatele u JOIN ka_m6600_user g ON g.idu = u.idu SET u.email = g.email, u.notify_email = g.notify_email, u.jazyk = g.jazyk;
   DELETE FROM ka_nastaveni WHERE promenna IN ('mail_from', 'mail_mode', 'time_zone'); INSERT INTO ka_nastaveni SELECT * FROM ka_m6600_set; DROP TABLE ka_m6600_set, ka_m6600_user" > /dev/null

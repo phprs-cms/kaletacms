@@ -397,13 +397,17 @@ final class Interviews
      * zone's moment. Every planned interview ahead that the applicant was told of, or that waits in the mail queue, and whose
      * moment moved gets a new version – Write to the applicant then offers the change with the corrected file. A waiting
      * e-mail with the old moment is taken out of the queue. Nothing is sent. Returns how many interviews were touched.
+     * 4.0.10: interviews of rejected applications are left alone (a hired person may still have a meeting ahead, so those
+     * count). It runs with Applications off too – the new version is what later offers the corrected file when the feature
+     * is on again; the settings screen then only leaves out the message.
      */
     public static function afterZoneChange(App $app, string $from, string $to): int
     {
         $db = $app->db();
         $now = Clock::now();
         $ids = [];
-        foreach ($db->all("SELECT id, starts_at, ends_at FROM {interviews} WHERE status = 'planned' AND starts_at > ? AND (known_sequence IS NOT NULL OR told_state = 'queued')", [$now]) as $r) {
+        foreach ($db->all("SELECT i.id, i.starts_at, i.ends_at FROM {interviews} i JOIN {applications} a ON a.id = i.application_id"
+            . " WHERE i.status = 'planned' AND a.status <> 'rejected' AND i.starts_at > ? AND (i.known_sequence IS NOT NULL OR i.told_state = 'queued')", [$now]) as $r) {
             if (self::zoneMoves((string) $r['starts_at'], $from, $to) || self::zoneMoves((string) $r['ends_at'], $from, $to)) {
                 $ids[] = (int) $r['id'];
             }
