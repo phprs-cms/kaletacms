@@ -1,7 +1,8 @@
 echo "== 4.0.4 (REL-2): an update the server ended by force – seen, finished by the next run or returned to the last complete version"
 # A second site (its own files and database) is "release A": the checkout with a list of files signed by a throwaway key and an
 # own rule in .htaccess. Package B (N.99.9) changes, adds and drops files and brings a migration; package C (N.99.10) changes
-# others and its migration fails, so it always goes back; D is the next major version, with an SQL and a PHP migration. KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
+# others and its migration fails, so it always goes back; D is the next major version, with an SQL and a PHP migration. B raises
+# KALETA_DB_VERSION as real releases do (4.0.10: a visit migrates up to it). KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
 # process with SIGKILL there – as a host does: no catch, finally or shutdown function runs.
 U404_CHANNEL=$((PORT + 10)); U404="http://127.0.0.1:$((PORT + 12))"; U404_DB="${DB_NAME}_u404"; U404_DIR="$WORK/u404"; U404_SITE="$U404_DIR/site"
 U404_B="$RUN_MAJOR.99.9"; U404_C="$RUN_MAJOR.99.10"; U404_D="$((RUN_MAJOR + 1)).0.0"
@@ -41,9 +42,12 @@ $list = function (string $version, array $files) use ($sk): string {
 };
 file_put_contents($site . '/system/soubory.json', $list(KALETA_VERSION, $a));
 file_put_contents($site . '/.htaccess', "# the owner's own rule\n" . $a['.htaccess']); // outside the Kaleta block: an update keeps it
-$release = function (string $version, array $changes) use ($a, $list, $channel, $port, $sk): void {
+$release = function (string $version, array $changes, ?int $dbVersion = null) use ($a, $list, $channel, $port, $sk): void {
     $files = array_diff_key($changes + $a, ['image/u404-dropped.txt' => 1]);
     $files['system/bootstrap.php'] = (string) preg_replace("/const KALETA_VERSION = '[^']*';/", "const KALETA_VERSION = '$version';", $a['system/bootstrap.php']);
+    if ($dbVersion !== null) {
+        $files['system/bootstrap.php'] = (string) preg_replace('/^const KALETA_DB_VERSION = \d+;/m', "const KALETA_DB_VERSION = $dbVersion;", $files['system/bootstrap.php'], 1);
+    }
     ksort($files);
     $files['system/soubory.json'] = $list($version, $files);
     $zip = new ZipArchive();
@@ -64,7 +68,7 @@ $release($b, [
     'system/sql/migrace/9998-u404.sql' => "CREATE TABLE IF NOT EXISTS ka_u404_b (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;\n",
     'system/src/Core/Clock.php' => $a['system/src/Core/Clock.php'] . "// release B\n",
     'system/src/Front/Seo.php' => $a['system/src/Front/Seo.php'] . "// release B\n",
-]);
+], 9998);
 $release($c, [
     'image/u404-added-c.txt' => "new in C\n",
     'system/sql/migrace/9999-u404.sql' => "ALTER TABLE ka_u404_no_such_table ADD COLUMN x INT;\n",
@@ -81,8 +85,11 @@ cp "$U404_DIR/channel/$U404_D.json" "$U404_DIR/channel/aktualizace-$((RUN_MAJOR 
 test_seams "$U404_SITE"
 (cd "$U404_SITE" && tar -cf "$U404_DIR/a.tar" .)
 (cd "$U404_DIR/channel" && exec php -S "127.0.0.1:$U404_CHANNEL" > /dev/null 2>&1) & U404_CHANNEL_PID=$!
-# several workers: the check after an update asks the site while the same server installs (RACE2_PID: the exit trap stops them too)
-(cd "$U404_SITE" && PHP_CLI_SERVER_WORKERS=4 exec php -S "${U404#http://}" system/dev-router.php > "$U404_DIR/server.log" 2>&1) & RACE2_PID=$!
+# several workers: the check after an update asks the site while the same server installs (RACE2_PID: the exit trap stops them too).
+# 4.0.10 (U1): OPcache looks at every file on each include – the test puts release A back with tar (old mtimes) faster than its
+# default 2 s, and a worker that kept release B's bootstrap.php ran the migrations of a half-copied release (CI, PHP 8.5). A host
+# whose cache never looks has its own step below (the frozen server)
+(cd "$U404_SITE" && PHP_CLI_SERVER_WORKERS=4 exec php -d opcache.revalidate_freq=0 -S "${U404#http://}" system/dev-router.php > "$U404_DIR/server.log" 2>&1) & RACE2_PID=$!
 for i in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$U404_CHANNEL/$U404_B.json" && curl -s -o /dev/null "$U404/image/web.css" && break; sleep 0.2; done
 
 # u404_reset: release A again, with nothing left of the case before; visits start no background jobs (the database was copied
@@ -160,12 +167,60 @@ expect "4.0.4: killed twice in two releases, the third run fails: still exactly 
 # a server with a time limit: the next run does not write again what is there already (the kill point is never reached)
 u404_reset; U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_install "$U404_B" system/src/Core/Clock.php)"
 expect "4.0.4: the next run goes on where the first one was cut off" "$U404_GOT|$(u404_site | cut -d'|' -f1-3)" "killed/ok|$U404_B|B|no note"
+# 4.0.10 (U2): a host whose PHP file cache never looks at the files again (opcache.validate_timestamps=0, common on managed
+# hosting) still runs release B's bootstrap.php – its KALETA_VERSION and the KALETA_DB_VERSION B raised – after the files went back
+# to A and a major update was cut off. A visit (Front\Kernel migrates up to KALETA_DB_VERSION) and the administration (up to the
+# files on disk) must both see the version on disk. One process: the cache it fills is the one it serves from
+if php -r 'exit(extension_loaded("Zend OPcache") ? 0 : 1);'; then
+  U404_FROZEN="http://127.0.0.1:$((PORT + 13))"
+  (cd "$U404_SITE" && exec php -d opcache.enable=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0 -S "${U404_FROZEN#http://}" system/dev-router.php > "$U404_DIR/frozen.log" 2>&1) & U404_FROZEN_PID=$!
+  for _ in $(seq 1 50); do curl -s -o /dev/null "$U404_FROZEN/image/web.css" && break; sleep 0.2; done
+  U404_GOT="$(curl -s -o /dev/null -w '%{http_code}' "$U404_FROZEN/")/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404_FROZEN/admin.php")/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404_FROZEN/admin.php?module=status")"
+  u404_reset; U404_GOT="$U404_GOT/$(u404_install "$U404_D" system/src/Core/Migration.php)"; rm -f "$U404_SITE/storage/udrzba.lock"
+  U404_GOT="$U404_GOT/$(curl -s -o /dev/null -w '%{http_code}' "$U404_FROZEN/")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")"
+  U404_GOT="$U404_GOT/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404_FROZEN/admin.php")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")"
+  curl -s -b "$JAR" -o "$U404_DIR/status.html" "$U404_FROZEN/admin.php?module=status"
+  expect "4.0.10: a frozen PHP file cache that still runs release B: neither a visit nor the administration runs the migrations of a half-copied major update, System status (still release B's code) says so" \
+    "$U404_GOT/$(grep -c "admin.css?v=$U404_B" "$U404_DIR/status.html" | sed 's/^[1-9][0-9]*$/B/')/$(grep -c 'Nedokončená aktualizace' "$U404_DIR/status.html" | sed 's/^[1-9][0-9]*$/row/')" \
+    "200/200/200/killed/200/$LAST_MIGRATION/200/$LAST_MIGRATION/B/row"
+  kill "$U404_FROZEN_PID" 2>/dev/null || true; await_pids "$U404_FROZEN_PID" 2>/dev/null || true
+  u404q "UPDATE ka_nastaveni SET hodnota = REPLACE(hodnota, ',9998-u404-data', '') WHERE promenna = 'data_migrations'" # when it failed: the steps below start clean
+else
+  echo "  --     4.0.10: a frozen PHP file cache – this PHP has no OPcache"
+fi
+# … and a rollback cut off before it put system/bootstrap.php back (the release that failed is still the version on disk): the
+# administration does not run that release's migration – the one that just failed – while the update is going back
+u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/bootstrap.php)
+sed -i.bak "s/^const KALETA_VERSION = '.*';/const KALETA_VERSION = '$U404_C';/" "$U404_SITE/system/bootstrap.php"; rm -f "$U404_SITE/system/bootstrap.php.bak"
+U404_GOT="$U404_GOT/$(u404_site | cut -d'|' -f1,3)/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")"
+expect "4.0.10: a rollback cut off while the failed release is still on disk: the administration leaves its migration alone" \
+  "$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$([ -f "$U404_SITE/storage/cache/migrace-chyba" ] && echo tried || echo untouched)" \
+  "killed/$U404_C|rollback/200/$LAST_MIGRATION/untouched"
+# … the background job reports it with what to do (not "the database changes continue"); the administrator uploads the complete
+# release C over FTP – the usual manual update – and deletes the maintenance mark: Backups and updates says to upload either
+# release, the job sees the complete files and lets the migrations run, the administration runs them and the note goes. C's
+# migration fails only for want of its table – here it is there. The killed run's work folder and package stay for the daily
+# clean-up (2), as after any killed run; the originals the note named go with it
+U404_GOT="$(u404_job update_check)/$(u404q "SELECT COUNT(*) FROM ka_events WHERE type = 'update.interrupted' AND message LIKE '%během vracení webu na verzi $U404_A%verze $U404_A nebo verze $U404_C%'")"
+(cd "$U404_SITE" && php -r '$zip = new ZipArchive(); $zip->open($argv[1]); $zip->extractTo("."); $zip->close();' -- "$U404_DIR/channel/$U404_C.zip")
+rm -f "$U404_SITE/storage/udrzba.lock"; u404q "CREATE TABLE ka_u404_no_such_table (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB"
+curl -s -b "$JAR" -o "$U404_DIR/backups.html" "$U404/admin.php?module=settings&tab=backups"
+U404_GOT="$U404_GOT/$(grep -c "během vracení webu na verzi $U404_A.*Nahrajte přes FTP soubory verze $U404_A nebo verze $U404_C" "$U404_DIR/backups.html")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
+U404_GOT="$U404_GOT/$(u404_job update_check)/$(u404_site | cut -d'|' -f3)/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
+U404_GOT="$U404_GOT/$(u404_job update_check)|$(u404_site | cut -d'|' -f1,3-5)|$(u404_events applied)"
+expect "4.0.10: … and the way out: the complete release C uploaded over FTP and the mark deleted – the job lets the migrations run, the administration runs them, the note goes" \
+  "$U404_GOT" "the update to $U404_C was cut off, reported/1/1/$LAST_MIGRATION/the files of $U404_C are complete, its database changes continue/database/200/9999/the update to $U404_C needs nothing more|$U404_C|no note|2|open|1"
+u404q "DROP TABLE IF EXISTS ka_u404_no_such_table"
 # the next MAJOR version: nobody runs its migrations from a half-copied release, and they do not refuse its next run
 u404_reset; U404_GOT=$(u404_install "$U404_D" system/src/Core/Migration.php); rm -f "$U404_SITE/storage/udrzba.lock"
 U404_GOT="$U404_GOT/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")"; curl -s -b "$JAR" -o /dev/null "$U404/admin.php"
-U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")/$(u404_install "$U404_D")"
-expect "4.0.4: a major update killed after its migrations were copied: neither a visit nor the administration runs them, the next run completes" \
-  "$U404_GOT|$(u404_site | cut -d'|' -f1,3)|$(u404q "SELECT GROUP_CONCAT(id) FROM ka_u404_d")" "killed/200/$LAST_MIGRATION/ok|$U404_D|no note|1"
+U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")$(u404q "SHOW TABLES LIKE 'ka_u404_d'")"
+# what to read when it fails (4.0.10, CI 12 Dec): the note, the update events and the server's last lines before the next run
+U404_SEEN="note: $(cat "$U404_SITE/storage/cache/aktualizace.stav" 2>/dev/null || echo none) · on disk: $(sed -n "s/^const KALETA_VERSION = '\(.*\)';/\1/p" "$U404_SITE/system/bootstrap.php") · events: $(u404q "SELECT GROUP_CONCAT(CONCAT(type, ' ', created_at) ORDER BY id SEPARATOR '; ') FROM ka_events WHERE type LIKE 'update.%'")"
+U404_GOT="$U404_GOT/$(u404_install "$U404_D")"
+U404_GOT="$U404_GOT|$(u404_site | cut -d'|' -f1,3)|$(u404q "SELECT GROUP_CONCAT(id) FROM ka_u404_d")"; U404_WANT="killed/200/$LAST_MIGRATION/ok|$U404_D|no note|1"
+expect "4.0.4: a major update killed after its migrations were copied: neither a visit nor the administration runs them, the next run completes" "$U404_GOT" "$U404_WANT"
+if [ "$U404_GOT" != "$U404_WANT" ]; then echo "         $U404_SEEN"; echo "         the last lines of the U404 server:"; { grep -v ' Accepted$\| Closing$' "$U404_DIR/server.log" || true; } | tail -n 15 | sed 's/^/           /'; fi
 u404q "UPDATE ka_nastaveni SET hodnota = REPLACE(hodnota, ',9998-u404-data', '') WHERE promenna = 'data_migrations'"
 # the maintenance mark of an OLDER rollback (3.19.1): the originals are that mix, so a clean return to them keeps the mark …
 u404_reset; echo '// an older mix' >> "$U404_SITE/system/src/Front/Seo.php"; printf 'kaleta-restore-failed\nan older mix\n' > "$U404_SITE/storage/udrzba.lock"

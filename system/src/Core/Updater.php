@@ -1303,6 +1303,12 @@ final class Updater
         // the maintenance page and the administrator a note, not a silent mix of versions
         $marked = self::writeMark(t('An update was being rolled back and did not finish – some files may be of the new version. The originals are in %s; upload the files of version %s over FTP, then delete storage/udrzba.lock.', $folder, $from));
         $failed = $this->restore($written, $setAside);
+        // 4.0.10: visitors compiled files of the release that just went away (system/bootstrap.php with its KALETA_VERSION and
+        // KALETA_DB_VERSION among them) – a PHP that never re-checks files would run them until it restarts. Only the cache of
+        // the PHP that runs this install (the web server for the administration and the cron route)
+        if (function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
         if ($failed === []) {
             return null; // install() removes the mark (or puts back an earlier one)
         }

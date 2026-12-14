@@ -105,10 +105,48 @@ final class InterruptedUpdate
         return in_array($note['phase'], [self::ROLLBACK, self::RESTORE_FAILED], true);
     }
 
-    /** Whether this is the old version with some files of the new one: nobody but the update itself runs the new migrations (one may be half a file). */
+    /**
+     * Whether this is the old version with some files of the new one: nobody but the update itself runs the new migrations (one
+     * may be half a file). 4.0.10: the version is the one system/bootstrap.php on disk says – a PHP whose file cache is slow to
+     * notice changed files (or never checks them, opcache.validate_timestamps=0) may still run the KALETA_VERSION of another
+     * release in this request.
+     */
     public static function filesUnfinished(): bool
     {
-        return is_file(self::FILE) && (self::read()['from'] ?? '') === KALETA_VERSION;
+        $note = is_file(self::FILE) ? self::read() : null;
+
+        return $note !== null && self::filesUnfinishedFor($note, self::diskVersion());
+    }
+
+    /**
+     * The decision of filesUnfinished() for a note and the version on disk: the old version (the files were being copied), or
+     * the new one while the update was going back (a rollback cut off before it put system/bootstrap.php back). Another version
+     * on disk is an upload made since – its migrations run as always. When the files of the new release are complete again,
+     * watch() moves the note on to DATABASE and the migrations run (resumable()).
+     *
+     * @param array{from: string, to: string, phase: string} $note
+     */
+    public static function filesUnfinishedFor(array $note, string $disk): bool
+    {
+        return $disk === $note['from'] || ($disk === $note['to'] && self::goingBack($note));
+    }
+
+    /** The version a system/bootstrap.php says (its line "const KALETA_VERSION = '…';"), null when it says none. */
+    public static function versionIn(string $code): ?string
+    {
+        return preg_match("/^const KALETA_VERSION = '([^']+)';/m", $code, $match) === 1 ? $match[1] : null;
+    }
+
+    /**
+     * The version of the files on disk (4.0.10): read from system/bootstrap.php each time, since an update in this very process
+     * may have written it. Only while there is a note, so an ordinary request reads nothing. A file that cannot be read or says
+     * no version falls back to the compiled constant – the behaviour before 4.0.10.
+     */
+    private static function diskVersion(): string
+    {
+        $code = @file_get_contents(KALETA_SYSTEM . '/bootstrap.php');
+
+        return (is_string($code) ? self::versionIn($code) : null) ?? KALETA_VERSION;
     }
 
     /**
@@ -129,9 +167,10 @@ final class InterruptedUpdate
         if ($note === null) {
             return null;
         }
-        if (KALETA_VERSION === $note['to']) {
+        $disk = self::diskVersion();
+        if ($disk === $note['to']) {
             $complete = !Migration::pending($settings, Migration::latest()) && (!self::goingBack($note) || (Updater::restoreFailed() === null && self::filesMatch()));
-        } elseif (KALETA_VERSION === $note['from']) {
+        } elseif ($disk === $note['from']) {
             $original = dirname(self::FILE) . '/' . $note['folder'] . '/.htaccess';
             $complete = (!is_file($original) || (is_file(KALETA_ROOT . '/.htaccess') && hash_file('sha256', $original) === hash_file('sha256', KALETA_ROOT . '/.htaccess'))) && self::filesMatch();
         } else {
@@ -139,6 +178,18 @@ final class InterruptedUpdate
         }
 
         return $complete ? null : $note;
+    }
+
+    /**
+     * 4.0.10: a rollback cut off while the new release was still the version on disk, and the files are that complete release
+     * now (nobody asked for them, but uploading the new release is the usual manual update) with no maintenance mark of a
+     * rollback left. Asked by watch() only: it compares every core file.
+     *
+     * @param array{to: string, phase: string} $note
+     */
+    private static function resumable(array $note): bool
+    {
+        return self::goingBack($note) && self::diskVersion() === $note['to'] && Updater::restoreFailed() === null && self::filesMatch();
     }
 
     /** Do the core files match the signed list of the installed release (Core\Integrity)? .htaccess aside: the owner may have own rules in it. */
@@ -164,9 +215,13 @@ final class InterruptedUpdate
         }
         $when = format_date((new \DateTimeImmutable())->setTimestamp($note['time']), true);
 
-        return KALETA_VERSION === $note['to']
-            ? t('The update from version %s to version %s (%s) was cut off by the server before the database changes finished. They continue by themselves when the administration loads; if this message stays, look at the database rows of System status.', $note['from'], $note['to'], $when)
-            : t('The update from version %s to version %s (%s) was cut off by the server while it was copying files, so the site may run on files of both versions. Run the update again in Settings → Backups and updates: it finishes the installation, and if it fails, it returns the site to version %s.', $note['from'], $note['to'], $when, $note['from']);
+        if (self::diskVersion() !== $note['to']) {
+            return t('The update from version %s to version %s (%s) was cut off by the server while it was copying files, so the site may run on files of both versions. Run the update again in Settings → Backups and updates: it finishes the installation, and if it fails, it returns the site to version %s.', $note['from'], $note['to'], $when, $note['from']);
+        }
+
+        return self::goingBack($note)
+            ? t('The update from version %s to version %s (%s) was cut off by the server while it was returning the site to version %s, so the site may run on files of both versions. Upload the files of version %s or of version %s over FTP and delete storage/udrzba.lock; the site then finishes by itself.', $note['from'], $note['to'], $when, $note['from'], $note['from'], $note['to'])
+            : t('The update from version %s to version %s (%s) was cut off by the server before the database changes finished. They continue by themselves when the administration loads; if this message stays, look at the database rows of System status.', $note['from'], $note['to'], $when);
     }
 
     /**
@@ -184,6 +239,10 @@ final class InterruptedUpdate
         }
         $note = self::read();
         $complete = $note !== null && self::unfinished($app->settings()) === null;
+        // 4.0.10: a rollback cut off before it put system/bootstrap.php back keeps visitors and the administration from the
+        // migrations (filesUnfinished). When the files on disk are now the complete new release (somebody uploaded it and deleted
+        // the maintenance mark), nothing else would ever lift that: the update goes on as one cut off before its database changes
+        $resume = $note !== null && !$complete && self::resumable($note);
         $lock = Updater::takeLock();
         if ($lock === null) {
             return 'an update is running';
@@ -202,14 +261,21 @@ final class InterruptedUpdate
 
                 return 'the update to ' . $note['to'] . ' needs nothing more';
             }
+            if ($resume) {
+                self::write(['phase' => self::DATABASE] + $note);
+
+                return 'the files of ' . $note['to'] . ' are complete, its database changes continue';
+            }
             // one event for one interruption: a later try that is cut off too has a newer time. A rollback that left files behind
             // has already recorded update.restore_failed
             $reported = $note['phase'] === self::RESTORE_FAILED
                 || (int) $app->db()->value("SELECT COUNT(*) FROM {events} WHERE type = 'update.interrupted' AND created_at >= ?", [date('Y-m-d H:i:s', $note['time'])]) > 0;
             if (!$reported) {
-                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => KALETA_VERSION === $note['to']
-                    ? t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to'])
-                    : t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']), 'admin-');
+                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => match (true) {
+                    self::diskVersion() !== $note['to'] => t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']),
+                    self::goingBack($note) => t('The update from version %s to version %s was cut off while it was returning the site to version %s – upload the files of version %s or of version %s over FTP, then delete storage/udrzba.lock.', $note['from'], $note['to'], $note['from'], $note['from'], $note['to']),
+                    default => t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to']),
+                }, 'admin-');
                 Events::record($app->db(), 'update.interrupted', 'error', $text, ['version' => $note['to'], 'from' => $note['from'], 'phase' => $note['phase']]);
             }
 
@@ -228,12 +294,13 @@ final class InterruptedUpdate
     public static function finish(?Db $db, Settings $settings, array $note): void
     {
         $folder = self::originals($note);
+        $disk = self::diskVersion();
         $list = static fn (string $file): array => (array) json_decode((string) @file_get_contents($file), true);
         $release = $list(KALETA_SYSTEM . '/soubory.json');
-        if (in_array(KALETA_VERSION, [$note['from'], $note['to']], true) && ($release['verze'] ?? '') === KALETA_VERSION && is_array($release['soubory'] ?? null)) {
-            $before = KALETA_VERSION === $note['to'] && $folder !== null ? $list($folder . '/system/soubory.json')['soubory'] ?? [] : [];
+        if (in_array($disk, [$note['from'], $note['to']], true) && ($release['verze'] ?? '') === $disk && is_array($release['soubory'] ?? null)) {
+            $before = $disk === $note['to'] && $folder !== null ? $list($folder . '/system/soubory.json')['soubory'] ?? [] : [];
             Updater::cleanUpObsolete(KALETA_ROOT, [...array_map('strval', array_keys(is_array($before) ? $before : [])), ...$note['created']],
-                [...array_map('strval', array_keys($release['soubory'])), 'system/soubory.json', ...(KALETA_VERSION === $note['to'] ? ['.htaccess.kaleta-nova'] : [])]);
+                [...array_map('strval', array_keys($release['soubory'])), 'system/soubory.json', ...($disk === $note['to'] ? ['.htaccess.kaleta-nova'] : [])]);
         }
         Updater::removeTemporary(KALETA_ROOT);
         @unlink(KALETA_ROOT . '/storage/udrzba.lock');
@@ -241,7 +308,7 @@ final class InterruptedUpdate
         if ($folder !== null) {
             Updater::deleteFolder($folder);
         }
-        if (KALETA_VERSION === $note['to']) {
+        if ($disk === $note['to']) {
             $settings->set('update_probe', ''); // the one-time code of the check after the update, when it was cut off there
             if ($db !== null) {
                 Events::record($db, 'update.applied', 'info', t('Version %s was installed (from %s).', $note['to'], $note['from']), ['version' => $note['to'], 'from' => $note['from']]);
