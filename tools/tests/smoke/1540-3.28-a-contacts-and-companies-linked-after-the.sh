@@ -34,11 +34,11 @@ curl -s -o /dev/null -X POST "$B/odber?confirm=abcd0000abcd0000abcd0000abcd0328"
 expect "3.28: … the confirmed one joins the contact after the response" "$(sq "SELECT CONCAT(stav, '|', contact_id = ${T328_C1:-0}) FROM ka_odberatele WHERE email = 'marta.t328@firma-t328.cz'")" "1|1"
 
 # the backfill job: enquiries from before 3.28 (no contact yet) are linked a batch at a time, a row without an address stays
+# 4.0.10: a pass of the job contacts started by the confirmation above finishes before the old enquiries are inserted – it
+# would otherwise link them itself and the counts below would read 0 (no request follows, so no other pass starts)
+background_jobs settle
 T328_OLD=$(sq "INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES ('$(site_time '-20 months')', 'Starý formulář T328', 'Stary.T328@example.cz', '[[\"Jméno\",\"Starý Zákazník\"]]', 2),
   ('$(site_time '-19 months')', 'Starý formulář T328', 'stary.t328@example.cz', '[]', 2), ('$(site_time '-19 months')', 'Bez adresy T328', '', '[]', 2); SELECT LAST_INSERT_ID();")
-# 4.0.10: a pass of the job contacts started by the confirmation above finishes before the cursor is moved back – it would
-# otherwise link the old enquiries itself and the counts below would read 0 (no request follows, so no other pass starts)
-background_jobs settle
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('contacts_backfill', '{\"enquiry\":$(( T328_OLD - 1 )),\"booking\":2000000000,\"subscriber\":2000000000}')" > /dev/null
 T328_B1=$(boot_php 'echo json_encode(Kaleta\Core\Contacts::backfill($app, 2));'); T328_B2=$(boot_php '$jobs = Kaleta\Core\Scheduler::jobs(); echo $jobs["contacts"][3]($app, "cron");')
 expect "3.28 job contacts: two rows per run here, then the rest; both old enquiries on one contact (first seen = the older one), the row without an address stays unlinked" \
