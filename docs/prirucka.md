@@ -124,7 +124,8 @@ uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozlo�
   ohniskem z Médií** (obrázek bez ohniska zůstává na středu jako dřív) – portrét nebo výrobek v úvodní sekci tak zůstane
   vidět i na telefonu. Jinou polohou ho umístíte jinak. **Na telefonu (4.0.9)** dostane obrázek pozadí svůj menší
   soubor o 1200 px, když je na něm dost ostrý, a stránka se načte rychleji; obrázek v původní velikosti nebo jako vzor
-  zůstane v původním souboru.
+  zůstane v původním souboru. Široká fotka, která vyplní sekci vyšší než širokou, může na telefonu vypadat o něco méně
+  ostrá, protože se zvětší jen úzký pruh souboru o 1200 px; fotka na výšku zůstane v původním souboru.
 - **Dekorativní obrázek (3.58):** obrázek, který jen zdobí (vzor, náladová fotka vedle textu, který řekne vše), dostane
   v panelu Obsah **Dekorativní obrázek**: web mu dá prázdný popis, čtečky obrazovky ho přeskočí a pole popisu i jeho
   kontrola před publikováním zmizí. Dekorativní obrázek s odkazem kontrola nahlásí – odkaz potřebuje název. Importované

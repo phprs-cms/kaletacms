@@ -1029,7 +1029,6 @@ return [
     'Link in bio' => '简介链接',
     'Connect Google and choose a Business Profile location under Administration → Integrations; the reviews then appear here.' => '请在“后台 → 集成”中连接 Google 并选择一个商家资料地点；评价随后会显示在这里。',
     'No reviews with this many stars yet – they are fetched from Google once a day.' => '暂无该星级的评价——评价每天从 Google 获取一次。',
-    '%d reviews on Google' => 'Google 上的 %d 条评价',
     'Google user' => 'Google 用户',
     'Reply from the business' => '商家回复',
     'All reviews on Google' => 'Google 上的全部评价',
@@ -1390,4 +1389,5 @@ return [
     'Interview – {{company}}' => '面试 – {{company}}',
     'Pause background video' => '暂停背景视频',
     'Play background video' => '播放背景视频',
+    'Reviews on Google: %d' => 'Google 上的评价：%d',
 ];

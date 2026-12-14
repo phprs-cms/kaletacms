@@ -1004,7 +1004,6 @@ return [
     'Link in bio' => 'Odkaz v biu',
     'Connect Google and choose a Business Profile location under Administration → Integrations; the reviews then appear here.' => 'Pripojte Google a vyberte pobočku firemného profilu v časti Správa → Integrácie; recenzie sa potom objavia tu.',
     'No reviews with this many stars yet – they are fetched from Google once a day.' => 'Zatiaľ žiadne recenzie s toľkými hviezdičkami – z Google sa načítavajú raz denne.',
-    '%d reviews on Google' => 'Recenzií na Google: %d',
     'Google user' => 'Používateľ Google',
     'Reply from the business' => 'Odpoveď firmy',
     'All reviews on Google' => 'Všetky recenzie na Google',
@@ -1356,4 +1355,5 @@ return [
     'Interview – {{company}}' => 'Pohovor – {{company}}',
     'Pause background video' => 'Pozastaviť video na pozadí',
     'Play background video' => 'Prehrať video na pozadí',
+    'Reviews on Google: %d' => 'Recenzií na Google: %d',
 ];

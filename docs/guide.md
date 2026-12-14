@@ -134,7 +134,8 @@ form, saved as a draft or published; pictures, links, forms and the layout wait 
   focal point from Media** (an image without one stays centred, as before) – so a portrait or a product in a hero stays in
   view on a phone. Set a position to place it otherwise. **On phones (4.0.9)** a background image comes as its smaller
   1200 px file when that file is sharp enough there, so the page loads faster; an image at its original size or as a
-  pattern keeps the original file.
+  pattern keeps the original file. A wide photo that fills a section taller than it is wide can look a little softer on
+  a phone, because only a narrow strip of the 1200 px file is enlarged to fill it; a portrait photo keeps its original file.
 - **Decorative image (3.58):** an image that only decorates (a pattern, a mood photo next to a text that says it all)
   gets **Decorative image** in its Content panel: the site gives it an empty description, screen readers skip it, and the
   description field and its check before publishing go away. A decorative image that is a link is flagged – a link needs a

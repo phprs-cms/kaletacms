@@ -59,7 +59,7 @@ $profileHints = ['website' => 'Pages, news, statistics, redirects and the Claude
 			<span class="rozsireni-potreba smltxt"><?= e(t('Needed by %s', t(Extensions::CATALOG[$needs][0]))) ?></span>
 <?php endif; endforeach ?>
 <?php if (in_array($key, ['customers', 'pipeline'], true)): $seen = Kaleta\Admin\Modules\Extensions::seenBy($app->db(), $key === 'customers' ? Kaleta\Core\Contacts::SECTION : Kaleta\Core\Deals::SECTION); ?>
-			<span class="rozsireni-vidi smltxt"><?= e(t('Seen by: %s (%d people)', implode(', ', [t('Administrators'), ...$seen['roles']]), $seen['people'])) ?></span>
+			<span class="rozsireni-vidi smltxt"><?= e(t('Seen by: %s – people: %d', implode(', ', [t('Administrators'), ...$seen['roles']]), $seen['people'])) ?></span>
 <?php endif ?>
 <?php if ($isEnabled && isset($extensionSettings[$key])): ?>
 			<span class="rozsireni-odkazy"><?php foreach ($extensionSettings[$key] as $i => [$url, $text]): ?><?= $i > 0 ? ' · ' : '' ?><a href="<?= e($url) ?>"><?= e(t($text)) ?></a><?php endforeach ?></span>

@@ -17,7 +17,7 @@ expect "3.54 A4: the new newsletter's form – everyone confirmed is chosen, onl
 # the edit page names the audience and its number, the form posts that number
 s5035_page "edit&id=$S5035_ID"
 expect "3.54 A4: the draft's page – who it goes to and how many now (one Czech customer), a subscriber without a customer record yet is told, the send form carries the number" \
-  "$(s5035_has 'Potvrzení odběratelé: 1 (Čeština, zákazníci). Adresy ze seznamu, na které nepíšeme, se přeskočí.')|$(s5035_has 'nejsou propojení se záznamem zákazníka, a proto se nepočítají jako zákazníci: 1')|$(s5035_has 'name="expected" value="1"')|$(s5035_has 'Odeslat 1 odběratelům')" \
+  "$(s5035_has 'Potvrzení odběratelé: 1 (Čeština, zákazníci). Adresy ze seznamu, na které nepíšeme, se přeskočí.')|$(s5035_has 'nejsou propojení se záznamem zákazníka, a proto se nepočítají jako zákazníci: 1')|$(s5035_has 'name="expected" value="1"')|$(s5035_has 'Odeslat odběratelům (1)')" \
   "1|1|1|1"
 
 # the picker saves the audience; a subscriber confirms while the page is open: the send with the shown number starts nothing and asks again
@@ -38,12 +38,12 @@ sq "DELETE FROM ka_newsletter_queue; UPDATE ka_newsletters SET status = 'cancell
 S5035_DE=$(s354_php 'echo Mailing::save($app, ["subject" => "S5035 Deutsch", "news_mode" => "none", "audience" => "language", "language" => "de"]);')
 sq "UPDATE ka_odberatele SET stav = 0 WHERE email = 's354-de1@example.com'" > /dev/null
 s5035_page "edit&id=$S5035_DE"
-S5035_EMPTY="$(s5035_has 'V jazyce tohoto newsletteru zatím nejsou žádní potvrzení odběratelé.')|$(s5035_has 'Odeslat 0 odběratelům')|$(grep -c 'type="submit" disabled>Odeslat 0' "$WORK/response" | tr -d ' ')"
+S5035_EMPTY="$(s5035_has 'V jazyce tohoto newsletteru zatím nejsou žádní potvrzení odběratelé.')|$(s5035_has 'Odeslat odběratelům (0)')|$(grep -c 'type="submit" disabled>Odeslat odběratelům (0)' "$WORK/response" | tr -d ' ')"
 sq "UPDATE ka_odberatele SET stav = 1 WHERE email = 's354-de1@example.com'" > /dev/null
 S5035_CUST=$(s354_php 'echo Mailing::save($app, ["subject" => "S5035 customers", "news_mode" => "none", "customers_only" => true]);')
 features -pipeline
 s5035_page "edit&id=$S5035_CUST"
-S5035_BLOCKED="$(s5035_has 'Jen zákazníci potřebují v Rozšířeních zapnutý obchodní proces nebo nabídky')|$(grep -c 'type="submit" disabled>Odeslat 0' "$WORK/response" | tr -d ' ')|$(s5035_has 'name="audience_filter" value="customers" checked')"
+S5035_BLOCKED="$(s5035_has 'Jen zákazníci potřebují v Rozšířeních zapnutý obchodní proces nebo nabídky')|$(grep -c 'type="submit" disabled>Odeslat odběratelům (0)' "$WORK/response" | tr -d ' ')|$(s5035_has 'name="audience_filter" value="customers" checked')"
 features +pipeline
 expect "3.54 A4: nobody of the language – the page says so and Send is disabled; only customers with the pipeline and quotes off – the blocking notice, Send disabled, the box still shown ticked to untick" \
   "$S5035_EMPTY|$S5035_BLOCKED" "1|1|1|1|1|1"
