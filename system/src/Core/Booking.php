@@ -1576,11 +1576,8 @@ final class Booking
     {
         $db = $app->db();
         $sent = 0;
-        try {
-            $rows = $db->all("SELECT id FROM {bookings} WHERE status = 'pending' AND hold_reminded_at IS NULL AND hold_until < ? AND ends_at > ? ORDER BY starts_at LIMIT 50", [Clock::now(), Clock::now()]);
-        } catch (\Throwable) {
-            return 0; // before the 3.3 migration
-        }
+        // 4.0.11: no catch – a failing read fails the job, which System status then lists (Scheduler::runOne)
+        $rows = $db->all("SELECT id FROM {bookings} WHERE status = 'pending' AND hold_reminded_at IS NULL AND hold_until < ? AND ends_at > ? ORDER BY starts_at LIMIT 50", [Clock::now(), Clock::now()]);
         foreach ($rows as $r) {
             if ($db->run('UPDATE {bookings} SET hold_reminded_at = ? WHERE id = ? AND hold_reminded_at IS NULL', [Clock::now(), (int) $r['id']])->rowCount() === 0) {
                 continue;
@@ -1613,11 +1610,7 @@ final class Booking
         }
         $db = $app->db();
         $sent = 0;
-        try {
-            $rows = $db->all("SELECT id FROM {bookings} WHERE status = 'confirmed' AND reminded_at IS NULL AND email <> '' AND starts_at > ? AND starts_at <= ? AND created_at <= starts_at - INTERVAL ? HOUR ORDER BY starts_at LIMIT 50", [Clock::now(), Clock::at('+' . $hours . ' hours'), $hours]);
-        } catch (\Throwable) {
-            return 'skipped'; // before the 3.0 migration
-        }
+        $rows = $db->all("SELECT id FROM {bookings} WHERE status = 'confirmed' AND reminded_at IS NULL AND email <> '' AND starts_at > ? AND starts_at <= ? AND created_at <= starts_at - INTERVAL ? HOUR ORDER BY starts_at LIMIT 50", [Clock::now(), Clock::at('+' . $hours . ' hours'), $hours]);
         foreach ($rows as $r) {
             // mark first: a failing mail server must not send the reminder again and again
             if ($db->run('UPDATE {bookings} SET reminded_at = ? WHERE id = ? AND reminded_at IS NULL', [Clock::now(), (int) $r['id']])->rowCount() === 0) {
@@ -1645,15 +1638,12 @@ final class Booking
         if ($months <= 0) {
             return 0;
         }
-        try {
-            if (Retention::anonymises($s)) {
-                return $app->db()->run("UPDATE {bookings} SET name = '', email = '', phone = '', note = '', anonymised_at = ? WHERE anonymised_at IS NULL AND ends_at < ?", [Clock::now(), Clock::monthsAgo($months)])->rowCount();
-            }
-
-            return $app->db()->run('DELETE FROM {bookings} WHERE ends_at < ?', [Clock::monthsAgo($months)])->rowCount();
-        } catch (\Throwable) {
-            return 0; // before the 3.0 migration
+        // 4.0.11: no catch – a failing step is logged and the clean-up job marked failed (Notifications::runEach)
+        if (Retention::anonymises($s)) {
+            return $app->db()->run("UPDATE {bookings} SET name = '', email = '', phone = '', note = '', anonymised_at = ? WHERE anonymised_at IS NULL AND ends_at < ?", [Clock::now(), Clock::monthsAgo($months)])->rowCount();
         }
+
+        return $app->db()->run('DELETE FROM {bookings} WHERE ends_at < ?', [Clock::monthsAgo($months)])->rowCount();
     }
 
     /** Blanks the person in one booking and keeps the row (the admin's Anonymise). */

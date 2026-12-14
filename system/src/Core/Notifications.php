@@ -182,7 +182,12 @@ final class Notifications
                 continue;
             }
             \Kaleta\Core\PageCache::clear(); // a scheduled news item has just gone out - the cached listing does not know it yet
-            SocialDrafts::prepare($app, (int) $c['idc']); // post drafts for the chosen networks (2.13) – a person posts them
+            try {
+                SocialDrafts::prepare($app, (int) $c['idc']); // post drafts for the chosen networks (2.13) – a person posts them
+            } catch (\Throwable $e) {
+                // 4.0.11: logged; the drafts are made again when the news item is opened, the announcement below still goes out
+                ErrorLog::write(ErrorLog::exception($e));
+            }
             if ($c['noindex'] || (int) $db->value('SELECT datum < ? FROM {novinky} WHERE idc = ?', [Clock::at('-2 days'), $c['idc']]) === 1) {
                 continue;
             }

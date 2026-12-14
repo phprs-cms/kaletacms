@@ -158,11 +158,7 @@ final class SocialDrafts
         if ($c === null) {
             return 0;
         }
-        try {
-            $existing = array_column($db->all('SELECT network FROM {social_drafts} WHERE idc = ?', [$idc]), 'network');
-        } catch (\Throwable) {
-            return 0; // before the 2.13 migration
-        }
+        $existing = array_column($db->all('SELECT network FROM {social_drafts} WHERE idc = ?', [$idc]), 'network');
         $networks = array_values(array_diff(self::networks($app->settings()), $existing));
         if ($networks === []) {
             return 0;
@@ -190,7 +186,8 @@ final class SocialDrafts
     {
         try {
             $rows = $db->all('SELECT * FROM {social_drafts} WHERE idc = ? ORDER BY FIELD(network, ' . implode(', ', array_fill(0, count(self::NETWORKS), '?')) . '), id', [$idc, ...array_keys(self::NETWORKS)]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            ErrorLog::write(ErrorLog::exception($e)); // 4.0.11: the news form and its drafts box survive – but the error is logged
             return []; // before the 2.13 migration
         }
 

@@ -91,7 +91,8 @@ final class ClaudeConnection
             $refreshed = $db->value("SELECT r.rotated_at FROM {oauth_rotated} r JOIN {uzivatele} u ON u.idu = r.idu
                 WHERE $can AND EXISTS (SELECT 1 FROM {api_tokeny} t WHERE t.klient = r.client_id AND t.idu = r.idu AND t.druh = 'obnova' AND t.expirace > ?)
                 ORDER BY r.rotated_at DESC LIMIT 1", [$now]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            ErrorLog::write(ErrorLog::exception($e)); // 4.0.11: a status read, so the page survives – but the error is logged
             $refreshed = null; // before the 3.3.4 migration
         }
         $lastCall = max((string) ($valid['last'] ?? ''), (string) ($refreshed ?? ''));
@@ -104,12 +105,14 @@ final class ClaudeConnection
                 $schedules[] = ['next_due' => $s['next_due'] !== null ? (string) $s['next_due'] : null, 'last_status' => $s['status'] !== null ? (string) $s['status'] : null,
                     'last_at' => $s['at'] !== null ? (string) $s['at'] : null];
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            ErrorLog::write(ErrorLog::exception($e));
             $schedules = []; // before the 2.17 migration
         }
         try {
             $waiting = $db->one("SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM {requests} WHERE status = 'new'") ?? [];
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            ErrorLog::write(ErrorLog::exception($e));
             $waiting = []; // before the 2.15 migration
         }
 

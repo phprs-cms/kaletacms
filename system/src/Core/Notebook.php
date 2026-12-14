@@ -55,11 +55,7 @@ final class Notebook
             $where[] = $sql;
             array_push($params, ...$words);
         }
-        try {
-            $rows = $db->all('SELECT * FROM {notebook}' . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY pinned DESC, updated_at DESC, id DESC LIMIT ' . max(1, min(self::MAX_NOTES, $limit)), $params);
-        } catch (\Throwable) {
-            $rows = []; // before the 2.15 migration
-        }
+        $rows = $db->all('SELECT * FROM {notebook}' . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY pinned DESC, updated_at DESC, id DESC LIMIT ' . max(1, min(self::MAX_NOTES, $limit)), $params);
 
         return array_map(self::row(...), $rows);
     }
@@ -75,12 +71,8 @@ final class Notebook
     /** How many notes there are and the titles of the pinned ones – site_info, so Claude learns early that notes exist. @return array{count: int, pinned: list<string>} */
     public static function summary(Db $db): array
     {
-        try {
-            return ['count' => (int) $db->value('SELECT COUNT(*) FROM {notebook}'),
-                'pinned' => array_map('strval', array_column($db->all("SELECT title FROM {notebook} WHERE pinned = 1 AND access <> 'drafts' ORDER BY updated_at DESC, id DESC LIMIT 20"), 'title'))];
-        } catch (\Throwable) {
-            return ['count' => 0, 'pinned' => []]; // before the 2.15 migration
-        }
+        return ['count' => (int) $db->value('SELECT COUNT(*) FROM {notebook}'),
+            'pinned' => array_map('strval', array_column($db->all("SELECT title FROM {notebook} WHERE pinned = 1 AND access <> 'drafts' ORDER BY updated_at DESC, id DESC LIMIT 20"), 'title'))];
     }
 
     /**

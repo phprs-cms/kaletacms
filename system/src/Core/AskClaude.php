@@ -150,7 +150,8 @@ final class AskClaude
     {
         try {
             $row = $db->one("SELECT cadence, day, time, next_due FROM {agent_schedules} WHERE active = 1 AND task = 'requests' ORDER BY next_due IS NULL, next_due LIMIT 1");
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            ErrorLog::write(ErrorLog::exception($e)); // 4.0.11: the Ask Claude card survives – but the error is logged
             return null; // before the 2.17 migration
         }
 
