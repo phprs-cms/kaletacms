@@ -4,6 +4,33 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.10 – safer interrupted updates, a booking calendar that opens on a free month, and steadier checks (14 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** the same tools, parameters and descriptions as 4.0.9; the list of
+event types gains `interviews.zone_failed`.
+
+1. **An interrupted update is judged by the files on disk.** Some hosts keep old copies of Kaleta's program files in
+   memory. On such a host, a major update the server cut off half-way could start its database changes before its files
+   were complete. Kaleta now reads its version from `system/bootstrap.php` on disk, and clears PHP's file cache after every
+   rolled-back update. The protection applies to updates *from* 4.0.10 on – installing 4.0.10 itself still runs the check
+   of 4.0.9.
+2. **A rollback that was itself cut off has a way out.** When the new release is uploaded again in full (over FTP) and
+   `storage/udrzba.lock` is deleted, Kaleta finishes its database changes by itself; System status says exactly that.
+3. **The booking calendar opens on a month with a free day.** On a month's last afternoon (or a fully booked month) the
+   form showed a month where nothing could be picked; it now moves one month forward by itself. The arrows still work.
+4. **Interviews after a time zone change:** interviews of rejected applications are no longer counted among those to
+   announce again (their calendar entry is still corrected quietly). With Applications switched off nothing is announced.
+   If the interview step fails, the time zone change still completes and the screen says what to check.
+5. **Counts read right for one:** the newsletter form (*Confirmed subscribers: 1*, *Send to subscribers (1)*), *Seen by*
+   in Extensions and *Reviews on Google* on the website.
+6. **The background video's pause button** tells screen readers its state once, by its label.
+7. **The guide** says that a wide photo in a tall section can look softer on a phone.
+8. **Steadier release checks:** the settings, update and speed checks no longer fail by chance (background jobs held
+   during the settings check, a warm-up before the first speed measurement, the update test reads files fresh), and the
+   booking test no longer depends on the date.
+
+Going back to 4.0.9: nothing to do – the database is the same.
+
 ## 4.0.9 – interviews after a time zone change, Move to Interview, Ctrl+S and a pause button for background videos (12 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** unchanged – the same tools, parameters, keys and descriptions as 4.0.8.

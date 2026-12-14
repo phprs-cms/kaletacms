@@ -22,7 +22,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Barva lišty prohlížeče (`theme-color`, `SiteIdentity::themeColor`) jde podle něj i podle volby návštěvníka (skript v hlavičce `base.php` a přepínač ve `web.js`).
 - **Společné prvky** (galerie, prohlížečka fotek, video, osnova, sdílení, FAQ, úprava na webu) mají styl a skript v `image/web.css` a `image/web.js`
   (vkládá `Seo::head()`); pravidla v `:where()` s nulovou vahou, aby je šablona přebila. Doplňky textu novinky vkládá `Front\NewsText`.
-  Video na pozadí sekce má od 4.0.9 tlačítko pauzy `.ka-video-pauza`, které přidá `web.js`; omezený pohyb a klidný režim `ka-klid` video zastaví a skryjí
+  Video na pozadí sekce má od 4.0.9 tlačítko pauzy `.ka-video-pauza`, které přidá `web.js` (stav nese jen popisek, bez `aria-pressed` – 4.0.10); omezený pohyb a klidný režim `ka-klid` video zastaví a skryjí
   ho i s tlačítkem pravidla `web.css`, popisky tlačítka jsou v `Seo::SCRIPT_TEXTS`.
 - **Texty webu přes `t('Česky')`** (`Core\Language`, slovníky `system/jazyky/<kód>.php`; administrace `admin-<kód>.php`, instalátor
   `install-<kód>.php` – úplnost hlídá `tools/unit-tests.php`). Jazyky: čeština a angličtina (`Language::AVAILABLE`, `Language::CODES`).
@@ -297,6 +297,11 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Média i soukromé soubory nahrává `copyFiles` (4.0.4): chyba jednoho souboru (výjimka s kódem `FILE_REFUSED`) frontu nezastaví, soubor jde na konec
   a po `COPY_TRIES` pokusech se zkouší jen jednou denně (`GIVEN_UP_PAUSE`) do změny velikosti nebo času (klíč manifestu `nezkopirovano`, starší verze ho ignorují); chyba spojení nebo
   tři odmítnuté soubory po sobě běh ukončí a pokusy se počítají, jen když úložiště přijme zkušební `kaleta-check.tmp`. Stav čte `copyState`.
+- **Přerušená aktualizace podle souborů na disku (4.0.10):** `InterruptedUpdate` bere verzi webu ze `system/bootstrap.php` na disku
+  (`versionIn`, `diskVersion`, rozhodnutí `filesUnfinishedFor`), ne z konstanty `KALETA_VERSION`, kterou může OPcache držet starou – na hostingu
+  s `opcache.validate_timestamps=0` tak migrace napůl nahraného vydání nespustí návštěva ani administrace. `Updater::rollBack` po obnově volá
+  `opcache_reset()`. Návrat přerušený s novým vydáním na disku se dokončí sám (`resumable`), když je nové vydání zase celé a `udrzba.lock` je pryč.
+  Ochrana platí pro aktualizace z 4.0.10 dál.
 - **Úlohy na pozadí bez odpovědi předem (4.0.4):** kde `Notifications::answersFirst()` neplatí (mod_php, CGI), má návštěva 2 s místo 8, pošta 2 zprávy
   a `media_sync` běží jen z cronu (`Scheduler::leftToCron`); bez cronu varuje Stav systému a záložka Zálohy (`RemoteBackup::waitsForCron`).
 - **Obnova z kopie mimo server (3.57, `Core\OffsiteRestore`):** spojení `RemoteBackup::open()` umí i stáhnout soubor složky (`$get`, nejvýš
