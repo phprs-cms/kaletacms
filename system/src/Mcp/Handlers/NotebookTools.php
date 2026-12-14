@@ -92,7 +92,16 @@ trait NotebookTools
             throw new \DomainException('The note does not exist. Use read_notebook.');
         }
 
-        return ['deleted' => $id, 'count' => Notebook::summary($this->app->db())['count']];
+        // 4.0.11: the note is gone already – a failing count must not hide that (a retry would say "not found"); logged, the count left out
+        try {
+            $count = Notebook::summary($this->app->db())['count'];
+        } catch (\Throwable $e) {
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+
+            return ['deleted' => $id];
+        }
+
+        return ['deleted' => $id, 'count' => $count];
     }
 
     /** Reading and writing need the Notebook section (administrators always have it; editors and authors when their role gives it). */

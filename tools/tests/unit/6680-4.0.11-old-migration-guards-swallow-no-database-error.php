@@ -18,10 +18,10 @@ use Kaleta\Core\SocialDrafts;
  *
  * @return array{silent: list<string>, logged: list<string>, missing: list<string>}
  */
-function g4011_old_migration_guards(string $root): array
+function g4011_old_migration_guards(string $root, ?array $only = null): array
 {
-    $files = [$root . '/admin.php', $root . '/index.php', $root . '/install.php'];
-    foreach (['system', 'extensions'] as $dir) {
+    $files = $only === null ? [$root . '/admin.php', $root . '/index.php', $root . '/install.php'] : array_map(fn (string $f): string => $root . '/' . $f, $only);
+    foreach ($only === null ? ['system', 'extensions'] : [] as $dir) {
         if (!is_dir($root . '/' . $dir)) {
             continue;
         }
@@ -36,7 +36,7 @@ function g4011_old_migration_guards(string $root): array
     $phrase = '/before the \d+(?:\.\d+)+ migration/';
     foreach ($files as $file) {
         $source = is_file($file) ? (string) file_get_contents($file) : '';
-        if (preg_match($phrase, $source) !== 1) {
+        if ($only === null && preg_match($phrase, $source) !== 1) {
             continue;
         }
         $tokens = token_get_all($source);
@@ -44,17 +44,19 @@ function g4011_old_migration_guards(string $root): array
         $function = '';
         for ($i = 0; $i < $count; $i++) {
             if (is_array($tokens[$i]) && $tokens[$i][0] === T_FUNCTION) {
-                for ($k = $i + 1; $k < $i + 4 && $k < $count; $k++) {
-                    if (is_array($tokens[$k]) && $tokens[$k][0] === T_STRING) {
-                        $function = $tokens[$k][1];
-                        break;
-                    }
+                // a named function or method; a closure (function (App $app) …) keeps the name of the method around it
+                for ($k = $i + 1; $k < $count && ($tokens[$k] === '&' || (is_array($tokens[$k]) && $tokens[$k][0] === T_WHITESPACE)); $k++);
+                if ($k < $count && is_array($tokens[$k]) && $tokens[$k][0] === T_STRING) {
+                    $function = $tokens[$k][1];
                 }
             }
             if (!is_array($tokens[$i]) || $tokens[$i][0] !== T_CATCH) {
                 continue;
             }
-            for ($j = $i + 1; $j < $count && $tokens[$j] !== '{'; $j++);
+            $header = '';
+            for ($j = $i + 1; $j < $count && $tokens[$j] !== '{'; $j++) {
+                $header .= is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j];
+            }
             $depth = 0;
             $body = '';
             for (; $j < $count; $j++) {
@@ -69,8 +71,12 @@ function g4011_old_migration_guards(string $root): array
                     break;
                 }
             }
-            if (preg_match($phrase, $body) !== 1) {
+            // $only: every catch of the listed files, with or without the comment, so that a silent one cannot hide by its wording
+            if ($only === null && preg_match($phrase, $body) !== 1) {
                 continue;
+            }
+            if ($only !== null && (preg_match('/\\\\(?:Throwable|Exception|PDOException)\b/', $header) !== 1 || preg_match('/\bthrow\b/', $body) === 1)) {
+                continue; // a narrow catch (\RuntimeException…), or one that passes the error on
             }
             $kind = str_contains($body, 'rethrowUnlessMissing(') || str_contains($body, 'tableMissing(') ? 'missing'
                 : (str_contains($body, 'ErrorLog::write(') ? 'logged' : 'silent');
@@ -98,6 +104,16 @@ check('4.0.11: … elsewhere the silent catch-alls of that age are only those of
         'system/src/Core/Booking.php::services', 'system/src/Core/Facts.php::all', 'system/src/Core/GoogleBusiness.php::reviews', 'system/src/Core/GoogleBusiness.php::forget',
         'system/src/Core/Hours.php::exceptions', 'system/src/Core/Hours.php::find', 'system/src/Core/Hours.php::proposed', 'system/src/Core/SearchData.php::report',
     ])), []);
+// every catch-all of the batch files and of the screens and tools that call them, with or without the comment – so that a
+// guard cannot hide from the check above by its wording (review of 4.0.11: SocialDrafts::find had no comment)
+$g4011All = g4011_old_migration_guards(KALETA_ROOT, [...$g4011Batch, 'system/src/Admin/Modules/News.php', 'system/src/Admin/Modules/Bookings.php',
+    'system/src/Mcp/Handlers/NotebookTools.php']);
+check('4.0.11: … with or without the comment, the silent catch-alls left there are known (the list may only get shorter): the website reads of the second batch '
+    . '(Booking::services, Booking::staff), the best-effort stamp of the last Claude call and the lookup of one post draft',
+    $g4011All['silent'], ['system/src/Core/Booking.php::services', 'system/src/Core/Booking.php::staff', 'system/src/Core/ClaudeConnection.php::stamp', 'system/src/Core/SocialDrafts.php::find']);
+check('4.0.11: … and the screens keep their page when a housekeeping or draft step fails – the news form, the Bookings list and delete_notebook_entry log it',
+    array_values(array_intersect(['system/src/Admin/Modules/Bookings.php::actionList', 'system/src/Admin/Modules/News.php::form', 'system/src/Mcp/Handlers/NotebookTools.php::toolDeleteNotebookEntry'], $g4011All['logged'])),
+    ['system/src/Admin/Modules/Bookings.php::actionList', 'system/src/Admin/Modules/News.php::form', 'system/src/Mcp/Handlers/NotebookTools.php::toolDeleteNotebookEntry']);
 
 /** @return array{silent: list<string>, logged: list<string>, missing: list<string>} the guard over a temporary tree with one block of each kind and one newer guard */
 function g4011_probe(): array
@@ -107,7 +123,8 @@ function g4011_probe(): array
     file_put_contents($dir . '/system/probe.php', "<?php\nfunction a() { try { f(); } catch (\\Throwable) { return []; // before the 2.15 migration\n} }\n"
         . "function b() { try { f(); } catch (\\PDOException \$e) { Db::rethrowUnlessMissing(\$e); return []; // before the 3.25 migration\n} }\n"
         . "function c() { try { f(); } catch (\\PDOException \$e) { Db::rethrowUnlessMissing(\$e); return []; // before migration 0148\n} }\n"
-        . "function d() { try { f(); } catch (\\Throwable \$e) { ErrorLog::write(ErrorLog::exception(\$e)); return null; // before the 2.17 migration\n} }\n");
+        . "function d() { try { f(); } catch (\\Throwable \$e) { ErrorLog::write(ErrorLog::exception(\$e)); return null; // before the 2.17 migration\n} }\n"
+        . "function e() { \$f = function (App \$app) { return 1; }; try { f(); } catch (\\Throwable) { return []; // before the 2.16 migration\n} }\n");
     $found = g4011_old_migration_guards($dir);
     unlink($dir . '/system/probe.php');
     rmdir($dir . '/system');
@@ -115,8 +132,8 @@ function g4011_probe(): array
 
     return $found;
 }
-check('4.0.11: … and the guard tells a silent catch-all from a logged one and a missing-only one, and leaves a 4.x guard ("before migration 0148") alone',
-    g4011_probe(), ['silent' => ['system/probe.php::a'], 'logged' => ['system/probe.php::d'], 'missing' => ['system/probe.php::b']]);
+check('4.0.11: … and the guard tells a silent catch-all from a logged one and a missing-only one, leaves a 4.x guard ("before migration 0148") alone and names a catch after a closure by its method',
+    g4011_probe(), ['silent' => ['system/probe.php::a', 'system/probe.php::e'], 'logged' => ['system/probe.php::d'], 'missing' => ['system/probe.php::b']]);
 
 // behaviour: a failing read – here a database without the table (SQLite says "no such table", which is not the MySQL
 // "missing table" of Db::tableMissing, so it stands for any database failure)
