@@ -80,8 +80,12 @@ $u6640Request = <<<'PHP'
     echo implode("\n", $out);
     PHP;
 file_put_contents($u6640Site . '/request.php', "<?php\n" . $u6640Request);
-$u6640Got = explode("\n", trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d opcache.enable_cli=1 ' . escapeshellarg($u6640Site . '/request.php') . ' ' . escapeshellarg($u6640Site) . ' 2>&1')));
-$u6640OpCache = extension_loaded('Zend OPcache') ? 'rollback: none/pending' : 'rollback: no OPcache';
+// OPcache switched on for the child whatever php.ini says (opcache.enable=0, a restricted API); a PHP without it, or one that
+// still refuses, says "no OPcache" – the expectations follow what the child reports, not extension_loaded() of this process
+$u6640Got = explode("\n", trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.restrict_api= '
+    . escapeshellarg($u6640Site . '/request.php') . ' ' . escapeshellarg($u6640Site) . ' 2>&1')));
+$u6640RolledBack = end($u6640Got) !== 'rollback: no OPcache';
+$u6640OpCache = $u6640RolledBack ? 'rollback: none/pending' : 'rollback: no OPcache';
 check('4.0.10: a request whose compiled KALETA_VERSION is not the file on disk judges the interrupted update by the file', $u6640Got, [
     'the shipped line',
     'same files: unfinished/note',
@@ -94,7 +98,7 @@ check('4.0.10: a request whose compiled KALETA_VERSION is not the file on disk j
 ]);
 check('4.0.10: … the rollback left the maintenance mark and removed the originals it put back (nothing else in the folder)', [
     is_file($u6640Site . '/storage/udrzba.lock'), is_dir($u6640Site . '/storage/cache/aktualizace-0123abcd-puvodni'),
-], [extension_loaded('Zend OPcache'), !extension_loaded('Zend OPcache')]);
+], [$u6640RolledBack, !$u6640RolledBack]);
 foreach (['src', 'jazyky', 'compat', 'sql', 'views'] as $u6640Folder) {
     unlink($u6640Site . '/system/' . $u6640Folder);
 }

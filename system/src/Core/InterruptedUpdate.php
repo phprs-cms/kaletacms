@@ -121,7 +121,8 @@ final class InterruptedUpdate
     /**
      * The decision of filesUnfinished() for a note and the version on disk: the old version (the files were being copied), or
      * the new one while the update was going back (a rollback cut off before it put system/bootstrap.php back). Another version
-     * on disk is an upload made since – its migrations run as always.
+     * on disk is an upload made since – its migrations run as always. When the files of the new release are complete again,
+     * watch() moves the note on to DATABASE and the migrations run (resumable()).
      *
      * @param array{from: string, to: string, phase: string} $note
      */
@@ -179,6 +180,18 @@ final class InterruptedUpdate
         return $complete ? null : $note;
     }
 
+    /**
+     * 4.0.10: a rollback cut off while the new release was still the version on disk, and the files are that complete release
+     * now (nobody asked for them, but uploading the new release is the usual manual update) with no maintenance mark of a
+     * rollback left. Asked by watch() only: it compares every core file.
+     *
+     * @param array{to: string, phase: string} $note
+     */
+    private static function resumable(array $note): bool
+    {
+        return self::goingBack($note) && self::diskVersion() === $note['to'] && Updater::restoreFailed() === null && self::filesMatch();
+    }
+
     /** Do the core files match the signed list of the installed release (Core\Integrity)? .htaccess aside: the owner may have own rules in it. */
     private static function filesMatch(): bool
     {
@@ -202,9 +215,13 @@ final class InterruptedUpdate
         }
         $when = format_date((new \DateTimeImmutable())->setTimestamp($note['time']), true);
 
-        return self::diskVersion() === $note['to']
-            ? t('The update from version %s to version %s (%s) was cut off by the server before the database changes finished. They continue by themselves when the administration loads; if this message stays, look at the database rows of System status.', $note['from'], $note['to'], $when)
-            : t('The update from version %s to version %s (%s) was cut off by the server while it was copying files, so the site may run on files of both versions. Run the update again in Settings → Backups and updates: it finishes the installation, and if it fails, it returns the site to version %s.', $note['from'], $note['to'], $when, $note['from']);
+        if (self::diskVersion() !== $note['to']) {
+            return t('The update from version %s to version %s (%s) was cut off by the server while it was copying files, so the site may run on files of both versions. Run the update again in Settings → Backups and updates: it finishes the installation, and if it fails, it returns the site to version %s.', $note['from'], $note['to'], $when, $note['from']);
+        }
+
+        return self::goingBack($note)
+            ? t('The update from version %s to version %s (%s) was cut off by the server while it was returning the site to version %s, so the site may run on files of both versions. Upload the files of version %s or of version %s over FTP and delete storage/udrzba.lock; the site then finishes by itself.', $note['from'], $note['to'], $when, $note['from'], $note['from'], $note['to'])
+            : t('The update from version %s to version %s (%s) was cut off by the server before the database changes finished. They continue by themselves when the administration loads; if this message stays, look at the database rows of System status.', $note['from'], $note['to'], $when);
     }
 
     /**
@@ -222,6 +239,10 @@ final class InterruptedUpdate
         }
         $note = self::read();
         $complete = $note !== null && self::unfinished($app->settings()) === null;
+        // 4.0.10: a rollback cut off before it put system/bootstrap.php back keeps visitors and the administration from the
+        // migrations (filesUnfinished). When the files on disk are now the complete new release (somebody uploaded it and deleted
+        // the maintenance mark), nothing else would ever lift that: the update goes on as one cut off before its database changes
+        $resume = $note !== null && !$complete && self::resumable($note);
         $lock = Updater::takeLock();
         if ($lock === null) {
             return 'an update is running';
@@ -240,14 +261,21 @@ final class InterruptedUpdate
 
                 return 'the update to ' . $note['to'] . ' needs nothing more';
             }
+            if ($resume) {
+                self::write(['phase' => self::DATABASE] + $note);
+
+                return 'the files of ' . $note['to'] . ' are complete, its database changes continue';
+            }
             // one event for one interruption: a later try that is cut off too has a newer time. A rollback that left files behind
             // has already recorded update.restore_failed
             $reported = $note['phase'] === self::RESTORE_FAILED
                 || (int) $app->db()->value("SELECT COUNT(*) FROM {events} WHERE type = 'update.interrupted' AND created_at >= ?", [date('Y-m-d H:i:s', $note['time'])]) > 0;
             if (!$reported) {
-                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => self::diskVersion() === $note['to']
-                    ? t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to'])
-                    : t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']), 'admin-');
+                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => match (true) {
+                    self::diskVersion() !== $note['to'] => t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']),
+                    self::goingBack($note) => t('The update from version %s to version %s was cut off while it was returning the site to version %s – upload the files of version %s or of version %s over FTP, then delete storage/udrzba.lock.', $note['from'], $note['to'], $note['from'], $note['from'], $note['to']),
+                    default => t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to']),
+                }, 'admin-');
                 Events::record($app->db(), 'update.interrupted', 'error', $text, ['version' => $note['to'], 'from' => $note['from'], 'phase' => $note['phase']]);
             }
 
