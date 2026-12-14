@@ -39,7 +39,7 @@ $filtered = $kind !== '' || $filters['site'] > 0 || $filters['customer'] > 0 || 
     'text' => t('When the sites report, everything that waits on them – requests, enquiries, drafts, bookings, failed updates, expiring certificates – comes together here.')]) ?>
 <form class="stred" method="post" action="<?= e($module->url('pairing_key')) ?>"><?= $csrf ?><button class="tl" type="submit"><?= e(t('Add a site')) ?></button></form>
 <?php else: ?>
-<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('Nothing waits on the %d sites.', $siteCount) : t('%d things wait on the sites, %d of them urgent.', $total, $urgent)) ?></p>
+<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('Nothing waits on the sites (%d).', $siteCount) : t('%d things wait on the sites, %d of them urgent.', $total, $urgent)) ?></p>
 <?php if ($total > 0): ?>
 <nav class="zalozky" aria-label="<?= e(t('Kind')) ?>">
 	<a href="<?= e($link(['kind' => ''])) ?>"<?= $kind === '' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('All')) ?> (<?= $narrowed ?>)</a>
@@ -76,7 +76,7 @@ $filtered = $kind !== '' || $filters['site'] > 0 || $filters['customer'] > 0 || 
 <?php foreach ($rows as $r): ?>
 <tr>
 	<td><?php if ($r['title'] !== null): ?><strong><?= e($r['title'] !== '' ? $r['title'] : t('(untitled)')) ?></strong><br><span class="smltxt"><?= e(t(Inbox::label($r))) ?> · <?= e(t(Requests::STATUSES[$r['status']] ?? (string) $r['status'])) ?></span>
-	<?php elseif ($r['expires'] !== null || $r['days'] !== null): ?><strong><?= e(t(Inbox::label($r))) ?></strong><br><span class="smltxt"><?= e($r['expires'] !== null ? t('on %s', format_date(new DateTimeImmutable((string) $r['expires']))) . ' · ' : '') ?><?= e(is_int($r['days']) && $r['days'] < 0 ? t('expired') : t('in %d days', is_int($r['days']) ? $r['days'] : 0)) ?></span>
+	<?php elseif ($r['expires'] !== null || $r['days'] !== null): ?><strong><?= e(t(Inbox::label($r))) ?></strong><br><span class="smltxt"><?= e($r['expires'] !== null ? t('on %s', format_date(new DateTimeImmutable((string) $r['expires']))) . ' · ' : '') ?><?= e(is_int($r['days']) && $r['days'] < 0 ? t('expired') : t('days left: %d', is_int($r['days']) ? $r['days'] : 0)) ?></span>
 	<?php else: ?><strong><?= e(t(Inbox::label($r))) ?></strong><?= is_int($r['count']) ? ': ' . max(0, $r['count']) : '' ?><?php endif ?></td>
 	<td data-popisek="<?= e(t('Site')) ?>"><a href="<?= e($module->url('detail', ['id' => $r['site_id']])) ?>"><?= e($r['site']) ?></a><?php if ($r['customer'] !== null): ?><br><span class="smltxt"><?= e($r['customer']) ?></span><?php endif ?>
 	<?php if ($r['stale']): ?><br><span class="stitek" title="<?= e(t('The last report of the site is older than 26 hours – this may be out of date.')) ?>"><?= e(t('possibly out of date')) ?></span><?php endif ?></td>

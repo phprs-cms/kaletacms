@@ -24,14 +24,14 @@ $follow = array_filter($changes, fn (array $c): bool => $c['consequence']);
 <p><?= e(t('You are changing how long the site keeps personal data. Data past a shorter period is deleted or anonymised by the next daily clean-up – it cannot be brought back.')) ?></p>
 <ul>
 <?php foreach ($own as $c): ?>
-	<li<?= $c['harsher'] ? ' data-retention-harsher' : '' ?>><strong><?= e(Retention::changeLine($c)) ?></strong><?php if (isset($past[$c['key']])): ?> – <?= e(t('%d records are past the new limit', (int) $past[$c['key']])) ?><?php endif ?></li>
+	<li<?= $c['harsher'] ? ' data-retention-harsher' : '' ?>><strong><?= e(Retention::changeLine($c)) ?></strong><?php if (isset($past[$c['key']])): ?> – <?= e(t('records past the new limit: %d', (int) $past[$c['key']])) ?><?php endif ?></li>
 <?php endforeach ?>
 </ul>
 <?php if ($follow !== []): ?>
 <p><?= e(t('This also changes:')) ?></p>
 <ul>
 <?php foreach ($follow as $c): ?>
-	<li><?= e(Retention::changeLine($c)) ?><?php if (isset($past[$c['key']])): ?> – <?= e(t('%d records are past the new limit', (int) $past[$c['key']])) ?><?php endif ?></li>
+	<li><?= e(Retention::changeLine($c)) ?><?php if (isset($past[$c['key']])): ?> – <?= e(t('records past the new limit: %d', (int) $past[$c['key']])) ?><?php endif ?></li>
 <?php endforeach ?>
 </ul>
 <?php endif ?>

@@ -25,7 +25,7 @@ $severity = fn (string $r): string => Console::REASONS[$r] >= Console::REASONS['
 ?>
 <?= $app->view->render('admin/fleet/tabs', ['module' => $module, 'current' => 'sites', 'pairingKey' => $pairingKey]) ?>
 <p class="hlaska<?= $total > 0 && $needing === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('No site reports to this console yet. Make a pairing key and paste it on the site.')
-    : ($needing === 0 ? t('All %d sites are fine.', $total) : t('%d of %d sites need attention.', $needing, $total))) ?> <?= e(t('The newest version: %s.', $latest)) ?></p>
+    : ($needing === 0 ? t('All sites are fine (%d).', $total) : t('%d of %d sites need attention.', $needing, $total))) ?> <?= e(t('The newest version: %s.', $latest)) ?></p>
 <form class="formular" method="post" action="<?= e($module->url('pairing_key')) ?>">
 <?= $csrf ?>
 <p><button class="tl" type="submit"><?= e(t('Add a site')) ?></button>

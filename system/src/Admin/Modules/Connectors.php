@@ -79,7 +79,7 @@ final class Connectors extends Module
             return $this->back(t('The locations could not be loaded: %s', $error), '', [], 'chyba');
         }
 
-        return $this->back($locations === [] ? t('The Google account manages no Business Profile location.') : t('%d locations loaded – choose one and save.', count($locations)));
+        return $this->back($locations === [] ? t('The Google account manages no Business Profile location.') : t('Locations loaded: %d – choose one and save.', count($locations)));
     }
 
     /** "Sync now": the hours go to the chosen location and the reviews come in, without waiting for the daily job. */

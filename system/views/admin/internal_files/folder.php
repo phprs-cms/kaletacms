@@ -45,5 +45,5 @@ $audience = $folder['audience'] ?? 'all';
 <?php if (!$isNew && $folder['files'] === 0): ?> <button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('folder_delete')) ?>" data-potvrdit="<?= e(t('Delete the empty folder?')) ?>"><?= e(t('Delete')) ?></button><?php endif ?></p>
 </form>
 <?php if (!$isNew && $folder['files'] > 0): ?>
-<p class="smltxt"><?= e(t('Only an empty folder can be deleted – it holds %d files.', $folder['files'])) ?></p>
+<p class="smltxt"><?= e(t('Only an empty folder can be deleted – files in it: %d.', $folder['files'])) ?></p>
 <?php endif ?>

@@ -37,11 +37,11 @@ foreach ($upcoming as $e) {
 }
 $filter = $customer !== 0 ? ['customer' => $customer] : [];
 $monthName = Kaleta\Core\ReportPage::monthName($month['month']);
-$left = fn (int $days): string => $days < 0 ? t('ended %d days ago', -$days) : ($days === 0 ? t('today') : t('in %d days', $days));
+$left = fn (int $days): string => $days < 0 ? t('days since it ended: %d', -$days) : ($days === 0 ? t('today') : t('days left: %d', $days));
 $keyText = fn (array $k): string => match ($k['state']) {
     'bad' => t('Off-site copies wait – the recovery key is not saved'),
     'warn' => $k['key'] === 'none' ? t('No recovery key yet') : t('The recovery key is not saved'),
-    'ok' => $k['since'] !== null ? t('Saved on %s (%d days ago)', format_date($k['since']), (int) $k['days']) : t('Saved'),
+    'ok' => $k['since'] !== null ? t('Saved on %s (days since then: %d)', format_date($k['since']), (int) $k['days']) : t('Saved'),
     default => t('Update the site to see'),
 };
 ?>

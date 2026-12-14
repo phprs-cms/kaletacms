@@ -343,7 +343,7 @@ final class Fleet extends Module
         $count = Customers::assign($this->db, $ids, $name);
         ChangeLog::write($this->app, 'fleet', 'customer_bulk', $name . ': ' . $count);
 
-        return $this->back($name === '' ? t('%d sites have no customer now.', $count) : t('%d sites belong to %s now.', $count, $name), 'sites',
+        return $this->back($name === '' ? t('Sites now without a customer: %d.', $count) : t('Sites that belong to %s now: %d.', $name, $count), 'sites',
             ($id = Customers::find($this->db, $name)) !== null ? ['customer' => $id] : ['show' => 'all']);
     }
 
