@@ -225,7 +225,7 @@ final class InterruptedUpdate
     /**
      * The key of the kept "no": size and time of the signed list and of system/bootstrap.php, which an upload of a release
      * rewrites. Null – nothing is kept or read – when one is missing or was written in the last two seconds: a second write
-     * in the same second would leave the time as it was.
+     * in the same second would leave the time as it was. A time in the future is keyed normally; the 60 s limit still holds.
      */
     private static function filesKey(): ?string
     {
@@ -234,8 +234,9 @@ final class InterruptedUpdate
         foreach ([KALETA_SYSTEM . '/soubory.json', KALETA_SYSTEM . '/bootstrap.php'] as $file) {
             $size = @filesize($file);
             $time = @filemtime($file);
-            if ($size === false || $time === false || $time >= time() - 1) {
-                return null;
+            $now = time();
+            if ($size === false || $time === false || ($time >= $now - 1 && $time <= $now)) {
+                return null; // a time in the future (an upload keeping another machine's clock) is keyed as it is
             }
             $parts[] = $size . ':' . $time;
         }
