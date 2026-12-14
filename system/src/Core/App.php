@@ -101,11 +101,16 @@ final class App
     /**
      * Absolute path within the installation: url('admin.php') -> "/magazin/admin.php".
      * In a language version the URLs of site pages get the language prefix (url('novinky/x') -> "/en/novinky/x");
-     * files and services (anything with an extension, mcp) stay shared.
+     * files and services (anything with an extension, the folders image/ and media/, mcp) stay shared.
      */
     public function url(string $path = ''): string
     {
         $path = ltrim($path, '/');
+        // 4.0.11: image/ and media/ are folders of files shared by every language version, like the files in them – a folder
+        // (image/vendor/leaflet/) or a file without an extension got the language prefix and answered 404 (the Store locator's map)
+        if (preg_match('#^(image|media)(/|$)#', $path) === 1) {
+            return $this->request->basePath() . '/' . $path;
+        }
         $endpoint = false; // a system endpoint keeps one form whatever url_slash says
         if (preg_match('#^(novinky|hledani)(?=$|[/?.])#', $path) && isset($this->config['db'])) {
             // system URLs in the version's language (/news, /search outside Czech) – Core\Routes

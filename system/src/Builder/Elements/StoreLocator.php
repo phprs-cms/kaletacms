@@ -27,7 +27,10 @@ final class StoreLocator extends Element
     public const string GROUP = 'Dynamic';
     public const array HTML_TAGS = ['div', 'section'];
 
-    /** Where the vendored Leaflet lives (image/vendor/leaflet/leaflet.js, leaflet.css, images/); the script loads it after the click. */
+    /**
+     * Where the vendored Leaflet lives (image/vendor/leaflet/leaflet.js, leaflet.css, images/); the script loads it after the click.
+     * App::url() keeps image/ free of the language prefix (4.0.11), so /en/… pages load it from the shared folder too.
+     */
     public const string LEAFLET_PATH = 'image/vendor/leaflet/';
 
 
