@@ -4,6 +4,26 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.11 – the store map in every language, error messages that no longer hide, and counts that read right for one (15 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.10. A real
+database failure behind Claude's notebook, the personal-data search or the social post drafts now answers an error
+instead of an empty result.
+
+1. **The Store locator's map appears on pages in other languages.** On a page of a language version (`/en/…`) the map
+   loaded its files from a wrong address and *Show map* did nothing – since the Store locator arrived in 2.11. The
+   folders `image/` and `media/` are now shared by every language version, like the files in them. A site that worked
+   around it with a redirect from `/en/image/vendor/leaflet/…` can delete that redirect.
+2. **Old safety catches no longer hide database errors.** Code kept for databases older than 4.0 answered "nothing here"
+   when the database failed – in the booking reminders and retention, the personal-data search, Claude's notebook,
+   social post drafts, the Claude connection status and the Ask Claude card. Background jobs that fail are now listed in
+   System status; erasing someone's personal data reports an error instead of success when it could not check their
+   bookings; the status cards, the news edit form, the Bookings list and the first answer of every Claude conversation
+   (`site_info`) stay on screen and write the error to the log; a news item is still announced when its post drafts fail.
+3. **More counts read right for one:** the multi-site console (*Sites without a customer: 1*, *Things waiting on the
+   sites: 1, urgent: 0*), the domain and certificate warnings (*days left: 1* instead of *in 1 days*), the Media
+   clean-up, retention, collection imports, Google locations and internal folders.
+
 ## 4.0.10 – safer interrupted updates, a booking calendar that opens on a free month, and steadier checks (14 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools, parameters and descriptions as 4.0.9; the list of

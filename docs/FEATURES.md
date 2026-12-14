@@ -28,7 +28,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `install-<kód>.php` – úplnost hlídá `tools/unit-tests.php`). Jazyky: čeština a angličtina (`Language::AVAILABLE`, `Language::CODES`).
   Doplňuj nástrojem `tools/add-translations.py`. Hodnoty formulářů se nepřekládají.
 - **Jazykové verze:** sloupec `jazyk` ('' = výchozí) mají stránky, kategorie a novinky (novinka ho přebírá z kategorie). Každý dotaz webu
-  vypisující obsah filtruje `Language::siteColumn()`. `App::url()` přidává `/en/` jen adresám bez přípony (soubory, `api/`, `mcp` jsou společné).
+  vypisující obsah filtruje `Language::siteColumn()`. `App::url()` přidává `/en/` jen adresám bez přípony (soubory, složky `image/` a `media/` – od 4.0.11 –, `api/`, `mcp` jsou společné).
 - **Cache stránek** (`Core\PageCache`): jen pro nepřihlášené; POST v administraci volá `PageCache::clear()`, jen když může změnit web (3.24: `Admin\Kernel::clearsPageCache` –
   sekce `SITE_CHANGING_MODULES` / `SITE_NEUTRAL_MODULES`, akce `SITE_NEUTRAL_ACTIONS`, záložky `SITE_NEUTRAL_TABS`; MCP `Catalog::SITE_NEUTRAL`). Nová sekce nebo zapisovací
   nástroj MCP = zařazení do jednoho z nich (hlídá `tools/unit-tests.php`), v pochybnostech maže. `Auth::user()` nesmí na webu
