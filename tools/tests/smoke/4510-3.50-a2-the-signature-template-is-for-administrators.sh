@@ -13,6 +13,9 @@ expect "3.50 N135: an editor's Business details show no signature template and a
 expect "3.50 N135: the administrator still sees the template in Business details" \
   "$(curl -s -b "$JAR" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=business")|$(grep -c 'name="email_signature_template"' "$WORK/response")" "200|1"
 # clean-up
+# 4.0.10: a background pass still running from the last request could write a clock between the DELETE and the INSERT below
+# (a duplicate key stops the restore half way) – it finishes first; no request follows, so no other starts
+background_jobs settle
 sq "DELETE FROM ka_uzivatele_prava WHERE fk_id_user = ${A510_ED:-0}; DELETE FROM ka_uzivatele WHERE user = 'a510-editor';
   DELETE FROM ka_nastaveni; INSERT INTO ka_nastaveni SELECT * FROM ka_a510_set; DROP TABLE ka_a510_set" > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html

@@ -49,6 +49,9 @@ done
 expect "3.48 review: Settings of sections – the Bookings and Addresses settings are anchors of their lists; no link flashes a false \"saved\"" \
   "$(response_has 'module=bookings#booking-settings')|$(response_has 'module=redirects#automaticky')|$R348_FALSE|$(admin_page 'module=bookings&action=settings')|$(curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=bookings"; response_has 'Nastavení rezervací uloženo')" "1|1||302|0"
 
+# 4.0.10: a background pass still running from the last request could write a clock between the DELETE and the INSERT below
+# (a duplicate key stops the restore half way) – it finishes first; no request follows, so no other starts
+background_jobs settle
 sq "DELETE FROM ka_deal_stage_history WHERE deal_id = ${R348_DEAL:-0}; DELETE FROM ka_deals WHERE id = ${R348_DEAL:-0}; DELETE FROM ka_contacts WHERE id = ${R348_CONTACT:-0}; DELETE FROM ka_api_tokeny WHERE nazev = 'r348 full';
   DELETE FROM ka_nastaveni WHERE promenna <> 'extensions'; INSERT INTO ka_nastaveni SELECT * FROM r348_nastaveni; DROP TABLE r348_nastaveni" > /dev/null
 features --exact "$R348_EXT"

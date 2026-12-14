@@ -102,6 +102,9 @@ expect "3.48 B4: a filter that matches no deal – one line with Clear filter ab
   "$(admin_page 'module=pipeline&search=zzz-b348-nothing')|$(response_has 'data-pipeline-no-match')|$(response_has 'data-stage-empty')|$(response_has 'data-pipeline-reason')" "200|1|0|1"
 
 # everything back as it was
+# 4.0.10: a background pass still running from the last request could write a clock between the DELETE and the INSERT below
+# (a duplicate key stops the restore half way) – it finishes first; no request follows, so no other starts
+background_jobs settle
 sq "DELETE FROM ka_applications WHERE name = 'B348 moved'; DELETE FROM ka_api_tokeny WHERE nazev = 'b348 full';
   DELETE FROM ka_nastaveni WHERE promenna <> 'extensions'; INSERT INTO ka_nastaveni SELECT * FROM b348_nastaveni; DROP TABLE b348_nastaveni" > /dev/null
 features --exact "$B348_EXT"

@@ -47,6 +47,11 @@ b2_settings() {
     echo implode("\n", $out), "\n";') > "$1"
 }
 
+# 4.0.10: the background jobs are held while the forms are posted – the job "contacts" (every 5 minutes) moves its cursor
+# contacts_backfill on every pass when earlier sections left enquiries or subscribers to link, and a pass started by one of the
+# posts failed this check three times in five days (8, 10 and 12 Dec). The list of clocks below stays as a second net;
+# contacts_backfill is deliberately not on it, so a form that overwrote the marker would still be caught
+background_jobs hold; background_jobs settle
 b2_settings "$WORK/b2-before"
 B2_CODES=""
 for b2_page in 'module=settings&tab=general' 'module=settings&tab=languages' 'module=settings&tab=security' 'module=settings&tab=agency' 'module=settings&tab=seo' \
@@ -55,6 +60,7 @@ for b2_page in 'module=settings&tab=general' 'module=settings&tab=languages' 'mo
   B2_CODES="$B2_CODES $(b2_replay "$b2_page")"
 done
 b2_settings "$WORK/b2-after"
+background_jobs resume
 expect "3.50 B2: the fifteen settings forms (the tabs, Business details, Claude settings, System status) post back with a redirect" "$B2_CODES" "$(printf ' 302%.0s' $(seq 1 15))"
 # notification_check and link_check_time are clocks of background work (Notifications::process, Links) that a request may run
 # during the fifteen posts – on a loaded full run more than a minute passes (3.50.1 release review: no longer a timing flake)
