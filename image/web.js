@@ -447,7 +447,6 @@
 		toggle.className = 'ka-video-pauza';
 		var show = function () {
 			toggle.setAttribute('aria-label', T(paused ? 'Play background video' : 'Pause background video'));
-			toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
 			toggle.innerHTML = paused
 				? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
 				: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
@@ -1106,6 +1105,7 @@
 		slot.required = false; // the script fills it in; the server checks it anyway
 		var today = new Date(); today.setHours(0, 0, 0, 0);
 		var month = new Date(today.getFullYear(), today.getMonth(), 1), day = null, freeDays = [], monthRequest = 0, timesRequest = 0; // own counters: an answer for the times must not make the month's answer look stale (3.2.2)
+		var mayJump = true, jumpTicket = 0; // 4.0.10: the first month drawn may move one month on when no day of the current month is free (a month's last afternoon)
 		function service() { var el = form.querySelector('input[name="service"]:checked, input[name="sluzba"]:checked'); return el ? el.value : ''; }
 		function staff() { var el = form.querySelector('input[name="staff"]:checked, input[name="osoba"]:checked') || form.querySelector('input[name="staff"][type="hidden"], input[name="osoba"][type="hidden"]'); return el ? el.value : '0'; }
 		function filterStaff() {
@@ -1142,6 +1142,10 @@
 			load(form.getAttribute('data-dny'), { service: s, staff: staff(), month: key }, function (data) {
 				if (ticket !== monthRequest) { return; }
 				freeDays = data && data.days ? data.days : [];
+				var current = new Date(today.getFullYear(), today.getMonth(), 1), empty = !!(data && Array.isArray(data.days) && !data.days.length); // a real answer with no day: a failed or refused request (429) is not "nothing free"
+				if (mayJump && empty && month.getTime() === current.getTime()) { mayJump = false; month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); jumpTicket = monthRequest; return; } // one step only
+				if (ticket === jumpTicket && empty) { month = current; } // nothing free next month either (no staff, a short horizon): show this month again, its answer was empty too – no new request
+				mayJump = false; jumpTicket = 0;
 				calendar.innerHTML = '';
 				var head = document.createElement('div'); head.className = 'ka-rezervace-mesic';
 				var previous = button('‹', function () { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderMonth(); }, { 'aria-label': T('Previous month') });

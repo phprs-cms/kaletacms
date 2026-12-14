@@ -1,7 +1,50 @@
 // Kaleta browser steps 0130 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
 // the contract; tools/tests/README.md). Moved verbatim from the single file in 3.49 P1.
 export default async (t) => {
-  const { SHOTS, page, step, visit } = t;
+  const { SHOTS, page, step, visit, WEB_DIR, execFileSync } = t;
+  const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $db = $app->db(); ${code} Kaleta\\Core\\PageCache::clear();`], { cwd: WEB_DIR, encoding: 'utf8' });
+  const unblock = () => php(`$db->run("DELETE FROM {booking_off} WHERE note = 'b4010-rest-of-month'");`);
+
+  await step('4.0.10 booking: with no free day left in this month, the calendar opens on the next month (one step, first draw only)', async () => {
+    // the CI runs of 30 Nov failed after 14:00 on a month's last day: every day of the month shown was disabled. Here the
+    // rest of the current month is blocked out for everyone, so the step proves the jump on any day of the month
+    unblock();
+    php(`$db->insert("booking_off", ["staff_id" => null, "off_from" => date("Y-m-d 00:00:00"), "off_to" => date("Y-m-01 00:00:00", strtotime("first day of next month")), "note" => "b4010-rest-of-month"]);`);
+    try {
+      // a refused answer (429 at the per-address limit) or a network error is not "nothing free": no jump, no second request
+      const refused = '**/_booking/days?**';
+      let asked = 0;
+      await page.route(refused, (route) => { asked++; return route.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"limit"}' }); });
+      try {
+        await visit('/booking-test');
+        const now = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+        await page.locator(`.ka-rezervace-dny button[data-den^="${now}-"]`).first().waitFor({ timeout: 5000 });
+        await page.waitForTimeout(300);
+        if (asked !== 1) { throw new Error(`a refused month answer led to ${asked} requests, expected 1`); }
+      } finally { await page.unroute(refused); }
+      await visit('/booking-test');
+      const months = await page.evaluate(() => { const d = new Date(), key = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+        return { now: key(d), next: key(new Date(d.getFullYear(), d.getMonth() + 1, 1)) }; });
+      const free = page.locator('.ka-rezervace-dny button:not(:disabled)').first();
+      await free.waitFor({ timeout: 5000 });
+      const shown = (await free.getAttribute('data-den')).slice(0, 7);
+      if (shown !== months.next) { throw new Error(`the calendar shows ${shown}, expected the next month ${months.next}`); }
+      const previous = page.locator('.ka-rezervace-mesic button[aria-label="Previous month"]');
+      if (await previous.isDisabled()) { throw new Error('after the jump the Previous month button is disabled'); }
+      if (SHOTS) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('.ka-rezervace').screenshot({ path: `${SHOTS}/booking-next-month-phone.png` });
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+      await previous.click(); // back to this month: it stays there (no second jump), every day disabled
+      await page.locator(`.ka-rezervace-dny button[data-den^="${months.now}-"]`).first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(500);
+      if (!(await page.locator(`.ka-rezervace-dny button[data-den^="${months.now}-"]`).count())) { throw new Error('Previous month did not stay on this month'); }
+      if (await page.locator('.ka-rezervace-dny button:not(:disabled)').count()) { throw new Error('a day of the blocked-out month can be picked'); }
+      await page.locator('.ka-rezervace-mesic button[aria-label="Next month"]').click();
+      await page.locator(`.ka-rezervace-dny button[data-den^="${months.next}-"]:not(:disabled)`).first().waitFor({ timeout: 5000 });
+    } finally { unblock(); }
+  });
 
   await step('booking: pick a day, the month stays drawn and the free times load', async () => {
     // until 3.2.1 the month and the times shared one request counter: after a day click the month stayed on "Loading…"

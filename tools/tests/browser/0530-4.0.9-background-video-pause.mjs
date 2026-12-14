@@ -1,6 +1,7 @@
 // Kaleta browser steps 0530 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
 // the contract; tools/tests/README.md). 4.0.9 (web-07): a section's background video gets a pause button from image/web.js,
-// and the calm mode of the accessibility toolbar stops and hides it.
+// and the calm mode of the accessibility toolbar stops and hides it. 4.0.10: the button says its state by its label only
+// (no aria-pressed, which made a stopped video read as "Play background video, pressed").
 export default async (t) => {
   const { BASE, browser, watch, step, SHOTS, WEB_DIR, execFileSync } = t;
   const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $db = $app->db(); ${code} Kaleta\\Core\\PageCache::clear();`], { cwd: WEB_DIR, encoding: 'utf8' });
@@ -35,17 +36,17 @@ export default async (t) => {
           const box = await p.evaluate(() => { const b = document.querySelector('.ka-video-pauza').getBoundingClientRect(), s = document.querySelector('section.ka-s-videem').getBoundingClientRect();
             return { inside: b.right <= s.right && b.bottom <= s.bottom && b.left >= s.left && b.top >= s.top, corner: s.right - b.right < 30 && s.bottom - b.bottom < 30, size: Math.round(b.width) }; });
           must(box.inside && box.corner && box.size >= 24, `the button is not a target in the section's corner: ${JSON.stringify(box)}`);
-          must(await state(p) === 'playing|Pause background video|false|grid|block', `at the start: ${await state(p)}`);
+          must(await state(p) === 'playing|Pause background video|null|grid|block', `at the start: ${await state(p)}`);
           await p.locator('.ka-video-pauza').focus(); await p.keyboard.press('Space'); // a real button: the keyboard works it too
-          must(await state(p) === 'paused|Play background video|true|grid|block', `after the button: ${await state(p)}`);
+          must(await state(p) === 'paused|Play background video|null|grid|block', `after the button: ${await state(p)}`);
           if (SHOTS) { await p.screenshot({ path: `${SHOTS}/530-video-pause-${width}.png` }); }
           await p.locator('.ka-video-pauza').click();
-          must(await state(p) === 'playing|Pause background video|false|grid|block', `after the button again: ${await state(p)}`);
+          must(await state(p) === 'playing|Pause background video|null|grid|block', `after the button again: ${await state(p)}`);
           await p.locator('.ka-pristupnost-tl').click();
           await p.locator('[data-pristupnost-volba="klid"]').click();
-          must(await state(p) === 'paused|Pause background video|false|none|none', `with the calm mode: ${await state(p)}`);
+          must(await state(p) === 'paused|Pause background video|null|none|none', `with the calm mode: ${await state(p)}`);
           await p.locator('[data-pristupnost-volba="klid"]').click();
-          must(await state(p) === 'playing|Pause background video|false|grid|block', `the calm mode off again: ${await state(p)}`);
+          must(await state(p) === 'playing|Pause background video|null|grid|block', `the calm mode off again: ${await state(p)}`);
         } finally { await ctx.close(); }
       });
     }
