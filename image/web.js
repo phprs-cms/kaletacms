@@ -1105,7 +1105,7 @@
 		slot.required = false; // the script fills it in; the server checks it anyway
 		var today = new Date(); today.setHours(0, 0, 0, 0);
 		var month = new Date(today.getFullYear(), today.getMonth(), 1), day = null, freeDays = [], monthRequest = 0, timesRequest = 0; // own counters: an answer for the times must not make the month's answer look stale (3.2.2)
-		var mayJump = true, jumpTicket = 0; // 4.0.10: the first month drawn may move one month on when no day of the current month is free (a month's last afternoon)
+		var mayJump = true, jumpTicket = 0, jumped = false; // 4.0.10: the first month drawn may move one month on when no day of the current month is free (a month's last afternoon); jumped = the script (not the visitor) moved it
 		function service() { var el = form.querySelector('input[name="service"]:checked, input[name="sluzba"]:checked'); return el ? el.value : ''; }
 		function staff() { var el = form.querySelector('input[name="staff"]:checked, input[name="osoba"]:checked') || form.querySelector('input[name="staff"][type="hidden"], input[name="osoba"][type="hidden"]'); return el ? el.value : '0'; }
 		function filterStaff() {
@@ -1143,14 +1143,14 @@
 				if (ticket !== monthRequest) { return; }
 				freeDays = data && data.days ? data.days : [];
 				var current = new Date(today.getFullYear(), today.getMonth(), 1), empty = !!(data && Array.isArray(data.days) && !data.days.length); // a real answer with no day: a failed or refused request (429) is not "nothing free"
-				if (mayJump && empty && month.getTime() === current.getTime()) { mayJump = false; month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); jumpTicket = monthRequest; return; } // one step only
-				if (ticket === jumpTicket && empty) { month = current; } // nothing free next month either (no staff, a short horizon): show this month again, its answer was empty too – no new request
+				if (mayJump && empty && month.getTime() === current.getTime()) { mayJump = false; jumped = true; month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); jumpTicket = monthRequest; return; } // one step only
+				if (ticket === jumpTicket && empty) { month = current; jumped = false; } // nothing free next month either (no staff, a short horizon): show this month again, its answer was empty too – no new request
 				mayJump = false; jumpTicket = 0;
 				calendar.innerHTML = '';
 				var head = document.createElement('div'); head.className = 'ka-rezervace-mesic';
-				var previous = button('‹', function () { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderMonth(); }, { 'aria-label': T('Previous month') });
+				var previous = button('‹', function () { jumped = false; month = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderMonth(); }, { 'aria-label': T('Previous month') });
 				previous.disabled = month <= new Date(today.getFullYear(), today.getMonth(), 1);
-				var next = button('›', function () { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); }, { 'aria-label': T('Next month') });
+				var next = button('›', function () { jumped = false; month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); }, { 'aria-label': T('Next month') });
 				next.disabled = month >= new Date(today.getFullYear(), today.getMonth() + 12, 1);
 				var title = document.createElement('span'); title.textContent = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(month);
 				head.appendChild(previous); head.appendChild(title); head.appendChild(next);
@@ -1203,7 +1203,11 @@
 			if (submit) { submit.textContent = el && el.hasAttribute('data-potvrzeni') ? submit.getAttribute('data-zadost') : submit.getAttribute('data-rezervovat'); }
 		}
 		form.querySelectorAll('input[name="service"], input[name="staff"], input[name="sluzba"], input[name="osoba"]').forEach(function (input) {
-			input.addEventListener('change', function () { syncButton(); filterStaff(); day = null; setSlot('', ''); renderMonth(); });
+			input.addEventListener('change', function () {
+				syncButton(); filterStaff(); day = null; setSlot('', '');
+				if (jumped) { jumped = false; mayJump = true; month = new Date(today.getFullYear(), today.getMonth(), 1); } // the month the script chose fits the old service or person only: start from this month again, one jump allowed
+				renderMonth();
+			});
 		});
 		form.addEventListener('submit', function (e) {
 			if (!slot.value) { e.preventDefault(); calendar.scrollIntoView({ block: 'center' }); var first = times.querySelector('button') || calendar.querySelector('button:not(:disabled)'); if (first) { first.focus(); } }
