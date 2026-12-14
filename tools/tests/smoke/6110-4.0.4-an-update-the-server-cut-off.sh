@@ -204,6 +204,17 @@ expect "4.0.10: a rollback cut off while the failed release is still on disk: th
 # migration fails only for want of its table – here it is there. The killed run's work folder and package stay for the daily
 # clean-up (2), as after any killed run; the originals the note named go with it
 U404_GOT="$(u404_job update_check)/$(u404q "SELECT COUNT(*) FROM ka_events WHERE type = 'update.interrupted' AND message LIKE '%během vracení webu na verzi $U404_A%verze $U404_A nebo verze $U404_C%'")"
+# … while the files are still a mix (here release A's Slug.php among C's files, as a rollback that got further leaves them),
+# deleting the mark alone resumes nothing: the administration compares every core file (resumable() → filesMatch()), stays in
+# the rollback, leaves C's migration alone and still asks for the upload. The mark goes back for the steps below; the upload
+# of C puts its Slug.php back
+tar -xf "$U404_DIR/a.tar" -C "$U404_SITE" ./system/src/Core/Slug.php
+[ -f "$U404_SITE/storage/udrzba.lock" ] && mv "$U404_SITE/storage/udrzba.lock" "$U404_DIR/udrzba.lock.aside" || echo "  CHYBA  no maintenance mark of the rollback"
+curl -s -b "$JAR" -o "$U404_DIR/backups-mix.html" "$U404/admin.php?module=settings&tab=backups"
+U404_MIX="$(u404_site | cut -d'|' -f3)/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$([ -f "$U404_SITE/storage/cache/migrace-chyba" ] && echo tried || echo untouched)/$({ grep -c "Nahrajte přes FTP soubory verze $U404_A nebo verze $U404_C" "$U404_DIR/backups-mix.html" || true; })"
+mv "$U404_DIR/udrzba.lock.aside" "$U404_SITE/storage/udrzba.lock"
+expect "4.0.10: … the mark deleted while the files are still a mix: the administration does not resume, the page still asks for the upload" \
+  "$U404_MIX" "rollback/$LAST_MIGRATION/untouched/1"
 (cd "$U404_SITE" && php -r '$zip = new ZipArchive(); $zip->open($argv[1]); $zip->extractTo("."); $zip->close();' -- "$U404_DIR/channel/$U404_C.zip")
 U404_GOT="$U404_GOT/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")/$(u404_site | cut -d'|' -f3)/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
 rm -f "$U404_SITE/storage/udrzba.lock"; u404q "CREATE TABLE ka_u404_no_such_table (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB"
