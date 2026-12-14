@@ -21,6 +21,10 @@ final class InterruptedUpdate
 {
     public const string FILE = KALETA_ROOT . '/storage/cache/aktualizace.stav';
 
+    /** 4.0.10: resume() keeps here for a minute that the core files did not match (filesMatchKept); not "aktualizace-*", the daily clean-up's names. */
+    public const string MISMATCH = KALETA_ROOT . '/storage/cache/soubory-neshoda.json';
+    public const int MISMATCH_SECONDS = 60;
+
     /** How far the update got: the files, the database and the check after it, going back, going back left files behind (Updater::RESTORE_FAILED). */
     public const string FILES = 'files';
     public const string DATABASE = 'database';
@@ -81,6 +85,7 @@ final class InterruptedUpdate
     public static function remove(): void
     {
         @unlink(self::FILE);
+        @unlink(self::MISMATCH);
     }
 
     /**
@@ -183,13 +188,59 @@ final class InterruptedUpdate
     /**
      * 4.0.10: a rollback cut off while the new release was still the version on disk, and the files are that complete release
      * now (nobody asked for them, but uploading the new release is the usual manual update) with no maintenance mark of a
-     * rollback left. Asked by watch() only: it compares every core file.
+     * rollback left. watch() compares every core file each time, resume() keeps a "no" for a minute ($kept).
      *
      * @param array{to: string, phase: string} $note
      */
-    private static function resumable(array $note): bool
+    private static function resumable(array $note, bool $kept = false): bool
     {
-        return self::goingBack($note) && self::diskVersion() === $note['to'] && Updater::restoreFailed() === null && self::filesMatch();
+        return self::goingBack($note) && self::diskVersion() === $note['to'] && Updater::restoreFailed() === null
+            && ($kept ? self::filesMatchKept() : self::filesMatch());
+    }
+
+    /**
+     * filesMatch() for resume(), which every administration request asks while a cut-off rollback waits (4.0.10): a "no" is kept
+     * for MISMATCH_SECONDS under the size and time of system/soubory.json and system/bootstrap.php, so a mix of two releases is
+     * not hashed file by file on each request. A "yes" is never kept – it moves the update on at once. The job (watch) always
+     * compares.
+     */
+    private static function filesMatchKept(): bool
+    {
+        $key = self::filesKey();
+        $kept = $key === null ? null : json_decode((string) @file_get_contents(self::MISMATCH), true);
+        $now = time();
+        if (is_array($kept) && ($kept['key'] ?? null) === $key && is_int($kept['time'] ?? null) && $kept['time'] <= $now && $now - $kept['time'] < self::MISMATCH_SECONDS) {
+            return false;
+        }
+        $match = self::filesMatch();
+        if ($match) {
+            @unlink(self::MISMATCH);
+        } elseif ($key !== null) {
+            @file_put_contents(self::MISMATCH, json_encode(['key' => $key, 'time' => $now]), LOCK_EX);
+        }
+
+        return $match;
+    }
+
+    /**
+     * The key of the kept "no": size and time of the signed list and of system/bootstrap.php, which an upload of a release
+     * rewrites. Null – nothing is kept or read – when one is missing or was written in the last two seconds: a second write
+     * in the same second would leave the time as it was.
+     */
+    private static function filesKey(): ?string
+    {
+        clearstatcache();
+        $parts = [];
+        foreach ([KALETA_SYSTEM . '/soubory.json', KALETA_SYSTEM . '/bootstrap.php'] as $file) {
+            $size = @filesize($file);
+            $time = @filemtime($file);
+            if ($size === false || $time === false || $time >= time() - 1) {
+                return null;
+            }
+            $parts[] = $size . ':' . $time;
+        }
+
+        return implode('/', $parts);
     }
 
     /** Do the core files match the signed list of the installed release (Core\Integrity)? .htaccess aside: the owner may have own rules in it. */
@@ -290,11 +341,13 @@ final class InterruptedUpdate
      * and filesUnfinished() holds them back. The job update_check comes late in the order of Scheduler, so without this the
      * database changes of a release uploaded after a cut-off rollback waited for its turn (4.0.9 ran them on the first request).
      * The same checks (resumable(): a rollback, the new release on disk, no maintenance mark, every core file as signed) and the
-     * same lock; nothing is reported here – that stays the job's. True when the update goes on with its database changes.
+     * same lock; nothing is reported here – that stays the job's. A "the files do not match" is kept for a minute
+     * (filesMatchKept), so a mix of releases does not cost a hash of every core file on each administration request. True
+     * when the update goes on with its database changes.
      */
     public static function resume(): bool
     {
-        if (!is_file(self::FILE) || Updater::installRunning() || ($note = self::read()) === null || !self::resumable($note)) {
+        if (!is_file(self::FILE) || Updater::installRunning() || ($note = self::read()) === null || !self::resumable($note, kept: true)) {
             return false;
         }
         $lock = Updater::takeLock();
