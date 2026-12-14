@@ -47,12 +47,14 @@ export default async (t) => {
       // another service after the jump: the jumped month belonged to the first one, so the calendar starts from this month
       // again (with one jump allowed) – until the fix a service free tomorrow was shown on next month. The second service
       // is answered by a route (free today only), so the step does not depend on the hour of the month's last day
-      php(`$db->run("INSERT INTO {booking_services} (id, name, duration_min) VALUES (901, 'Browser second service', 30)"); $db->run("INSERT INTO {booking_staff_services} (staff_id, service_id) VALUES (900, 901)");`);
+      php(`$db->run("INSERT INTO {booking_services} (id, name, duration_min) VALUES (901, 'Browser second service', 30), (902, 'Browser full service', 30), (903, 'Browser later service', 30)"); $db->run("INSERT INTO {booking_staff_services} (staff_id, service_id) VALUES (900, 901), (900, 902), (900, 903)");`);
       const second = '**/_booking/days?**';
       await page.route(second, (route) => {
         const query = new URL(route.request().url()).searchParams;
-        if (query.get('service') !== '901') { return route.continue(); }
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ days: query.get('month') === months.now ? [months.today] : [] }) });
+        const answers = { 901: { [months.now]: [months.today] }, 902: {}, 903: { [months.next]: [`${months.next}-15`] } }; // 902: nothing in either month, 903: free next month only
+        const days = answers[query.get('service')];
+        if (!days) { return route.continue(); }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ days: days[query.get('month')] || [] }) });
       });
       try {
         await visit('/booking-test'); // two services: none is chosen until the visitor picks one
@@ -61,9 +63,17 @@ export default async (t) => {
         await page.locator('label:has(input[name="service"][value="901"])').click();
         await page.locator(`.ka-rezervace-dny button[data-den="${months.today}"]:not(:disabled)`).waitFor({ timeout: 5000 });
         if (await page.locator(`.ka-rezervace-dny button[data-den^="${months.next}-"]`).count()) { throw new Error('after a change of service the calendar stayed on the month the script jumped to'); }
+        // a service with nothing free in either month: the jump finds nothing and the calendar goes back to this month (jumped
+        // is cleared). The next service, free next month only, may jump again – until the fix it stayed on the empty month
+        await page.locator('label:has(input[name="service"][value="902"])').click();
+        await page.locator(`.ka-rezervace-dny button[data-den^="${months.now}-"]`).first().waitFor({ timeout: 5000 });
+        await page.waitForTimeout(500);
+        if (!(await page.locator(`.ka-rezervace-dny button[data-den^="${months.now}-"]`).count())) { throw new Error('a service with nothing free did not go back to this month'); }
+        await page.locator('label:has(input[name="service"][value="903"])').click();
+        await page.locator(`.ka-rezervace-dny button[data-den="${months.next}-15"]:not(:disabled)`).waitFor({ timeout: 5000 });
       } finally {
         await page.unroute(second);
-        php(`$db->run("DELETE FROM {booking_services} WHERE id = 901");`);
+        php(`$db->run("DELETE FROM {booking_services} WHERE id IN (901, 902, 903)"); $db->run("DELETE FROM {booking_staff_services} WHERE service_id IN (901, 902, 903)");`);
       }
     } finally { unblock(); }
   });

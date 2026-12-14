@@ -1205,7 +1205,8 @@
 		form.querySelectorAll('input[name="service"], input[name="staff"], input[name="sluzba"], input[name="osoba"]').forEach(function (input) {
 			input.addEventListener('change', function () {
 				syncButton(); filterStaff(); day = null; setSlot('', '');
-				if (jumped) { jumped = false; mayJump = true; month = new Date(today.getFullYear(), today.getMonth(), 1); } // the month the script chose fits the old service or person only: start from this month again, one jump allowed
+				var current = new Date(today.getFullYear(), today.getMonth(), 1);
+				if (jumped || month.getTime() === current.getTime()) { jumped = false; mayJump = true; month = current; } // the month the script chose fits the old service or person only, and this month may be empty for the new one too: start from this month, one jump allowed – a month the visitor chose with the arrows stays
 				renderMonth();
 			});
 		});
