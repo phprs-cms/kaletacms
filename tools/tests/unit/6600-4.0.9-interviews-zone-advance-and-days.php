@@ -26,15 +26,5 @@ check('4.0.9 days: the picker offers today up to a year ahead, as saving allows;
     Interviews::dateLimits('2027-12-20 10:00:00', '2026-12-11 14:00:00'), Interviews::dateLimits('2026-12-01 10:00:00', '2026-12-11 14:00:00'), Interviews::dateLimits('', '2028-02-29 09:00:00')],
     [['2026-12-11', '2027-12-11'], ['2026-12-11', '2027-12-11'], ['2026-12-11', '2027-12-20'], ['2026-12-01', '2027-12-11'], ['2028-02-29', '2029-03-01']]);
 
-// 4.0.10: the zone has changed by the time the interviews are looked at – a failure there is caught and recorded, the
-// change log and the first batches still run; rejected applications are left out; the message needs Applications on
-$z4010 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Settings.php');
-$z4010Call = strpos($z4010, 'Interviews::afterZoneChange(');
-check('[source-pin] 4.0.10 zone: afterZoneChange runs inside try/catch with a warning event, before the change log; the message only with Applications on; rejected applications skipped', [
-    $z4010Call !== false && strrpos(substr($z4010, 0, $z4010Call), 'try {') > $z4010Call - 120,
-    preg_match("/catch \\(\\\\Throwable \\\$e\\) \\{\\s*\\\$interviews = 0;[^}]*'interviews\\.zone_failed', 'warning'/", $z4010) === 1,
-    strpos($z4010, "ChangeLog::write(\$this->app, 'settings', 'time_zone'") > $z4010Call,
-    str_contains($z4010, "\$interviews > 0 && \\Kaleta\\Core\\Extensions::isEnabled(\$settings, \\Kaleta\\Core\\Applications::EXTENSION)"),
-    isset(Kaleta\Core\Events::TYPES['interviews.zone_failed']),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Interviews.php'), "AND a.status <> 'rejected' AND i.starts_at > ? AND (i.known_sequence IS NOT NULL OR i.told_state = 'queued')")],
-    [true, true, true, true, true, true]);
+// 4.0.10: a failure after a time zone change is recorded under a known event type (the behaviour: smoke 6600)
+check('4.0.10 zone: the interview step\'s failure has a known event type', isset(Kaleta\Core\Events::TYPES['interviews.zone_failed']), true);
