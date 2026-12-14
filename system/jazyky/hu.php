@@ -1029,7 +1029,6 @@ return [
     'Link in bio' => 'Link a bióban',
     'Connect Google and choose a Business Profile location under Administration → Integrations; the reviews then appear here.' => 'Kapcsolja össze a Google-fiókot, és válasszon egy Cégprofil-helyszínt az Adminisztráció → Integrációk menüpontban; a vélemények ezután itt jelennek meg.',
     'No reviews with this many stars yet – they are fetched from Google once a day.' => 'Még nincs ennyi csillagos vélemény – a véleményeket naponta egyszer töltjük le a Google-ról.',
-    '%d reviews on Google' => '%d vélemény a Google-on',
     'Google user' => 'Google-felhasználó',
     'Reply from the business' => 'A cég válasza',
     'All reviews on Google' => 'Az összes vélemény a Google-on',
@@ -1390,4 +1389,5 @@ return [
     'Interview – {{company}}' => 'Állásinterjú – {{company}}',
     'Pause background video' => 'Háttérvideó szüneteltetése',
     'Play background video' => 'Háttérvideó lejátszása',
+    'Reviews on Google: %d' => 'Vélemények a Google-on: %d',
 ];

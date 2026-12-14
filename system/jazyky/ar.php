@@ -1029,7 +1029,6 @@ return [
     'Link in bio' => 'رابط في السيرة',
     'Connect Google and choose a Business Profile location under Administration → Integrations; the reviews then appear here.' => 'اربط Google واختر موقعًا من Business Profile ضمن الإدارة ← التكاملات؛ وستظهر التقييمات هنا بعد ذلك.',
     'No reviews with this many stars yet – they are fetched from Google once a day.' => 'لا توجد بعد تقييمات بهذا العدد من النجوم – يتم جلبها من Google مرة يوميًا.',
-    '%d reviews on Google' => '%d تقييمًا على Google',
     'Google user' => 'مستخدم Google',
     'Reply from the business' => 'رد من النشاط التجاري',
     'All reviews on Google' => 'جميع التقييمات على Google',
@@ -1390,4 +1389,5 @@ return [
     'Interview – {{company}}' => 'مقابلة – {{company}}',
     'Pause background video' => 'إيقاف فيديو الخلفية مؤقتًا',
     'Play background video' => 'تشغيل فيديو الخلفية',
+    'Reviews on Google: %d' => 'التقييمات على Google: %d',
 ];

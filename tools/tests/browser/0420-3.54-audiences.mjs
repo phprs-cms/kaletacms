@@ -52,8 +52,8 @@ export default async (t) => {
         const expectCount = async (label) => {
           const all = Number(sql('SELECT COUNT(*) FROM ka_odberatele WHERE stav = 1').trim());
           await visit(`/admin.php?module=newsletters&action=edit&id=${id}`);
-          const text = page.locator('p', { hasText: `${all} confirmed subscribers.` });
-          if (!(await text.first().isVisible())) { throw new Error(`${label}: the count text "${all} confirmed subscribers." is not visible`); }
+          const text = page.locator('p', { hasText: `Confirmed subscribers: ${all}.` });
+          if (!(await text.first().isVisible())) { throw new Error(`${label}: the count text "Confirmed subscribers: ${all}." is not visible`); }
           if (await send.isDisabled()) { throw new Error(`${label}: Send is disabled for an audience of ${all}`); }
           const posted = await page.locator('form[action*="action=send"] input[name="expected"]').inputValue();
           if (Number(posted) !== all) { throw new Error(`${label}: the send form posts ${posted} as the confirmed number, ${all} expected`); }
@@ -76,8 +76,8 @@ export default async (t) => {
         if (czech === 0) {
           if (!(await page.locator('.hlaska.hlaska-varovani', { hasText: 'language' }).first().isVisible())) { throw new Error('an empty Czech audience shows no reason'); }
           if (!(await send.isDisabled())) { throw new Error('Send is enabled for an empty audience'); }
-          if (await page.locator('p', { hasText: 'confirmed subscribers (' }).count() !== 0) { throw new Error('an empty audience still shows a count text'); }
-        } else if (!(await page.locator('p', { hasText: `${czech} confirmed subscribers (` }).first().isVisible())) {
+          if (await page.locator('p', { hasText: 'Confirmed subscribers: ' }).count() !== 0) { throw new Error('an empty audience still shows a count text'); }
+        } else if (!(await page.locator('p', { hasText: `Confirmed subscribers: ${czech} (` }).first().isVisible())) {
           throw new Error(`the Czech audience of ${czech} shows no count text`);
         }
 

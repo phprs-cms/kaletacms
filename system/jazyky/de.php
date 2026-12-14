@@ -1028,7 +1028,6 @@ return [
     'Link in bio' => 'Link in der Bio',
     'Connect Google and choose a Business Profile location under Administration → Integrations; the reviews then appear here.' => 'Verbinden Sie Google und wählen Sie unter Administration → Integrationen einen Standort des Unternehmensprofils; die Bewertungen erscheinen dann hier.',
     'No reviews with this many stars yet – they are fetched from Google once a day.' => 'Noch keine Bewertungen mit so vielen Sternen – sie werden einmal täglich von Google abgerufen.',
-    '%d reviews on Google' => '%d Bewertungen auf Google',
     'Google user' => 'Google-Nutzer',
     'Reply from the business' => 'Antwort des Unternehmens',
     'All reviews on Google' => 'Alle Bewertungen auf Google',
@@ -1383,4 +1382,5 @@ return [
     'Interview – {{company}}' => 'Vorstellungsgespräch – {{company}}',
     'Pause background video' => 'Hintergrundvideo anhalten',
     'Play background video' => 'Hintergrundvideo abspielen',
+    'Reviews on Google: %d' => 'Bewertungen auf Google: %d',
 ];

@@ -34,7 +34,7 @@ $audience = (string) ($n['audience'] ?? 'all');
 $customersOnly = ($n['audience_filter'] ?? '') === 'customers';
 $languageCode = (string) $n['language'] !== '' ? (string) $n['language'] : Language::defaults($app->settings());
 $who = implode(', ', array_filter([$audience === 'language' ? (Language::AVAILABLE[$languageCode][0] ?? $languageCode) : '', $customersOnly ? t('customers') : '']));
-$countText = ($who !== '' ? t('%d confirmed subscribers (%s).', $recipients, $who) : t('%d confirmed subscribers.', $recipients)) . ' ' . t('Addresses on the list we do not write to are skipped.');
+$countText = ($who !== '' ? t('Confirmed subscribers: %d (%s).', $recipients, $who) : t('Confirmed subscribers: %d.', $recipients)) . ' ' . t('Addresses on the list we do not write to are skipped.');
 ?>
 <?php if (in_array($n['status'], ['sending', 'paused', 'sent', 'cancelled'], true)): ?>
 <div class="hlaska<?= $n['status'] === 'paused' ? ' hlaska-varovani' : '' ?>">
@@ -150,7 +150,7 @@ $locked = $n['status'] === 'scheduled';
 <p><?= e($countText) ?><?= $n['status'] === 'scheduled' ? ' ' . e(t('Counted now – it is counted again when it starts.')) : '' ?></p>
 <?php endif ?>
 <?php if ($unlinked > 0): ?>
-<p class="napoveda"><?= e(t('%d confirmed subscribers of the audience are not linked to a customer record yet, so they do not count as customers – that happens within a few minutes.', $unlinked)) ?></p>
+<p class="napoveda"><?= e(t('Confirmed subscribers of the audience not linked to a customer record yet, so not counted as customers: %d – that happens within a few minutes.', $unlinked)) ?></p>
 <?php endif ?>
 <?php if ($n['status'] === 'scheduled'): ?>
 <p><?= e(t('Scheduled for %s – the latest news items are taken at that moment.', format_date((string) $n['scheduled_at'], true))) ?></p>
@@ -163,7 +163,7 @@ $locked = $n['status'] === 'scheduled';
 <?php foreach ($warnings as $warning): ?>
 <p class="hlaska hlaska-varovani"><?= e(t($warning)) ?></p>
 <?php endforeach ?>
-<form class="formular" method="post" action="<?= e($module->url('send')) ?>" data-potvrdit="<?= e(t('Send the newsletter to %d confirmed subscribers? Save your changes first – the saved version goes out.', $recipients)) ?>">
+<form class="formular" method="post" action="<?= e($module->url('send')) ?>" data-potvrdit="<?= e(t('Send the newsletter to the confirmed subscribers (%d)? Save your changes first – the saved version goes out.', $recipients)) ?>">
 <?= $csrf ?>
 <input type="hidden" name="id" value="<?= $id ?>">
 <input type="hidden" name="expected" value="<?= $recipients ?>">
@@ -172,7 +172,7 @@ $locked = $n['status'] === 'scheduled';
 	<label><input type="radio" name="when" value="later"> <?= e(t('at')) ?> <span data-aktivni-kdyz="when=later"><input class="textpole" type="datetime-local" name="at" aria-label="<?= e(t('Date and time of sending')) ?>"></span></label>
 <span class="napoveda"><?= e(t('A scheduled newsletter is counted again when it starts; with nobody in its audience then, it goes back to the drafts.')) ?></span>
 </div></div>
-<p class="tlacitka"><button class="tl" type="submit"<?= $problem !== null || $recipients === 0 ? ' disabled' : '' ?>><?= e(t('Send to %d subscribers', $recipients)) ?></button></p>
+<p class="tlacitka"><button class="tl" type="submit"<?= $problem !== null || $recipients === 0 ? ' disabled' : '' ?>><?= e(t('Send to subscribers (%d)', $recipients)) ?></button></p>
 </form>
 <?php endif ?>
 <?php endif ?>

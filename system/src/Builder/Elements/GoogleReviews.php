@@ -67,8 +67,8 @@ final class GoogleReviews extends Element
         $html = '';
         if ($o['souhrn'] && $summary['rating'] !== null && $summary['count'] > 0) {
             $number = rtrim(rtrim(format_number($summary['rating']), '0'), ',.');
-            $html .= '<p class="ka-recenze-souhrn" role="img" aria-label="' . e(t('Rated %s out of 5', $number) . ' · ' . t('%d reviews on Google', $summary['count'])) . '">'
-                . self::stars($summary['rating'], $p['id'] . '-s') . '<strong aria-hidden="true">' . e($number) . '</strong><span aria-hidden="true">' . e(t('%d reviews on Google', $summary['count'])) . '</span></p>';
+            $html .= '<p class="ka-recenze-souhrn" role="img" aria-label="' . e(t('Rated %s out of 5', $number) . ' · ' . t('Reviews on Google: %d', $summary['count'])) . '">'
+                . self::stars($summary['rating'], $p['id'] . '-s') . '<strong aria-hidden="true">' . e($number) . '</strong><span aria-hidden="true">' . e(t('Reviews on Google: %d', $summary['count'])) . '</span></p>';
         }
         if ($reviews !== []) {
             $html .= '<ul class="ka-recenze-seznam">';
