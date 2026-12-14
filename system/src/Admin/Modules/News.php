@@ -722,7 +722,11 @@ final class News extends Module
         // social post drafts (2.13): only a published news item has them; a news item published through Claude gets them here at the latest
         $published = $newsItem['idc'] && $newsItem['visible'] && strtotime((string) $newsItem['datum']) <= time() && empty($newsItem['smazano']);
         if ($published) {
-            \Kaleta\Core\SocialDrafts::prepare($this->app, (int) $newsItem['idc']);
+            try {
+                \Kaleta\Core\SocialDrafts::prepare($this->app, (int) $newsItem['idc']);
+            } catch (\Throwable $e) {
+                \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e)); // 4.0.11: the form still opens, the error is logged
+            }
         }
 
         return $this->view('form', $newsItem['idc'] ? 'Edit news item' : 'New news item', [

@@ -34,7 +34,11 @@ final class Bookings extends Module
 
     protected function actionList(): Response
     {
-        Booking::purge($this->app);
+        try {
+            Booking::purge($this->app); // opportunistic; the clean-up job does the same and is marked failed when it fails
+        } catch (\Throwable $e) {
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e)); // 4.0.11: the list still opens, the error is logged
+        }
         $view = in_array($this->request->get('view'), ['dnes', 'minule', 'vse'], true) ? $this->request->get('view') : 'nadchazejici';
         $filter = match ($view) {
             'dnes' => ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'status' => ''],
