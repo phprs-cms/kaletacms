@@ -5770,7 +5770,6 @@ return [
     'Only for you: it stays on the console and the site never sees it.' => 'Jen pro vás: zůstává v konzoli a web ji nikdy neuvidí.',
     'when convenient' => 'až bude čas',
     'When the sites report, everything that waits on them – requests, enquiries, drafts, bookings, failed updates, expiring certificates – comes together here.' => 'Až weby začnou hlásit, sejde se tady všechno, co na nich čeká – požadavky, poptávky, koncepty, rezervace, nepovedené aktualizace, končící certifikáty.',
-    '%d things wait on the sites, %d of them urgent.' => 'Na webech čeká položek: %d, z toho naléhavých: %d.',
     'all' => 'vše',
     'only urgent' => 'jen naléhavé',
     'Nothing matches the filter.' => 'Filtru nic neodpovídá.',
@@ -9319,4 +9318,5 @@ return [
     'sessions: %d' => 'relací: %d',
     'a newer version is waiting – days: %d' => 'čeká novější verze – dní: %d',
     'Saved on %s (days since then: %d)' => 'Uložen %s (dní od té doby: %d)',
+    'Things waiting on the sites: %d, urgent: %d.' => 'Na webech čeká položek: %d, z toho naléhavých: %d.',
 ];

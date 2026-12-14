@@ -39,7 +39,7 @@ $filtered = $kind !== '' || $filters['site'] > 0 || $filters['customer'] > 0 || 
     'text' => t('When the sites report, everything that waits on them – requests, enquiries, drafts, bookings, failed updates, expiring certificates – comes together here.')]) ?>
 <form class="stred" method="post" action="<?= e($module->url('pairing_key')) ?>"><?= $csrf ?><button class="tl" type="submit"><?= e(t('Add a site')) ?></button></form>
 <?php else: ?>
-<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('Nothing waits on the sites (%d).', $siteCount) : t('%d things wait on the sites, %d of them urgent.', $total, $urgent)) ?></p>
+<p class="hlaska<?= $total === 0 ? ' hlaska-ok' : '' ?>"><?= e($total === 0 ? t('Nothing waits on the sites (%d).', $siteCount) : t('Things waiting on the sites: %d, urgent: %d.', $total, $urgent)) ?></p>
 <?php if ($total > 0): ?>
 <nav class="zalozky" aria-label="<?= e(t('Kind')) ?>">
 	<a href="<?= e($link(['kind' => ''])) ?>"<?= $kind === '' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('All')) ?> (<?= $narrowed ?>)</a>

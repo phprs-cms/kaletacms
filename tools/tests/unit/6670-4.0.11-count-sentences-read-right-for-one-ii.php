@@ -26,6 +26,7 @@ $c4011Texts = [
     'Items with a field that had an invalid value and was left empty: %d. Check them in the list.' => [1],
     'Images that could not be downloaded: %d' => [1],
     'Nothing waits on the sites (%d).' => [1],
+    'Things waiting on the sites: %d, urgent: %d.' => [1, 1],
     'Everything is green on the sites (%d).' => [1],
     'All sites are fine (%d).' => [1],
     'sites: %s' => ['1'],
@@ -82,7 +83,8 @@ $c4011Old = ['expires in %d days (%s)', 'expired %d days ago (%s) – browsers w
     '%d files in Media. The site found what can be cleaned up – nothing changes until you decide.', '%d records are past the new limit',
     '%d items had a field with an invalid value – it was left empty. Check them in the list.', '%d images could not be downloaded',
     'Nothing waits on the %d sites.', 'Everything is green on the %d sites.', 'All %d sites are fine.', '%s sites', '%d locations loaded – choose one and save.',
-    'Only an empty folder can be deleted – it holds %d files.', '%d sessions', 'a newer version has waited %d days', 'Saved on %s (%d days ago)'];
+    'Only an empty folder can be deleted – it holds %d files.', '%d sessions', 'a newer version has waited %d days', 'Saved on %s (%d days ago)',
+    '%d things wait on the sites, %d of them urgent.'];
 $c4011Left = [];
 foreach (glob(KALETA_ROOT . '/system/jazyky/*.php') ?: [] as $c4011File) {
     $c4011Dictionary = require $c4011File;

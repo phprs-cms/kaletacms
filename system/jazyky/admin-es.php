@@ -6030,7 +6030,6 @@ return [
     'Only for you: it stays on the console and the site never sees it.' => 'Solo para ti: se queda en la consola y el sitio nunca la ve.',
     'when convenient' => 'cuando puedas',
     'When the sites report, everything that waits on them – requests, enquiries, drafts, bookings, failed updates, expiring certificates – comes together here.' => 'Cuando los sitios informen, aquí se reunirá todo lo que espera en ellos: encargos, consultas, borradores, reservas, actualizaciones fallidas, certificados que caducan.',
-    '%d things wait on the sites, %d of them urgent.' => '%d cosas esperan en los sitios, %d de ellas urgentes.',
     'all' => 'todos',
     'only urgent' => 'solo urgentes',
     'Nothing matches the filter.' => 'Nada coincide con el filtro.',
@@ -9578,4 +9577,5 @@ return [
     'sessions: %d' => 'sesiones: %d',
     'a newer version is waiting – days: %d' => 'hay una versión más reciente esperando – días: %d',
     'Saved on %s (days since then: %d)' => 'Guardada el %s (días desde entonces: %d)',
+    'Things waiting on the sites: %d, urgent: %d.' => 'Pendientes en los sitios: %d, urgentes: %d.',
 ];
