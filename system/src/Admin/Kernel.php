@@ -268,7 +268,11 @@ final class Kernel
         }
 
         // update of the database structure after a new system version is uploaded – complete: an update that is still copying its
-        // files, or was cut off then (4.0.4), has its migrations run only after the last file
+        // files, or was cut off then (4.0.4), has its migrations run only after the last file. 4.0.10: a rollback cut off on the new
+        // release whose files are complete again (uploaded over FTP, the mark deleted) goes on right here, not at the job's turn
+        if ($app->auth()->isAdmin() && Migration::pending($app->settings(), Migration::latest()) && \Kaleta\Core\InterruptedUpdate::filesUnfinished()) {
+            \Kaleta\Core\InterruptedUpdate::resume();
+        }
         if ($app->auth()->isAdmin() && Migration::pending($app->settings(), Migration::latest()) && !\Kaleta\Core\InterruptedUpdate::filesUnfinished()) {
             try {
                 foreach (Migration::apply($app->db(), $app->settings()) as $migration) {

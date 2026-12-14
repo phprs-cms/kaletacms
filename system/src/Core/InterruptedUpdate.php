@@ -122,7 +122,7 @@ final class InterruptedUpdate
      * The decision of filesUnfinished() for a note and the version on disk: the old version (the files were being copied), or
      * the new one while the update was going back (a rollback cut off before it put system/bootstrap.php back). Another version
      * on disk is an upload made since – its migrations run as always. When the files of the new release are complete again,
-     * watch() moves the note on to DATABASE and the migrations run (resumable()).
+     * watch() or resume() moves the note on to DATABASE and the migrations run (resumable()).
      *
      * @param array{from: string, to: string, phase: string} $note
      */
@@ -280,6 +280,33 @@ final class InterruptedUpdate
             }
 
             return 'the update to ' . $note['to'] . ' was cut off' . ($reported ? '' : ', reported');
+        } finally {
+            Updater::letLockGo($lock);
+        }
+    }
+
+    /**
+     * 4.0.10: the resume of watch() where the owner lands – Admin\Kernel calls it before its migration gate while migrations wait
+     * and filesUnfinished() holds them back. The job update_check comes late in the order of Scheduler, so without this the
+     * database changes of a release uploaded after a cut-off rollback waited for its turn (4.0.9 ran them on the first request).
+     * The same checks (resumable(): a rollback, the new release on disk, no maintenance mark, every core file as signed) and the
+     * same lock; nothing is reported here – that stays the job's. True when the update goes on with its database changes.
+     */
+    public static function resume(): bool
+    {
+        if (!is_file(self::FILE) || Updater::installRunning() || ($note = self::read()) === null || !self::resumable($note)) {
+            return false;
+        }
+        $lock = Updater::takeLock();
+        if ($lock === null) {
+            return false;
+        }
+        try {
+            if (self::read() !== $note) {
+                return false; // an update ran meanwhile
+            }
+
+            return self::write(['phase' => self::DATABASE] + $note);
         } finally {
             Updater::letLockGo($lock);
         }

@@ -197,19 +197,21 @@ expect "4.0.10: a rollback cut off while the failed release is still on disk: th
   "$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$([ -f "$U404_SITE/storage/cache/migrace-chyba" ] && echo tried || echo untouched)" \
   "killed/$U404_C|rollback/200/$LAST_MIGRATION/untouched"
 # … the background job reports it with what to do (not "the database changes continue"); the administrator uploads the complete
-# release C over FTP – the usual manual update – and deletes the maintenance mark: Backups and updates says to upload either
-# release, the job sees the complete files and lets the migrations run, the administration runs them and the note goes. C's
+# release C over FTP – the usual manual update – and deletes the maintenance mark (the rollback wrote it when it began, so until
+# then nothing resumes). The FIRST administration request after that – here Backups and updates – sees the complete files and
+# runs the migrations itself, so the page no longer asks for the upload (4.0.10: until then they waited for the job
+# update_check, late in the order of the scheduler; 4.0.9 migrated on the first request); the job then removes the note. C's
 # migration fails only for want of its table – here it is there. The killed run's work folder and package stay for the daily
 # clean-up (2), as after any killed run; the originals the note named go with it
 U404_GOT="$(u404_job update_check)/$(u404q "SELECT COUNT(*) FROM ka_events WHERE type = 'update.interrupted' AND message LIKE '%během vracení webu na verzi $U404_A%verze $U404_A nebo verze $U404_C%'")"
 (cd "$U404_SITE" && php -r '$zip = new ZipArchive(); $zip->open($argv[1]); $zip->extractTo("."); $zip->close();' -- "$U404_DIR/channel/$U404_C.zip")
+U404_GOT="$U404_GOT/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")/$(u404_site | cut -d'|' -f3)/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
 rm -f "$U404_SITE/storage/udrzba.lock"; u404q "CREATE TABLE ka_u404_no_such_table (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB"
 curl -s -b "$JAR" -o "$U404_DIR/backups.html" "$U404/admin.php?module=settings&tab=backups"
-U404_GOT="$U404_GOT/$(grep -c "během vracení webu na verzi $U404_A.*Nahrajte přes FTP soubory verze $U404_A nebo verze $U404_C" "$U404_DIR/backups.html")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
-U404_GOT="$U404_GOT/$(u404_job update_check)/$(u404_site | cut -d'|' -f3)/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
+U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$(u404_site | cut -d'|' -f3)/$(grep -c "během vracení webu na verzi $U404_A" "$U404_DIR/backups.html")/$(u404_events interrupted)"
 U404_GOT="$U404_GOT/$(u404_job update_check)|$(u404_site | cut -d'|' -f1,3-5)|$(u404_events applied)"
-expect "4.0.10: … and the way out: the complete release C uploaded over FTP and the mark deleted – the job lets the migrations run, the administration runs them, the note goes" \
-  "$U404_GOT" "the update to $U404_C was cut off, reported/1/1/$LAST_MIGRATION/the files of $U404_C are complete, its database changes continue/database/200/9999/the update to $U404_C needs nothing more|$U404_C|no note|2|open|1"
+expect "4.0.10: … and the way out: the complete release C uploaded over FTP and the mark deleted – the first administration request runs the migrations, the job removes the note" \
+  "$U404_GOT" "the update to $U404_C was cut off, reported/1/200/rollback/$LAST_MIGRATION/9999/database/0/1/the update to $U404_C needs nothing more|$U404_C|no note|2|open|1"
 u404q "DROP TABLE IF EXISTS ka_u404_no_such_table"
 # the next MAJOR version: nobody runs its migrations from a half-copied release, and they do not refuse its next run
 u404_reset; U404_GOT=$(u404_install "$U404_D" system/src/Core/Migration.php); rm -f "$U404_SITE/storage/udrzba.lock"
