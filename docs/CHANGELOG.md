@@ -4,6 +4,24 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.12 – an in-between upload no longer runs a newer release's database changes, and a killed rollback is reported (15 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.11; the
+*Database structure* row of `get_health` can say that the database is ahead of the installed release.
+
+1. **A newer release's leftover database changes never run.** When an update was cut off and an older version was then
+   uploaded by FTP, the site could run database changes meant for the newer version. A database change now runs only up
+   to the database version written in the release on disk. Once the upload is complete, the files the newer version left
+   behind are removed. This works when the version you upload is 4.0.12 or newer.
+2. **A rollback the server killed is reported.** If the server stops an update while it is undoing itself, visitors see
+   the maintenance page. The regular background-task (cron) address now reports this for updates started from 4.0.4 on:
+   an alert e-mail goes out if alerts are switched on, and the dashboard shows it first. Nothing else runs while the site
+   is in maintenance. The site opens again by itself only once every file verifiably belongs to one release.
+3. **System status is honest about a database ahead of the files** ("ahead of this release; nothing to do") instead of
+   calling it up to date – the normal state after a cleanly rolled-back update.
+4. **Steadier release checks:** the failed-update and broken-migration tests give their deliberate failure a database
+   version, so they keep testing a real failure under the new rule.
+
 ## 4.0.11 – the store map in every language, error messages that no longer hide, and counts that read right for one (15 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.10. A real

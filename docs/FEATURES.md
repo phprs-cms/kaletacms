@@ -297,6 +297,10 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Média i soukromé soubory nahrává `copyFiles` (4.0.4): chyba jednoho souboru (výjimka s kódem `FILE_REFUSED`) frontu nezastaví, soubor jde na konec
   a po `COPY_TRIES` pokusech se zkouší jen jednou denně (`GIVEN_UP_PAUSE`) do změny velikosti nebo času (klíč manifestu `nezkopirovano`, starší verze ho ignorují); chyba spojení nebo
   tři odmítnuté soubory po sobě běh ukončí a pokusy se počítají, jen když úložiště přijme zkušební `kaleta-check.tmp`. Stav čte `copyState`.
+- **Strop migrací podle verze na disku (4.0.12):** `Migration` spustí jen migrace s číslem nejvýš `KALETA_DB_VERSION` ze `system/bootstrap.php`
+  na disku (`.sql` i datové `.php`), takže pozůstatek novějšího vydání po nahrání mezilehlé verze neproběhne; `InterruptedUpdate::finish()` po úplném
+  nahrání třetí verze uklidí soubory přerušeného vydání. Zabitý návrat (značka restore-failed) ohlásí `MaintenanceReport` jen přes adresu úloh s `tasks_token`
+  (`watch()` + `Alerts::run`, nic jiného), web otevře až při shodě všech souborů. Databáze napřed = řádek Stavu systému `ok` s poctivým textem.
 - **Přerušená aktualizace podle souborů na disku (4.0.10):** `InterruptedUpdate` bere verzi webu ze `system/bootstrap.php` na disku
   (`versionIn`, `diskVersion`, rozhodnutí `filesUnfinishedFor`), ne z konstanty `KALETA_VERSION`, kterou může OPcache držet starou – na hostingu
   s `opcache.validate_timestamps=0` tak migrace napůl nahraného vydání nespustí návštěva ani administrace. `Updater::rollBack` po obnově volá
