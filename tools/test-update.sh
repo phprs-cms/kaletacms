@@ -166,6 +166,11 @@ foreach (file($channel . '/../nove-soubory.txt', FILE_IGNORE_NEW_LINES) as $s) {
     if ($s === 'system/bootstrap.php') {
         // the package is a new release: its version is what the site shows after the update and what triggers the one-time cleanup
         $content = (string) preg_replace("/const KALETA_VERSION = '[^']*';/", "const KALETA_VERSION = '" . $newVersion . "';", $content);
+        if (getenv('FAIL_MIGRATION') === '1') {
+            // 4.0.12: a migration runs only up to the KALETA_DB_VERSION the release on disk says (Migration::ceiling), so the
+            // release that brings the failing 9999 below says 9999 too – as a real release raises it with its migrations
+            $content = (string) preg_replace('/^const KALETA_DB_VERSION = \d+;/m', 'const KALETA_DB_VERSION = 9999;', $content, 1);
+        }
     }
     $zip->addFromString($s, $content);
     if (!preg_match($unhashed, $s)) {

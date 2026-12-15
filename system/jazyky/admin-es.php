@@ -9578,4 +9578,6 @@ return [
     'a newer version is waiting – days: %d' => 'hay una versión más reciente esperando – días: %d',
     'Saved on %s (days since then: %d)' => 'Guardada el %s (días desde entonces: %d)',
     'Things waiting on the sites: %d, urgent: %d.' => 'Pendientes en los sitios: %d, urgentes: %d.',
+    'version %d – ahead of this release (%d); nothing to do' => 'versión %d – por delante de esta versión de Kaleta (%d); no hay nada que hacer',
+    'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'La actualización de la versión %s a la %s se interrumpió al devolver el sitio a la %s y los visitantes ven la página de mantenimiento: vuelve a ejecutarla en Ajustes → Copias de seguridad y actualizaciones.',
 ];

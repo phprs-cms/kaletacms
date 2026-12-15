@@ -529,6 +529,11 @@ final class Kernel
             $warnings[] = [t('The instructions for Claude changed – check them.') . ' ' . \Kaleta\Core\ClaudeInstructions::who($instructions),
                 $this->app->url('admin.php?module=claude_settings#zmena-pokynu'), t('Open Claude settings'), $this->app->url('admin.php?module=claude_settings&action=instructions_seen'), t('Dismiss')];
         }
+        if ($this->app->auth()->isAdmin() && \Kaleta\Core\Updater::restoreFailed() !== null) {
+            // 4.0.12: a rollback that keeps visitors on the maintenance page (a killed one too) is said first, where the owner lands
+            array_unshift($warnings, [t('An earlier update could not put every file back, so visitors see the maintenance page. An update that installs completely clears it; a failed one leaves it as it is.'),
+                $this->app->url('admin.php?module=settings&tab=backups')]);
+        }
         if ($this->app->auth()->isAdmin()) {
             // 3.15: security fixes land only in the newest release (no support window for older ones) – a site that has not
             // updated for BEHIND_DAYS is reminded here, quietly, until it does; no e-mail

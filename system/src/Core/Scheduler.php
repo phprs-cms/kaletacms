@@ -11,6 +11,8 @@ namespace Kaleta\Core;
  *  - cron calling /tasks or the older /ulohy (every 5 minutes, the reliable way): every due job, with a larger time budget;
  *  - a visit to the site (Notifications::runInBackground, at most once a minute, after the page is sent): only jobs marked
  *    "any", with a small budget (4.0.4: smaller, and without leftToCron(), where the visitor waits for them), so a site without cron still publishes on time and sends its mail.
+ * While a rollback's maintenance mark holds the site (Updater::restoreFailed), neither runs: the cron address runs only the
+ * jobs update_check and alerts, under this lock (4.0.12, Core\MaintenanceReport).
  * A job is due when INTERVAL seconds passed since it last ran. Its result goes to ka_jobs (last run, last success, the
  * error, failures in a row); after FAILURES_TO_ALERT failures in a row the event task.failed is recorded (Core\Events),
  * and task.recovered when it works again. One run at a time: a database lock, so cron and a visit never run jobs twice.

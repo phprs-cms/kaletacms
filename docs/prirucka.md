@@ -1001,7 +1001,10 @@ Bez spojení s úložištěm funguje dál ruční cesta: nahrajte `kaleta-….sq
 
 **Aktualizace přerušená serverem (4.0.4):** když hosting aktualizaci násilně ukončí během kopírování souborů, přijde vám
 upozornění e-mailem a Stav systému i Zálohy a aktualizace uvedou obě verze. Spusťte aktualizaci znovu: instalaci dokončí,
-a když se nepovede, vrátí web na poslední úplnou verzi.
+a když se nepovede, vrátí web na poslední úplnou verzi. Když server přeruší i ten návrat, vidí návštěvníci stránku údržby až
+do další úplné aktualizace: adresa pro cron to přesto ohlásí (událost, a upozornění e-mailem, máte-li ho zapnuté) a nástěnka
+to uvede jako první (4.0.12). Nahrát po přerušené aktualizaci přes FTP starší vydání je od 4.0.12 bezpečné – web nespustí
+migrace, které novější vydání nechalo ve složce, a jeho soubory odstraní.
 
 **Nová hlavní verze (3.61 → 4.0)** se nikdy nenainstaluje sama. Nejdřív aktualizujte na 3.61 – 4.0 jde nainstalovat jen na ni –
 a nechte ji dokončit aktualizaci databáze. Nastavení → Zálohy a aktualizace pak ukáže, co 4.0 mění: přečtěte si to,

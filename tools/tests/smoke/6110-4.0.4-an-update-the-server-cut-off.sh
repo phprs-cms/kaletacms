@@ -1,8 +1,8 @@
 echo "== 4.0.4 (REL-2): an update the server ended by force – seen, finished by the next run or returned to the last complete version"
 # A second site (its own files and database) is "release A": the checkout with a list of files signed by a throwaway key and an
 # own rule in .htaccess. Package B (N.99.9) changes, adds and drops files and brings a migration; package C (N.99.10) changes
-# others and its migration fails, so it always goes back; D is the next major version, with an SQL and a PHP migration. B raises
-# KALETA_DB_VERSION as real releases do (4.0.10: a visit migrates up to it). KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
+# others and its migration fails, so it always goes back; D is the next major version, with an SQL and a PHP migration. Each
+# raises KALETA_DB_VERSION as real releases do (4.0.10: a visit migrates up to it; 4.0.12: nothing runs above the number on disk). KALETA_UPDATE_KILL=<point> (Core\TestSeams) ends the installing
 # process with SIGKILL there – as a host does: no catch, finally or shutdown function runs.
 U404_CHANNEL=$((PORT + 10)); U404="http://127.0.0.1:$((PORT + 12))"; U404_DB="${DB_NAME}_u404"; U404_DIR="$WORK/u404"; U404_SITE="$U404_DIR/site"
 U404_B="$RUN_MAJOR.99.9"; U404_C="$RUN_MAJOR.99.10"; U404_D="$((RUN_MAJOR + 1)).0.0"
@@ -73,12 +73,12 @@ $release($c, [
     'image/u404-added-c.txt' => "new in C\n",
     'system/sql/migrace/9999-u404.sql' => "ALTER TABLE ka_u404_no_such_table ADD COLUMN x INT;\n",
     'system/src/Core/Slug.php' => $a['system/src/Core/Slug.php'] . "// release C\n",
-]);
+], 9999);
 $release($d, [
     'system/sql/migrace/9997-u404.sql' => "CREATE TABLE IF NOT EXISTS ka_u404_d (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;\n",
     'system/sql/migrace/9998-u404-data.php' => "<?php\nreturn static function (Kaleta\\Core\\Db \$db): void { \$db->run('REPLACE INTO {u404_d} (id) VALUES (1)'); };\n",
     'system/src/Core/Migration.php' => str_replace('const array DATA = [', "const array DATA = ['9998-u404-data', ", $a['system/src/Core/Migration.php']),
-]);
+], 9998);
 PHP
 php "$U404_DIR/release.php" "$U404_SITE" "$WORK/web" "$U404_DB" "$U404_DIR/channel" "$U404_CHANNEL" "$U404_B" "$U404_C" "$U404_D"
 cp "$U404_DIR/channel/$U404_D.json" "$U404_DIR/channel/aktualizace-$((RUN_MAJOR + 1)).json"
@@ -191,7 +191,7 @@ fi
 # … and a rollback cut off before it put system/bootstrap.php back (the release that failed is still the version on disk): the
 # administration does not run that release's migration – the one that just failed – while the update is going back
 u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/bootstrap.php)
-sed -i.bak "s/^const KALETA_VERSION = '.*';/const KALETA_VERSION = '$U404_C';/" "$U404_SITE/system/bootstrap.php"; rm -f "$U404_SITE/system/bootstrap.php.bak"
+sed -i.bak -e "s/^const KALETA_VERSION = '.*';/const KALETA_VERSION = '$U404_C';/" -e 's/^const KALETA_DB_VERSION = [0-9]*;/const KALETA_DB_VERSION = 9999;/' "$U404_SITE/system/bootstrap.php"; rm -f "$U404_SITE/system/bootstrap.php.bak"
 U404_GOT="$U404_GOT/$(u404_site | cut -d'|' -f1,3)/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")"
 expect "4.0.10: a rollback cut off while the failed release is still on disk: the administration leaves its migration alone" \
   "$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$([ -f "$U404_SITE/storage/cache/migrace-chyba" ] && echo tried || echo untouched)" \
@@ -223,6 +223,29 @@ U404_GOT="$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = '
 U404_GOT="$U404_GOT/$(u404_job update_check)|$(u404_site | cut -d'|' -f1,3-5)|$(u404_events applied)"
 expect "4.0.10: … and the way out: the complete release C uploaded over FTP and the mark deleted – the first administration request runs the migrations, the job removes the note" \
   "$U404_GOT" "the update to $U404_C was cut off, reported/1/200/rollback/$LAST_MIGRATION/9999/database/0/1/the update to $U404_C needs nothing more|$U404_C|no note|2|open|1"
+u404q "DROP TABLE IF EXISTS ka_u404_no_such_table"
+# 4.0.12: an update A→C cut off after C's migration was copied, then the in-between release B uploaded over FTP – which overwrites
+# but never deletes, so C's 9999 stays in the folder. B's code runs only its own migrations (up to the KALETA_DB_VERSION its
+# system/bootstrap.php says), and once B is complete the job removes what the cut-off C added. Here C's 9999 would SUCCEED if run
+u404_reset; u404q "CREATE TABLE ka_u404_no_such_table (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB"
+U404_GOT=$(u404_install "$U404_C" system/src/Core/Slug.php)
+(cd "$U404_SITE" && php -r '$zip = new ZipArchive(); $zip->open($argv[1]); $zip->extractTo("."); $zip->close();' -- "$U404_DIR/channel/$U404_B.zip"); rm -f "$U404_SITE/storage/udrzba.lock"
+U404_GOT="$U404_GOT/$([ -f "$U404_SITE/system/sql/migrace/9999-u404.sql" ] && echo "C's 9999 on disk")/$(curl -s -o /dev/null -w '%{http_code}' "$U404/")/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")"
+curl -s -b "$JAR" -o "$U404_DIR/status.html" "$U404/admin.php?module=status"
+expect "4.0.12: killed A→C, then release B uploaded over FTP: a visit and the administration run B's migration and leave C's alone, System status says up to date" \
+  "$U404_GOT/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$(u404q "SHOW TABLES LIKE 'ka_u404_b'")/$(u404q "SHOW COLUMNS FROM ka_u404_no_such_table LIKE 'x'")/$([ -f "$U404_SITE/storage/cache/migrace-chyba" ] && echo tried || echo untouched)/$(grep -c 'aktuální (verze 9998)' "$U404_DIR/status.html")" \
+  "killed/C's 9999 on disk/200/200/9998/ka_u404_b//untouched/1"
+U404_GOT="$(u404_job update_check)|$(u404_site | cut -d'|' -f1,3,5)|$([ -e "$U404_SITE/system/sql/migrace/9999-u404.sql" ] && echo 9999 || echo -)/$([ -e "$U404_SITE/image/u404-added-c.txt" ] && echo added-c || echo -)/$([ -e "$U404_SITE/image/u404-added-b.txt" ] && echo added-b || echo -)"
+expect "4.0.12: … the job finds release B complete: the files the cut-off C added go (its migration too), B's stay, the note goes" "$U404_GOT" "the update to $U404_C needs nothing more|$U404_B|no note|open|-/-/added-b"
+# the database ahead of the files (an older release uploaded after a newer one's migrations ran): nothing runs, nothing breaks,
+# System status says it as it is – no warning, there is nothing to do
+u404q "UPDATE ka_nastaveni SET hodnota = '9999' WHERE promenna = 'db_version'"
+U404_GOT="$(curl -s -o /dev/null -w '%{http_code}' "$U404/")/$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$U404/admin.php")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")"
+curl -s -b "$JAR" -o "$U404_DIR/status.html" "$U404/admin.php?module=status"
+expect "4.0.12: … the database ahead of release B: the site and the administration run, db_version stays, System status says so without a warning" \
+  "$U404_GOT/$(grep -c 'verze 9999 – novější než toto vydání (9998); není co dělat' "$U404_DIR/status.html")" "200/200/9999/1"
+u404q "UPDATE ka_nastaveni SET hodnota = '9998' WHERE promenna = 'db_version'"
+expect "4.0.12: … and C's own update still brings its migration" "$(u404_install "$U404_C")/$(u404q "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'db_version'")/$(u404q "SHOW COLUMNS FROM ka_u404_no_such_table LIKE 'x'" | cut -f1)" "ok/9999/x"
 u404q "DROP TABLE IF EXISTS ka_u404_no_such_table"
 # the next MAJOR version: nobody runs its migrations from a half-copied release, and they do not refuse its next run
 u404_reset; U404_GOT=$(u404_install "$U404_D" system/src/Core/Migration.php); rm -f "$U404_SITE/storage/udrzba.lock"
@@ -269,6 +292,36 @@ expect "4.0.4: killed while going back: the next update completes (without the o
 u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/src/Core/Slug.php); U404_GOT="$U404_GOT/$(u404_site | cut -d'|' -f1-3)/$(u404_job update_check)"
 expect "4.0.4: killed while going back, every file of release A back: the job removes the added files and opens the site" \
   "$U404_GOT|$(u404_site | cut -d'|' -f1-3,5)|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")" "killed/$U404_A|mix|rollback/the update to $U404_C needs nothing more|$U404_A|A|no note|open|200"
+
+# 4.0.12: a rollback the host killed keeps visitors on the maintenance page for good (the mark it wrote first), and every request
+# but admin.php got that page – the cron address too, so nobody was told. Now the cron address (with its token) runs the two
+# reporting jobs and nothing else, at most every five minutes: the event and the alert e-mail (only with alert e-mails on)
+U404_STAMP="$U404_SITE/storage/cache/udrzba-hlaseni"
+u404_cron() { curl -s -w '|%{http_code}' "$U404/${2:-ulohy}?token=$1" | sed 's/^MAINTENANCE [^ ]* /MAINTENANCE /' | tr -d '\n'; }
+u404_runs() { u404q "SELECT COALESCE(SUM(runs), 0) FROM ka_jobs"; }
+u404_reset; U404_GOT=$(u404_install "$U404_C" back:system/bootstrap.php)
+u404q "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES $MAIL_SINK_VALUES, ('tasks_token', 'u404-cron'), ('tasks_last_run', '7'), ('alerts_enabled', '1'), ('alerts_email', 'u404@example.com'), ('alerts_last_sent', '0'), ('alerts_cursor', (SELECT COALESCE(MAX(id), 0) FROM ka_events e))" > /dev/null
+rm -f "$U404_STAMP"; U404_MAILS=$(u404_mail); U404_RUNS=$(u404_runs)
+U404_GOT="$U404_GOT/$(u404_cron u404-cron)"
+for _ in $(seq 1 25); do [ "$(u404_mail)" = "$U404_MAILS" ] || break; sleep 0.2; done
+expect "4.0.12: a killed rollback, the cron address: the maintenance answer reports it once and e-mails it, runs no other job, migrates nothing, the site stays in maintenance" \
+  "$U404_GOT|$(u404_events interrupted)/$(u404q "SELECT COUNT(*) FROM ka_events WHERE type = 'update.interrupted' AND message LIKE '%návštěvníci proto vidí stránku údržby%'")|$(( $(u404_mail) - U404_MAILS ))|$(u404_site | cut -d'|' -f1,3,5)|$(u404q "SELECT GROUP_CONCAT(hodnota ORDER BY promenna SEPARATOR '/') FROM ka_nastaveni WHERE promenna IN ('db_version', 'tasks_last_run')")|$(( $(u404_runs) - U404_RUNS ))" \
+  "killed/MAINTENANCE update_check: the update to $U404_C was cut off, reported, alerts: sent 1|503|1/1|1|$U404_A|rollback|lock|$LAST_MIGRATION/7|0"
+touch -t "$(site_time '-6 minutes' YmdHi)" "$U404_STAMP"; U404_GOT="$(u404_cron u404-cron)"; U404_GOT="$U404_GOT/$(u404_cron u404-cron | grep -c '<h1')"
+expect "4.0.12: … five minutes later once more, with nothing new to report; at once again the maintenance page" "$U404_GOT|$(u404_events interrupted)|$(( $(u404_mail) - U404_MAILS ))" \
+  "MAINTENANCE update_check: the update to $U404_C was cut off, alerts: nothing new|503/1|1|1"
+touch -t "$(site_time '-6 minutes' YmdHi)" "$U404_STAMP"; U404_GOT="$(u404_cron wrong | grep -c '<h1')/$(find "$U404_STAMP" -mmin +4 | wc -l | tr -d ' ')/$(u404_cron u404-cron tasks | head -c 11)"
+expect "4.0.12: … a wrong token gets the maintenance page and leaves the clock alone; the English address /tasks answers too" "$U404_GOT" "1/1/MAINTENANCE"
+expect "4.0.12: … the dashboard says first that visitors see the maintenance page" \
+  "$(curl -s -b "$JAR" "$U404/admin.php" | grep -c 'Dřívější aktualizace nedokázala vrátit všechny soubory, proto návštěvníci vidí stránku údržby')" "1"
+# an update running right now (a fresh lock, no mark): the cron address gets the maintenance page and nothing runs
+u404_reset; U404_GOT="$(u404_install "$U404_B" system/src/Core/Clock.php)/$(u404_cron u404-cron | grep -c '<h1')"
+expect "4.0.12: a plain update lock: the cron address gets the maintenance page, reports nothing" "$U404_GOT/$([ -e "$U404_STAMP" ] && echo stamp || echo -)/$(u404_events interrupted)" "killed/1/-/0"
+# a killed rollback whose every original is back: the cron address opens the site (the job's existing way out, now reachable)
+u404_reset; U404_GOT="$(u404_install "$U404_C" back:system/src/Core/Slug.php)/$(u404_cron u404-cron | sed 's/, alerts: [^|]*//')"
+expect "4.0.12: a killed rollback with release A complete again: the cron address removes what C added and opens the site" \
+  "$U404_GOT|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")|$(u404_site | cut -d'|' -f1-3,5)|$([ -e "$U404_STAMP" ] && echo stamp || echo -)" \
+  "killed/MAINTENANCE update_check: the update to $U404_C needs nothing more|503|200|$U404_A|A|no note|open|-"
 
 # a note that cannot be read, or names a folder that is not the updater's, changes nothing on a working site
 u404_reset; mkdir -p "$U404_SITE/storage/zalohy/u404"; echo keep > "$U404_SITE/storage/zalohy/u404/x"; U404_GOT=""

@@ -15,7 +15,8 @@ namespace Kaleta\Core;
  *    version, is offered the update and the retries of an automatic update go on;
  *  - that second run keeps the originals of the first one, so when it fails the site returns to the last complete version;
  *  - a site that turns out to be complete (killed only during the clean-up, or repaired over FTP) loses the note by itself.
- * A release before 4.0.4 neither writes nor reads the note.
+ * A release before 4.0.4 neither writes nor reads the note. 4.0.12: while a rollback's maintenance mark holds the site, the cron
+ * address still runs watch() (Core\MaintenanceReport), so a rollback the host killed is reported and a complete site opens.
  */
 final class InterruptedUpdate
 {
@@ -86,6 +87,9 @@ final class InterruptedUpdate
     {
         @unlink(self::FILE);
         @unlink(self::MISMATCH);
+        // 4.0.12: the time of the last report in maintenance (the STAMP of Core\MaintenanceReport) – by its literal path, not that class's
+        // constant: files are copied alphabetically, and this one must work when that class is not on disk yet
+        @unlink(dirname(self::FILE) . '/udrzba-hlaseni');
     }
 
     /**
@@ -323,11 +327,9 @@ final class InterruptedUpdate
             $reported = $note['phase'] === self::RESTORE_FAILED
                 || (int) $app->db()->value("SELECT COUNT(*) FROM {events} WHERE type = 'update.interrupted' AND created_at >= ?", [date('Y-m-d H:i:s', $note['time'])]) > 0;
             if (!$reported) {
-                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => match (true) {
-                    self::diskVersion() !== $note['to'] => t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']),
-                    self::goingBack($note) => t('The update from version %s to version %s was cut off while it was returning the site to version %s – upload the files of version %s or of version %s over FTP, then delete storage/udrzba.lock.', $note['from'], $note['to'], $note['from'], $note['from'], $note['to']),
-                    default => t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to']),
-                }, 'admin-');
+                $disk = self::diskVersion();
+                $maintenance = Updater::restoreFailed() !== null;
+                $text = Language::runWith(Language::defaults($app->settings()), static fn (): string => self::reportText($note, $disk, $maintenance), 'admin-');
                 Events::record($app->db(), 'update.interrupted', 'error', $text, ['version' => $note['to'], 'from' => $note['from'], 'phase' => $note['phase']]);
             }
 
@@ -335,6 +337,23 @@ final class InterruptedUpdate
         } finally {
             Updater::letLockGo($lock);
         }
+    }
+
+    /**
+     * The text of the event update.interrupted (the alert e-mail carries it) in the current language. 4.0.12: a rollback cut
+     * off after it put the old version back, with the maintenance mark it wrote first (Updater::restoreFailed), says that
+     * visitors see the maintenance page – before, it read as an update cut off while copying files.
+     *
+     * @param array{from: string, to: string, phase: string} $note
+     */
+    public static function reportText(array $note, string $disk, bool $maintenance): string
+    {
+        return match (true) {
+            self::goingBack($note) && $disk !== $note['to'] && $maintenance => t('The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.', $note['from'], $note['to'], $note['from']),
+            $disk !== $note['to'] => t('The update from version %s to version %s was cut off while copying files – run the update again in Settings → Backups and updates.', $note['from'], $note['to']),
+            self::goingBack($note) => t('The update from version %s to version %s was cut off while it was returning the site to version %s – upload the files of version %s or of version %s over FTP, then delete storage/udrzba.lock.', $note['from'], $note['to'], $note['from'], $note['from'], $note['to']),
+            default => t('The update from version %s to version %s was cut off before the database changes finished.', $note['from'], $note['to']),
+        };
     }
 
     /**
@@ -369,6 +388,8 @@ final class InterruptedUpdate
     /**
      * The site is complete after all: what the killed update had left to do. Files it added that the installed release does
      * not have go (and, on the new version, the files only the old one had), then the maintenance lock, the note and the originals.
+     * 4.0.12: also when a third version is on disk (uploaded over FTP since, which overwrites but never deletes) – the files the
+     * cut-off release added, its migrations among them, are not that release's and go, when its own signed list says so.
      *
      * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string} $note
      */
@@ -378,7 +399,7 @@ final class InterruptedUpdate
         $disk = self::diskVersion();
         $list = static fn (string $file): array => (array) json_decode((string) @file_get_contents($file), true);
         $release = $list(KALETA_SYSTEM . '/soubory.json');
-        if (in_array($disk, [$note['from'], $note['to']], true) && ($release['verze'] ?? '') === $disk && is_array($release['soubory'] ?? null)) {
+        if (($release['verze'] ?? '') === $disk && is_array($release['soubory'] ?? null)) {
             $before = $disk === $note['to'] && $folder !== null ? $list($folder . '/system/soubory.json')['soubory'] ?? [] : [];
             Updater::cleanUpObsolete(KALETA_ROOT, [...array_map('strval', array_keys(is_array($before) ? $before : [])), ...$note['created']],
                 [...array_map('strval', array_keys($release['soubory'])), 'system/soubory.json', ...($disk === $note['to'] ? ['.htaccess.kaleta-nova'] : [])]);

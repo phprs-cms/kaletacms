@@ -20,6 +20,11 @@ namespace Kaleta\Core;
  * update request of the final 3.x release that installs 4.0 moves db_version past it (NEW-1, keep the catch-up below).
  * 4.0 (SCHEMA-3): the resumable runs of 3.x (data_migrations_unfinished, a budget per request) are gone – a 4.x data
  * migration finishes in one run.
+ *
+ * 4.0.12: a migration runs only when its number is at most the KALETA_DB_VERSION that system/bootstrap.php ON DISK says
+ * (ceiling()) – files a newer release left behind (an update cut off, then an older release uploaded over FTP, which never
+ * deletes) are not run by the release that owns the site now. Only this class uses the new methods: the files of an update
+ * are copied in alphabetical order, so a caller may still meet the previous Migration.php.
  */
 final class Migration
 {
@@ -111,9 +116,11 @@ final class Migration
     public static function pending(Settings $settings, ?int $latest = null): bool
     {
         $latest ??= KALETA_DB_VERSION;
-        $data = array_filter(self::DATA, static fn (string $name): bool => (int) substr($name, 0, 4) <= $latest);
+        $waits = static fn (int $upTo): bool => $settings->int('db_version') < $upTo
+            || array_diff(array_filter(self::DATA, static fn (string $name): bool => (int) substr($name, 0, 4) <= $upTo), explode(',', $settings->get('data_migrations'))) !== [];
 
-        return $settings->int('db_version') < $latest || array_diff($data, explode(',', $settings->get('data_migrations'))) !== [];
+        // 4.0.12: the file on disk is read only when something seems to wait, so an ordinary visit reads nothing
+        return $waits($latest) && $waits(min($latest, self::ceiling()));
     }
 
     /** @return array<int, string> number => file, ascending */
@@ -128,10 +135,42 @@ final class Migration
         return $files;
     }
 
-    /** The highest migration number, or the baseline while the folder holds no 4.x migration yet. */
+    /** The KALETA_DB_VERSION a system/bootstrap.php says (its line "const KALETA_DB_VERSION = N;"), null when it says none. */
+    public static function dbVersionIn(string $code): ?int
+    {
+        return preg_match('/^const KALETA_DB_VERSION = (\d+);/m', $code, $match) === 1 ? (int) $match[1] : null;
+    }
+
+    /**
+     * 4.0.12: the highest migration the release ON DISK owns. Read from the file, not the constant: the update request of the
+     * release before runs with its own constants, and a frozen PHP file cache may run another release's. A file that cannot be
+     * read or says no number falls back to the compiled constant – the behaviour before 4.0.12.
+     */
+    private static function ceiling(): int
+    {
+        $code = @file_get_contents(KALETA_SYSTEM . '/bootstrap.php');
+
+        return max(self::BASELINE, (is_string($code) ? self::dbVersionIn($code) : null) ?? KALETA_DB_VERSION);
+    }
+
+    /**
+     * Pure (4.0.12): the migration files a release whose KALETA_DB_VERSION is $ceiling owns.
+     *
+     * @param array<int, string> $files number => file
+     * @return array<int, string>
+     */
+    public static function owned(array $files, int $ceiling): array
+    {
+        return array_filter($files, static fn (int $number): bool => $number <= $ceiling, ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * The highest migration number the release on disk owns (4.0.12: files above its KALETA_DB_VERSION are another release's),
+     * or the baseline while the folder holds no 4.x migration yet.
+     */
     public static function latest(): int
     {
-        return max([self::BASELINE, ...array_keys(self::files())]);
+        return max([self::BASELINE, ...array_keys(self::owned(self::files(), self::ceiling()))]);
     }
 
     /** Migrations for the public site: an error is written to the log (at most once per hour) and the site keeps running. */
@@ -177,7 +216,8 @@ final class Migration
         $applied = [];
         try {
             $version = max(self::BASELINE, (int) $db->value("SELECT hodnota FROM {nastaveni} WHERE promenna = 'db_version'"));
-            foreach (self::files() as $number => $file) {
+            $own = self::owned(self::files(), self::ceiling()); // 4.0.12: never a migration of a newer release left on disk
+            foreach ($own as $number => $file) {
                 if ($number <= $version) {
                     continue;
                 }
@@ -202,7 +242,7 @@ final class Migration
             // data migrations by name: one that an older release skipped runs now – the 3.x update request that installed 4.0
             // moved db_version past the 4.x data migrations without running them (NEW-1)
             $done = array_filter(explode(',', $settings->get('data_migrations')));
-            foreach (self::files() as $number => $file) {
+            foreach ($own as $file) {
                 $name = basename($file, '.php');
                 if (str_ends_with($file, '.php') && !in_array($name, $done, true)) {
                     (require $file)($db, $settings);

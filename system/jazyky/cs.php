@@ -3209,4 +3209,5 @@ return [
     'Pause background video' => 'Pozastavit video na pozadí',
     'Play background video' => 'Přehrát video na pozadí',
     'Reviews on Google: %d' => 'Recenzí na Google: %d',
+    'version %d – ahead of this release (%d); nothing to do' => 'verze %d – novější než toto vydání (%d); není co dělat',
 ];

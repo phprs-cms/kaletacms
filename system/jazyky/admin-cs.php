@@ -9319,4 +9319,6 @@ return [
     'a newer version is waiting – days: %d' => 'čeká novější verze – dní: %d',
     'Saved on %s (days since then: %d)' => 'Uložen %s (dní od té doby: %d)',
     'Things waiting on the sites: %d, urgent: %d.' => 'Na webech čeká položek: %d, z toho naléhavých: %d.',
+    'version %d – ahead of this release (%d); nothing to do' => 'verze %d – novější než toto vydání (%d); není co dělat',
+    'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'Aktualizace z verze %s na verzi %s byla ukončena během vracení webu na verzi %s, návštěvníci proto vidí stránku údržby – spusťte aktualizaci znovu v Nastavení → Zálohy a aktualizace.',
 ];

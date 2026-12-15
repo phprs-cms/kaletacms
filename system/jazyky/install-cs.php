@@ -2675,4 +2675,5 @@ return [
     'reading and cleaning the HTML of pages, news and imports' => 'čtení a čištění HTML stránek, novinek a importů',
     'Extra declarations only in the state you are editing (property: value;)' => 'Deklarace navíc jen v upravovaném stavu (vlastnost: hodnota;)',
     'Applications from your job openings apart from enquiries: their own list in Workspace for the people you choose, seven statuses, interviews with a calendar, CVs encrypted on the server, a retention of their own, and no customer record or deal.' => 'Žádosti z vašich pracovních nabídek odděleně od poptávek: vlastní seznam v Pracovišti pro lidi, které vyberete, sedm stavů, pohovory s kalendářem, CV šifrovaná na serveru, vlastní doba uchování a žádný záznam zákazníka ani obchod.',
+    'version %d – ahead of this release (%d); nothing to do' => 'verze %d – novější než toto vydání (%d); není co dělat',
 ];

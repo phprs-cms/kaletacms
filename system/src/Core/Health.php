@@ -113,8 +113,15 @@ final class Health
 
         // --- database
         $add(t('Database'), t('Server'), 'ok', (string) $db->value('SELECT VERSION()'));
-        $pending = (InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest()) - max(1, $siteSettings->int('db_version'));
-        $add(t('Database'), t('Database structure'), $pending <= 0, $pending <= 0 ? t('up to date (version %d)', $siteSettings->int('db_version')) : t('%d updates pending - they will run the next time the administration loads', $pending));
+        $ownVersion = InterruptedUpdate::filesUnfinished() ? KALETA_DB_VERSION : Migration::latest();
+        $pending = $ownVersion - max(1, $siteSettings->int('db_version'));
+        // 4.0.12: a database ahead of the files (a rollback after some of the failed release's additive migrations ran, an older
+        // release uploaded over FTP) is fine – nothing runs, the newer release skips what is there; said honestly, not as a warning
+        $add(t('Database'), t('Database structure'), $pending <= 0, match (true) {
+            $pending < 0 => t('version %d – ahead of this release (%d); nothing to do', $siteSettings->int('db_version'), $ownVersion),
+            $pending === 0 => t('up to date (version %d)', $siteSettings->int('db_version')),
+            default => t('%d updates pending - they will run the next time the administration loads', $pending),
+        });
         $size = (int) $db->value('SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?', [addcslashes($db->prefix, '_%') . '%']);
         [$clockState, $clockInfo] = self::clock($siteSettings->get('time_zone'), date_default_timezone_get(), intdiv((int) date('Z'), 60),
             (int) $db->value('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())'));

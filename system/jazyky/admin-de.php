@@ -9560,4 +9560,6 @@ return [
     'a newer version is waiting – days: %d' => 'eine neuere Version wartet – Tage: %d',
     'Saved on %s (days since then: %d)' => 'Gesichert am %s (Tage seither: %d)',
     'Things waiting on the sites: %d, urgent: %d.' => 'Wartende Punkte auf den Websites: %d, davon dringend: %d.',
+    'version %d – ahead of this release (%d); nothing to do' => 'Version %d – neuer als dieses Release (%d); nichts zu tun',
+    'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'Das Update von Version %s auf %s wurde beim Zurücksetzen auf Version %s abgebrochen, daher sehen Besucher die Wartungsseite – starten Sie es unter Einstellungen → Backups und Updates erneut.',
 ];

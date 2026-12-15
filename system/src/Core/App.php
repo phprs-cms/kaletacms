@@ -40,9 +40,25 @@ final class App
         // except the lock of a rollback that could not put every file back, 3.19.1 N88: it stays until a person removes it);
         // the dictionary is not loaded here yet, so a short English sentence follows the Czech text
         $lock = KALETA_ROOT . '/storage/udrzba.lock';
-        if (is_file($lock) && (time() - (int) filemtime($lock) < 600 || \Kaleta\Core\Updater::restoreFailed($lock) !== null) && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin.php') {
+        $stuck = is_file($lock) ? \Kaleta\Core\Updater::restoreFailed($lock) : null;
+        if (is_file($lock) && (time() - (int) filemtime($lock) < 600 || $stuck !== null) && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin.php') {
+            // 4.0.12: a rollback that keeps the site in maintenance for good is still reported – the cron address (with its token)
+            // runs the two reporting jobs and nothing else (Core\MaintenanceReport); a running update (no mark) none, a visit none
+            $report = null;
+            if ($stuck !== null && class_exists(\Kaleta\Core\MaintenanceReport::class)) {
+                try {
+                    $report = \Kaleta\Core\MaintenanceReport::forRequest($file);
+                } catch (\Throwable) {
+                    $report = null; // files of two releases: the maintenance page as always
+                }
+            }
             http_response_code(503);
             header('Retry-After: 60');
+            if ($report !== null) {
+                header('Content-Type: text/plain; charset=utf-8');
+                header('Cache-Control: no-store');
+                exit($report);
+            }
             header('Content-Type: text/html; charset=utf-8');
             // the site language is not known yet: Czech on purpose only for visitors with Czech or Slovak in the browser (as the error page)
             [$lang, $title, $heading, $help] = preg_match('/^\s*(cs|sk)\b/i', (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''))
