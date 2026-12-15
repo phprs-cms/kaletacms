@@ -322,6 +322,17 @@ u404_reset; U404_GOT="$(u404_install "$U404_C" back:system/src/Core/Slug.php)/$(
 expect "4.0.12: a killed rollback with release A complete again: the cron address removes what C added and opens the site" \
   "$U404_GOT|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")|$(u404_site | cut -d'|' -f1-3,5)|$([ -e "$U404_STAMP" ] && echo stamp || echo -)" \
   "killed/MAINTENANCE update_check: the update to $U404_C needs nothing more|503|200|$U404_A|A|no note|open|-"
+# … but a third release uploaded over FTP while the mark holds: its system/bootstrap.php arrived, one file is still C's. Nothing
+# says which release the site is, so the cron address keeps the lock, the note and the originals; once every file is B's it opens
+u404_unzip_b() { (cd "$U404_SITE" && php -r '$zip = new ZipArchive(); $zip->open($argv[1]); $zip->extractTo("."); $zip->close();' -- "$U404_DIR/channel/$U404_B.zip"); }
+u404_reset; U404_GOT="$(u404_install "$U404_C" back:system/src/Core/Slug.php)"; u404_unzip_b; printf '// release C\n' >> "$U404_SITE/system/src/Core/Slug.php"; rm -f "$U404_STAMP"
+U404_GOT="$U404_GOT/$(u404_cron u404-cron | sed 's/, alerts: [^|]*//')|$(u404_site | cut -d'|' -f1,3,5)|$(find "$U404_SITE/storage/cache" -maxdepth 1 -name 'aktualizace-*-puvodni' | wc -l | tr -d ' ')"
+expect "4.0.12: a killed rollback, then release B uploaded while the mark holds and one file still C's: the cron address reports it and leaves the lock, the note and the originals" \
+  "$U404_GOT" "killed/MAINTENANCE update_check: the update to $U404_C was cut off, reported|503|$U404_B|rollback|lock|1"
+u404_unzip_b; rm -f "$U404_STAMP"
+U404_GOT="$(u404_cron u404-cron | sed 's/, alerts: [^|]*//')|$(curl -s -o /dev/null -w '%{http_code}' "$U404/")|$(u404_site | cut -d'|' -f1,3,5)|$([ -e "$U404_SITE/image/u404-added-c.txt" ] && echo added-c || echo -)"
+expect "4.0.12: … the upload complete: the next report finds every file B's, removes what C added and opens the site" \
+  "$U404_GOT" "MAINTENANCE update_check: the update to $U404_C needs nothing more|503|200|$U404_B|no note|open|-"
 
 # a note that cannot be read, or names a folder that is not the updater's, changes nothing on a working site
 u404_reset; mkdir -p "$U404_SITE/storage/zalohy/u404"; echo keep > "$U404_SITE/storage/zalohy/u404/x"; U404_GOT=""

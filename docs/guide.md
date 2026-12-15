@@ -1053,8 +1053,10 @@ Without a connection to the storage the manual way still works: upload `kaleta-�
 e-mail, and System status and Backups and updates name both versions. Run the update again: it finishes the installation,
 and if it fails, the site goes back to the last complete version. When the server cuts off that return too, visitors see the
 maintenance page until the next complete update: the cron address still reports it (an event, and the alert e-mail when alert
-e-mails are on) and the dashboard says it first (4.0.12). Uploading an older release over FTP after a cut-off update is safe
-from 4.0.12 on – the site never runs the migrations the newer release left in the folder, and removes its files.
+e-mails are on) and the dashboard says it first (4.0.12); the site opens by itself only once every file is verifiably one
+release's. Uploading an older release over FTP after a cut-off update is safe when the release you upload is 4.0.12 or newer –
+the site never runs the migrations the newer release left in the folder, and once the upload is complete it removes the files
+the newer release added.
 
 **A new major version (3.61 → 4.0)** never installs itself. Update to 3.61 first – 4.0 installs only over it – and let it finish
 updating the database. Then Settings → Backups and updates shows what 4.0 changes: read it, tick **I have read what

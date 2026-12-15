@@ -12,6 +12,8 @@ namespace Kaleta\Core;
  * While that mark holds, the cron address (/ulohy or /tasks with the right tasks_token) runs exactly two things, at most once
  * per EVERY seconds: InterruptedUpdate::watch() (records update.interrupted once, or – when every file is verifiably the
  * installed release's – finishes and opens the site) and Alerts::run() (the alert e-mail, only when alert e-mails are on).
+ * The e-mail gets one attempt: when the mail server refuses it, it waits in the mail queue (ka_posta), whose job does not run
+ * here, until the site opens or an administrator's request runs the background jobs – the dashboard says it first meanwhile.
  * No other job, no migrations, no add-ons (the registry is never booted, so Events::record dispatches to none), no mail queue.
  * A visit never triggers it. The site may hold files of two releases here, so only methods whose signatures are stable since
  * 4.0.4 are called, App::boot guards with class_exists and catches every \Throwable.
@@ -20,7 +22,7 @@ final class MaintenanceReport
 {
     /**
      * When the last report ran (its time). Not "aktualizace-*" (the clean-up's names). InterruptedUpdate::remove() deletes
-     * the same path by its own literal: files are copied alphabetically, so a class must not need this one to exist.
+     * the same path by its own literal: an update may be cut off before this file is written, so a class must not need it.
      */
     public const string STAMP = KALETA_ROOT . '/storage/cache/udrzba-hlaseni';
 
@@ -55,6 +57,7 @@ final class MaintenanceReport
         }
         error_reporting(E_ALL);
         ini_set('display_errors', '0');
+        @set_time_limit(90); // as the cron address of a running site: every core file is hashed, then the mail server waits
         set_error_handler(App::handleError(...));
         try {
             $app = new App(require $configFile, $request);

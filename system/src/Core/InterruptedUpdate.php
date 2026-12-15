@@ -166,7 +166,9 @@ final class InterruptedUpdate
      *   the database is up to date. Except when the update was going back – then only the signed list of files decides.
      * - It says the old version: complete when every file matches its signed list (nothing was written yet, everything went
      *   back, or somebody uploaded the release over FTP). .htaccess may be the owner's own, so it must be the original one.
-     * - It says another version: somebody uploaded that one since, the note is out of date.
+     * - It says another version: somebody uploaded that one since, the note is out of date – 4.0.12: unless a rollback's
+     *   maintenance mark still holds the site (Updater::restoreFailed); then only the signed list of that version decides, so an
+     *   upload still under way never opens the site or loses the originals (the only full copy of the old version).
      *
      * @return array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string}|null
      */
@@ -183,7 +185,7 @@ final class InterruptedUpdate
             $original = dirname(self::FILE) . '/' . $note['folder'] . '/.htaccess';
             $complete = (!is_file($original) || (is_file(KALETA_ROOT . '/.htaccess') && hash_file('sha256', $original) === hash_file('sha256', KALETA_ROOT . '/.htaccess'))) && self::filesMatch();
         } else {
-            $complete = true;
+            $complete = Updater::restoreFailed() === null || self::filesMatch();
         }
 
         return $complete ? null : $note;
@@ -294,7 +296,10 @@ final class InterruptedUpdate
             return 'an update is running';
         }
         $note = self::read();
-        $complete = $note !== null && self::unfinished($app->settings()) === null;
+        // 4.0.12: while a rollback's maintenance mark holds the site (the cron address reaches this then, Core\MaintenanceReport),
+        // nothing is finished – the lock lifted, the originals deleted – unless every core file is verifiably the installed
+        // release's, whatever the note says (a note written before the mark, or one whose "from" was wrong)
+        $complete = $note !== null && self::unfinished($app->settings()) === null && (Updater::restoreFailed() === null || self::filesMatch());
         // 4.0.10: a rollback cut off before it put system/bootstrap.php back keeps visitors and the administration from the
         // migrations (filesUnfinished). When the files on disk are now the complete new release (somebody uploaded it and deleted
         // the maintenance mark), nothing else would ever lift that: the update goes on as one cut off before its database changes
@@ -389,7 +394,9 @@ final class InterruptedUpdate
      * The site is complete after all: what the killed update had left to do. Files it added that the installed release does
      * not have go (and, on the new version, the files only the old one had), then the maintenance lock, the note and the originals.
      * 4.0.12: also when a third version is on disk (uploaded over FTP since, which overwrites but never deletes) – the files the
-     * cut-off release added, its migrations among them, are not that release's and go, when its own signed list says so.
+     * cut-off release added, its migrations among them, go when they are not in the signed list on disk and that list is the
+     * third version's. Best effort: a list not uploaded yet leaves them (the migration ceiling keeps them from running anyway).
+     * PHP's cache of compiled files is reset at the end, as after a rollback: the site may open here with classes deleted.
      *
      * @param array{from: string, to: string, folder: string, time: int, phase: string, created: list<string>, mark: string} $note
      */
@@ -415,6 +422,9 @@ final class InterruptedUpdate
             if ($db !== null) {
                 Events::record($db, 'update.applied', 'info', t('Version %s was installed (from %s).', $note['to'], $note['from']), ['version' => $note['to'], 'from' => $note['from']]);
             }
+        }
+        if (function_exists('opcache_reset')) {
+            @opcache_reset(); // with opcache.validate_timestamps=0 the cached code of the other release would outlive its files
         }
     }
 

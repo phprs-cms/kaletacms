@@ -40,16 +40,20 @@ final class App
         // except the lock of a rollback that could not put every file back, 3.19.1 N88: it stays until a person removes it);
         // the dictionary is not loaded here yet, so a short English sentence follows the Czech text
         $lock = KALETA_ROOT . '/storage/udrzba.lock';
-        $stuck = is_file($lock) ? \Kaleta\Core\Updater::restoreFailed($lock) : null;
-        if (is_file($lock) && (time() - (int) filemtime($lock) < 600 || $stuck !== null) && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin.php') {
+        // the mark is read here by its literal (Updater::RESTORE_FAILED_MARK), not through Updater: a request during an update
+        // must not load Updater.php, which may be half written right now
+        $marked = static fn (): bool => str_starts_with((string) @file_get_contents($lock, false, null, 0, 32), 'kaleta-restore-failed');
+        if (is_file($lock) && (($fresh = time() - (int) filemtime($lock) < 600) || $marked()) && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin.php') {
             // 4.0.12: a rollback that keeps the site in maintenance for good is still reported – the cron address (with its token)
             // runs the two reporting jobs and nothing else (Core\MaintenanceReport); a running update (no mark) none, a visit none
             $report = null;
-            if ($stuck !== null && class_exists(\Kaleta\Core\MaintenanceReport::class)) {
+            if (isset($_GET['token']) && (!$fresh || $marked())) {
                 try {
-                    $report = \Kaleta\Core\MaintenanceReport::forRequest($file);
+                    if (class_exists(\Kaleta\Core\MaintenanceReport::class)) {
+                        $report = \Kaleta\Core\MaintenanceReport::forRequest($file);
+                    }
                 } catch (\Throwable) {
-                    $report = null; // files of two releases: the maintenance page as always
+                    $report = null; // files of two releases (or one half written): the maintenance page as always
                 }
             }
             http_response_code(503);
