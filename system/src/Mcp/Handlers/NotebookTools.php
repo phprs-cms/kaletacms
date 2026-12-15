@@ -94,7 +94,7 @@ trait NotebookTools
 
         // 4.0.11: the note is gone already – a failing count must not hide that (a retry would say "not found"); logged, the count left out
         try {
-            $count = Notebook::summary($this->app->db())['count'];
+            $count = (int) $this->app->db()->value('SELECT COUNT(*) FROM {notebook}'); // not summary(), which answers 0 on a failure
         } catch (\Throwable $e) {
             \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
 

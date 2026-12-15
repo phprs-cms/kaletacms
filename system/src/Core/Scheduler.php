@@ -165,11 +165,14 @@ final class Scheduler
                 return $done['filled'] === 0 && !$done['left'] ? 'nothing to do' : 'normalised ' . $done['filled'] . ($done['left'] ? ', more left' : '');
             },
             'cleanup' => function (App $app, string $source): string {
-                Notifications::purgePersonalData($app, $source === 'cron'); // from cron on every run, on visits once a day
-                Events::prune($app->db());
-                Firewall::cleanUp($app->db());
-                ImportLayout::prune($app->db()); // 3.33 review L4: a rebuilt page is never hashed again
-                InterruptedUpdate::cleanUp(); // 4.0.4: folders and packages a killed update left more than a day ago
+                // 4.0.11: each step runs even when one before it fails (a failing retention no longer skips the rest); the job still fails
+                Notifications::runEach([
+                    fn () => Notifications::purgePersonalData($app, $source === 'cron'), // from cron on every run, on visits once a day
+                    fn () => Events::prune($app->db()),
+                    fn () => Firewall::cleanUp($app->db()),
+                    fn () => ImportLayout::prune($app->db()), // 3.33 review L4: a rebuilt page is never hashed again
+                    fn () => InterruptedUpdate::cleanUp(), // 4.0.4: folders and packages a killed update left more than a day ago
+                ]);
 
                 return 'ok';
             },

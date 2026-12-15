@@ -7,7 +7,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ## 4.0.11 – the store map in every language, error messages that no longer hide, and counts that read right for one (15 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.10. A real
-database failure behind Claude's notebook, the personal-data search or the social post drafts now answers an error
+database failure behind `read_notebook`, the personal-data search or preparing social post drafts now answers an error
 instead of an empty result.
 
 1. **The Store locator's map appears on pages in other languages.** On a page of a language version (`/en/…`) the map
