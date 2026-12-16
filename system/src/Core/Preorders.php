@@ -1,0 +1,769 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaleta\Core;
+
+use Kaleta\Builder\Collections;
+use Kaleta\Builder\Elements\Form;
+use Kaleta\Front\Company;
+
+/**
+ * Pre-orders for pickup (4.0.13): a restaurant, a bakery, a butcher. The visitor picks dishes of a collection (the menu,
+ * a number field holds the price), a day and a pickup slot, leaves a name, phone and e-mail and pays at the counter –
+ * by card, QR payment or cash. Nothing is paid online. The kitchen sees the day in Workspace → Pre-orders.
+ *
+ *  - The menu is a collection the site already has (setting preorder_collection, price field preorder_price_field):
+ *    visible items with a price are offered, grouped by their first category. An order copies the names and prices.
+ *  - Pickup slots follow the site's opening hours (Core\Hours, exceptions included), or an own week in preorder_hours
+ *    written the same way; every preorder_slot_minutes from the opening, at most preorder_capacity orders each.
+ *  - A day is orderable until preorder_cutoff_time on the day before (23:59 = until midnight); never today, at most
+ *    preorder_horizon_days ahead. The pure functions (slots(), deadline(), orderable()) are tested without a database.
+ *  - Placing an order (place()) locks the row of its slot in ka_preorder_slots and counts again, so two visitors never
+ *    both get the last place.
+ *  - Packaging (boxes, bags) is not priced on the web: the counter counts it at pickup and adds it to what is paid
+ *    (hand()). The payment is recorded with the hand-out, so the day ends with a cash, card and QR total.
+ *  - An order is personal data: it follows the enquiry retention (purge()), like bookings.
+ */
+final class Preorders
+{
+    /** status => label (admin, translated with t()) */
+    public const array STATUSES = ['new' => 'New', 'preparing' => 'Preparing', 'ready' => 'Ready', 'handed' => 'Handed out', 'no_show' => 'Not collected', 'cancelled' => 'Cancelled'];
+
+    /** Statuses the kitchen may set by hand on a running order (hand() and cancel() have their own steps). */
+    public const array KITCHEN_STATUSES = ['new', 'preparing', 'ready'];
+
+    /** method => label */
+    public const array PAYMENTS = ['card' => 'Card', 'qr' => 'QR payment', 'cash' => 'Cash'];
+
+    /** The settings with their defaults (Settings::DEFAULTS has the same). */
+    public const array SETTINGS = ['preorder_collection' => '', 'preorder_price_field' => 'cena', 'preorder_hours' => '', 'preorder_slot_minutes' => 30,
+        'preorder_capacity' => 3, 'preorder_cutoff_time' => '23:59', 'preorder_horizon_days' => 14, 'preorder_payments' => 'card,qr,cash',
+        'preorder_paused' => 0, 'preorder_currency' => 'Kč', 'preorder_account' => '', 'preorder_kitchen_email' => '', 'preorder_no_show_minutes' => 30];
+
+    /** At most this many pieces of one dish and this many different dishes in one order. */
+    public const int MAX_QUANTITY = 50;
+    public const int MAX_LINES = 60;
+
+    public const string DAY_PATTERN = '/^\d{4}-\d{2}-\d{2}$/D';
+    public const string TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/D';
+
+    /** The feature is on (Core\Extensions 'preorders'): off, the admin module, the element and the public addresses are gone. */
+    public static function isOn(Settings $settings): bool
+    {
+        return Extensions::isEnabled($settings, 'preorders');
+    }
+
+    /* ---------- the menu ---------- */
+
+    /**
+     * The collection that is the menu, null when none is set or it no longer exists.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function collection(App $app): ?array
+    {
+        $slug = $app->settings()->get('preorder_collection');
+
+        return $slug === '' ? null : Collections::bySlug($app->db(), $slug);
+    }
+
+    /**
+     * The dishes on offer, grouped by their first category in the order of the administration: visible items of the
+     * menu collection in the site language with a price above zero.
+     *
+     * @return list<array{group: string, items: list<array{id: int, name: string, description: string, price: float, allergens: string}>}>
+     */
+    public static function menu(App $app, string $language = ''): array
+    {
+        $collection = self::collection($app);
+        if ($collection === null) {
+            return [];
+        }
+        $priceField = $app->settings()->get('preorder_price_field');
+        [$items] = Collections::items($app->db(), (int) $collection['idk'], $language, Collections::MAX_ITEMS);
+        $groups = self::categoryNames($app->db(), (int) $collection['idk'], array_map(fn (array $i): int => (int) $i['idp'], $items), $language);
+        $out = [];
+        foreach ($items as $item) {
+            $price = Form::price($item['data'][$priceField] ?? '');
+            if ($price <= 0) {
+                continue;
+            }
+            [$order, $group] = $groups[(int) $item['idp']] ?? [PHP_INT_MAX, ''];
+            $out[$order . "\0" . $group][] = ['id' => (int) $item['idp'], 'name' => (string) $item['nazev'], 'description' => self::text($item['data']['popis'] ?? ''),
+                'price' => $price, 'allergens' => self::text($item['data']['alergeny'] ?? '')];
+        }
+        ksort($out, SORT_NATURAL);
+        $result = [];
+        foreach ($out as $key => $list) {
+            $result[] = ['group' => (string) substr((string) $key, (int) strpos((string) $key, "\0") + 1), 'items' => $list];
+        }
+
+        return $result;
+    }
+
+    /**
+     * The first category of each item: [sort order of the category, its name].
+     *
+     * @param list<int> $ids
+     * @return array<int, array{0: int, 1: string}>
+     */
+    private static function categoryNames(Db $db, int $idk, array $ids, string $language): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $rows = $db->all('SELECT ic.idp, c.sort_order, COALESCE(tl.name, td.name, \'\') AS name FROM {collection_item_categories} ic
+            JOIN {collection_categories} c ON c.id = ic.category_id AND c.idk = ? AND c.visible = 1
+            LEFT JOIN {collection_category_texts} tl ON tl.category_id = c.id AND tl.language = ?
+            LEFT JOIN {collection_category_texts} td ON td.category_id = c.id AND td.language = \'\'
+            WHERE ic.idp IN (' . implode(',', array_map(intval(...), $ids)) . ') ORDER BY c.sort_order, c.id', [$idk, $language]);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['idp']] ??= [(int) $r['sort_order'], (string) $r['name']];
+        }
+
+        return $out;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? trim(strip_tags((string) $value)) : '';
+    }
+
+    /* ---------- days and slots (pure) ---------- */
+
+    /**
+     * The slot starts of one day: every $minutes from each opening while the whole slot fits before the closing.
+     *
+     * @param list<array{0: string, 1: string}> $ranges [opens, closes] "HH:MM"
+     * @return list<string> "HH:MM"
+     */
+    public static function slots(array $ranges, int $minutes): array
+    {
+        $minutes = max(5, min(240, $minutes));
+        $out = [];
+        foreach ($ranges as [$from, $to]) {
+            $start = self::minute($from);
+            $end = self::minute($to === '00:00' ? '24:00' : $to);
+            for ($m = $start; $m + $minutes <= $end; $m += $minutes) {
+                $out[] = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+            }
+        }
+        $out = array_values(array_unique($out));
+        sort($out);
+
+        return $out;
+    }
+
+    private static function minute(string $time): int
+    {
+        [$h, $m] = array_map(intval(...), explode(':', $time) + [1 => '0']);
+
+        return $h * 60 + $m;
+    }
+
+    /** The last moment to order for a day: the cut-off time on the day before (23:59 means until 23:59:59). */
+    public static function deadline(string $day, string $cutoff): \DateTimeImmutable
+    {
+        $cutoff = preg_match(self::TIME_PATTERN, $cutoff) ? $cutoff : '23:59';
+
+        return new \DateTimeImmutable(date('Y-m-d', strtotime($day . ' -1 day')) . ' ' . $cutoff . ':59');
+    }
+
+    /** May a visitor still order for this day: after today, before its deadline, within the horizon. */
+    public static function orderable(string $day, \DateTimeImmutable $now, string $cutoff, int $horizonDays): bool
+    {
+        if (!preg_match(self::DAY_PATTERN, $day) || $day <= $now->format('Y-m-d')) {
+            return false;
+        }
+        if ($day > $now->modify('+' . max(1, $horizonDays) . ' days')->format('Y-m-d')) {
+            return false;
+        }
+
+        return $now <= self::deadline($day, $cutoff);
+    }
+
+    /* ---------- days and slots (with the site) ---------- */
+
+    /**
+     * The week of pickup: the own hours in preorder_hours, otherwise the site's opening hours.
+     *
+     * @return array<string, list<array{0: string, 1: string}>>
+     */
+    public static function week(Settings $s): array
+    {
+        $own = trim($s->get('preorder_hours'));
+        if ($own === '') {
+            return Hours::week($s);
+        }
+        $week = array_fill_keys(Hours::DAYS, []);
+        foreach (Hours::parseOpeningHours($own, Language::defaults($s)) ?? [] as $row) {
+            foreach ($row['dny'] as $day) {
+                $week[$day][] = [$row['od'], $row['do']];
+            }
+        }
+
+        return $week;
+    }
+
+    /**
+     * The slots of one day with how many orders each already has (cancelled ones free their place).
+     *
+     * @return array<string, int> "HH:MM" => orders
+     */
+    public static function dayLoad(App $app, string $day): array
+    {
+        $s = $app->settings();
+        $hours = Hours::day(self::week($s), Hours::exceptions($app->db(), true), new \DateTimeImmutable($day));
+        $load = array_fill_keys(self::slots($hours['ranges'], $s->int('preorder_slot_minutes')), 0);
+        foreach ($app->db()->all("SELECT pickup_time, COUNT(*) AS n FROM {preorders} WHERE pickup_day = ? AND status <> 'cancelled' GROUP BY pickup_time", [$day]) as $r) {
+            $load[(string) $r['pickup_time']] = (int) $r['n']; // an order outside today's hours (the hours changed) still counts
+        }
+        ksort($load);
+
+        return $load;
+    }
+
+    /**
+     * The days a visitor may choose from now on: each with its slots and the free places, closed days included (shown
+     * as closed). Empty while the pre-orders are paused or the menu is not set.
+     *
+     * @return list<array{day: string, open: bool, slots: array<string, int>}> slot => free places
+     */
+    public static function days(App $app, ?\DateTimeImmutable $now = null): array
+    {
+        $s = $app->settings();
+        if ($s->bool('preorder_paused') || self::collection($app) === null) {
+            return [];
+        }
+        $now ??= new \DateTimeImmutable(Clock::now());
+        $capacity = max(1, $s->int('preorder_capacity'));
+        $out = [];
+        for ($i = 1; $i <= max(1, $s->int('preorder_horizon_days')); $i++) {
+            $day = $now->modify('+' . $i . ' days')->format('Y-m-d');
+            if (!self::orderable($day, $now, $s->get('preorder_cutoff_time'), $s->int('preorder_horizon_days'))) {
+                continue;
+            }
+            $free = [];
+            foreach (self::dayLoad($app, $day) as $time => $n) {
+                $free[$time] = max(0, $capacity - $n);
+            }
+            $out[] = ['day' => $day, 'open' => $free !== [], 'slots' => $free];
+        }
+
+        return $out;
+    }
+
+    /** The payment methods the site accepts at pickup, in the order of PAYMENTS. @return list<string> */
+    public static function payments(Settings $s): array
+    {
+        $on = explode(',', $s->get('preorder_payments'));
+        $list = array_values(array_filter(array_keys(self::PAYMENTS), fn (string $p): bool => in_array($p, $on, true)));
+
+        return $list === [] ? ['cash'] : $list;
+    }
+
+    /* ---------- placing an order ---------- */
+
+    /**
+     * Places an order. $input: day, time, items (item id => quantity), name, email, phone, note, payment, language, source.
+     * Returns [order, null] or [null, error code]: day, time, items, name, email, phone, payment, paused, full.
+     *
+     * @param array<string, mixed> $input
+     * @return array{0: ?array<string, mixed>, 1: ?string}
+     */
+    public static function place(App $app, array $input, ?\DateTimeImmutable $now = null): array
+    {
+        $s = $app->settings();
+        $db = $app->db();
+        if ($s->bool('preorder_paused')) {
+            return [null, 'paused'];
+        }
+        $now ??= new \DateTimeImmutable(Clock::now());
+        $day = (string) ($input['day'] ?? '');
+        $time = (string) ($input['time'] ?? '');
+        if (!self::orderable($day, $now, $s->get('preorder_cutoff_time'), $s->int('preorder_horizon_days'))) {
+            return [null, 'day'];
+        }
+        if (!preg_match(self::TIME_PATTERN, $time) || !array_key_exists($time, self::dayLoad($app, $day))) {
+            return [null, 'time'];
+        }
+        $lines = self::lines($app, is_array($input['items'] ?? null) ? $input['items'] : [], (string) ($input['language'] ?? ''));
+        if ($lines === []) {
+            return [null, 'items'];
+        }
+        $name = mb_substr(trim(strip_tags((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) ($input['name'] ?? '')))), 0, 150);
+        if ($name === '') {
+            return [null, 'name'];
+        }
+        $email = trim((string) ($input['email'] ?? ''));
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return [null, 'email'];
+        }
+        $phone = trim((string) ($input['phone'] ?? ''));
+        if (!preg_match('/^[+()\d\s\/.-]{6,30}$/', $phone)) {
+            return [null, 'phone'];
+        }
+        $payment = (string) ($input['payment'] ?? '');
+        if (!in_array($payment, self::payments($s), true)) {
+            return [null, 'payment'];
+        }
+        $token = bin2hex(random_bytes(16));
+        $capacity = max(1, $s->int('preorder_capacity'));
+        $result = $db->transaction(function (Db $db) use ($day, $time, $capacity, $lines, $name, $email, $phone, $payment, $input, $token): array {
+            $db->run('INSERT IGNORE INTO {preorder_slots} (pickup_day, pickup_time) VALUES (?, ?)', [$day, $time]);
+            $db->one('SELECT pickup_day FROM {preorder_slots} WHERE pickup_day = ? AND pickup_time = ? FOR UPDATE', [$day, $time]);
+            $taken = (int) $db->value("SELECT COUNT(*) FROM {preorders} WHERE pickup_day = ? AND pickup_time = ? AND status <> 'cancelled'", [$day, $time]);
+            if ($taken >= $capacity) {
+                return [null, 'full'];
+            }
+            $at = Clock::now();
+            $row = ['pickup_day' => $day, 'pickup_time' => $time, 'status' => 'new', 'name' => $name, 'email' => mb_substr($email, 0, 190), 'phone' => mb_substr($phone, 0, 40),
+                'note' => mb_substr(trim(strip_tags((string) ($input['note'] ?? ''))), 0, 1000), 'payment' => $payment,
+                'food_total' => number_format(array_sum(array_map(fn (array $l): float => $l['price'] * $l['quantity'], $lines)), 2, '.', ''),
+                'token_hash' => hash('sha256', $token), 'language' => Language::offeredOrDefault($input['language'] ?? ''),
+                'source' => mb_substr((string) ($input['source'] ?? ''), 0, 255), 'created_at' => $at, 'updated_at' => $at];
+            $id = $db->insert('preorders', $row);
+            foreach ($lines as $l) {
+                $db->insert('preorder_items', ['preorder_id' => $id, 'item_id' => $l['id'], 'name' => $l['name'], 'price' => number_format($l['price'], 2, '.', ''), 'quantity' => $l['quantity']]);
+            }
+            $db->insert('preorder_log', ['preorder_id' => $id, 'created_at' => $at, 'user_id' => null, 'action' => 'created', 'detail' => '']);
+
+            return [$id, null];
+        });
+        if ($result[0] === null) {
+            return $result;
+        }
+        $order = self::find($db, (int) $result[0]);
+        if ($order === null) {
+            return [null, 'full'];
+        }
+        $order['token'] = $token;
+        Events::record($db, 'preorder.created', 'info', t('A pre-order came in for %s', self::when($order)), ['preorder' => (int) $order['id']]); // never the customer
+        self::sendConfirmation($app, $order);
+
+        return [$order, null];
+    }
+
+    /**
+     * The ordered dishes checked against the menu: only dishes on offer, whole quantities 1–MAX_QUANTITY, the name and
+     * price of the menu (never of the request).
+     *
+     * @param array<mixed> $wanted item id => quantity
+     * @return list<array{id: int, name: string, price: float, quantity: int}>
+     */
+    public static function lines(App $app, array $wanted, string $language = ''): array
+    {
+        $offer = [];
+        foreach (self::menu($app, Language::offeredOrDefault($language) === Language::defaults($app->settings()) ? '' : $language) as $group) {
+            foreach ($group['items'] as $item) {
+                $offer[$item['id']] = $item;
+            }
+        }
+        $out = [];
+        foreach ($wanted as $id => $quantity) {
+            $id = (int) $id;
+            $quantity = is_numeric($quantity) ? (int) $quantity : 0;
+            if (!isset($offer[$id]) || $quantity < 1) {
+                continue;
+            }
+            $out[] = ['id' => $id, 'name' => $offer[$id]['name'], 'price' => $offer[$id]['price'], 'quantity' => min(self::MAX_QUANTITY, $quantity)];
+            if (count($out) >= self::MAX_LINES) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /* ---------- reading ---------- */
+
+    /** One order with its dishes; null when it does not exist. @return array<string, mixed>|null */
+    public static function find(Db $db, int $id): ?array
+    {
+        $order = $id > 0 ? $db->one('SELECT * FROM {preorders} WHERE id = ?', [$id]) : null;
+        if ($order === null) {
+            return null;
+        }
+        $order['items'] = $db->all('SELECT item_id, name, price, quantity FROM {preorder_items} WHERE preorder_id = ? ORDER BY id', [$id]);
+
+        return $order;
+    }
+
+    /** The order of a customer's token (the cancel link). @return array<string, mixed>|null */
+    public static function byToken(Db $db, string $token): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $token)) {
+            return null;
+        }
+        $id = $db->value('SELECT id FROM {preorders} WHERE token_hash = ?', [hash('sha256', $token)]);
+
+        return $id === null ? null : self::find($db, (int) $id);
+    }
+
+    /**
+     * The orders of one day by slot, with their dishes; cancelled ones only when asked for.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function ofDay(Db $db, string $day, bool $cancelledToo = false): array
+    {
+        if (!preg_match(self::DAY_PATTERN, $day)) {
+            return [];
+        }
+        $orders = $db->all('SELECT * FROM {preorders} WHERE pickup_day = ?' . ($cancelledToo ? '' : " AND status <> 'cancelled'") . ' ORDER BY pickup_time, id', [$day]);
+        if ($orders === []) {
+            return [];
+        }
+        $items = [];
+        foreach ($db->all('SELECT preorder_id, item_id, name, price, quantity FROM {preorder_items} WHERE preorder_id IN (' . implode(',', array_map(fn (array $o): int => (int) $o['id'], $orders)) . ') ORDER BY id') as $i) {
+            $items[(int) $i['preorder_id']][] = $i;
+        }
+        foreach ($orders as &$o) {
+            $o['items'] = $items[(int) $o['id']] ?? [];
+        }
+
+        return $orders;
+    }
+
+    /**
+     * What the kitchen makes on a day: every dish with its total quantity and how many of it are handed out already.
+     *
+     * @param list<array<string, mixed>> $orders ofDay()
+     * @return list<array{name: string, quantity: int, handed: int}>
+     */
+    public static function prepList(array $orders): array
+    {
+        $out = [];
+        foreach ($orders as $o) {
+            if (in_array($o['status'], ['cancelled', 'no_show'], true)) {
+                continue;
+            }
+            foreach ($o['items'] as $i) {
+                $key = (string) $i['name'];
+                $out[$key] ??= ['name' => $key, 'quantity' => 0, 'handed' => 0];
+                $out[$key]['quantity'] += (int) $i['quantity'];
+                if ($o['status'] === 'handed') {
+                    $out[$key]['handed'] += (int) $i['quantity'];
+                }
+            }
+        }
+        usort($out, fn (array $a, array $b): int => [$b['quantity'], $a['name']] <=> [$a['quantity'], $b['name']]);
+
+        return $out;
+    }
+
+    /**
+     * The numbers of a day: orders, handed out, food by chosen payment, what was taken by each method (packaging included).
+     *
+     * @param list<array<string, mixed>> $orders ofDay()
+     * @return array{orders: int, handed: int, food: float, chosen: array<string, float>, taken: array<string, float>, packaging: float}
+     */
+    public static function totals(array $orders): array
+    {
+        $t = ['orders' => 0, 'handed' => 0, 'food' => 0.0, 'chosen' => array_fill_keys(array_keys(self::PAYMENTS), 0.0), 'taken' => array_fill_keys(array_keys(self::PAYMENTS), 0.0), 'packaging' => 0.0];
+        foreach ($orders as $o) {
+            if ($o['status'] === 'cancelled') {
+                continue;
+            }
+            $t['orders']++;
+            $t['food'] += (float) $o['food_total'];
+            $t['chosen'][(string) $o['payment']] = ($t['chosen'][(string) $o['payment']] ?? 0.0) + (float) $o['food_total'];
+            if ($o['status'] === 'handed') {
+                $t['handed']++;
+                $t['taken'][(string) $o['paid_by']] = ($t['taken'][(string) $o['paid_by']] ?? 0.0) + (float) $o['paid_total'];
+                $t['packaging'] += (float) $o['packaging'];
+            }
+        }
+
+        return $t;
+    }
+
+    /** "Thu 17 Dec, 12:30–13:00" in the current language. */
+    public static function when(array $order, int $minutes = 0): string
+    {
+        $start = (string) $order['pickup_day'] . ' ' . (string) $order['pickup_time'];
+        $end = date('H:i', (int) strtotime($start . ' +' . ($minutes > 0 ? $minutes : 30) . ' minutes'));
+
+        return format_date($start, true) . '–' . $end;
+    }
+
+    /** The order number people say at the counter: at least four digits. */
+    public static function number(array $order): string
+    {
+        return str_pad((string) (int) $order['id'], 4, '0', STR_PAD_LEFT);
+    }
+
+    public static function money(float|string|null $amount, Settings $s): string
+    {
+        return Form::money((float) $amount, $s->get('preorder_currency'));
+    }
+
+    /* ---------- the kitchen and the counter ---------- */
+
+    /** A running order goes to new, preparing or ready. */
+    public static function setStatus(App $app, array $order, string $status): bool
+    {
+        if (!in_array($status, self::KITCHEN_STATUSES, true) || !in_array($order['status'], self::KITCHEN_STATUSES, true) || $order['status'] === $status) {
+            return false;
+        }
+        $done = $app->db()->run('UPDATE {preorders} SET status = ?, updated_at = ? WHERE id = ? AND status = ?', [$status, Clock::now(), (int) $order['id'], (string) $order['status']])->rowCount() > 0;
+        if ($done) {
+            self::log($app, (int) $order['id'], 'status', $status);
+        }
+
+        return $done;
+    }
+
+    /**
+     * Hands an order out at the counter: the packaging counted now is added to the food, the payment is recorded.
+     * Returns null, or the reason it was not handed out.
+     */
+    public static function hand(App $app, array $order, string $packaging, string $paidBy): ?string
+    {
+        if (!in_array($order['status'], [...self::KITCHEN_STATUSES, 'no_show'], true)) {
+            return 'This order is not waiting to be handed out.';
+        }
+        if (!isset(self::PAYMENTS[$paidBy])) {
+            return 'Choose how the customer paid.';
+        }
+        $amount = Form::price($packaging);
+        if ($amount < 0 || $amount > 100000 || (trim($packaging) !== '' && !is_numeric(str_replace([' ', "\u{a0}", ','], ['', '', '.'], $packaging)))) {
+            return 'Enter the packaging as an amount, for example 45.';
+        }
+        $paid = (float) $order['food_total'] + $amount;
+        $at = Clock::now();
+        $done = $app->db()->run("UPDATE {preorders} SET status = 'handed', packaging = ?, paid_total = ?, paid_by = ?, handed_at = ?, updated_at = ? WHERE id = ? AND status = ?",
+            [number_format($amount, 2, '.', ''), number_format($paid, 2, '.', ''), $paidBy, $at, $at, (int) $order['id'], (string) $order['status']])->rowCount() > 0;
+        if (!$done) {
+            return 'The order changed in the meantime. Open it again.';
+        }
+        self::log($app, (int) $order['id'], 'handed', $paidBy . ' ' . number_format($paid, 2, '.', ''));
+
+        return null;
+    }
+
+    /** Marks a running order as not collected (the counter, or the job after the slot). */
+    public static function noShow(App $app, array $order): bool
+    {
+        if (!in_array($order['status'], self::KITCHEN_STATUSES, true)) {
+            return false;
+        }
+        $done = $app->db()->run("UPDATE {preorders} SET status = 'no_show', updated_at = ? WHERE id = ? AND status = ?", [Clock::now(), (int) $order['id'], (string) $order['status']])->rowCount() > 0;
+        if ($done) {
+            self::log($app, (int) $order['id'], 'status', 'no_show');
+        }
+
+        return $done;
+    }
+
+    /** May the customer still cancel: before the deadline of the pickup day. */
+    public static function customerMayCancel(Settings $s, array $order, ?\DateTimeImmutable $now = null): bool
+    {
+        return $order['status'] === 'new' && ($now ?? new \DateTimeImmutable(Clock::now())) <= self::deadline((string) $order['pickup_day'], $s->get('preorder_cutoff_time'));
+    }
+
+    /** Cancels an order: by the customer (with the link, before the deadline) or the staff (any time, with a reason). */
+    public static function cancel(App $app, array $order, string $by, string $reason = ''): bool
+    {
+        if (!in_array($order['status'], self::KITCHEN_STATUSES, true) || ($by === 'customer' && !self::customerMayCancel($app->settings(), $order))) {
+            return false;
+        }
+        $at = Clock::now();
+        $done = $app->db()->run("UPDATE {preorders} SET status = 'cancelled', cancelled_at = ?, cancelled_by = ?, cancel_reason = ?, updated_at = ? WHERE id = ? AND status = ?",
+            [$at, $by === 'customer' ? 'customer' : 'admin', mb_substr(trim($reason), 0, 300), $at, (int) $order['id'], (string) $order['status']])->rowCount() > 0;
+        if (!$done) {
+            return false;
+        }
+        self::log($app, (int) $order['id'], 'cancelled', $by);
+        if ($by !== 'customer') {
+            self::sendCancelled($app, $order, $reason);
+        }
+
+        return true;
+    }
+
+    /**
+     * The history of an order with the names of the people.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function history(Db $db, int $id): array
+    {
+        return $db->all('SELECT l.*, u.jmeno AS user_name FROM {preorder_log} l LEFT JOIN {uzivatele} u ON u.idu = l.user_id WHERE l.preorder_id = ? ORDER BY l.created_at DESC, l.id DESC', [$id]);
+    }
+
+    private static function log(App $app, int $id, string $action, string $detail = ''): void
+    {
+        $user = $app->auth()->user();
+        $app->db()->insert('preorder_log', ['preorder_id' => $id, 'created_at' => Clock::now(), 'user_id' => $user !== null ? (int) $user['idu'] : null, 'action' => $action, 'detail' => mb_substr($detail, 0, 200)]);
+    }
+
+    /* ---------- the QR payment ---------- */
+
+    /** The Czech QR payment (SPD 1.0) for an amount, '' without an account number (IBAN) in the settings. */
+    public static function qrPayment(Settings $s, array $order, float $amount): string
+    {
+        $iban = strtoupper((string) preg_replace('/\s+/', '', $s->get('preorder_account')));
+        if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/D', $iban) || $amount <= 0) {
+            return '';
+        }
+
+        return 'SPD*1.0*ACC:' . $iban . '*AM:' . number_format($amount, 2, '.', '') . '*CC:CZK*X-VS:' . (int) $order['id'] . '*MSG:' . self::number($order);
+    }
+
+    /* ---------- jobs ---------- */
+
+    /**
+     * The hourly job: orders whose slot ended preorder_no_show_minutes ago and that nobody handed out become "not
+     * collected"; after midnight the kitchen gets the list of the day once.
+     */
+    public static function hourly(App $app): string
+    {
+        if (!self::isOn($app->settings())) {
+            return '';
+        }
+        $s = $app->settings();
+        $minutes = max(1, $s->int('preorder_slot_minutes')) + max(0, $s->int('preorder_no_show_minutes'));
+        $limit = new \DateTimeImmutable(Clock::at('-' . $minutes . ' minutes'));
+        $n = 0;
+        foreach ($app->db()->all("SELECT * FROM {preorders} WHERE status IN ('new', 'preparing', 'ready') AND pickup_day <= ? LIMIT 500", [$limit->format('Y-m-d')]) as $o) {
+            if ($o['pickup_day'] . ' ' . $o['pickup_time'] <= $limit->format('Y-m-d H:i') && self::noShow($app, $o)) {
+                $n++;
+            }
+        }
+        $sent = self::sendDayList($app);
+
+        return trim(($n > 0 ? t('%d pre-orders not collected.', $n) : '') . ($sent ? ' ' . t('The list of the day was sent to the kitchen.') : ''));
+    }
+
+    /** The orders of today to the kitchen e-mail, once a day. */
+    public static function sendDayList(App $app): bool
+    {
+        $s = $app->settings();
+        $to = $s->get('preorder_kitchen_email');
+        $today = Clock::today();
+        if ($to === '' || $s->get('preorder_list_sent') === $today) {
+            return false;
+        }
+        $s->set('preorder_list_sent', $today);
+        $orders = self::ofDay($app->db(), $today);
+        if ($orders === []) {
+            return false;
+        }
+
+        return Language::runWith(Language::defaults($s), function () use ($app, $s, $to, $orders, $today): bool {
+            $text = t('Pre-orders for %s: %d', format_date($today), count($orders)) . "\n\n" . t('What to make') . ":\n";
+            foreach (self::prepList($orders) as $p) {
+                $text .= sprintf("%3d× %s\n", $p['quantity'], $p['name']);
+            }
+            $text .= "\n" . t('By pickup time') . ":\n";
+            foreach ($orders as $o) {
+                $text .= "\n" . $o['pickup_time'] . '  #' . self::number($o) . '  ' . $o['name'] . ' (' . t(self::PAYMENTS[$o['payment']] ?? $o['payment']) . ', ' . self::money($o['food_total'], $s) . ")\n";
+                foreach ($o['items'] as $i) {
+                    $text .= '      ' . (int) $i['quantity'] . '× ' . $i['name'] . "\n";
+                }
+                if ($o['note'] !== '') {
+                    $text .= '      ! ' . $o['note'] . "\n";
+                }
+            }
+
+            return Mail::send($s, $to, t('Pre-orders for %s', format_date($today)) . ' – ' . $s->get('site_name'), $text . self::signature($app));
+        });
+    }
+
+    /** The retention of the enquiries: old orders are anonymised or deleted. */
+    public static function purge(App $app): int
+    {
+        $s = $app->settings();
+        $months = Retention::effective($s, 'enquiries');
+        if ($months <= 0) {
+            return 0;
+        }
+        $before = substr(Clock::monthsAgo($months), 0, 10);
+        if (Retention::anonymises($s)) {
+            return $app->db()->run("UPDATE {preorders} SET name = '', email = '', phone = '', note = '', anonymised_at = ? WHERE anonymised_at IS NULL AND pickup_day < ?", [Clock::now(), $before])->rowCount();
+        }
+
+        return $app->db()->run('DELETE FROM {preorders} WHERE pickup_day < ?', [$before])->rowCount();
+    }
+
+    /* ---------- e-mails ---------- */
+
+    private static function absolute(App $app, string $path): string
+    {
+        $s = $app->settings();
+
+        return rtrim($s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin(), '/') . $app->url($path);
+    }
+
+    private static function address(Settings $s): string
+    {
+        return implode(', ', array_filter([$s->get('company_name'), ...Company::address($s)]));
+    }
+
+    private static function signature(App $app): string
+    {
+        $s = $app->settings();
+
+        return "\n\n—\n" . $s->get('site_name') . "\n" . rtrim($s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin(), '/');
+    }
+
+    /** @return list<string> */
+    private static function details(App $app, array $order): array
+    {
+        $s = $app->settings();
+        $lines = [t('Order number') . ': ' . self::number($order), t('Pickup') . ': ' . self::when($order, $s->int('preorder_slot_minutes'))];
+        if (self::address($s) !== '') {
+            $lines[] = t('Where') . ': ' . self::address($s);
+        }
+        $lines[] = '';
+        foreach ($order['items'] as $i) {
+            $lines[] = (int) $i['quantity'] . '× ' . $i['name'] . ' – ' . self::money((float) $i['price'] * (int) $i['quantity'], $s);
+        }
+        $lines[] = t('Food') . ': ' . self::money($order['food_total'], $s) . ' + ' . t('packaging, counted at pickup');
+        $lines[] = t('Payment at pickup') . ': ' . t(self::PAYMENTS[$order['payment']] ?? '');
+
+        return $lines;
+    }
+
+    private static function inLanguage(App $app, array $order, callable $fn): mixed
+    {
+        $language = (string) ($order['language'] ?? '');
+
+        return Language::runWith($language !== '' ? $language : Language::defaults($app->settings()), $fn);
+    }
+
+    /** The confirmation to the customer: the number, the pickup, the dishes and the cancel link with its deadline. */
+    public static function sendConfirmation(App $app, array $order): bool
+    {
+        if (($order['email'] ?? '') === '' || ($order['token'] ?? '') === '') {
+            return false;
+        }
+
+        return self::inLanguage($app, $order, function () use ($app, $order): bool {
+            $s = $app->settings();
+            $text = t('Thank you, we have your pre-order.') . "\n\n" . implode("\n", self::details($app, $order))
+                . "\n\n" . t('If you cannot come, cancel the order by %s with this link: %s', format_date(self::deadline((string) $order['pickup_day'], $s->get('preorder_cutoff_time')), true), self::absolute($app, '_preorder/cancel/' . $order['token']))
+                . self::signature($app);
+
+            return Mail::send($s, (string) $order['email'], t('Your pre-order no. %s – %s', self::number($order), $s->get('site_name')), $text);
+        });
+    }
+
+    private static function sendCancelled(App $app, array $order, string $reason): bool
+    {
+        if ((string) $order['email'] === '') {
+            return false;
+        }
+
+        return self::inLanguage($app, $order, function () use ($app, $order, $reason): bool {
+            $s = $app->settings();
+            $text = t('We are sorry, we had to cancel your pre-order no. %s for %s.', self::number($order), self::when($order, $s->int('preorder_slot_minutes')))
+                . (trim($reason) !== '' ? "\n\n" . trim($reason) : '') . self::signature($app);
+
+            return Mail::send($s, (string) $order['email'], t('Your pre-order no. %s is cancelled – %s', self::number($order), $s->get('site_name')), $text);
+        });
+    }
+}
