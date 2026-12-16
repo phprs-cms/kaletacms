@@ -200,6 +200,10 @@ final class Build
             }
             if ($className === Elements\CollectionList::class) {
                 $clean['obsah'] = Elements\CollectionList::cleanClassLines($clean['obsah'], $place . '.obsah', $errors); // 3.58 (C1)
+                [$clean['obsah'], $refused] = Elements\CollectionList::cleanGroupClasses($clean['obsah']); // 4.0.13
+                foreach ($refused as $field => $names) {
+                    $errors[$place . '.obsah.' . $field] = 'Třída skupiny: malá písmena, číslice a pomlčky, nikdy „ka-“, nejvýš tři – vynecháno: ' . $names;
+                }
             }
             $style = Style::sanitize($p['styl'] ?? [], $place . '.styl', $errors);
             if ($style !== []) {
@@ -773,8 +777,9 @@ final class Build
         // 4.0.2: the element's own CSS is cleaned again, as css() does with a class – a build stored before a check existed keeps no open bracket
         $customCss = trim((is_string($p['css'] ?? null) ? Style::customCss($p['css']) : '') . ' ' . $className::behaviourCss($p, $k));
         $hasStyle = $style !== [] || $customCss !== '';
-        // inside a Collection list the element repeats: style through the class s-<id>, not through the id (an id must be on the page only once)
-        $isRepeated = $k->inLoop > 0;
+        // inside a Collection list the element repeats: style through the class s-<id>, not through the id (an id must be on the page only once);
+        // 4.0.13: so does a grouped list's own container, once per group (repeat() has already run)
+        $isRepeated = $k->inLoop > 0 || isset($k->surroundings[$p['id'] ?? '']['skupiny']);
         // 3.19.1 (N78): an anchor stored before the check (gtag, poptavka…) is not written – the element keeps its style id
         $anchor = is_string($p['kotva'] ?? null) && self::isFreeAnchor($p['kotva']) ? $p['kotva'] : null;
         $id = $isRepeated ? null : ($anchor ?? ($hasStyle ? 's-' . $p['id'] : null));
@@ -1060,7 +1065,8 @@ final class Build
     private const array TEXT_PROPERTIES = ['text', 'odkaz', 'radky', 'html', 'inline', 'textarea', 'polozky', 'souhlas'];
 
     /** Text properties that are settings, not text for the visitor (collection and field keys, e-mail, date, rating number). */
-    private const array TECHNICAL_PROPERTIES = ['kolekce', 'razeni_pole', 'filtr_pole', 'pole_poloha', 'komponenta', 'kategorie', 'prijemce', 'skryta_kopie', 'cil', 'hodnota'];
+    private const array TECHNICAL_PROPERTIES = ['kolekce', 'razeni_pole', 'filtr_pole', 'pole_poloha', 'komponenta', 'kategorie', 'prijemce', 'skryta_kopie', 'cil', 'hodnota',
+        'trida_pole', 'skupina_pole', 'skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku']; // 4.0.13: field keys and class names are never translated
 
     /**
      * Build texts for translation: elements with an id and only those content properties that carry text or a link (without styles

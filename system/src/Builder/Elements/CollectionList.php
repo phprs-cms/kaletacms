@@ -31,7 +31,8 @@ final class CollectionList extends Element
             'zdroj' => ['typ' => 'vyber', 'popisek' => 'Show', 'vychozi' => 'polozky', 'moznosti' => ['polozky' => 'items', 'kategorie' => 'categories']],
             'kategorie' => ['typ' => 'text', 'popisek' => 'Category (its address; * = the category page shown, on an item page the item’s category). Categories: the subcategories of it, empty = the top-level ones', 'vychozi' => '', 'max' => 160,
                 'volby' => 'kategorie', 'kratce' => 'Category', 'prazdna' => 'None (all items, or the top-level categories)', 'pevne' => ['*' => 'The category shown (its page, on an item page the item’s category)']],
-            'pocet' => ['typ' => 'cislo', 'popisek' => 'Maximum items', 'vychozi' => 12, 'min' => 1, 'max' => 100],
+            // 4.0.13: up to what a query reads (500, a store list of a producer on one page), 100 before
+            'pocet' => ['typ' => 'cislo', 'popisek' => 'Maximum items', 'vychozi' => 12, 'min' => 1, 'max' => Collections::MAX_ITEMS],
             'razeni' => ['typ' => 'vyber', 'popisek' => 'Řazení', 'vychozi' => 'poradi', 'moznosti' => ['poradi' => 'by order in the administration', 'nazev' => 'by name', 'nejnovejsi' => 'newest first',
                 'pole' => 'by field – ascending', 'pole_sestupne' => 'by field – descending']],
             'razeni_pole' => ['typ' => 'text', 'popisek' => 'Field to sort by', 'vychozi' => '', 'max' => 31, 'volby' => 'pole'],
@@ -47,7 +48,52 @@ final class CollectionList extends Element
             // 3.58 (C1): a row's class by a field's value (sold → .prodano); only a class mapped to the exact value, never the value itself
             'trida_pole' => ['typ' => 'text', 'popisek' => 'Class of a row by a field (optional)', 'vychozi' => '', 'max' => 31, 'volby' => 'pole'],
             'tridy_hodnot' => ['typ' => 'radky', 'popisek' => 'Value = class, one per line (at most 20); a row whose field has the value gets the class', 'vychozi' => '', 'max' => 2000],
+            // 4.0.13: the items in groups by a field's value (stores by district), each group with a heading and its own grid
+            'skupina_pole' => ['typ' => 'text', 'popisek' => 'Group by field (optional)', 'vychozi' => '', 'max' => 31, 'volby' => 'pole', 'typy_poli' => self::GROUP_FIELD_TYPES],
+            'skupina_znacka' => ['typ' => 'vyber', 'popisek' => 'Group heading', 'vychozi' => 'h2', 'moznosti' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Text line']],
+            'skupina_stitek' => ['typ' => 'text', 'popisek' => 'Small text above every group heading (optional)', 'vychozi' => '', 'max' => 80],
+            'skupina_ostatni' => ['typ' => 'text', 'popisek' => 'Heading of the items without a value (they come last; empty = no heading)', 'vychozi' => '', 'max' => 80],
+            'skupina_trida' => ['typ' => 'text', 'popisek' => 'Class of a group (optional)', 'vychozi' => '', 'max' => 100, 'volby' => 'trida'],
+            'skupina_trida_nadpisu' => ['typ' => 'text', 'popisek' => 'Class of the group heading (optional)', 'vychozi' => '', 'max' => 100, 'volby' => 'trida'],
+            'skupina_trida_stitku' => ['typ' => 'text', 'popisek' => 'Class of the small text (optional)', 'vychozi' => '', 'max' => 100, 'volby' => 'trida'],
         ];
+    }
+
+    /** 4.0.13: the field types a list can group by – values short enough to be a heading. */
+    public const array GROUP_FIELD_TYPES = ['text', 'volba', 'cislo', 'datum', 'polozka'];
+
+    /** 4.0.13: the content fields holding the classes of a group's parts (up to three class names each). */
+    public const array GROUP_CLASS_FIELDS = ['skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku'];
+
+    /**
+     * 4.0.13: the sanitizer's step for the group classes – up to three user classes each, separated by spaces; a refused
+     * name (reserved ka-, other characters, a fourth one) is dropped. Build reports what was refused (field => names).
+     *
+     * @param array<string, mixed> $content
+     * @return array{0: array<string, mixed>, 1: array<string, string>}
+     */
+    public static function cleanGroupClasses(array $content): array
+    {
+        $refused = [];
+        foreach (self::GROUP_CLASS_FIELDS as $key) {
+            if (!is_string($content[$key] ?? null) || trim($content[$key]) === '') {
+                continue;
+            }
+            $names = preg_split('/\s+/', trim($content[$key])) ?: [];
+            $kept = array_slice(\Kaleta\Builder\Build::userClasses($names), 0, 3);
+            $content[$key] = implode(' ', $kept);
+            if (array_diff($names, $kept) !== []) {
+                $refused[$key] = mb_substr(implode(' ', array_diff($names, $kept)), 0, 80);
+            }
+        }
+
+        return [$content, $refused];
+    }
+
+    /** 4.0.13: the class names of a group class field as written to the page (user classes only, at most three). @return list<string> */
+    private static function groupClasses(mixed $value): array
+    {
+        return is_string($value) ? array_slice(\Kaleta\Builder\Build::userClasses(preg_split('/\s+/', trim($value)) ?: []), 0, 3) : [];
     }
 
     /** 3.58 (C1): the most value = class lines of a list. */
@@ -193,15 +239,31 @@ final class CollectionList extends Element
         if ($period !== null) {
             $k->withoutCache = true;
         }
-        [$items, $total] = self::unfilledFilter($filterTemplate, $filterValue, $filterField, (bool) $o['filtry'], $k) ? [[], 0]
-            : Collections::items($db, (int) $collection['idk'], Language::siteColumn(), (int) $o['pocet'] + ($withoutCurrent ? 1 : 0), (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories);
+        // 4.0.13: groups need a field of the collection whose values can be headings
+        $groupField = self::groupField($o, $collection);
+        $perPage = (int) $o['pocet'];
+        if (self::unfilledFilter($filterTemplate, $filterValue, $filterField, (bool) $o['filtry'], $k)) {
+            [$items, $total] = [[], 0];
+        } elseif ($groupField !== '') {
+            // a grouped list reads the whole filtered set in its sort, puts it in groups, and only then takes "Maximum items"
+            // and the page – a group cut by a page boundary shows its heading again on the next page
+            [$items] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), Collections::MAX_ITEMS, (string) $o['razeni'], $filter, 1, (string) $o['razeni_pole'], $period, $categories);
+            if ($withoutCurrent) {
+                $items = array_values(array_filter($items, fn (array $item): bool => ($collection['detail'] ? $k->url($collection['seo_link'] . '/' . $item['seo_link']) : '') !== $custom['url'][0]));
+            }
+            $items = self::inGroups($items, $groupField);
+            $total = count($items);
+            $items = array_slice($items, ($pageNumber - 1) * $perPage, $perPage);
+        } else {
+            [$items, $total] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), $perPage + ($withoutCurrent ? 1 : 0), (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories);
+        }
         if ($current && $pageNumber > 1 && $items === []) {
             $k->pastEnd = true; // a page of the category past its last one is a 404, as with the news list
         }
         $k->surroundings[$p['id']] = ['pred' => self::filters($filterValues, $selected, $filterParam, $k, $labels), 'za' => $o['strankovani'] ? self::pagination($total, (int) $o['pocet'], $pageNumber, $pageParam, $selected !== '' ? [$filterParam => $selected] : [], $k) : ''];
         // a document library (2.11) adds {{latest}} – the stable address of the current file – to every card
         $values = array_map(fn (array $item): array => Collections::values($collection, $item, $k->url(...), $db) + \Kaleta\Core\Documents::values($k->app, $collection, $item, false), $items);
-        if ($withoutCurrent) {
+        if ($withoutCurrent && $groupField === '') {
             $values = array_slice(array_values(array_filter($values, fn (array $h): bool => $h['url'][0] !== $custom['url'][0])), 0, (int) $o['pocet']);
         }
         $sample = false;
@@ -213,17 +275,84 @@ final class CollectionList extends Element
             $sample = true;
         }
         $rowClasses = $sample ? [] : self::rowClasses($o, $collection, $k);
+        $groupType = (string) (array_values(array_filter($collection['pole'], fn (array $f): bool => $f['klic'] === $groupField))[0]['typ'] ?? '');
         [$previousItem, $depth] = [$k->item, $k->inLoop];
         $k->inLoop++;
         $html = '';
-        foreach ($values as $h) {
+        $groups = [];
+        foreach ($values as $i => $h) {
             $k->item = $h;
             // the field's value only picks a class from the map – it never reaches the page itself
-            $html .= $inner($rowClasses === [] ? null : ($rowClasses[Collections::fill('{{' . $o['trida_pole'] . '}}', 'text', $h)] ?? null));
+            $card = $inner($rowClasses === [] ? null : ($rowClasses[Collections::fill('{{' . $o['trida_pole'] . '}}', 'text', $h)] ?? null));
+            if ($groupField === '') {
+                $html .= $card;
+                continue;
+            }
+            // the editor's sample of an empty collection is one group under the field's label
+            $raw = $sample ? (string) ($h[$groupField][0] ?? '') : self::groupKey($items[$i] ?? [], $groupField);
+            $groups['g:' . $raw] ??= ['label' => $raw === '' ? (string) $o['skupina_ostatni'] : self::groupLabel($groupType, $raw, (string) ($h[$groupField][0] ?? '')), 'html' => ''];
+            $groups['g:' . $raw]['html'] .= $card;
         }
         [$k->item, $k->inLoop] = [$previousItem, $depth];
+        if ($groupField !== '') {
+            $k->surroundings[$p['id']]['skupiny'] = array_values($groups); // render() writes the groups; the children stay empty
+
+            return '';
+        }
 
         return $html;
+    }
+
+    /**
+     * 4.0.13: the field a list groups by – a field of the collection of a type in GROUP_FIELD_TYPES; '' = no groups (none
+     * chosen, a field the collection lacks or of another type).
+     */
+    private static function groupField(array $o, array $collection): string
+    {
+        $key = (string) ($o['skupina_pole'] ?? '');
+        foreach (preg_match(Collections::KEY_PATTERN, $key) === 1 ? $collection['pole'] : [] as $f) {
+            if ($f['klic'] === $key && in_array($f['typ'], self::GROUP_FIELD_TYPES, true)) {
+                return $key;
+            }
+        }
+
+        return '';
+    }
+
+    /** 4.0.13: the value an item is grouped by – as stored, trimmed. */
+    private static function groupKey(array $item, string $field): string
+    {
+        $value = $item['data'][$field] ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * 4.0.13: the items in groups – a stable bucket sort: groups in the order their first item comes in the list's own sort,
+     * the items without a value last. Pure.
+     *
+     * @param list<array<string, mixed>> $items rows of Collections::items
+     * @return list<array<string, mixed>>
+     */
+    public static function inGroups(array $items, string $field): array
+    {
+        $buckets = [];
+        foreach ($items as $item) {
+            $buckets['g:' . self::groupKey($item, $field)][] = $item; // a string key, so that "2024" stays text
+        }
+        $empty = $buckets['g:'] ?? [];
+        unset($buckets['g:']);
+
+        return array_merge(...array_values($buckets), ...[$empty]);
+    }
+
+    /**
+     * 4.0.13: a group's heading – what the card shows for the value (the name of a linked item, a translated choice), a
+     * number as stored (a year is "2024", not "2 024"), the stored value when the shown one is empty (a hidden linked item). Pure.
+     */
+    public static function groupLabel(string $type, string $raw, string $shown): string
+    {
+        return $type === 'cislo' || trim($shown) === '' ? $raw : $shown;
     }
 
     /**
@@ -348,11 +477,56 @@ final class CollectionList extends Element
         return '<ul class="ka-kolekce-strany" aria-label="' . e(t('List pages')) . '">' . $html . '</ul>';
     }
 
+    /** 4.0.13: what a page with a grouped list needs (builder layer, zero weight – a class of the site wins). */
+    private const string GROUP_CSS = ':where(.ka-skupiny) { display: grid; gap: var(--ka-mezera-l); }
+:where(.ka-skupina) { min-width: 0; }
+:where(.ka-skupina-nadpis) { margin-block: 0 var(--ka-mezera-s); }
+:where(.ka-skupina-stitek) { margin: 0; font-size: var(--ka-krok--1); color: var(--ka-barva-tlumeny); }';
+
+    /**
+     * 4.0.13: a grouped list – one wrapper, then per group an optional small text, the heading and the list's own tag with the
+     * cards. The class (the style s-<id> and the user's classes) goes on every group's list, so the element's grid stays the
+     * grid of the cards; custom attributes, the anchor and the editor's marks once, on the wrapper.
+     *
+     * @param list<array{label: string, html: string}> $groups
+     */
+    private static function groups(array $p, string $a, array $groups, Context $k): string
+    {
+        $o = $p['obsah'];
+        // the values in $a are escaped, so ' class="' cannot match inside another attribute's value
+        $class = preg_match('/ class="[^"]*"/', $a, $m) === 1 ? $m[0] : '';
+        $rest = $class === '' ? $a : str_replace($class, '', $a);
+        $anchor = $k->inLoop === 0 && is_string($p['kotva'] ?? null) && \Kaleta\Builder\Build::isFreeAnchor($p['kotva']) ? ' id="' . e($p['kotva']) . '"' : '';
+        $tag = in_array($o['skupina_znacka'] ?? '', ['h2', 'h3', 'h4', 'p'], true) ? (string) $o['skupina_znacka'] : 'h2';
+        $box = $tag === 'p' ? 'div' : 'section';
+        $classes = [];
+        foreach (self::GROUP_CLASS_FIELDS as $key) {
+            $classes[$key] = self::groupClasses($o[$key] ?? '');
+            foreach ($classes[$key] as $c) {
+                $k->classes[$c] = true;
+            }
+        }
+        $with = fn (string $own, string $key): string => ' class="' . e(implode(' ', [$own, ...$classes[$key]])) . '"';
+        $kicker = (string) ($o['skupina_stitek'] ?? '');
+        $html = '';
+        foreach ($groups as $g) {
+            $html .= '<' . $box . $with('ka-skupina', 'skupina_trida') . '>'
+                . ($g['label'] !== '' && $kicker !== '' ? '<p' . $with('ka-skupina-stitek', 'skupina_trida_stitku') . '>' . e($kicker) . '</p>' : '')
+                . ($g['label'] !== '' ? '<' . $tag . $with('ka-skupina-nadpis', 'skupina_trida_nadpisu') . '>' . e($g['label']) . '</' . $tag . '>' : '')
+                . '<' . $p['znacka'] . $class . '>' . $g['html'] . '</' . $p['znacka'] . '>'
+                . '</' . $box . '>';
+        }
+        $k->baseCss['kolekce-skupiny'] = self::GROUP_CSS;
+
+        return '<div' . $anchor . ' class="ka-skupiny"' . $rest . '>' . $html . '</div>';
+    }
+
     public static function render(array $p, string $a, string $children, Context $k): string
     {
         $surroundings = $k->surroundings[$p['id']] ?? ['pred' => '', 'za' => ''];
         unset($k->surroundings[$p['id']]);
-        $listing = $children === '' ? '' : '<' . $p['znacka'] . $a . '>' . $children . '</' . $p['znacka'] . '>';
+        $listing = isset($surroundings['skupiny']) ? self::groups($p, $a, $surroundings['skupiny'], $k)
+            : ($children === '' ? '' : '<' . $p['znacka'] . $a . '>' . $children . '</' . $p['znacka'] . '>');
 
         // filters and pagination are around the grid (not in it, otherwise they would look like another card)
         return $surroundings['pred'] === '' && $surroundings['za'] === '' ? $listing

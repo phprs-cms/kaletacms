@@ -425,6 +425,7 @@ final class Translator
         '/^Nepovolená deklarace: (.*)$/su' => 'Declaration not allowed: $1',
         '/^Atribut může být jen data-…, aria-…, title, lang, role nebo rel\.$/su' => 'An attribute can only be data-…, aria-…, title, lang, role or rel.',
         '/^Třídy začínající „ka-“ jsou vyhrazené pro Kaletu – vynechány\.$/su' => 'Class names starting with "ka-" are reserved for Kaleta – left out.',
+        '/^Třída skupiny: malá písmena, číslice a pomlčky, nikdy „ka-“, nejvýš tři – vynecháno: (.*)$/su' => 'Group class: lower-case letters, digits and hyphens, never "ka-", at most three – left out: $1',
         '/^Datum podmínky zobrazení musí být ve tvaru RRRR-MM-DD\.$/su' => 'The date of a display condition must be YYYY-MM-DD.',
         '/^Datum a čas musí být ve tvaru RRRR-MM-DD HH:MM – pole zůstalo prázdné\.$/su' => 'A date and time must be YYYY-MM-DD HH:MM – the field was left empty.',
         '/^Jazyk podmínky zobrazení musí být kód jazykové verze webu \(„“ = výchozí jazyk\)\.$/su' => 'The language of a display condition must be the code of a language version of the site ("" = the default language).',

@@ -2297,6 +2297,8 @@
 		// set); its field keys, like every reference to the site's data, are a choice (3.23, U10 – dataChoices)
 		const more = p.typ === 'kolekce' ? el('details', { class: 'st-vice-voleb', open: COLLECTION_MORE.some((k) => p.obsah[k] && p.obsah[k] !== (s.vlastnosti[k] || {}).vychozi) },
 			el('summary', {}, T('More options'))) : null;
+		// 4.0.13: the groups of a list fold the same way, open once a field to group by is chosen
+		const groups = p.typ === 'kolekce' ? el('details', { class: 'st-vice-voleb', open: !!p.obsah.skupina_pole }, el('summary', {}, T('Groups'))) : null;
 		// 3.22 (C15): a property with „kdyz“ ({key: value}) shows only while the element's content has that value (the Form's
 		// own confirmation text only with the confirmation e-mail on); a change of such a key redraws the panel
 		const dependsOn = new Set(properties.flatMap(([, d]) => (d.kdyz ? Object.keys(d.kdyz) : [])));
@@ -2312,15 +2314,18 @@
 			const choices = def.volby ? dataChoices(p, def) : null;
 			const control = choices ? choiceField(def, p.obsah[key], change, choices, p.id + ':' + key, options) : field(def, p.obsah[key], change, options);
 			control.dataset.pole = key; // typing on the canvas updates this field (syncInspector)
-			(more && COLLECTION_MORE.includes(key) ? more : panel).append(control);
+			(groups && COLLECTION_GROUPS.includes(key) ? groups : (more && COLLECTION_MORE.includes(key) ? more : panel)).append(control);
 		});
 		if (more) { panel.append(more); }
+		if (groups) { panel.append(groups); }
 		if (p.typ === 'nadpis') { panel.append(headingLevel(p, s)); }
 		if (where) { panel.append(where); }
 	}
 
 	/** Collection list options under "More options". */
 	const COLLECTION_MORE = ['filtr_pole', 'filtr_hodnota', 'bez_aktualni', 'filtry', 'obdobi', 'obdobi_od', 'obdobi_do', 'trida_pole', 'tridy_hodnot']; // 3.58 (C1): the row class too
+	/** Collection list options under "Groups" (4.0.13). */
+	const COLLECTION_GROUPS = ['skupina_pole', 'skupina_znacka', 'skupina_stitek', 'skupina_ostatni', 'skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku'];
 
 	/**
 	 * The collection a field or category choice of an element lists (3.23, U10): its own "kolekce" (Collection list, Store
@@ -2354,6 +2359,7 @@
 			case 'kategorie_novinek': return Array.isArray(V.kategorieNovinek) ? V.kategorieNovinek.map((c) => [c.adresa, c.nazev]) : null;
 			case 'sluzba': return Array.isArray(V.sluzby) ? V.sluzby.map((x) => [String(x.id), x.nazev]) : null;
 			case 'osoba': return Array.isArray(V.osoby) ? V.osoby.map((x) => [String(x.id), x.nazev]) : null;
+			case 'trida': return Object.keys(D.tridy || {}).map((t) => [t, t]); // 4.0.13: a shared class of the site (several names: Custom…)
 			default: return null;
 		}
 	}
