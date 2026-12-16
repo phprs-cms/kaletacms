@@ -98,7 +98,7 @@ final class PersonalData
     /**
      * Everything the site keeps about the address.
      *
-     * @return array{enquiries: list<array<string, mixed>>, subscriber: ?array<string, mixed>, sync: list<array<string, mixed>>, mail: list<array<string, mixed>>, testimonials: list<array<string, mixed>>, bookings: list<array<string, mixed>>, account: ?array<string, mixed>, contacts: list<array<string, mixed>>, applications: list<array<string, mixed>>, quotes: list<array<string, mixed>>, register: list<string>}
+     * @return array{enquiries: list<array<string, mixed>>, subscriber: ?array<string, mixed>, sync: list<array<string, mixed>>, mail: list<array<string, mixed>>, testimonials: list<array<string, mixed>>, bookings: list<array<string, mixed>>, preorders: list<array<string, mixed>>, account: ?array<string, mixed>, contacts: list<array<string, mixed>>, applications: list<array<string, mixed>>, quotes: list<array<string, mixed>>, register: list<string>}
      */
     public static function find(Db $db, string $email, ?App $app = null): array
     {
@@ -294,7 +294,7 @@ final class PersonalData
             'mail' => count($found['mail']),
             'testimonials' => count($found['testimonials']),
             'bookings' => count($found['bookings']),
-            'preorders' => count($found['preorders'] ?? []),
+            'preorders' => count($found['preorders']),
             'account' => $found['account'] !== null ? 1 : 0,
             'contacts' => count($found['contacts'] ?? []), // 3.28
             'applications' => count($found['applications'] ?? []), // 3.34
@@ -349,7 +349,7 @@ final class PersonalData
         if ($found['bookings'] !== []) {
             $db->run('DELETE FROM {bookings} WHERE LOWER(email) = ?', [$email]); // upcoming ones too – the person asked to be forgotten
         }
-        if (($found['preorders'] ?? []) !== []) {
+        if ($found['preorders'] !== []) {
             $db->run('DELETE FROM {preorders} WHERE LOWER(email) = ?', [$email]); // the dishes and the history go with it (foreign keys)
         }
         AgentJournal::forget($db, $email);

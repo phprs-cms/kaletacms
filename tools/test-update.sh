@@ -687,7 +687,7 @@ expect "every section that answered with data before the update answers after it
 expect "the roles and the rights are byte-equal, the planted rows stay" \
   "$(crm_rights)|$([ "$CRM_PLANTED" = - ] && echo - || sql "SELECT CONCAT((SELECT COUNT(*) FROM ka_contacts WHERE email = 'crm-upd@example.com'), '|', (SELECT COUNT(*) FROM ka_deals WHERE title = 'Update deal'), '|', (SELECT COUNT(*) FROM ka_role WHERE nazev = 'Sales desk'))")" "$CRM_RIGHTS|$CRM_PLANTED"
 # every admin module of the new version, with all extensions on
-"${MYSQL[@]}" "$DB_NAME" -e "INSERT INTO ka_nastaveni VALUES ('extensions','novinky,poptavky,customers,pipeline,newsletter,bookings,statistika,presmerovani,asistent,jazyky,whistleblowing,claude,fleet,applications,quotes') ON DUPLICATE KEY UPDATE hodnota=VALUES(hodnota)"
+"${MYSQL[@]}" "$DB_NAME" -e "INSERT INTO ka_nastaveni VALUES ('extensions','novinky,poptavky,customers,pipeline,newsletter,bookings,preorders,statistika,presmerovani,asistent,jazyky,whistleblowing,claude,fleet,applications,quotes') ON DUPLICATE KEY UPDATE hodnota=VALUES(hodnota)"
 check "admin dashboard" /admin.php
 for m in $(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; foreach (Kaleta\Admin\Kernel::MODULES as $m) { echo $m::IDENT, "\n"; }'); do check "admin $m" "/admin.php?module=$m"; done
 for z in general seo analytics backups; do check "admin settings/$z" "/admin.php?module=settings&tab=$z"; done
