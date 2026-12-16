@@ -877,7 +877,7 @@ final class Kernel
      */
     private function previewSection(string $key): Response
     {
-        $section = \Kaleta\Builder\Library::section($key, Language::code());
+        $section = \Kaleta\Builder\Library::section($key, Language::code(), $this->app->db()); // a section of a preset's collection shows the site's own
         if ($section === null) {
             return $this->notFound();
         }

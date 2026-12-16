@@ -24,6 +24,8 @@ use Kaleta\Core\App;
  *  - template – optional fn (array $fields): array returning the children of the item page (Build::fresh elements); the
  *    collection then starts with that item template instead of the one assembled from the fields
  *  - card_extra, page_extra – optional fn (): array of elements added to each card of the list page and after the list
+ *  - page – optional fn (string $collectionSeo, array $fields): array of elements that take the place of the card list on the
+ *    list page, under its heading (4.0.13: Branches – the store map, Library::storeMap)
  *  - extra_pages – optional further hidden list pages, each {suffix, name, list}: at /<address>-<suffix>, named with
  *    sprintf(name, the collection name), with its own Collection list options (a notice board's archive)
  *
@@ -49,7 +51,7 @@ final class Presets
             $key = basename($file, '.php');
             $definition = preg_match(self::KEY_PATTERN, $key) === 1 ? require $file : null;
             if (is_array($definition) && is_string($definition['name'] ?? null) && is_array($definition['fields'] ?? null)) {
-                $all[$key] = $definition + ['description' => '', 'order' => 100, 'detail' => true, 'redirect_hidden' => false, 'schema' => null, 'claude' => '', 'list' => [], 'card' => [], 'template' => null, 'card_extra' => null, 'page_extra' => null, 'extra_pages' => []];
+                $all[$key] = $definition + ['description' => '', 'order' => 100, 'detail' => true, 'redirect_hidden' => false, 'schema' => null, 'claude' => '', 'list' => [], 'card' => [], 'template' => null, 'card_extra' => null, 'page_extra' => null, 'page' => null, 'extra_pages' => []];
             }
         }
         uasort($all, fn (array $a, array $b): int => [$a['order'], $a['name']] <=> [$b['order'], $b['name']]);
@@ -172,7 +174,7 @@ final class Presets
             foreach ((array) $preset['extra_pages'] as $page) {
                 $pageSeo = $seo . '-' . slugify((string) ($page['suffix'] ?? ''), 30);
                 $pageName = mb_substr(t((string) ($page['name'] ?? '%s'), $name), 0, 200);
-                $extraId = self::createListPage($app, ['list' => (array) ($page['list'] ?? [])] + $preset, $key, $pageName, $pageSeo, $seo, $fields);
+                $extraId = self::createListPage($app, ['list' => (array) ($page['list'] ?? []), 'page' => null] + $preset, $key, $pageName, $pageSeo, $seo, $fields);
                 if ($extraId !== null) {
                     $extra[] = ['id' => $extraId, 'path' => '/' . $pageSeo, 'name' => $pageName];
                 }
@@ -251,11 +253,13 @@ final class Presets
         if (is_callable($preset['card_extra'])) {
             array_push($card, ...array_values((array) ($preset['card_extra'])()));
         }
-        $list = $n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], $card)]);
+        // 4.0.13: a preset may bring its own page instead of the card list (Branches: the store map)
+        $list = is_callable($preset['page']) ? array_values((array) ($preset['page'])($seo, $fields))
+            : [$n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], $card)])];
         $after = is_callable($preset['page_extra']) ? array_values((array) ($preset['page_extra'])()) : [];
 
         return Build::sanitize(['v' => Build::VERSION, 'deti' => [$n('sekce', [], [
-            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'l']]] + $n('kontejner', [], [['znacka' => 'h1'] + $n('nadpis', ['text' => $name]), $list, ...$after]),
+            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'l']]] + $n('kontejner', [], [['znacka' => 'h1'] + $n('nadpis', ['text' => $name]), ...$list, ...$after]),
         ])]])[0];
     }
 

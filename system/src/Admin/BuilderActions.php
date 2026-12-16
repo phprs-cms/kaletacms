@@ -489,7 +489,7 @@ trait BuilderActions
     protected function actionBuildSection(): Response
     {
         $target = $this->request->isPost() ? $this->loadBuildTarget() : null;
-        $section = $target !== null ? Library::section($this->request->get('key'), $target['jazyk']) : null;
+        $section = $target !== null ? Library::section($this->request->get('key'), $target['jazyk'], $this->db) : null;
         if ($section === null) {
             return Response::json(['ok' => false, 'chyba' => t('The section is not in the Sections library.')], 404);
         }

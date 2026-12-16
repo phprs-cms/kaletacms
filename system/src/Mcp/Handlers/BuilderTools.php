@@ -182,7 +182,7 @@ trait BuilderTools
             [$clean] = Build::sanitize(['v' => Build::VERSION, 'deti' => [\Kaleta\Builder\Library::withNewIds(json_decode((string) $saved, true) ?: [])]], $auth->canWriteCode());
             $section = ['prvek' => $clean['deti'][0] ?? throw new \InvalidArgumentException('The saved section is empty.')];
         } else {
-            $section = Library::section((string) ($a['sekce'] ?? ''), $target['jazyk']) ?? throw new \InvalidArgumentException('Sekce v knihovně není. Klíče: ' . implode(', ', array_column(Library::listAll(), 'klic')) . '.');
+            $section = Library::section((string) ($a['sekce'] ?? ''), $target['jazyk'], $db) ?? throw new \InvalidArgumentException('Sekce v knihovně není. Klíče: ' . implode(', ', array_column(Library::listAll(), 'klic')) . '.');
             Library::createClasses($db, $section['tridy']);
         }
         $build = $this->targetBuild($target);
