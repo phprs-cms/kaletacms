@@ -17,13 +17,18 @@ return [
         ['hours', 'Opening hours', 'radky'],
         ['photo', 'Photo', 'obrazek'],
         ['note', 'Note', 'text'],
+        // 4.0.13: the store map groups the stores by it (last, so the keys before it keep their places)
+        ['region', 'Region', 'text'],
     ],
     'schema' => ['typ' => 'LocalBusiness', 'pole' => ['address' => 'address', 'telephone' => 'phone', 'email' => 'email', 'geo' => 'location', 'openingHours' => 'hours']],
     'claude' => 'One item per branch or store; location is "latitude, longitude", opening hours one rule per line like Business details (Mo-Fr 9-17). '
-        . 'Put the store_locator element on a page (it finds the first Branches collection by itself): a list with tel: links and directions, a search box, '
-        . '"Nearest to me" and a map that loads after a click. Item pages carry LocalBusiness structured data with the geo and the hours. '
+        . 'The hidden list page made with the collection is already the store map – the store_locator element (a list with tel: links and directions, '
+        . 'a search box, "Nearest to me" and a map that loads after a click) and below it the stores grouped by Region; publish that page '
+        . 'rather than building another. insert_section {"section":"mapa-pobocek"} adds the same map to a different page. '
+        . 'Item pages carry LocalBusiness structured data with the geo and the hours. '
         . 'Create the branches before the team – a team created afterwards gets a field linking a person to a branch.',
-    'card' => ['address', 'phone'],
+    // 4.0.13: the list page is the store map (the locator with a side panel, then the stores by region)
+    'page' => fn (string $seo, array $fields): array => \Kaleta\Builder\Library::storeMap($seo, $fields, 'h2'),
     'template' => function (array $fields): array {
         $n = \Kaleta\Builder\Build::fresh(...);
         $labels = array_column($fields, 'popisek', 'klic');

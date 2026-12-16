@@ -877,7 +877,8 @@ final class Kernel
      */
     private function previewSection(string $key): Response
     {
-        $section = \Kaleta\Builder\Library::section($key, Language::code());
+        // a section of a preset's collection shows the site's own stores – never kept by the browser, they change as they are added
+        $section = \Kaleta\Builder\Library::section($key, Language::code(), $this->app->db());
         if ($section === null) {
             return $this->notFound();
         }
@@ -894,7 +895,7 @@ final class Kernel
 
         return new Response('<!doctype html><html lang="' . e(Language::tag(Language::code())) . '"' . Language::dirAttribute(Language::code()) . '><head><meta charset="utf-8"><meta name="robots" content="noindex">'
             . '<link rel="stylesheet" href="' . e($layout) . '"><link rel="stylesheet" href="' . e($this->app->url('image/web.css')) . '"><style>' . $css . 'body{margin:0}</style></head>'
-            . '<body><main class="stavba">' . $html . '</main></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'private, max-age=300']);
+            . '<body><main class="stavba">' . $html . '</main></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => \Kaleta\Builder\Library::showsCollection($key) ? 'no-store' : 'private, max-age=300']);
     }
 
     /** Canvas of the component editor (administrator only): the draft component with default property values. */

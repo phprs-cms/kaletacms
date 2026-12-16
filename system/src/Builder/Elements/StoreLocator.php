@@ -118,9 +118,15 @@ final class StoreLocator extends Element
             return $k->editor ? '<div' . $a . ' style="padding:2rem;text-align:center;background:var(--ka-barva-plocha)">' . e(t('The collection has no visible items yet.')) . '</div>' : '';
         }
         $rows = '';
+        $located = false;
         foreach ($items as $item) {
             $values = Collections::values($collection, $item, $k->url(...), $db);
             $rows .= self::row($values, $keys, $locationKey);
+            $located = $located || ($locationKey !== null && self::coordinates($values[$locationKey][0] ?? '') !== null);
+        }
+        if (!$located) {
+            // 4.0.13: no branch has a location yet – a map without markers and "Nearest to me" sorting nothing are left out
+            $o['mapa'] = $o['nejblizsi'] = false;
         }
         $panel = $o['mapa'] && $o['rozlozeni'] === 'panel';
         $controls = '';

@@ -18,7 +18,11 @@ final class Library
         'podtitul' => ['zaklad' => ['velikost_pisma' => '1', 'barva' => 'tlumeny', 'max_radek' => 'var(--ka-sirka-textu)']],
     ];
 
-    /** @return array<string, array{nazev:string, popis:string, stavba:callable(): array}> */
+    /**
+     * preset: the section shows a collection made from this preset – section() with a database binds it to the first one (bind())
+     *
+     * @return array<string, array{nazev:string, popis:string, stavba:callable(): array, preset?:string}>
+     */
     private static function sections(): array
     {
         $n = Build::fresh(...);
@@ -371,6 +375,13 @@ final class Library
                 ])), ['zaklad' => ['zobrazeni' => 'grid', 'sloupce' => 'auto:16rem', 'mezera' => 'l']]),
             ])],
 
+            // 4.0.13: the store map – bound to the first Branches collection when it is inserted (bind())
+            'mapa-pobocek' => ['nazev' => t('Store map'), 'popis' => t('A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.'),
+                'preset' => 'branches', 'stavba' => fn (): array => $n('sekce', [], [
+                    $t($n('nadpis', ['text' => t('Where to find us')]), 'nadpis-sekce'),
+                    ...self::storeMap(),
+                ])],
+
             /* ---------- contact and calls to action ---------- */
 
             'vyzva-pruh' => ['nazev' => t('Call-to-action strip'), 'popis' => t('A narrow strip: a sentence on the left, a button on the right.'), 'stavba' => fn (): array => $s($n('sekce', [], [
@@ -535,7 +546,7 @@ final class Library
      */
     public static function page(\Kaleta\Core\Db $db, array $section, string $title, string $language, array $withoutTypes = [], bool $withoutImages = false): array
     {
-        [$build, $classes] = self::assemble($section, $title, $language, $withoutTypes, $withoutImages);
+        [$build, $classes] = self::assemble($section, $title, $language, $withoutTypes, $withoutImages, $db);
         self::createClasses($db, $classes);
 
         return $build;
@@ -546,16 +557,17 @@ final class Library
      *
      * @param list<string> $section
      * @param list<string> $withoutTypes
+     * @param ?\Kaleta\Core\Db $db binds sections showing a preset's collection (section())
      * @return array{0: array<string, mixed>, 1: list<string>}
      */
-    public static function assemble(array $section, string $title, string $language, array $withoutTypes = [], bool $withoutImages = false): array
+    public static function assemble(array $section, string $title, string $language, array $withoutTypes = [], bool $withoutImages = false, ?\Kaleta\Core\Db $db = null): array
     {
         $build = ['v' => Build::VERSION, 'deti' => []];
         $classes = [];
         foreach ($section as $key) {
-            $s = self::section($key, $language);
+            $s = self::section($key, $language, $db);
             if ($s !== null && $withoutTypes !== [] && self::containsType($s['prvek'], $withoutTypes)) {
-                $s = isset(self::REPLACEMENTS[$key]) && !in_array(self::REPLACEMENTS[$key], $section, true) ? self::section(self::REPLACEMENTS[$key], $language) : null;
+                $s = isset(self::REPLACEMENTS[$key]) && !in_array(self::REPLACEMENTS[$key], $section, true) ? self::section(self::REPLACEMENTS[$key], $language, $db) : null;
             }
             $element = $s === null ? null : ($withoutImages ? self::withoutImages($s['prvek']) : $s['prvek']);
             if ($element === null) {
@@ -604,7 +616,7 @@ final class Library
     private const array SECTION_CATEGORIES = [
         'uvod' => 'uvod', 'uvod-obrazek' => 'uvod', 'uvod-stred' => 'uvod', 'uvod-tmavy' => 'uvod', 'uvod-video' => 'uvod', 'nadpis-stranky' => 'uvod', 'tiraz' => 'firma',
         'reference' => 'duvera', 'reference-jedna' => 'duvera', 'recenze' => 'duvera', 'loga' => 'duvera', 'cisla' => 'duvera', 'cisla-svetla' => 'duvera', 'zaruky' => 'duvera',
-        'pribeh' => 'firma', 'tym' => 'firma', 'hodnoty' => 'firma', 'historie' => 'firma', 'kariera' => 'firma', 'pobocky' => 'firma',
+        'pribeh' => 'firma', 'tym' => 'firma', 'hodnoty' => 'firma', 'historie' => 'firma', 'kariera' => 'firma', 'pobocky' => 'firma', 'mapa-pobocek' => 'firma',
         'vyzva' => 'akce', 'vyzva-pruh' => 'akce', 'poptavka' => 'akce', 'kontakt' => 'akce', 'kontakt-formular' => 'akce', 'faq' => 'akce', 'faq-dva' => 'akce',
     ];
 
@@ -642,9 +654,124 @@ final class Library
      *
      * @return array{prvek: array<string, mixed>, tridy: list<string>}|null
      */
-    public static function section(string $key, string $language = 'cs'): ?array
+    public static function section(string $key, string $language = 'cs', ?\Kaleta\Core\Db $db = null): ?array
     {
-        return \Kaleta\Core\Language::runWith($language, fn (): ?array => self::create($key));
+        $section = \Kaleta\Core\Language::runWith($language, fn (): ?array => self::create($key));
+        $preset = self::sections()[$key]['preset'] ?? null;
+        if ($section !== null && $db !== null && is_string($preset)) {
+            $section['prvek'] = self::bind($db, $section['prvek'], $preset);
+        }
+
+        return $section;
+    }
+
+    /** 4.0.13: whether a section shows a preset's collection (bound to the site's data when inserted or previewed). */
+    public static function showsCollection(string $key): bool
+    {
+        return is_string(self::sections()[$key]['preset'] ?? null);
+    }
+
+    /**
+     * 4.0.13: the store map – the Store locator as a map beside a side panel (search, "Nearest to me"), then every store in a
+     * Collection list grouped by the region field: a bold name and the address in muted small text, in a grid of cards.
+     * $collection '' = bound when inserted (bind()); $fields = the collection's fields (empty = the Branches preset's keys),
+     * which pick the address key (address, else adresa) and whether the list is grouped (only with a region field);
+     * $groupTag = the tag of the group headings (h3 under the section's h2, h2 under the h1 of the preset's list page).
+     *
+     * @param list<array{klic: string, popisek?: string, typ: string}> $fields
+     * @return list<array<string, mixed>>
+     */
+    public static function storeMap(string $collection = '', array $fields = [], string $groupTag = 'h3'): array
+    {
+        $n = Build::fresh(...);
+        [$address, $group] = $fields === [] ? ['address', self::REGION_FIELD] : self::storeMapKeys($fields);
+        $card = [$n('text', ['html' => '<p><strong>{{nazev}}</strong></p>'])];
+        if ($address !== '') {
+            $card[] = ['styl' => ['zaklad' => ['barva' => 'tlumeny', 'velikost_pisma' => '-1']]] + $n('text', ['html' => '<p>{{' . $address . '}}</p>']);
+        }
+        // sorted by the region, then by name: the groups come A–Z in the site's alphabet and the stores by name inside each
+        $order = $group !== '' ? ['razeni' => 'pole', 'razeni_pole' => $group, 'skupina_pole' => $group, 'skupina_znacka' => $groupTag] : ['razeni' => 'nazev'];
+
+        return [
+            $n('pobocky', ['kolekce' => $collection, 'rozlozeni' => 'panel']),
+            ['styl' => ['zaklad' => ['zobrazeni' => 'grid', 'sloupce' => 'auto:16rem', 'mezera' => 'm', 'okraj_nahore' => '2xl']]]
+                + $n('kolekce', ['kolekce' => $collection, 'pocet' => Collections::MAX_ITEMS] + $order, [
+                    ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => '2xs']]] + $n('kontejner', [], $card),
+                ]),
+        ];
+    }
+
+    /** The field the store map groups by (the Branches preset's Region). */
+    public const string REGION_FIELD = 'region';
+
+    /**
+     * The address key and the group key of the store map for a collection's fields: address, else the Czech key adresa a
+     * collection made by hand gets (as the Store locator does); the region field only when the collection has one holding a
+     * name – short text, longer text or a choice ('' = none: an image, a location or an item link is no group heading).
+     *
+     * @param list<array{klic: string, typ: string}> $fields
+     * @return array{0: string, 1: string}
+     */
+    public static function storeMapKeys(array $fields): array
+    {
+        $types = array_column($fields, 'typ', 'klic');
+        $text = fn (string $key): bool => in_array($types[$key] ?? '', ['text', 'radky'], true);
+        $address = $text('address') ? 'address' : ($text('adresa') ? 'adresa' : '');
+
+        return [$address, in_array($types[self::REGION_FIELD] ?? '', ['text', 'radky', 'volba'], true) ? self::REGION_FIELD : ''];
+    }
+
+    /**
+     * 4.0.13: a section showing a preset's collection points at the first collection made from the preset (the one the Store
+     * locator shows by default). A site without one whose stores sit in a collection made by hand (a WordPress move) gets that
+     * collection when it is the only one with a location field – never a guess between two. Its Collection list then needs the
+     * collection's own keys: the address key (address or adresa) and the grouping, which is dropped when the collection has no
+     * region field (a flat list sorted by name). Without such a collection the section stays unbound – the editor asks to choose one.
+     */
+    private static function bind(\Kaleta\Core\Db $db, array $element, string $preset): array
+    {
+        $slug = $db->value('SELECT seo_link FROM {kolekce} WHERE preset = ? ORDER BY idk LIMIT 1', [$preset]);
+        if (!is_string($slug) && $preset === 'branches') {
+            $located = array_values(array_filter($db->all('SELECT seo_link, pole FROM {kolekce} ORDER BY idk'), fn (array $r): bool
+                => in_array('poloha', array_column(json_decode((string) $r['pole'], true) ?: [], 'typ'), true)));
+            $slug = count($located) === 1 ? (string) $located[0]['seo_link'] : null;
+        }
+        $collection = is_string($slug) ? Collections::bySlug($db, $slug) : null;
+        if ($collection === null) {
+            return $element;
+        }
+        [$address, $group] = self::storeMapKeys($collection['pole']);
+        $walk = function (array $p, bool $inList) use (&$walk, $slug, $address, $group): ?array {
+            $type = $p['typ'] ?? '';
+            if (in_array($type, [Elements\StoreLocator::TYPE, Elements\CollectionList::TYPE], true) && ($p['obsah']['kolekce'] ?? null) === '') {
+                $p['obsah']['kolekce'] = $slug;
+                if ($type === Elements\CollectionList::TYPE && $group === '') {
+                    if (($p['obsah']['razeni_pole'] ?? '') === self::REGION_FIELD) {
+                        $p['obsah']['razeni'] = 'nazev';
+                        $p['obsah']['razeni_pole'] = '';
+                    }
+                    if (($p['obsah']['skupina_pole'] ?? '') === self::REGION_FIELD) {
+                        $p['obsah']['skupina_pole'] = '';
+                    }
+                }
+                $inList = $inList || $type === Elements\CollectionList::TYPE;
+            }
+            if ($inList && $address !== 'address' && is_string($p['obsah']['html'] ?? null)) {
+                // a hand-made collection: its own address key, or no address line at all (the text is then left out)
+                $html = str_replace('<p>{{address}}</p>', $address === '' ? '' : '<p>{{' . $address . '}}</p>', $p['obsah']['html']);
+                if ($html === '' && $p['obsah']['html'] !== '') {
+                    return null;
+                }
+                $p['obsah']['html'] = $html;
+            }
+            if (is_array($p['deti'] ?? null)) {
+                $p['deti'] = array_values(array_filter(array_map(fn (mixed $d): mixed => is_array($d) ? $walk($d, $inList) : $d, $p['deti']), fn (mixed $d): bool => $d !== null));
+            }
+
+            return $p;
+        };
+
+        return $walk($element, false) ?? $element;
     }
 
     /** @return array{prvek: array<string, mixed>, tridy: list<string>}|null */

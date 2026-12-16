@@ -21,7 +21,7 @@ who opens each section – quotes, job applications and internal files only for 
 
 - **Page builder** – the canvas is the real page. Drag elements and ready-made sections into place, style them separately
   for desktop, tablet, mobile and hover. Drafts save continuously and go live only when you publish; older versions can be restored.
-- **Library of 40 ready-made sections** (heroes, services, pricing, testimonials, team, gallery, contact with a form…) and
+- **Library of 41 ready-made sections** (heroes, services, pricing, testimonials, team, gallery, a store map, contact with a form…) and
   **three starter sites** at installation. Texts follow the page language.
 - **Design system** – one-click styles, colours with a readability (WCAG) check, dark mode, fonts, fluid sizes and spacing –
   all tokens, so changing a colour restyles the whole site.
