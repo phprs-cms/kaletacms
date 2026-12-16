@@ -9,7 +9,7 @@ printf 'Name;Address;Latitude;Longitude\nTrenčín 6680;Hlavná 1;48,8945;18,044
 S6680_PREVIEW=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=import_upload" -F "_csrf=$(csrf)" -F "idk=${S6680_IDK:-0}" -F "soubor=@$WORK/stores6680.csv;type=text/csv")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$S6680_PREVIEW"
 expect "4.0.13 CSV import preview: Latitude and Longitude pair with the halves of the location field, a row with only the latitude is listed, out of range is not a position" \
-  "$(grep -o '<option value="[_a-z:]*" selected>' "$WORK/response" | tr -d '\n')|$(grep -c 'Only the latitude or only the longitude – the position was left as it is: Location' "$WORK/response" || true)|$(grep -c 'Not a position – the position was left as it is: Location' "$WORK/response" || true)|$(grep -c 'value="location:lat"' "$WORK/response")" \
+  "$(grep -o '<option value="[_a-z:]*" selected>' "$WORK/response" | tr -d '\n')|$(grep -c 'Jen zeměpisná šířka, nebo jen délka – poloha zůstala, jak byla: Location' "$WORK/response" || true)|$(grep -c 'Není to poloha – poloha zůstala, jak byla: Location' "$WORK/response" || true)|$(grep -c 'value="location:lat"' "$WORK/response")" \
   '<option value="_name" selected><option value="address" selected><option value="location:lat" selected><option value="location:lng" selected>|1|1|4'
 S6680_IMPORT=$(grep -o 'name="import" value="[a-f0-9]*"' "$WORK/response" | head -1 | sed 's/.*value="//;s/"//' || true)
 S6680_PROGRESS=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=import_map" -d "_csrf=$(csrf)" -d "idk=${S6680_IDK:-0}" -d "import=$S6680_IMPORT" \
@@ -53,7 +53,7 @@ expect "4.0.13 WordPress import: positions joined (seven decimals rounded to six
   "p1=48.721346, 18.257712 p2=48.629, 18.3801 p3=|1"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=transfer&action=progress&file=$S6680_FILE"
 expect "4.0.13 admin result of the WordPress import counts the store imported without a location" \
-  "$(grep -c '<strong>1</strong><span>Collection items imported without a location' "$WORK/response" || true)" "1"
+  "$(grep -c '<strong>1</strong><span>Položky kolekcí naimportované bez polohy' "$WORK/response" || true)" "1"
 
 # a collection made before 4.0.13 has the latitude and the longitude as two number fields: a new store of the same export
 # imported again keeps both numbers instead of losing them to a location field the collection does not have
