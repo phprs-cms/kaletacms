@@ -94,30 +94,38 @@ export default async (t) => {
       } finally { await ctx.close(); }
     });
 
-    await step('4.0.13 Store map from the keyboard: search → "Nearest to me" → the stores\' "Show on map" → "Show map", each with a visible focus ring', async () => {
+    await step('4.0.13 Store map from the keyboard: search → "Nearest to me" → "Show map"; after Enter the stores\' "Show on map" buttons; each with a visible focus ring', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
       const p = await ctx.newPage(); watch(p);
       await p.route('https://tile.openstreetmap.org/**', (r) => r.abort());
-      try {
-        await p.goto(`${BASE}/b590-map`, { waitUntil: 'networkidle' });
-        if (await p.locator('#cookies-lista:not([hidden])').count()) { await p.locator('#cookies-lista [data-cookies="nic"]').click(); }
+      // Tab from the search box until the focus leaves the locator; what was reached, each with whether it shows a ring
+      const walk = async () => {
         await p.locator('[data-pobocky] input[data-hledat]').focus();
         const seen = [];
         for (let i = 0; i < 30; i++) {
           await p.keyboard.press('Tab');
           const at = await p.evaluate(() => {
             const a = document.activeElement; const s = getComputedStyle(a);
-            const what = a.matches('.ka-pobocky-poloha') ? 'nearest' : a.matches('.ka-pobocky-na-mape') ? 'on-map' : a.matches('button[data-mapa]') ? 'show-map' : a.closest('[data-pobocky]') ? 'other' : 'out';
+            const what = a.matches('.ka-pobocky-poloha') ? 'nearest' : a.matches('.ka-pobocky-na-mape') ? 'on-map' : a.matches('button[data-mapa]') ? 'show-map'
+              : a.closest('.ka-pobocky-mapa') ? 'map' : a.closest('[data-pobocky]') ? 'other' : 'out';
             return { what, ring: (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none' };
           });
           seen.push(at);
-          if (at.what === 'show-map' || at.what === 'out') { break; }
+          if (['show-map', 'map', 'out'].includes(at.what)) { break; }
         }
-        const path = seen.map((s) => s.what).filter((w) => w !== 'other');
-        must(path[0] === 'nearest', `Tab from the search does not reach "Nearest to me" first: ${path}`);
-        must(path.filter((w) => w === 'on-map').length === 2 && path.at(-1) === 'show-map', `the keyboard path misses the "Show on map" buttons or "Show map": ${path}`);
-        const bare = seen.filter((s) => s.what !== 'other' && s.what !== 'out' && !s.ring);
+        const bare = seen.filter((s) => !['other', 'out', 'map'].includes(s.what) && !s.ring);
         must(bare.length === 0, `no visible focus ring on: ${bare.map((s) => s.what)}`);
+        return seen.map((s) => s.what).filter((w) => w !== 'other');
+      };
+      try {
+        await p.goto(`${BASE}/b590-map`, { waitUntil: 'networkidle' });
+        if (await p.locator('#cookies-lista:not([hidden])').count()) { await p.locator('#cookies-lista [data-cookies="nic"]').click(); }
+        const before = await walk();
+        must(before[0] === 'nearest' && before.at(-1) === 'show-map' && !before.includes('on-map'), `the keyboard path before the map: ${before}`);
+        await p.keyboard.press('Enter');
+        await p.waitForFunction(() => document.querySelectorAll('.ka-pobocky-pin').length === 2, null, { timeout: 10000 });
+        const after = await walk();
+        must(after[0] === 'nearest' && after.filter((w) => w === 'on-map').length === 2, `the keyboard path with the map: ${after}`);
       } finally { await ctx.close(); }
     });
   } finally { cleanUp(); }
