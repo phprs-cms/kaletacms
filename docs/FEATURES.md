@@ -94,6 +94,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `uloz_polozku_kolekce`): prvek `kolekce` (Výpis kolekce) zopakuje svůj vnitřek pro každou položku a `{{pole}}` v obsahu nahradí přes `Collections::fill()`
   podle typu cílového pole (text se escapuje až prvkem, inline/html hned, odkaz se znovu ověří). Prvky uvnitř výpisu dostávají styl přes třídu `s-<id>`,
   ne přes id. Detail `/<kolekce>/<položka>` kreslí šablona z builderu (`ka_kolekce.stavba`, `Front\Kernel::showCollectionItem`).
+- **Mapa poboček (4.0.13):** Výpis kolekce seskupí položky podle hodnoty pole (`skupina_pole`, typy `CollectionList::GROUP_FIELD_TYPES`; nadpis
+  `skupina_znacka` h2–h4 nebo řádek textu, drobný text nad nadpisem, nadpis položek bez hodnoty – ty jsou vždy poslední, třídy skupiny, nadpisu a textu
+  počítá přejmenování a „kde se používá“ tříd, export stránky i knihovna přes `CollectionList::contentClasses`); skupiny vznikají v PHP z nejvýš
+  `Collections::MAX_ITEMS` (500, i „Nejvýš položek“) položek, obal `.ka-skupiny`, styl prvku přes `.s-<id>` na mřížce každé skupiny. Sekce knihovny
+  `mapa-pobocek` (`Library::storeMap`) = Vyhledávač poboček s bočním panelem + výpis podle pole `region`; `Library::section()` s databází ji naváže
+  (`bind()`) na nejstarší kolekci s presetem `branches`, jinak na jedinou kolekci s polem polohy, adresa `address`/`adresa`. Preset Pobočky má pole
+  Oblast (`region`) a nové kolekci dá mapu jako svou stránku výpisu (klíč presetu `page`). Kontrola stavby hlásí výpis bez kolekce, neplatné pole skupiny,
+  přes 500 položek a vyhledávač bez kolekce nebo bez polohy. Import CSV/JSON i z WordPressu spojí sloupce šířky a délky do jednoho pole polohy
+  (`ItemImport::locationTargets`, `WpTypes::locationPairs`, `joinLocation`); poloviční nebo neplatná poloha nikdy nepřepíše uloženou a hlásí se.
 - **Stránky položek bez děr (3.56):** podmínka `podminky.vyplneno` = seznam 1–5 klíčů (jen seznam, `Collections::KEY_PATTERN`,
   `Collections::filledKeys`), splněná, když je vyplněné aspoň jedno pole `$k->item` (`Collections::anyFilled`: trim po U+00A0 → mezera;
   `0` je vyplněné, neznámý klíč ne, bez položky se prvek nevykreslí); vyhodnocuje se před `prihlaseni`, v editoru se přeskočí, stránku nechá

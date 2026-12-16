@@ -4,6 +4,33 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.13 – store map: a list in groups, a ready-made Store map section, positions from imports (16 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** the same tools and descriptions as 4.0.12. The `collection_list`
+element of `builder_schema` has seven more fields (`group_field`, `group_tag`, `group_kicker`, `group_other`,
+`group_class`, `group_heading_class`, `group_kicker_class`) and its *Maximum items* goes up to 500; `insert_section` knows
+the section `mapa-pobocek`; the Branches preset has a `region` field; `import_wordpress` can list `half_location` among
+what it skipped.
+
+1. **A Collection list can show its items in groups** by the value of a field – stores by region or district, products
+   by type, events by month. Each group gets its own heading (h2, h3, h4 or a plain line), optionally a small text above
+   it, and the list's grid. Items without a value come last, under a heading of your choice or none. A new value makes a
+   new group by itself. A list now shows up to 500 items (before: 100).
+2. **A ready-made "Store map" section** (Add → Sections → About the company): the Store locator as a map beside a panel
+   with search and *Nearest to me*, and below it every store, grouped by region. It picks the site's Branches collection
+   by itself – or, on a site moved from WordPress, the one collection that has a location field. The old "Branches"
+   section stays.
+3. **Branches collections have a Region field**, and a new Branches collection gets the store map as its list page.
+   Existing collections and pages are not changed; add the field by hand to group their stores.
+4. **Positions come in with imports.** A CSV or JSON file with latitude and longitude columns, or a WordPress export with
+   latitude and longitude fields (for example of a store locator plugin), fills one location field. A row with only one
+   half, or with a value that is not a position, keeps the position the item already had; the CSV preview lists such rows
+   and the WordPress import counts them.
+5. **The build check says more:** a Collection list with no collection chosen, a group field the collection does not
+   have, more than 500 items in a grouped list, and a Store locator with no collection or with no store located yet.
+6. **Classes used for the groups count everywhere:** renaming a class, *Where is it used*, exporting a page and inserting
+   a library section see them like any other class.
+
 ## 4.0.12 – an in-between upload no longer runs a newer release's database changes, and a killed rollback is reported (15 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.11; the
