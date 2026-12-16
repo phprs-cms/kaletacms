@@ -3263,4 +3263,7 @@ return [
     'Card' => 'Karta',
     'QR payment' => 'QR platba',
     'Cash' => 'Hotově',
+    'Store map' => 'Mapa poboček',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočním panelem – hledání a „Nejblíže ke mně“ – a pod ní pobočky podle oblastí z kolekce Pobočky.',
+    'Region' => 'Oblast',
 ];

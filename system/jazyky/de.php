@@ -1437,4 +1437,7 @@ return [
     'QR payment' => 'QR-Zahlung',
     'Cash' => 'Bar',
     'Where' => 'Wo',
+    'Store map' => 'Standortkarte',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Eine Karte mit Seitenleiste – Suche und „In meiner Nähe“ – und darunter die Standorte nach Region, aus der Sammlung Standorte.',
+    'Region' => 'Region',
 ];

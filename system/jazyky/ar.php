@@ -1444,4 +1444,7 @@ return [
     'Cash' => 'نقدًا',
     'Where' => 'أين',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'اختر المجموعة التي تحتوي على القائمة وحقل السعر فيها من Workspace → Pre-orders → Settings؛ سيظهر نموذج الطلب هنا.',
+    'Store map' => 'خريطة الفروع',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'خريطة مع لوحة جانبية – بحث و«الأقرب إليّ» – وتحتها الفروع حسب المنطقة، من مجموعة الفروع.',
+    'Region' => 'المنطقة',
 ];

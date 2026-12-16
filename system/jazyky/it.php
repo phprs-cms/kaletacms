@@ -1433,4 +1433,7 @@ return [
     'Cash' => 'Contanti',
     'Where' => 'Dove',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Scegli la raccolta con il menu e il suo campo prezzo in Workspace → Pre-orders → Settings; qui comparirà il modulo d’ordine.',
+    'Store map' => 'Mappa delle sedi',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Una mappa con pannello laterale – ricerca e «Più vicino a me» – e sotto le sedi per regione, dalla raccolta Sedi.',
+    'Region' => 'Regione',
 ];

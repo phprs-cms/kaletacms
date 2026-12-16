@@ -15,6 +15,8 @@ namespace Kaleta\Core;
  *  - Field types are guessed from the values (FIELD_TYPES of Builder\Collections): an attachment number or an image
  *    address = image, Ymd or Y-m-d = date, an address = link, a number, HTML, several lines, otherwise short text.
  *    Serialized values (repeaters, galleries, relationships) are left out and counted, so the preview can say so.
+ *  - A latitude and a longitude field with the same prefix (wpsl_lat + wpsl_lng, lat + lng – 4.0.13, locationPairs)
+ *    become one location field; "lat" counts only as the whole key or a whole word after "_" or "-", so flat or plat never.
  *
  * Pure functions, covered by tools/unit-tests.php; Core\WpImport does the writing.
  */
@@ -28,6 +30,12 @@ final class WpTypes
 
     /** At most this many fields per collection (Builder\Collections::sanitizeFields keeps 30; two go to content and excerpt). */
     public const int MAX_FIELDS = 28;
+
+    /** A latitude key: "lat" or "latitude", alone or after a prefix ending in _ or - (4.0.13). */
+    private const string LATITUDE = '/^((?:.*[_\-])?)(?:lat|latitude)$/iD';
+
+    /** A longitude key, the same way. */
+    private const string LONGITUDE = '/^((?:.*[_\-])?)(?:lng|lon|long|longitude)$/iD';
 
     public static function isCustomType(string $type): bool
     {
@@ -85,6 +93,9 @@ final class WpTypes
         if (preg_match('#^(https?://|mailto:|tel:)\S+$#iD', $v) === 1) {
             return 'odkaz';
         }
+        if (self::coordinate($key) !== null && preg_match('/^-?\d{1,3}[.,]\d{7,15}$/D', $v) === 1) {
+            return 'cislo'; // 4.0.13: a latitude or longitude with more decimals than a number usually has
+        }
         if (preg_match('/^-?\d{1,12}([.,]\d{1,6})?$/', $v) === 1) {
             return 'cislo';
         }
@@ -111,6 +122,81 @@ final class WpTypes
         arsort($votes);
 
         return (string) (array_key_first($votes) ?? 'text');
+    }
+
+    /**
+     * Which half of a location a key holds (4.0.13): ['lat', prefix], ['lng', prefix] or null. The prefix is lower case.
+     *
+     * @return array{0: 'lat'|'lng', 1: string}|null
+     */
+    public static function coordinate(string $key): ?array
+    {
+        if (preg_match(self::LATITUDE, $key, $m) === 1) {
+            return ['lat', strtolower($m[1])];
+        }
+
+        return preg_match(self::LONGITUDE, $key, $m) === 1 ? ['lng', strtolower($m[1])] : null;
+    }
+
+    /** A number of a latitude key beyond ±90, or of a longitude key beyond ±180 (a decimal comma reads as a dot). */
+    public static function outOfRange(string $key, string $value): bool
+    {
+        $axis = self::coordinate($key);
+        $number = str_replace(',', '.', trim($value));
+
+        return $axis !== null && is_numeric($number) && abs((float) $number) > ($axis[0] === 'lat' ? 90 : 180);
+    }
+
+    /**
+     * The latitude and longitude fields that become one location field (4.0.13): latitude key => longitude key. Both
+     * voted numbers, have the same prefix and never held a value out of range; a longitude pairs once. A latitude takes
+     * the longitude of its own spelling first (lat with lng, lon or long; latitude with longitude), then the first one.
+     *
+     * @param array<string, array<string, int>> $fields key => votes (the preview's fields of a type)
+     * @param list<string> $outOfRange keys that held a number out of range
+     * @return array<string, string>
+     */
+    public static function locationPairs(array $fields, array $outOfRange = []): array
+    {
+        $halves = ['lat' => [], 'lng' => []];
+        foreach ($fields as $key => $votes) {
+            $axis = self::coordinate((string) $key);
+            if ($axis !== null && self::fieldType($votes) === 'cislo' && !in_array((string) $key, $outOfRange, true)) {
+                $halves[$axis[0]][$axis[1]][] = (string) $key;
+            }
+        }
+        $long = fn (string $key): bool => preg_match('/(latitude|longitude)$/iD', $key) === 1;
+        $pairs = [];
+        foreach ($halves['lat'] as $prefix => $latitudes) {
+            $free = $halves['lng'][$prefix] ?? [];
+            foreach ($latitudes as $latitude) {
+                $same = array_values(array_filter($free, fn (string $longitude): bool => $long($longitude) === $long($latitude)));
+                $longitude = $same[0] ?? $free[0] ?? null;
+                if ($longitude !== null) {
+                    $pairs[$latitude] = $longitude;
+                    $free = array_values(array_diff($free, [$longitude]));
+                }
+            }
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * A location from its two halves (4.0.13, Builder\ItemImport and Core\WpImport): "lat, lng" with a decimal comma read as a
+     * dot (48,997 is how Excel writes it in Czech or Slovak), '' when both are empty, null when only one half is filled –
+     * then nothing is merged. Both halves 0 is '' too: plugins store 0, 0 for a store they never located. The joined value
+     * is not checked here: Collections::cleanLocation tells whether it is a position.
+     */
+    public static function joinLocation(string $latitude, string $longitude): ?string
+    {
+        $half = fn (string $value): string => (string) preg_replace('/^(-?\d+),(\d+)$/D', '$1.$2', str_replace(' ', '', trim($value)));
+        [$latitude, $longitude] = [$half($latitude), $half($longitude)];
+        if (($latitude === '' && $longitude === '') || (is_numeric($latitude) && is_numeric($longitude) && (float) $latitude === 0.0 && (float) $longitude === 0.0)) {
+            return '';
+        }
+
+        return $latitude === '' || $longitude === '' ? null : $latitude . ', ' . $longitude;
     }
 
     /** ACF dates are stored as Ymd; we keep Y-m-d. '' = not a date. */

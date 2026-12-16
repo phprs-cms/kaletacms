@@ -489,7 +489,7 @@ trait BuilderActions
     protected function actionBuildSection(): Response
     {
         $target = $this->request->isPost() ? $this->loadBuildTarget() : null;
-        $section = $target !== null ? Library::section($this->request->get('key'), $target['jazyk']) : null;
+        $section = $target !== null ? Library::section($this->request->get('key'), $target['jazyk'], $this->db) : null;
         if ($section === null) {
             return Response::json(['ok' => false, 'chyba' => t('The section is not in the Sections library.')], 404);
         }
@@ -559,14 +559,17 @@ trait BuilderActions
             \Kaleta\Core\Look::renameClass($this->app->settings(), $name, $new); // first: a full draft refuses before anything is renamed
             $this->db->update('tridy', ['nazev' => $new, 'zmeneno' => date('Y-m-d H:i:s')], ['nazev' => $name]);
             foreach (self::BUILD_SOURCES as $table => [$key, $columns]) {
-                foreach ($this->db->all('SELECT ' . $key . ', ' . implode(', ', $columns) . ' FROM {' . $table . '} WHERE ' . implode(' OR ', array_map(fn (string $s): string => $s . ' LIKE ?', $columns)), array_fill(0, count($columns), '%"' . $name . '"%')) as $r) {
+                foreach ($this->db->all('SELECT ' . $key . ', ' . implode(', ', $columns) . ' FROM {' . $table . '} WHERE ' . implode(' OR ', array_map(fn (string $s): string => $s . ' LIKE ?', $columns)), array_fill(0, count($columns), '%' . addcslashes($name, '%_\\') . '%')) as $r) {
+                    // not only "name": a Collection list's group class field holds up to three names in one text (4.0.13)
                     $change = [];
                     foreach ($columns as $s) {
-                        if ($r[$s] !== null && str_contains($r[$s], '"' . $name . '"')) {
-                            $change[$s] = self::renameClass((string) $r[$s], $name, $new);
+                        if ($r[$s] !== null && str_contains($r[$s], $name) && ($renamed = self::renameClass((string) $r[$s], $name, $new)) !== self::renameClass((string) $r[$s], $name, $name)) {
+                            $change[$s] = $renamed;
                         }
                     }
-                    $this->db->update($table, $change, [$key => $r[$key]]);
+                    if ($change !== []) {
+                        $this->db->update($table, $change, [$key => $r[$key]]);
+                    }
                 }
             }
             \Kaleta\Core\PageCache::clear();
@@ -596,7 +599,7 @@ trait BuilderActions
         'komponenty' => ['idm', ['stavba', 'stavba_koncept']], 'sekce' => ['idx', ['prvek']],
     ];
 
-    /** Renames the class in the "tridy" array of all build elements (JSON) – other occurrences of the text stay. */
+    /** Renames the class in the "tridy" array of all build elements (JSON) and in the classes a Collection list names in its content – other occurrences of the text stay. */
     private static function renameClass(string $json, string $old, string $new): string
     {
         $data = json_decode($json, true);
@@ -607,6 +610,7 @@ trait BuilderActions
             if (isset($x['tridy']) && is_array($x['tridy'])) {
                 $x['tridy'] = array_map(fn (mixed $t): mixed => $t === $old ? $new : $t, $x['tridy']);
             }
+            $x = \Kaleta\Builder\Elements\CollectionList::renameContentClass($x, $old, $new); // 4.0.13: group classes, value = class
             foreach ($x as $k => $v) {
                 if (is_array($v)) {
                     $x[$k] = $walk($v);
@@ -622,17 +626,26 @@ trait BuilderActions
     /** @return list<string> where the class is used (names of pages, site parts, collections, components, my sections) */
     private function findClassUsages(string $name): array
     {
-        $pattern = '%"tridy":[%"' . addcslashes($name, '%_\\') . '"%';
+        // the text as a coarse filter, then the builds' own class lists – a Collection list names classes in its content too (4.0.13)
+        $pattern = '%' . addcslashes($name, '%_\\') . '%';
+        $uses = fn (array $r): bool => in_array($name, Build::usedClasses((string) $r['stavba']), true)
+            || in_array($name, Build::usedClasses((string) $r['stavba_koncept']), true);
         $whereParts = [];
-        foreach ($this->db->all('SELECT titulek FROM {stranky} WHERE smazano IS NULL AND (stavba LIKE ? OR stavba_koncept LIKE ?)', [$pattern, $pattern]) as $r) {
-            $whereParts[] = t('page') . ' ' . $r['titulek'];
+        foreach ($this->db->all('SELECT titulek, stavba, stavba_koncept FROM {stranky} WHERE smazano IS NULL AND (stavba LIKE ? OR stavba_koncept LIKE ?)', [$pattern, $pattern]) as $r) {
+            if ($uses($r)) {
+                $whereParts[] = t('page') . ' ' . $r['titulek'];
+            }
         }
-        foreach ($this->db->all('SELECT typ, nazev FROM {casti} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
-            $whereParts[] = t('site part') . ' ' . ($r['nazev'] !== '' ? $r['nazev'] : $r['typ']);
+        foreach ($this->db->all('SELECT typ, nazev, stavba, stavba_koncept FROM {casti} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
+            if ($uses($r)) {
+                $whereParts[] = t('site part') . ' ' . ($r['nazev'] !== '' ? $r['nazev'] : $r['typ']);
+            }
         }
         foreach ([['kolekce', 'nazev', 'kolekce'], ['komponenty', 'nazev', 'komponenta']] as [$table, $column, $kind]) {
-            foreach ($this->db->all('SELECT ' . $column . ' AS n FROM {' . $table . '} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
-                $whereParts[] = t($kind) . ' ' . $r['n'];
+            foreach ($this->db->all('SELECT ' . $column . ' AS n, stavba, stavba_koncept FROM {' . $table . '} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
+                if ($uses($r)) {
+                    $whereParts[] = t($kind) . ' ' . $r['n'];
+                }
             }
         }
 

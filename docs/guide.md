@@ -258,6 +258,30 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
    (`sold = prodano`) give each card whose field has exactly that value one of the site's classes – a sold plot greyed out,
    a featured product framed. Only a class the site has is used, at most 20 lines; the field's value itself never reaches
    the page.
+   **Groups (4.0.13):** under *Groups*, *Group by field* puts the cards in groups by a field's value – stores by district,
+   references by year – each with its heading (H2 by default, H3, H4 or a plain text line) and its own grid: the list's style
+   applies to the cards of every group. The groups come in the order their first card comes in the list's sort, so sorting
+   by the same field gives them A–Z (or Z–A); items without a value come last, under *Heading of the items without a value*
+   or with no heading. A group appears only when it has a card – no empty boxes. An optional small text goes above every
+   heading ("District"), and three class fields style a group, its heading and the small text with the site's classes (up
+   to three names each; renaming a class, "where is it used" and a page export count them too). The list's own style and
+   classes style every group's grid; the space between groups comes from the group class (its margin). The field can be a
+   short text, a choice, a number, a date or an item link; prefer a choice, since "Trenčín" and "Trencin" would make two
+   groups. A date heads its group as stored (2026-03-01), the way `{{field}}` shows it on a card. *Maximum items* (up to 500 since 4.0.13) and pagination count the cards
+   after grouping – a group cut by a page boundary shows its heading again on the next page. Claude uses `group_field`,
+   `group_tag`, `group_kicker`, `group_other`, `group_class`, `group_heading_class` and `group_kicker_class`; the build check
+   says when the collection has no such field, and when it has more than 500 items (only the first 500 in the list's
+   order are grouped – filter the list or split it).
+
+**Store map (4.0.13).** **Add → Sections → About the company → Store map** inserts the Store locator as a map beside a
+panel with search and *Nearest to me*, and below it every store as a card (name and address), grouped by region A–Z with
+the stores without a region last. It picks the site's Branches collection by itself – or, on a site moved from WordPress,
+the one collection that has a location field; without one the build check asks you to choose a collection. Branches
+collections have a **Region** field (key `region`) and a new Branches collection gets the store map as its hidden list
+page – publish that page rather than adding a second map. In a collection made by hand the section groups by a short text
+or choice field with the key `region` or `oblast` (what the Czech or Slovak label *Oblast* gives); any other field works
+by choosing it under *Groups → Group by field*. Until a store has a position the locator hides the map and *Nearest to
+me* and shows the plain list. Claude inserts it with `insert_section` and `mapa-pobocek`.
 
 **Straight from the menu (3.18.3):** every collection also has its own item in the left menu, right under
 **Collections** – a direct link to its items (products, job openings…), current on every screen of that collection.
@@ -314,6 +338,11 @@ the items are saved, a few at a time, and the page continues by itself. Claude d
 `media` to download images by address (a drafts-only connection saves hidden items only). Since 3.58 each item may carry
 `categories` – category slugs; `[]` removes them all, leaving the key out keeps them, and a slug that is no category comes
 back in `unknown_categories`.
+
+**Positions (4.0.13):** a file with a latitude and a longitude column (for example from a store locator) fills one
+location field – the pairing offers it twice, as *Location – latitude* and *Location – longitude* (the field's label). A row with only one half, or with a value
+that is not a position, keeps the position the item already had, and the preview lists it. A WordPress export with
+latitude and longitude fields fills the location field the same way, and the import counts the items it left without one.
 
 **Categories (3.7).** **Categories** on the items screen sort a collection into groups with pages of their own: a category
 and its subcategories (two levels), each at `/collection/category` and `/collection/category/subcategory`. A category has

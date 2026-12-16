@@ -13,7 +13,7 @@ use Kaleta\Core\Preorders;
 use Kaleta\Core\Response;
 
 /**
- * The public side of pre-orders for pickup (4.0.13, Core\Preorders):
+ * The public side of pre-orders for pickup (4.0.14, Core\Preorders):
  *  - POST /_preorder                  the order itself – protected like the forms (Core\Antispam, the CAPTCHA when the
  *                                     site has one, a limit per address), the element taken from the PUBLISHED build,
  *                                     back to the page with a result code;

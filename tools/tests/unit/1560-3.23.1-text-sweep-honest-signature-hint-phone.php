@@ -352,7 +352,7 @@ check('3.25 (C): the menu groups of an administrator with every feature on – c
 ], [Kaleta\Admin\MenuGroups::ORDER, true, true, []]);
 check('3.25 (C): the items of each group (Bookings in Workspace, Statistics in Site care, Business details and the Newsletter hub in Content; no Company or Customers group)', array_combine($c325Names, array_column($c325Runs, 1)), [
     'Content' => ['pages', 'news', 'collections', 'media', 'newsletters', 'business'],
-    'Workspace' => ['enquiries', 'contacts', 'pipeline', 'applications', 'bookings', 'preorders', 'internal_files'], // 4.0.13: Pre-orders after Bookings; 3.42: Internal files last; 3.28: Customers right after Enquiries; 3.31: the Pipeline right after Customers; 3.34: Applications; 3.48: Quotes under the Pipeline ("Sales")
+    'Workspace' => ['enquiries', 'contacts', 'pipeline', 'applications', 'bookings', 'preorders', 'internal_files'], // 4.0.14: Pre-orders after Bookings; 3.42: Internal files last; 3.28: Customers right after Enquiries; 3.31: the Pipeline right after Customers; 3.34: Applications; 3.48: Quotes under the Pipeline ("Sales")
     'Appearance' => ['appearance', 'parts', 'menu', 'components', 'popups'],
     'Claude' => ['requests', 'claude_settings'],
     'Site care' => ['audit', 'stats', 'redirects', 'changelog', 'status'], // 3.48: Broken links under Redirects ("Addresses")

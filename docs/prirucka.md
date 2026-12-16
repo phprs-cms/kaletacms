@@ -241,6 +241,28 @@ Co se má u každého použití lišit, nastavte jako **vlastnosti** (např. Nad
    (`prodáno = prodano`) – karta, jejíž pole má přesně tu hodnotu, dostane jednu ze tříd webu: prodaný pozemek zešedne,
    doporučený výrobek dostane rámeček. Použije se jen třída, kterou web má, nejvýš 20 řádků; samotná hodnota pole se na
    stránku nikdy nedostane.
+   **Skupiny (4.0.13):** pod *Skupiny* rozdělí *Seskupit podle pole* karty do skupin podle hodnoty pole – pobočky podle
+   okresu, reference podle roku – a každá má svůj nadpis (výchozí H2, H3, H4 nebo řádek textu) a vlastní mřížku: styl
+   výpisu platí pro karty každé skupiny. Skupiny jdou v pořadí, v jakém přijde jejich první karta v řazení výpisu, takže
+   řazení podle stejného pole je seřadí od A do Z (nebo od Z do A); položky bez hodnoty jsou poslední, pod *Nadpisem
+   položek bez hodnoty*, nebo bez nadpisu. Skupina se ukáže, jen když má kartu. Nad každým nadpisem může být drobný text
+   („Okres“) a tři pole tříd ostylují skupinu, její nadpis a drobný text třídami webu (přejmenování třídy, „kde je
+   použita“ i export stránky je započítají). Mezeru mezi skupinami dá třída skupiny (její okraj). Pole může být krátký
+   text, volba, číslo, datum nebo odkaz na položku; lepší je volba, protože „Trenčín“ a „Trencin“ by daly dvě skupiny.
+   Datum je v nadpisu tak, jak je uložené (2026-03-01). *Nejvýš položek* (od 4.0.13 až 500) a stránkování počítají karty
+   po seskupení. Claude používá `group_field`, `group_tag`, `group_kicker`, `group_other`, `group_class`,
+   `group_heading_class` a `group_kicker_class`; kontrola stavby řekne, když kolekce takové pole nemá a když má víc než
+   500 položek jednoho jazyka (seskupí se jen prvních 500 v pořadí výpisu – výpis zužte filtrem, nebo kolekci rozdělte).
+
+**Mapa poboček (4.0.13).** **Přidat → Sekce → O firmě → Mapa poboček** vloží Vyhledávač poboček jako mapu s bočním
+panelem (hledání a *Nejblíže ke mně*) a pod ní všechny pobočky jako karty (název a adresa) seskupené podle oblasti od A do
+Z, pobočky bez oblasti nakonec. Kolekci Pobočky webu si najde sama – na webu přeneseném z WordPressu tu jedinou kolekci,
+která má pole polohy; bez ní vás kontrola stavby požádá kolekci vybrat. Kolekce Pobočky mají pole **Oblast** (klíč
+`region`) a nová kolekce Pobočky dostane mapu poboček jako svou skrytou stránku výpisu – zveřejněte tu, místo abyste
+přidávali druhou mapu. V kolekci založené ručně sekce seskupí podle krátkého textu nebo volby s klíčem `region` nebo
+`oblast` (ten vznikne z popisku *Oblast*); jiné pole vyberete pod *Skupiny → Seskupit podle pole*. Dokud žádná pobočka nemá
+polohu, vyhledávač mapu a *Nejblíže ke mně* skryje a ukáže jen seznam. Claude ji vloží nástrojem `insert_section`
+se sekcí `mapa-pobocek`.
 
 **Rovnou z menu (3.18.3):** každá kolekce má navíc vlastní položku v levém menu, hned pod **Kolekcemi** – přímý odkaz
 na její položky (produkty, volná místa…), zvýrazněný na každé obrazovce té kolekce. Kolekci, která tam být nemá,
@@ -294,6 +316,11 @@ Médií po několika kusech a stránka pokračuje sama. Claude dělá totéž n�
 na volání s pravidly jedné položky, `dry_run` ukáže, co by se změnilo, a `media` stáhne obrázky podle adresy (napojení
 jen na koncepty uloží jen skryté položky). Od 3.58 může každá položka nést `categories` – adresy kategorií; `[]` je
 všechny odebere, vynechaný klíč je ponechá a adresa, která kategorií není, se vrátí v `unknown_categories`.
+
+**Polohy (4.0.13):** soubor se sloupcem zeměpisné šířky a délky (třeba z vyhledávače poboček) naplní jedno pole polohy –
+párování ho nabídne dvakrát, jako *Místo – zeměpisná šířka* a *Místo – zeměpisná délka* (podle popisku pole). Řádek jen
+s jednou polovinou nebo s hodnotou, která není poloha, nechá položce polohu, kterou měla, a náhled ho vypíše. Export
+z WordPressu s poli zeměpisné šířky a délky naplní pole polohy stejně a import spočítá položky, které zůstaly bez ní.
 
 **Kategorie (3.7).** **Kategorie** na obrazovce položek rozdělí kolekci do skupin s vlastními stránkami: kategorie a její
 podkategorie (dvě úrovně), každá na `/kolekce/kategorie` a `/kolekce/kategorie/podkategorie`. Kategorie má název, adresu,

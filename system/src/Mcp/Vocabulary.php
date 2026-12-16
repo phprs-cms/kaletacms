@@ -75,6 +75,9 @@ final class Vocabulary
         'dekorativni' => 'decorative',
         // 3.58: a Text's link style; the class of a Collection list row by a field's value
         'odkazy' => 'link_style', 'trida_pole' => 'class_field', 'tridy_hodnot' => 'class_by_value',
+        // 4.0.13: a Collection list in groups by a field's value (a heading per group, an optional small text and classes)
+        'skupina_pole' => 'group_field', 'skupina_znacka' => 'group_tag', 'skupina_stitek' => 'group_kicker', 'skupina_ostatni' => 'group_other',
+        'skupina_trida' => 'group_class', 'skupina_trida_nadpisu' => 'group_heading_class', 'skupina_trida_stitku' => 'group_kicker_class',
         // 4.0.7: the Page content of a news item wrapper without the date, title and cover
         'bez_zahlavi' => 'without_header',
     ];
@@ -588,9 +591,10 @@ final class Vocabulary
         'kategorie_novinek' => 'a news category slug from list_categories',
         'sluzba' => 'a service id from booking_availability → services (0 = the visitor chooses)',
         'osoba' => 'a person id from booking_availability → staff (0 = the visitor chooses, or anyone)',
+        'trida' => 'class names from list_classes (up to three, separated by spaces)',
     ];
     /** English names of the collection field types a „source“ narrows to (as list_collections reports them). */
-    private const array COLLECTION_FIELD_TYPES = ['datum' => 'date', 'termin' => 'datetime', 'poloha' => 'location', 'obrazek' => 'image'];
+    private const array COLLECTION_FIELD_TYPES = ['datum' => 'date', 'termin' => 'datetime', 'poloha' => 'location', 'obrazek' => 'image', 'volba' => 'choice', 'cislo' => 'number', 'polozka' => 'item link'];
 
     /** Full field definitions of an element in English. */
     private static function fields(string $czType, array $properties, callable $admin): array

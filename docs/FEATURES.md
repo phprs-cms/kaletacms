@@ -94,6 +94,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   `uloz_polozku_kolekce`): prvek `kolekce` (Výpis kolekce) zopakuje svůj vnitřek pro každou položku a `{{pole}}` v obsahu nahradí přes `Collections::fill()`
   podle typu cílového pole (text se escapuje až prvkem, inline/html hned, odkaz se znovu ověří). Prvky uvnitř výpisu dostávají styl přes třídu `s-<id>`,
   ne přes id. Detail `/<kolekce>/<položka>` kreslí šablona z builderu (`ka_kolekce.stavba`, `Front\Kernel::showCollectionItem`).
+- **Mapa poboček (4.0.13):** Výpis kolekce seskupí položky podle hodnoty pole (`skupina_pole`, typy `CollectionList::GROUP_FIELD_TYPES`; nadpis
+  `skupina_znacka` h2–h4 nebo řádek textu, drobný text nad nadpisem, nadpis položek bez hodnoty – ty jsou vždy poslední, třídy skupiny, nadpisu a textu
+  počítá přejmenování a „kde se používá“ tříd, export stránky i knihovna přes `CollectionList::contentClasses`); skupiny vznikají v PHP z nejvýš
+  `Collections::MAX_ITEMS` (500, i „Nejvýš položek“) položek, obal `.ka-skupiny`, styl prvku přes `.s-<id>` na mřížce každé skupiny. Sekce knihovny
+  `mapa-pobocek` (`Library::storeMap`) = Vyhledávač poboček s bočním panelem + výpis podle pole `region`; `Library::section()` s databází ji naváže
+  (`bind()`) na nejstarší kolekci s presetem `branches`, jinak na jedinou kolekci s polem polohy, adresa `address`/`adresa`. Preset Pobočky má pole
+  Oblast (`region`) a nové kolekci dá mapu jako svou stránku výpisu (klíč presetu `page`). Kontrola stavby hlásí výpis bez kolekce, neplatné pole skupiny,
+  přes 500 položek a vyhledávač bez kolekce nebo bez polohy. Import CSV/JSON i z WordPressu spojí sloupce šířky a délky do jednoho pole polohy
+  (`ItemImport::locationTargets`, `WpTypes::locationPairs`, `joinLocation`); poloviční nebo neplatná poloha nikdy nepřepíše uloženou a hlásí se.
 - **Stránky položek bez děr (3.56):** podmínka `podminky.vyplneno` = seznam 1–5 klíčů (jen seznam, `Collections::KEY_PATTERN`,
   `Collections::filledKeys`), splněná, když je vyplněné aspoň jedno pole `$k->item` (`Collections::anyFilled`: trim po U+00A0 → mezera;
   `0` je vyplněné, neznámý klíč ne, bez položky se prvek nevykreslí); vyhodnocuje se před `prihlaseni`, v editoru se přeskočí, stránku nechá
@@ -483,7 +492,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   nikdy přes `decline()`. V databázi je `status = declined`, `cancelled_by = expired` (4.0.5 ten stav zná); co se ukazuje a počítá, bere
   `Booking::shownStatus()` / `SHOWN_STATUS` (administrace, časová osa zákazníka, měsíční přehled, výpis osobních údajů), MCP `list_bookings`
   a `get_contact` nechají uložený stav a přidají klíč `expired`. Filtr „odmítnuto“ v administraci uzavřené žádosti nevypisuje. Událost `booking.expired` je jedna na běh (počet a čísla). `propose()` čte stav znovu pod zámkem.
-- **Předobjednávky k vyzvednutí (4.0.13, funkce `preorders`, migrace 0149, `Core\Preorders`):** objednávky jídel z kolekce s menu
+- **Předobjednávky k vyzvednutí (4.0.14, funkce `preorders`, migrace 0149, `Core\Preorders`):** objednávky jídel z kolekce s menu
   (`preorder_collection`, pole s cenou `preorder_price_field`) na čas výdeje v dalších dnech, placené u pultu kartou, QR platbou
   nebo hotově. Prvek **Předobjednávka** (`predobjednavka`, `POST /_preorder`, antispam a CAPTCHA jako formulář); časy výdeje
   z hodin výdeje nebo otevírací doby a zavřených dnů, kapacita jednoho času hlídaná zámkem řádku `ka_preorder_slots`, uzávěrka

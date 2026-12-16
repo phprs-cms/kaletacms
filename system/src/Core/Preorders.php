@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Core;
 
 /**
- * Pre-orders for pickup (4.0.13): a restaurant, a bakery, a butcher. The visitor picks dishes of a collection (the menu,
+ * Pre-orders for pickup (4.0.14): a restaurant, a bakery, a butcher. The visitor picks dishes of a collection (the menu,
  * a number field holds the price), a day and a pickup slot, leaves a name, phone and e-mail and pays at the counter –
  * by card, QR payment or cash. Nothing is paid online. The kitchen sees the day in Workspace → Pre-orders.
  *

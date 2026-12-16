@@ -1444,4 +1444,7 @@ return [
     'Cash' => 'Dinheiro',
     'Where' => 'Onde',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Escolha a coleção com o menu e o seu campo de preço em Workspace → Pre-orders → Settings; o formulário de encomenda aparece aqui.',
+    'Store map' => 'Mapa das unidades',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Um mapa com painel lateral – pesquisa e «Mais perto de mim» – e por baixo as unidades por região, da coleção Unidades.',
+    'Region' => 'Região',
 ];

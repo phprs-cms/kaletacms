@@ -1444,4 +1444,7 @@ return [
     'Cash' => '现金',
     'Where' => '地点',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => '请在 Workspace → Pre-orders → Settings 中选择包含菜单的集合及其价格字段，订单表单将显示在这里。',
+    'Store map' => '分支机构地图',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => '带侧边栏的地图——搜索和“离我最近”——下方按地区列出分支机构，来自“分支机构”集合。',
+    'Region' => '地区',
 ];

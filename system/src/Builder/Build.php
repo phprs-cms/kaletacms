@@ -200,6 +200,10 @@ final class Build
             }
             if ($className === Elements\CollectionList::class) {
                 $clean['obsah'] = Elements\CollectionList::cleanClassLines($clean['obsah'], $place . '.obsah', $errors); // 3.58 (C1)
+                [$clean['obsah'], $refused] = Elements\CollectionList::cleanGroupClasses($clean['obsah']); // 4.0.13
+                foreach ($refused as $field => $names) {
+                    $errors[$place . '.obsah.' . $field] = 'Třída skupiny: malá písmena, číslice a pomlčky, nikdy „ka-“, nejvýš tři – vynecháno: ' . $names;
+                }
             }
             $style = Style::sanitize($p['styl'] ?? [], $place . '.styl', $errors);
             if ($style !== []) {
@@ -773,8 +777,9 @@ final class Build
         // 4.0.2: the element's own CSS is cleaned again, as css() does with a class – a build stored before a check existed keeps no open bracket
         $customCss = trim((is_string($p['css'] ?? null) ? Style::customCss($p['css']) : '') . ' ' . $className::behaviourCss($p, $k));
         $hasStyle = $style !== [] || $customCss !== '';
-        // inside a Collection list the element repeats: style through the class s-<id>, not through the id (an id must be on the page only once)
-        $isRepeated = $k->inLoop > 0;
+        // inside a Collection list the element repeats: style through the class s-<id>, not through the id (an id must be on the page only once);
+        // 4.0.13: so does a grouped list's own container, once per group (repeat() has already run)
+        $isRepeated = $k->inLoop > 0 || isset($k->surroundings[$p['id'] ?? '']['skupiny']);
         // 3.19.1 (N78): an anchor stored before the check (gtag, poptavka…) is not written – the element keeps its style id
         $anchor = is_string($p['kotva'] ?? null) && self::isFreeAnchor($p['kotva']) ? $p['kotva'] : null;
         $id = $isRepeated ? null : ($anchor ?? ($hasStyle ? 's-' . $p['id'] : null));
@@ -809,6 +814,33 @@ final class Build
     public static function userClasses(mixed $classes): array
     {
         return array_values(array_unique(array_filter(is_array($classes) ? $classes : [], fn (mixed $t): bool => is_string($t) && preg_match(self::CLASS_PATTERN, $t) === 1)));
+    }
+
+    /**
+     * 4.0.13: the class names a stored build (JSON) uses – every element's "tridy" and the classes a Collection list names in
+     * its content (Elements\CollectionList::contentClasses). For "where is a class used"; tolerant of any JSON.
+     *
+     * @return list<string>
+     */
+    public static function usedClasses(string $json): array
+    {
+        $names = [];
+        $walk = function (mixed $children) use (&$walk, &$names): void {
+            foreach (is_array($children) ? $children : [] as $element) {
+                if (is_array($element)) {
+                    foreach ([...(array) ($element['tridy'] ?? []), ...Elements\CollectionList::contentClasses($element)] as $class) {
+                        if (is_string($class)) {
+                            $names[$class] = true;
+                        }
+                    }
+                    $walk($element['deti'] ?? null);
+                }
+            }
+        };
+        $build = json_decode($json, true);
+        $walk(is_array($build) ? ($build['deti'] ?? null) : null);
+
+        return array_map(strval(...), array_keys($names));
     }
 
     /**
@@ -1060,7 +1092,8 @@ final class Build
     private const array TEXT_PROPERTIES = ['text', 'odkaz', 'radky', 'html', 'inline', 'textarea', 'polozky', 'souhlas'];
 
     /** Text properties that are settings, not text for the visitor (collection and field keys, e-mail, date, rating number). */
-    private const array TECHNICAL_PROPERTIES = ['kolekce', 'razeni_pole', 'filtr_pole', 'pole_poloha', 'komponenta', 'kategorie', 'prijemce', 'skryta_kopie', 'cil', 'hodnota'];
+    private const array TECHNICAL_PROPERTIES = ['kolekce', 'razeni_pole', 'filtr_pole', 'pole_poloha', 'komponenta', 'kategorie', 'prijemce', 'skryta_kopie', 'cil', 'hodnota',
+        'trida_pole', 'skupina_pole', 'skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku']; // 4.0.13: field keys and class names are never translated
 
     /**
      * Build texts for translation: elements with an id and only those content properties that carry text or a link (without styles

@@ -1590,4 +1590,6 @@ return [
     'Locations loaded: %d – choose one and save.' => 'Geladene Standorte: %d – wähle einen und speichere.',
     'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'Das Update von Version %s auf %s wurde beim Zurücksetzen auf Version %s abgebrochen, daher sehen Besucher die Wartungsseite – starte es unter Einstellungen → Backups und Updates erneut.',
     'Choose the collection with the menu below – until then the order form on the site shows nothing.' => 'Wähle unten die Sammlung mit der Speisekarte – bis dahin zeigt das Bestellformular auf der Website nichts an.',
+    'The store locator has no collection to show – create a Branches collection or choose one.' => 'Der Filialfinder hat keine Sammlung zum Anzeigen – lege eine Standorte-Sammlung an oder wähle eine aus.',
+    'The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.' => 'Die Sammlung „%s“ hat mehr als %d Einträge – eine Liste in Gruppen zeigt nur die ersten %d in ihrer Reihenfolge. Filtere die Liste oder teile die Sammlung auf.',
 ];

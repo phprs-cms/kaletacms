@@ -1432,4 +1432,7 @@ return [
     'Cash' => 'Gotówka',
     'Where' => 'Gdzie',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Wybierz kolekcję z menu i jej pole ceny w Workspace → Pre-orders → Settings; tutaj pojawi się formularz zamówienia.',
+    'Store map' => 'Mapa oddziałów',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa z panelem bocznym – wyszukiwanie i „Najbliżej mnie” – a pod nią oddziały według regionów, z kolekcji Oddziały.',
+    'Region' => 'Region',
 ];

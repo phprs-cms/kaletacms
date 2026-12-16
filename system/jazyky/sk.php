@@ -1410,4 +1410,7 @@ return [
     'Cash' => 'V hotovosti',
     'Where' => 'Kde',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Kolekciu s menu a jej pole s cenou vyberte v Workspace → Pre-orders → Settings; objednávkový formulár sa potom zobrazí tu.',
+    'Store map' => 'Mapa pobočiek',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočným panelom – vyhľadávanie a „Najbližšie ku mne“ – a pod ňou pobočky podľa oblastí z kolekcie Pobočky.',
+    'Region' => 'Oblasť',
 ];

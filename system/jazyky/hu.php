@@ -1444,4 +1444,7 @@ return [
     'Cash' => 'Készpénz',
     'Where' => 'Hol',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Válassza ki a menüt tartalmazó gyűjteményt és annak ármezőjét itt: Workspace → Pre-orders → Settings; ide kerül majd a rendelési űrlap.',
+    'Store map' => 'Telephelytérkép',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Térkép oldalsó panellel – kereséssel és „Legközelebb hozzám” gombbal –, alatta a telephelyek régiónként, a Telephelyek gyűjteményből.',
+    'Region' => 'Régió',
 ];

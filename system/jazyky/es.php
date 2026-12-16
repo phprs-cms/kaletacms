@@ -1433,4 +1433,7 @@ return [
     'QR payment' => 'Pago QR',
     'Cash' => 'Efectivo',
     'Where' => 'Dónde',
+    'Store map' => 'Mapa de sedes',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Un mapa con panel lateral – búsqueda y «Más cerca de mí» – y debajo las sedes por región, de la colección Sedes.',
+    'Region' => 'Región',
 ];
