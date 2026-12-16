@@ -211,6 +211,10 @@ if ($g6710 !== null) {
     check('4.0.13 (review L3): a grouped list over more than 500 items is reported – only the first 500 are grouped', array_column(Check::collections($g6710Db, ['deti' => [
         ['id' => 'm6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => 'skupina']], ['id' => 'f6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide']],
     ]], null), 'zprava', 'id'), ['m6710' => 'The collection “Lidé” has more than 500 items – a list in groups shows only the first 500 in its order. Filter the list or split it.']);
+    // a list with no collection chosen (the Store map section inserted before the site had a Branches collection) shows nothing
+    check('4.0.13: the build check reports a Collection list with no collection chosen; one with a collection is quiet about it', array_column(Check::collections($g6710Db, ['deti' => [
+        ['id' => 'e6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => '']], ['id' => 'f6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide']],
+    ]], null), 'zprava', 'id'), ['e6710' => 'The Collection list has no collection chosen – it shows nothing on the site.']);
 } else {
     check('4.0.13: Build::html over SQLite', 'pdo_sqlite is not loaded – the check did not run', 'pdo_sqlite is not loaded – the check did not run');
 }

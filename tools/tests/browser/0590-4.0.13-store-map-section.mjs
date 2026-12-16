@@ -23,7 +23,6 @@ export default async (t) => {
     }
     $build = Kaleta\\Builder\\Build::toJson(Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [["znacka" => "h1"] + Kaleta\\Builder\\Build::fresh("nadpis", ["text" => "Our stores 590"])])]])[0]);
     echo $db->insert("stranky", ["seo_link" => "b590-map", "titulek" => "Our stores 590", "text" => "", "v_menu" => 0, "zobrazit" => 1, "jazyk" => "", "stavba" => $build]);`).trim();
-  const grouped = php('echo isset(Kaleta\\Builder\\Elements\\CollectionList::properties()["skupina_pole"]) ? 1 : 0;').trim() === '1';
 
   try {
     await step('4.0.13 Store map: Add → Sections → "Store map" inserts the map with the side panel and the stores of the Branches collection', async () => {
@@ -61,10 +60,8 @@ export default async (t) => {
           return ['Prague 590', 'Brno 590', 'Zlin 590'].map((n) => text.indexOf(n));
         });
         must(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], `the list below is not sorted by region (Capital, South Moravia, Zlin Region): ${order}`);
-        if (grouped) { // the grouped Collection list of 4.0.13 (lane A)
-          const headings = await p.evaluate(() => [...document.querySelector('.ka-pobocky').parentElement.querySelectorAll('h3')].map((h) => h.textContent.trim()));
-          must(JSON.stringify(headings) === JSON.stringify(['Capital', 'South Moravia', 'Zlin Region']), `the region headings: ${headings}`);
-        }
+        const headings = await p.evaluate(() => [...document.querySelector('.ka-pobocky').parentElement.querySelectorAll('h3')].map((h) => h.textContent.trim()));
+        must(JSON.stringify(headings) === JSON.stringify(['Capital', 'South Moravia', 'Zlin Region']), `the region headings: ${headings}`);
         if (SHOTS) { await p.screenshot({ path: `${SHOTS}/590-store-map-1280.png`, fullPage: true }); }
       } finally { await ctx.close(); }
     });

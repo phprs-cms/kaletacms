@@ -10,8 +10,6 @@ use Kaleta\Builder\SampleContent;
 
 /* ---------- 4.0.13: the ready-made "Store map" section (the locator with a side panel, then the stores by region) and the Branches preset's Region field ---------- */
 // binding to the site's collection, the published page and the locator without locations: smoke 6670; the builder, phone, dark and keyboard: browser 0590
-// the grouping fields come from the grouped Collection list (lane A of 4.0.13): until it is merged the sanitizer drops them, so those checks wait for it
-$u6720Grouped = isset(CollectionList::properties()['skupina_pole']);
 /** @return list<array<string, mixed>> every element of the type in the tree, in order */
 $u6720Find = static function (array $p, string $type) use (&$u6720Find): array {
     $out = ($p['typ'] ?? '') === $type ? [$p] : [];
@@ -37,11 +35,9 @@ $u6720Card = array_column($u6720Find($u6720Lists[0] ?? [], 'text'), 'obsah');
 check('4.0.13: a card is the name in bold and the address in muted small text – no heading per store (150 headings would wreck the outline)', [
     array_column($u6720Card, 'html'), $u6720Find($u6720Lists[0] ?? [], 'nadpis'),
 ], [['<p><strong>{{nazev}}</strong></p>', '<p>{{address}}</p>'], []]);
-if ($u6720Grouped) { // until lane A is merged the sanitizer drops the grouping fields
-    check('4.0.13 (grouped list): the section groups by region with h3 headings under its h2 and lists up to 500 stores', [
-        $u6720Lists[0]['obsah']['skupina_pole'] ?? null, $u6720Lists[0]['obsah']['skupina_znacka'] ?? null, $u6720Lists[0]['obsah']['pocet'] ?? null,
-    ], ['region', 'h3', Collections::MAX_ITEMS]);
-}
+check('4.0.13 (grouped list): the section groups by region with h3 headings under its h2 and lists up to 500 stores', [
+    $u6720Lists[0]['obsah']['skupina_pole'] ?? null, $u6720Lists[0]['obsah']['skupina_znacka'] ?? null, $u6720Lists[0]['obsah']['pocet'] ?? null,
+], ['region', 'h3', Collections::MAX_ITEMS]);
 $u6720Listed = array_column(Library::listAll(), 'kategorie', 'klic');
 check('4.0.13: the library offers "Store map" under About the company, next to the old static Branches section', [
     $u6720Listed['mapa-pobocek'] ?? null, $u6720Listed['pobocky'] ?? null, array_search('mapa-pobocek', array_keys($u6720Listed), true) === array_search('pobocky', array_keys($u6720Listed), true) + 1,
@@ -69,9 +65,7 @@ check('4.0.13: the list page of a new Branches collection is the store map bound
     count($u6720PageLists), $u6720PageLists[0]['obsah']['kolekce'] ?? null, $u6720PageLists[0]['obsah']['razeni_pole'] ?? null,
     array_column(array_column($u6720Find($u6720PageLists[0] ?? [], 'text'), 'obsah'), 'html'),
 ], ['h1', 1, 'branches-6720', 'panel', 1, 'branches-6720', 'region', ['<p><strong>{{nazev}}</strong></p>', '<p>{{address}}</p>']]);
-if ($u6720Grouped) { // until lane A is merged the sanitizer drops the grouping fields
-    check('4.0.13 (grouped list): the list page groups by region with h2 headings under its h1', [$u6720PageLists[0]['obsah']['skupina_pole'] ?? null, $u6720PageLists[0]['obsah']['skupina_znacka'] ?? null], ['region', 'h2']);
-}
+check('4.0.13 (grouped list): the list page groups by region with h2 headings under its h1', [$u6720PageLists[0]['obsah']['skupina_pole'] ?? null, $u6720PageLists[0]['obsah']['skupina_znacka'] ?? null], ['region', 'h2']);
 $u6720Team = Presets::listPage(Presets::get('people') ?? [], 'Team', 'team-6720', []);
 check('4.0.13: a preset without its own page keeps the card list (people)', [count($u6720Find($u6720Team['deti'][0] ?? [], 'pobocky')), $u6720Find($u6720Team['deti'][0] ?? [], 'kolekce')[0]['obsah']['pocet'] ?? null], [0, 24]);
 

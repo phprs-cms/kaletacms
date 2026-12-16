@@ -245,7 +245,10 @@ final class Check
                     $findings[] = ['id' => $id, 'zprava' => t('The element shows only when “%s” is filled, but this place has no such field – it will never show.', implode('”, “', array_map('strval', $filled)))];
                 }
                 $inner = [$collection, $known];
-                if (($p['typ'] ?? '') === Elements\CollectionList::TYPE && ($o['kolekce'] ?? '') !== '') {
+                if (($p['typ'] ?? '') === Elements\CollectionList::TYPE && (string) ($o['kolekce'] ?? '') === '') {
+                    // 4.0.13: e.g. the Store map section inserted before the site had a Branches collection – the list stays empty on the site
+                    $findings[] = ['id' => $id, 'zprava' => t('The Collection list has no collection chosen – it shows nothing on the site.')];
+                } elseif (($p['typ'] ?? '') === Elements\CollectionList::TYPE) {
                     $list = Collections::bySlug($db, (string) $o['kolekce']);
                     if ($list === null) {
                         $findings[] = ['id' => $id, 'zprava' => t('The collection list shows the collection “%s”, which does not exist.', (string) $o['kolekce'])];
