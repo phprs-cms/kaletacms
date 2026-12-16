@@ -288,6 +288,9 @@ final class WpImport
                     continue;
                 }
                 $t['pole'][$key][$type] = ($t['pole'][$key][$type] ?? 0) + ($value === '' ? 0 : 1);
+                if ($type === 'cislo' && WpTypes::outOfRange($key, $value)) {
+                    $t['mimo_rozsah'][$key] = true; // 4.0.13: such a latitude or longitude stays a number, never half of a location
+                }
             }
             $overview['typy'][$p['typ']] = $t;
         } elseif (!in_array($p['typ'], self::TYPES, true)) {
@@ -790,11 +793,20 @@ final class WpImport
         }
         $articleStatus = self::hidden($articleStatus, $state);
         $collection = $this->collectionFor((string) $p['typ'], $state);
+        $pairs = (array) ($collection['polohy'] ?? []); // 4.0.13: latitude key => longitude key, joined into one location field
         // 3.12: a WooCommerce product fills the fields of the Products preset; the availability in the product's language
         $input = ($collection['woo'] ?? false) ? WpWooCommerce::values($p, $state['prilohy'], $this->categoryParents(),
             fn (string $text): string => Language::runWith(Language::ofContent($this->settings, $language), fn (): string => t($text))) : [];
         foreach ($collection['mapa'] as $old => $new) {
             $value = (string) ($p['pole'][$old] ?? '');
+            if (isset($pairs[$old])) {
+                $location = WpTypes::joinLocation($value, (string) ($p['pole'][$pairs[$old]] ?? ''));
+                if ($location === null) {
+                    $state['polohy_neuplne'] = (int) ($state['polohy_neuplne'] ?? 0) + 1; // only one half: no location, reported in the summary
+                }
+                $input[$new] = (string) $location;
+                continue;
+            }
             $input[$new] = match ($collection['typy'][$new]) {
                 'datum' => WpTypes::date($value),
                 'obrazek' => ctype_digit(trim($value)) ? (string) ($state['prilohy'][(int) $value] ?? '') : trim($value),
@@ -852,7 +864,7 @@ final class WpImport
      * The collection of a custom post type: created on first use, remembered in the state.
      *
      * @param array<string, mixed> $state
-     * @return array{idk: int, seo_link: string, pole: list<array{klic: string, popisek: string, typ: string}>, mapa: array<string, string>, typy: array<string, string>, woo?: bool}
+     * @return array{idk: int, seo_link: string, pole: list<array{klic: string, popisek: string, typ: string}>, mapa: array<string, string>, typy: array<string, string>, woo?: bool, polohy?: array<string, string>}
      */
     private function collectionFor(string $type, array &$state): array
     {
@@ -866,8 +878,14 @@ final class WpImport
         $definitions = $preset !== null ? Language::runWith(Language::defaults($this->settings), fn (): array => Presets::fields($this->db, $preset)) : [];
         $first = count($definitions);
         $oldKeys = [];
+        // 4.0.13: a latitude and a longitude field become one location field, in the place of the latitude
+        $pairs = WpTypes::locationPairs($t['pole'], array_map('strval', array_keys((array) ($t['mimo_rozsah'] ?? []))));
         foreach ($t['pole'] as $old => $votes) {
-            $definitions[] = ['popisek' => WpTypes::label((string) $old), 'typ' => WpTypes::fieldType($votes)];
+            if (in_array((string) $old, $pairs, true)) {
+                continue;
+            }
+            $definitions[] = isset($pairs[$old]) ? ['klic' => 'location', 'popisek' => Language::runWith(Language::defaults($this->settings), fn (): string => t('Location')), 'typ' => 'poloha']
+                : ['popisek' => WpTypes::label((string) $old), 'typ' => WpTypes::fieldType($votes)];
             $oldKeys[] = (string) $old;
         }
         if ($t['perex'] && $preset === null) {
@@ -907,7 +925,7 @@ final class WpImport
         }
 
         return $state['kolekce'][$type] = ['idk' => $idk, 'seo_link' => $seo, 'pole' => $fields, 'mapa' => $map,
-            'typy' => array_column($fields, 'typ', 'klic'), 'woo' => $preset !== null];
+            'typy' => array_column($fields, 'typ', 'klic'), 'woo' => $preset !== null] + ($pairs !== [] ? ['polohy' => $pairs] : []);
     }
 
     /**
@@ -1969,6 +1987,9 @@ final class WpImport
         $skipped = [];
         foreach ($state['vynechano'] as $reason => $count) {
             $skipped[] = ['what' => $reason, 'count' => (int) $count, 'why' => self::LEFT_OUT[$reason] ?? $reason];
+        }
+        if ((int) ($state['polohy_neuplne'] ?? 0) > 0) {
+            $skipped[] = ['what' => 'half_location', 'count' => (int) $state['polohy_neuplne'], 'why' => 'items with only a latitude or only a longitude – they were imported without a location; add it with save_collection_items'];
         }
         if ((int) $v['preskoceno'] > 0) {
             $skipped[] = ['what' => 'already_imported', 'count' => (int) $v['preskoceno'], 'why' => 'converted by an earlier run of this file and left as they are, so later edits stay'];
