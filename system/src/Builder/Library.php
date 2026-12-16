@@ -665,6 +665,12 @@ final class Library
         return $section;
     }
 
+    /** 4.0.13: whether a section shows a preset's collection (bound to the site's data when inserted or previewed). */
+    public static function showsCollection(string $key): bool
+    {
+        return is_string(self::sections()[$key]['preset'] ?? null);
+    }
+
     /**
      * 4.0.13: the store map – the Store locator as a map beside a side panel (search, "Nearest to me"), then every store in a
      * Collection list grouped by the region field: a bold name and the address in muted small text, in a grid of cards.
@@ -700,7 +706,8 @@ final class Library
 
     /**
      * The address key and the group key of the store map for a collection's fields: address, else the Czech key adresa a
-     * collection made by hand gets (as the Store locator does); the region field only when the collection has one ('' = none).
+     * collection made by hand gets (as the Store locator does); the region field only when the collection has one holding a
+     * name – short text, longer text or a choice ('' = none: an image, a location or an item link is no group heading).
      *
      * @param list<array{klic: string, typ: string}> $fields
      * @return array{0: string, 1: string}
@@ -711,18 +718,24 @@ final class Library
         $text = fn (string $key): bool => in_array($types[$key] ?? '', ['text', 'radky'], true);
         $address = $text('address') ? 'address' : ($text('adresa') ? 'adresa' : '');
 
-        return [$address, isset($types[self::REGION_FIELD]) ? self::REGION_FIELD : ''];
+        return [$address, in_array($types[self::REGION_FIELD] ?? '', ['text', 'radky', 'volba'], true) ? self::REGION_FIELD : ''];
     }
 
     /**
      * 4.0.13: a section showing a preset's collection points at the first collection made from the preset (the one the Store
-     * locator shows by default). Its Collection list then needs the collection's own keys: the address key (address or adresa)
-     * and the grouping, which is dropped when the collection has no region field (a flat list sorted by name). Without such a
-     * collection the section stays unbound – the editor asks to choose one.
+     * locator shows by default). A site without one whose stores sit in a collection made by hand (a WordPress move) gets that
+     * collection when it is the only one with a location field – never a guess between two. Its Collection list then needs the
+     * collection's own keys: the address key (address or adresa) and the grouping, which is dropped when the collection has no
+     * region field (a flat list sorted by name). Without such a collection the section stays unbound – the editor asks to choose one.
      */
     private static function bind(\Kaleta\Core\Db $db, array $element, string $preset): array
     {
         $slug = $db->value('SELECT seo_link FROM {kolekce} WHERE preset = ? ORDER BY idk LIMIT 1', [$preset]);
+        if (!is_string($slug) && $preset === 'branches') {
+            $located = array_values(array_filter($db->all('SELECT seo_link, pole FROM {kolekce} ORDER BY idk'), fn (array $r): bool
+                => in_array('poloha', array_column(json_decode((string) $r['pole'], true) ?: [], 'typ'), true)));
+            $slug = count($located) === 1 ? (string) $located[0]['seo_link'] : null;
+        }
         $collection = is_string($slug) ? Collections::bySlug($db, $slug) : null;
         if ($collection === null) {
             return $element;

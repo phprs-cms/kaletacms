@@ -57,7 +57,10 @@ $u6720Fields = array_map(static fn (array $f): array => ['klic' => $f[0], 'popis
 check('4.0.13: the Branches preset ends with the text field region "Region"; location keeps its place (smoke 0840 pins it) and schema.org does not map the region', [
     end($u6720Preset['fields']), $u6720Preset['fields'][1][0] ?? null, in_array('region', (array) ($u6720Preset['schema']['pole'] ?? []), true),
 ], [['region', 'Region', 'text'], 'location', false]);
-check('4.0.13: the preset tells Claude that region groups the list and which section adds the map', str_contains((string) $u6720Preset['claude'], 'insert_section {"section":"mapa-pobocek"}'), true);
+check('4.0.13: the preset tells Claude that the hidden list page already is the store map (publish it, no second one) and which section adds the map elsewhere; no card fields (the page has no card list)', [
+    str_contains((string) $u6720Preset['claude'], 'insert_section {"section":"mapa-pobocek"}'), str_contains((string) $u6720Preset['claude'], 'publish that page'),
+    str_contains((string) $u6720Preset['claude'], 'Put the store_locator element on a page'), $u6720Preset['card'],
+], [true, true, false, []]);
 $u6720Page = Presets::listPage($u6720Preset, 'Branches', 'branches-6720', $u6720Fields);
 $u6720PageLists = $u6720Find($u6720Page['deti'][0] ?? [], 'kolekce');
 $u6720PageLocators = $u6720Find($u6720Page['deti'][0] ?? [], 'pobocky');
@@ -73,11 +76,17 @@ $u6720Team = Presets::listPage(Presets::get('people') ?? [], 'Team', 'team-6720'
 check('4.0.13: a preset without its own page keeps the card list (people)', [count($u6720Find($u6720Team['deti'][0] ?? [], 'pobocky')), $u6720Find($u6720Team['deti'][0] ?? [], 'kolekce')[0]['obsah']['pocet'] ?? null], [0, 24]);
 
 /* the keys of a collection made by hand (Farma: adresa, poloha, okres) */
-check('4.0.13: storeMapKeys – the preset keys; the Czech adresa of a hand-made collection; no address field; region only when the collection has it', [
+check('4.0.13: storeMapKeys – the preset keys; the Czech adresa of a hand-made collection; no address field; region only when it holds a name (text, longer text, choice – not an image or a location)', [
     Library::storeMapKeys($u6720Fields),
     Library::storeMapKeys([['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'poloha', 'typ' => 'poloha'], ['klic' => 'okres', 'typ' => 'text']]),
     Library::storeMapKeys([['klic' => 'address', 'typ' => 'obrazek'], ['klic' => 'region', 'typ' => 'volba']]),
-], [['address', 'region'], ['adresa', ''], ['', 'region']]);
+    Library::storeMapKeys([['klic' => 'address', 'typ' => 'radky'], ['klic' => 'region', 'typ' => 'radky']]),
+    Library::storeMapKeys([['klic' => 'address', 'typ' => 'text'], ['klic' => 'region', 'typ' => 'obrazek']]),
+    Library::storeMapKeys([['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'region', 'typ' => 'poloha']]),
+], [['address', 'region'], ['adresa', ''], ['', 'region'], ['address', 'region'], ['address', ''], ['adresa', '']]);
+check('4.0.13: only the sections that show a preset\'s collection skip the browser cache of the hover preview', [
+    Library::showsCollection('mapa-pobocek'), Library::showsCollection('pobocky'), Library::showsCollection('no-such-section'),
+], [true, false, false]);
 $u6720Hand = Kaleta\Builder\Build::sanitize(['v' => 1, 'deti' => Library::storeMap('odberatelia', [['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'okres', 'typ' => 'text']])])[0];
 $u6720HandList = $u6720Find(['deti' => $u6720Hand['deti']], 'kolekce')[0] ?? [];
 check('4.0.13: the store map of a hand-made collection without region: a flat list by name with {{adresa}}', [

@@ -169,7 +169,10 @@ final class Presets
         $pageId = null;
         $extra = [];
         if ($withPage) {
-            Library::createClasses($db, ['karta']);
+            // the card list's class – a preset with its own list page (Branches) uses it only on its extra pages
+            if (!is_callable($preset['page']) || (array) $preset['extra_pages'] !== []) {
+                Library::createClasses($db, ['karta']);
+            }
             $pageId = self::createListPage($app, $preset, $key, $name, $seo, $seo, $fields);
             foreach ((array) $preset['extra_pages'] as $page) {
                 $pageSeo = $seo . '-' . slugify((string) ($page['suffix'] ?? ''), 30);
@@ -233,6 +236,14 @@ final class Presets
     public static function listPage(array $preset, string $name, string $seo, array $fields): array
     {
         $n = Build::fresh(...);
+        $after = is_callable($preset['page_extra']) ? array_values((array) ($preset['page_extra'])()) : [];
+        $page = fn (array $list): array => Build::sanitize(['v' => Build::VERSION, 'deti' => [$n('sekce', [], [
+            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'l']]] + $n('kontejner', [], [['znacka' => 'h1'] + $n('nadpis', ['text' => $name]), ...$list, ...$after]),
+        ])]])[0];
+        // 4.0.13: a preset may bring its own page instead of the card list (Branches: the store map)
+        if (is_callable($preset['page'])) {
+            return $page(array_values((array) ($preset['page'])($seo, $fields)));
+        }
         $types = array_column($fields, 'typ', 'klic');
         $image = array_search('obrazek', $types, true);
         $card = [];
@@ -253,14 +264,8 @@ final class Presets
         if (is_callable($preset['card_extra'])) {
             array_push($card, ...array_values((array) ($preset['card_extra'])()));
         }
-        // 4.0.13: a preset may bring its own page instead of the card list (Branches: the store map)
-        $list = is_callable($preset['page']) ? array_values((array) ($preset['page'])($seo, $fields))
-            : [$n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], $card)])];
-        $after = is_callable($preset['page_extra']) ? array_values((array) ($preset['page_extra'])()) : [];
 
-        return Build::sanitize(['v' => Build::VERSION, 'deti' => [$n('sekce', [], [
-            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'l']]] + $n('kontejner', [], [['znacka' => 'h1'] + $n('nadpis', ['text' => $name]), ...$list, ...$after]),
-        ])]])[0];
+        return $page([$n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], $card)])]);
     }
 
     /**
