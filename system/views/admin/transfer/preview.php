@@ -94,8 +94,18 @@ $chosenLanguage = $options['jazyk'] !== '' ? $options['jazyk'] : match ($exportL
 <p><?= e(t('WooCommerce shop: %s products become a product catalogue at /%s/… (code, price, availability, parameters and the picture), and %s product categories become its categories with their own pages; the old /product-category/… addresses redirect to them. Variations, orders and coupons stay in WordPress.',
     (int) $t['pocet'], $address, count((array) ($t['kategorie'] ?? [])))) ?></p>
 <?php continue; endif ?>
+<?php // 4.0.13: a latitude and a longitude meta are one location field, as the import makes them
+$pairs = Kaleta\Core\WpTypes::locationPairs($t['pole'], array_map('strval', array_keys((array) ($t['mimo_rozsah'] ?? []))));
+$fieldNames = [];
+foreach ($t['pole'] as $key => $votes) {
+    if (in_array((string) $key, $pairs, true)) {
+        continue;
+    }
+    $fieldNames[] = isset($pairs[$key]) ? $key . ' + ' . $pairs[$key] . ' (' . t(Kaleta\Builder\Collections::FIELD_TYPES['poloha']) . ')'
+        : $key . ' (' . t(Kaleta\Builder\Collections::FIELD_TYPES[Kaleta\Core\WpTypes::fieldType($votes)] ?? 'text') . ')';
+} ?>
 <p><?= e(t('Custom post type “%s” (items: %s) becomes a collection with item pages at /%s/…, with the fields %s.', $type, (int) $t['pocet'], $address,
-    $t['pole'] === [] ? t('none') : implode(', ', array_map(fn (string $key, array $votes): string => $key . ' (' . t(Kaleta\Builder\Collections::FIELD_TYPES[Kaleta\Core\WpTypes::fieldType($votes)] ?? 'text') . ')', array_keys($t['pole']), $t['pole'])))) ?>
+    $fieldNames === [] ? t('none') : implode(', ', $fieldNames))) ?>
 <?php if ($t['vynechano'] !== []): ?> <?= e(t('Left out (repeaters, galleries or relationships – Claude can move them by hand): %s.', implode(', ', array_keys($t['vynechano'])))) ?><?php endif ?></p>
 <?php endforeach ?>
 <?php foreach ($p['seo'] ?? [] as $plugin => $n): ?>

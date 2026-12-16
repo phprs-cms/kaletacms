@@ -6,6 +6,7 @@ namespace Kaleta\Builder;
 
 use Kaleta\Core\App;
 use Kaleta\Core\WpFile;
+use Kaleta\Core\WpTypes;
 
 /**
  * The CSV/JSON import of collection items in the admin (3.7, Collections → the collection → Import).
@@ -48,6 +49,18 @@ final class ItemImport
         '_seo_title' => ['seo_title', 'seo_titulek', 'meta_title'],
         '_description' => ['meta_description', 'seo_description', 'seo_popis'],
         '_share_image' => ['share_image', 'og_image'],
+    ];
+
+    /**
+     * Column names that mean the latitude, the longitude or both of a location (4.0.13), used only when the collection has
+     * exactly one location field: a half goes to the target "<key>:lat" or "<key>:lng" (a field key never has a colon),
+     * a whole "lat, lng" column to the field itself. The halves only when the file has both. No bare word that also means
+     * a width or a length (šířka, délka, Breite, Länge, long), nor "location", which often holds a town.
+     */
+    private const array LOCATION_ALIASES = [
+        'lat' => ['lat', 'latitude', 'zemepisna_sirka', 'wpsl_lat', 'sl_latitude', 'gps_lat', 'geo_lat'],
+        'lng' => ['lng', 'lon', 'longitude', 'zemepisna_delka', 'wpsl_lng', 'sl_longitude', 'gps_lng', 'gps_lon', 'geo_lng'],
+        '' => ['gps', 'souradnice', 'gps_souradnice', 'coordinates', 'geo'],
     ];
 
     /* ---------- reading the file (pure, unit-tested) ---------- */
@@ -191,6 +204,16 @@ final class ItemImport
                 $byKey[$alias] ??= $target;
             }
         }
+        $locations = array_values(array_filter($fields, fn (array $f): bool => $f['typ'] === 'poloha'));
+        if (count($locations) === 1) {
+            $columns = array_map(self::key(...), $header);
+            $both = array_intersect($columns, self::LOCATION_ALIASES['lat']) !== [] && array_intersect($columns, self::LOCATION_ALIASES['lng']) !== [];
+            foreach ($both ? self::LOCATION_ALIASES : ['' => self::LOCATION_ALIASES['']] as $half => $aliases) {
+                foreach ($aliases as $alias) {
+                    $byKey[$alias] ??= $locations[0]['klic'] . ($half !== '' ? ':' . $half : '');
+                }
+            }
+        }
         $used = [];
         $mapping = [];
         foreach ($header as $column) {
@@ -215,7 +238,7 @@ final class ItemImport
      */
     public static function cleanMapping(array $header, array $input, array $fields): array
     {
-        $allowed = array_merge(array_keys(self::TARGETS), array_column($fields, 'klic'));
+        $allowed = array_merge(array_keys(self::TARGETS), array_column($fields, 'klic'), self::locationTargets($fields));
         $used = [];
         $mapping = [];
         foreach (array_keys($header) as $i) {
@@ -233,25 +256,58 @@ final class ItemImport
     }
 
     /**
+     * The two targets of every location field (4.0.13): "<key>:lat" and "<key>:lng".
+     *
+     * @param list<array{klic: string, popisek: string, typ: string}> $fields
+     * @return list<string>
+     */
+    public static function locationTargets(array $fields): array
+    {
+        $targets = [];
+        foreach ($fields as $f) {
+            if ($f['typ'] === 'poloha') {
+                array_push($targets, $f['klic'] . ':lat', $f['klic'] . ':lng');
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
      * The rows as Builder\ItemBatch rows, and the media to download after the save: an https or http address in an image
-     * or file column is not a value yet – the item keeps its current file until the download replaces it.
+     * or file column is not a value yet – the item keeps its current file until the download replaces it. A location field
+     * fed from a latitude and a longitude column gets both joined; a row with only one of them leaves the field as it is and
+     * is listed with the field's label (4.0.13). A location that is not a position (out of range, swapped halves, a town in
+     * a "GPS" column) leaves the field as it is too – it never wipes a stored position – and is listed apart.
      *
      * @param array<string, mixed> $collection
      * @param list<list<string>> $rows
      * @param list<string> $mapping
+     * @param array<int, list<string>>|null $halves set to: row index => labels of the location fields with only one half
+     * @param-out array<int, list<string>> $halves
+     * @param array<int, list<string>>|null $unreadable set to: row index => labels of the location fields with no position
+     * @param-out array<int, list<string>> $unreadable
      * @return array{0: list<array<string, mixed>>, 1: list<array{0: int, 1: string, 2: string}>} [rows, [row index, field, url]]
      */
-    public static function toRows(array $collection, array $rows, array $mapping, string $language): array
+    public static function toRows(array $collection, array $rows, array $mapping, string $language, ?array &$halves = null, ?array &$unreadable = null): array
     {
         $types = array_column((array) $collection['pole'], 'typ', 'klic');
         $page = ['_seo_title' => 'seo_titulek', '_description' => 'popis', '_share_image' => 'obrazek'];
+        $labels = array_column((array) $collection['pole'], 'popisek', 'klic');
         $out = [];
         $media = [];
+        $halves = [];
+        $unreadable = [];
         foreach ($rows as $index => $cells) {
             $row = ItemBatch::emptyRow();
             $row['language'] = $language;
+            $location = [];
             foreach ($mapping as $i => $target) {
                 $cell = (string) ($cells[$i] ?? '');
+                if (preg_match('/^([a-z][a-z0-9_]*):(lat|lng)$/D', $target, $m) === 1) {
+                    $location[$m[1]][$m[2]] = $cell;
+                    continue;
+                }
                 match (true) {
                     // an empty cell leaves the value as it is: a file with a blank column never wipes what an item has
                     $target === '' || ($cell === '' && $target !== '_language') => null,
@@ -263,6 +319,27 @@ final class ItemImport
                     in_array($types[$target] ?? '', ['obrazek', 'soubor'], true) && preg_match('#^https?://#i', $cell) === 1 => $media[] = [$index, $target, $cell],
                     default => $row['values'][$target] = $cell,
                 };
+            }
+            foreach ($location as $key => $pair) {
+                $joined = WpTypes::joinLocation($pair['lat'] ?? '', $pair['lng'] ?? '');
+                if ($joined === null && !isset($row['values'][$key])) {
+                    $halves[$index][] = (string) ($labels[$key] ?? $key);
+                } elseif ($joined !== null && $joined !== '') {
+                    $row['values'][$key] ??= $joined; // a filled "lat, lng" column of the same field wins
+                }
+            }
+            foreach ($row['values'] as $key => $value) {
+                if (($types[$key] ?? '') !== 'poloha') {
+                    continue;
+                }
+                // "48,997; 18,05" – a decimal comma in a whole column, the halves split by a semicolon
+                $value = (string) preg_replace('/^\s*(-?\d+),(\d+)\s*;\s*(-?\d+),(\d+)\s*$/D', '$1.$2, $3.$4', (string) $value);
+                if (Collections::cleanLocation($value) === null) {
+                    unset($row['values'][$key]);
+                    $unreadable[$index][] = (string) ($labels[$key] ?? $key);
+                } else {
+                    $row['values'][$key] = $value;
+                }
             }
             $out[] = $row;
         }
@@ -366,9 +443,16 @@ final class ItemImport
      */
     public static function plan(App $app, array $collection, array $state): array
     {
-        [$rows] = self::toRows($collection, self::rows((string) $state['id'])['rows'], (array) $state['mapovani'], (string) $state['jazyk']);
+        [$rows] = self::toRows($collection, self::rows((string) $state['id'])['rows'], (array) $state['mapovani'], (string) $state['jazyk'], $halves, $unreadable);
+        $plan = ItemBatch::plan($app, $collection, $rows, ['slug_from_name' => true, 'new_visible' => (bool) $state['zobrazit'], 'drafts_only' => !$app->auth()->canPublish()]); // 3.35 (N107)
+        foreach ($halves === [] ? [] : array_keys($plan) as $i) {
+            $plan[$i]['half_location'] = $halves[(int) $plan[$i]['index']] ?? []; // 4.0.13: only a latitude or only a longitude
+        }
+        foreach ($unreadable === [] ? [] : array_keys($plan) as $i) {
+            $plan[$i]['bad_location'] = $unreadable[(int) $plan[$i]['index']] ?? []; // 4.0.13: not a position, the stored one stays
+        }
 
-        return ItemBatch::plan($app, $collection, $rows, ['slug_from_name' => true, 'new_visible' => (bool) $state['zobrazit'], 'drafts_only' => !$app->auth()->canPublish()]); // 3.35 (N107)
+        return $plan;
     }
 
     /**

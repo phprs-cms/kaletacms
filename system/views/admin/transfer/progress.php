@@ -49,6 +49,9 @@ $running = in_array($state['faze'], ['analyza', 'import', 'obrazky'], true);
 <?php if (($v['polozky'] ?? 0) > 0): ?>
 	<div class="dlazdice-polozka"><strong><?= (int) $v['polozky'] ?></strong><span><?= e(t('Collection items (custom post types), in %s new collections', (int) ($v['kolekce'] ?? 0))) ?></span></div>
 <?php endif ?>
+<?php if (($state['polohy_neuplne'] ?? 0) > 0): // 4.0.13: Core\WpImport::collectionItem ?>
+	<div class="dlazdice-polozka"><strong><?= (int) $state['polohy_neuplne'] ?></strong><span><?= e(t('Collection items imported without a location – only a latitude or only a longitude, or not a position')) ?></span></div>
+<?php endif ?>
 <?php if (($v['kategorie_kolekce'] ?? 0) > 0): ?>
 	<div class="dlazdice-polozka"><strong><?= (int) $v['kategorie_kolekce'] ?></strong><span><?= e(t('Categories of collections (product categories)')) ?></span></div>
 <?php endif ?>
