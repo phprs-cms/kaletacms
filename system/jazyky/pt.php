@@ -1390,4 +1390,7 @@ return [
     'Pause background video' => 'Pausar o vídeo de fundo',
     'Play background video' => 'Reproduzir o vídeo de fundo',
     'Reviews on Google: %d' => 'Avaliações no Google: %d',
+    'Store map' => 'Mapa das unidades',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Um mapa com painel lateral – pesquisa e «Mais perto de mim» – e por baixo as unidades por região, da coleção Unidades.',
+    'Region' => 'Região',
 ];

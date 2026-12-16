@@ -3210,4 +3210,7 @@ return [
     'Play background video' => 'Přehrát video na pozadí',
     'Reviews on Google: %d' => 'Recenzí na Google: %d',
     'version %d – ahead of this release (%d); nothing to do' => 'verze %d – novější než toto vydání (%d); není co dělat',
+    'Store map' => 'Mapa poboček',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočním panelem – hledání a „Nejblíže ke mně“ – a pod ní pobočky podle oblastí z kolekce Pobočky.',
+    'Region' => 'Oblast',
 ];

@@ -1390,4 +1390,7 @@ return [
     'Pause background video' => 'إيقاف فيديو الخلفية مؤقتًا',
     'Play background video' => 'تشغيل فيديو الخلفية',
     'Reviews on Google: %d' => 'التقييمات على Google: %d',
+    'Store map' => 'خريطة الفروع',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'خريطة مع لوحة جانبية – بحث و«الأقرب إليّ» – وتحتها الفروع حسب المنطقة، من مجموعة الفروع.',
+    'Region' => 'المنطقة',
 ];

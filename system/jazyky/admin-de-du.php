@@ -1589,4 +1589,6 @@ return [
     'Items with a field that had an invalid value and was left empty: %d. Check them in the list.' => 'Einträge, bei denen ein Feld einen ungültigen Wert hatte und leer blieb: %d. Prüfe sie in der Liste.',
     'Locations loaded: %d – choose one and save.' => 'Geladene Standorte: %d – wähle einen und speichere.',
     'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'Das Update von Version %s auf %s wurde beim Zurücksetzen auf Version %s abgebrochen, daher sehen Besucher die Wartungsseite – starte es unter Einstellungen → Backups und Updates erneut.',
+    'The store locator has no collection to show – create a Branches collection or choose one.' => 'Der Filialfinder hat keine Sammlung zum Anzeigen – lege eine Standorte-Sammlung an oder wähle eine aus.',
+    'The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.' => 'Die Sammlung „%s“ hat mehr als %d Einträge – eine Liste in Gruppen zeigt nur die ersten %d in ihrer Reihenfolge. Filtere die Liste oder teile die Sammlung auf.',
 ];

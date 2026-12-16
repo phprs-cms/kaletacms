@@ -236,4 +236,7 @@ return [
     'do' => 'to',
     'stránek' => 'pages',
     'Přihlášení k newsletteru' => 'Newsletter sign-up',
+    'H2' => 'H2',
+    'H3' => 'H3',
+    'H4' => 'H4',
 ];

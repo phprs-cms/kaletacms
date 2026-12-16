@@ -1356,4 +1356,7 @@ return [
     'Pause background video' => 'Pozastaviť video na pozadí',
     'Play background video' => 'Prehrať video na pozadí',
     'Reviews on Google: %d' => 'Recenzií na Google: %d',
+    'Store map' => 'Mapa pobočiek',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočným panelom – vyhľadávanie a „Najbližšie ku mne“ – a pod ňou pobočky podľa oblastí z kolekcie Pobočky.',
+    'Region' => 'Oblasť',
 ];

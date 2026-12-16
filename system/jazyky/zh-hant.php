@@ -1390,4 +1390,7 @@ return [
     'Pause background video' => '暫停背景影片',
     'Play background video' => '播放背景影片',
     'Reviews on Google: %d' => 'Google 上的評論：%d',
+    'Store map' => '分店地圖',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => '附側邊欄的地圖——搜尋與「離我最近」——下方依地區列出分店，來自「分店」集合。',
+    'Region' => '地區',
 ];

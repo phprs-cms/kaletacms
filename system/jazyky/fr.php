@@ -1371,4 +1371,7 @@ return [
     'Pause background video' => 'Mettre en pause la vidéo d’arrière-plan',
     'Play background video' => 'Lire la vidéo d’arrière-plan',
     'Reviews on Google: %d' => 'Avis sur Google : %d',
+    'Store map' => 'Carte des agences',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Une carte avec un panneau latéral – recherche et « Au plus près de moi » – et en dessous les agences par région, issues de la collection Agences.',
+    'Region' => 'Région',
 ];

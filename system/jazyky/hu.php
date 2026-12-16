@@ -1390,4 +1390,7 @@ return [
     'Pause background video' => 'Háttérvideó szüneteltetése',
     'Play background video' => 'Háttérvideó lejátszása',
     'Reviews on Google: %d' => 'Vélemények a Google-on: %d',
+    'Store map' => 'Telephelytérkép',
+    'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Térkép oldalsó panellel – kereséssel és „Legközelebb hozzám” gombbal –, alatta a telephelyek régiónként, a Telephelyek gyűjteményből.',
+    'Region' => 'Régió',
 ];
