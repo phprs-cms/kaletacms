@@ -152,6 +152,8 @@ final class TimeZoneConversion
         'agent_schedules' => ['last_run_at', 'created_at'],
         'agent_runs' => ['due_at', 'started_at', 'finished_at'],
         'bookings' => ['created_at', 'reminded_at', 'hold_until', 'hold_reminded_at', 'cancelled_at', 'anonymised_at'],
+        'preorders' => ['created_at', 'updated_at', 'handed_at', 'cancelled_at', 'anonymised_at'],
+        'preorder_log' => ['created_at'],
     ];
 
     /**
@@ -178,6 +180,7 @@ final class TimeZoneConversion
         // opening hours exceptions (holidays), appointments, days off and proposed times: a 10:00 appointment stays at 10:00
         'hours_exceptions' => ['date_from', 'date_to'],
         'bookings' => ['starts_at', 'ends_at'],
+        'preorders' => ['pickup_day'], 'preorder_slots' => ['pickup_day'], // 4.0.13: the day of pickup at the counter (and its locking row)
         'interviews' => ['starts_at', 'ends_at'], 'interview_people' => ['reminded_for'], // 4.0.8: reminded_for is a copy of starts_at
         'booking_off' => ['off_from', 'off_to'],
         'booking_proposals' => ['starts_at', 'ends_at'],

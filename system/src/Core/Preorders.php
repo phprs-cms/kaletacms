@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Kaleta\Core;
 
-use Kaleta\Builder\Collections;
-use Kaleta\Builder\Elements\Form;
-use Kaleta\Front\Company;
-
 /**
  * Pre-orders for pickup (4.0.13): a restaurant, a bakery, a butcher. The visitor picks dishes of a collection (the menu,
  * a number field holds the price), a day and a pickup slot, leaves a name, phone and e-mail and pays at the counter –
@@ -45,6 +41,9 @@ final class Preorders
     public const int MAX_QUANTITY = 50;
     public const int MAX_LINES = 60;
 
+    /** At most this many dishes of the menu are read (as many as one query of a Collection list). */
+    public const int MENU_LIMIT = 500;
+
     public const string DAY_PATTERN = '/^\d{4}-\d{2}-\d{2}$/D';
     public const string TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/D';
 
@@ -57,7 +56,7 @@ final class Preorders
     /* ---------- the menu ---------- */
 
     /**
-     * The collection that is the menu, null when none is set or it no longer exists.
+     * The collection that is the menu (its row of ka_kolekce), null when none is set or it no longer exists.
      *
      * @return array<string, mixed>|null
      */
@@ -65,7 +64,29 @@ final class Preorders
     {
         $slug = $app->settings()->get('preorder_collection');
 
-        return $slug === '' ? null : Collections::bySlug($app->db(), $slug);
+        return $slug === '' ? null : $app->db()->one('SELECT * FROM {kolekce} WHERE seo_link = ?', [$slug]);
+    }
+
+    /**
+     * The visible items of a collection in one language, in the order of the administration (order, then name in the
+     * alphabet of the site) – what a Collection list shows, read here because Core does not call the builder.
+     *
+     * @return list<array{idp: int, nazev: string, data: array<string, mixed>}>
+     */
+    private static function items(Db $db, int $idk, string $language): array
+    {
+        $rows = $db->all('SELECT idp, nazev, data FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND jazyk = ? ORDER BY poradi, ' . $db->sortText('nazev') . ' LIMIT ' . self::MENU_LIMIT,
+            [$idk, $language]);
+
+        return array_map(fn (array $r): array => ['idp' => (int) $r['idp'], 'nazev' => (string) $r['nazev'], 'data' => json_decode((string) $r['data'], true) ?: []], $rows);
+    }
+
+    /** A price written by the administrator ("1 200", "12,50") as a number; 0 when empty or not a number (as the Form element reads it). */
+    public static function price(mixed $value): float
+    {
+        $v = str_replace([' ', "\u{a0}", ','], ['', '', '.'], is_scalar($value) ? (string) $value : '');
+
+        return is_numeric($v) ? (float) $v : 0.0;
     }
 
     /**
@@ -81,11 +102,11 @@ final class Preorders
             return [];
         }
         $priceField = $app->settings()->get('preorder_price_field');
-        [$items] = Collections::items($app->db(), (int) $collection['idk'], $language, Collections::MAX_ITEMS);
+        $items = self::items($app->db(), (int) $collection['idk'], $language);
         $groups = self::categoryNames($app->db(), (int) $collection['idk'], array_map(fn (array $i): int => (int) $i['idp'], $items), $language);
         $out = [];
         foreach ($items as $item) {
-            $price = Form::price($item['data'][$priceField] ?? '');
+            $price = self::price($item['data'][$priceField] ?? '');
             if ($price <= 0) {
                 continue;
             }
@@ -302,7 +323,7 @@ final class Preorders
             return [null, 'email'];
         }
         $phone = trim((string) ($input['phone'] ?? ''));
-        if (!preg_match('/^[+()\d\s\/.-]{6,30}$/', $phone)) {
+        if (!preg_match('/^[+()\d\s\/.-]{6,30}$/D', $phone)) {
             return [null, 'phone'];
         }
         $payment = (string) ($input['payment'] ?? '');
@@ -495,9 +516,14 @@ final class Preorders
         return str_pad((string) (int) $order['id'], 4, '0', STR_PAD_LEFT);
     }
 
+    /** An amount with the currency of the pre-orders: whole amounts without decimals, a non-breaking space before the currency. */
     public static function money(float|string|null $amount, Settings $s): string
     {
-        return Form::money((float) $amount, $s->get('preorder_currency'));
+        $amount = (float) $amount;
+        $currency = $s->get('preorder_currency');
+        $number = format_count($amount, abs($amount - round($amount)) < 0.005 ? 0 : 2);
+
+        return trim($number . ($currency !== '' ? "\u{a0}" . $currency : ''));
     }
 
     /* ---------- the kitchen and the counter ---------- */
@@ -528,7 +554,7 @@ final class Preorders
         if (!isset(self::PAYMENTS[$paidBy])) {
             return 'Choose how the customer paid.';
         }
-        $amount = Form::price($packaging);
+        $amount = self::price($packaging);
         if ($amount < 0 || $amount > 100000 || (trim($packaging) !== '' && !is_numeric(str_replace([' ', "\u{a0}", ','], ['', '', '.'], $packaging)))) {
             return 'Enter the packaging as an amount, for example 45.';
         }
@@ -700,7 +726,7 @@ final class Preorders
 
     private static function address(Settings $s): string
     {
-        return implode(', ', array_filter([$s->get('company_name'), ...Company::address($s)]));
+        return implode(', ', array_filter([$s->get('company_name'), ...SenderIdentity::address($s)]));
     }
 
     private static function signature(App $app): string

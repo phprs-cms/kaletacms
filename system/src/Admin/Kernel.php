@@ -50,6 +50,7 @@ final class Kernel
         Modules\Quotes::class, // 3.38: quotes and internal prices, after the Pipeline (the feature "quotes", given only explicitly)
         Modules\Applications::class, // 3.34: job applications apart from enquiries (the feature "applications", given only explicitly)
         Modules\Bookings::class,
+        Modules\Preorders::class, // 4.0.13
         Modules\InternalFiles::class, // 3.42: the team's document library, never public (given only explicitly)
         Modules\Appearance::class,
         Modules\SiteParts::class,
@@ -107,7 +108,7 @@ final class Kernel
         'newsletters', 'fleet', 'contacts', 'pipeline', 'applications', 'quotes', 'internal_files'];
 
     /** The sections whose changes can alter the site: their POSTs clear the page cache, except the SITE_NEUTRAL_ACTIONS. */
-    public const array SITE_CHANGING_MODULES = ['pages', 'news', 'collections', 'media', 'categories', 'tags', 'business', 'facts', 'blueprints', 'bookings',
+    public const array SITE_CHANGING_MODULES = ['pages', 'news', 'collections', 'media', 'categories', 'tags', 'business', 'facts', 'blueprints', 'bookings', 'preorders',
         'appearance', 'parts', 'menu', 'components', 'popups', 'claude_settings', 'redirects', 'changelog', 'status', 'users', 'settings', 'connectors',
         'extensions', 'addons', 'transfer', 'whistleblowing'];
 

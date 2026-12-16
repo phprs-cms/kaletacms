@@ -42,7 +42,7 @@ final class PageText
         'ikona' => 'nothing', 'drobecky' => 'nothing', 'socialni' => 'nothing', 'hledani' => 'nothing', 'nahoru' => 'nothing', 'formular' => 'nothing', 'newsletter' => 'nothing',
         'predchozi_dalsi' => 'nothing', 'do_poptavky' => 'nothing', 'logo' => 'nothing', 'navigace' => 'nothing', 'jazyky' => 'nothing', 'obsah' => 'nothing',
         'vlozeni' => 'missing', 'odpocet' => 'missing', 'novinky' => 'missing', 'recenze_google' => 'missing', 'kolekce' => 'missing', 'pobocky' => 'missing',
-        'rezervace' => 'missing', 'html' => 'missing',
+        'rezervace' => 'missing', 'predobjednavka' => 'missing', 'html' => 'missing',
     ];
 
     /** Holds the components read so far and, inside one, its values (Elements\Component::inner). */

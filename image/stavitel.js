@@ -2677,7 +2677,7 @@
 			tlacitko: ['typografie', 'mezery', 'pozadi', 'pokrocile'], do_poptavky: ['typografie', 'mezery', 'pozadi', 'pokrocile'],
 			obrazek: media, video: media, mapa: media, pred_po: media, hotspoty: media, vlozeni: media, logo: ['rozmery', 'mezery'],
 			ikona: ['rozmery', 'typografie', 'mezery', 'pozadi'], oddelovac: ['rozmery', 'mezery', 'pozadi'], prubeh: ['rozmery', 'mezery', 'pozadi'],
-			formular: widget, galerie: widget, karusel: widget, newsletter: widget, hledani: widget, rezervace: widget,
+			formular: widget, galerie: widget, karusel: widget, newsletter: widget, hledani: widget, rezervace: widget, predobjednavka: widget,
 			kolekce: listing, novinky: listing, pobocky: listing, recenze_google: ['rozlozeni', 'mezery', 'pozadi'],
 			navigace: row, jazyky: row, socialni: row, predchozi_dalsi: row,
 			nahoru: ['rozmery', 'pozadi', 'pokrocile'], komponenta: null, html: null,

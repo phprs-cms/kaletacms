@@ -2459,3 +2459,18 @@ dl.nabidka-soucty { margin-top: 14px; }
 html:has(.texty-ulozit) { scroll-padding-block: 80px 120px; } /* a focused field never ends up under the header or the save bar */
 .texty-uvod strong { color: var(--text); }
 @media (max-width: 860px) { .texty-ulozit { margin: 16px -16px -16px; padding: 12px 16px; } }
+
+/* pre-orders (4.0.13): the day of the kitchen and the counter */
+.predobjednavky-souhrn { display: grid; gap: 4px; margin-block: 12px; padding: 12px 14px; border: 1px solid var(--linka, #d0d5dd); border-radius: 0.5rem; }
+.predobjednavky-souhrn p { margin: 0; }
+.predobjednavky-slot { display: flex; gap: 8px; align-items: baseline; margin: 16px 0 6px; font-variant-numeric: tabular-nums; }
+[data-preorder-status="ready"] { background: color-mix(in srgb, var(--ok, #12805c) 18%, transparent); }
+[data-preorder-status="preparing"] { background: color-mix(in srgb, var(--varovani, #b25e09) 18%, transparent); }
+[data-preorder-status="cancelled"], [data-preorder-status="no_show"] { text-decoration: line-through; }
+.predobjednavka-qr { margin: 12px 0; max-width: 220px; }
+.predobjednavka-qr svg { width: 100%; height: auto; background: #fff; padding: 8px; border-radius: 0.5rem; }
+.predobjednavky-tisk-objednavka { break-inside: avoid; border-top: 1px solid var(--linka, #d0d5dd); padding-top: 4px; }
+.predobjednavky-tisk-objednavka ul { margin: 4px 0 8px; padding-left: 1.2em; }
+@media print {
+  body:has(.predobjednavky-tisk) :is(.hlavicka, .preskocit, .zalozky, .zalozky-vyber, .navigace-radek, .menu, nav) { display: none; }
+}

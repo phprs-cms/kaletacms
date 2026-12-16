@@ -1218,3 +1218,27 @@
 		renderMonth();
 	});
 })();
+
+// Pre-order (4.0.13, Builder\Elements\Preorder): the food adds up as the visitor types the pieces; the form works without it
+(function () {
+	document.querySelectorAll('form[data-predobjednavka]').forEach(function (form) {
+		var total = form.querySelector('[data-predobjednavka-souhrn] output');
+		if (!total) {
+			return;
+		}
+		var currency = form.querySelector('[data-predobjednavka-souhrn]').getAttribute('data-mena') || '';
+		var format = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
+		function sum() {
+			var food = 0;
+			form.querySelectorAll('input[data-cena]').forEach(function (input) {
+				var pieces = parseInt(input.value, 10);
+				if (pieces > 0) {
+					food += pieces * parseFloat(input.getAttribute('data-cena'));
+				}
+			});
+			total.textContent = format.format(food) + ' ' + currency;
+		}
+		form.addEventListener('input', sum);
+		sum();
+	});
+})();

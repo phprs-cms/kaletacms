@@ -63,7 +63,7 @@ check('3.48 B1: effective() gives every cleanup the number it read before (all z
 // changes(): compared by the effective periods; a harsher change and its consequences
 $b348Changes = fn (array $stored, array $proposed): array => array_map(fn (array $c): string => $c['key'] . ':' . $c['from'] . '>' . $c['to'] . ($c['harsher'] ? ' harsher' : '') . ($c['consequence'] ? ' follows' : ''),
     Retention::changes($reportSettings($stored), $proposed));
-check('3.48 B1: changes() – job enquiries 12 → 0 (as enquiries again) is longer, 0 → 12 is harsher; enquiries 24 → 12 takes bookings and the inheriting job period with it; anonymise → delete is harsher', [
+check('3.48 B1: changes() – job enquiries 12 → 0 (as enquiries again) is longer, 0 → 12 is harsher; enquiries 24 → 12 takes bookings, pre-orders (4.0.13) and the inheriting job period with it; anonymise → delete is harsher', [
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '12'], ['job_applications_months' => '0']),
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '0'], ['job_applications_months' => '12']),
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '0'], ['enquiries_months' => '12']),
@@ -72,9 +72,10 @@ check('3.48 B1: changes() – job enquiries 12 → 0 (as enquiries again) is lon
     $b348Changes(['enquiries_months' => '0', 'job_applications_months' => '0'], ['enquiries_months' => '12']), $b348Changes(['enquiries_months' => '12'], ['enquiries_months' => '0']),
     $b348Changes(['enquiries_months' => '24'], ['enquiries_months' => '24']),
 ], [
-    ['job_enquiries:12>24'], ['job_enquiries:24>12 harsher'], ['enquiries:24>12 harsher', 'job_enquiries:24>12 harsher follows', 'bookings:24>12 harsher follows'], ['enquiries_months'],
+    ['job_enquiries:12>24'], ['job_enquiries:24>12 harsher'], ['enquiries:24>12 harsher', 'job_enquiries:24>12 harsher follows', 'bookings:24>12 harsher follows', 'preorders:24>12 harsher follows'], ['enquiries_months'],
     ['enquiries_expiry:anonymise>delete harsher'], ['enquiries_expiry:delete>anonymise'],
-    ['enquiries:0>12 harsher', 'job_enquiries:0>12 harsher follows', 'bookings:0>12 harsher follows'], ['enquiries:12>0', 'job_enquiries:12>0 follows', 'bookings:12>0 follows'], [],
+    ['enquiries:0>12 harsher', 'job_enquiries:0>12 harsher follows', 'bookings:0>12 harsher follows', 'preorders:0>12 harsher follows'],
+    ['enquiries:12>0', 'job_enquiries:12>0 follows', 'bookings:12>0 follows', 'preorders:12>0 follows'], [],
 ]);
 
 // the legal hold, reserved: the floor refuses a lower value, held() asks a registered source and nothing else
@@ -103,7 +104,7 @@ check('3.48 B5: the rows of processing_record → retention keep their shape (la
     array_column(array_filter(Retention::mcpRows($reportSettings(['extensions' => 'poptavky'])), fn (array $r): bool => !$r['feature_on']), 'key'),
     array_column(array_filter(Retention::mcpRows($reportSettings([])), fn (array $r): bool => $r['key'] === 'bookings' || $r['key'] === 'job_enquiries'), 'zero'),
     Retention::editable(),
-], [[['key', 'label', 'value', 'unit', 'zero', 'editable', 'feature_on']], true, ['bookings', 'customers', 'quotes', 'applications', 'talent_pool', 'whistleblowing'], ['inherit:enquiries', 'follows:enquiries'],
+], [[['key', 'label', 'value', 'unit', 'zero', 'editable', 'feature_on']], true, ['bookings', 'preorders', 'customers', 'quotes', 'applications', 'talent_pool', 'whistleblowing'], ['inherit:enquiries', 'follows:enquiries'],
     ['enquiries_months', 'job_applications_months', 'contacts_months', 'quotes_months', 'applications_months', 'applications_pool_months', 'whistleblowing_retention_months', 'cookies_log_months']]);
 check('3.48 B1: the line beside a section and the change log – the period with what follows it, "without limit" for 0', Kaleta\Core\Language::runWith('en', fn (): array => [
     Retention::summary($reportSettings(['enquiries_months' => '24']), 'enquiries'), Retention::summary($reportSettings(['enquiries_months' => '24', 'enquiries_expiry' => 'anonymise']), 'bookings'),

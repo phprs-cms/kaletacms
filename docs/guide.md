@@ -594,6 +594,17 @@ how many there are, and the booking shows the label *the person is away*. A pers
 from the account (days only); **Link by e-mail** on the People list links every booking person whose e-mail is the e-mail of
 exactly one account.
 
+**Pre-orders for pickup.** With the Pre-orders feature on (Administration → Features), a restaurant takes orders of
+dishes for a pickup time on a later day. Choose the collection with the menu and its price field in Workspace → Pre-orders
+→ Settings, then place the **Pre-order** element on a page: visitors pick dishes and pieces, a day and a pickup slot with
+free capacity, and how they will pay at the counter – by card, QR payment or cash. Orders close at the hour you set on the
+day before pickup; slots follow the pickup hours (or the opening hours of the site) and the closures in Opening hours. The
+customer gets a confirmation with the order number and a cancel link. Workspace → Pre-orders shows a day: what the kitchen
+makes in total, the orders by pickup time and a print for the kitchen. At the counter **Hand out** records the packaging,
+counted by the size of the order, and the money actually taken. An order not collected after its slot is marked by the
+hourly job, and a list of the day can go to the kitchen by e-mail every night. Pre-orders follow the enquiry retention,
+counted from the pickup day.
+
 ## 8. Company details
 
 **Business details:** registered name, business type, company ID, VAT ID, address, phone, **opening hours** (one per

@@ -113,6 +113,12 @@ final class PersonalData
             Db::rethrowUnlessMissing($e);
             $bookings = []; // before the 3.0 migration
         }
+        try {
+            $preorders = $db->all('SELECT id, pickup_day, pickup_time, status, name, email, phone, note, payment, food_total, packaging, paid_total, created_at FROM {preorders} WHERE LOWER(email) = ? ORDER BY id', [$email]);
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+            $preorders = []; // before migration 0149
+        }
 
         // 3.35 (N94): the LIKE only narrows the rows – an enquiry is the person's when it came from the address or one of its
         // fields holds exactly the address (ofEnquiry), never because a longer address or a message contains it
@@ -139,6 +145,7 @@ final class PersonalData
             'mail' => $db->all('SELECT idp, predmet, vytvoreno, odeslano FROM {posta} WHERE LOWER(komu) = ? ORDER BY idp', [$email]),
             'testimonials' => $db->all('SELECT id, idp, created_at, used_at, item_id, consent FROM {testimonial_requests} WHERE LOWER(email) = ? ORDER BY id', [$email]),
             'bookings' => $bookings,
+            'preorders' => $preorders, // 4.0.13
             'account' => $db->one('SELECT idu, jmeno, email FROM {uzivatele} WHERE LOWER(email) = ?', [$email]),
             'contacts' => self::contacts($db, $contactIds),
             // 3.34: the job applications (their attachment list is sealed – opening it needs the settings of the App)
@@ -193,7 +200,7 @@ final class PersonalData
     public static function candidates(Db $db, array &$skipped = []): \Generator
     {
         $sources = [];
-        foreach (['poptavky' => ['idp', 'email'], 'odberatele' => ['ido', 'email'], 'contacts' => ['id', 'email'], 'bookings' => ['id', 'email'],
+        foreach (['poptavky' => ['idp', 'email'], 'odberatele' => ['ido', 'email'], 'contacts' => ['id', 'email'], 'bookings' => ['id', 'email'], 'preorders' => ['id', 'email'],
             'testimonial_requests' => ['id', 'email'], 'posta' => ['idp', 'komu'], 'applications' => ['id', 'email'], 'quotes' => ['id', 'customer_email'],
             'contact_activities' => ['id', 'merged_email']] as $table => [$key, $column]) {
             $sources[] = [$table, $key, $column . " <> ''", $column, fn (string $value): array => [$value]];
@@ -287,6 +294,7 @@ final class PersonalData
             'mail' => count($found['mail']),
             'testimonials' => count($found['testimonials']),
             'bookings' => count($found['bookings']),
+            'preorders' => count($found['preorders'] ?? []),
             'account' => $found['account'] !== null ? 1 : 0,
             'contacts' => count($found['contacts'] ?? []), // 3.28
             'applications' => count($found['applications'] ?? []), // 3.34
@@ -340,6 +348,9 @@ final class PersonalData
         $db->run('DELETE FROM {testimonial_requests} WHERE LOWER(email) = ?', [$email]);
         if ($found['bookings'] !== []) {
             $db->run('DELETE FROM {bookings} WHERE LOWER(email) = ?', [$email]); // upcoming ones too – the person asked to be forgotten
+        }
+        if (($found['preorders'] ?? []) !== []) {
+            $db->run('DELETE FROM {preorders} WHERE LOWER(email) = ?', [$email]); // the dishes and the history go with it (foreign keys)
         }
         AgentJournal::forget($db, $email);
         // 3.46 (N161): a webhook or connector delivery still waiting (or failed and kept for a retry) loses its body – a

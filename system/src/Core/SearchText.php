@@ -28,7 +28,7 @@ final class SearchText
         'mapa' => 'none', 'vlozeni' => 'more', 'drobecky' => 'none',
         'pocitadlo' => 'content', 'prubeh' => 'more', 'hodnoceni' => 'more', 'odpocet' => 'none', 'socialni' => 'none', 'hledani' => 'none',
         'novinky' => 'none', 'recenze_google' => 'none', 'kolekce' => 'none', 'predchozi_dalsi' => 'none', 'do_poptavky' => 'more',
-        'pobocky' => 'none', 'formular' => 'none', 'rezervace' => 'none', 'newsletter' => 'none', 'komponenta' => 'more', 'html' => 'more',
+        'pobocky' => 'none', 'formular' => 'none', 'rezervace' => 'none', 'predobjednavka' => 'none', 'newsletter' => 'none', 'komponenta' => 'more', 'html' => 'more',
         'nahoru' => 'none',
         'logo' => 'none', 'navigace' => 'none', 'jazyky' => 'none', 'udaje' => 'none', 'obsah' => 'none',
     ];

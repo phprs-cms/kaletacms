@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaleta\Admin\Modules;
+
+use Kaleta\Admin\Module;
+use Kaleta\Core\ChangeLog;
+use Kaleta\Core\PageCache;
+use Kaleta\Core\Preorders as Core;
+use Kaleta\Core\Response;
+
+/**
+ * Pre-orders for pickup (4.0.13, Core\Preorders) – the screen of the kitchen and the counter:
+ *  - the day (?day=YYYY-MM-DD, today by default): the orders by pickup slot, what to make in total, the money of the day;
+ *  - one order: start preparing / ready, hand out with the packaging and how the customer paid, not collected, cancel;
+ *  - a print view of the day for the kitchen wall;
+ *  - the settings (administrators).
+ */
+final class Preorders extends Module
+{
+    public const string IDENT = 'preorders';
+    public const string NAME = 'Pre-orders';
+    public const string GROUP = 'Workspace';
+    public const string ICON = 'predobjednavky';
+    public const string EXTENSION = 'preorders';
+
+    /** Orders of today not handed out yet. */
+    public static function badge(\Kaleta\Core\App $app): int
+    {
+        return (int) $app->db()->value("SELECT COUNT(*) FROM {preorders} WHERE pickup_day = ? AND status IN ('new', 'preparing', 'ready')", [\Kaleta\Core\Clock::today()]);
+    }
+
+    private function day(): string
+    {
+        $day = $this->request->get('day');
+
+        return preg_match(Core::DAY_PATTERN, $day) && strtotime($day) !== false ? $day : \Kaleta\Core\Clock::today();
+    }
+
+    protected function actionList(): Response
+    {
+        $day = $this->day();
+        $orders = Core::ofDay($this->db, $day, true);
+        $s = $this->app->settings();
+        $load = Core::dayLoad($this->app, $day);
+        $bySlot = array_fill_keys(array_keys($load), []);
+        foreach ($orders as $o) {
+            $bySlot[(string) $o['pickup_time']][] = $o;
+        }
+        ksort($bySlot);
+        // the next days with orders, to jump to
+        $ahead = $this->db->all("SELECT pickup_day, COUNT(*) AS n FROM {preorders} WHERE pickup_day > ? AND status <> 'cancelled' GROUP BY pickup_day ORDER BY pickup_day LIMIT 14", [$day]);
+
+        return $this->view('list', 'Pre-orders', ['day' => $day, 'bySlot' => $bySlot, 'orders' => $orders, 'prep' => Core::prepList($orders), 'totals' => Core::totals($orders),
+            'capacity' => max(1, $s->int('preorder_capacity')), 'ahead' => $ahead, 'ready' => Core::collection($this->app) !== null, 'paused' => $s->bool('preorder_paused'),
+            'isAdmin' => $this->app->auth()->isAdmin(), 'settings' => $this->settingsForm()]);
+    }
+
+    /** The day for the kitchen wall: what to make and the orders by time, no buttons. */
+    protected function actionPrint(): Response
+    {
+        $day = $this->day();
+        $orders = Core::ofDay($this->db, $day);
+
+        return $this->view('print', t('Pre-orders for %s', format_date($day)), ['day' => $day, 'orders' => $orders, 'prep' => Core::prepList($orders)]);
+    }
+
+    protected function actionDetail(): Response
+    {
+        $o = Core::find($this->db, $this->request->getInt('id'));
+        if ($o === null) {
+            return $this->error('The pre-order does not exist.', 404);
+        }
+        $s = $this->app->settings();
+        $qr = $o['status'] === 'handed' ? '' : Core::qrPayment($s, $o, (float) $o['food_total']);
+
+        return $this->view('detail', t('Pre-order') . ' #' . Core::number($o), ['o' => $o, 'history' => Core::history($this->db, (int) $o['id']),
+            'qr' => $qr !== '' ? \Kaleta\Core\Qr::svg($qr, t('QR payment of the food')) : '', 'minutes' => $s->int('preorder_slot_minutes')]);
+    }
+
+    /** New → preparing → ready (and back, a mis-click). */
+    protected function actionStatus(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $done = Core::setStatus($this->app, $o, $this->request->post('status'));
+        if ($done) {
+            ChangeLog::write($this->app, 'preorders', 'status', '#' . Core::number($o) . ' ' . $this->request->post('status'));
+        }
+
+        return $this->back($done ? '' : 'The order changed in the meantime. Open it again.', $this->request->post('zpet') === 'detail' ? 'detail' : '',
+            $this->request->post('zpet') === 'detail' ? ['id' => (int) $o['id']] : ['day' => (string) $o['pickup_day']], $done ? 'ok' : 'chyba');
+    }
+
+    /** Hand out: the packaging counted at the counter, how the customer paid. */
+    protected function actionHand(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $error = Core::hand($this->app, $o, $this->request->post('obaly'), $this->request->post('platba'));
+        if ($error !== null) {
+            return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
+        }
+        ChangeLog::write($this->app, 'preorders', 'hand', '#' . Core::number($o));
+        $o = Core::find($this->db, (int) $o['id']) ?? $o;
+
+        return $this->back(t('Handed out – paid %s.', Core::money($o['paid_total'], $this->app->settings())), '', ['day' => (string) $o['pickup_day']]);
+    }
+
+    protected function actionNoshow(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $done = Core::noShow($this->app, $o);
+        if ($done) {
+            ChangeLog::write($this->app, 'preorders', 'no_show', '#' . Core::number($o));
+        }
+
+        return $this->back($done ? 'Marked as not collected.' : 'Only an order waiting for pickup can be marked.', 'detail', ['id' => (int) $o['id']], $done ? 'ok' : 'chyba');
+    }
+
+    /** Cancel by the staff: the place is free again, the customer gets an e-mail with the reason. */
+    protected function actionCancel(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $done = Core::cancel($this->app, $o, 'admin', $this->request->post('duvod'));
+        if ($done) {
+            ChangeLog::write($this->app, 'preorders', 'cancel', '#' . Core::number($o));
+            PageCache::clear();
+        }
+
+        return $this->back($done ? 'The order is cancelled and the customer was told by e-mail.' : 'Only an order waiting for pickup can be cancelled.', 'detail', ['id' => (int) $o['id']], $done ? 'ok' : 'chyba');
+    }
+
+    private function adminOnly(): ?Response
+    {
+        return $this->app->auth()->isAdmin() ? null : $this->error('Only an administrator changes the pre-order settings.', 403);
+    }
+
+    /** @return array<string, mixed> */
+    private function settingsForm(): array
+    {
+        $s = $this->app->settings();
+        $collections = $this->db->all('SELECT seo_link AS slug, nazev FROM {kolekce} ORDER BY nazev');
+
+        return ['collections' => $collections] + array_combine(array_keys(Core::SETTINGS), array_map(fn (string $k): string => $s->get($k), array_keys(Core::SETTINGS)));
+    }
+
+    protected function actionSettings(): Response
+    {
+        if (($refused = $this->adminOnly()) !== null) {
+            return $refused;
+        }
+        if (!$this->request->isPost()) {
+            return $this->back();
+        }
+        $s = $this->app->settings();
+        $r = $this->request;
+        $slug = $r->post('preorder_collection');
+        $s->set('preorder_collection', $slug === '' || $this->db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$slug]) !== null ? $slug : $s->get('preorder_collection'));
+        $s->set('preorder_price_field', preg_match('/^[a-z0-9_]{1,40}$/D', $r->post('preorder_price_field')) ? $r->post('preorder_price_field') : 'cena');
+        $hours = trim($r->post('preorder_hours'));
+        if ($hours !== '' && \Kaleta\Core\Hours::parseOpeningHours($hours, \Kaleta\Core\Language::defaults($s)) === null) {
+            return $this->back('The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.', '', [], 'chyba');
+        }
+        $s->set('preorder_hours', mb_substr($hours, 0, 500));
+        foreach (['preorder_slot_minutes' => [5, 240], 'preorder_capacity' => [1, 500], 'preorder_horizon_days' => [1, 90], 'preorder_no_show_minutes' => [0, 1440]] as $key => [$min, $max]) {
+            $s->set($key, (string) max($min, min($max, $r->postInt($key, (int) $s->get($key)))));
+        }
+        $s->set('preorder_cutoff_time', preg_match(Core::TIME_PATTERN, $r->post('preorder_cutoff_time')) ? $r->post('preorder_cutoff_time') : '23:59');
+        $payments = array_values(array_intersect(array_keys(Core::PAYMENTS), $r->postList('preorder_payments')));
+        $s->set('preorder_payments', implode(',', $payments === [] ? ['cash'] : $payments));
+        $s->set('preorder_paused', $r->postBool('preorder_paused') ? '1' : '0');
+        $s->set('preorder_currency', mb_substr(trim($r->post('preorder_currency')), 0, 8) ?: 'Kč');
+        $iban = strtoupper((string) preg_replace('/\s+/', '', $r->post('preorder_account')));
+        if ($iban !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/D', $iban)) {
+            return $this->back('Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.', '', [], 'chyba');
+        }
+        $s->set('preorder_account', $iban);
+        $mail = trim($r->post('preorder_kitchen_email'));
+        $s->set('preorder_kitchen_email', $mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL) !== false ? $mail : '');
+        ChangeLog::write($this->app, 'preorders', 'settings', '');
+        PageCache::clear();
+
+        return $this->back('Pre-order settings saved.');
+    }
+}

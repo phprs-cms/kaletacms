@@ -136,6 +136,18 @@ final class Request
     }
 
     /**
+     * 4.0.13: a map of fields keyed by an id (name="items[42]"): the keys with their string values, anything nested dropped.
+     *
+     * @return array<string, string>
+     */
+    public function postMap(string $key): array
+    {
+        $value = $this->post[$key] ?? [];
+
+        return is_array($value) ? array_map(strval(...), array_filter($value, is_string(...))) : [];
+    }
+
+    /**
      * 3.49 A: the rows of a repeated group of fields (name="replies[3][text]"): a list of rows, each with its string values
      * only (anything nested deeper is dropped).
      *

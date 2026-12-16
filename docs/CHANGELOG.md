@@ -4,6 +4,23 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.13 – Pre-orders for pickup
+
+**Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools,
+parameters and keys as 4.0.12; the builder schema knows the new element `predobjednavka` (`preorder`). The pre-order
+settings are set in the administration only, not with `update_settings`.
+
+1. **Pre-orders for pickup** (a new feature, off until switched on in Features). A restaurant takes orders of dishes from
+   its menu collection for a pickup time on a later day. The **Pre-order** element shows the dishes with their prices, the
+   days and pickup times with free capacity, and the payment at the counter – card, QR payment or cash. Orders close at a
+   set hour on the day before. The customer gets a confirmation with the order number and a link to cancel it.
+2. **Workspace → Pre-orders** shows a day for the kitchen: what to make in total, the orders by pickup time and a print.
+   At the counter an order is handed out with its packaging and the money actually taken, marked not collected or
+   cancelled with an e-mail to the customer.
+3. **Every hour** orders not collected after their slot are marked, and after midnight the list of the day can go to the
+   kitchen by e-mail. Pre-orders are kept as long as enquiries, counted from the pickup day, and are part of the
+   personal-data search and erasure.
+
 ## 4.0.12 – an in-between upload no longer runs a newer release's database changes, and a killed rollback is reported (15 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools, parameters, keys and descriptions as 4.0.11; the

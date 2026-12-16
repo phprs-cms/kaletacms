@@ -24,6 +24,7 @@ check('3.50 B1b: the order of the route table is the contract – a new row is w
     'ANY #^/application-consent/([a-f0-9]{64})$#D routeApplicationConsent', 'ANY /formular routeForm', 'POST /_booking routeBooking',
     'ANY /_booking/days routeBookingAvailability', 'ANY /_booking/slots routeBookingAvailability', 'ANY #^/_booking/cancel/([a-f0-9]{32})$#D routeBookingCancel',
     'ANY #^/_booking/choose/([a-f0-9]{32})$#D routeBookingChoose', 'ANY #^/_booking/ics/([a-f0-9]{32})$#D routeBookingIcs',
+    'POST /_preorder routePreorder', 'ANY #^/_preorder/cancel/([a-f0-9]{32})$#D routePreorderCancel', // 4.0.13
     'ANY /ulohy routeUpdateProbe', 'ANY /ulohy routeTasks', 'ANY #^/screen/([a-f0-9]{32})$#D routeScreen', 'ANY /stav.json routeHealth',
     'ANY #^/.*$#Ds routePage', 'ANY #^/(.+)\\.md$#Ds routePageMarkdown', 'ANY #^/_sekce/([a-z0-9-]{1,40})$#D routeSectionPreview', 'ANY #^/_popup/(\\d+)$#D routePopupPreview',
     'ANY #^/_komponenta/(\\d+)$#D routeComponentPreview', 'ANY #^/([a-z0-9-]{1,110})(?:/([a-z0-9-]{1,160}))?\\.ics$#D routeCalendarFile',

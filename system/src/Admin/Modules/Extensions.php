@@ -35,6 +35,7 @@ final class Extensions extends SettingsForm
         'pipeline' => 'SELECT COUNT(*) FROM {deals}',
         'newsletter' => 'SELECT COUNT(*) FROM {odberatele}',
         'bookings' => 'SELECT COUNT(*) FROM {bookings}',
+        'preorders' => 'SELECT COUNT(*) FROM {preorders}',
         'presmerovani' => 'SELECT COUNT(*) FROM {presmerovani}',
         'applications' => 'SELECT COUNT(*) FROM {applications}',
         'whistleblowing' => 'SELECT COUNT(*) FROM {whistleblowing_cases}',

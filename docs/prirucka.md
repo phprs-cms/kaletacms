@@ -562,6 +562,16 @@ hned vrátí. Rezervace a nabídnuté termíny v těch dnech se nikdy nepřesouv
 řekne, kolik jich je, a rezervace má štítek *člověk je nepřítomen*. **Propojit podle e-mailu** v seznamu Lidé propojí každou
 rezervační osobu, jejíž e-mail patří právě jednomu účtu.
 
+**Předobjednávky k vyzvednutí.** Se zapnutými Předobjednávkami (Správa → Funkce) přijímá restaurace objednávky jídel
+na čas výdeje v některém z dalších dnů. V Pracoviště → Předobjednávky → Nastavení vyberte kolekci s menu a její pole
+s cenou a pak vložte na stránku prvek **Předobjednávka**: návštěvník vybere jídla a počty kusů, den a čas výdeje s volnou
+kapacitou a jak zaplatí u pultu – kartou, QR platbou nebo hotově. Objednávky se uzavírají v hodinu, kterou nastavíte, den
+před výdejem; časy výdeje se řídí hodinami výdeje (nebo otevírací dobou webu) a zavřenými dny v Otevírací době. Zákazník
+dostane potvrzení s číslem objednávky a odkazem pro zrušení. Pracoviště → Předobjednávky ukazuje den: co má kuchyně
+připravit celkem, objednávky podle času výdeje a tisk pro kuchyni. U pultu **Vydat** zapíše obaly, spočítané podle velikosti
+objednávky, a skutečně přijaté peníze. Objednávku nevyzvednutou po jejím čase označí hodinová úloha a seznam dne může
+každou noc odejít kuchyni e-mailem. Předobjednávky se uchovávají jako poptávky, počítáno ode dne výdeje.
+
 ## 8. Údaje o firmě
 
 **Nastavení → Firma:** obchodní firma, druh podniku, IČO, DIČ, adresa, telefon, **otevírací doba** (po řádcích, např.

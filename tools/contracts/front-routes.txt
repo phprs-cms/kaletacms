@@ -33,6 +33,8 @@ anon GET /_booking | 404 | text/html; charset=utf-8 | - | - | - | -
 anon GET /_booking/cancel/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
 anon GET /_booking/choose/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
 anon GET /_booking/ics/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
+anon GET /_preorder | 404 | text/html; charset=utf-8 | - | - | - | -
+anon GET /_preorder/cancel/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
 anon GET /ulohy | 403 | text/plain; charset=utf-8 | - | - | - | -
 anon GET /ulohy?token={w32} | 403 | text/plain; charset=utf-8 | - | - | - | -
 anon GET /tasks?token={w32} | 403 | text/plain; charset=utf-8 | - | - | - | -
@@ -65,6 +67,8 @@ off GET /_booking/days | 404 | text/html; charset=utf-8 | - | - | - | -
 off GET /_booking/slots | 404 | text/html; charset=utf-8 | - | - | - | -
 off POST /_booking | 404 | text/html; charset=utf-8 | - | - | - | -
 off GET /_booking/ics/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
+off POST /_preorder | 404 | text/html; charset=utf-8 | - | - | - | -
+off GET /_preorder/cancel/{z32} | 404 | text/html; charset=utf-8 | - | - | - | -
 off POST /fleet/pair {} | 404 | text/html; charset=utf-8 | - | - | - | -
 off POST /fleet/heartbeat {} | 404 | text/html; charset=utf-8 | - | - | - | -
 off GET /fleet/calendar.ics?token=x | 404 | text/html; charset=utf-8 | - | - | - | -

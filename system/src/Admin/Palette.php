@@ -70,6 +70,7 @@ final class Palette
         'module=enquiries' => 'forms, messages, inbox, contact form, leads',
         'module=contacts' => 'customers, clients, companies, CRM',
         'module=bookings' => 'reservations, appointments, calendar, time slots',
+        'module=preorders' => 'orders, pickup, takeaway, kitchen, counter, menu',
         'module=internal_files' => 'documents, staff, intranet, download',
         'module=appearance' => 'logo, colours, fonts, styles, look, favicon, site icon',
         'module=parts' => 'header, footer, 404 page, news template',

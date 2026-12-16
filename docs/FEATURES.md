@@ -483,6 +483,15 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   nikdy přes `decline()`. V databázi je `status = declined`, `cancelled_by = expired` (4.0.5 ten stav zná); co se ukazuje a počítá, bere
   `Booking::shownStatus()` / `SHOWN_STATUS` (administrace, časová osa zákazníka, měsíční přehled, výpis osobních údajů), MCP `list_bookings`
   a `get_contact` nechají uložený stav a přidají klíč `expired`. Filtr „odmítnuto“ v administraci uzavřené žádosti nevypisuje. Událost `booking.expired` je jedna na běh (počet a čísla). `propose()` čte stav znovu pod zámkem.
+- **Předobjednávky k vyzvednutí (4.0.13, funkce `preorders`, migrace 0149, `Core\Preorders`):** objednávky jídel z kolekce s menu
+  (`preorder_collection`, pole s cenou `preorder_price_field`) na čas výdeje v dalších dnech, placené u pultu kartou, QR platbou
+  nebo hotově. Prvek **Předobjednávka** (`predobjednavka`, `POST /_preorder`, antispam a CAPTCHA jako formulář); časy výdeje
+  z hodin výdeje nebo otevírací doby a zavřených dnů, kapacita jednoho času hlídaná zámkem řádku `ka_preorder_slots`, uzávěrka
+  den předem (`preorder_cutoff_time`). Zákazník dostane potvrzení s číslem a odkazem na zrušení (`/_preorder/cancel/<token>`).
+  Pracoviště → Předobjednávky: den s tím, co připravit, objednávky podle času, tisk pro kuchyni, stavy Nová / Připravuje se /
+  Připraveno, výdej s obaly a skutečně přijatou částkou, Nevyzvednuto, Zrušeno (e-mail zákazníkovi). Hodinová úloha `preorders`
+  označí nevyzvednuté a po půlnoci pošle seznam dne kuchyni. Uchování jako poptávky (ode dne výdeje), výpis a výmaz osobních
+  údajů. Nastavení jen v administraci (žádné `update_settings`), žádné nástroje MCP.
 - **Soubory u záznamu (3.49 B, `Core\InternalFileLinks`, migrace 0136):** interní soubor připojený k zákazníkovi, firmě, obchodu
   nebo nabídce (`KINDS`); jedno pravidlo – soubor vidím, sekci záznamu smím otevřít se zapnutou funkcí, záznam existuje (neznámý
   a zakázaný dávají stejné hlášení); box na stránce záznamu (`views/admin/internal_files/box.php`, výběr hledáním) jen se sekcí

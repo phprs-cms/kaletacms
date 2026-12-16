@@ -1589,4 +1589,5 @@ return [
     'Items with a field that had an invalid value and was left empty: %d. Check them in the list.' => 'Einträge, bei denen ein Feld einen ungültigen Wert hatte und leer blieb: %d. Prüfe sie in der Liste.',
     'Locations loaded: %d – choose one and save.' => 'Geladene Standorte: %d – wähle einen und speichere.',
     'The update from version %s to version %s was cut off while it was returning the site to version %s, so visitors see the maintenance page – run the update again in Settings → Backups and updates.' => 'Das Update von Version %s auf %s wurde beim Zurücksetzen auf Version %s abgebrochen, daher sehen Besucher die Wartungsseite – starte es unter Einstellungen → Backups und Updates erneut.',
+    'Choose the collection with the menu below – until then the order form on the site shows nothing.' => 'Wähle unten die Sammlung mit der Speisekarte – bis dahin zeigt das Bestellformular auf der Website nichts an.',
 ];
