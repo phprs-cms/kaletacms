@@ -54,6 +54,11 @@ final class Check
                 if ($type === 'nadpis' && preg_match('/^h([1-6])$/', (string) ($p['znacka'] ?? 'h2'), $m)) {
                     $outline[] = [$id, (int) $m[1], self::text($o['text'] ?? '')];
                 }
+                // 4.0.13: a grouped Collection list heads each group – the cards' headings come under it
+                if ($type === Elements\CollectionList::TYPE && (string) ($o['skupina_pole'] ?? '') !== '' && ($o['zdroj'] ?? 'polozky') !== 'kategorie'
+                    && preg_match('/^h([2-4])$/', (string) ($o['skupina_znacka'] ?? 'h2'), $m)) {
+                    $outline[] = [$id, (int) $m[1], t('Group heading')];
+                }
                 if (is_array($p['deti'] ?? null)) {
                     $walk($p['deti']);
                 }
@@ -260,7 +265,20 @@ final class Check
                         && !in_array($field, [...array_column($list['pole'], 'klic'), ...array_keys(Collections::FILTER_COLUMNS)], true)) {
                         $findings[] = ['id' => $id, 'zprava' => t('The list filters by “%s”, which the collection “%s” does not have – it will stay empty.', $field, (string) $list['nazev'])];
                     }
+                    // 4.0.13: a group field the collection lacks, or of a type that is no heading – the list shows no groups
+                    $group = (string) ($o['skupina_pole'] ?? '');
+                    if (!$byCategory && $group !== '' && !in_array($group, array_column(array_filter($list['pole'], static fn (array $f): bool => in_array($f['typ'], Elements\CollectionList::GROUP_FIELD_TYPES, true)), 'klic'), true)) {
+                        $findings[] = ['id' => $id, 'zprava' => t('The list groups by “%s”, which the collection “%s” does not have as a short text, choice, number, date or item link – it shows the items without groups.', $group, (string) $list['nazev'])];
+                    } elseif (!$byCategory && $group !== '' && (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $list['idk']]) > Collections::MAX_ITEMS) {
+                        // a grouped list groups the first MAX_ITEMS items of its order – the rest never reach a group or a page
+                        $findings[] = ['id' => $id, 'zprava' => t('The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.', (string) $list['nazev'], Collections::MAX_ITEMS, Collections::MAX_ITEMS)];
+                    }
                     $inner = $byCategory ? [null, array_keys(CollectionCategories::sample())] : [$list, self::collectionKeys($db, $list)];
+                } elseif (($p['typ'] ?? '') === Elements\StoreLocator::TYPE) {
+                    $finding = self::storeLocator($db, $o);
+                    if ($finding !== null) {
+                        $findings[] = ['id' => $id, 'zprava' => $finding];
+                    }
                 } elseif ($collection !== null) {
                     preg_match_all('/\{\{\s*([a-z0-9_]+)\s*\}\}/', (string) json_encode($o, JSON_UNESCAPED_UNICODE), $m);
                     foreach (array_unique($m[1]) as $key) {
@@ -277,6 +295,42 @@ final class Check
         $walk(is_array($build['deti'] ?? null) ? $build['deti'] : [], $collection, $known);
 
         return array_slice($findings, 0, $max);
+    }
+
+    /**
+     * 4.0.13: a Store locator with nothing to show on the site – no collection (none chosen and no Branches collection, or a
+     * deleted one), or visible branches of which none has a location, while the map or "Nearest to me" is on (they stay
+     * hidden then). A collection without visible items is not reported – a new site fills it later.
+     *
+     * @param array<string, mixed> $o the element's content
+     */
+    private static function storeLocator(\Kaleta\Core\Db $db, array $o): ?string
+    {
+        $slug = (string) ($o['kolekce'] ?? '');
+        $collection = $slug !== '' ? Collections::bySlug($db, $slug) : Elements\StoreLocator::defaultCollection($db);
+        if ($collection === null) {
+            return t('The store locator has no collection to show – create a Branches collection or choose one.');
+        }
+        if (($o['mapa'] ?? true) === false && ($o['nejblizsi'] ?? true) === false) {
+            return null;
+        }
+        // the location field as the element picks it: the one chosen, else the collection's first location field
+        $locations = array_column(array_filter($collection['pole'], static fn (array $f): bool => $f['typ'] === 'poloha'), 'klic');
+        $key = in_array($o['pole_poloha'] ?? 'location', $locations, true) ? (string) ($o['pole_poloha'] ?? 'location') : ($locations[0] ?? null);
+        if ($key === null) { // no location field at all: nothing to decode, only whether a branch is shown
+            return (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $collection['idk']]) > 0
+                ? t('No branch has a location yet – the map and “Nearest to me” stay hidden until one does.') : null;
+        }
+        $visible = 0;
+        foreach ($db->all('SELECT data FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $collection['idk']]) as $row) {
+            $data = json_decode((string) $row['data'], true);
+            if (is_array($data) && is_string($data[$key] ?? null) && !in_array(Collections::cleanLocation($data[$key]), [null, ''], true)) {
+                return null;
+            }
+            $visible++;
+        }
+
+        return $visible > 0 ? t('No branch has a location yet – the map and “Nearest to me” stay hidden until one does.') : null;
     }
 
     /**

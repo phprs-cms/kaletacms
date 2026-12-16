@@ -68,7 +68,10 @@ final class Context
     /** @var list<int> components being rendered right now (protection against a component inside itself) */
     public array $nesting = [];
 
-    /** @var array<string, array{pred: string, za: string}> controls around an element (filters and pagination of a collection list) by id */
+    /**
+     * @var array<string, array{pred: string, za: string, skupiny?: list<array{label: string, html: string}>}> controls around an
+     *     element (filters and pagination of a collection list) by id; 4.0.13: the groups of a grouped list (heading, cards)
+     */
     public array $surroundings = [];
 
     /** @var array<string, true> elements whose CSS is already on the page */

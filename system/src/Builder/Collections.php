@@ -489,7 +489,7 @@ final class Collections
             $sort === 'pole_sestupne' && $byField => '(' . $field($sortField) . ' + 0) DESC, ' . $db->sortText($field($sortField)) . ' DESC, ' . $name,
             default => 'poradi, ' . $name,
         };
-        $count = max(1, min(self::MAX_ITEMS, $count)); // the elements keep their own limits (a Collection list 100); the Store locator lists more
+        $count = max(1, min(self::MAX_ITEMS, $count)); // the elements keep their own limits; a Collection list and the Store locator read up to this many (4.0.13)
         $total = (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE ' . $whereParts, $params);
         $items = array_map(function (array $r): array {
             $r['data'] = json_decode((string) $r['data'], true) ?: [];

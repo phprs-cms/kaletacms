@@ -258,6 +258,20 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
    (`sold = prodano`) give each card whose field has exactly that value one of the site's classes – a sold plot greyed out,
    a featured product framed. Only a class the site has is used, at most 20 lines; the field's value itself never reaches
    the page.
+   **Groups (4.0.13):** under *Groups*, *Group by field* puts the cards in groups by a field's value – stores by district,
+   references by year – each with its heading (H2 by default, H3, H4 or a plain text line) and its own grid: the list's style
+   applies to the cards of every group. The groups come in the order their first card comes in the list's sort, so sorting
+   by the same field gives them A–Z (or Z–A); items without a value come last, under *Heading of the items without a value*
+   or with no heading. A group appears only when it has a card – no empty boxes. An optional small text goes above every
+   heading ("District"), and three class fields style a group, its heading and the small text with the site's classes (up
+   to three names each; renaming a class, "where is it used" and a page export count them too). The list's own style and
+   classes style every group's grid; the space between groups comes from the group class (its margin). The field can be a
+   short text, a choice, a number, a date or an item link; prefer a choice, since "Trenčín" and "Trencin" would make two
+   groups. A date heads its group as stored (2026-03-01), the way `{{field}}` shows it on a card. *Maximum items* (up to 500 since 4.0.13) and pagination count the cards
+   after grouping – a group cut by a page boundary shows its heading again on the next page. Claude uses `group_field`,
+   `group_tag`, `group_kicker`, `group_other`, `group_class`, `group_heading_class` and `group_kicker_class`; the build check
+   says when the collection has no such field, and when it has more than 500 items (only the first 500 in the list's
+   order are grouped – filter the list or split it).
 
 **Straight from the menu (3.18.3):** every collection also has its own item in the left menu, right under
 **Collections** – a direct link to its items (products, job openings…), current on every screen of that collection.

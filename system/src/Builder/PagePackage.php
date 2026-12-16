@@ -136,7 +136,7 @@ final class PagePackage
             if (!is_array($n)) {
                 continue;
             }
-            foreach (is_array($n['tridy'] ?? null) ? $n['tridy'] : [] as $t) {
+            foreach ([...(is_array($n['tridy'] ?? null) ? $n['tridy'] : []), ...Elements\CollectionList::contentClasses($n)] as $t) {
                 if (is_string($t) && preg_match(Build::CLASS_PATTERN, $t)) {
                     $classes[$t] = true;
                 }
