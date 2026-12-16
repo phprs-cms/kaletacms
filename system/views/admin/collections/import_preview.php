@@ -19,7 +19,7 @@ use Kaleta\Builder\ItemImport;
 $labels = ['added' => t('will be added'), 'changed' => t('will change'), 'unchanged' => t('no change'), 'refused' => t('refused')];
 $saving = $counts['added'] + $counts['changed'];
 $shown = array_slice($plan, 0, 100);
-$refusedLater = array_slice(array_values(array_filter(array_slice($plan, 100), fn (array $p): bool => $p['status'] === 'refused' || $p['invalid'] !== [] || ($p['half_location'] ?? []) !== [])), 0, 100);
+$refusedLater = array_slice(array_values(array_filter(array_slice($plan, 100), fn (array $p): bool => $p['status'] === 'refused' || $p['invalid'] !== [] || ($p['half_location'] ?? []) !== [] || ($p['bad_location'] ?? []) !== [])), 0, 100);
 $sampleOf = function (int $i) use ($sample): string {
     foreach ($sample as $row) {
         if (($row[$i] ?? '') !== '') {
@@ -89,7 +89,8 @@ $sampleOf = function (int $i) use ($sample): string {
 <tr><td class="cislo"><?= (int) $p['index'] + 2 ?></td><td><?= e((string) $p['name']) ?></td><td><?= e((string) $p['slug']) ?><?= $p['language'] !== '' ? ' <span class="stitek">' . e(strtoupper((string) $p['language'])) . '</span>' : '' ?></td>
 	<td><span class="stitek<?= $p['status'] === 'refused' ? ' stitek-chyba' : '' ?>"><?= e($labels[$p['status']] ?? $p['status']) ?></span><?= $p['reason'] !== '' ? ' <span class="smltxt">' . e(t((string) $p['reason'])) . '</span>' : '' ?>
 		<?= $p['invalid'] !== [] ? ' <span class="smltxt">' . e(t('Invalid value, left empty: %s', implode(', ', $p['invalid']))) . '</span>' : '' ?>
-		<?= $p['note'] !== [] ? ' <span class="smltxt">' . e(t(...$p['note'])) . '</span>' : '' ?><?= ($p['half_location'] ?? []) !== [] ? ' <span class="smltxt">' . e(t('Only the latitude or only the longitude – the position was left as it is: %s', implode(', ', $p['half_location']))) . '</span>' : '' ?></td></tr>
+		<?= $p['note'] !== [] ? ' <span class="smltxt">' . e(t(...$p['note'])) . '</span>' : '' ?><?= ($p['half_location'] ?? []) !== [] ? ' <span class="smltxt">' . e(t('Only the latitude or only the longitude – the position was left as it is: %s', implode(', ', $p['half_location']))) . '</span>' : '' ?>
+		<?= ($p['bad_location'] ?? []) !== [] ? ' <span class="smltxt">' . e(t('Not a position – the position was left as it is: %s', implode(', ', $p['bad_location']))) . '</span>' : '' ?></td></tr>
 <?php endforeach ?>
 </tbody>
 </table>

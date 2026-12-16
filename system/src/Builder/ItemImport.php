@@ -54,12 +54,13 @@ final class ItemImport
     /**
      * Column names that mean the latitude, the longitude or both of a location (4.0.13), used only when the collection has
      * exactly one location field: a half goes to the target "<key>:lat" or "<key>:lng" (a field key never has a colon),
-     * a whole "lat, lng" column to the field itself.
+     * a whole "lat, lng" column to the field itself. The halves only when the file has both. No bare word that also means
+     * a width or a length (šířka, délka, Breite, Länge, long), nor "location", which often holds a town.
      */
     private const array LOCATION_ALIASES = [
-        'lat' => ['lat', 'latitude', 'sirka', 'zemepisna_sirka', 'wpsl_lat', 'sl_latitude', 'breite', 'gps_lat'],
-        'lng' => ['lng', 'lon', 'long', 'longitude', 'delka', 'zemepisna_delka', 'wpsl_lng', 'sl_longitude', 'laenge', 'lange', 'gps_lng', 'gps_lon'],
-        '' => ['gps', 'souradnice', 'coordinates', 'poloha', 'location', 'geo'],
+        'lat' => ['lat', 'latitude', 'zemepisna_sirka', 'wpsl_lat', 'sl_latitude', 'gps_lat', 'geo_lat'],
+        'lng' => ['lng', 'lon', 'longitude', 'zemepisna_delka', 'wpsl_lng', 'sl_longitude', 'gps_lng', 'gps_lon', 'geo_lng'],
+        '' => ['gps', 'souradnice', 'gps_souradnice', 'coordinates', 'geo'],
     ];
 
     /* ---------- reading the file (pure, unit-tested) ---------- */
@@ -205,7 +206,9 @@ final class ItemImport
         }
         $locations = array_values(array_filter($fields, fn (array $f): bool => $f['typ'] === 'poloha'));
         if (count($locations) === 1) {
-            foreach (self::LOCATION_ALIASES as $half => $aliases) {
+            $columns = array_map(self::key(...), $header);
+            $both = array_intersect($columns, self::LOCATION_ALIASES['lat']) !== [] && array_intersect($columns, self::LOCATION_ALIASES['lng']) !== [];
+            foreach ($both ? self::LOCATION_ALIASES : ['' => self::LOCATION_ALIASES['']] as $half => $aliases) {
                 foreach ($aliases as $alias) {
                     $byKey[$alias] ??= $locations[0]['klic'] . ($half !== '' ? ':' . $half : '');
                 }
@@ -274,16 +277,19 @@ final class ItemImport
      * The rows as Builder\ItemBatch rows, and the media to download after the save: an https or http address in an image
      * or file column is not a value yet – the item keeps its current file until the download replaces it. A location field
      * fed from a latitude and a longitude column gets both joined; a row with only one of them leaves the field as it is and
-     * is listed with the field's label (4.0.13).
+     * is listed with the field's label (4.0.13). A location that is not a position (out of range, swapped halves, a town in
+     * a "GPS" column) leaves the field as it is too – it never wipes a stored position – and is listed apart.
      *
      * @param array<string, mixed> $collection
      * @param list<list<string>> $rows
      * @param list<string> $mapping
      * @param array<int, list<string>>|null $halves set to: row index => labels of the location fields with only one half
      * @param-out array<int, list<string>> $halves
+     * @param array<int, list<string>>|null $unreadable set to: row index => labels of the location fields with no position
+     * @param-out array<int, list<string>> $unreadable
      * @return array{0: list<array<string, mixed>>, 1: list<array{0: int, 1: string, 2: string}>} [rows, [row index, field, url]]
      */
-    public static function toRows(array $collection, array $rows, array $mapping, string $language, ?array &$halves = null): array
+    public static function toRows(array $collection, array $rows, array $mapping, string $language, ?array &$halves = null, ?array &$unreadable = null): array
     {
         $types = array_column((array) $collection['pole'], 'typ', 'klic');
         $page = ['_seo_title' => 'seo_titulek', '_description' => 'popis', '_share_image' => 'obrazek'];
@@ -291,6 +297,7 @@ final class ItemImport
         $out = [];
         $media = [];
         $halves = [];
+        $unreadable = [];
         foreach ($rows as $index => $cells) {
             $row = ItemBatch::emptyRow();
             $row['language'] = $language;
@@ -319,6 +326,19 @@ final class ItemImport
                     $halves[$index][] = (string) ($labels[$key] ?? $key);
                 } elseif ($joined !== null && $joined !== '') {
                     $row['values'][$key] ??= $joined; // a filled "lat, lng" column of the same field wins
+                }
+            }
+            foreach ($row['values'] as $key => $value) {
+                if (($types[$key] ?? '') !== 'poloha') {
+                    continue;
+                }
+                // "48,997; 18,05" – a decimal comma in a whole column, the halves split by a semicolon
+                $value = (string) preg_replace('/^\s*(-?\d+),(\d+)\s*;\s*(-?\d+),(\d+)\s*$/D', '$1.$2, $3.$4', (string) $value);
+                if (Collections::cleanLocation($value) === null) {
+                    unset($row['values'][$key]);
+                    $unreadable[$index][] = (string) ($labels[$key] ?? $key);
+                } else {
+                    $row['values'][$key] = $value;
                 }
             }
             $out[] = $row;
@@ -423,10 +443,13 @@ final class ItemImport
      */
     public static function plan(App $app, array $collection, array $state): array
     {
-        [$rows] = self::toRows($collection, self::rows((string) $state['id'])['rows'], (array) $state['mapovani'], (string) $state['jazyk'], $halves);
+        [$rows] = self::toRows($collection, self::rows((string) $state['id'])['rows'], (array) $state['mapovani'], (string) $state['jazyk'], $halves, $unreadable);
         $plan = ItemBatch::plan($app, $collection, $rows, ['slug_from_name' => true, 'new_visible' => (bool) $state['zobrazit'], 'drafts_only' => !$app->auth()->canPublish()]); // 3.35 (N107)
         foreach ($halves === [] ? [] : array_keys($plan) as $i) {
             $plan[$i]['half_location'] = $halves[(int) $plan[$i]['index']] ?? []; // 4.0.13: only a latitude or only a longitude
+        }
+        foreach ($unreadable === [] ? [] : array_keys($plan) as $i) {
+            $plan[$i]['bad_location'] = $unreadable[(int) $plan[$i]['index']] ?? []; // 4.0.13: not a position, the stored one stays
         }
 
         return $plan;

@@ -149,7 +149,8 @@ final class WpTypes
 
     /**
      * The latitude and longitude fields that become one location field (4.0.13): latitude key => longitude key. Both
-     * voted numbers, have the same prefix and never held a value out of range; a longitude pairs once, the first wins.
+     * voted numbers, have the same prefix and never held a value out of range; a longitude pairs once. A latitude takes
+     * the longitude of its own spelling first (lat with lng, lon or long; latitude with longitude), then the first one.
      *
      * @param array<string, array<string, int>> $fields key => votes (the preview's fields of a type)
      * @param list<string> $outOfRange keys that held a number out of range
@@ -161,13 +162,20 @@ final class WpTypes
         foreach ($fields as $key => $votes) {
             $axis = self::coordinate((string) $key);
             if ($axis !== null && self::fieldType($votes) === 'cislo' && !in_array((string) $key, $outOfRange, true)) {
-                $halves[$axis[0]][$axis[1]] ??= (string) $key;
+                $halves[$axis[0]][$axis[1]][] = (string) $key;
             }
         }
+        $long = fn (string $key): bool => preg_match('/(latitude|longitude)$/iD', $key) === 1;
         $pairs = [];
-        foreach ($halves['lat'] as $prefix => $latitude) {
-            if (isset($halves['lng'][$prefix])) {
-                $pairs[$latitude] = $halves['lng'][$prefix];
+        foreach ($halves['lat'] as $prefix => $latitudes) {
+            $free = $halves['lng'][$prefix] ?? [];
+            foreach ($latitudes as $latitude) {
+                $same = array_values(array_filter($free, fn (string $longitude): bool => $long($longitude) === $long($latitude)));
+                $longitude = $same[0] ?? $free[0] ?? null;
+                if ($longitude !== null) {
+                    $pairs[$latitude] = $longitude;
+                    $free = array_values(array_diff($free, [$longitude]));
+                }
             }
         }
 
@@ -177,13 +185,14 @@ final class WpTypes
     /**
      * A location from its two halves (4.0.13, Builder\ItemImport and Core\WpImport): "lat, lng" with a decimal comma read as a
      * dot (48,997 is how Excel writes it in Czech or Slovak), '' when both are empty, null when only one half is filled –
-     * then nothing is merged. The joined value is not checked here: Collections::sanitizeData refuses one out of range.
+     * then nothing is merged. Both halves 0 is '' too: plugins store 0, 0 for a store they never located. The joined value
+     * is not checked here: Collections::cleanLocation tells whether it is a position.
      */
     public static function joinLocation(string $latitude, string $longitude): ?string
     {
         $half = fn (string $value): string => (string) preg_replace('/^(-?\d+),(\d+)$/D', '$1.$2', str_replace(' ', '', trim($value)));
         [$latitude, $longitude] = [$half($latitude), $half($longitude)];
-        if ($latitude === '' && $longitude === '') {
+        if (($latitude === '' && $longitude === '') || (is_numeric($latitude) && is_numeric($longitude) && (float) $latitude === 0.0 && (float) $longitude === 0.0)) {
             return '';
         }
 

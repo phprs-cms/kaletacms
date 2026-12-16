@@ -17,30 +17,39 @@ check('4.0.13 ItemImport::automap – two location fields or none: no guessing; 
     [ItemImport::automap(['lat', 'lng'], [...$i6730Fields, ['klic' => 'depot', 'popisek' => 'Depot', 'typ' => 'poloha']]), ItemImport::automap(['lat', 'lng'], [['klic' => 'price', 'popisek' => 'Price', 'typ' => 'cislo']]),
         ItemImport::automap(['lat', 'lng'], [...$i6730Fields, ['klic' => 'lat', 'popisek' => 'Lat', 'typ' => 'cislo']])],
     [['', ''], ['', ''], ['lat', 'location:lng']]);
+check('4.0.13 ItemImport::automap – no halves without both a latitude and a longitude column; width, length and a "Location" town column are never guessed',
+    [ItemImport::automap(['Name', 'Šířka', 'Délka'], $i6730Fields), ItemImport::automap(['Name', 'Longitude'], $i6730Fields), ItemImport::automap(['Name', 'Breite', 'Länge', 'Long'], $i6730Fields),
+        ItemImport::automap(['Name', 'Location', 'Poloha'], [['klic' => 'pos', 'popisek' => 'Position', 'typ' => 'poloha']])],
+    [['_name', '', ''], ['_name', ''], ['_name', '', '', ''], ['_name', '', '']]);
 check('4.0.13 ItemImport::cleanMapping – the halves of a location field are targets, of another field or an unknown half never',
     ItemImport::cleanMapping(['a', 'b', 'c', 'd', 'e'], ['location:lat', 'location:lng', 'address:lat', 'location:alt', 'location:lat'], $i6730Fields), ['location:lat', 'location:lng', '', '', '']);
 check('4.0.13 WpTypes::joinLocation – a decimal comma reads as a dot, both empty = nothing, one half = null',
-    [WpTypes::joinLocation('48,997', '18,16'), WpTypes::joinLocation(' 48.1 ', '-0,5'), WpTypes::joinLocation('', ''), WpTypes::joinLocation('48.1', ''), WpTypes::joinLocation('', '18')],
-    ['48.997, 18.16', '48.1, -0.5', '', null, null]);
+    [WpTypes::joinLocation('48,997', '18,16'), WpTypes::joinLocation(' 48.1 ', '-0,5'), WpTypes::joinLocation('', ''), WpTypes::joinLocation('48.1', ''), WpTypes::joinLocation('', '18'),
+        WpTypes::joinLocation('0', '0.0'), WpTypes::joinLocation('0', '18')],
+    ['48.997, 18.16', '48.1, -0.5', '', null, null, '', '0, 18']);
 $i6730Halves = null;
+$i6730Unreadable = null;
 $i6730Rows = ItemImport::toRows(['pole' => $i6730Fields], [
     ['Trenčín', '48,8945', '18,0444', ''],    // a decimal comma from Excel
     ['Nitra', '48.3069', '', ''],             // only the latitude: the location stays as it is, the row is listed
     ['Košice', '', '', ''],                   // neither: nothing changes
     ['Žilina', '49.22', '18.74', '49.2, 18.7'], // a whole "lat, lng" column of the same field wins
-    ['Sea', '95', '18', ''],                  // out of range: joined, then refused as an invalid value
-], ['_name', 'location:lat', 'location:lng', 'location'], '', $i6730Halves);
-check('4.0.13 ItemImport::toRows – both halves joined, one half reported and not merged, a whole column wins, nothing for empty halves',
-    [array_column($i6730Rows[0], 'values'), $i6730Halves, $i6730Rows[1]],
-    [[['location' => '48.8945, 18.0444'], [], [], ['location' => '49.2, 18.7'], ['location' => '95, 18']], [1 => ['Location']], []]);
+    ['Sea', '95', '18', ''],                  // out of range: not a position, the stored one stays, the row is listed apart
+    ['Zlín', '', '', 'Zlín'],                 // a town in the whole column: the same
+    ['Brno', '', '', '49,195; 16,608'],       // a decimal comma in a whole column, the halves split by a semicolon
+], ['_name', 'location:lat', 'location:lng', 'location'], '', $i6730Halves, $i6730Unreadable);
+check('4.0.13 ItemImport::toRows – both halves joined, one half reported and not merged, a whole column wins, nothing for empty halves, no position never wipes one',
+    [array_column($i6730Rows[0], 'values'), $i6730Halves, $i6730Unreadable, $i6730Rows[1]],
+    [[['location' => '48.8945, 18.0444'], [], [], ['location' => '49.2, 18.7'], [], [], ['location' => '49.195, 16.608']], [1 => ['Location']], [4 => ['Location'], 5 => ['Location']], []]);
 $i6730Errors = [];
 check('4.0.13 the joined value goes through Collections::sanitizeData: six decimals kept, out of range refused like any invalid value',
     [Collections::sanitizeData($i6730Fields, ['location' => WpTypes::joinLocation('48,12345678', '17,1')])['location'], Collections::sanitizeData($i6730Fields, ['location' => '95, 18'], $i6730Errors)['location'], $i6730Errors],
     ['48.123457, 17.1', '', ['location' => 'Location']]);
 $i6730None = null;
+$i6730NoneBad = null;
 check('4.0.13 ItemImport::toRows – a file without coordinate columns gives exactly what it did before (no halves)',
-    [ItemImport::toRows(['pole' => $i6730Fields], [['Oak', 'Main 1']], ['_name', 'address'], 'en', $i6730None), $i6730None],
-    [[[array_replace(ItemBatch::emptyRow(), ['name' => 'Oak', 'values' => ['address' => 'Main 1'], 'language' => 'en'])], []], []]);
+    [ItemImport::toRows(['pole' => $i6730Fields], [['Oak', 'Main 1']], ['_name', 'address'], 'en', $i6730None, $i6730NoneBad), $i6730None, $i6730NoneBad],
+    [[[array_replace(ItemBatch::emptyRow(), ['name' => 'Oak', 'values' => ['address' => 'Main 1'], 'language' => 'en'])], []], [], []]);
 
 check('4.0.13 WpTypes::coordinate – "lat" only as the whole key or a whole word after _ or -, never flat or plat',
     array_map(WpTypes::coordinate(...), ['lat', 'Latitude', 'wpsl_lat', 'Store-Lat', 'gps_latitude', 'lng', 'lon', 'wpsl_long', 'longitude', 'flat', 'plat', 'flng', 'latitude_x', 'lat_2']),
@@ -50,13 +59,15 @@ check('4.0.13 WpTypes::outOfRange – latitude beyond ±90, longitude beyond ±1
     [true, false, false, true, false, false]);
 check('4.0.13 WpTypes::guessType – a latitude with seven decimals is a number; the same value under another key stays text',
     [WpTypes::guessType('wpsl_lat', '48.1485965'), WpTypes::guessType('price', '48.1485965'), WpTypes::guessType('lng', '17,1077478')], ['cislo', 'text', 'cislo']);
-check('4.0.13 WpTypes::locationPairs – the same prefix, both numbers, nothing out of range; flat and plat are not paired',
+check('4.0.13 WpTypes::locationPairs – the same prefix, both numbers, nothing out of range, the same spelling first; flat and plat are not paired',
     [WpTypes::locationPairs(['wpsl_lat' => ['cislo' => 3], 'wpsl_lng' => ['cislo' => 3], 'flat' => ['cislo' => 2], 'flng' => ['cislo' => 2], 'plat' => ['cislo' => 1], 'lon' => ['cislo' => 1]]),
         WpTypes::locationPairs(['lat' => ['cislo' => 2], 'lon' => ['cislo' => 2], 'long' => ['cislo' => 2]]),
         WpTypes::locationPairs(['lat' => ['text' => 2], 'lng' => ['cislo' => 2]]),
         WpTypes::locationPairs(['x_lat' => ['cislo' => 2], 'x_lng' => ['cislo' => 2]], ['x_lat']),
-        WpTypes::locationPairs(['shop_lat' => ['cislo' => 1], 'depot_lng' => ['cislo' => 1]])],
-    [['wpsl_lat' => 'wpsl_lng'], ['lat' => 'lon'], [], [], []]);
+        WpTypes::locationPairs(['shop_lat' => ['cislo' => 1], 'depot_lng' => ['cislo' => 1]]),
+        WpTypes::locationPairs(['lat' => ['cislo' => 1], 'longitude' => ['cislo' => 1], 'lng' => ['cislo' => 1]]),
+        WpTypes::locationPairs(['latitude' => ['cislo' => 1], 'lat' => ['cislo' => 1], 'lng' => ['cislo' => 1], 'longitude' => ['cislo' => 1]])],
+    [['wpsl_lat' => 'wpsl_lng'], ['lat' => 'lon'], [], [], [], ['lat' => 'lng'], ['latitude' => 'longitude', 'lat' => 'lng']]);
 
 // the preview of a WordPress export: an out-of-range value is remembered, so that pair stays two numbers
 $i6730Meta = fn (array $meta): string => implode('', array_map(fn (string $k, string $v): string => '<wp:postmeta><wp:meta_key><![CDATA[' . $k . ']]></wp:meta_key><wp:meta_value><![CDATA[' . $v . ']]></wp:meta_value></wp:postmeta>', array_keys($meta), $meta));
