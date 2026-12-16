@@ -269,6 +269,9 @@ final class Check
                     $group = (string) ($o['skupina_pole'] ?? '');
                     if (!$byCategory && $group !== '' && !in_array($group, array_column(array_filter($list['pole'], static fn (array $f): bool => in_array($f['typ'], Elements\CollectionList::GROUP_FIELD_TYPES, true)), 'klic'), true)) {
                         $findings[] = ['id' => $id, 'zprava' => t('The list groups by “%s”, which the collection “%s” does not have as a short text, choice, number, date or item link – it shows the items without groups.', $group, (string) $list['nazev'])];
+                    } elseif (!$byCategory && $group !== '' && (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $list['idk']]) > Collections::MAX_ITEMS) {
+                        // a grouped list groups the first MAX_ITEMS items of its order – the rest never reach a group or a page
+                        $findings[] = ['id' => $id, 'zprava' => t('The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.', (string) $list['nazev'], Collections::MAX_ITEMS, Collections::MAX_ITEMS)];
                     }
                     $inner = $byCategory ? [null, array_keys(CollectionCategories::sample())] : [$list, self::collectionKeys($db, $list)];
                 } elseif (($p['typ'] ?? '') === Elements\StoreLocator::TYPE) {
@@ -314,10 +317,14 @@ final class Check
         // the location field as the element picks it: the one chosen, else the collection's first location field
         $locations = array_column(array_filter($collection['pole'], static fn (array $f): bool => $f['typ'] === 'poloha'), 'klic');
         $key = in_array($o['pole_poloha'] ?? 'location', $locations, true) ? (string) ($o['pole_poloha'] ?? 'location') : ($locations[0] ?? null);
+        if ($key === null) { // no location field at all: nothing to decode, only whether a branch is shown
+            return (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $collection['idk']]) > 0
+                ? t('No branch has a location yet – the map and “Nearest to me” stay hidden until one does.') : null;
+        }
         $visible = 0;
         foreach ($db->all('SELECT data FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $collection['idk']]) as $row) {
             $data = json_decode((string) $row['data'], true);
-            if ($key !== null && is_array($data) && is_string($data[$key] ?? null) && !in_array(Collections::cleanLocation($data[$key]), [null, ''], true)) {
+            if (is_array($data) && is_string($data[$key] ?? null) && !in_array(Collections::cleanLocation($data[$key]), [null, ''], true)) {
                 return null;
             }
             $visible++;

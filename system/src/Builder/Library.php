@@ -659,7 +659,7 @@ final class Library
         $element['popis'] = $section['nazev'];
         $classes = [];
         $walk = function (array $p) use (&$walk, &$classes): void {
-            foreach ($p['tridy'] ?? [] as $t) {
+            foreach ([...$p['tridy'] ?? [], ...Elements\CollectionList::contentClasses($p)] as $t) {
                 $classes[$t] = true;
             }
             foreach ($p['deti'] ?? [] as $d) {

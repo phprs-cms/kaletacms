@@ -96,6 +96,59 @@ final class CollectionList extends Element
         return is_string($value) ? array_slice(\Kaleta\Builder\Build::userClasses(preg_split('/\s+/', trim($value)) ?: []), 0, 3) : [];
     }
 
+    /**
+     * 4.0.13: the user classes an element names in its content rather than in "tridy" – the group classes and the
+     * "value = class" map of a Collection list. Whatever tracks class use (rename, "where used", page export, library
+     * sections, the draft look's media) adds these. Pure; any other element gives none.
+     *
+     * @param array<string, mixed> $element a build element
+     * @return list<string>
+     */
+    public static function contentClasses(array $element): array
+    {
+        $content = $element['obsah'] ?? null;
+        if (($element['typ'] ?? '') !== 'kolekce' || !is_array($content)) {
+            return [];
+        }
+        $names = [];
+        foreach (self::GROUP_CLASS_FIELDS as $key) {
+            array_push($names, ...self::groupClasses($content[$key] ?? ''));
+        }
+        array_push($names, ...array_values(self::classMap(is_string($content['tridy_hodnot'] ?? null) ? $content['tridy_hodnot'] : '')[0]));
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * 4.0.13: a class renamed in the content of a Collection list – in the group class fields and on the class side of the
+     * "value = class" lines; nothing else changes. Pure.
+     *
+     * @param array<string, mixed> $element a build element
+     * @return array<string, mixed>
+     */
+    public static function renameContentClass(array $element, string $old, string $new): array
+    {
+        if (($element['typ'] ?? '') !== 'kolekce' || !is_array($element['obsah'] ?? null)) {
+            return $element;
+        }
+        foreach (self::GROUP_CLASS_FIELDS as $key) {
+            if (is_string($element['obsah'][$key] ?? null)) {
+                $names = preg_split('/\s+/', trim($element['obsah'][$key])) ?: [];
+                $element['obsah'][$key] = implode(' ', array_map(fn (string $c): string => $c === $old ? $new : $c, $names));
+            }
+        }
+        if (is_string($element['obsah']['tridy_hodnot'] ?? null)) {
+            $lines = preg_split('/\R/', $element['obsah']['tridy_hodnot']) ?: [];
+            $element['obsah']['tridy_hodnot'] = implode("\n", array_map(function (string $line) use ($old, $new): string {
+                $at = strrpos($line, '=');
+
+                return $at !== false && trim(substr($line, $at + 1)) === $old ? rtrim(substr($line, 0, $at)) . ' = ' . $new : $line;
+            }, $lines));
+        }
+
+        return $element;
+    }
+
     /** 3.58 (C1): the most value = class lines of a list. */
     public const int MAX_CLASS_VALUES = 20;
 
@@ -232,7 +285,8 @@ final class CollectionList extends Element
             $filterValue = $custom !== null ? Collections::fill($filterValue, 'text', $custom) : '';
         }
         $filter = $filterField === '' ? null : [$filterField, $selected !== '' ? $selected : $filterValue];
-        $pageNumber = $o['strankovani'] ? max(1, $r->getInt($pageParam, 1)) : 1;
+        // clamped (4.0.13): an 18-digit page number times the page size is a float, which neither the offset nor array_slice takes
+        $pageNumber = $o['strankovani'] ? min(max(1, $r->getInt($pageParam, 1)), 1000000) : 1;
         $withoutCurrent = !empty($o['bez_aktualni']) && ($custom['url'][0] ?? '') !== '';
         // by date (2.11): what is upcoming, current or past changes with time, not with an edit – such a page is not cached
         $period = ($o['obdobi'] ?? '') !== '' ? [(string) $o['obdobi'], (string) ($o['obdobi_od'] ?? ''), (string) ($o['obdobi_do'] ?? '')] : null;
@@ -493,9 +547,10 @@ final class CollectionList extends Element
     private static function groups(array $p, string $a, array $groups, Context $k): string
     {
         $o = $p['obsah'];
-        // the values in $a are escaped, so ' class="' cannot match inside another attribute's value
-        $class = preg_match('/ class="[^"]*"/', $a, $m) === 1 ? $m[0] : '';
-        $rest = $class === '' ? $a : str_replace($class, '', $a);
+        // a grouped list has no id in $a (Build: $isRepeated), so its class, when there is one, comes first – anchored, so
+        // that ' class="' inside a custom attribute's value (title="a class=") is never taken for it
+        $class = preg_match('/^ class="[^"]*"/', $a, $m) === 1 ? $m[0] : '';
+        $rest = substr($a, strlen($class));
         $anchor = $k->inLoop === 0 && is_string($p['kotva'] ?? null) && \Kaleta\Builder\Build::isFreeAnchor($p['kotva']) ? ' id="' . e($p['kotva']) . '"' : '';
         $tag = in_array($o['skupina_znacka'] ?? '', ['h2', 'h3', 'h4', 'p'], true) ? (string) $o['skupina_znacka'] : 'h2';
         $box = $tag === 'p' ? 'div' : 'section';

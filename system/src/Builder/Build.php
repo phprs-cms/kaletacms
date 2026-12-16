@@ -817,6 +817,33 @@ final class Build
     }
 
     /**
+     * 4.0.13: the class names a stored build (JSON) uses – every element's "tridy" and the classes a Collection list names in
+     * its content (Elements\CollectionList::contentClasses). For "where is a class used"; tolerant of any JSON.
+     *
+     * @return list<string>
+     */
+    public static function usedClasses(string $json): array
+    {
+        $names = [];
+        $walk = function (mixed $children) use (&$walk, &$names): void {
+            foreach (is_array($children) ? $children : [] as $element) {
+                if (is_array($element)) {
+                    foreach ([...(array) ($element['tridy'] ?? []), ...Elements\CollectionList::contentClasses($element)] as $class) {
+                        if (is_string($class)) {
+                            $names[$class] = true;
+                        }
+                    }
+                    $walk($element['deti'] ?? null);
+                }
+            }
+        };
+        $build = json_decode($json, true);
+        $walk(is_array($build) ? ($build['deti'] ?? null) : null);
+
+        return array_map(strval(...), array_keys($names));
+    }
+
+    /**
      * The custom attributes of an element as HTML. A stored build is checked again: a build saved before a hook was reserved
      * (data-leaflet, data-kosik… – 3.3.2) loses that attribute quietly, the rest of the element renders as before.
      */

@@ -2379,6 +2379,8 @@
 		const current = value === undefined || value === null || value === '' ? (number ? '0' : '') : String(value);
 		const list = [[blank, def.prazdna || '—'], ...Object.entries(def.pevne || {}), ...choices.filter(([v]) => v !== blank)];
 		const missing = current !== blank && !list.some(([v]) => v === current);
+		// 4.0.13: a class field may hold two or three classes – found when every one of them is a class of the site
+		const allFound = missing && def.volby === 'trida' && current.split(/\s+/).every((t) => list.some(([v]) => v === t));
 		const error = options && options.chyba;
 		const custom = customOpen.has(memo);
 		const label = def.kratce || T(def.popisek || '');
@@ -2396,7 +2398,7 @@
 			free.hidden = true;
 			change(number ? (parseInt(e.target.value, 10) || 0) : e.target.value);
 		} }, list.map(([v, name]) => el('option', { value: v, selected: !custom && v === current }, name)),
-		missing ? el('option', { value: current, selected: !custom }, T('%s (not found)').replace('%s', current)) : null,
+		missing ? el('option', { value: current, selected: !custom }, allFound ? current : T('%s (not found)').replace('%s', current)) : null,
 		el('option', { value: CUSTOM, selected: custom }, T('Custom…')));
 		return el('label', { class: 'st-pole st-volba' + (error ? ' st-pole-chyba' : ''), title: def.kratce ? T(def.popisek || '') : null }, el('span', {}, label),
 			error ? el('small', { class: 'st-chyba-pole', role: 'alert' }, error) : null, select, free);

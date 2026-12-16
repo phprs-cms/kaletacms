@@ -44,6 +44,19 @@ check('4.0.13: MCP names the seven fields in English both ways; translation offe
     array_keys($g6710Texts[0]['obsah'] ?? []), array_key_exists('skupina_znacka', Build::compact($g6710Compact)['deti'][0]['obsah'] ?? []),
 ], [['group_field', 'group_tag', 'group_kicker', 'group_other', 'group_class', 'group_heading_class', 'group_kicker_class'], $g6710Czech, ['skupina_stitek', 'skupina_ostatni'], false]);
 
+$g6710Node = ['id' => 'k6710', 'typ' => 'kolekce', 'obsah' => ['skupina_trida' => 'okres karta', 'skupina_trida_nadpisu' => 'karta', 'skupina_trida_stitku' => 'ka-x',
+    'tridy_hodnot' => "sold = sedy\nkarta = karta\nbad"]];
+$g6710Renamed = CollectionList::renameContentClass($g6710Node, 'karta', 'karta-nova');
+check('4.0.13 (review M1): the classes a Collection list names in its content – the group classes and the value = class map; renamed there and only there; other elements none', [
+    CollectionList::contentClasses($g6710Node), CollectionList::contentClasses(['typ' => 'nadpis', 'obsah' => ['skupina_trida' => 'okres']]),
+    array_intersect_key($g6710Renamed['obsah'], array_flip(['skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku', 'tridy_hodnot'])),
+    Build::usedClasses((string) json_encode(['deti' => [['id' => 'x', 'typ' => 'sekce', 'tridy' => ['obal'], 'deti' => [$g6710Node]]]])),
+], [['okres', 'karta', 'sedy'], [], ['skupina_trida' => 'okres karta-nova', 'skupina_trida_nadpisu' => 'karta-nova', 'skupina_trida_stitku' => 'ka-x',
+    'tridy_hodnot' => "sold = sedy\nkarta = karta-nova\nbad"], ['obal', 'okres', 'karta', 'sedy']]);
+$g6710Rename = new ReflectionMethod(Kaleta\Admin\Modules\Pages::class, 'renameClass');
+check('4.0.13 (review M1): renaming a class in the admin rewrites the group class fields of a stored build', json_decode($g6710Rename->invoke(null, (string) json_encode(['v' => 1, 'deti' => [$g6710Node]]), 'okres', 'kraj'), true)['deti'][0]['obsah']['skupina_trida'] ?? null,
+    'kraj karta');
+
 $g6710Outline = fn (string $groupTag, string $cardTag, string $groupField = 'skupina'): array => array_column(Check::builds(['deti' => [
     ['id' => 'h6710', 'typ' => 'nadpis', 'znacka' => 'h1', 'obsah' => ['text' => 'Pobočky']],
     ['id' => 'k6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => $groupField, 'skupina_znacka' => $groupTag],
@@ -166,6 +179,17 @@ if ($g6710 !== null) {
         'b6710' => 'The list groups by “popis”, which the collection “Lidé” does not have as a short text, choice, number, date or item link – it shows the items without groups.',
     ]);
 
+
+    $g6710Attr = $g6710Render(['skupina_pole' => 'skupina'], [], false, 'page', 1, ['atributy' => ['title' => 'a class=', 'aria-label' => 'b']])['html'];
+    $g6710Far = $g6710Render(['skupina_pole' => 'skupina', 'pocet' => 10, 'strankovani' => true], ['s-k6710' => '999999999999999999']);
+    check('4.0.13 (review L1, L2): " class=" inside a custom attribute is never taken for the class; an 18-digit page number gives an empty page, no error', [
+        str_starts_with($g6710Attr, '<div class="ka-skupiny" title="a class=" aria-label="b">'), substr_count($g6710Attr, '<div>'), $g6710Groups($g6710Far['html']),
+    ], [true, 3, []]);
+
+    $g6710Export = Kaleta\Builder\PagePackage::collect($g6710Db, ['deti' => [['id' => 'k6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => 'skupina',
+        'skupina_trida' => 'okres', 'skupina_trida_stitku' => 'drobne']]]]);
+    check('4.0.13 (review M1): a page export carries the classes named in a list\'s group class fields', array_column($g6710Export['tridy'], 'nazev'), ['drobne', 'okres']);
+
     // the Store locator (4.0.13): no collection, or branches of which none has a location
     $g6710Locator = fn (array $content): array => array_column(Check::collections($g6710Db, ['deti' => [['id' => 'p6710', 'typ' => 'pobocky', 'obsah' => $content]]], null), 'zprava');
     $g6710NoCollection = 'The store locator has no collection to show – create a Branches collection or choose one.';
@@ -178,6 +202,15 @@ if ($g6710 !== null) {
     check('4.0.13: the build check of a Store locator – no collection; no branch with a location while the map or "Nearest to me" is on; quiet once one has a location', [
         ...$g6710Before, $g6710Empty, $g6710Locator(['kolekce' => 'lide']), $g6710Locator([]),
     ], [[$g6710NoCollection], [$g6710NoCollection], [$g6710NoLocation], [], [$g6710NoLocation], [], []]);
+
+    // more items than a grouped list groups (review L3): the build check says so; a list without groups is quiet
+    $g6710Insert = $g6710Pdo->prepare("INSERT INTO ka_kolekce_polozky VALUES (?, 1, ?, ?, '{}', '2026-01-15 10:00:00', ?, 1, '', NULL, '')");
+    for ($i = 10; $i < 10 + Collections::MAX_ITEMS; $i++) {
+        $g6710Insert->execute([$i, 'P' . $i, 'p' . $i, $i]);
+    }
+    check('4.0.13 (review L3): a grouped list over more than 500 items is reported – only the first 500 are grouped', array_column(Check::collections($g6710Db, ['deti' => [
+        ['id' => 'm6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => 'skupina']], ['id' => 'f6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide']],
+    ]], null), 'zprava', 'id'), ['m6710' => 'The collection “Lidé” has more than 500 items – a list in groups shows only the first 500 in its order. Filter the list or split it.']);
 } else {
     check('4.0.13: Build::html over SQLite', 'pdo_sqlite is not loaded – the check did not run', 'pdo_sqlite is not loaded – the check did not run');
 }
