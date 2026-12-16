@@ -57,6 +57,10 @@ expect "4.0.13: save_build reports a group field the collection does not have; t
 mcp save_build "{\"id\":${N6660_CS:-0},\"build\":{\"v\":1,\"children\":[{\"type\":\"section\",\"children\":[{\"type\":\"heading\",\"tag\":\"h1\",\"content\":{\"text\":\"Predajne\"}},{\"type\":\"store_locator\",\"content\":{\"collection\":\"neni-6660\"}}]}]}}" > "$WORK/response"
 expect "4.0.13: save_build reports a Store locator with no collection to show" "$(grep -c 'store locator has no collection to show' "$WORK/response" || true)" "1"
 
-sq "DELETE FROM ka_stavba_revize WHERE ids > $N6660_PAGE; DELETE FROM ka_stranky WHERE ids > $N6660_PAGE; DELETE FROM ka_kolekce_polozky WHERE idp > $N6660_ITEM; DELETE FROM ka_kolekce WHERE idk > $N6660_COLL; DELETE FROM ka_protokol WHERE idp > $N6660_LOG" > /dev/null
+# the editor's canvas (the draft with the editor's marks) with a shared class of the site on every group
+sq "INSERT INTO ka_tridy (nazev, styl, css) VALUES ('b6660-box', '{\"zaklad\":{\"pozadi\":\"plocha\"}}', '')"
+mcp save_build "{\"id\":${N6660_CS:-0},\"build\":{\"v\":1,\"children\":[{\"type\":\"section\",\"children\":[{\"id\":\"g6660list\",\"type\":\"collection_list\",\"content\":{\"collection\":\"predajne-6660\",\"group_field\":\"okres\",\"group_tag\":\"h3\",\"group_class\":\"b6660-box\"},\"style\":{\"base\":{\"display\":\"grid\",\"columns\":\"3\"}},\"children\":[{\"type\":\"text\",\"content\":{\"html\":\"<p>[{{nazev}}]</p>\"}}]}]}]}}" > /dev/null
+check "4.0.13: the editor's canvas draws a grouped list with a site class on its groups" 200 "/predajne-6660-stranka?build=koncept&editor=1" '<section class="ka-skupina b6660-box"><h3 class="ka-skupina-nadpis">Trenčín</h3>'
+sq "DELETE FROM ka_stavba_revize WHERE ids > $N6660_PAGE; DELETE FROM ka_stranky WHERE ids > $N6660_PAGE; DELETE FROM ka_kolekce_polozky WHERE idp > $N6660_ITEM; DELETE FROM ka_kolekce WHERE idk > $N6660_COLL; DELETE FROM ka_protokol WHERE idp > $N6660_LOG; DELETE FROM ka_tridy WHERE nazev = 'b6660-box'" > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 setting additional_languages "$N6660_LANG"; features --exact "$N6660_EXT"

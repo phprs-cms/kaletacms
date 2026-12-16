@@ -174,7 +174,7 @@ export default async (t) => {
     if (await sort.count() !== 1) { throw new Error('the sort field is not a choice of the collection fields'); }
     const labels = (await sort.locator('option').allTextContents()).map((n) => n.trim());
     if (!labels.includes('Client') || !labels.includes('Year')) { throw new Error(`the sort field offers ${JSON.stringify(labels)}`); }
-    const more = page.locator('details.st-vice-voleb');
+    const more = page.locator('details.st-vice-voleb', { has: page.locator('summary', { hasText: /^More options$/ }) }); // 4.0.13: "Groups" folds the same way
     if (await more.count() !== 1 || (await more.getAttribute('open')) !== null) { throw new Error('the filter options are not folded under More options'); }
     await more.locator('summary').click();
     const start = page.locator('.st-vice-voleb .st-pole', { hasText: 'Start date field' }).locator('select option');
