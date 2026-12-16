@@ -692,9 +692,12 @@ final class Library
         // sorted by the region, then by name: the groups come A–Z in the site's alphabet and the stores by name inside each
         $order = $group !== '' ? ['razeni' => 'pole', 'razeni_pole' => $group, 'skupina_pole' => $group, 'skupina_znacka' => $groupTag] : ['razeni' => 'nazev'];
 
+        // the space between the map and the list sits under the locator: the list's own style goes on the grid of every group
+        // (CollectionList puts the element's class on each group's grid), so a top margin there would open between a region
+        // heading and its own cards
         return [
-            $n('pobocky', ['kolekce' => $collection, 'rozlozeni' => 'panel']),
-            ['styl' => ['zaklad' => ['zobrazeni' => 'grid', 'sloupce' => 'auto:16rem', 'mezera' => 'm', 'okraj_nahore' => '2xl']]]
+            ['styl' => ['zaklad' => ['okraj_dole' => '2xl']]] + $n('pobocky', ['kolekce' => $collection, 'rozlozeni' => 'panel']),
+            ['styl' => ['zaklad' => ['zobrazeni' => 'grid', 'sloupce' => 'auto:16rem', 'mezera' => 'm']]]
                 + $n('kolekce', ['kolekce' => $collection, 'pocet' => Collections::MAX_ITEMS] + $order, [
                     ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => '2xs']]] + $n('kontejner', [], $card),
                 ]),
@@ -705,9 +708,16 @@ final class Library
     public const string REGION_FIELD = 'region';
 
     /**
+     * The keys a region field may have, in order: the preset's, then the key the admin derives from the label a Czech or
+     * Slovak owner types for it (Oblast, Oblasť). Any other key is grouped by choosing it under Groups → Group by field.
+     */
+    public const array REGION_KEYS = [self::REGION_FIELD, 'oblast'];
+
+    /**
      * The address key and the group key of the store map for a collection's fields: address, else the Czech key adresa a
-     * collection made by hand gets (as the Store locator does); the region field only when the collection has one holding a
-     * name – short text, longer text or a choice ('' = none: an image, a location or an item link is no group heading).
+     * collection made by hand gets (as the Store locator does); the region field (REGION_KEYS) only when the collection has one
+     * holding a name – short text or a choice, the types a grouped list heads a group with ('' = none: longer text, an image,
+     * a location or an item link is no group heading).
      *
      * @param list<array{klic: string, typ: string}> $fields
      * @return array{0: string, 1: string}
@@ -717,8 +727,9 @@ final class Library
         $types = array_column($fields, 'typ', 'klic');
         $text = fn (string $key): bool => in_array($types[$key] ?? '', ['text', 'radky'], true);
         $address = $text('address') ? 'address' : ($text('adresa') ? 'adresa' : '');
+        $regions = array_filter(self::REGION_KEYS, fn (string $key): bool => in_array($types[$key] ?? '', ['text', 'volba'], true));
 
-        return [$address, in_array($types[self::REGION_FIELD] ?? '', ['text', 'radky', 'volba'], true) ? self::REGION_FIELD : ''];
+        return [$address, $regions !== [] ? reset($regions) : ''];
     }
 
     /**
@@ -745,13 +756,14 @@ final class Library
             $type = $p['typ'] ?? '';
             if (in_array($type, [Elements\StoreLocator::TYPE, Elements\CollectionList::TYPE], true) && ($p['obsah']['kolekce'] ?? null) === '') {
                 $p['obsah']['kolekce'] = $slug;
-                if ($type === Elements\CollectionList::TYPE && $group === '') {
+                if ($type === Elements\CollectionList::TYPE && $group !== self::REGION_FIELD) {
+                    // no region field: a flat list by name; a region under another key (oblast): sorted and grouped by that
                     if (($p['obsah']['razeni_pole'] ?? '') === self::REGION_FIELD) {
-                        $p['obsah']['razeni'] = 'nazev';
-                        $p['obsah']['razeni_pole'] = '';
+                        $p['obsah']['razeni'] = $group === '' ? 'nazev' : 'pole';
+                        $p['obsah']['razeni_pole'] = $group;
                     }
                     if (($p['obsah']['skupina_pole'] ?? '') === self::REGION_FIELD) {
-                        $p['obsah']['skupina_pole'] = '';
+                        $p['obsah']['skupina_pole'] = $group;
                     }
                 }
                 $inList = $inList || $type === Elements\CollectionList::TYPE;

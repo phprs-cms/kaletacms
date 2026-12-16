@@ -22,9 +22,10 @@ return [
     ],
     'schema' => ['typ' => 'LocalBusiness', 'pole' => ['address' => 'address', 'telephone' => 'phone', 'email' => 'email', 'geo' => 'location', 'openingHours' => 'hours']],
     'claude' => 'One item per branch or store; location is "latitude, longitude", opening hours one rule per line like Business details (Mo-Fr 9-17). '
-        . 'The hidden list page made with the collection is already the store map – the store_locator element (a list with tel: links and directions, '
+        . 'Since 4.0.13 the hidden list page made with a new collection is already the store map – the store_locator element (a list with tel: links and directions, '
         . 'a search box, "Nearest to me" and a map that loads after a click) and below it the stores grouped by Region; publish that page '
-        . 'rather than building another. insert_section {"section":"mapa-pobocek"} adds the same map to a different page. '
+        . 'rather than building another. insert_section {"section":"mapa-pobocek"} adds the same map to a different page, and to this one '
+        . 'when the collection has no list page (address taken) or an older one (a plain card list). '
         . 'Item pages carry LocalBusiness structured data with the geo and the hours. '
         . 'Create the branches before the team – a team created afterwards gets a field linking a person to a branch.',
     // 4.0.13: the list page is the store map (the locator with a side panel, then the stores by region)

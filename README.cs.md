@@ -22,7 +22,7 @@ kterou sekci otevře – nabídky, žádosti o místo a interní soubory jen ti,
 - **Builder stránek** – plátno je skutečná stránka webu. Prvky a hotové sekce přetáhnete na místo, styl nastavíte zvlášť
   pro počítač, tablet, mobil i najetí myší. Koncept se ukládá průběžně, na web jde až tlačítkem Publikovat; starší verze
   se dají obnovit.
-- **Knihovna 40 hotových sekcí** (úvody, služby, ceník, reference, tým, galerie, kontakt s formulářem…) a **tři startovací
+- **Knihovna 41 hotových sekcí** (úvody, služby, ceník, reference, tým, galerie, mapa poboček, kontakt s formulářem…) a **tři startovací
   weby** k instalaci. Texty podle jazyka stránky.
 - **Design systém** – styly jedním klikem, barvy s kontrolou čitelnosti (WCAG), tmavý režim, písma, plynulé velikosti
   a mezery. Všechno jsou tokeny, takže změna barvy přebarví celý web.

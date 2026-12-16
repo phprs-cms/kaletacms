@@ -272,8 +272,9 @@ final class Check
                     $group = (string) ($o['skupina_pole'] ?? '');
                     if (!$byCategory && $group !== '' && !in_array($group, array_column(array_filter($list['pole'], static fn (array $f): bool => in_array($f['typ'], Elements\CollectionList::GROUP_FIELD_TYPES, true)), 'klic'), true)) {
                         $findings[] = ['id' => $id, 'zprava' => t('The list groups by “%s”, which the collection “%s” does not have as a short text, choice, number, date or item link – it shows the items without groups.', $group, (string) $list['nazev'])];
-                    } elseif (!$byCategory && $group !== '' && (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL', [(int) $list['idk']]) > Collections::MAX_ITEMS) {
-                        // a grouped list groups the first MAX_ITEMS items of its order – the rest never reach a group or a page
+                    } elseif (!$byCategory && $group !== '' && (int) $db->value('SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL GROUP BY jazyk) AS c', [(int) $list['idk']]) > Collections::MAX_ITEMS) {
+                        // a grouped list groups the first MAX_ITEMS items of its order – the rest never reach a group or a page;
+                        // a page shows one language version, so the items are counted per language (300 cs + 300 en is no finding)
                         $findings[] = ['id' => $id, 'zprava' => t('The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.', (string) $list['nazev'], Collections::MAX_ITEMS, Collections::MAX_ITEMS)];
                     }
                     $inner = $byCategory ? [null, array_keys(CollectionCategories::sample())] : [$list, self::collectionKeys($db, $list)];

@@ -211,6 +211,11 @@ if ($g6710 !== null) {
     check('4.0.13 (review L3): a grouped list over more than 500 items is reported – only the first 500 are grouped', array_column(Check::collections($g6710Db, ['deti' => [
         ['id' => 'm6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => 'skupina']], ['id' => 'f6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide']],
     ]], null), 'zprava', 'id'), ['m6710' => 'The collection “Lidé” has more than 500 items – a list in groups shows only the first 500 in its order. Filter the list or split it.']);
+    $g6710Pdo->exec("UPDATE ka_kolekce_polozky SET jazyk = 'en' WHERE idp >= 300");
+    check('4.0.13 (release review 4): the items are counted per language version – 290 Czech and 213 English stores in a grouped list are no finding', Check::collections($g6710Db, ['deti' => [
+        ['id' => 'm6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide', 'skupina_pole' => 'skupina']],
+    ]], null), []);
+    $g6710Pdo->exec("UPDATE ka_kolekce_polozky SET jazyk = '' WHERE idp >= 300");
     // a list with no collection chosen (the Store map section inserted before the site had a Branches collection) shows nothing
     check('4.0.13: the build check reports a Collection list with no collection chosen; one with a collection is quiet about it', array_column(Check::collections($g6710Db, ['deti' => [
         ['id' => 'e6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => '']], ['id' => 'f6710', 'typ' => 'kolekce', 'obsah' => ['kolekce' => 'lide']],

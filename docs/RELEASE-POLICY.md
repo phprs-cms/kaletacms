@@ -23,9 +23,8 @@ Every release is announced in the [GitHub releases](https://github.com/phprs-cms
 there are no required stops in between. Only a new major version has one: the final release of the previous major. Every
 4.x release is tested by updating a real installation of 3.61 on MySQL and MariaDB.
 
-**3.x after 4.0:** 3.61 is the final 3.x release. It gets security and update fixes only (3.61.1, 3.61.2 …), never new
-features or changes of the database, for sites that have not moved to 4.x yet. No end date and no minimum period is
-promised – plan the move.
+**3.x after 4.0:** 3.61 is the final 3.x release. Since 16 December 2026 it is no longer supported: no further 3.61.x
+release, not even a security fix. Sites on 3.x update to 4.x (see [Major versions](#major-versions)).
 
 **Server:** PHP 8.3 or newer and MySQL 8 or MariaDB 10.6 and newer. A release that needs a newer PHP or a PHP extension the
 server lacks is not offered to that site, and the site says what is missing.

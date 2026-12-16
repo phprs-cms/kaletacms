@@ -9332,7 +9332,7 @@ return [
     'The list groups by “%s”, which the collection “%s” does not have as a short text, choice, number, date or item link – it shows the items without groups.' => 'Výpis seskupuje podle pole „%s“, které kolekce „%s“ nemá jako krátký text, volbu, číslo, datum ani odkaz na položku – položky ukáže bez skupin.',
     'The store locator has no collection to show – create a Branches collection or choose one.' => 'Vyhledávač poboček nemá jakou kolekci ukázat – založte kolekci Pobočky, nebo nějakou vyberte.',
     'No branch has a location yet – the map and “Nearest to me” stay hidden until one does.' => 'Žádná pobočka zatím nemá polohu – mapa a „Nejblíže ke mně“ zůstanou skryté, dokud ji některá nedostane.',
-    'The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.' => 'Kolekce „%s“ má víc než %d položek – výpis ve skupinách ukáže jen prvních %d v jejím pořadí. Výpis zužte filtrem, nebo kolekci rozdělte.',
+    'The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.' => 'Kolekce „%s“ má víc než %d položek – výpis ve skupinách ukáže jen prvních %d ve svém pořadí. Výpis zužte filtrem, nebo kolekci rozdělte.',
     'The Collection list has no collection chosen – it shows nothing on the site.' => 'Výpis kolekce nemá vybranou kolekci – na webu nic neukáže.',
     '%s – latitude' => '%s – zeměpisná šířka',
     '%s – longitude' => '%s – zeměpisná délka',

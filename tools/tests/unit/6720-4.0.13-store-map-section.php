@@ -70,14 +70,25 @@ $u6720Team = Presets::listPage(Presets::get('people') ?? [], 'Team', 'team-6720'
 check('4.0.13: a preset without its own page keeps the card list (people)', [count($u6720Find($u6720Team['deti'][0] ?? [], 'pobocky')), $u6720Find($u6720Team['deti'][0] ?? [], 'kolekce')[0]['obsah']['pocet'] ?? null], [0, 24]);
 
 /* the keys of a collection made by hand (Farma: adresa, poloha, okres) */
-check('4.0.13: storeMapKeys – the preset keys; the Czech adresa of a hand-made collection; no address field; region only when it holds a name (text, longer text, choice – not an image or a location)', [
+check('4.0.13: storeMapKeys – the preset keys; the Czech adresa of a hand-made collection; no address field; region only when it heads a group (text or choice – not longer text, an image or a location); the Czech/Slovak key oblast of a hand-made Region field', [
     Library::storeMapKeys($u6720Fields),
     Library::storeMapKeys([['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'poloha', 'typ' => 'poloha'], ['klic' => 'okres', 'typ' => 'text']]),
     Library::storeMapKeys([['klic' => 'address', 'typ' => 'obrazek'], ['klic' => 'region', 'typ' => 'volba']]),
     Library::storeMapKeys([['klic' => 'address', 'typ' => 'radky'], ['klic' => 'region', 'typ' => 'radky']]),
     Library::storeMapKeys([['klic' => 'address', 'typ' => 'text'], ['klic' => 'region', 'typ' => 'obrazek']]),
     Library::storeMapKeys([['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'region', 'typ' => 'poloha']]),
-], [['address', 'region'], ['adresa', ''], ['', 'region'], ['address', 'region'], ['address', ''], ['adresa', '']]);
+    Library::storeMapKeys([['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'oblast', 'typ' => 'volba']]),
+    Library::storeMapKeys([['klic' => 'oblast', 'typ' => 'text'], ['klic' => 'region', 'typ' => 'text']]),
+], [['address', 'region'], ['adresa', ''], ['', 'region'], ['address', ''], ['address', ''], ['adresa', ''], ['adresa', 'oblast'], ['', 'region']]);
+$u6720Oblast = $u6720Find(['deti' => Library::storeMap('pobocky-cz', [['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'oblast', 'typ' => 'text']])], 'kolekce')[0] ?? [];
+check('4.0.13 (review): a hand-made Region field typed as "Oblast" groups the store map by oblast', [
+    $u6720Oblast['obsah']['razeni'] ?? null, $u6720Oblast['obsah']['razeni_pole'] ?? null, $u6720Oblast['obsah']['skupina_pole'] ?? null,
+], ['pole', 'oblast', 'oblast']);
+check('4.0.13 (review): the space between the map and the list is the locator\'s bottom margin – the list has no top margin (its style goes on every group\'s grid, between a region heading and its cards), in the section and on the list page', [
+    $u6720Locators[0]['styl']['zaklad']['okraj_dole'] ?? null, $u6720Lists[0]['styl']['zaklad']['okraj_nahore'] ?? null,
+    $u6720PageLocators[0]['styl']['zaklad']['okraj_dole'] ?? null, $u6720PageLists[0]['styl']['zaklad']['okraj_nahore'] ?? null,
+    str_contains(Kaleta\Builder\Style::css('.s-x', $u6720Lists[0]['styl'] ?? []), 'margin-block-start'),
+], ['2xl', null, '2xl', null, false]);
 check('4.0.13: only the sections that show a preset\'s collection skip the browser cache of the hover preview', [
     Library::showsCollection('mapa-pobocek'), Library::showsCollection('pobocky'), Library::showsCollection('no-such-section'),
 ], [true, false, false]);
