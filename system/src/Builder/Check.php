@@ -209,9 +209,10 @@ final class Check
      * builder and Claude would otherwise publish a page with an empty spot. One finding for the first such element.
      *
      * @param array<string, mixed> $build sanitized build
+     * @param string $language the language column of the page or part ('' = default) – the menu is the one of its language
      * @return list<array{id: ?string, zprava: string}>
      */
-    public static function preorders(\Kaleta\Core\App $app, array $build): array
+    public static function preorders(\Kaleta\Core\App $app, array $build, string $language = ''): array
     {
         $first = null;
         $walk = static function (array $children) use (&$walk, &$first): void {
@@ -235,7 +236,7 @@ final class Check
         $message = match (true) {
             !\Kaleta\Core\Preorders::isOn($s) => t('The Pre-order element shows nothing: the Pre-orders feature is switched off (Features).'),
             \Kaleta\Core\Preorders::collection($app) === null => t('The Pre-order element shows nothing until an administrator chooses the menu collection in Pre-orders → Settings.'),
-            \Kaleta\Core\Preorders::menu($app) === [] => t('The Pre-order element shows nothing: the menu collection has no visible item with a price in the price field “%s”.', $s->get('preorder_price_field')),
+            \Kaleta\Core\Preorders::menu($app, $language) === [] => t('The Pre-order element shows nothing: the menu collection has no visible item with a price in the price field “%s”.', $s->get('preorder_price_field')),
             !$s->bool('preorder_paused') && !in_array(true, array_column(\Kaleta\Core\Preorders::days($app), 'open'), true)
                 => t('The Pre-order form offers no pickup time: no day ahead has pickup hours (Opening hours or the pickup hours in Pre-orders → Settings).'),
             default => '',
