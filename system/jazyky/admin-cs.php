@@ -9386,4 +9386,6 @@ return [
     'street' => 'ulice',
     'town' => 'jen obec',
     'checked' => 'ověřeno ručně',
+    'A position you change here is saved as you type it; a position you clear is looked up again by the next search.' => 'Poloha, kterou tady změníte, se uloží tak, jak ji napíšete; poloha, kterou vymažete, se při dalším hledání vyhledá znovu.',
+    'A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.' => 'Poloha, kterou tady změníte, se uloží tak, jak ji napíšete; poloha, kterou vymažete, se při dalším hledání vyhledá znovu – aby zůstala prázdná, odstraňte adresu položky.',
 ];

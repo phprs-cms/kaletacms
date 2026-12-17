@@ -9627,4 +9627,6 @@ return [
     'street' => 'Straße',
     'town' => 'nur Ort',
     'checked' => 'von Hand geprüft',
+    'A position you change here is saved as you type it; a position you clear is looked up again by the next search.' => 'Eine hier geänderte Position wird so gespeichert, wie sie eingegeben wurde; eine hier gelöschte Position wird bei der nächsten Suche erneut gesucht.',
+    'A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.' => 'Eine hier geänderte Position wird so gespeichert, wie sie eingegeben wurde; eine hier gelöschte Position wird bei der nächsten Suche erneut gesucht – damit sie leer bleibt, entfernen Sie die Adresse des Eintrags.',
 ];

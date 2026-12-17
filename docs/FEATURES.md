@@ -112,7 +112,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   a pole adresy `address`/`adresa`, vyplněnou polohu nikdy nepřepíše, první běh (správce) přidá volbu `location_accuracy`
   (address/street/town/checked; klíč obsazený polem jiného typu = `taken`, nic se nepřidá); zápis přes verze položky, hledání,
   ChangeLog a vyčištění cache. Poloha již nalezená v mezipaměti se počítá do `left` (ne „nenalezeno“); ručně vymazaná poloha je
-  `checked` a prázdná a další běh ji nevyplní; kontrolní tabulka ukládá jen řádky změněné proti zobrazené hodnotě (`puvodni[id]`). Administrace `Admin\PositionActions`
+  `checked` a prázdná a další běh ji nevyplní (jen s polem přesnosti – bez něj ji další běh vyhledá znovu a tabulka to řekne); kontrolní tabulka ukládá jen řádky změněné proti zobrazené hodnotě (jedno skryté pole `puvodni` s JSON, ať 500 řádků zůstane pod `max_input_vars`). Administrace `Admin\PositionActions`
   (`positions`, `positions_run` po dávkách s `data-auto-odeslat`, `positions_save` = ručně „checked“), MCP `geocode_collection_items`
   (jen plné připojení, `dry_run`, jedna dávka na volání, `left`). Nic automatického, žádné nastavení. Vypínač pro všechny weby:
   `"geocoding": false` v podepsaném manifestu aktualizací (podpis v4 `podpis4`; `tools/release.php` ho podepíše do každého manifestu 4.x

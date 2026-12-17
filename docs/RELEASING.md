@@ -232,7 +232,8 @@ Manifest (`aktualizace.json` i `aktualizace-stable.json`) nese od 3.9 **dva podp
   `tools/release.php` ho podepíše do každého manifestu Kalety 4 (`false`, dokud je v repozitáři `tools/channel/geocoding-off`).
   Web od 4.0.14 pole pod platným v4 použije; bez v4 pole zahodí a nastavení nechá, jak bylo; v4, který nad čitelným polem
   neplatí, manifest odmítne; v4, který přečíst neumí (pole není `true`/`false`), zahodí. `tools/check-channel.php` chce
-  platný `podpis4` u každého manifestu 4.x verze 4.0.14 a novější, vypíše stav a porovná ho se souborem `tools/channel/geocoding-off`.
+  platný `podpis4` u každého manifestu 4.x verze 4.0.14 a novější, vypíše stav a porovná ho se souborem `tools/channel/geocoding-off`;
+  dokud ten soubor existuje, chce pole `geocoding` u každého manifestu 4.x bez ohledu na verzi.
 
 Web od 3.9 manifest ověří hned po stažení, dřív než cokoli nabídne (`Core\Updater::verified`). Od 4.0 platí jen body 1
 a 4: manifest bez `podpis2` (i starší verze) nebo bez platného `min_php` odmítne. Body 2–3 popisují weby 3.9–3.61:
@@ -439,7 +440,8 @@ releases are e-mailed, as before).
 Every manifest of Kaleta 4 from 4.0.14 on states `"geocoding": true|false` under its own signature `podpis4`
 (`Signature::manifestMessageV4`; sites before 4.0.14 ignore both and verify v2 and v3 as before). The state is the committed
 file `tools/channel/geocoding-off`: while it exists, `tools/release.php` signs `false`, otherwise `true` – so a routine release
-can never switch geocoding back on by accident, and `tools/check-channel.php` reports a published manifest that disagrees with it.
+can never switch geocoding back on by accident, and `tools/check-channel.php` reports a published manifest that disagrees with it
+(while the file exists, also any 4.x manifest that states nothing – e.g. a Stable file signed by an older `release.php`).
 
 The OpenStreetMap Foundation may ask a project to stop sending requests to Nominatim. Then:
 
@@ -452,7 +454,9 @@ The OpenStreetMap Foundation may ask a project to stop sending requests to Nomin
 Every site on 4.0.14 or newer reads it at its next update check (within about 12 hours, `Core\Updater::geocodingState`,
 setting `geocoding_off`): the Positions screen and `geocode_collection_items` then refuse to send anything and say why;
 positions already found stay. An added or altered field never counts (an altered one refuses the whole manifest), a stripped
-one says nothing, and a failed check leaves the setting as it was. **Which sites it does not reach:** a site whose update
+one says nothing, and a failed check leaves the setting as it was. A statement counts only when its manifest is not older
+than the newest one the site has seen from that source on either channel, so an older Stable "on" served from a custom source
+that carries both channels does not undo a newer Latest "off". **Which sites it does not reach:** a site whose update
 check fails (outbound requests blocked, a custom `update_url` that is not kept up to date) and a 4.x site on the Stable
 channel while `aktualizace-4-stable.json` is not published (`NO_STABLE`) keep the setting they had; the switch is not
 "fail-closed", because that would stop geocoding on every site that legitimately has no update source. To switch geocoding

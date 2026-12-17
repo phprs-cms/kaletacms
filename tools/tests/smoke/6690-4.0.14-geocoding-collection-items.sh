@@ -60,8 +60,8 @@ S6690_NIKDE=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0}
 S6690_BRNO=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'b-brno'")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690_IDK:-0}"
 S6690_BACK=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=positions_save" -d "_csrf=$(csrf)" -d "idk=${S6690_IDK:-0}" \
-  --data-urlencode "poloha[${S6690_NIKDE:-0}]=49.1, 17.5" --data-urlencode "puvodni[${S6690_NIKDE:-0}]=" \
-  --data-urlencode "poloha[${S6690_BRNO:-0}]=north" --data-urlencode "puvodni[${S6690_BRNO:-0}]=49.1951, 16.608")
+  --data-urlencode "poloha[${S6690_NIKDE:-0}]=49.1, 17.5" --data-urlencode "poloha[${S6690_BRNO:-0}]=north" \
+  --data-urlencode "puvodni={\"${S6690_NIKDE:-0}\":\"\",\"${S6690_BRNO:-0}\":\"49.1951, 16.608\"}")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$S6690_BACK"
 expect "4.0.14 Save positions: the typed one is checked by hand, the invalid one keeps its position and is counted" \
   "$(sq "SELECT GROUP_CONCAT(CONCAT(seo_link, '=', JSON_UNQUOTE(JSON_EXTRACT(data, '$.location')), '/', JSON_UNQUOTE(JSON_EXTRACT(data, '$.location_accuracy'))) ORDER BY seo_link SEPARATOR ' ') FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link IN ('b-brno', 'd-nikde')")|$(grep -c 'Uložené polohy: 1. Neplatná poloha (zůstala beze změny): 1' "$WORK/response" || true)" \
@@ -118,12 +118,11 @@ sq "DELETE FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'm
 S6690_ZLIN=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'a-zlin'")
 S6690_AGAIN=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'i-again'")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690_IDK:-0}"
-expect "4.0.14 review: the table remembers the value it showed, and the screen credits OpenStreetMap" \
-  "$(grep -c "name=\"puvodni\[${S6690_ZLIN:-0}\]\" value=\"49.226512, 17.670734\"" "$WORK/response" || true)|$(grep -c 'https://www.openstreetmap.org/copyright' "$WORK/response" || true)" "1|1"
+expect "4.0.14 review: the table remembers the values it showed (one hidden JSON field), the screen credits OpenStreetMap, a cleared position stays empty under the accuracy field" \
+  "$(grep -c "name=\"puvodni\" value=\"{.*&quot;${S6690_ZLIN:-0}&quot;:&quot;49.226512, 17.670734&quot;" "$WORK/response" || true)|$(grep -c 'name="puvodni\[' "$WORK/response" || true)|$(grep -c 'https://www.openstreetmap.org/copyright' "$WORK/response" || true)|$(grep -c 'poloha, kterou vymažete, zůstane prázdná' "$WORK/response" || true)" "1|0|1|1"
 S6690_BACK=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=positions_save" -d "_csrf=$(csrf)" -d "idk=${S6690_IDK:-0}" \
-  --data-urlencode "poloha[${S6690_ZLIN:-0}]=" --data-urlencode "puvodni[${S6690_ZLIN:-0}]=49.226512, 17.670734" \
-  --data-urlencode "poloha[${S6690_AGAIN:-0}]=" --data-urlencode "puvodni[${S6690_AGAIN:-0}]=" \
-  --data-urlencode "poloha[${S6690_BRNO:-0}]=48.5, 17" --data-urlencode "puvodni[${S6690_BRNO:-0}]=")
+  --data-urlencode "poloha[${S6690_ZLIN:-0}]=" --data-urlencode "poloha[${S6690_AGAIN:-0}]=" --data-urlencode "poloha[${S6690_BRNO:-0}]=48.5, 17" \
+  --data-urlencode "puvodni={\"${S6690_ZLIN:-0}\":\"49.226512, 17.670734\",\"${S6690_AGAIN:-0}\":\"\",\"${S6690_BRNO:-0}\":\"\",\"x\":\"junk\",\"9\":[1]}")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$S6690_BACK"
 expect "4.0.14 review: a cleared position is checked and empty, an untouched empty row keeps the found one, a row changed meanwhile is left and counted" \
   "$(s6690_some a-zlin,b-brno,i-again)|$(grep -c 'Mezitím změněné a ponechané, jak jsou teď: 1' "$WORK/response" || true)" \
@@ -143,7 +142,32 @@ mcp geocode_collection_items '{"collection":"taken-6690"}' > /dev/null
 expect "4.0.14 review: a location_accuracy field of another type is left alone – no second field after two runs, the position found, its accuracy not written" \
   "$S6690_TAKEN|$(sq "SELECT JSON_LENGTH(pole) FROM ka_kolekce WHERE seo_link = 'taken-6690'")|$(sq "SELECT CONCAT(JSON_UNQUOTE(JSON_EXTRACT(p.data, '$.location')), '/', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(p.data, '$.location_accuracy')), '')) FROM ka_kolekce_polozky p JOIN ka_kolekce k ON k.idk = p.idk WHERE k.seo_link = 'taken-6690'")" \
   "note|3|49.226512, 17.670734/"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'taken-6690'")"
+expect "4.0.14 review round 3: with the key location_accuracy taken, the table says a cleared position is looked up again unless the address goes" \
+  "$(grep -c 'vyhledá znovu – aby zůstala prázdná, odstraňte adresu položky' "$WORK/response" || true)|$(grep -c 'zůstane prázdná' "$WORK/response" || true)" "1|0"
 sq "DELETE p FROM ka_kolekce_polozky p JOIN ka_kolekce k ON k.idk = p.idk WHERE k.seo_link = 'taken-6690'; DELETE FROM ka_kolekce WHERE seo_link = 'taken-6690'" > /dev/null
+
+# review round 3: a table at its cap of 500 rows posts 503 variables (_csrf, idk, 500 positions and one hidden JSON field for the shown values, not one
+# per row) – under PHP's default max_input_vars of 1000 the last row is saved; the collection was never run, so the hint
+# says a cleared position is looked up again
+mcp create_collection '{"name":"Cap 6690","slug":"cap-6690","fields":[{"key":"address","label":"Address","type":"text"},{"key":"location","label":"Location","type":"location"}]}' > /dev/null
+S6690C_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'cap-6690'")
+sq "$(php -r '$v = []; for ($i = 1; $i <= 500; $i++) { $v[] = sprintf("(%d, \x27Cap %d\x27, \x27cap-%03d\x27, \x27%s\x27, NOW())", $argv[1], $i, $i, json_encode(["address" => "Street " . $i . ", Zlin", "location" => "49.1, 17.1"])); } echo "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum) VALUES ", implode(",", $v);' -- "${S6690C_IDK:-0}")" > /dev/null
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690C_IDK:-0}"
+php -r '$d = new DOMDocument(); @$d->loadHTML(file_get_contents($argv[1])); $fields = [];
+  foreach ($d->getElementsByTagName("form") as $f) { if (str_contains($f->getAttribute("action"), "positions_save")) { foreach ($f->getElementsByTagName("input") as $in) { $fields[] = [$in->getAttribute("name"), $in->getAttribute("value")]; } } }
+  $last = null; foreach ($fields as $i => [$n]) { if (str_starts_with($n, "poloha[")) { $last = $i; } }
+  if ($last !== null) { $fields[$last][1] = "48.2, 16.3"; }
+  file_put_contents($argv[2], implode("&", array_map(fn ($p) => rawurlencode($p[0]) . "=" . rawurlencode($p[1]), $fields)));
+  echo count($fields), "|", $last === null ? "none" : substr($fields[$last][0], 7, -1);' -- "$WORK/response" "$WORK/cap6690.txt" > "$WORK/cap6690.meta"
+S6690C_LAST=$(cut -d'|' -f2 "$WORK/cap6690.meta")
+S6690C_BACK=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=positions_save" -H 'Content-Type: application/x-www-form-urlencoded' --data-binary "@$WORK/cap6690.txt")
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response.cap" "${S6690C_BACK:-$B/admin.php?module=collections&action=positions&id=${S6690C_IDK:-0}}"
+expect "4.0.14 review round 3: a table of 500 rows posts 503 variables and saves the change in its last row; the hint says a cleared position is looked up again" \
+  "$(cut -d'|' -f1 "$WORK/cap6690.meta")|$(sq "SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.location')) FROM ka_kolekce_polozky WHERE idp = ${S6690C_LAST:-0}")|$(grep -c 'Uložené polohy: 1\.' "$WORK/response.cap" || true)|$(grep -c 'vymažete, se při dalším hledání vyhledá znovu\.' "$WORK/response" || true)" \
+  "503|48.2, 16.3|1|1"
+sq "DELETE FROM ka_kolekce_polozky WHERE idk = ${S6690C_IDK:-0}; DELETE FROM ka_kolekce WHERE idk = ${S6690C_IDK:-0}" > /dev/null
+rm -f "$WORK/cap6690.txt" "$WORK/cap6690.meta" "$WORK/response.cap"
 
 # 4.0.14 review: the switch comes from a real update check, and only under signature v4 – a throwaway key in
 # system/aktualizace.pub (put back at the end), manifests of the running version (nothing is offered, nothing downloaded)

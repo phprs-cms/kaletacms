@@ -16,6 +16,8 @@
  * @var string|null $refusal why this person may not run the search (English, shown through t())
  * @var bool $running the page submits itself for the next batch
  * @var bool $canSave the person may save positions (Auth::canPublish) – without it the table is read-only
+ * @var string $clearing what a cleared position does: stays (empty, checked) | later (looked up again; the first run adds the
+ *      accuracy field) | never (looked up again – 30 fields or the key location_accuracy taken, no accuracy is stored)
  */
 $labels = Kaleta\Builder\Geocoding::ACCURACY_LABELS;
 $located = $total - $plan['missing'];
@@ -74,7 +76,7 @@ $located = $total - $plan['missing'];
 	<td class="vypis-nazev"><a href="<?= e($module->url('item', ['id' => $k['idk'], 'item' => $r['id']])) ?>"><?= e($r['name']) ?></a><?= $r['language'] !== '' ? ' <span class="stitek">' . e(strtoupper($r['language'])) . '</span>' : '' ?></td>
 	<td><?= e($r['address']) ?></td>
 <?php if ($canSave): ?>
-	<td><input class="textpole" name="poloha[<?= (int) $r['id'] ?>]" value="<?= e($r['location']) ?>" maxlength="40" placeholder="50.0875, 14.4214" inputmode="decimal" aria-label="<?= e(t('Position of %s', $r['name'])) ?>"><input type="hidden" name="puvodni[<?= (int) $r['id'] ?>]" value="<?= e($r['location']) ?>"></td>
+	<td><input class="textpole" name="poloha[<?= (int) $r['id'] ?>]" value="<?= e($r['location']) ?>" maxlength="40" placeholder="50.0875, 14.4214" inputmode="decimal" aria-label="<?= e(t('Position of %s', $r['name'])) ?>"></td>
 <?php else: ?>
 	<td><?= e($r['location']) ?></td>
 <?php endif ?>
@@ -88,7 +90,12 @@ $located = $total - $plan['missing'];
 <?php if ($total > count($rows)): ?><p class="napoveda"><?= e(t('The first %d of %d items with an address are shown.', count($rows), $total)) ?></p><?php endif ?>
 <p class="napoveda"><?= e(t('Positions found by OpenStreetMap Nominatim:')) ?> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL.</p>
 <?php if ($canSave): ?>
-<p><button class="tl" type="submit"><?= e(t('Save positions')) ?></button> <span class="napoveda"><?= e(t('A position you change here is marked checked by hand; a position you clear stays empty.')) ?></span></p>
+<input type="hidden" name="puvodni" value="<?= e((string) json_encode(array_column($rows, 'location', 'id'), JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE)) ?>">
+<p><button class="tl" type="submit"><?= e(t('Save positions')) ?></button> <span class="napoveda"><?= e(match ($clearing) {
+	'stays' => t('A position you change here is marked checked by hand; a position you clear stays empty.'),
+	'later' => t('A position you change here is saved as you type it; a position you clear is looked up again by the next search.'),
+	default => t('A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.'),
+}) ?></span></p>
 </form>
 <?php endif ?>
 <?php endif ?>

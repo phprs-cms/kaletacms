@@ -328,7 +328,9 @@ odeslalo, a odešle je – jen když člověk stiskne *Najít polohy* – ze ser
 Foundation), jednu za sekundu, s adresou webu jako odkazující stránkou; používejte to pro adresy firem a provozoven, nikdy
 soukromých osob. Vyplněnou polohu nikdy nepřepíše. První hledání přidá pole volby *Přesnost polohy* (přesná adresa, ulice,
 jen obec, ověřeno ručně); kontrolní tabulka ukazuje nejdřív chybějící a přibližné polohy, každou s odkazem *Ověřit na
-mapě*, a poloha zapsaná v ní se uloží jako ověřená ručně; poloha v ní vymazaná zůstane prázdná (další hledání ji nevyplní).
+mapě*, a poloha zapsaná v ní se uloží jako ověřená ručně; poloha v ní vymazaná zůstane prázdná (další hledání ji nevyplní), když má kolekce pole *Přesnost polohy*; bez něj (před prvním
+hledáním, při 30 polích nebo když klíč patří poli jiného typu) ji další hledání vyhledá znovu – tehdy ji udrží prázdnou jen
+odstraněná adresa položky.
 Adresu, kterou mapa nezná, zkusí ještě jednou podle obce (platí jen obec, vesnice nebo oblast PSČ, označená *Jen obec*). Když
 je v Nastavení → Firma vyplněná země firmy, hledají se jen adresy v ní – adresy v zahraničí se vrátí jako nenalezené. Claude
 totéž udělá nástrojem `geocode_collection_items` (plné napojení, jedno volání na dávku, dokud `left` není 0). Odpovědi se drží

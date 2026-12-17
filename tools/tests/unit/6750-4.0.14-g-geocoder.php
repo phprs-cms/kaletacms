@@ -46,6 +46,28 @@ check('4.0.14 review: Updater::geocodingState – true allows, false switches of
     fn (array $m): ?bool => Updater::geocodingState($m), [['geocoding' => false], ['geocoding' => true], ['geocoding' => 'false'], ['geocoding' => 0], ['verze' => '4.0.14']]),
     [false, true, null, null, null]);
 
+// review round 3 (F1): on a custom source (both channels at one address) an older Stable "on" never undoes a newer Latest
+// "off" – the statement counts only when the manifest is not older than the newest this source gave on either channel
+$g6750Seen = Updater::admit(['verze' => '4.0.14', 'vydano' => '2026-12-19', 'kanal' => 'latest', 'geocoding' => false], 'custom', 'https://mirror.example/a.json', [], strtotime('2026-12-19'))['seen'];
+$g6750Stable = ['verze' => '4.0.13', 'vydano' => '2026-12-10', 'kanal' => 'stable', 'geocoding' => true];
+check('4.0.14 review round 3: Updater::geocodingApplies – the newest date of the source over both channels decides', [
+    Updater::admit($g6750Stable, 'custom', 'https://mirror.example/a.json', $g6750Seen, strtotime('2026-12-20'))['refused'],
+    Updater::geocodingApplies($g6750Stable, $g6750Seen, 'https://mirror.example/a.json'),
+    Updater::geocodingApplies(['vydano' => '2026-12-19', 'geocoding' => true], $g6750Seen, 'https://mirror.example/a.json'),
+    Updater::geocodingApplies(['vydano' => '2026-12-21', 'geocoding' => true], $g6750Seen, 'https://mirror.example/a.json'),
+    Updater::geocodingApplies(['geocoding' => true], $g6750Seen, 'https://mirror.example/a.json'),
+    Updater::geocodingApplies($g6750Stable, $g6750Seen, 'https://other.example/a.json'),
+    Updater::geocodingApplies($g6750Stable, [], 'https://mirror.example/a.json')],
+    [null, false, true, true, false, true, true]);
+
+// review round 3 (F3): the review table sends the values it showed as one JSON field (503 variables for 500 rows, under
+// max_input_vars) – ids whole numbers, values strings, everything else dropped
+check('4.0.14 review round 3: PositionActions::shownPositions – ids and strings only, junk and broken JSON give nothing', [
+    Kaleta\Admin\Modules\Collections::shownPositions('{"12":"49.1, 17.5","7":"","x":"a","0":"b","-3":"c","9":[1],"8":null,"5":5}'),
+    Kaleta\Admin\Modules\Collections::shownPositions('["a"]'), Kaleta\Admin\Modules\Collections::shownPositions('not json'),
+    Kaleta\Admin\Modules\Collections::shownPositions(''), Kaleta\Admin\Modules\Collections::shownPositions('"x"')],
+    [[12 => '49.1, 17.5', 7 => ''], [], [], [], []]);
+
 check('4.0.14 geocoding_off is an internal setting – 0 by default, never exported or offered over MCP; "geocoding" is not a v2 field', [
     Settings::DEFAULTS['geocoding_off'] ?? null, in_array('geocoding_off', Settings::keysWith('export'), true), in_array('geocoding_off', Settings::keysWith('mcp'), true),
     in_array('geocoding', Signature::MANIFEST_FIELDS, true)],

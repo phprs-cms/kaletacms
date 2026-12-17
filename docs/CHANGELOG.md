@@ -27,7 +27,8 @@ v2 and v3 as before.
 3. **Nothing typed by hand is overwritten.** A filled location stays as it is. The first run adds a choice field
    *Location accuracy* (exact address, street, town only, checked by hand); an address found only as a street or a town
    says so. The review table lists missing and approximate positions first, each with *Check on map* (openstreetmap.org),
-   and a position typed there is saved as checked by hand; a position cleared there stays empty. A position that changed
+   and a position typed there is saved as checked by hand; a position cleared there stays empty once the collection has the accuracy field (without it – before the first run, or with
+   30 fields or the key taken by another field – the next search looks it up again). A position that changed
    while the table was open is never overwritten by it. An address the map does not know is retried with its town (a
    town, a village or a postcode area only – never a country or a street elsewhere), and only addresses in the company's
    country are searched when it is set. If Nominatim refuses, cannot be reached or gives no proper answer, or the answers
@@ -38,7 +39,8 @@ v2 and v3 as before.
 5. **Kaleta can switch geocoding off for every site** if the OpenStreetMap Foundation asks: a `"geocoding": false` in the
    signed update information turns the button and the tool off at the next update check. Every 4.x manifest states it;
    it counts only when the publisher's signature covers it, so a copy of the update source cannot add or alter it, and a
-   copy with the field removed changes nothing – the site keeps what the last signed statement said.
+   copy with the field removed changes nothing – the site keeps what the last signed statement said; an older statement
+   than one the site has already seen from the same source (on either channel) changes nothing either.
 6. **Fixed from 4.0.13:** a class named only in a Collection list's group fields (or its value classes) now waits in the
    draft look like any other new class, and its background image goes public when the page is published, instead of
    staying behind until it is approved in Media.

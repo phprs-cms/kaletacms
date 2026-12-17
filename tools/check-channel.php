@@ -167,6 +167,7 @@ $verify = static function (string $json, string $label) use ($keys, $local, &$er
     }
     // 4.0.14 (review): signature v4 ("podpis4") over the switch of geocoding – what installations from 4.0.14 on check
     // (Core\Updater::verified); release.php signs it into every 4.x manifest, as tools/channel/geocoding-off says
+    $offFile = is_file(dirname(__DIR__) . '/tools/channel/geocoding-off');
     if (array_key_exists('podpis4', $m)) {
         if (!Signature::manifestValidV4($m, $keys)) {
             $errors[] = "$label: signature v4 (podpis4) does NOT hold – sites from 4.0.14 refuse the manifest (\"geocoding\" changed or removed after signing, or the key in \"klic\" is not in system/aktualizace.pub)";
@@ -175,9 +176,12 @@ $verify = static function (string $json, string $label) use ($keys, $local, &$er
         $errors[] = "$label: \"geocoding\" without signature v4 (podpis4) – sites ignore it; sign the manifest again with tools/release.php";
     } elseif (Updater::majorOf($m['verze']) >= 4 && preg_match('/^(\d+\.\d+\.\d+)/', $m['verze'], $release) === 1 && version_compare($release[1], SIGNED_V4_SINCE, '>=')) {
         $errors[] = "$label: signature v4 (podpis4) with \"geocoding\" is missing – every 4.x release from " . SIGNED_V4_SINCE . " states it; sign it again with tools/release.php";
+    } elseif ($offFile && Updater::majorOf($m['verze']) >= 4) {
+        // review round 3 (F2): while geocoding is off, every 4.x manifest must say so – an older one (e.g. a Stable file signed
+        // by an older release.php) says nothing, and sites from 4.0.14 that read it would keep geocoding as it was
+        $errors[] = "$label: tools/channel/geocoding-off exists but this 4.x manifest does not state \"geocoding\" – sites that read it keep geocoding as it was; sign it again with tools/release.php from this branch (docs/RELEASING.md, Switching geocoding off)";
     }
     if (is_bool($m['geocoding'] ?? null)) {
-        $offFile = is_file(dirname(__DIR__) . '/tools/channel/geocoding-off');
         echo "$label: geocoding " . ($m['geocoding'] ? 'on' : 'OFF for every site') . "\n";
         if ($m['geocoding'] === $offFile) {
             $errors[] = $offFile

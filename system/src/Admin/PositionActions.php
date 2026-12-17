@@ -43,8 +43,10 @@ trait PositionActions
 
     /**
      * Positions a person typed in the review table: each changed one is saved and marked checked by hand. Review (4.0.14): a row
-     * counts as changed against the value the form showed (puvodni[id]), not against what is stored now – a row whose stored
-     * position changed meanwhile (a run, a colleague, an import) is left as it is and counted, never cleared by a stale form.
+     * counts as changed against the value the form showed (the hidden JSON field puvodni, shownPositions), not against what is
+     * stored now – a row whose stored position changed meanwhile (a run, a colleague, an import) is left as it is and counted,
+     * never cleared by a stale form. Review round 3: the shown values travel as ONE field, so the table of 500 rows stays at
+     * 503 input variables, under PHP's default max_input_vars of 1000 (two inputs a row dropped the last row's).
      */
     protected function actionPositionsSave(): Response
     {
@@ -58,7 +60,7 @@ trait PositionActions
         }
         $stored = array_column(Geocoding::rows($this->db, $k), 'location', 'id');
         $typed = $this->request->postMap('poloha');
-        $shown = $this->request->postMap('puvodni');
+        $shown = self::shownPositions($this->request->post('puvodni'));
         $withAccuracy = Geocoding::hasAccuracyField($k);
         $saved = 0;
         $invalid = 0;
@@ -95,6 +97,25 @@ trait PositionActions
     }
 
     /**
+     * The values the review table showed, from its hidden JSON field ({"<item id>": "<location>"}): ids are whole numbers,
+     * values strings; anything else (junk, nesting, a broken field) is dropped – a row without a shown value is not saved.
+     *
+     * @return array<int, string>
+     */
+    public static function shownPositions(string $json): array
+    {
+        $decoded = json_decode($json, true, 3);
+        $shown = [];
+        foreach (is_array($decoded) ? $decoded : [] as $id => $value) {
+            if (is_string($value) && preg_match('/^[1-9]\d{0,9}$/D', (string) $id) === 1) {
+                $shown[(int) $id] = $value;
+            }
+        }
+
+        return $shown;
+    }
+
+    /**
      * @param array<string, mixed> $k
      * @param array<string, mixed>|null $result the batch that just ran (Geocoding::step), null = the screen opened
      */
@@ -112,6 +133,9 @@ trait PositionActions
             'refusal' => $fields === null ? null : Geocoding::refusal($this->app, $k),
             'running' => $result !== null && $result['stopped'] === null && $plan['left'] > 0,
             'canSave' => $this->app->auth()->canPublish(), // review (4.0.14): without it the table is read-only, nothing typed is lost
+            // review round 3 (F4): a cleared position stays empty only under the accuracy field ('checked'); without it the next
+            // run looks the item up again – 'later' (the first run adds the field) or 'never' (30 fields, or the key taken)
+            'clearing' => Geocoding::hasAccuracyField($k) ? 'stays' : (Geocoding::accuracyFieldType($k) !== '' || count((array) ($k['pole'] ?? [])) >= Geocoding::MAX_FIELDS ? 'never' : 'later'),
         ]);
     }
 }

@@ -1714,6 +1714,22 @@ final class Updater
         return is_bool($m['geocoding'] ?? null) ? $m['geocoding'] : null;
     }
 
+    /**
+     * 4.0.14 review round 3 (F1): may this manifest's geocoding statement change the setting? Only when it is not older than
+     * the newest manifest this source gave before, over both channels (newestOf) – admit() compares per channel, so on a
+     * custom source (which takes both) an older Stable "on" would otherwise undo a newer Latest "off". A manifest without a
+     * readable date never outranks a remembered one.
+     *
+     * @param array<array-key, mixed> $m the verified manifest
+     * @param array<string, array{verze: string, vydano: string, at: int}> $seen remembered before this manifest was admitted
+     */
+    public static function geocodingApplies(array $m, array $seen, string $url): bool
+    {
+        $newest = self::newestOf($seen, $url);
+
+        return $newest === null || self::releaseDate($m) >= $newest['vydano'];
+    }
+
     /** @return array<string, mixed> */
     private function manifest(): array
     {
@@ -1730,8 +1746,9 @@ final class Updater
             throw new \RuntimeException(t('The update information file is not in a valid format.'));
         }
         $m = self::verified($m, $this->keyFile); // 3.9: before anything else is read from it
+        $seenBefore = $this->seen();
         $this->admitManifest($m); // 3.10 (N39-7, N310-1): of this channel, and not older than what this source gave before
-        $geocoding = self::geocodingState($m);
+        $geocoding = self::geocodingApplies($m, $seenBefore, $this->url()) ? self::geocodingState($m) : null;
         if (!$this->major && $geocoding !== null) { // 4.0.14: the kill switch of geocoding rides on the site's own line; a failed check, or a manifest that says nothing, changes nothing
             $this->settings->set('geocoding_off', $geocoding ? '0' : '1');
         }
