@@ -2433,7 +2433,7 @@ Keys: `PRIMARY KEY (id)`; `KEY ix_preorder_items_order (preorder_id)`; `KEY ix_p
 
 ## ka_preorder_slots
 
-One row per slot that ever had an order: placing an order locks its row (SELECT … FOR UPDATE), so two visitors never both get the last place of a slot. Holds no data of its own.
+One row per slot that ever had an order: placing an order locks its row (INSERT … ON DUPLICATE KEY UPDATE, one statement), so two visitors never both get the last place of a slot. Holds no data of its own.
 
 | Column | English | Type | Note |
 |---|---|---|---|

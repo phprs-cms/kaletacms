@@ -50,7 +50,7 @@ final class Kernel
         Modules\Quotes::class, // 3.38: quotes and internal prices, after the Pipeline (the feature "quotes", given only explicitly)
         Modules\Applications::class, // 3.34: job applications apart from enquiries (the feature "applications", given only explicitly)
         Modules\Bookings::class,
-        Modules\Preorders::class, // 4.0.13
+        Modules\Preorders::class, // 4.0.14
         Modules\InternalFiles::class, // 3.42: the team's document library, never public (given only explicitly)
         Modules\Appearance::class,
         Modules\SiteParts::class,

@@ -366,7 +366,7 @@ check('3.25 (C): the Newsletter hub (Newsletters · Subscribers, URLs unchanged)
     Kaleta\Admin\MenuGroups::flat(array_intersect_key($c325All, array_flip(['my_work', 'pages', 'news', 'collections', 'media', 'business', 'enquiries', 'parts']))),
     Kaleta\Admin\MenuGroups::key('Site care'),
 ], [[['newsletters', '', 'Newsletters'], ['subscribers', '', 'Subscribers']], 'newsletters', 'newsletter', 'newsletter', 'Newsletter', [['subscribers'], ['stats']],
-    34, false, true, false, 'site-care']); // 3.28: Customers; 3.31: Pipeline; 3.34: Applications; 3.38: Quotes; 3.42: Internal files; 3.48: the Sales and Addresses hubs; 4.0.13: Pre-orders
+    34, false, true, false, 'site-care']); // 3.28: Customers; 3.31: Pipeline; 3.34: Applications; 3.38: Quotes; 3.42: Internal files; 3.48: the Sales and Addresses hubs; 4.0.14: Pre-orders
 $c325Layout = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/layout.php');
 $c325Script = (string) file_get_contents(KALETA_ROOT . '/image/admin-menu.js');
 check('[source-pin] 3.25 (C): collapsible groups – details/summary with the current group marked, the script before the first paint, storage only inside try/catch, "More…" after 5 collections', [

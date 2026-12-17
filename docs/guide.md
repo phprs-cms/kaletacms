@@ -632,7 +632,11 @@ customer gets a confirmation with the order number and a cancel link. Workspace 
 makes in total, the orders by pickup time and a print for the kitchen. At the counter **Hand out** records the packaging,
 counted by the size of the order, and the money actually taken. An order not collected after its slot is marked by the
 hourly job, and a list of the day can go to the kitchen by e-mail every night. Pre-orders follow the enquiry retention,
-counted from the pickup day.
+counted from the pickup day. A dish shows its description from the field `popis` and its allergens from the field
+`alergeny` of the menu collection, when they exist. The QR payment needs a Czech IBAN in the settings and the currency Kč
+or CZK; with another currency or a foreign account the order is paid at the counter without a QR code. The site audit
+tells you when a Pre-order element shows nothing (the feature is off, no menu is chosen, no dish has a price, or no day
+ahead has pickup hours).
 
 ## 8. Company details
 

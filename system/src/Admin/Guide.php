@@ -235,7 +235,7 @@ final class Guide
                 'Claude can find files by their name and description, but never gets their contents.',
             ],
         ],
-        // 4.0.13: Pre-orders for pickup – no online article yet, the chapter is in the administration
+        // 4.0.14: Pre-orders for pickup – no online article yet, the chapter is in the administration
         'preorders' => [
             'title' => 'Pre-orders for pickup',
             'summary' => 'Dishes from your menu ordered for a pickup time on a later day, paid at the counter.',

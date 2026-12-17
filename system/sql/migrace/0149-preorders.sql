@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS ka_preorder_items (
     CONSTRAINT fk_preorder_items_order FOREIGN KEY (preorder_id) REFERENCES ka_preorders (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
--- One row per slot that ever had an order: placing an order locks its row (SELECT … FOR UPDATE), so two visitors never
+-- One row per slot that ever had an order: placing an order locks its row (INSERT … ON DUPLICATE KEY UPDATE, one statement), so two visitors never
 -- both get the last place of a slot. Holds no data of its own.
 CREATE TABLE IF NOT EXISTS ka_preorder_slots (
     pickup_day  DATE NOT NULL,

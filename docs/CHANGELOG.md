@@ -6,14 +6,18 @@ What each released version brought, newest first. Owner decisions that set the d
 
 ## 4.0.14 – Pre-orders for pickup
 
-**Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools,
-parameters and keys as 4.0.13; the builder schema knows the new element `predobjednavka` (`preorder`). The pre-order
+**Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools and
+parameters as 4.0.13; results only gain keys: `find_personal_data` counts `preorders` under `found`, `processing_record`
+has a `preorders` row under `retention`, and the check returned after saving a build can name a Pre-order element that
+shows nothing. The builder schema knows the new element `predobjednavka` (`preorder`). The pre-order
 settings are set in the administration only, not with `update_settings`.
 
 1. **Pre-orders for pickup** (a new feature, off until switched on in Features). A restaurant takes orders of dishes from
    its menu collection for a pickup time on a later day. The **Pre-order** element shows the dishes with their prices, the
    days and pickup times with free capacity, and the payment at the counter – card, QR payment or cash. Orders close at a
-   set hour on the day before. The customer gets a confirmation with the order number and a link to cancel it.
+   set hour on the day before. The customer gets a confirmation with the order number and a link to cancel it. A slot
+   holds as many orders as you set, also when two visitors order at the same moment; a form sent twice makes one order.
+   The QR payment is offered for a Czech account (checked by its check digits) and prices in Kč or CZK.
 2. **Workspace → Pre-orders** shows a day for the kitchen: what to make in total, the orders by pickup time and a print.
    At the counter an order is handed out with its packaging and the money actually taken, marked not collected or
    cancelled with an e-mail to the customer.

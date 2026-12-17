@@ -1,6 +1,6 @@
 <?php
 /**
- * One pre-order (4.0.13): the dishes, the customer, preparing / ready, the hand-out with packaging and payment, cancel.
+ * One pre-order (4.0.14): the dishes, the customer, preparing / ready, the hand-out with packaging and payment, cancel.
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Preorders $module

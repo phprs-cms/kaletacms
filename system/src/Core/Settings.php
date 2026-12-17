@@ -180,7 +180,7 @@ final class Settings
         'booking_pending_mail' => '',      // own text of the acknowledgement e-mail; empty = the built-in one (form of address and tone are yours)
         'booking_declined_mail' => '',     // own text of the decline e-mail; empty = the built-in one
         'booking_pending_thanks' => '',    // own thank-you message after a request; empty = the built-in one
-        'preorder_collection' => '',       // pre-orders for pickup (4.0.13, Core\Preorders): the slug of the collection that is the menu
+        'preorder_collection' => '',       // pre-orders for pickup (4.0.14, Core\Preorders): the slug of the collection that is the menu
         'preorder_price_field' => 'cena',  // the number field of that collection that holds the price
         'preorder_hours' => '',            // own pickup hours written like the opening hours; empty = the opening hours of the site
         'preorder_slot_minutes' => '30',   // one pickup slot
@@ -547,7 +547,7 @@ final class Settings
         'booking_pending_mail' => ['mcp' => true],
         'booking_declined_mail' => ['mcp' => true],
         'booking_pending_thanks' => ['mcp' => true],
-        // 4.0.13: the pre-order settings are set in Workspace → Pre-orders (checked there), not with update_settings
+        // 4.0.14: the pre-order settings are set in Workspace → Pre-orders (checked there), not with update_settings
         'preorder_list_sent' => ['lazy' => true],
         'site_key_secret' => ['secret' => true],
         'domain_watch' => ['lazy' => true],

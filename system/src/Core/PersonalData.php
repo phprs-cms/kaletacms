@@ -155,7 +155,7 @@ final class PersonalData
             'mail' => $db->all('SELECT idp, predmet, vytvoreno, odeslano FROM {posta} WHERE LOWER(komu) = ? ORDER BY idp', [$email]),
             'testimonials' => $db->all('SELECT id, idp, created_at, used_at, item_id, consent FROM {testimonial_requests} WHERE LOWER(email) = ? ORDER BY id', [$email]),
             'bookings' => $bookings,
-            'preorders' => $preorders, // 4.0.13
+            'preorders' => $preorders, // 4.0.14
             'account' => $db->one('SELECT idu, jmeno, email FROM {uzivatele} WHERE LOWER(email) = ?', [$email]),
             'contacts' => self::contacts($db, $contactIds),
             // 3.34: the job applications (their attachment list is sealed – opening it needs the settings of the App)

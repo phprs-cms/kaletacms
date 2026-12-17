@@ -53,7 +53,7 @@ final class MenuPaths
         [['Enquiries', 'Saved replies'], 'enquiries', 'module=enquiries&action=saved_replies'], // 3.49 A
         [['Enquiries'], 'enquiries', 'module=enquiries'],
         [['Workspace', 'Bookings'], 'bookings', 'module=bookings'], // 3.49 B: the absence flash
-        [['Workspace', 'Pre-orders'], 'preorders', 'module=preorders'], // 4.0.13
+        [['Workspace', 'Pre-orders'], 'preorders', 'module=preorders'], // 4.0.14
         [['Pages'], 'pages', 'module=pages'],
         [['Users', 'Roles'], 'roles', 'module=roles'],
         [['Users', 'Departments'], 'users', 'module=users&action=departments'], // 3.42

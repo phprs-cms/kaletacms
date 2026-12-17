@@ -102,7 +102,7 @@ final class Notifications
                 \Kaleta\Admin\Modules\Enquiries::deleteExpired($app->db(), $app->settings());
             },
             'bookings' => fn () => Booking::purge($app), // bookings follow the same retention (3.0)
-            'preorders' => fn () => Preorders::isOn($app->settings()) || $app->db()->value('SELECT 1 FROM {preorders} LIMIT 1') !== null ? Preorders::purge($app) : 0, // 4.0.13
+            'preorders' => fn () => Preorders::isOn($app->settings()) || $app->db()->value('SELECT 1 FROM {preorders} LIMIT 1') !== null ? Preorders::purge($app) : 0, // 4.0.14
             'quotes' => fn () => QuoteDelivery::purge($app), // 3.38 (A-11): quotes after quotes_months the way of old enquiries, drafts after 6 months
             'customers' => fn () => Contacts::purge($app), // 3.28: customers with no activity for contacts_months are anonymised
             'customer_imports' => function (): void {
