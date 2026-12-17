@@ -21,9 +21,10 @@ P6740_SIGNATURE=$(grep -o 'name="as_podpis" value="[^"]*"' "$WORK/preorder.html"
 as_backdate "predobjednavka|$P6740_SOURCE|po6740" P6740_TIME P6740_SIGNATURE
 sq "DELETE FROM ka_kontrola_ip WHERE typ = 'predobjednavka'" > /dev/null
 p6740_order() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$B/_preorder" -d "zdroj=$P6740_SOURCE" -d prvek=po6740 -d zpet=/predobjednavka-6740 \
-  -d "as_cas=$P6740_TIME" -d "as_podpis=$P6740_SIGNATURE" -d "items[$P6740_ITEM]=2" -d platba=cash -d jmeno=Test -d souhlas=1 "$@"; }
+  -d "as_cas=$P6740_TIME" -d "as_podpis=$P6740_SIGNATURE" -d "items[$P6740_ITEM]=2" -d platba=cash -d jmeno=Test -d telefon=+420777000740 -d souhlas=1 "$@"; }
 p6740_count() { sq "SELECT COUNT(*) FROM ka_preorders WHERE email LIKE '%-6740@example.cz' AND status <> 'cancelled'"; }
-case "$(p6740_order --data-urlencode "slot=$P6740_DAY 11:00" -d email=a-6740@example.cz)" in *result=ok*) echo "  ok     4.0.14 pre-order: the first order of the slot is taken";; *) echo "  CHYBA  4.0.14 pre-order: first order"; ERRORS=$((ERRORS+1));; esac
+P6740_R=$(p6740_order --data-urlencode "slot=$P6740_DAY 11:00" -d email=a-6740@example.cz)
+case "$P6740_R" in *result=ok*) echo "  ok     4.0.14 pre-order: the first order of the slot is taken";; *) echo "  CHYBA  4.0.14 pre-order: first order: $P6740_R"; ERRORS=$((ERRORS+1));; esac
 case "$(p6740_order --data-urlencode "slot=$P6740_DAY 11:00" -d email=a-6740@example.cz)" in *result=ok*) echo "  ok     4.0.14 pre-order: a double submit answers as the first one";; *) echo "  CHYBA  4.0.14 pre-order: double submit answer"; ERRORS=$((ERRORS+1));; esac
 expect "4.0.14 pre-order: the double submit is one order, one e-mail and one place of the slot" \
   "$(p6740_count)|$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 'a-6740@example.cz'")|$(sq "SELECT COUNT(*) FROM ka_preorder_slots WHERE pickup_day = '$P6740_DAY'")" "1|1|1"

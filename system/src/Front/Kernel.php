@@ -670,16 +670,13 @@ final class Kernel
         return \Kaleta\Core\Booking::isOn($this->app->settings()) ? (new Booking($this->app))->availability(substr($m[0], 10)) : null;
     }
 
-    /**
-     * @param array<int|string, string> $m the customer's cancel page of a booking: [1] its token. A private page (4.0.14,
-     *     like the cancel page of a pre-order): the address holds the token, so no tracking code, add-on or pop-up gets it
-     */
+    /** @param array<int|string, string> $m the customer's cancel page of a booking: [1] its token */
     private function routeBookingCancel(array $m): Response
     {
         [$heading, $content, $status] = (new Booking($this->app))->cancelPage($m[1]);
         $this->context()->types['tlacitko'] = true;
 
-        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true], $status);
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true], $status);
     }
 
     /** @param array<int|string, string> $m the customer's page to choose one of the proposed times: [1] its token */
@@ -688,7 +685,7 @@ final class Kernel
         [$heading, $content, $status] = (new Booking($this->app))->choosePage($m[1]);
         $this->context()->types['tlacitko'] = true;
 
-        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true], $status);
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true], $status);
     }
 
     /** @param array<int|string, string> $m the booking's .ics file: [1] its token */
