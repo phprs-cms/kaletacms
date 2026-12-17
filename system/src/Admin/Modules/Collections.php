@@ -27,7 +27,7 @@ final class Collections extends Module
         actionBuilder as protected openBuilder;
     }
     use \Kaleta\Admin\CommentActions; // 3.26: the team's thread in the item form
-    use \Kaleta\Admin\TaskActions; // 3.27: the item's tasks in its form
+    use \Kaleta\Admin\TaskActions, \Kaleta\Admin\PositionActions; // 3.27: the item's tasks in its form; 4.0.14: positions of items from their addresses
 
     public const string IDENT = 'collections';
     public const string NAME = 'Collections';

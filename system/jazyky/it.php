@@ -1382,4 +1382,5 @@ return [
     'Store map' => 'Mappa delle sedi',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Una mappa con pannello laterale – ricerca e «Più vicino a me» – e sotto le sedi per regione, dalla raccolta Sedi.',
     'Region' => 'Regione',
+    'Location accuracy' => 'Precisione della posizione',
 ];

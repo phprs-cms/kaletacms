@@ -322,6 +322,16 @@ párování ho nabídne dvakrát, jako *Místo – zeměpisná šířka* a *Mís
 s jednou polovinou nebo s hodnotou, která není poloha, nechá položce polohu, kterou měla, a náhled ho vypíše. Export
 z WordPressu s poli zeměpisné šířky a délky naplní pole polohy stejně a import spočítá položky, které zůstaly bez ní.
 
+**Polohy z adres (4.0.14):** kolekce s polem adresy (klíč `address` nebo `adresa`) a polem polohy má na obrazovce položek
+**Polohy z adres** (a odkaz na dokončeném importu, který nechal položky bez polohy). Obrazovka řekne, kolik adres by se
+odeslalo, a odešle je – jen když člověk stiskne *Najít polohy* – ze serveru službě OpenStreetMap Nominatim (OpenStreetMap
+Foundation), jednu za sekundu, s adresou webu jako odkazující stránkou; používejte to pro adresy firem a provozoven, nikdy
+soukromých osob. Vyplněnou polohu nikdy nepřepíše. První hledání přidá pole volby *Přesnost polohy* (přesná adresa, ulice,
+jen obec, ověřeno ručně); kontrolní tabulka ukazuje nejdřív chybějící a přibližné polohy, každou s odkazem *Ověřit na
+mapě*, a poloha zapsaná v ní se uloží jako ověřená ručně. Claude totéž udělá nástrojem `geocode_collection_items` (plné
+napojení, jedno volání na dávku, dokud `left` není 0). Odpovědi se drží v `storage/geocode/`, takže další hledání se ptá
+jen na nové adresy.
+
 **Kategorie (3.7).** **Kategorie** na obrazovce položek rozdělí kolekci do skupin s vlastními stránkami: kategorie a její
 podkategorie (dvě úrovně), každá na `/kolekce/kategorie` a `/kolekce/kategorie/podkategorie`. Kategorie má název, adresu,
 popis, obrázek, vlastní titulek a popis pro vyhledávače, pořadí a přepínač *zveřejněná na webu*; na webu s jazykovými

@@ -1381,4 +1381,5 @@ return [
     'Store map' => 'Mapa oddziałów',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa z panelem bocznym – wyszukiwanie i „Najbliżej mnie” – a pod nią oddziały według regionów, z kolekcji Oddziały.',
     'Region' => 'Region',
+    'Location accuracy' => 'Dokładność lokalizacji',
 ];

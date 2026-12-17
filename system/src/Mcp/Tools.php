@@ -24,7 +24,7 @@ use Kaleta\Core\Clock;
  */
 final class Tools
 {
-    use Handlers\PageTools, Handlers\BuilderTools, Handlers\LookTools, Handlers\CollectionTools, Handlers\NewsTools, Handlers\MediaTools, Handlers\EnquiryAndPopupTools, Handlers\SettingsTools, Handlers\UpkeepTools, Handlers\NewsletterTools, Handlers\MigrationTools, Handlers\HealthTools, Handlers\FleetTools, Handlers\FactTools, Handlers\BlueprintTools, Handlers\NotebookTools, Handlers\RequestTools, Handlers\AgentRunTools, Handlers\BookingTools, Handlers\PendingReviewTools, Handlers\ReportTools, Handlers\WorkTools, Handlers\CommentTools, Handlers\TaskTools, Handlers\ContactTools, Handlers\DealTools, Handlers\ApplicationTools, Handlers\QuoteTools, Handlers\InternalFileTools;
+    use Handlers\PageTools, Handlers\BuilderTools, Handlers\LookTools, Handlers\CollectionTools, Handlers\NewsTools, Handlers\MediaTools, Handlers\EnquiryAndPopupTools, Handlers\SettingsTools, Handlers\UpkeepTools, Handlers\NewsletterTools, Handlers\MigrationTools, Handlers\HealthTools, Handlers\FleetTools, Handlers\FactTools, Handlers\BlueprintTools, Handlers\NotebookTools, Handlers\RequestTools, Handlers\AgentRunTools, Handlers\BookingTools, Handlers\PendingReviewTools, Handlers\ReportTools, Handlers\WorkTools, Handlers\CommentTools, Handlers\TaskTools, Handlers\ContactTools, Handlers\DealTools, Handlers\ApplicationTools, Handlers\QuoteTools, Handlers\InternalFileTools, Handlers\GeocodeTools;
 
     /** The largest file uploaded via MCP (base64 in one tool call). */
     private const int MAX_UPLOAD = 12 * 1024 * 1024;
@@ -80,7 +80,7 @@ final class Tools
         'list_tasks', 'save_task', 'complete_task', 'list_contacts', 'get_contact', 'save_contact', 'log_activity', 'merge_contacts', 'list_deals',
         'save_deal', 'move_deal', 'pipeline_summary', 'list_prices', 'save_price', 'send_quote', 'list_quotes', 'get_quote', 'save_quote',
         'mark_quote', 'list_applications', 'get_application', 'update_application', 'reply_to_application', 'list_interviews', 'save_interview', 'list_internal_files',
-        'get_internal_file', 'save_internal_file', 'search_site', 'hledej',
+        'get_internal_file', 'save_internal_file', 'search_site', 'hledej', 'geocode_collection_items',
     ];
 
     /**
@@ -124,6 +124,7 @@ final class Tools
             ...self::applicationToolsDefinitions(),
             ...self::quoteToolsDefinitions(),
             ...self::internalFileToolsDefinitions(),
+            ...self::geocodeToolsDefinitions(),
         ];
 
         return array_map(fn (string $name): array => ['name' => $name, 'description' => $all[$name][0], 'inputSchema' => $all[$name][1]], self::ORDER);

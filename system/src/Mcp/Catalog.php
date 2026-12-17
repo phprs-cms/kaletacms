@@ -74,6 +74,8 @@ final class Catalog
         'save_collection_item' => ['draft', ''],
         // 3.7: many items at once with the same rules – a drafts-only connection saves hidden items only (Builder\ItemBatch)
         'save_collection_items' => ['draft', ''],
+        // 4.0.14: positions of items from their addresses at OpenStreetMap Nominatim (Builder\Geocoding) – a full connection only
+        'geocode_collection_items' => ['write', ''],
         'delete_collection_item' => ['destructive', ''],
         'list_item_versions' => ['read', ''],
         'restore_item_version' => ['write', ''],
@@ -321,6 +323,7 @@ final class Catalog
         'list_collection_items' => 'List collection items',
         'save_collection_item' => 'Save a collection item',
         'save_collection_items' => 'Save many collection items',
+        'geocode_collection_items' => 'Find positions of collection items',
         'delete_collection_item' => 'Delete a collection item',
         'list_item_versions' => 'List item versions',
         'restore_item_version' => 'Restore an item version',
@@ -466,14 +469,16 @@ final class Catalog
     /**
      * Tools that reach outside the site during the call (3.8, MCP openWorldHint), by their English names. Verified in the
      * code: a download from an address the caller gives (upload_file with url, import_website, migration_report, read_old_page,
-     * import_wordpress with url and its images, save_collection_items with media by URL – Core\ImageDownloader), and an
+     * import_wordpress with url and its images, save_collection_items with media by URL – Core\ImageDownloader), the item
+     * addresses geocode_collection_items sends to OpenStreetMap Nominatim (4.0.14, Core\Geocoder), and an
      * e-mail to people outside the site's users (subscribers, customers of an enquiry or a booking). Not on the list:
      * deliveries the site owner set up that run later in the background (webhooks, IndexNow, the Business Profile and CRM
      * integrations – Core\Connectors queue), the link check (a background job; list_broken_links reads its results),
      * list_connectors (status from the database) and e-mails to the site's own users (update_request, send_test_newsletter).
      */
     public const array OPEN_WORLD = ['upload_file', 'import_website', 'migration_report', 'read_old_page', 'import_wordpress', 'save_collection_items', 'send_newsletter',
-        'request_testimonial', 'reply_to_enquiry', 'cancel_booking', 'confirm_booking', 'decline_booking', 'propose_booking_times', 'reply_to_application', 'send_quote'];
+        'request_testimonial', 'reply_to_enquiry', 'cancel_booking', 'confirm_booking', 'decline_booking', 'propose_booking_times', 'reply_to_application', 'send_quote',
+        'geocode_collection_items'];
 
     /**
      * Write tools that a repeated call with the same arguments changes nothing more (3.8, MCP idempotentHint), verified in
@@ -628,7 +633,8 @@ final class Catalog
         // 3.38 B: list_quotes, get_quote, save_quote and mark_quote moved to the work set in 3.44 (WORK_FEATURES, listed while quotes are on)
         'list_internal_files', 'get_internal_file', 'save_internal_file', // 3.42: internal files – the work set is at its budget, one find_tools away
         'search', 'search_site', // 3.52 (A4, B1): the sets are at their budgets – one find_tools away
-        'list_interviews', 'save_interview']; // 4.0.8: interviews – the work set is at its budget, one find_tools away
+        'list_interviews', 'save_interview', // 4.0.8: interviews – the work set is at its budget, one find_tools away
+        'geocode_collection_items']; // 4.0.14: a person-started, one-off run – one find_tools away, 0 bytes in the focused sets
 
     /**
      * The focused sets that list a tool by its English name (3.36): [] for a tool of ON_DEMAND (or an add-on's tool).

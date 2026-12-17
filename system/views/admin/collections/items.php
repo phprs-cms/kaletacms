@@ -32,6 +32,9 @@
 ?>
 <p class="navigace-radek"><a class="tl" href="<?= e($module->url('item', ['id' => $k['idk']])) ?>"><?= e(t('Add item')) ?></a>
 	<a class="navigace" href="<?= e($module->url('import', ['id' => $k['idk']])) ?>"><?= e(t('Import from CSV or JSON')) ?></a>
+<?php if (Kaleta\Builder\Geocoding::fields($k) !== null): /* 4.0.14: positions from the addresses */ ?>
+	<a class="navigace" href="<?= e($module->url('positions', ['id' => $k['idk']])) ?>"><?= e(t('Positions from addresses')) ?></a>
+<?php endif ?>
 	<a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('All collections')) ?></a>
 	<a class="navigace" href="<?= e($module->url('categories', ['id' => $k['idk']])) ?>"><?= e(t('Categories')) ?></a>
 <?php if ($app->auth()->isAdmin()): ?>

@@ -1,0 +1,94 @@
+echo "== 4.0.14: positions of collection items from their addresses (OpenStreetMap Nominatim – the fake on PORT+15)"
+# every request goes to tools/fake/nominatim.php through KALETA_CONNECTORS_FAKE: a house, a street, a village found only
+# without its number, an unknown address, and "refuse me" (429); nothing ever reaches the real service
+S6690_LOG="$WORK/fake/kaleta-fake-$FAKE_PORT-nominatim.log"
+s6690_sent() { [ -f "$S6690_LOG" ] && wc -l < "$S6690_LOG" | tr -d ' ' || echo 0; }
+s6690_pos() { sq "SELECT GROUP_CONCAT(CONCAT(seo_link, '=', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(data, '$.location')), ''), '/', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(data, '$.location_accuracy')), '')) ORDER BY seo_link SEPARATOR ' ') FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0}"; }
+rm -f "$S6690_LOG"
+setting company_country CZ
+mcp create_collection '{"name":"Branches 6690","slug":"branches-6690","fields":[{"key":"address","label":"Address","type":"lines"},{"key":"location","label":"Location","type":"location"}]}' > /dev/null
+mcp save_collection_items '{"collection":"branches-6690","items":[{"name":"Zlín 6690","slug":"a-zlin","values":{"address":"Hlavní 1\nZlín"}},{"name":"Brno 6690","slug":"b-brno","values":{"address":"Masarykova 5, Brno"}},{"name":"Bolešov 6690","slug":"c-bolesov","values":{"address":"Bolešov 448"}},{"name":"Nowhere 6690","slug":"d-nikde","values":{"address":"Nikde 9"}},{"name":"Filled 6690","slug":"e-filled","values":{"address":"Hlavní 1, Zlín","location":"50, 14"}},{"name":"No address 6690","slug":"f-none"}]}' > /dev/null
+S6690_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'branches-6690'")
+
+# a dry run sends nothing and says how many addresses a run would send (Hlavní 1, Zlín is asked once for both items)
+mcp geocode_collection_items '{"collection":"branches-6690","dry_run":true}' > "$WORK/response"
+expect "4.0.14 geocode_collection_items dry_run: four items without a position, four addresses to send, nothing sent" \
+  "$(mcp_value missing)|$(mcp_value would_send)|$(s6690_sent)" "4|4|0"
+
+# a drafts-only connection never runs it (a write tool)
+S6690_DRAFTS="kaleta_$(printf 'd%.0s' $(seq 1 48))"
+sq "INSERT INTO ka_api_tokeny (idu, nazev, druh, access, expirace, otisk, vytvoren) SELECT idu, 'Drafts 6690', 'token', 'drafts', NULL, SHA2('$S6690_DRAFTS', 256), '$(site_time)' FROM ka_uzivatele WHERE user = 'admin'" > /dev/null
+mcp_call "$S6690_DRAFTS" geocode_collection_items '{"collection":"branches-6690"}' > "$WORK/response"
+expect "4.0.14 a drafts-only connection cannot geocode and nothing is sent" "$(contains -qE '"isError":true|"error":\{' "$WORK/response" && echo refused || head -c 300 "$WORK/response")|$(s6690_sent)" "refused|0"
+
+# the Positions screen: the notice of what leaves the server, then the run; the page submits itself until nothing is left
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=items&id=${S6690_IDK:-0}"
+expect "4.0.14 the items list links to the Positions screen" "$(grep -c "action=positions&amp;id=${S6690_IDK:-0}" "$WORK/response" || true)" "1"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690_IDK:-0}"
+expect "4.0.14 Positions screen: the notice names OpenStreetMap Nominatim and the referrer, the run button is there, nothing sent yet" \
+  "$(grep -c 'id="pozice-upozorneni"' "$WORK/response" || true)|$(grep -c 'OpenStreetMap Nominatim (OpenStreetMap Foundation)' "$WORK/response" || true)|$(grep -c 'action=positions_run' "$WORK/response" || true)|$(s6690_sent)" \
+  "1|1|1|0"
+for _ in 1 2 3 4; do
+  curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=collections&action=positions_run" -d "_csrf=$(csrf)" -d "idk=${S6690_IDK:-0}"
+  contains -q 'data-auto-odeslat' "$WORK/response" || break
+done
+expect "4.0.14 the run: the house exact, the street, the village found without its number (town only), the unknown one empty, a filled position untouched, no address skipped" \
+  "$(s6690_pos)" \
+  "a-zlin=49.226512, 17.670734/address b-brno=49.1951, 16.608/street c-bolesov=49.0094, 18.1786/town d-nikde=/ e-filled=50, 14/ f-none=/"
+expect "4.0.14 the first run added the choice field location_accuracy with its four values" \
+  "$(sq "SELECT pole FROM ka_kolekce WHERE idk = ${S6690_IDK:-0}" | php -r 'foreach (json_decode(stream_get_contents(STDIN), true) ?: [] as $f) { if ($f["klic"] === "location_accuracy") { echo $f["typ"], ":", implode(",", $f["moznosti"] ?? []); } }')" \
+  "volba:address,street,town,checked"
+expect "4.0.14 the finished run lists the review table with Check on map links and says it is done" \
+  "$(grep -c 'id="pozice-hotovo"' "$WORK/response" || true)|$(grep -c 'https://www.openstreetmap.org/?mlat=49.226512&amp;mlon=17.670734' "$WORK/response" || true)|$(grep -o 'href="https://www.openstreetmap.org/?mlat=' "$WORK/response" | wc -l | tr -d ' ')" \
+  "1|1|4"
+# what reached the service: six requests (the village and the unknown one twice – with and without the number), the
+# country, the site's address as the Referer, Kaleta's User-Agent, never two within a second
+expect "4.0.14 Nominatim got six requests with the country, the site's Referer and Kaleta's User-Agent, at least a second apart" \
+  "$(php -r '$rows = array_map(fn ($l) => json_decode($l, true), file($argv[1], FILE_IGNORE_NEW_LINES) ?: []); $gap = 9.0; for ($i = 1; $i < count($rows); $i++) { $gap = min($gap, $rows[$i]["t"] - $rows[$i - 1]["t"]); }
+    echo count($rows), "|", implode(",", array_unique(array_column($rows, "countrycodes"))), "|", count(array_filter($rows, fn ($r) => $r["referer"] === $argv[2])), "|", count(array_filter($rows, fn ($r) => preg_match("#^Kaleta/[0-9.]+(-[a-z0-9.]+)? \(\+https://kaletacms.com\)$#", $r["ua"]) === 1)), "|", $gap >= 1.0 ? "spaced" : "too fast " . $gap, "|", implode(",", array_column($rows, "q"));' -- "$S6690_LOG" "$(setting_plain site_url)")" \
+  "6|cz|6|6|spaced|Hlavní 1, Zlín,Masarykova 5, Brno,Bolešov 448,Bolešov,Nikde 9,Nikde"
+
+# a second run over MCP asks for nothing again (cached answers), reports the unknown one, and changes nothing
+mcp geocode_collection_items '{"collection":"branches-6690"}' > "$WORK/response"
+mcp_text
+expect "4.0.14 geocode_collection_items again: nothing sent, nothing left, the unknown address listed as not found (and marked untrusted)" \
+  "$(text_json found)|$(text_json left)|$(text_json sent)|$(grep -o '"address":"Nikde 9"' "$WORK/text" | head -1)|$(grep -c '"untrusted"' "$WORK/text" || true)|$(s6690_sent)" \
+  '0|0|0|"address":"Nikde 9"|1|6'
+
+# the review table: a typed position is saved as checked by hand, a value that is not a position is left and counted
+S6690_NIKDE=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'd-nikde'")
+S6690_BRNO=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link = 'b-brno'")
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690_IDK:-0}"
+S6690_BACK=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=collections&action=positions_save" -d "_csrf=$(csrf)" -d "idk=${S6690_IDK:-0}" \
+  --data-urlencode "poloha[${S6690_NIKDE:-0}]=49.1, 17.5" --data-urlencode "poloha[${S6690_BRNO:-0}]=north")
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$S6690_BACK"
+expect "4.0.14 Save positions: the typed one is checked by hand, the invalid one keeps its position and is counted" \
+  "$(sq "SELECT GROUP_CONCAT(CONCAT(seo_link, '=', JSON_UNQUOTE(JSON_EXTRACT(data, '$.location')), '/', JSON_UNQUOTE(JSON_EXTRACT(data, '$.location_accuracy'))) ORDER BY seo_link SEPARATOR ' ') FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0} AND seo_link IN ('b-brno', 'd-nikde')")|$(grep -c 'Uložené polohy: 1. Neplatná poloha (zůstala beze změny): 1' "$WORK/response" || true)" \
+  "b-brno=49.1951, 16.608/street d-nikde=49.1, 17.5/checked|1"
+
+# the processing record names the service once a run happened
+mcp processing_record '{}' > "$WORK/response"
+expect "4.0.14 the processing record lists positions sent to OpenStreetMap Nominatim" "$(grep -c 'OpenStreetMap Nominatim' "$WORK/response" || true)" "1"
+
+# a refusal (429) stops the run and says so; the kill switch from the update manifest refuses before sending anything
+mcp save_collection_items '{"collection":"branches-6690","items":[{"name":"Refused 6690","slug":"g-refused","values":{"address":"refuse me"}}]}' > /dev/null
+mcp geocode_collection_items '{"collection":"branches-6690"}' > "$WORK/response"
+mcp_text
+expect "4.0.14 Nominatim answers 429: the batch stops, the item stays without a position, the caller is told to stop" \
+  "$(text_json found)|$(text_json left)|$(grep -c 'refused the request' "$WORK/text" || true)|$(grep -c 'do not call again now' "$WORK/text" || true)|$(s6690_sent)" \
+  "0|1|1|1|7"
+setting geocoding_off 1
+mcp save_collection_items '{"collection":"branches-6690","items":[{"name":"Late 6690","slug":"h-late","values":{"address":"Hlavní 2, Zlín"}}]}' > /dev/null
+mcp geocode_collection_items '{"collection":"branches-6690"}' > "$WORK/response"
+S6690_OFF_MCP="$(contains -q 'switched off for all Kaleta sites' "$WORK/response" && echo off)"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=positions&id=${S6690_IDK:-0}"
+expect "4.0.14 kill switch (geocoding_off from the signed update source): MCP and the screen refuse, nothing is sent, no run button" \
+  "$S6690_OFF_MCP|$(grep -c 'na žádost OpenStreetMap Foundation vypnuté' "$WORK/response" || true)|$(grep -c 'action=positions_run' "$WORK/response" || true)|$(s6690_sent)" \
+  "off|1|0|7"
+expect "4.0.14 Updater::geocodingOff reads only \"geocoding\": false from a verified manifest" \
+  "$(app_php 'echo json_encode([Kaleta\Core\Updater::geocodingOff(["geocoding" => false]), Kaleta\Core\Updater::geocodingOff(["verze" => "4.0.14"])]);')" "[true,false]"
+setting geocoding_off 0
+
+sq "DELETE FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0}; DELETE FROM ka_kolekce WHERE idk = ${S6690_IDK:-0}; DELETE FROM ka_api_tokeny WHERE nazev = 'Drafts 6690'" > /dev/null
+setting company_country ''
+rm -rf "$WORK/web/storage/geocode"

@@ -1393,4 +1393,5 @@ return [
     'Store map' => '分支机构地图',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => '带侧边栏的地图——搜索和“离我最近”——下方按地区列出分支机构，来自“分支机构”集合。',
     'Region' => '地区',
+    'Location accuracy' => '位置精度',
 ];

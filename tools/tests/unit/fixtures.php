@@ -89,7 +89,9 @@ function unit_admin_parity(): array
             // 3.7: collection categories
             'categories' => 'list_collection_categories', 'category' => $readOnly, 'save_category' => 'save_collection_category', 'delete_category' => 'delete_collection_category',
             'comment' => 'admin: the team’s thread on an item (3.26) – a person writes it; Claude gets the comments over MCP with the work tools',
-            'task' => 'save_task'], // 3.27: the tasks of an item in its form
+            'task' => 'save_task', // 3.27: the tasks of an item in its form
+            // 4.0.14: positions of items from their addresses (Builder\Geocoding)
+            'positions' => $readOnly, 'positions_run' => 'geocode_collection_items', 'positions_save' => 'save_collection_item'],
         // 2.15: requests to Claude – staff write them in the admin (not over MCP: a request is what a person asks Claude), Claude reads and answers them
         'requests' => ['list' => 'list_requests', 'new' => $readOnly, 'save' => 'admin: a request is written by a person for Claude – Claude reads it with list_requests', 'detail' => 'list_requests',
             'reply' => 'admin: the requester answers Claude in the request; Claude answers with update_request', 'status' => 'update_request',

@@ -428,6 +428,15 @@ its signed release date, whichever is earlier – setting `update_behind_since`)
 an *Update* button among the other warnings, instead of the one-line notice. No e-mail is sent for it (only security
 releases are e-mailed, as before).
 
+### Switching geocoding off (4.0.14)
+
+The OpenStreetMap Foundation may ask a project to stop sending requests to Nominatim. Then add `"geocoding": false` to
+the manifest of the update source (the own-line manifest; it is not a signed field and changes nothing else) and publish it
+as usual. Every site on 4.0.14 or newer reads it at its next update check (`Core\Updater::geocodingOff`, setting
+`geocoding_off`): the Positions screen and `geocode_collection_items` then refuse to send anything and say why; positions
+already found stay. Removing the field (or `"geocoding": true`) turns it back on at the next check. A failed check leaves
+the setting as it was.
+
 ## Plánovaná výměna provozního klíče
 
 1. Starý `tools/klice/vydavatel.key` přesuňte do archivu (nemažte ho, dokud výměna neproběhne).

@@ -66,7 +66,8 @@ final class Signature
     /**
      * Manifest signature v2 (3.9, audit findings N38-3 and N37-4): the fields of the update manifest a site acts on, in
      * this order. The v1 signature (packageMessage, field "podpis") covers only the version, the package hash and the
-     * security flag; v2 (field "podpis2") covers all of these. Fields not listed here are not signed and no site acts on them.
+     * security flag; v2 (field "podpis2") covers all of these. Fields not listed here are not signed and no site acts on them,
+     * except "geocoding": false, which only turns geocoding off (4.0.14, Core\Updater::geocodingOff).
      */
     public const array MANIFEST_FIELDS = ['verze', 'vydano', 'url', 'sha256', 'min_php', 'bezpecnostni', 'kanal', 'klic', 'zmeny'];
 

@@ -1676,6 +1676,18 @@ final class Updater
         return preg_match("/^const KALETA_MIN_PHP = '(\\d+\\.\\d+(?:\\.\\d+)?)';/m", $bootstrapSource, $found) === 1 ? $found[1] : null;
     }
 
+    /**
+     * 4.0.14: does a verified manifest switch geocoding off for every site ("geocoding": false – Core\Geocoder, at the request
+     * of the OpenStreetMap Foundation)? Only the boolean false does; the field is not signed (Signature::MANIFEST_FIELDS), so a
+     * forged copy can at most switch an optional feature off.
+     *
+     * @param array<array-key, mixed> $m
+     */
+    public static function geocodingOff(array $m): bool
+    {
+        return array_key_exists('geocoding', $m) && $m['geocoding'] === false;
+    }
+
     /** @return array<string, mixed> */
     private function manifest(): array
     {
@@ -1693,6 +1705,9 @@ final class Updater
         }
         $m = self::verified($m, $this->keyFile); // 3.9: before anything else is read from it
         $this->admitManifest($m); // 3.10 (N39-7, N310-1): of this channel, and not older than what this source gave before
+        if (!$this->major) { // 4.0.14: the kill switch of geocoding rides on the site's own line; a failed check changes nothing
+            $this->settings->set('geocoding_off', self::geocodingOff($m) ? '1' : '0');
+        }
         $m['zmeny'] = array_values(array_filter(array_map(fn ($z): string => mb_substr((string) $z, 0, 300), (array) ($m['zmeny'] ?? []))));
 
         return $m;

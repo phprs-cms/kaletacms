@@ -27,7 +27,8 @@ return [
         . 'rather than building another. insert_section {"section":"mapa-pobocek"} adds the same map to a different page, and to this one '
         . 'when the collection has no list page (address taken) or an older one (a plain card list). '
         . 'Item pages carry LocalBusiness structured data with the geo and the hours. '
-        . 'Create the branches before the team – a team created afterwards gets a field linking a person to a branch.',
+        . 'Create the branches before the team – a team created afterwards gets a field linking a person to a branch. '
+        . 'Items with an address and no location: geocode_collection_items (a full connection; one call per batch until left is 0).',
     // 4.0.13: the list page is the store map (the locator with a side panel, then the stores by region)
     'page' => fn (string $seo, array $fields): array => \Kaleta\Builder\Library::storeMap($seo, $fields, 'h2'),
     'template' => function (array $fields): array {

@@ -1374,4 +1374,5 @@ return [
     'Store map' => 'Carte des agences',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Une carte avec un panneau latéral – recherche et « Au plus près de moi » – et en dessous les agences par région, issues de la collection Agences.',
     'Region' => 'Région',
+    'Location accuracy' => 'Précision de la position',
 ];
