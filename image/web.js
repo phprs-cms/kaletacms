@@ -1219,7 +1219,7 @@
 	});
 })();
 
-// Pre-order (4.0.13, Builder\Elements\Preorder): the food adds up as the visitor types the pieces; the form works without it
+// Pre-order (4.0.14, Builder\Elements\Preorder): the food adds up as the visitor types the pieces; the form works without it
 (function () {
 	document.querySelectorAll('form[data-predobjednavka]').forEach(function (form) {
 		var total = form.querySelector('[data-predobjednavka-souhrn] output');
