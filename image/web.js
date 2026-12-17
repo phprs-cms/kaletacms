@@ -550,13 +550,13 @@
 		});
 	});
 	// the values are kept only by the visitor's browser (sessionStorage) and disappear after a successful submit; nothing is written to the URL
-	document.querySelectorAll('form[data-formular]').forEach(function (f) {
-		var key = 'ka-formular-' + f.getAttribute('data-formular');
+	// 4.0.14: the same for the Pre-order (its key starts with ka-formular- too, so a sent order clears it like a sent form)
+	function keepValues(f, key, kept) {
 		var wait = f.querySelector('input[data-cekat]');
 		f.addEventListener('submit', function (e) {
 			var values = {};
 			Array.prototype.forEach.call(f.elements, function (p) {
-				if (!/^p\d+$/.test(p.name)) { return; }
+				if (!kept.test(p.name)) { return; }
 				if (p.type === 'checkbox' || p.type === 'radio') { if (p.checked) { values[p.name] = p.value; } } else { values[p.name] = p.value; }
 			});
 			try { sessionStorage.setItem(key, JSON.stringify(values)); } catch (error) { /* private mode */ }
@@ -577,9 +577,17 @@
 		try { storedForm = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (error) { /* nothing */ }
 		if (!storedForm) { return; }
 		Array.prototype.forEach.call(f.elements, function (p) {
-			if (!(p.name in storedForm)) { return; }
+			if (!(p.name in storedForm) || p.disabled) { return; } // a pickup time that has filled up in the meantime is not chosen again
 			if (p.type === 'checkbox' || p.type === 'radio') { p.checked = p.value === storedForm[p.name]; } else { p.value = storedForm[p.name]; }
+			var day = p.checked ? p.closest('details') : null;
+			if (day) { day.open = true; }
 		});
+	}
+	document.querySelectorAll('form[data-formular]').forEach(function (f) {
+		keepValues(f, 'ka-formular-' + f.getAttribute('data-formular'), /^p\d+$/);
+	});
+	document.querySelectorAll('form[data-predobjednavka]').forEach(function (f) {
+		keepValues(f, 'ka-formular-predobjednavka-' + f.getAttribute('data-predobjednavka'), /^(items\[\d+\]|slot|jmeno|telefon|email|poznamka|platba)$/);
 	});
 	var sent = param('sent', 'odeslano');
 	Array.prototype.map.call(document.querySelectorAll('[data-odeslano]'), function (h) { return h.getAttribute('data-odeslano'); }).concat(sent ? [sent] : []).forEach(function (name) {
@@ -1219,25 +1227,34 @@
 	});
 })();
 
-// Pre-order (4.0.14, Builder\Elements\Preorder): the food adds up as the visitor types the pieces; the form works without it
+// Pre-order (4.0.14, Builder\Elements\Preorder): the food adds up as the visitor types the portions; the form works without it
 (function () {
 	document.querySelectorAll('form[data-predobjednavka]').forEach(function (form) {
 		var total = form.querySelector('[data-predobjednavka-souhrn] output');
 		if (!total) {
 			return;
 		}
-		var currency = form.querySelector('[data-predobjednavka-souhrn]').getAttribute('data-mena') || '';
-		var format = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
+		var summary = form.querySelector('[data-predobjednavka-souhrn]');
+		var currency = summary.getAttribute('data-mena') || '';
+		// the same form as Core\Preorders::money() on the server: no decimals for a whole amount, else two; the separators
+		// of format_count() for the language; a non-breaking space before the currency
+		var language = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+		var separators = /^(en|ar|he)$/.test(language) ? ['.', ','] : (language === 'de' ? [',', '.'] : [',', '\u00a0']);
+		function money(amount) {
+			var parts = amount.toFixed(Math.abs(amount - Math.round(amount)) < 0.005 ? 0 : 2).split('.');
+			return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators[1]) + (parts[1] ? separators[0] + parts[1] : '') + (currency ? '\u00a0' + currency : '');
+		}
 		function sum() {
 			var food = 0;
 			form.querySelectorAll('input[data-cena]').forEach(function (input) {
-				var pieces = parseInt(input.value, 10);
-				if (pieces > 0) {
-					food += pieces * parseFloat(input.getAttribute('data-cena'));
+				var portions = parseInt(input.value, 10);
+				if (portions > 0) {
+					food += portions * parseFloat(input.getAttribute('data-cena'));
 				}
 			});
-			total.textContent = format.format(food) + ' ' + currency;
+			total.textContent = money(Math.round(food * 100) / 100);
 		}
+		summary.querySelectorAll('[hidden]').forEach(function (el) { el.hidden = false; }); // without the script the total would stay at 0
 		form.addEventListener('input', sum);
 		sum();
 	});

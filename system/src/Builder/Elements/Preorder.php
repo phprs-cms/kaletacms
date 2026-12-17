@@ -16,7 +16,9 @@ use Kaleta\Core\Preorders;
  *
  * The server renders the whole form, so it works without a script: a number field per dish and one radio button per
  * slot ("YYYY-MM-DD HH:MM"), the slots of each day in a <details>. With image/web.js the form adds up the food as the
- * visitor types. The page is never cached – the free places change with every order.
+ * visitor types (the total is hidden without it), waits out the bot protection's few seconds instead of being refused,
+ * and after a refused order (data-obnovit) gets back the dishes, the time and the contact the visitor filled in. The page
+ * is never cached – the free places change with every order.
  */
 final class Preorder extends Element
 {
@@ -57,6 +59,7 @@ final class Preorder extends Element
 .ka-predobjednavka-casy label:has(:checked) { border-color: var(--ka-barva-primarni); background: var(--ka-barva-primarni-jemna); }
 .ka-predobjednavka-casy label:has(:disabled) { color: var(--ka-barva-tlumeny); cursor: default; text-decoration: line-through; }
 .ka-predobjednavka-casy input { position: absolute; opacity: 0; pointer-events: none; }
+:where(.ka-predobjednavka-casy) label:has(:focus-visible) { outline: 2px solid var(--ka-barva-primarni); outline-offset: 2px; }
 .ka-predobjednavka-casy small { font-size: var(--ka-krok--1); color: var(--ka-barva-tlumeny); text-decoration: none; }
 .ka-predobjednavka-volby { display: grid; gap: var(--ka-mezera-2xs); }
 .ka-predobjednavka-volby label { display: flex; gap: var(--ka-mezera-xs); align-items: center; padding: 0.6em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); cursor: pointer; }
@@ -68,6 +71,7 @@ final class Preorder extends Element
 .ka-predobjednavka .ka-pole-souhlas label { display: flex; gap: var(--ka-mezera-xs); align-items: flex-start; font-weight: 400; }
 .ka-predobjednavka .ka-pole-souhlas input { margin-block-start: 0.3em; accent-color: var(--ka-barva-primarni); }
 .ka-predobjednavka .ka-povinne { color: var(--ka-barva-primarni); }
+.ka-predobjednavka .ka-pole-zasady { display: inline-block; margin-inline-start: 1.6em; font-size: var(--ka-krok--1); }
 .ka-predobjednavka-souhrn { display: flex; flex-wrap: wrap; gap: var(--ka-mezera-xs); justify-content: space-between; align-items: baseline; margin: 0; font-weight: 600; }
 .ka-predobjednavka-souhrn small { flex-basis: 100%; font-weight: 400; color: var(--ka-barva-tlumeny); }
 .ka-predobjednavka-chyba, .ka-predobjednavka-hotovo, .ka-predobjednavka-prazdne { margin: 0; padding: var(--ka-mezera-m); border-radius: var(--ka-zaobleni); }
@@ -146,7 +150,7 @@ final class Preorder extends Element
                 $about = implode(' · ', array_filter([$item['description'], $item['allergens']]));
                 $html .= '<div class="ka-predobjednavka-jidlo"><label for="' . $field . '">' . e($item['name']) . ($about !== '' ? '<small>' . e($about) . '</small>' : '') . '</label>'
                     . '<span class="ka-predobjednavka-cena">' . e(Preorders::money($item['price'], $s)) . '</span>'
-                    . '<input id="' . $field . '" name="items[' . $item['id'] . ']" type="number" inputmode="numeric" min="0" max="' . Preorders::MAX_QUANTITY . '" step="1" value="0" data-cena="' . $item['price'] . '" aria-label="' . e(t('Pieces of %s', $item['name'])) . '"></div>';
+                    . '<input id="' . $field . '" name="items[' . $item['id'] . ']" type="number" inputmode="numeric" min="0" max="' . Preorders::MAX_QUANTITY . '" step="1" value="0" data-cena="' . $item['price'] . '" aria-label="' . e(t('Portions of %s', $item['name'])) . '"></div>';
             }
             $html .= '</div>';
         }
@@ -194,15 +198,15 @@ final class Preorder extends Element
         $html .= '</div></fieldset>';
 
         // 5. the total and the consent
-        $html .= '<p class="ka-predobjednavka-souhrn" data-predobjednavka-souhrn data-mena="' . e($currency) . '"><span>' . e(t('Food')) . '</span> <output aria-live="polite">' . e(Preorders::money(0, $s)) . '</output>'
+        $html .= '<p class="ka-predobjednavka-souhrn" data-predobjednavka-souhrn data-mena="' . e($currency) . '"><span hidden>' . e(t('Food')) . '</span> <output aria-live="polite" hidden>' . e(Preorders::money(0, $s)) . '</output>'
             . '<small>' . e(t('Packaging is added at pickup by the size of the order. You pay everything at the counter.')) . '</small></p>'
             . '<p class="ka-pole ka-pole-souhlas"><label><input type="checkbox" name="souhlas" value="1" required> <span>' . e($o['souhlas']) . ' <span class="ka-povinne" aria-hidden="true">*</span></span></label>'
-            . (($policy = \Kaleta\Core\Privacy::policyUrl($s)) !== '' ? ' <a class="ka-pole-zasady" href="' . e($policy) . '" target="_blank">' . e(t('Privacy policy')) . '</a>' : '') . '</p>';
+            . (($policy = \Kaleta\Core\Privacy::policyUrl($s)) !== '' ? ' <a class="ka-pole-zasady" href="' . e($policy) . '" target="_blank" rel="noopener">' . e(t('Privacy policy')) . '</a>' : '') . '</p>';
 
         $antispam = new Antispam($app->db(), $s);
         $k->types['tlacitko'] = true; // the button looks like the Button element
 
-        return '<form' . Text::withClass($a, 'ka-predobjednavka') . $id . ' method="post" action="' . e($k->url('_preorder')) . '" data-predobjednavka="' . e($p['id']) . '">'
+        return '<form' . Text::withClass($a, 'ka-predobjednavka') . $id . ' method="post" action="' . e($k->url('_preorder')) . '" data-predobjednavka="' . e($p['id']) . '"' . ($result !== '' ? ' data-obnovit' : '') . '>'
             . '<input type="hidden" name="zdroj" value="' . e($k->source) . '"><input type="hidden" name="prvek" value="' . e($p['id']) . '">'
             . '<input type="hidden" name="zpet" value="' . e($app->url($r->path())) . '">'
             . $antispam->fields('predobjednavka|' . $k->source . '|' . $p['id'])
