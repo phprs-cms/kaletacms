@@ -636,7 +636,10 @@ counted from the pickup day. A dish shows its description from the field `popis`
 `alergeny` of the menu collection, when they exist. The QR payment needs a Czech IBAN in the settings and the currency Kč
 or CZK; with another currency or a foreign account the order is paid at the counter without a QR code. The site audit
 tells you when a Pre-order element shows nothing (the feature is off, no menu is chosen, no dish has a price, or no day
-ahead has pickup hours).
+ahead has pickup hours). Fixed limits keep the form from being misused: at most 50 portions of one dish and 200 in one
+order, at most 3 open orders for one e-mail address (orders handed out, not collected or cancelled do not count) and at
+most 5 orders an hour and 20 a day from one internet address. A customer over a limit is asked to call you. The same
+order sent again within 10 minutes (the same e-mail, name, note, time and dishes) stays one order.
 
 ## 8. Company details
 

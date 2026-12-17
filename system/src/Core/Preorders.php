@@ -389,11 +389,12 @@ final class Preorders
         $token = bin2hex(random_bytes(16));
         $capacity = max(1, $s->int('preorder_capacity'));
         $email = mb_substr($email, 0, 190);
-        $place = function (Db $db) use ($day, $time, $capacity, $lines, $name, $email, $phone, $payment, $input, $token): array {
+        $note = mb_substr(trim(strip_tags((string) ($input['note'] ?? ''))), 0, 1000);
+        $place = function (Db $db) use ($day, $time, $capacity, $lines, $name, $email, $phone, $note, $payment, $input, $token): array {
             // the exclusive lock of the slot in one statement: INSERT IGNORE followed by SELECT … FOR UPDATE took a shared
             // lock first, and two visitors holding it both waited for the exclusive one – a deadlock
             $db->run('INSERT INTO {preorder_slots} (pickup_day, pickup_time) VALUES (?, ?) ON DUPLICATE KEY UPDATE pickup_time = pickup_time', [$day, $time]);
-            $same = self::sameOrder($db, $day, $time, $email, $lines);
+            $same = self::sameOrder($db, $day, $time, $email, $name, $note, $lines);
             if ($same !== null) {
                 return [$same, null, true]; // a double click or a resend: the first order, not a second one
             }
@@ -406,7 +407,7 @@ final class Preorders
             }
             $at = Clock::now();
             $row = ['pickup_day' => $day, 'pickup_time' => $time, 'status' => 'new', 'name' => $name, 'email' => $email, 'phone' => mb_substr($phone, 0, 40),
-                'note' => mb_substr(trim(strip_tags((string) ($input['note'] ?? ''))), 0, 1000), 'payment' => $payment,
+                'note' => $note, 'payment' => $payment,
                 'food_total' => self::foodTotal($lines), 'token_hash' => hash('sha256', $token), 'language' => Language::offeredOrDefault($input['language'] ?? ''),
                 'source' => mb_substr((string) ($input['source'] ?? ''), 0, 255), 'created_at' => $at, 'updated_at' => $at];
             $id = $db->insert('preorders', $row);
@@ -461,20 +462,21 @@ final class Preorders
     }
 
     /**
-     * The order this one repeats: the same e-mail, slot and dishes, placed in the last DOUBLE_SUBMIT_MINUTES and not
-     * cancelled – read inside the lock of the slot, so the second of two quick submits finds the first.
+     * The order this one repeats: the same e-mail, name, note, slot and dishes, placed in the last DOUBLE_SUBMIT_MINUTES
+     * and not cancelled – read inside the lock of the slot, so the second of two quick submits finds the first. The name
+     * and note keep apart two real orders sent from one address (someone ordering the same menu for two colleagues).
      *
      * @param list<array{id: int, quantity: int}> $lines
      */
-    private static function sameOrder(Db $db, string $day, string $time, string $email, array $lines): ?int
+    private static function sameOrder(Db $db, string $day, string $time, string $email, string $name, string $note, array $lines): ?int
     {
         $want = [];
         foreach ($lines as $l) {
             $want[$l['id']] = $l['quantity'];
         }
         ksort($want);
-        $recent = $db->all("SELECT id FROM {preorders} WHERE pickup_day = ? AND pickup_time = ? AND email = ? AND status <> 'cancelled' AND created_at >= ? ORDER BY id DESC LIMIT 5",
-            [$day, $time, $email, Clock::at('-' . self::DOUBLE_SUBMIT_MINUTES . ' minutes')]);
+        $recent = $db->all("SELECT id FROM {preorders} WHERE pickup_day = ? AND pickup_time = ? AND email = ? AND name = ? AND note = ? AND status <> 'cancelled' AND created_at >= ? ORDER BY id DESC LIMIT 5",
+            [$day, $time, $email, $name, $note, Clock::at('-' . self::DOUBLE_SUBMIT_MINUTES . ' minutes')]);
         foreach ($recent as $r) {
             $have = [];
             foreach ($db->all('SELECT item_id, quantity FROM {preorder_items} WHERE preorder_id = ?', [(int) $r['id']]) as $i) {

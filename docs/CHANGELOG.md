@@ -17,6 +17,8 @@ settings are set in the administration only, not with `update_settings`.
    days and pickup times with free capacity, and the payment at the counter – card, QR payment or cash. Orders close at a
    set hour on the day before. The customer gets a confirmation with the order number and a link to cancel it. A slot
    holds as many orders as you set, also when two visitors order at the same moment; a form sent twice makes one order.
+   Fixed limits: 50 portions of a dish and 200 in an order, 3 open orders per e-mail address, 5 orders an hour and 20 a
+   day from one internet address – over a limit the customer is asked to call.
    The QR payment is offered for a Czech account (checked by its check digits) and prices in Kč or CZK.
 2. **Workspace → Pre-orders** shows a day for the kitchen: what to make in total, the orders by pickup time and a print.
    At the counter an order is handed out with its packaging and the money actually taken, marked not collected or
