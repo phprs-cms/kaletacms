@@ -4,6 +4,31 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.0 – Pre-orders for pickup
+
+**Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools and
+parameters as 4.0.14; results only gain keys: `find_personal_data` counts `preorders` under `found`, `processing_record`
+has a `preorders` row under `retention`, and the check returned after saving a build can name a Pre-order element that
+shows nothing. The builder schema knows the new element `predobjednavka` (`preorder`). The pre-order
+settings are set in the administration only, not with `update_settings`.
+
+1. **Pre-orders for pickup** (a new feature, off until switched on in Features). A restaurant takes orders of dishes from
+   its menu collection for a pickup time on a later day. The **Pre-order** element shows the dishes with their prices, the
+   days and pickup times with free capacity, and the payment at the counter – card, QR payment or cash. Orders close at a
+   set hour on the day before. The customer gets a confirmation with the order number and a link to cancel it. A slot
+   holds as many orders as you set, also when two visitors order at the same moment; a form sent twice makes one order.
+   Fixed limits: 50 portions of a dish and 200 in an order, 3 open orders per e-mail address, 5 orders an hour and 20 a
+   day from one internet address – over a limit the customer is asked to call.
+   The QR payment is offered for a Czech account (checked by its check digits) and prices in Kč or CZK.
+2. **Workspace → Pre-orders** shows a day for the kitchen: what to make in total, the orders by pickup time and a print.
+   At the counter an order is handed out with its packaging and the money actually taken, marked not collected or
+   cancelled with an e-mail to the customer. The packaging can be saved on the order before the hand-out: the QR code
+   then asks for the food and the packaging (its caption says what it contains), the hand-out starts from that amount,
+   and the money of the day counts packaging only for orders handed out.
+3. **Every hour** orders not collected after their slot are marked, and after midnight the list of the day can go to the
+   kitchen by e-mail. Pre-orders are kept as long as enquiries, counted from the pickup day, and are part of the
+   personal-data search and erasure.
+
 ## 4.0.14 – positions of stores found from their addresses (18 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** one new tool, `geocode_collection_items` (a full connection only;

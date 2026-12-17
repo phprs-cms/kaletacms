@@ -50,6 +50,7 @@ final class Kernel
         Modules\Quotes::class, // 3.38: quotes and internal prices, after the Pipeline (the feature "quotes", given only explicitly)
         Modules\Applications::class, // 3.34: job applications apart from enquiries (the feature "applications", given only explicitly)
         Modules\Bookings::class,
+        Modules\Preorders::class, // 4.1.0
         Modules\InternalFiles::class, // 3.42: the team's document library, never public (given only explicitly)
         Modules\Appearance::class,
         Modules\SiteParts::class,
@@ -107,7 +108,7 @@ final class Kernel
         'newsletters', 'fleet', 'contacts', 'pipeline', 'applications', 'quotes', 'internal_files'];
 
     /** The sections whose changes can alter the site: their POSTs clear the page cache, except the SITE_NEUTRAL_ACTIONS. */
-    public const array SITE_CHANGING_MODULES = ['pages', 'news', 'collections', 'media', 'categories', 'tags', 'business', 'facts', 'blueprints', 'bookings',
+    public const array SITE_CHANGING_MODULES = ['pages', 'news', 'collections', 'media', 'categories', 'tags', 'business', 'facts', 'blueprints', 'bookings', 'preorders',
         'appearance', 'parts', 'menu', 'components', 'popups', 'claude_settings', 'redirects', 'changelog', 'status', 'users', 'settings', 'connectors',
         'extensions', 'addons', 'transfer', 'whistleblowing'];
 
@@ -151,6 +152,7 @@ final class Kernel
         'popups' => self::BUILDER_NEUTRAL,
         'parts' => self::BUILDER_NEUTRAL,
         'bookings' => ['anonymise'], // the person is removed, the booking keeps its time – the free times on the site stay
+        'preorders' => ['status', 'packaging', 'hand', 'noshow', 'cancel'], // 4.1.0: the counter's work – a page with the Pre-order element is never cached
         'redirects' => ['ignore', 'ignore_all', 'clear'], // the list of addresses not found
         'users' => ['password_link', 'reactivate', 'revoke_connection'], // a saved or deleted account changes author names
         'whistleblowing' => ['detail', 'reply', 'status', 'attachment'], // the reports; the channel's setup and footer link are public

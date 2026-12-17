@@ -1696,4 +1696,30 @@
 	// The box of a record (views/admin/internal_files/box.php) needs no code of its own: "Link a file" is a choice by search
 	// above (data-pick="files", the answer's rows under "files"), and without this script a plain select.
 
+	/* ---------- 4.1.0: pre-orders ---------- */
+	// the hand-out shows the amount to charge as the packaging is typed: food + packaging, in the form of
+	// Core\Preorders::money() (no decimals for a whole amount, else two); the field starts with the packaging saved ahead
+	// and the server's fallback is Core\Preorders::toPay() (the food and that packaging)
+	document.querySelectorAll('form[data-preorder-hand]').forEach(function (form) {
+		var field = form.querySelector('[name="obaly"]'), out = form.querySelector('output');
+		if (!field || !out) { return; }
+		var food = parseFloat(form.getAttribute('data-food')) || 0, currency = form.getAttribute('data-currency') || '';
+		var language = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+		var separators = /^(en|ar|he)$/.test(language) ? ['.', ','] : (language === 'de' ? [',', '.'] : [',', '\u00a0']);
+		function update() {
+			var packaging = parseFloat(field.value.replace(/[\s\u00a0]/g, '').replace(',', '.'));
+			var amount = Math.round((food + (packaging > 0 ? packaging : 0)) * 100) / 100;
+			var parts = amount.toFixed(Math.abs(amount - Math.round(amount)) < 0.005 ? 0 : 2).split('.');
+			var strong = document.createElement('strong');
+			strong.textContent = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators[1]) + (parts[1] ? separators[0] + parts[1] : '') + (currency ? '\u00a0' + currency : '');
+			out.replaceChildren(strong);
+		}
+		field.addEventListener('input', update);
+		update();
+	});
+	// the print view of the day for the kitchen: the Print button (no inline handler under the CSP)
+	document.querySelectorAll('[data-tisk]').forEach(function (button) {
+		button.addEventListener('click', function () { window.print(); });
+	});
+
 })();

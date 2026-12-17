@@ -56,7 +56,7 @@ final class Roles extends Module
         // 3.45 (CPO 6, R7): the common office worker – enquiries, customers and deals, bookings and quotes (what is switched
         // on; the form offers only existing sections), never the site's content or prices
         'office' => ['Office / sales', 'Answers enquiries, keeps customers and deals, handles bookings and prepares quotes, and asks Claude for changes – the site\'s content, appearance and settings stay with others.',
-            Auth::AUTHOR, ['enquiries', 'contacts', 'pipeline', 'bookings', \Kaleta\Core\Prices::SECTION, 'subscribers', 'requests']],
+            Auth::AUTHOR, ['enquiries', 'contacts', 'pipeline', 'bookings', 'preorders', \Kaleta\Core\Prices::SECTION, 'subscribers', 'requests']],
     ];
 
     protected function actionNew(): Response

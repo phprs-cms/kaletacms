@@ -235,6 +235,23 @@ final class Guide
                 'Claude can find files by their name and description, but never gets their contents.',
             ],
         ],
+        // 4.1.0: Pre-orders for pickup – no online article yet, the chapter is in the administration
+        'preorders' => [
+            'title' => 'Pre-orders for pickup',
+            'summary' => 'Dishes from your menu ordered for a pickup time on a later day, paid at the counter.',
+            'modules' => ['preorders'],
+            'online' => null,
+            'steps' => [
+                'In Settings choose the collection with the menu and its price field, the pickup hours, the length of one slot and how many orders fit in it.',
+                'Place the Pre-order element on a page. Visitors choose dishes, a day and a free pickup time and how they will pay at the counter.',
+                'The day shows what the kitchen makes in total and the orders by pickup time. Print it for the kitchen or let the list of the day come by e-mail every night.',
+                'At the counter open the order, count the packaging and record what was paid. An order nobody collects is marked as not collected after its slot.',
+            ],
+            'tips' => [
+                'Take no pre-orders for now pauses the form on the site without changing anything else.',
+                'Cancelling an order sends the customer an e-mail with your reason.',
+            ],
+        ],
         // 3.50: the whistleblowing channel had only the online article on cookies as a stand-in
         'privacy' => [
             'always' => true, // 3.50.1 (CPO-l2): personal data requests and retention concern every site, also with every feature off

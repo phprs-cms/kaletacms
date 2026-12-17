@@ -8,9 +8,9 @@ name from the rename map `system/sql/names.php` (`Core\Names`) – code may writ
 for the mapped columns, their English meaning. Older identifiers: `idc` = news item, `tema`/`idt` = category, `ido` =
 media item, `idu` = user.
 
-132 tables:
+136 tables:
 
-[`ka_uzivatele`](#ka_uzivatele) (users) · [`ka_role`](#ka_role) (roles) · [`ka_uzivatele_prava`](#ka_uzivatele_prava) (user_modules) · [`ka_nastaveni`](#ka_nastaveni) (settings) · [`ka_kategorie`](#ka_kategorie) (categories) · [`ka_novinky`](#ka_novinky) (news) · [`ka_media_slozky`](#ka_media_slozky) (media_folders) · [`ka_media`](#ka_media) · [`ka_kontrola_ip`](#ka_kontrola_ip) (ip_checks) · [`ka_media_pouziti`](#ka_media_pouziti) (media_usage) · [`ka_stitky`](#ka_stitky) (tags) · [`ka_novinky_stitky`](#ka_novinky_stitky) (news_tags) · [`ka_novinky_revize`](#ka_novinky_revize) (news_versions) · [`ka_stranky`](#ka_stranky) (pages) · [`ka_casti`](#ka_casti) (site_parts) · [`ka_stavba_revize`](#ka_stavba_revize) (build_versions) · [`ka_tridy`](#ka_tridy) (classes) · [`ka_presmerovani`](#ka_presmerovani) (redirects) · [`ka_souhlasy`](#ka_souhlasy) (consents) · [`ka_stat_dny`](#ka_stat_dny) (stats_days) · [`ka_stat_navstevnici`](#ka_stat_navstevnici) (stats_visitors) · [`ka_stat_novinky`](#ka_stat_novinky) (stats_news) · [`ka_stat_stranky`](#ka_stat_stranky) (stats_pages) · [`ka_stat_kampane`](#ka_stat_kampane) (stats_campaigns) · [`ka_stat_zarizeni`](#ka_stat_zarizeni) (stats_devices) · [`ka_stat_konverze`](#ka_stat_konverze) (stats_conversions) · [`ka_web_vitals`](#ka_web_vitals) · [`ka_search_queries`](#ka_search_queries) · [`ka_stat_zdroje`](#ka_stat_zdroje) (stats_sources) · [`ka_protokol`](#ka_protokol) (audit_log) · [`ka_api_tokeny`](#ka_api_tokeny) (api_tokens) · [`ka_uzivatele_klice`](#ka_uzivatele_klice) (user_passkeys) · [`ka_posta`](#ka_posta) (mail_queue) · [`ka_nenalezeno`](#ka_nenalezeno) (not_found) · [`ka_novinky_koncepty`](#ka_novinky_koncepty) (news_drafts) · [`ka_odkazy_vadne`](#ka_odkazy_vadne) (broken_links) · [`ka_draft_comments`](#ka_draft_comments) · [`ka_import_mapa`](#ka_import_mapa) (import_map) · [`ka_poptavky`](#ka_poptavky) (enquiries) · [`ka_comments`](#ka_comments) · [`ka_notifications`](#ka_notifications) · [`ka_tasks`](#ka_tasks) · [`ka_contacts`](#ka_contacts) · [`ka_companies`](#ka_companies) · [`ka_contact_activities`](#ka_contact_activities) · [`ka_deals`](#ka_deals) · [`ka_deal_stage_history`](#ka_deal_stage_history) · [`ka_applications`](#ka_applications) · [`ka_application_counts`](#ka_application_counts) · [`ka_interviews`](#ka_interviews) · [`ka_interview_people`](#ka_interview_people) · [`ka_price_lists`](#ka_price_lists) · [`ka_prices`](#ka_prices) · [`ka_quotes`](#ka_quotes) · [`ka_quote_lines`](#ka_quote_lines) · [`ka_quote_line_sets`](#ka_quote_line_sets) · [`ka_quote_counters`](#ka_quote_counters) · [`ka_internal_folders`](#ka_internal_folders) · [`ka_internal_files`](#ka_internal_files) · [`ka_internal_file_versions`](#ka_internal_file_versions) · [`ka_internal_file_links`](#ka_internal_file_links) · [`ka_kolekce`](#ka_kolekce) (collections) · [`ka_kolekce_polozky`](#ka_kolekce_polozky) (collection_items) · [`ka_kolekce_sablony`](#ka_kolekce_sablony) (collection_templates) · [`ka_collection_categories`](#ka_collection_categories) · [`ka_collection_category_texts`](#ka_collection_category_texts) · [`ka_collection_item_categories`](#ka_collection_item_categories) · [`ka_collection_category_templates`](#ka_collection_category_templates) · [`ka_document_versions`](#ka_document_versions) · [`ka_document_downloads`](#ka_document_downloads) · [`ka_menu`](#ka_menu) (menus) · [`ka_stranky_revize`](#ka_stranky_revize) (page_versions) · [`ka_sekce`](#ka_sekce) (library_sections) · [`ka_popupy`](#ka_popupy) (popups) · [`ka_komponenty`](#ka_komponenty) (components) · [`ka_odberatele`](#ka_odberatele) (subscribers) · [`ka_odber_fronta`](#ka_odber_fronta) (subscriber_queue) · [`ka_oauth_klienti`](#ka_oauth_klienti) (oauth_clients) · [`ka_oauth_kody`](#ka_oauth_kody) (oauth_codes) · [`ka_oauth_rotated`](#ka_oauth_rotated) · [`ka_newsletters`](#ka_newsletters) · [`ka_newsletter_queue`](#ka_newsletter_queue) · [`ka_look_versions`](#ka_look_versions) · [`ka_webhook_deliveries`](#ka_webhook_deliveries) · [`ka_events`](#ka_events) · [`ka_jobs`](#ka_jobs) · [`ka_firewall_blocks`](#ka_firewall_blocks) · [`ka_firewall_log`](#ka_firewall_log) · [`ka_fleet_sites`](#ka_fleet_sites) · [`ka_fleet_customers`](#ka_fleet_customers) · [`ka_fleet_expiry_reminders`](#ka_fleet_expiry_reminders) · [`ka_fleet_acceptances`](#ka_fleet_acceptances) · [`ka_fleet_pairing`](#ka_fleet_pairing) · [`ka_fleet_kits`](#ka_fleet_kits) · [`ka_fleet_history`](#ka_fleet_history) · [`ka_fleet_incidents`](#ka_fleet_incidents) · [`ka_fleet_reports`](#ka_fleet_reports) · [`ka_facts`](#ka_facts) · [`ka_fact_history`](#ka_fact_history) · [`ka_hours_exceptions`](#ka_hours_exceptions) · [`ka_blueprints`](#ka_blueprints) · [`ka_notice_log`](#ka_notice_log) · [`ka_testimonial_requests`](#ka_testimonial_requests) · [`ka_connectors`](#ka_connectors) · [`ka_connector_queue`](#ka_connector_queue) · [`ka_connector_log`](#ka_connector_log) · [`ka_whistleblowing_cases`](#ka_whistleblowing_cases) · [`ka_whistleblowing_messages`](#ka_whistleblowing_messages) · [`ka_search_stats`](#ka_search_stats) · [`ka_social_drafts`](#ka_social_drafts) · [`ka_google_reviews`](#ka_google_reviews) · [`ka_notebook`](#ka_notebook) · [`ka_requests`](#ka_requests) · [`ka_request_messages`](#ka_request_messages) · [`ka_agent_sessions`](#ka_agent_sessions) · [`ka_agent_journal`](#ka_agent_journal) · [`ka_agent_schedules`](#ka_agent_schedules) · [`ka_agent_runs`](#ka_agent_runs) · [`ka_booking_services`](#ka_booking_services) · [`ka_booking_staff`](#ka_booking_staff) · [`ka_booking_staff_services`](#ka_booking_staff_services) · [`ka_booking_hours`](#ka_booking_hours) · [`ka_booking_off`](#ka_booking_off) · [`ka_bookings`](#ka_bookings) · [`ka_booking_proposals`](#ka_booking_proposals) · [`ka_time_zone_conversions`](#ka_time_zone_conversions) · [`ka_time_zone_progress`](#ka_time_zone_progress) · [`ka_monthly_reports`](#ka_monthly_reports) · [`ka_departments`](#ka_departments) · [`ka_absences`](#ka_absences) · [`ka_saved_replies`](#ka_saved_replies) · [`ka_restore_ledger`](#ka_restore_ledger)
+[`ka_uzivatele`](#ka_uzivatele) (users) · [`ka_role`](#ka_role) (roles) · [`ka_uzivatele_prava`](#ka_uzivatele_prava) (user_modules) · [`ka_nastaveni`](#ka_nastaveni) (settings) · [`ka_kategorie`](#ka_kategorie) (categories) · [`ka_novinky`](#ka_novinky) (news) · [`ka_media_slozky`](#ka_media_slozky) (media_folders) · [`ka_media`](#ka_media) · [`ka_kontrola_ip`](#ka_kontrola_ip) (ip_checks) · [`ka_media_pouziti`](#ka_media_pouziti) (media_usage) · [`ka_stitky`](#ka_stitky) (tags) · [`ka_novinky_stitky`](#ka_novinky_stitky) (news_tags) · [`ka_novinky_revize`](#ka_novinky_revize) (news_versions) · [`ka_stranky`](#ka_stranky) (pages) · [`ka_casti`](#ka_casti) (site_parts) · [`ka_stavba_revize`](#ka_stavba_revize) (build_versions) · [`ka_tridy`](#ka_tridy) (classes) · [`ka_presmerovani`](#ka_presmerovani) (redirects) · [`ka_souhlasy`](#ka_souhlasy) (consents) · [`ka_stat_dny`](#ka_stat_dny) (stats_days) · [`ka_stat_navstevnici`](#ka_stat_navstevnici) (stats_visitors) · [`ka_stat_novinky`](#ka_stat_novinky) (stats_news) · [`ka_stat_stranky`](#ka_stat_stranky) (stats_pages) · [`ka_stat_kampane`](#ka_stat_kampane) (stats_campaigns) · [`ka_stat_zarizeni`](#ka_stat_zarizeni) (stats_devices) · [`ka_stat_konverze`](#ka_stat_konverze) (stats_conversions) · [`ka_web_vitals`](#ka_web_vitals) · [`ka_search_queries`](#ka_search_queries) · [`ka_stat_zdroje`](#ka_stat_zdroje) (stats_sources) · [`ka_protokol`](#ka_protokol) (audit_log) · [`ka_api_tokeny`](#ka_api_tokeny) (api_tokens) · [`ka_uzivatele_klice`](#ka_uzivatele_klice) (user_passkeys) · [`ka_posta`](#ka_posta) (mail_queue) · [`ka_nenalezeno`](#ka_nenalezeno) (not_found) · [`ka_novinky_koncepty`](#ka_novinky_koncepty) (news_drafts) · [`ka_odkazy_vadne`](#ka_odkazy_vadne) (broken_links) · [`ka_draft_comments`](#ka_draft_comments) · [`ka_import_mapa`](#ka_import_mapa) (import_map) · [`ka_poptavky`](#ka_poptavky) (enquiries) · [`ka_comments`](#ka_comments) · [`ka_notifications`](#ka_notifications) · [`ka_tasks`](#ka_tasks) · [`ka_contacts`](#ka_contacts) · [`ka_companies`](#ka_companies) · [`ka_contact_activities`](#ka_contact_activities) · [`ka_deals`](#ka_deals) · [`ka_deal_stage_history`](#ka_deal_stage_history) · [`ka_applications`](#ka_applications) · [`ka_application_counts`](#ka_application_counts) · [`ka_interviews`](#ka_interviews) · [`ka_interview_people`](#ka_interview_people) · [`ka_price_lists`](#ka_price_lists) · [`ka_prices`](#ka_prices) · [`ka_quotes`](#ka_quotes) · [`ka_quote_lines`](#ka_quote_lines) · [`ka_quote_line_sets`](#ka_quote_line_sets) · [`ka_quote_counters`](#ka_quote_counters) · [`ka_internal_folders`](#ka_internal_folders) · [`ka_internal_files`](#ka_internal_files) · [`ka_internal_file_versions`](#ka_internal_file_versions) · [`ka_internal_file_links`](#ka_internal_file_links) · [`ka_kolekce`](#ka_kolekce) (collections) · [`ka_kolekce_polozky`](#ka_kolekce_polozky) (collection_items) · [`ka_kolekce_sablony`](#ka_kolekce_sablony) (collection_templates) · [`ka_collection_categories`](#ka_collection_categories) · [`ka_collection_category_texts`](#ka_collection_category_texts) · [`ka_collection_item_categories`](#ka_collection_item_categories) · [`ka_collection_category_templates`](#ka_collection_category_templates) · [`ka_document_versions`](#ka_document_versions) · [`ka_document_downloads`](#ka_document_downloads) · [`ka_menu`](#ka_menu) (menus) · [`ka_stranky_revize`](#ka_stranky_revize) (page_versions) · [`ka_sekce`](#ka_sekce) (library_sections) · [`ka_popupy`](#ka_popupy) (popups) · [`ka_komponenty`](#ka_komponenty) (components) · [`ka_odberatele`](#ka_odberatele) (subscribers) · [`ka_odber_fronta`](#ka_odber_fronta) (subscriber_queue) · [`ka_oauth_klienti`](#ka_oauth_klienti) (oauth_clients) · [`ka_oauth_kody`](#ka_oauth_kody) (oauth_codes) · [`ka_oauth_rotated`](#ka_oauth_rotated) · [`ka_newsletters`](#ka_newsletters) · [`ka_newsletter_queue`](#ka_newsletter_queue) · [`ka_look_versions`](#ka_look_versions) · [`ka_webhook_deliveries`](#ka_webhook_deliveries) · [`ka_events`](#ka_events) · [`ka_jobs`](#ka_jobs) · [`ka_firewall_blocks`](#ka_firewall_blocks) · [`ka_firewall_log`](#ka_firewall_log) · [`ka_fleet_sites`](#ka_fleet_sites) · [`ka_fleet_customers`](#ka_fleet_customers) · [`ka_fleet_expiry_reminders`](#ka_fleet_expiry_reminders) · [`ka_fleet_acceptances`](#ka_fleet_acceptances) · [`ka_fleet_pairing`](#ka_fleet_pairing) · [`ka_fleet_kits`](#ka_fleet_kits) · [`ka_fleet_history`](#ka_fleet_history) · [`ka_fleet_incidents`](#ka_fleet_incidents) · [`ka_fleet_reports`](#ka_fleet_reports) · [`ka_facts`](#ka_facts) · [`ka_fact_history`](#ka_fact_history) · [`ka_hours_exceptions`](#ka_hours_exceptions) · [`ka_blueprints`](#ka_blueprints) · [`ka_notice_log`](#ka_notice_log) · [`ka_testimonial_requests`](#ka_testimonial_requests) · [`ka_connectors`](#ka_connectors) · [`ka_connector_queue`](#ka_connector_queue) · [`ka_connector_log`](#ka_connector_log) · [`ka_whistleblowing_cases`](#ka_whistleblowing_cases) · [`ka_whistleblowing_messages`](#ka_whistleblowing_messages) · [`ka_search_stats`](#ka_search_stats) · [`ka_social_drafts`](#ka_social_drafts) · [`ka_google_reviews`](#ka_google_reviews) · [`ka_notebook`](#ka_notebook) · [`ka_requests`](#ka_requests) · [`ka_request_messages`](#ka_request_messages) · [`ka_agent_sessions`](#ka_agent_sessions) · [`ka_agent_journal`](#ka_agent_journal) · [`ka_agent_schedules`](#ka_agent_schedules) · [`ka_agent_runs`](#ka_agent_runs) · [`ka_booking_services`](#ka_booking_services) · [`ka_booking_staff`](#ka_booking_staff) · [`ka_booking_staff_services`](#ka_booking_staff_services) · [`ka_booking_hours`](#ka_booking_hours) · [`ka_booking_off`](#ka_booking_off) · [`ka_bookings`](#ka_bookings) · [`ka_booking_proposals`](#ka_booking_proposals) · [`ka_time_zone_conversions`](#ka_time_zone_conversions) · [`ka_time_zone_progress`](#ka_time_zone_progress) · [`ka_monthly_reports`](#ka_monthly_reports) · [`ka_departments`](#ka_departments) · [`ka_absences`](#ka_absences) · [`ka_saved_replies`](#ka_saved_replies) · [`ka_restore_ledger`](#ka_restore_ledger) · [`ka_preorders`](#ka_preorders) · [`ka_preorder_items`](#ka_preorder_items) · [`ka_preorder_slots`](#ka_preorder_slots) · [`ka_preorder_log`](#ka_preorder_log)
 
 ## ka_uzivatele
 
@@ -2383,3 +2383,76 @@ Keys: `PRIMARY KEY (id)`; `KEY ix_saved_replies_language (language, sort_order)`
 | `created_at` |  | DATETIME NOT NULL | when it happened – the last time (erased and unsubscribed: reapplied to every backup older than this) |
 
 Keys: `PRIMARY KEY (id)`; `UNIQUE KEY ux_restore_ledger (kind, hash)`.
+
+## ka_preorders
+
+Pre-orders for pickup (4.1.0, Core\Preorders, migration 0149).
+
+| Column | English | Type | Note |
+|---|---|---|---|
+| `id` |  | INT UNSIGNED NOT NULL AUTO_INCREMENT |  |
+| `pickup_day` |  | DATE NOT NULL | site time zone |
+| `pickup_time` |  | CHAR(5) NOT NULL | HH:MM, the start of the slot |
+| `status` |  | VARCHAR(12) NOT NULL DEFAULT 'new' | new \| preparing \| ready \| handed \| no_show \| cancelled |
+| `name` |  | VARCHAR(150) NOT NULL |  |
+| `email` |  | VARCHAR(190) NOT NULL DEFAULT '' |  |
+| `phone` |  | VARCHAR(40) NOT NULL DEFAULT '' |  |
+| `note` |  | VARCHAR(1000) NOT NULL DEFAULT '' |  |
+| `payment` |  | VARCHAR(5) NOT NULL DEFAULT 'card' | what the customer chose: card \| qr \| cash |
+| `food_total` |  | DECIMAL(10,2) NOT NULL DEFAULT 0 | the dishes at the prices of the moment of ordering |
+| `packaging` |  | DECIMAL(10,2) NULL | boxes and bags, counted by the counter at pickup; NULL = not yet |
+| `paid_total` |  | DECIMAL(10,2) NULL | what was paid at pickup (food + packaging) |
+| `paid_by` |  | VARCHAR(5) NULL | how it was paid at pickup: card \| qr \| cash |
+| `token_hash` |  | CHAR(64) NOT NULL | sha256 of the customer's cancel link token |
+| `language` |  | VARCHAR(35) NOT NULL DEFAULT '' |  |
+| `source` |  | VARCHAR(255) NOT NULL DEFAULT '' | the page it was sent from |
+| `created_at` |  | DATETIME NOT NULL |  |
+| `updated_at` |  | DATETIME NOT NULL |  |
+| `handed_at` |  | DATETIME NULL |  |
+| `cancelled_at` |  | DATETIME NULL |  |
+| `cancelled_by` |  | VARCHAR(10) NULL | customer \| admin |
+| `cancel_reason` |  | VARCHAR(300) NOT NULL DEFAULT '' |  |
+| `anonymised_at` |  | DATETIME NULL | the retention removed the name, e-mail, phone and note |
+
+Keys: `PRIMARY KEY (id)`; `UNIQUE KEY ux_preorders_token (token_hash)`; `KEY ix_preorders_pickup (pickup_day, pickup_time, status)`; `KEY ix_preorders_status (status, pickup_day)`; `KEY ix_preorders_email (email)`.
+
+## ka_preorder_items
+
+The dishes of a pre-order, copied at the moment of ordering: a later change of the menu never changes an order.
+
+| Column | English | Type | Note |
+|---|---|---|---|
+| `id` |  | INT UNSIGNED NOT NULL AUTO_INCREMENT |  |
+| `preorder_id` |  | INT UNSIGNED NOT NULL |  |
+| `item_id` |  | INT UNSIGNED NULL | ka_kolekce_polozky.idp, no foreign key: a removed dish stays on the order |
+| `name` |  | VARCHAR(200) NOT NULL |  |
+| `price` |  | DECIMAL(10,2) NOT NULL |  |
+| `quantity` |  | SMALLINT UNSIGNED NOT NULL |  |
+
+Keys: `PRIMARY KEY (id)`; `KEY ix_preorder_items_order (preorder_id)`; `KEY ix_preorder_items_item (item_id)`; `CONSTRAINT fk_preorder_items_order FOREIGN KEY (preorder_id) REFERENCES ka_preorders (id) ON DELETE CASCADE`.
+
+## ka_preorder_slots
+
+One row per slot that ever had an order: placing an order locks its row (INSERT … ON DUPLICATE KEY UPDATE, one statement), so two visitors never both get the last place of a slot. Holds no data of its own.
+
+| Column | English | Type | Note |
+|---|---|---|---|
+| `pickup_day` |  | DATE NOT NULL |  |
+| `pickup_time` |  | CHAR(5) NOT NULL |  |
+
+Keys: `PRIMARY KEY (pickup_day, pickup_time)`.
+
+## ka_preorder_log
+
+What happened to a pre-order, with who did it: shown in the detail.
+
+| Column | English | Type | Note |
+|---|---|---|---|
+| `id` |  | INT UNSIGNED NOT NULL AUTO_INCREMENT |  |
+| `preorder_id` |  | INT UNSIGNED NOT NULL |  |
+| `created_at` |  | DATETIME NOT NULL |  |
+| `user_id` |  | INT UNSIGNED NULL | ka_uzivatele.idu; NULL = the customer or the site |
+| `action` |  | VARCHAR(20) NOT NULL | created \| status \| handed \| cancelled \| edited |
+| `detail` |  | VARCHAR(200) NOT NULL DEFAULT '' |  |
+
+Keys: `PRIMARY KEY (id)`; `KEY ix_preorder_log_order (preorder_id, created_at)`; `CONSTRAINT fk_preorder_log_order FOREIGN KEY (preorder_id) REFERENCES ka_preorders (id) ON DELETE CASCADE`.

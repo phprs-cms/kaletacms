@@ -83,7 +83,7 @@ expect "3.48 B5: update_settings cookies_log_months 36 → 12 is saved and writt
   "12|1|1|1|6"
 expect "3.48 B5: processing_record carries the retention rows (key, label, value, unit, zero, editable, feature_on)" \
   "$(mcp_call "$B348_TOKEN" processing_record '{}' | php -r '$r = json_decode(stream_get_contents(STDIN), true); $o = json_decode((string) ($r["result"]["content"][0]["text"] ?? "{}"), true); $row = $o["retention"][0] ?? []; echo implode(",", array_keys($row)), "|", count($o["retention"] ?? []);')" \
-  "key,label,value,unit,zero,editable,feature_on|10"
+  "key,label,value,unit,zero,editable,feature_on|11"
 
 # Settings of sections: the links to the settings that live in the sections, no Save button
 expect "3.48 B3: Settings of sections – a tab after General with the sections' settings (Quotes, Applications, the stages) and no Save button" \

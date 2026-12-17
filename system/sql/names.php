@@ -87,6 +87,10 @@ return [
     'application_counts' => ['application_counts', []], // 3.40
     'interviews' => ['interviews', []], // 4.0.8
     'interview_people' => ['interview_people', []],
+    'preorders' => ['preorders', []], // 4.1.0
+    'preorder_items' => ['preorder_items', []],
+    'preorder_slots' => ['preorder_slots', []],
+    'preorder_log' => ['preorder_log', []],
     'price_lists' => ['price_lists', []], // 3.38
     'prices' => ['prices', []],
     'quotes' => ['quotes', []],

@@ -15,7 +15,7 @@ $g3501Modules = [
     'collections' => [6, '**Content → Collections**'], 'media' => [20, '**Content → Media**'], 'newsletters' => [7, '**Content → Newsletter**'],
     'subscribers' => [7, '**Subscribers.**'], 'business' => [8, '**Business details:**'], 'facts' => [8, '**Facts and claims.**'],
     'blueprints' => [22, '**Blueprints.**'], 'enquiries' => [7, '**Enquiries.**'], 'contacts' => [15, 'Customers'], 'pipeline' => [14, '**Pipeline**'],
-    'quotes' => [14, '**Quotes**'], 'applications' => [16, '**Applications**'], 'bookings' => [7, '**Online bookings.**'], 'internal_files' => [17, '**Internal files**'],
+    'quotes' => [14, '**Quotes**'], 'applications' => [16, '**Applications**'], 'bookings' => [7, '**Online bookings.**'], 'preorders' => [7, '**Pre-orders for pickup.**'], 'internal_files' => [17, '**Internal files**'],
     'appearance' => [3, '**Appearance → Site appearance**'], 'parts' => [4, '**Appearance → Site parts.**'], 'menu' => [4, '**Appearance → Menu**'],
     'components' => [5, 'Components'], 'popups' => [4, '**Appearance → Pop-ups**'], 'requests' => [10, '**Ask Claude.**'], 'claude_settings' => [10, '**Claude settings.**'],
     'schedules' => [22, '**Scheduled runs.**'], 'notebook' => [22, "**Claude's notebook.**"], 'audit' => [12, '**Administration → Site audit**'],

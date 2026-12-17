@@ -110,6 +110,14 @@ function unit_admin_parity(): array
             'service_delete' => 'admin: removing a service is the administrator’s decision; save_booking_service switches it off', 'staff' => $readOnly, 'staff_edit' => $readOnly, 'staff_save' => 'save_booking_staff', 'book_page' => 'create_page',
             'staff_delete' => 'admin: removing a person is the administrator’s decision; save_booking_staff switches them off', 'off_save' => 'save_booking_staff', 'off_delete' => 'save_booking_staff', 'settings' => 'update_settings',
             'staff_link' => 'admin: linking booking people to accounts by e-mail – user accounts are the administrator’s matter, the account of a person is not part of the published save_booking_staff schema'], // 3.49 B: "Link by e-mail" (review C8)
+        // 4.1.0: Pre-orders – the day and an order are reads; the counter's steps and the set-up stay with the people of the restaurant
+        'preorders' => ['list' => $readOnly, 'print' => $readOnly, 'detail' => $readOnly,
+            'status' => 'admin: the kitchen moves an order through preparing and ready on its own screen – the state of the day is the staff’s',
+            'packaging' => 'admin: the counter saves the packaging before the hand-out so the QR code asks for the whole amount – entered by the person who counts it',
+            'hand' => 'admin: handing an order out records the packaging and the money taken at the counter – entered by the person who took it',
+            'noshow' => 'admin: the counter marks an order not collected; the hourly job "preorders" does it by itself after the slot',
+            'cancel' => 'admin: cancelling a pre-order e-mails the customer – a person of the restaurant decides it',
+            'settings' => 'admin: the menu collection, pickup hours, payments and the account for QR payments are set in Workspace → Pre-orders, checked there'],
         // 3.28: Customers – Claude reads and changes the same records with list_contacts, get_contact, save_contact (a company too),
         // log_activity and merge_contacts; deleting a record, the CSV import and linking an old record by hand stay with a person
         'contacts' => ['list' => $contactTool('list_contacts'), 'companies' => $contactTool('list_contacts'), 'detail' => $contactTool('get_contact'), 'company' => $readOnly,

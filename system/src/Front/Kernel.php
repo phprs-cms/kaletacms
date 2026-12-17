@@ -205,6 +205,8 @@ final class Kernel
         ['ANY', '#^/_booking/cancel/([a-f0-9]{32})$#D', 'routeBookingCancel'],
         ['ANY', '#^/_booking/choose/([a-f0-9]{32})$#D', 'routeBookingChoose'],
         ['ANY', '#^/_booking/ics/([a-f0-9]{32})$#D', 'routeBookingIcs'],
+        ['POST', '/_preorder', 'routePreorder'],
+        ['ANY', '#^/_preorder/cancel/([a-f0-9]{32})$#D', 'routePreorderCancel'],
         ['ANY', '/ulohy', 'routeUpdateProbe'], // with ?probe= only
         ['ANY', '/ulohy', 'routeTasks'],
         ['ANY', '#^/screen/([a-f0-9]{32})$#D', 'routeScreen'],
@@ -690,6 +692,24 @@ final class Kernel
     private function routeBookingIcs(array $m): Response
     {
         return (new Booking($this->app))->ics($m[1]) ?? $this->notFound();
+    }
+
+    /** @param array<int|string, string> $m POST /_preorder – only with the Pre-orders feature on */
+    private function routePreorder(array $m): ?Response
+    {
+        return \Kaleta\Core\Preorders::isOn($this->app->settings()) ? (new Preorder($this->app))->process() : null;
+    }
+
+    /** @param array<int|string, string> $m the customer's cancel page of a pre-order: [1] its token */
+    private function routePreorderCancel(array $m): ?Response
+    {
+        if (!\Kaleta\Core\Preorders::isOn($this->app->settings())) {
+            return null;
+        }
+        [$heading, $content, $status] = (new Preorder($this->app))->cancelPage($m[1]);
+        $this->context()->types['tlacitko'] = true;
+
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true], $status);
     }
 
     /** @param array<int|string, string> $m /ulohy?probe= (the first of the two /ulohy rows); without ?probe= it passes to cron */
@@ -2239,7 +2259,7 @@ final class Kernel
         // when a click would be counted (the statistics are on, a visitor, no preview: the same switch as the speed beacon).
         // "Edit here" keeps it as well (3.23.1, N-U16): the script skips the page transition into the administration
         $countsClicks = !empty($meta['vitals']) && preg_match(\Kaleta\Core\Conversions::LINK_PATTERN, $html);
-        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|class="ka-video-pozadi"|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
+        if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|predobjednavka|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|class="ka-video-pozadi"|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
             $html = (string) preg_replace('#<script src="[^"]*/image/web\.js[^"]*"[^>]*></script>\n?#', '', $html);
         }
         if (empty($meta['soukroma'])) {

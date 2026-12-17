@@ -39,7 +39,7 @@ final class AgentJournal
         'social_drafts', 'notebook', 'requests', 'request_messages', 'draft_comments'];
 
     /** Tables with visitors' personal data: never journaled; rows an older release journaled are redacted by forget(). */
-    public const array PERSONAL_TABLES = ['poptavky', 'testimonial_requests', 'bookings', 'odberatele', 'posta', 'odber_fronta', 'newsletter_queue', 'comments', 'tasks',
+    public const array PERSONAL_TABLES = ['poptavky', 'testimonial_requests', 'bookings', 'preorders', 'odberatele', 'posta', 'odber_fronta', 'newsletter_queue', 'comments', 'tasks',
         'contacts', 'companies', 'contact_activities', 'deals', 'deal_stage_history', 'applications', // 3.34: job applications
         'interviews', 'interview_people', // 4.0.8: the interviews of job applications
         'price_lists', 'prices', 'quotes', 'quote_lines', 'quote_counters', 'quote_line_sets', // 3.38: internal prices are business secrets, quotes name customers – never journaled; 3.40: saved line sets hold prices

@@ -203,6 +203,48 @@ final class Check
         return count($headings) > 1 ? [['id' => $headings[1], 'zprava' => t('The page has more than one main heading (h1) – keep just one.')]] : [];
     }
 
+    /**
+     * 4.1.0: a Pre-order element shows nothing on the site until the feature is ready – the feature on, the menu chosen
+     * (an administrator does it in Workspace → Pre-orders, never over MCP), a dish with a price and a pickup time. The
+     * builder and Claude would otherwise publish a page with an empty spot. One finding for the first such element.
+     *
+     * @param array<string, mixed> $build sanitized build
+     * @param string $language the language column of the page or part ('' = default) – the menu is the one of its language
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function preorders(\Kaleta\Core\App $app, array $build, string $language = ''): array
+    {
+        $first = null;
+        $walk = static function (array $children) use (&$walk, &$first): void {
+            foreach ($children as $p) {
+                if ($first !== null || !is_array($p)) {
+                    return;
+                }
+                if (($p['typ'] ?? '') === Elements\Preorder::TYPE) {
+                    $first = isset($p['id']) ? (string) $p['id'] : '';
+
+                    return;
+                }
+                $walk(is_array($p['deti'] ?? null) ? $p['deti'] : []);
+            }
+        };
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : []);
+        if ($first === null) {
+            return [];
+        }
+        $s = $app->settings();
+        $message = match (true) {
+            !\Kaleta\Core\Preorders::isOn($s) => t('The Pre-order element shows nothing: the Pre-orders feature is switched off (Features).'),
+            \Kaleta\Core\Preorders::collection($app) === null => t('The Pre-order element shows nothing until an administrator chooses the menu collection in Pre-orders → Settings.'),
+            \Kaleta\Core\Preorders::menu($app, $language) === [] => t('The Pre-order element shows nothing: the menu collection has no visible item with a price in the price field “%s”.', $s->get('preorder_price_field')),
+            !$s->bool('preorder_paused') && !in_array(true, array_column(\Kaleta\Core\Preorders::days($app), 'open'), true)
+                => t('The Pre-order form offers no pickup time: no day ahead has pickup hours (Opening hours or the pickup hours in Pre-orders → Settings).'),
+            default => '',
+        };
+
+        return $message === '' ? [] : [['id' => $first === '' ? null : $first, 'zprava' => $message]];
+    }
+
     /** A server limit for people: "2 MB" for whole megabytes, otherwise as Core\Files::size writes it. */
     private static function megabytes(int $bytes): string
     {

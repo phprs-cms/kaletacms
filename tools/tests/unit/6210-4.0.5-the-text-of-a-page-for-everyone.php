@@ -76,7 +76,7 @@ if (extension_loaded('pdo_sqlite')) {
     $u6210Fine = fn (array $cases): array => array_values(preg_grep('/^(tlacitko without text: Wordodkaz|mapa.*: Wordadresa|video.*: Wordtitulek|hodnoceni.*: Wordhodnota)$/D', $cases, PREG_GREP_INVERT));
     check('4.0.5: no visible text or link of an element in the group "text" is lost, and none is there that the page does not have (the description of a decorative image)', [$u6210Fine($u6210Lost), $u6210Fine($u6210Extra)], [[], []]);
     check('4.0.5: an element whose content the text cannot hold, or of an unknown type, leaves the page without one – also nested; one with nothing to read does not; one a visitor does not see counts for nothing', [
-        array_keys(array_filter(PageText::ELEMENTS, fn (string $group, string $t): bool => $u6210Text([$u6210('Title'), Build::fresh('sekce', [], [Build::fresh($t)])], '', $u6210App(['extensions' => 'novinky,poptavky,bookings,newsletter'])) === null, ARRAY_FILTER_USE_BOTH)),
+        array_keys(array_filter(PageText::ELEMENTS, fn (string $group, string $t): bool => $u6210Text([$u6210('Title'), Build::fresh('sekce', [], [Build::fresh($t)])], '', $u6210App(['extensions' => 'novinky,poptavky,bookings,preorders,newsletter'])) === null, ARRAY_FILTER_USE_BOTH)),
         $u6210Text([$u6210('Title'), ['id' => 'x', 'typ' => 'brand_new', 'obsah' => []]]),
         $u6210Text([$u6210('Title'), ['podminky' => ['prihlaseni' => 'ano']] + Build::fresh('kolekce')]), $u6210Text([$u6210('Title'), ['podminky' => ['jazyky' => ['en']]] + Build::fresh('html')]),
         $u6210Words($u6210Text([$u6210('Title'), Build::fresh('novinky')], '', $u6210App(['extensions' => 'poptavky']))),

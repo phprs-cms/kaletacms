@@ -67,13 +67,13 @@ array_map('unlink', glob($i342Dir . '/*') ?: []);
 rmdir($i342Dir);
 
 // the section: Workspace, given explicitly (never a default of a level), site-neutral, never journaled
-check('3.42 A: the section Internal files – in Workspace after Bookings, given only explicitly, never a default of a level, site-neutral; its tables are never journaled for undo', [
+check('3.42 A: the section Internal files – in Workspace after Bookings and Pre-orders (4.1.0), given only explicitly, never a default of a level, site-neutral; its tables are never journaled for undo', [
     Kaleta\Admin\Modules\InternalFiles::GROUP, Kaleta\Admin\Modules\InternalFiles::GRANTED_EXPLICITLY, Kaleta\Admin\Modules\InternalFiles::IDENT,
     in_array(InternalFiles::SECTION, Kaleta\Admin\Modules\Users::defaultModules(1), true), in_array(InternalFiles::SECTION, Kaleta\Admin\Modules\Users::defaultModules(0), true),
     in_array(InternalFiles::SECTION, Kaleta\Admin\Kernel::SITE_NEUTRAL_MODULES, true),
     array_search(Kaleta\Admin\Modules\InternalFiles::class, Kaleta\Admin\Kernel::MODULES, true) - array_search(Kaleta\Admin\Modules\Bookings::class, Kaleta\Admin\Kernel::MODULES, true),
     array_map(fn (string $t): bool => Kaleta\Core\AgentJournal::journaled($t), ['internal_folders', 'internal_files', 'internal_file_versions'])],
-    ['Workspace', true, 'internal_files', false, false, true, 1, [false, false, false]]);
+    ['Workspace', true, 'internal_files', false, false, true, 2, [false, false, false]]);
 
 // MCP: on demand, English only, read / draft, never deletes, site-neutral
 check('3.42 A: the MCP tools of internal files – on demand (the work set is at its budget), English only, list and get read, save is a draft-class tool that never changes the site, no delete tool', [

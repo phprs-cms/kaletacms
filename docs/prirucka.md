@@ -604,6 +604,24 @@ hned vrátí. Rezervace a nabídnuté termíny v těch dnech se nikdy nepřesouv
 řekne, kolik jich je, a rezervace má štítek *člověk je nepřítomen*. **Propojit podle e-mailu** v seznamu Lidé propojí každou
 rezervační osobu, jejíž e-mail patří právě jednomu účtu.
 
+**Předobjednávky k vyzvednutí.** Se zapnutými Předobjednávkami (Správa → Funkce) přijímá restaurace objednávky jídel
+na čas výdeje v některém z dalších dnů. V Pracoviště → Předobjednávky → Nastavení vyberte kolekci s menu a její pole
+s cenou a pak vložte na stránku prvek **Předobjednávka**: návštěvník vybere jídla a počty kusů, den a čas výdeje s volnou
+kapacitou a jak zaplatí u pultu – kartou, QR platbou nebo hotově. Objednávky se uzavírají v hodinu, kterou nastavíte, den
+před výdejem; časy výdeje se řídí hodinami výdeje (nebo otevírací dobou webu) a zavřenými dny v Otevírací době. Zákazník
+dostane potvrzení s číslem objednávky a odkazem pro zrušení. Pracoviště → Předobjednávky ukazuje den: co má kuchyně
+připravit celkem, objednávky podle času výdeje a tisk pro kuchyni. U pultu **Vydat** zapíše obaly, spočítané podle velikosti
+objednávky, a skutečně přijaté peníze. Když zákazník platí QR kódem, spočítejte obaly předem a na objednávce dejte **Uložit
+obaly**: QR kód pak bude na jídlo i obaly a výdej začne z této částky (jiná částka zadaná při výdeji má přednost). Peníze dne
+počítají obaly jen u vydaných objednávek. Objednávku nevyzvednutou po jejím čase označí hodinová úloha a seznam dne může
+každou noc odejít kuchyni e-mailem. Předobjednávky se uchovávají jako poptávky, počítáno ode dne výdeje. Jídlo ukáže
+popis z pole `popis` a alergeny z pole `alergeny` kolekce s menu, pokud je má. QR platba potřebuje v nastavení český IBAN
+a měnu Kč nebo CZK; s jinou měnou nebo zahraničním účtem se platí u pultu bez QR kódu. Audit webu upozorní, když prvek
+Předobjednávka nic neukáže (funkce je vypnutá, není vybrané menu, žádné jídlo nemá cenu nebo žádný další den nemá hodiny výdeje). Pevné limity brání zneužití formuláře: nejvýš 50 porcí jednoho jídla a 200 v jedné objednávce,
+nejvýš 3 otevřené objednávky na jednu e-mailovou adresu (vydané, nevyzvednuté a zrušené se nepočítají) a nejvýš 5 objednávek
+za hodinu a 20 za den z jedné internetové adresy. Zákazníka nad limitem formulář požádá, ať vám zavolá. Stejná objednávka
+odeslaná znovu do 10 minut (stejný e-mail, jméno, poznámka, čas a jídla) zůstane jednou objednávkou.
+
 ## 8. Údaje o firmě
 
 **Nastavení → Firma:** obchodní firma, druh podniku, IČO, DIČ, adresa, telefon, **otevírací doba** (po řádcích, např.

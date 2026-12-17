@@ -21,6 +21,7 @@ final class SectionSettings
         'quotes' => ['Quotes', [['Settings', 'module=quotes&action=settings'], ['Price list set-up', 'module=quotes&action=setup']]],
         'applications' => ['Applications', [['Settings', 'module=applications&action=settings']]],
         'pipeline' => ['Pipeline', [['Stages', 'module=pipeline&action=stages']]],
+        'preorders' => ['Pre-orders', [['Settings', 'module=preorders#nastaveni']]],
         'bookings' => ['Bookings', [['Settings', 'module=bookings#booking-settings'], ['Services', 'module=bookings&action=services'], ['People', 'module=bookings&action=staff']]],
         'enquiries' => ['Enquiries', [['Writing assistant', 'module=enquiries#triage_assistant'], ['Saved replies', 'module=enquiries&action=saved_replies']]], // 3.49 A
         'whistleblowing' => ['Whistleblowing', [['Setup of the channel', 'module=whistleblowing#wb-setup']]],

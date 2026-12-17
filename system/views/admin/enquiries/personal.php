@@ -28,6 +28,8 @@
 <?php if ($counts['mail'] > 0): ?><li><?= e(t('E-mails in the outgoing queue: %d', $counts['mail'])) ?></li><?php endif ?>
 <?php if ($counts['testimonials'] > 0): ?><li><?= e(t('Testimonial requests: %d', $counts['testimonials'])) ?></li><?php endif ?>
 <?php if ($counts['bookings'] > 0): ?><li><?= e(t('Bookings of appointments: %d', $counts['bookings'])) ?> (<?= implode(', ', array_map(fn (array $r): string => '<a href="' . e($app->url('admin.php?module=bookings&action=detail&id=' . (int) $r['id'])) . '">#' . (int) $r['id'] . '</a>', $found['bookings'])) ?>)</li><?php endif ?>
+<?php if (($counts['preorders'] ?? 0) > 0): // 4.1.0: pre-orders for pickup (Core\Preorders); with the feature off the numbers as text
+    $preordersOff = !Kaleta\Core\Preorders::isOn($app->settings()); ?><li data-personal-preorders><?= e(t('Pre-orders for pickup: %d', $counts['preorders'])) ?> (<?= implode(', ', array_map(fn (array $o): string => $preordersOff ? '#' . e(Kaleta\Core\Preorders::number($o)) : '<a href="' . e($app->url('admin.php?module=preorders&action=detail&id=' . (int) $o['id'])) . '">#' . e(Kaleta\Core\Preorders::number($o)) . '</a>', $found['preorders'])) ?>)<?= $preordersOff ? ' ' . e(t('(section switched off)')) : '' ?></li><?php endif ?>
 <?php if (($counts['contacts'] ?? 0) > 0): // 3.28: the customer records (Core\Contacts); 3.48 review: with Customers off the numbers as text, never a link to a 403
     $contactsOff = Kaleta\Core\Inbox::switchedOff($app->settings(), 'contact'); ?><li data-personal-contacts><?= e(t('Customer records: %d', $counts['contacts'])) ?> (<?= implode(', ', array_map(fn (array $c): string => $contactsOff ? '#' . (int) $c['id'] : '<a href="' . e($app->url(Kaleta\Core\Contacts::adminPath((int) $c['id']))) . '">#' . (int) $c['id'] . '</a>', $found['contacts'])) ?>)<?= $contactsOff ? ' ' . e(t('(section switched off)')) : '' ?></li><?php endif ?>
 <?php if (($counts['quotes'] ?? 0) > 0): // 3.38: quotes (Core\QuoteDelivery) – numbers only, never an amount ?><li data-personal-quotes><?= e(t('Quotes: %d', $counts['quotes'])) ?> (<?= e(implode(', ', array_map(fn (array $q): string => Kaleta\Core\Quotes::label($q['number'], (int) $q['id']), $found['quotes']))) ?>) <span class="napoveda"><?= e(t('Erasing deletes their drafts and keeps a numbered quote without the person.')) ?></span></li><?php endif ?>
@@ -44,7 +46,7 @@ if ($linkedFiles > 0): // 3.49 B: the raw count, administrators only – the lin
 <form class="formular" method="post" action="<?= e($module->url('personal')) ?>" data-potvrdit="<?= e(t('Erase everything listed above for good? This cannot be undone.')) ?>">
 <?= $csrf ?><input type="hidden" name="email" value="<?= e($email) ?>">
 <div class="radek"><span></span><div><label><input type="checkbox" name="potvrzeno" value="1"> <?= e(t('I want to erase this data for good')) ?></label> <button class="navigace nebezpecne" name="provest" value="erase"><?= e(t('Erase')) ?></button>
-<span class="napoveda"><?= e(t('Enquiries with their attachments, the subscription (also in the connected mailing service), queued e-mails, testimonial requests and bookings are deleted. Backups keep older copies until they expire.')) ?></span></div></div>
+<span class="napoveda"><?= e(t('Enquiries with their attachments, the subscription (also in the connected mailing service), queued e-mails, testimonial requests, bookings and pre-orders are deleted. Backups keep older copies until they expire.')) ?></span></div></div>
 </form>
 <?php endif ?>
 <?php endif ?>

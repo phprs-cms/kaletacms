@@ -180,6 +180,20 @@ final class Settings
         'booking_pending_mail' => '',      // own text of the acknowledgement e-mail; empty = the built-in one (form of address and tone are yours)
         'booking_declined_mail' => '',     // own text of the decline e-mail; empty = the built-in one
         'booking_pending_thanks' => '',    // own thank-you message after a request; empty = the built-in one
+        'preorder_collection' => '',       // pre-orders for pickup (4.1.0, Core\Preorders): the slug of the collection that is the menu
+        'preorder_price_field' => 'cena',  // the number field of that collection that holds the price
+        'preorder_hours' => '',            // own pickup hours written like the opening hours; empty = the opening hours of the site
+        'preorder_slot_minutes' => '30',   // one pickup slot
+        'preorder_capacity' => '3',        // at most this many orders in one slot
+        'preorder_cutoff_time' => '23:59', // a day is orderable until this time on the day before
+        'preorder_horizon_days' => '14',   // how many days ahead
+        'preorder_payments' => 'card,qr,cash', // what the counter takes: card, qr, cash
+        'preorder_paused' => '0',          // 1 = the form takes no orders
+        'preorder_currency' => 'Kč',
+        'preorder_account' => '',          // IBAN for the QR payment at the counter; empty = no QR code
+        'preorder_kitchen_email' => '',    // the list of the day goes here after midnight; empty = none
+        'preorder_no_show_minutes' => '30', // an order not handed out this long after its slot is "not collected"
+        'preorder_list_sent' => '',        // the day the list last went out (the job)
         'health_token' => '',
         'alerts_enabled' => '1',       // alert e-mails when something breaks (2.8, Core\Alerts)
         'alerts_email' => '',          // where to; empty = the site e-mail
@@ -534,6 +548,8 @@ final class Settings
         'booking_pending_mail' => ['mcp' => true],
         'booking_declined_mail' => ['mcp' => true],
         'booking_pending_thanks' => ['mcp' => true],
+        // 4.1.0: the pre-order settings are set in Workspace → Pre-orders (checked there), not with update_settings
+        'preorder_list_sent' => ['lazy' => true],
         'site_key_secret' => ['secret' => true],
         'domain_watch' => ['lazy' => true],
         'extensions' => ['export' => true],

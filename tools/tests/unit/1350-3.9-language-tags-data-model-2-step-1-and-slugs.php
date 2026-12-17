@@ -42,9 +42,9 @@ foreach ($schemaTables39 as [, $table, $body]) {
         }
     }
 }
-check('[source-pin] 3.9: every language column is VARCHAR(35) CHARACTER SET ascii in schema.sql (21 of them: the 4.0 baseline holds what migrations 0083, 0095, 0114, 0119, 0123, 0137, 0138 and 0140 made)', [
+check('[source-pin] 3.9: every language column is VARCHAR(35) CHARACTER SET ascii in schema.sql (22 of them: the 4.0 baseline holds what migrations 0083, 0095, 0114, 0119, 0123, 0137, 0138 and 0140 made; 0149 adds ka_preorders)', [
     array_unique(array_values($languageColumns39)), count($languageColumns39), str_contains($schema39, 'CHAR(2)')],
-    [['VARCHAR(35) CHARACTER SET ascii'], 21, false]);
+    [['VARCHAR(35) CHARACTER SET ascii'], 22, false]);
 // 3.19: schema.sql has no global key any more (Core\Slug::switchEverywhere drops it on every site that can switch), only the
 // per-language one and a plain key on seo_link for the lookups in any version
 $plainKeys319 = ['stranky' => 'ix_stranky_seo', 'novinky' => 'ix_clanky_seo', 'kategorie' => 'ix_topic_seo', 'stitky' => 'ix_stitky_seo'];

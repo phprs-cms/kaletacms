@@ -36,6 +36,8 @@ final class Retention
             'zero' => 'inherit:enquiries', 'floor' => 0, 'feature' => 'poptavky', 'mcp' => false],
         'bookings' => ['label' => 'Bookings', 'setting' => '', 'follows' => 'enquiries', 'unit' => 'months', 'min' => 0, 'max' => 120,
             'zero' => 'keep', 'floor' => 0, 'feature' => 'bookings', 'then' => 'enquiries_expiry', 'mcp' => false],
+        'preorders' => ['label' => 'Pre-orders', 'setting' => '', 'follows' => 'enquiries', 'unit' => 'months', 'min' => 0, 'max' => 120,
+            'zero' => 'keep', 'floor' => 0, 'feature' => 'preorders', 'then' => 'enquiries_expiry', 'mcp' => false],
         'customers' => ['label' => 'Customers without activity', 'setting' => 'contacts_months', 'unit' => 'months', 'min' => 0, 'max' => 120,
             'zero' => 'keep', 'floor' => 0, 'feature' => 'customers', 'mcp' => false],
         'quotes' => ['label' => 'Quotes', 'setting' => 'quotes_months', 'unit' => 'months', 'min' => 0, 'max' => 120,
@@ -75,6 +77,7 @@ final class Retention
         'quote_valid_days' => 'how long a quote is valid for the customer',
         'quote_link_days' => 'how long the customer’s link works after the validity',
         'booking_horizon_days' => 'how far ahead visitors may book',
+        'preorder_horizon_days' => 'how many days ahead visitors may pre-order (4.1.0)',
         'fleet_uptime_days' => 'uptime days from the console (JSON)',
     ];
 
@@ -373,6 +376,7 @@ final class Retention
             'enquiries' => ['SELECT COUNT(*) FROM {poptavky} WHERE datum < ?', [$before]],
             'job_enquiries' => ($sources = Jobs::sources($db)) === [] ? null : ['SELECT COUNT(*) FROM {poptavky} WHERE datum < ? AND zdroj IN (' . implode(',', array_fill(0, count($sources), '?')) . ')', [$before, ...$sources]],
             'bookings' => ['SELECT COUNT(*) FROM {bookings} WHERE ends_at < ?', [$before]],
+            'preorders' => ['SELECT COUNT(*) FROM {preorders} WHERE pickup_day < ?', [substr($before, 0, 10)]],
             'customers' => ['SELECT COUNT(*) FROM {contacts} WHERE anonymised_at IS NULL AND COALESCE(last_activity_at, created_at) < ?', [$before]],
             'quotes' => ["SELECT COUNT(*) FROM {quotes} WHERE status <> 'draft' AND updated_at < ?", [$before]],
             'applications' => ['SELECT COUNT(*) FROM {applications} WHERE COALESCE(decided_at, last_activity_at) < ?', [$before]],

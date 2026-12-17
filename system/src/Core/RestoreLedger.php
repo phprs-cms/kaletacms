@@ -601,7 +601,7 @@ final class RestoreLedger
     {
         $queries = [
             'lost' => ['enquiries' => ['poptavky', 'datum', ''], 'applications' => ['applications', 'received_at', ''], 'bookings' => ['bookings', 'created_at', ''],
-                'subscribers' => ['odberatele', 'datum', ''], 'changes' => ['protokol', 'cas', '']],
+                'subscribers' => ['odberatele', 'datum', ''], 'changes' => ['protokol', 'cas', ''], 'preorders' => ['preorders', 'created_at', '']], // 4.1.0
             'kept' => ['erasures' => ['restore_ledger', 'created_at', "kind IN ('erased', '" . self::APPLICATION_DELETED . "')"], 'unsubscribes' => ['restore_ledger', 'created_at', "kind = 'unsubscribed'"]],
         ];
         $since = array_map(fn (?string $t): string => $t ?? '1000-01-01 00:00:00', $times);
@@ -635,6 +635,9 @@ final class RestoreLedger
             ? t('Since this backup, the restore loses %d enquiries, %d job applications, %d bookings, %d newsletter sign-ups and %d changes in the change log.',
                 $lost['enquiries'], $lost['applications'], $lost['bookings'], $lost['subscribers'], $lost['changes'])
             : t('It is not known when this backup was made: everything added to the site since then is lost, and every erasure and unsubscribe on record is applied again.');
+        if (($preview['known'] ?? true) && ($lost['preorders'] ?? 0) > 0) { // 4.1.0: orders whose customers will come to the counter
+            $text .= ' ' . t('It also loses %d pre-orders.', $lost['preorders']);
+        }
         $text .= ' ' . match ($origin) {
             'other' => t('The backup comes from another installation: its accounts, passwords and connections come back as they are in it.'),
             'unknown' => t('If the backup comes from this site, the restore keeps the sign-in security of today (revoked tokens and connections, blocked or removed accounts, changed passwords, roles and e-mails, two-step sign-in and passkeys).'),
