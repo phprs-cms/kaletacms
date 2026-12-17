@@ -115,7 +115,7 @@ final class PersonalData
         }
         try {
             $preorders = $db->all('SELECT id, pickup_day, pickup_time, status, name, email, phone, note, payment, food_total, packaging, paid_total, created_at, cancel_reason FROM {preorders} WHERE LOWER(email) = ? ORDER BY id', [$email]);
-            if ($preorders !== []) { // 4.0.14: the export shows what the person ordered, not only the totals
+            if ($preorders !== []) { // 4.1.0: the export shows what the person ordered, not only the totals
                 $dishes = [];
                 foreach ($db->all('SELECT preorder_id, name, price, quantity FROM {preorder_items} WHERE preorder_id IN (' . implode(',', array_map(fn (array $o): int => (int) $o['id'], $preorders)) . ') ORDER BY id') as $i) {
                     $dishes[(int) $i['preorder_id']][] = ['name' => $i['name'], 'price' => $i['price'], 'quantity' => (int) $i['quantity']];
@@ -155,7 +155,7 @@ final class PersonalData
             'mail' => $db->all('SELECT idp, predmet, vytvoreno, odeslano FROM {posta} WHERE LOWER(komu) = ? ORDER BY idp', [$email]),
             'testimonials' => $db->all('SELECT id, idp, created_at, used_at, item_id, consent FROM {testimonial_requests} WHERE LOWER(email) = ? ORDER BY id', [$email]),
             'bookings' => $bookings,
-            'preorders' => $preorders, // 4.0.14
+            'preorders' => $preorders, // 4.1.0
             'account' => $db->one('SELECT idu, jmeno, email FROM {uzivatele} WHERE LOWER(email) = ?', [$email]),
             'contacts' => self::contacts($db, $contactIds),
             // 3.34: the job applications (their attachment list is sealed – opening it needs the settings of the App)

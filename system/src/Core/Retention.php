@@ -77,7 +77,7 @@ final class Retention
         'quote_valid_days' => 'how long a quote is valid for the customer',
         'quote_link_days' => 'how long the customer’s link works after the validity',
         'booking_horizon_days' => 'how far ahead visitors may book',
-        'preorder_horizon_days' => 'how many days ahead visitors may pre-order (4.0.14)',
+        'preorder_horizon_days' => 'how many days ahead visitors may pre-order (4.1.0)',
         'fleet_uptime_days' => 'uptime days from the console (JSON)',
     ];
 

@@ -55,7 +55,7 @@ final class SiteImport
             => ['claude_instructions', 'claude_change_limit', 'claude_destructive', 'claude_apps_only', 'claude_protected_pages', 'booking_lead_hours', 'booking_horizon_days', 'booking_cancel_hours',
                 'agency_name', 'agency_url', 'agency_email', 'agency_phone', 'agency_logo', 'report_monthly', 'report_recipients', 'require_2fa', 'signin_passkey_only', 'auto_suspend',
                 'firewall_enabled', 'firewall_proxy', 'firewall_ips', 'firewall_countries', 'firewall_rate', 'firewall_probes'],
-        // 4.0.14: like the booking rules – the account for QR payments and the kitchen's e-mail are the live business's own
+        // 4.1.0: like the booking rules – the account for QR payments and the kitchen's e-mail are the live business's own
         'The pre-order settings: the menu, pickup hours and slots, the cut-off, payments, the account for QR payments and the kitchen e-mail (Workspace → Pre-orders)'
             => ['preorder_collection', 'preorder_price_field', 'preorder_hours', 'preorder_slot_minutes', 'preorder_capacity', 'preorder_cutoff_time', 'preorder_horizon_days',
                 'preorder_payments', 'preorder_paused', 'preorder_currency', 'preorder_account', 'preorder_kitchen_email', 'preorder_no_show_minutes'],

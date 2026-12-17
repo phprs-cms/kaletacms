@@ -1,4 +1,4 @@
--- 4.0.14: pre-orders for pickup (Core\Preorders). A visitor orders dishes of a collection (the menu) for a pickup time
+-- 4.1.0: pre-orders for pickup (Core\Preorders). A visitor orders dishes of a collection (the menu) for a pickup time
 -- on a later day and pays at the counter. Times are the clock on the wall of the site, like ka_bookings.
 CREATE TABLE IF NOT EXISTS ka_preorders (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,

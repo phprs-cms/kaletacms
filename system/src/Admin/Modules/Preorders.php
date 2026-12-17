@@ -10,7 +10,7 @@ use Kaleta\Core\Preorders as Core;
 use Kaleta\Core\Response;
 
 /**
- * Pre-orders for pickup (4.0.14, Core\Preorders) – the screen of the kitchen and the counter:
+ * Pre-orders for pickup (4.1.0, Core\Preorders) – the screen of the kitchen and the counter:
  *  - the day (?day=YYYY-MM-DD, today by default): the orders by pickup slot, what to make in total, the money of the day;
  *  - one order: start preparing / ready, hand out with the packaging and how the customer paid, not collected, cancel;
  *  - a print view of the day for the kitchen wall;

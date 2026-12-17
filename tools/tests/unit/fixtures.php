@@ -108,7 +108,7 @@ function unit_admin_parity(): array
             'service_delete' => 'admin: removing a service is the administrator’s decision; save_booking_service switches it off', 'staff' => $readOnly, 'staff_edit' => $readOnly, 'staff_save' => 'save_booking_staff', 'book_page' => 'create_page',
             'staff_delete' => 'admin: removing a person is the administrator’s decision; save_booking_staff switches them off', 'off_save' => 'save_booking_staff', 'off_delete' => 'save_booking_staff', 'settings' => 'update_settings',
             'staff_link' => 'admin: linking booking people to accounts by e-mail – user accounts are the administrator’s matter, the account of a person is not part of the published save_booking_staff schema'], // 3.49 B: "Link by e-mail" (review C8)
-        // 4.0.14: Pre-orders – the day and an order are reads; the counter's steps and the set-up stay with the people of the restaurant
+        // 4.1.0: Pre-orders – the day and an order are reads; the counter's steps and the set-up stay with the people of the restaurant
         'preorders' => ['list' => $readOnly, 'print' => $readOnly, 'detail' => $readOnly,
             'status' => 'admin: the kitchen moves an order through preparing and ready on its own screen – the state of the day is the staff’s',
             'hand' => 'admin: handing an order out records the packaging and the money taken at the counter – entered by the person who took it',

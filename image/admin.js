@@ -1696,7 +1696,7 @@
 	// The box of a record (views/admin/internal_files/box.php) needs no code of its own: "Link a file" is a choice by search
 	// above (data-pick="files", the answer's rows under "files"), and without this script a plain select.
 
-	/* ---------- 4.0.14: pre-orders ---------- */
+	/* ---------- 4.1.0: pre-orders ---------- */
 	// the hand-out shows the amount to charge as the packaging is typed: food + packaging, in the form of
 	// Core\Preorders::money() (no decimals for a whole amount, else two); the server's fallback is the food alone
 	document.querySelectorAll('form[data-preorder-hand]').forEach(function (form) {

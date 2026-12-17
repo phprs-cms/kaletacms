@@ -67,7 +67,7 @@ array_map('unlink', glob($i342Dir . '/*') ?: []);
 rmdir($i342Dir);
 
 // the section: Workspace, given explicitly (never a default of a level), site-neutral, never journaled
-check('3.42 A: the section Internal files – in Workspace after Bookings and Pre-orders (4.0.14), given only explicitly, never a default of a level, site-neutral; its tables are never journaled for undo', [
+check('3.42 A: the section Internal files – in Workspace after Bookings and Pre-orders (4.1.0), given only explicitly, never a default of a level, site-neutral; its tables are never journaled for undo', [
     Kaleta\Admin\Modules\InternalFiles::GROUP, Kaleta\Admin\Modules\InternalFiles::GRANTED_EXPLICITLY, Kaleta\Admin\Modules\InternalFiles::IDENT,
     in_array(InternalFiles::SECTION, Kaleta\Admin\Modules\Users::defaultModules(1), true), in_array(InternalFiles::SECTION, Kaleta\Admin\Modules\Users::defaultModules(0), true),
     in_array(InternalFiles::SECTION, Kaleta\Admin\Kernel::SITE_NEUTRAL_MODULES, true),

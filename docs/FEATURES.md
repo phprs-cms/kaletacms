@@ -492,7 +492,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   nikdy přes `decline()`. V databázi je `status = declined`, `cancelled_by = expired` (4.0.5 ten stav zná); co se ukazuje a počítá, bere
   `Booking::shownStatus()` / `SHOWN_STATUS` (administrace, časová osa zákazníka, měsíční přehled, výpis osobních údajů), MCP `list_bookings`
   a `get_contact` nechají uložený stav a přidají klíč `expired`. Filtr „odmítnuto“ v administraci uzavřené žádosti nevypisuje. Událost `booking.expired` je jedna na běh (počet a čísla). `propose()` čte stav znovu pod zámkem.
-- **Předobjednávky k vyzvednutí (4.0.14, funkce `preorders`, migrace 0149, `Core\Preorders`):** objednávky jídel z kolekce s menu
+- **Předobjednávky k vyzvednutí (4.1.0, funkce `preorders`, migrace 0149, `Core\Preorders`):** objednávky jídel z kolekce s menu
   (`preorder_collection`, pole s cenou `preorder_price_field`) na čas výdeje v dalších dnech, placené u pultu kartou, QR platbou
   nebo hotově. Prvek **Předobjednávka** (`predobjednavka`, `POST /_preorder`, antispam a CAPTCHA jako formulář); časy výdeje
   z hodin výdeje nebo otevírací doby a zavřených dnů, kapacita jednoho času hlídaná zámkem řádku `ka_preorder_slots`, uzávěrka

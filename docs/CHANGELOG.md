@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.14 – Pre-orders for pickup
+## 4.1.0 – Pre-orders for pickup
 
 **Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools and
 parameters as 4.0.13; results only gain keys: `find_personal_data` counts `preorders` under `found`, `processing_record`

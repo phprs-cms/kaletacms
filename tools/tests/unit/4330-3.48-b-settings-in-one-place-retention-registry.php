@@ -63,7 +63,7 @@ check('3.48 B1: effective() gives every cleanup the number it read before (all z
 // changes(): compared by the effective periods; a harsher change and its consequences
 $b348Changes = fn (array $stored, array $proposed): array => array_map(fn (array $c): string => $c['key'] . ':' . $c['from'] . '>' . $c['to'] . ($c['harsher'] ? ' harsher' : '') . ($c['consequence'] ? ' follows' : ''),
     Retention::changes($reportSettings($stored), $proposed));
-check('3.48 B1: changes() – job enquiries 12 → 0 (as enquiries again) is longer, 0 → 12 is harsher; enquiries 24 → 12 takes bookings, pre-orders (4.0.14) and the inheriting job period with it; anonymise → delete is harsher', [
+check('3.48 B1: changes() – job enquiries 12 → 0 (as enquiries again) is longer, 0 → 12 is harsher; enquiries 24 → 12 takes bookings, pre-orders (4.1.0) and the inheriting job period with it; anonymise → delete is harsher', [
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '12'], ['job_applications_months' => '0']),
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '0'], ['job_applications_months' => '12']),
     $b348Changes(['enquiries_months' => '24', 'job_applications_months' => '0'], ['enquiries_months' => '12']),

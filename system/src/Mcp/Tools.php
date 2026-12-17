@@ -536,7 +536,7 @@ final class Tools
         };
         // 3.11 (UX310-1): sample content of a starter site or a template first – placeholders and sample texts to replace
         // 4.0.1: a form that notifies nobody comes before everything else – the list is cut to Check::MAX
-        // 4.0.14: a Pre-order element before the feature is ready is an empty spot on the site – Claude cannot set it up
+        // 4.1.0: a Pre-order element before the feature is ready is an empty spot on the site – Claude cannot set it up
         $findings = array_slice([...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), ...\Kaleta\Builder\Check::preorders($this->app, $build, is_string($target['radek']['jazyk'] ?? null) ? $target['radek']['jazyk'] : ''),
             ...($news ? \Kaleta\Builder\Check::newsWrapper($build) : []),
             ...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),

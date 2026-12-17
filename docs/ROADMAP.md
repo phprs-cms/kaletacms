@@ -10,10 +10,15 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 |---|---|
 | 4.0.x | Improvements of what Kaleta already does, in small releases: the move from 3.61 to 4.0 and the updates themselves, enquiries and mail that never get lost silently, everyday work in the administration, building and moving sites, the public site. And a clean-up of the code that only guarded against databases older than 4.0's starting point: every 4.0 site has those tables and columns, so the guards go step by step. A guard that also hid real database errors as “nothing there” now lets them show: since 4.0.11 in the administration, the Claude tools and the background jobs (a status chip or card logs the error and stays), the public website next. |
 | 4.0.14 | Geocoding of store addresses: positions for the stores of a collection found from their addresses, so the store map needs no coordinates typed in (decided on 16 December 2026). Also left from 4.0.13: a background image of a draft class that only a Collection list's group fields use goes public with the look. |
-| 4.1 | The unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
+| 4.1 | **4.1.0: pre-orders for pickup** (feature `preorders`, migration 0149; decided on 17 December 2026). Later in 4.1: the unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
 
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for
 it.
+
+## Decisions of 17 December 2026
+
+- **Pre-orders for pickup ship as 4.1.0**, not as a 4.0.x patch: a new feature with its own tables is a minor
+  release under the [release policy](RELEASE-POLICY.md). Geocoding stays 4.0.14.
 
 ## Decisions of 16 December 2026
 

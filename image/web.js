@@ -550,7 +550,7 @@
 		});
 	});
 	// the values are kept only by the visitor's browser (sessionStorage) and disappear after a successful submit; nothing is written to the URL
-	// 4.0.14: the same for the Pre-order (its key starts with ka-formular- too, so a sent order clears it like a sent form)
+	// 4.1.0: the same for the Pre-order (its key starts with ka-formular- too, so a sent order clears it like a sent form)
 	function keepValues(f, key, kept) {
 		var wait = f.querySelector('input[data-cekat]');
 		f.addEventListener('submit', function (e) {
@@ -1227,7 +1227,7 @@
 	});
 })();
 
-// Pre-order (4.0.14, Builder\Elements\Preorder): the food adds up as the visitor types the portions; the form works without it
+// Pre-order (4.1.0, Builder\Elements\Preorder): the food adds up as the visitor types the portions; the form works without it
 (function () {
 	document.querySelectorAll('form[data-predobjednavka]').forEach(function (form) {
 		var total = form.querySelector('[data-predobjednavka-souhrn] output');

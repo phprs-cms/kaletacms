@@ -1,6 +1,6 @@
 <?php
 /**
- * Pre-orders of one day for the kitchen wall (4.0.14): what to make, then the orders by pickup time. Printed from the
+ * Pre-orders of one day for the kitchen wall (4.1.0): what to make, then the orders by pickup time. Printed from the
  * browser – the administration's header and menu are not printed (image/admin.css).
  *
  * @var Kaleta\Core\App $app

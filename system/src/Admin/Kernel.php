@@ -50,7 +50,7 @@ final class Kernel
         Modules\Quotes::class, // 3.38: quotes and internal prices, after the Pipeline (the feature "quotes", given only explicitly)
         Modules\Applications::class, // 3.34: job applications apart from enquiries (the feature "applications", given only explicitly)
         Modules\Bookings::class,
-        Modules\Preorders::class, // 4.0.14
+        Modules\Preorders::class, // 4.1.0
         Modules\InternalFiles::class, // 3.42: the team's document library, never public (given only explicitly)
         Modules\Appearance::class,
         Modules\SiteParts::class,
@@ -152,7 +152,7 @@ final class Kernel
         'popups' => self::BUILDER_NEUTRAL,
         'parts' => self::BUILDER_NEUTRAL,
         'bookings' => ['anonymise'], // the person is removed, the booking keeps its time – the free times on the site stay
-        'preorders' => ['status', 'hand', 'noshow', 'cancel'], // 4.0.14: the counter's work – a page with the Pre-order element is never cached
+        'preorders' => ['status', 'hand', 'noshow', 'cancel'], // 4.1.0: the counter's work – a page with the Pre-order element is never cached
         'redirects' => ['ignore', 'ignore_all', 'clear'], // the list of addresses not found
         'users' => ['password_link', 'reactivate', 'revoke_connection'], // a saved or deleted account changes author names
         'whistleblowing' => ['detail', 'reply', 'status', 'attachment'], // the reports; the channel's setup and footer link are public

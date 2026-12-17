@@ -204,7 +204,7 @@ final class Check
     }
 
     /**
-     * 4.0.14: a Pre-order element shows nothing on the site until the feature is ready – the feature on, the menu chosen
+     * 4.1.0: a Pre-order element shows nothing on the site until the feature is ready – the feature on, the menu chosen
      * (an administrator does it in Workspace → Pre-orders, never over MCP), a dish with a price and a pickup time. The
      * builder and Claude would otherwise publish a page with an empty spot. One finding for the first such element.
      *

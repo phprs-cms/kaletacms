@@ -10,7 +10,7 @@ use Kaleta\Core\Antispam;
 use Kaleta\Core\Preorders;
 
 /**
- * A pre-order for pickup (4.0.14, Core\Preorders): the dishes of the menu collection with how many of each, the day and
+ * A pre-order for pickup (4.1.0, Core\Preorders): the dishes of the menu collection with how many of each, the day and
  * the half hour of pickup with the free places, the contact and how the customer will pay at the counter. Sent to
  * /_preorder (Front\Preorder).
  *

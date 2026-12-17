@@ -19,7 +19,7 @@ check('3.50 N169: s3Gone – only a 404 that says NoSuchKey; NoSuchBucket, Acces
 $a522Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
 $a522Pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 (new ReflectionProperty($a522Db, 'pdo'))->setValue($a522Db, $a522Pdo);
-foreach (['poptavky' => 'idp INTEGER, email TEXT, data TEXT', 'odberatele' => 'ido INTEGER, email TEXT', 'contacts' => 'id INTEGER, email TEXT', 'bookings' => 'id INTEGER, email TEXT', 'preorders' => 'id INTEGER, email TEXT', // 4.0.14
+foreach (['poptavky' => 'idp INTEGER, email TEXT, data TEXT', 'odberatele' => 'ido INTEGER, email TEXT', 'contacts' => 'id INTEGER, email TEXT', 'bookings' => 'id INTEGER, email TEXT', 'preorders' => 'id INTEGER, email TEXT', // 4.1.0
     'testimonial_requests' => 'id INTEGER, email TEXT', 'posta' => 'idp INTEGER, komu TEXT', 'applications' => 'id INTEGER, email TEXT', 'quotes' => 'id INTEGER, customer_email TEXT',
     'contact_activities' => 'id INTEGER, merged_email TEXT, kind TEXT, text TEXT', 'webhook_deliveries' => 'id INTEGER, body TEXT', 'connector_queue' => 'id INTEGER, payload TEXT'] as $a522Table => $a522Columns) {
     $a522Pdo->exec('CREATE TABLE ka_' . $a522Table . ' (' . $a522Columns . ')');

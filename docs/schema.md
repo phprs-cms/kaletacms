@@ -2386,7 +2386,7 @@ Keys: `PRIMARY KEY (id)`; `UNIQUE KEY ux_restore_ledger (kind, hash)`.
 
 ## ka_preorders
 
-Pre-orders for pickup (4.0.14, Core\Preorders, migration 0149).
+Pre-orders for pickup (4.1.0, Core\Preorders, migration 0149).
 
 | Column | English | Type | Note |
 |---|---|---|---|

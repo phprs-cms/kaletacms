@@ -2199,7 +2199,7 @@ CREATE TABLE ka_restore_ledger (
     UNIQUE KEY ux_restore_ledger (kind, hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
--- Pre-orders for pickup (4.0.14, Core\Preorders, migration 0149).
+-- Pre-orders for pickup (4.1.0, Core\Preorders, migration 0149).
 CREATE TABLE ka_preorders (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     pickup_day    DATE NOT NULL,                                       -- site time zone

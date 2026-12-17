@@ -1,6 +1,6 @@
 <?php
 /**
- * Pre-orders (4.0.14): one day for the kitchen and the counter – the slots with their orders, what to make, the money.
+ * Pre-orders (4.1.0): one day for the kitchen and the counter – the slots with their orders, what to make, the money.
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Preorders $module

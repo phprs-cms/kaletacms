@@ -180,7 +180,7 @@ final class TimeZoneConversion
         // opening hours exceptions (holidays), appointments, days off and proposed times: a 10:00 appointment stays at 10:00
         'hours_exceptions' => ['date_from', 'date_to'],
         'bookings' => ['starts_at', 'ends_at'],
-        'preorders' => ['pickup_day'], 'preorder_slots' => ['pickup_day'], // 4.0.14: the day of pickup at the counter (and its locking row)
+        'preorders' => ['pickup_day'], 'preorder_slots' => ['pickup_day'], // 4.1.0: the day of pickup at the counter (and its locking row)
         'interviews' => ['starts_at', 'ends_at'], 'interview_people' => ['reminded_for'], // 4.0.8: reminded_for is a copy of starts_at
         'booking_off' => ['off_from', 'off_to'],
         'booking_proposals' => ['starts_at', 'ends_at'],

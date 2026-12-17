@@ -598,7 +598,7 @@ final class Backup
     }
 
     /**
-     * 4.0.14: pre-orders taken since the last backup – customers order over a weekend while nobody works in the
+     * 4.1.0: pre-orders taken since the last backup – customers order over a weekend while nobody works in the
      * administration; false before migration 0149 (no table yet).
      */
     private static function newPreorders(Db $db, string $since): bool
