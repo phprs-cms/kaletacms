@@ -106,3 +106,61 @@ if (extension_loaded('pdo_sqlite')) {
     check('4.0.14 Preorders::lines – one dish written twice still at most MAX_QUANTITY pieces; the total of the lines', [
         array_column(Preorders::lines($u6740App, ['1' => 40, '001' => 40]), 'quantity'), Preorders::foodTotal($u6740Lines)], [[Preorders::MAX_QUANTITY], '522.05']);
 }
+
+/* ---------- 4.0.14 review (UX): the admin texts are translated, also the flash messages that only reach t() in the layout ---------- */
+// the 13 flash and history texts were English in a Czech administration because the dictionary checks see only t('…'):
+// here every t('…'), every text of a $this->back(…)/$this->error(…) call (a ternary too) of the module and its views, the
+// errors hand() returns and the labels of STATUSES and PAYMENTS must be in admin-cs, admin-de and admin-es
+$u6740AdminTexts = [];
+foreach ([KALETA_SYSTEM . '/src/Admin/Modules/Preorders.php', ...glob(KALETA_SYSTEM . '/views/admin/preorders/*.php') ?: []] as $u6740File) {
+    $u6740Code = (string) file_get_contents($u6740File);
+    preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)*)'/u", $u6740Code, $u6740Match);
+    foreach ($u6740Match[1] as $u6740Text) {
+        $u6740AdminTexts[stripslashes($u6740Text)] = basename($u6740File);
+    }
+    $u6740Tokens = token_get_all($u6740Code);
+    $u6740InCall = false;
+    foreach ($u6740Tokens as $u6740I => $u6740Token) {
+        if (is_array($u6740Token) && $u6740Token[0] === T_STRING && in_array($u6740Token[1], ['back', 'error'], true) && is_array($u6740Tokens[$u6740I - 1] ?? null) && $u6740Tokens[$u6740I - 1][0] === T_OBJECT_OPERATOR) {
+            $u6740InCall = true;
+        } elseif ($u6740Token === ';') {
+            $u6740InCall = false;
+        } elseif ($u6740InCall && is_array($u6740Token) && $u6740Token[0] === T_CONSTANT_ENCAPSED_STRING && str_contains($u6740Token[1], ' ')) {
+            $u6740AdminTexts[stripslashes(substr($u6740Token[1], 1, -1))] = basename($u6740File); // a message, not an action name or a flash type
+        }
+    }
+}
+preg_match('/function hand\(.*?\n    \}/s', (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Preorders.php'), $u6740Hand);
+preg_match_all("/return '([^']+)';/", $u6740Hand[0] ?? '', $u6740Match);
+foreach ([...$u6740Match[1], ...array_values(Preorders::STATUSES), ...array_values(Preorders::PAYMENTS)] as $u6740Text) {
+    $u6740AdminTexts[$u6740Text] ??= 'Core\Preorders';
+}
+$u6740AdminGaps = [];
+foreach (['cs', 'de', 'es'] as $u6740Code) {
+    $u6740Dictionary = require KALETA_SYSTEM . '/jazyky/admin-' . $u6740Code . '.php';
+    foreach ($u6740AdminTexts as $u6740Text => $u6740From) {
+        if (!isset($u6740Dictionary[$u6740Text]) && !($u6740Code === 'cs' && $u6740Text === 'Menu')) { // "Menu" is the same in Czech
+            $u6740AdminGaps[] = 'admin-' . $u6740Code . '.php missing (' . $u6740From . '): ' . $u6740Text;
+        }
+    }
+}
+check('4.0.14 review: the pre-order admin texts, flash messages and the errors of the hand-out are in admin-cs, admin-de and admin-es', [count($u6740AdminTexts) > 60, array_slice($u6740AdminGaps, 0, 5)], [true, []]);
+
+// the Czech wording of the counter: the status is not the button, a portion is not a piece, a count is "Objednávky: 3"
+$u6740Cs = require KALETA_SYSTEM . '/jazyky/admin-cs.php';
+$u6740SiteCs = require KALETA_SYSTEM . '/jazyky/cs.php';
+check('4.0.14 review: Czech statuses differ from the buttons; portions, not pieces; payments read "Kartou / QR platbou / Hotově"; the customer asks for "vyzvednutí"', [
+    array_map(fn (string $label): string => $u6740Cs[$label] ?? $label, Preorders::STATUSES), $u6740Cs['Mark as ready'] ?? '', $u6740Cs['Back to received'] ?? '',
+    $u6740Cs['Portions'] ?? '', $u6740SiteCs['Portions of %s'] ?? '', array_map(fn (string $label): string => $u6740SiteCs[$label] ?? $label, Preorders::PAYMENTS),
+    $u6740Cs['Orders: %d'] ?? '', $u6740SiteCs['Day and pickup time'] ?? '', $u6740SiteCs['Payment at pickup'] ?? ''],
+    [['new' => 'Přijato', 'preparing' => 'Připravuje se', 'ready' => 'Připraveno k výdeji', 'handed' => 'Vydáno', 'no_show' => 'Nevyzvednuto', 'cancelled' => 'Zrušeno'], 'Hotovo', 'Vrátit mezi přijaté',
+        'Porce', 'Počet porcí: %s', ['card' => 'Kartou', 'qr' => 'QR platbou', 'cash' => 'Hotově'], 'Objednávky: %d', 'Den a čas vyzvednutí', 'Platba při vyzvednutí']);
+
+// the public form: a visible keyboard focus on the hidden slot radios, the privacy link styled without a Form on the page;
+// the running total (hidden until image/web.js fills it in the same form as money()) and the values kept after a refusal
+// (data-obnovit + the keeper of web.js) are scripts, checked in the browser
+$u6740Settings = unit_settings_over_defaults([]);
+check('4.0.14 review: the Pre-order element – focus ring on the hidden slot radios, its own privacy link style; money with two decimals or none', [
+    str_contains(PreorderElement::baseCss(), ':where(.ka-predobjednavka-casy) label:has(:focus-visible) { outline:'), str_contains(PreorderElement::baseCss(), '.ka-predobjednavka .ka-pole-zasady {'),
+    Preorders::money(89.5, $u6740Settings), Preorders::money(1480, $u6740Settings)],
+    [true, true, "89,50\u{a0}Kč", "1\u{a0}480\u{a0}Kč"]);
