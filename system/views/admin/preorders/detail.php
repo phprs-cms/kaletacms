@@ -71,6 +71,8 @@ $handForm = function (string $button, string $confirm = '') use ($module, $csrf,
 <?php foreach ($o['items'] as $i): ?>
 <tr><td><?= e((string) $i['name']) ?></td><td><strong><?= (int) $i['quantity'] ?>×</strong></td><td><?= e($money((float) $i['price'] * (int) $i['quantity'])) ?></td></tr>
 <?php endforeach ?>
+</tbody>
+<tfoot>
 <tr><th scope="row" colspan="2"><?= e(t('Food')) ?></th><td><strong><?= e($money($o['food_total'])) ?></strong></td></tr>
 <?php if ($o['status'] === 'handed'): ?>
 <tr><th scope="row" colspan="2"><?= e(t('Packaging')) ?></th><td><?= e($money($o['packaging'])) ?></td></tr>
@@ -79,7 +81,7 @@ $handForm = function (string $button, string $confirm = '') use ($module, $csrf,
 <tr><th scope="row" colspan="2"><?= e(t('Packaging')) ?></th><td><?= $counted ? e($money($o['packaging'])) : '<span class="napoveda">' . e(t('not counted yet')) . '</span>' ?></td></tr>
 <tr><th scope="row" colspan="2"><?= e(t('To pay')) ?></th><td><strong><?= e($money(Preorders::toPay($o))) ?></strong></td></tr>
 <?php endif ?>
-</tbody></table></div>
+</tfoot></table></div>
 <?php if ($waiting): ?>
 <div class="navigace-radek">
 <?php foreach (['new' => t('Back to received'), 'preparing' => t('Start preparing'), 'ready' => t('Mark as ready')] as $status => $label): if ($status === $o['status']) { continue; } ?>
