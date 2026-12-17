@@ -17,7 +17,7 @@ it.
 ## Decisions of 16 December 2026
 
 - **Geocoding of store addresses is planned for 4.0.14**, not 4.0.13. 4.0.13 imports positions that a file already has.
-  Released in 4.0.14 (17 December 2026), together with what 4.0.13 left: a class used only by a Collection list's group
+  Released in 4.0.14 (18 December 2026), together with what 4.0.13 left: a class used only by a Collection list's group
   fields now goes public with its background image – see the [changelog](CHANGELOG.md).
 - **3.61 is no longer supported.** Sites on 3.x update to 4.0.
 

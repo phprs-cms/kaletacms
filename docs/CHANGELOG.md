@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.0.14 – positions of stores found from their addresses (17 December 2026)
+## 4.0.14 – positions of stores found from their addresses (18 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** one new tool, `geocode_collection_items` (a full connection only;
 it is offered on demand, so it adds nothing to the focused tool sets); every existing tool keeps its parameters, keys and
