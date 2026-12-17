@@ -1698,7 +1698,8 @@
 
 	/* ---------- 4.1.0: pre-orders ---------- */
 	// the hand-out shows the amount to charge as the packaging is typed: food + packaging, in the form of
-	// Core\Preorders::money() (no decimals for a whole amount, else two); the server's fallback is the food alone
+	// Core\Preorders::money() (no decimals for a whole amount, else two); the field starts with the packaging saved ahead
+	// and the server's fallback is Core\Preorders::toPay() (the food and that packaging)
 	document.querySelectorAll('form[data-preorder-hand]').forEach(function (form) {
 		var field = form.querySelector('[name="obaly"]'), out = form.querySelector('output');
 		if (!field || !out) { return; }

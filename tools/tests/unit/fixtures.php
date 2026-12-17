@@ -111,6 +111,7 @@ function unit_admin_parity(): array
         // 4.1.0: Pre-orders – the day and an order are reads; the counter's steps and the set-up stay with the people of the restaurant
         'preorders' => ['list' => $readOnly, 'print' => $readOnly, 'detail' => $readOnly,
             'status' => 'admin: the kitchen moves an order through preparing and ready on its own screen – the state of the day is the staff’s',
+            'packaging' => 'admin: the counter saves the packaging before the hand-out so the QR code asks for the whole amount – entered by the person who counts it',
             'hand' => 'admin: handing an order out records the packaging and the money taken at the counter – entered by the person who took it',
             'noshow' => 'admin: the counter marks an order not collected; the hourly job "preorders" does it by itself after the slot',
             'cancel' => 'admin: cancelling a pre-order e-mails the customer – a person of the restaurant decides it',

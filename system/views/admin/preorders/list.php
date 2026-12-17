@@ -58,13 +58,13 @@ $today = Kaleta\Core\Clock::today();
 <?php $active = array_filter($rows, fn (array $o): bool => $o['status'] !== 'cancelled'); ?>
 <h3 class="predobjednavky-slot"><?= e($time) ?> <span class="smltxt"><?= count($active) ?>/<?= $capacity ?></span></h3>
 <div class="tab-obal"><table class="vypis">
-<thead><tr><th scope="col"><?= e(t('Pre-order')) ?></th><th scope="col"><?= e(t('Dishes')) ?></th><th scope="col"><?= e(t('Price')) ?></th><th scope="col"><?= e(t('Status')) ?></th></tr></thead>
+<thead><tr><th scope="col"><?= e(t('Pre-order')) ?></th><th scope="col"><?= e(t('Dishes')) ?></th><th scope="col"><?= e(t('To pay')) ?></th><th scope="col"><?= e(t('Status')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($rows as $o): ?>
 <tr<?= in_array($o['status'], Preorders::KITCHEN_STATUSES, true) ? ' class="nevydany"' : '' /* the stripe: still to hand out */ ?>>
 	<td><a href="<?= e($module->url('detail', ['id' => (int) $o['id']])) ?>"><strong>#<?= e(Preorders::number($o)) ?></strong></a><br><span class="smltxt"><?= e((string) $o['name']) ?></span></td>
 	<td><?= implode('<br>', array_map(fn (array $i): string => (int) $i['quantity'] . '× ' . e((string) $i['name']), $o['items'])) ?><?= (string) $o['note'] !== '' ? '<br><span class="stitek stitek-koncept">' . e((string) $o['note']) . '</span>' : '' ?></td>
-	<td><?= e($money($o['food_total'])) ?><br><span class="smltxt"><?= e(t(Preorders::PAYMENTS[$o['payment']] ?? '')) ?></span></td>
+	<td><?= e($money(Preorders::toPay($o))) /* to pay: the food and the saved packaging; handed out = what was paid */ ?><br><span class="smltxt"><?= e(t(Preorders::PAYMENTS[($o['status'] === 'handed' ? $o['paid_by'] : $o['payment'])] ?? '')) ?><?= $o['packaging'] !== null && (float) $o['packaging'] > 0 ? ' · ' . e(t('with packaging %s', $money($o['packaging']))) : '' ?></span></td>
 	<td><span class="stitek" data-preorder-status="<?= e((string) $o['status']) ?>"><?= e(t(Preorders::STATUSES[$o['status']] ?? $o['status'])) ?></span>
 <?php $nextStatus = ['new' => 'preparing', 'preparing' => 'ready'][$o['status']] ?? null; ?>
 <?php if ($nextStatus !== null): ?>

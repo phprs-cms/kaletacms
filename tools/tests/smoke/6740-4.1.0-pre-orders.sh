@@ -37,6 +37,22 @@ case "$(p6740_order --data-urlencode "slot=2026-12-32 11:00" -d email=d-6740@exa
 case "$(p6740_order --data-urlencode "slot=$P6740_DAY 11:30" -d email=e-6740@example.cz -d "items[$P6740_ITEM]=50" -d "items[0$P6740_ITEM]=50" -d "items[00$P6740_ITEM]=50" -d "items[000$P6740_ITEM]=50" -d "items[0000$P6740_ITEM]=50")" in
   *result=ok*) expect "4.1.0 pre-order: one dish written five ways is one line of at most 50 pieces" "$(sq "SELECT CONCAT(COUNT(*), '|', MAX(quantity)) FROM ka_preorder_items i JOIN ka_preorders o ON o.id = i.preorder_id WHERE o.email = 'e-6740@example.cz'")" "1|50";;
   *) echo "  CHYBA  4.1.0 pre-order: the order with one dish written five ways"; ERRORS=$((ERRORS+1));; esac
+# the packaging saved before the hand-out (the owner's request): it goes into the QR code and the amount to pay, the order keeps
+# its status; the hand-out starts from it and records food + packaging; once handed out it cannot be changed any more
+P6740_ID=$(sq "SELECT id FROM ka_preorders WHERE email = 'a-6740@example.cz'")
+p6740_admin() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=preorders&action=$1" -d "_csrf=$TOKEN" -d "id=${P6740_ID:-0}" "${@:2}"; }
+p6740_admin packaging -d obaly=12,50
+expect "4.1.0 pre-order: the packaging is saved ahead, the order keeps its status, the step is in its history" \
+  "$(sq "SELECT CONCAT(packaging, '|', status, '|', (SELECT COUNT(*) FROM ka_preorder_log WHERE preorder_id = ${P6740_ID:-0} AND action = 'packaging')) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "12.50|new|1"
+p6740_admin packaging -d obaly=abc
+expect "4.1.0 pre-order: a packaging that is not an amount changes nothing" "$(sq "SELECT packaging FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "12.50"
+curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=preorders&action=detail&id=${P6740_ID:-0}"
+grep -q 'id="obaly" name="obaly" inputmode="decimal" maxlength="10" value="12.5"' "$WORK/response" && grep -q 'id="obaly-predem" name="obaly" inputmode="decimal" maxlength="10" value="12.5"' "$WORK/response" \
+  && echo "  ok     4.1.0 pre-order: the detail shows the saved packaging and the hand-out starts from it" || { echo "  CHYBA  4.1.0 pre-order: the hand-out is not pre-filled with the saved packaging"; ERRORS=$((ERRORS+1)); }
+p6740_admin hand -d obaly=12,50 -d platba=cash
+p6740_admin packaging -d obaly=99
+expect "4.1.0 pre-order: handed out = food + packaging under the method, the packaging no longer changes" \
+  "$(sq "SELECT CONCAT(status, '|', packaging, '|', paid_total, '|', paid_by) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "handed|12.50|190.50|cash"
 # clean up: the orders, the page, the menu and the settings of this section
 sq "DELETE i FROM ka_preorder_items i JOIN ka_preorders o ON o.id = i.preorder_id WHERE o.email LIKE '%-6740@example.cz'; DELETE l FROM ka_preorder_log l JOIN ka_preorders o ON o.id = l.preorder_id WHERE o.email LIKE '%-6740@example.cz';
   DELETE FROM ka_preorders WHERE email LIKE '%-6740@example.cz'; DELETE FROM ka_preorder_slots WHERE pickup_day = '$P6740_DAY'; DELETE FROM ka_kontrola_ip WHERE typ = 'predobjednavka';

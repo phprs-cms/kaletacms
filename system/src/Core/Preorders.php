@@ -605,6 +605,7 @@ final class Preorders
 
     /**
      * The numbers of a day: orders, handed out, food by chosen payment, what was taken by each method (packaging included).
+     * Packaging counts only for orders handed out: one saved ahead for the QR code is not money taken yet.
      *
      * @param list<array<string, mixed>> $orders ofDay()
      * @return array{orders: int, handed: int, food: float, chosen: array<string, float>, taken: array<string, float>, packaging: float}
@@ -682,8 +683,8 @@ final class Preorders
         if (!isset(self::PAYMENTS[$paidBy])) {
             return 'Choose how the customer paid.';
         }
-        $amount = self::price($packaging);
-        if ($amount < 0 || $amount > 100000 || (trim($packaging) !== '' && !is_numeric(str_replace([' ', "\u{a0}", ','], ['', '', '.'], $packaging)))) {
+        $amount = self::packagingAmount($packaging);
+        if ($amount === null) {
             return 'Enter the packaging as an amount, for example 45.';
         }
         $paid = (float) $order['food_total'] + $amount;
@@ -696,6 +697,46 @@ final class Preorders
         self::log($app, (int) $order['id'], 'handed', $paidBy . ' ' . number_format($paid, 2, '.', ''));
 
         return null;
+    }
+
+    /** The packaging as typed at the counter ("45", "12,50", empty = 0), or null when it is not an amount of 0–100 000. */
+    private static function packagingAmount(string $packaging): ?float
+    {
+        $amount = self::price($packaging);
+        if ($amount < 0 || $amount > 100000 || (trim($packaging) !== '' && !is_numeric(str_replace([' ', "\u{a0}", ','], ['', '', '.'], $packaging)))) {
+            return null;
+        }
+
+        return $amount;
+    }
+
+    /** The packaging saved before the hand-out (into the QR code), empty = not counted yet; the status stays. Null or why not. */
+    public static function savePackaging(App $app, array $order, string $packaging): ?string
+    {
+        $open = [...self::KITCHEN_STATUSES, 'no_show'];
+        if (!in_array($order['status'], $open, true)) {
+            return 'The packaging can be changed only before the order is handed out.';
+        }
+        $amount = trim($packaging) === '' ? null : self::packagingAmount($packaging);
+        if (trim($packaging) !== '' && $amount === null) {
+            return 'Enter the packaging as an amount, for example 45.';
+        }
+        $value = $amount === null ? null : number_format($amount, 2, '.', '');
+        $marks = implode(', ', array_fill(0, count($open), '?'));
+        $done = $app->db()->run("UPDATE {preorders} SET packaging = ?, updated_at = ? WHERE id = ? AND status IN ($marks)", [$value, Clock::now(), (int) $order['id'], ...$open])->rowCount() > 0;
+        // MySQL counts only changed rows: the same amount saved again within a second is no change, not a refusal
+        if (!$done && !in_array($app->db()->value('SELECT status FROM {preorders} WHERE id = ?', [(int) $order['id']]), $open, true)) {
+            return 'The order changed in the meantime. Open it again.';
+        }
+        self::log($app, (int) $order['id'], 'packaging', $value ?? '');
+
+        return null;
+    }
+
+    /** What the customer pays: what was paid once handed out, before that the food and the saved packaging (none counted = 0). */
+    public static function toPay(array $order): float
+    {
+        return $order['status'] === 'handed' && $order['paid_total'] !== null ? (float) $order['paid_total'] : round((float) $order['food_total'] + (float) ($order['packaging'] ?? 0), 2);
     }
 
     /** Marks a running order as not collected (the counter, or the job after the slot). */

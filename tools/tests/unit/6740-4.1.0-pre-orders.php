@@ -65,6 +65,20 @@ check('4.1.0 Preorders::prepList and totals – what to make without cancelled a
     [$u6740Totals['orders'], $u6740Totals['handed'], $u6740Totals['food'], $u6740Totals['chosen'], $u6740Totals['taken'], $u6740Totals['packaging']]],
     [[['name' => 'Roll', 'quantity' => 3, 'handed' => 0], ['name' => 'Soup', 'quantity' => 3, 'handed' => 2]],
         [3, 1, 180.0, ['card' => 100.0, 'qr' => 50.0, 'cash' => 30.0], ['card' => 0.0, 'qr' => 0.0, 'cash' => 120.0], 20.0]]);
+// the packaging saved before the hand-out (the owner's request): the QR code asks for the food and that packaging, a
+// packaging not counted yet (NULL) is none; handed out, the amount is what was paid
+$u6740Ready = ['id' => 42, 'status' => 'ready', 'food_total' => '450.00', 'packaging' => '45.00', 'paid_total' => null];
+check('4.1.0 Preorders::toPay and the QR code – food + saved packaging, NULL packaging = the food alone, handed out = what was paid', [
+    Preorders::toPay($u6740Ready), Preorders::toPay(['packaging' => null] + $u6740Ready), Preorders::toPay(['packaging' => '0.00'] + $u6740Ready),
+    Preorders::toPay(['status' => 'no_show', 'packaging' => '12.50'] + $u6740Ready), Preorders::toPay(['status' => 'handed', 'packaging' => '30.00', 'paid_total' => '480.00'] + $u6740Ready),
+    Preorders::qrPayment($u6740Crowns, $u6740Ready, Preorders::toPay($u6740Ready))],
+    [495.0, 450.0, 450.0, 462.5, 480.0, 'SPD*1.0*ACC:CZ6508000000192000145399*AM:495.00*CC:CZK*X-VS:42*MSG:0042']);
+// a packaging saved on an order still waiting is not money of the day: only what was handed out counts, by how it was paid
+$u6740Saved = Preorders::totals([...$u6740Day, ['status' => 'ready', 'payment' => 'qr', 'paid_by' => null, 'food_total' => '40.00', 'paid_total' => null, 'packaging' => '15.00', 'items' => []],
+    ['status' => 'handed', 'payment' => 'qr', 'paid_by' => 'qr', 'food_total' => '60.00', 'paid_total' => '70.00', 'packaging' => '10.00', 'items' => []]]);
+check('4.1.0 Preorders::totals – a packaging saved on a waiting order is not taken yet; taken by method = food + packaging of the handed orders', [
+    $u6740Saved['taken'], $u6740Saved['packaging'], $u6740Saved['handed'], array_sum($u6740Saved['taken'])],
+    [['card' => 0.0, 'qr' => 70.0, 'cash' => 120.0], 30.0, 2, 190.0]);
 check('4.1.0 Preorders::number and when – at least four digits; the slot ends after its real length', [Preorders::number(['id' => 7]), Preorders::number(['id' => 12345]),
     str_ends_with(Preorders::when(['pickup_day' => '2026-12-18', 'pickup_time' => '12:00'], 20), '–12:20'), str_ends_with(Preorders::when(['pickup_day' => '2026-12-18', 'pickup_time' => '12:00']), '–12:30')],
     ['0007', '12345', true, true]);

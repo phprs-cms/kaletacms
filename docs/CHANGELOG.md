@@ -22,7 +22,9 @@ settings are set in the administration only, not with `update_settings`.
    The QR payment is offered for a Czech account (checked by its check digits) and prices in Kč or CZK.
 2. **Workspace → Pre-orders** shows a day for the kitchen: what to make in total, the orders by pickup time and a print.
    At the counter an order is handed out with its packaging and the money actually taken, marked not collected or
-   cancelled with an e-mail to the customer.
+   cancelled with an e-mail to the customer. The packaging can be saved on the order before the hand-out: the QR code
+   then asks for the food and the packaging (its caption says what it contains), the hand-out starts from that amount,
+   and the money of the day counts packaging only for orders handed out.
 3. **Every hour** orders not collected after their slot are marked, and after midnight the list of the day can go to the
    kitchen by e-mail. Pre-orders are kept as long as enquiries, counted from the pickup day, and are part of the
    personal-data search and erasure.

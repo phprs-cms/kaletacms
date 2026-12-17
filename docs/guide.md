@@ -630,7 +630,9 @@ free capacity, and how they will pay at the counter – by card, QR payment or c
 day before pickup; slots follow the pickup hours (or the opening hours of the site) and the closures in Opening hours. The
 customer gets a confirmation with the order number and a cancel link. Workspace → Pre-orders shows a day: what the kitchen
 makes in total, the orders by pickup time and a print for the kitchen. At the counter **Hand out** records the packaging,
-counted by the size of the order, and the money actually taken. An order not collected after its slot is marked by the
+counted by the size of the order, and the money actually taken. When the customer pays by the QR code, count the packaging
+first and **Save packaging** on the order: the QR code then asks for the food and the packaging, and the hand-out starts
+from it (a different amount typed at the hand-out wins). The money of the day counts packaging only for orders handed out. An order not collected after its slot is marked by the
 hourly job, and a list of the day can go to the kitchen by e-mail every night. Pre-orders follow the enquiry retention,
 counted from the pickup day. A dish shows its description from the field `popis` and its allergens from the field
 `alergeny` of the menu collection, when they exist. The QR payment needs a Czech IBAN in the settings and the currency Kč

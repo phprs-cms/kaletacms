@@ -1595,8 +1595,9 @@ return [
     'Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.' => 'Gib das Konto als IBAN ein, zum Beispiel CZ65 0800 0000 1920 0014 5399.',
     'The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.' => 'Die Abholzeiten konnten nicht gelesen werden. Schreib sie wie die Öffnungszeiten, zum Beispiel Di–Fr 11:00–18:00.',
     'The order changed in the meantime. Open it again.' => 'Die Bestellung hat sich inzwischen geändert. Öffne sie erneut.',
-    'This QR code is for the food only (%s), without the packaging. Take the packaging on the terminal or in cash; the hand-out records the whole amount under the method you choose above.' => 'Dieser QR-Code gilt nur für die Speisen (%s), ohne Verpackung. Kassiere die Verpackung am Terminal oder bar; die Ausgabe verbucht den ganzen Betrag unter der oben gewählten Zahlungsart.',
     'The customer came late: count the packaging, choose how they paid and record the hand-out.' => 'Der Kunde kam zu spät: Zähle die Verpackung, wähle, wie er bezahlt hat, und verbuche die Ausgabe.',
     'Choose how the customer paid.' => 'Wähle, wie der Kunde bezahlt hat.',
     'Enter the packaging as an amount, for example 45.' => 'Gib die Verpackung als Betrag ein, zum Beispiel 45.',
+    'Count it before the customer pays by the QR code: the code then asks for the food and the packaging. 0 = no packaging, empty = not counted yet.' => 'Zähle sie, bevor der Kunde per QR-Code zahlt: Der Code verlangt dann Speisen und Verpackung. 0 = keine Verpackung, leer = noch nicht gezählt.',
+    'The QR code asks for the food only (%s): the packaging is not counted yet. Save it above and the code includes it.' => 'Der QR-Code gilt nur für die Speisen (%s): Die Verpackung ist noch nicht gezählt. Speichere sie oben, dann enthält der Code sie.',
 ];

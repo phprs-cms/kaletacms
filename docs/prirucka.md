@@ -596,7 +596,9 @@ kapacitou a jak zaplatí u pultu – kartou, QR platbou nebo hotově. Objednávk
 před výdejem; časy výdeje se řídí hodinami výdeje (nebo otevírací dobou webu) a zavřenými dny v Otevírací době. Zákazník
 dostane potvrzení s číslem objednávky a odkazem pro zrušení. Pracoviště → Předobjednávky ukazuje den: co má kuchyně
 připravit celkem, objednávky podle času výdeje a tisk pro kuchyni. U pultu **Vydat** zapíše obaly, spočítané podle velikosti
-objednávky, a skutečně přijaté peníze. Objednávku nevyzvednutou po jejím čase označí hodinová úloha a seznam dne může
+objednávky, a skutečně přijaté peníze. Když zákazník platí QR kódem, spočítejte obaly předem a na objednávce dejte **Uložit
+obaly**: QR kód pak bude na jídlo i obaly a výdej začne z této částky (jiná částka zadaná při výdeji má přednost). Peníze dne
+počítají obaly jen u vydaných objednávek. Objednávku nevyzvednutou po jejím čase označí hodinová úloha a seznam dne může
 každou noc odejít kuchyni e-mailem. Předobjednávky se uchovávají jako poptávky, počítáno ode dne výdeje. Jídlo ukáže
 popis z pole `popis` a alergeny z pole `alergeny` kolekce s menu, pokud je má. QR platba potřebuje v nastavení český IBAN
 a měnu Kč nebo CZK; s jinou měnou nebo zahraničním účtem se platí u pultu bez QR kódu. Audit webu upozorní, když prvek

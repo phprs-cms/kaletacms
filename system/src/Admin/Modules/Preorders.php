@@ -12,7 +12,8 @@ use Kaleta\Core\Response;
 /**
  * Pre-orders for pickup (4.1.0, Core\Preorders) – the screen of the kitchen and the counter:
  *  - the day (?day=YYYY-MM-DD, today by default): the orders by pickup slot, what to make in total, the money of the day;
- *  - one order: start preparing / ready, hand out with the packaging and how the customer paid, not collected, cancel;
+ *  - one order: start preparing / ready, the packaging counted ahead (it goes into the QR code), hand out with the packaging
+ *    and how the customer paid, not collected, cancel;
  *  - a print view of the day for the kitchen wall;
  *  - the settings (administrators).
  */
@@ -72,10 +73,12 @@ final class Preorders extends Module
             return $this->error('The pre-order does not exist.', 404);
         }
         $s = $this->app->settings();
-        $qr = $o['status'] === 'handed' ? '' : Core::qrPayment($s, $o, (float) $o['food_total']);
+        // the QR code asks for the food and the saved packaging (not counted yet = none, the caption says so)
+        $open = in_array($o['status'], [...Core::KITCHEN_STATUSES, 'no_show'], true);
+        $qr = $open ? Core::qrPayment($s, $o, Core::toPay($o)) : '';
 
         return $this->view('detail', t('Pre-order') . ' #' . Core::number($o), ['o' => $o, 'history' => Core::history($this->db, (int) $o['id']),
-            'qr' => $qr !== '' ? \Kaleta\Core\Qr::svg($qr, t('QR payment of the food')) : '', 'minutes' => $s->int('preorder_slot_minutes'),
+            'qr' => $qr !== '' ? \Kaleta\Core\Qr::svg($qr, t('QR payment of the order')) : '', 'minutes' => $s->int('preorder_slot_minutes'),
             'focusHand' => $this->request->get('hand') === '1']); // from "Hand out" in the day: straight to the packaging
     }
 
@@ -110,6 +113,24 @@ final class Preorders extends Module
         $o = Core::find($this->db, (int) $o['id']) ?? $o;
 
         return $this->back(t('Handed out – paid %s.', Core::money($o['paid_total'], $this->app->settings())), '', ['day' => (string) $o['pickup_day']]);
+    }
+
+    /** The packaging counted before the hand-out: the QR code and the amount to pay include it, the status stays. */
+    protected function actionPackaging(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $error = Core::savePackaging($this->app, $o, $this->request->post('obaly'));
+        if ($error !== null) {
+            return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
+        }
+        ChangeLog::write($this->app, 'preorders', 'packaging', '#' . Core::number($o));
+        $o = Core::find($this->db, (int) $o['id']) ?? $o;
+        $message = $o['packaging'] === null ? t('The packaging is not counted yet.') : t('Packaging saved – to pay %s.', Core::money(Core::toPay($o), $this->app->settings()));
+
+        return $this->back($message, 'detail', ['id' => (int) $o['id']]);
     }
 
     protected function actionNoshow(): Response
