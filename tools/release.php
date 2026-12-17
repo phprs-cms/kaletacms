@@ -42,7 +42,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $root = dirname(__DIR__);
 $version = $argv[1] ?? '';
-$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false, 'offline' => false];
+$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false, 'offline' => false, 'geocoding_off' => false];
 foreach (array_slice($argv, 2) as $arg) {
     if (str_starts_with($arg, '--url=')) {
         $options['url'] = substr($arg, 6);
@@ -60,6 +60,8 @@ foreach (array_slice($argv, 2) as $arg) {
         $options['major'] = true;
     } elseif ($arg === '--offline') {
         $options['offline'] = true;
+    } elseif ($arg === '--geocoding-off') { // 4.0.14: "geocoding": false under signature v4 – every site stops geocoding (docs/RELEASING.md)
+        $options['geocoding_off'] = true;
     }
 }
 if (str_starts_with($version, '--novy-klic=')) {
@@ -235,7 +237,8 @@ $manifest = Kaleta\Core\Signature::signManifest([
     'klic' => $keyId, // the key that signed it; signature v2 is checked against this key only
     'min_php' => $minPhp[1], 'bezpecnostni' => $options['bezpecnostni'], 'zmeny' => $options['zmeny'],
     'kanal' => $options['channel'], // 3.8: a site on the stable channel accepts only a manifest that says "stable" (Core\Updater::choose)
-] + ($extensions['required'] !== null ? ['rozsireni' => $extensions] : []), $sk); // 3.57: "podpis3" covers it (Signature::manifestMessageV3)
+] + ($extensions['required'] !== null ? ['rozsireni' => $extensions] : []) // 3.57: "podpis3" covers it (Signature::manifestMessageV3)
+  + ($options['geocoding_off'] ? ['geocoding' => false] : []), $sk); // 4.0.14: "podpis4" covers it (Signature::manifestMessageV4)
 $manifestName = Kaleta\Core\Updater::manifestFile($releaseMajor, $options['channel']); // 3.15: aktualizace.json, aktualizace-stable.json, aktualizace-4.json…
 // N315-8: a 4.x manifest never goes to the 3.x files – sites before 3.15 (stable ones too) read only those and would take it
 if ($releaseMajor > 3 && in_array($manifestName, [Kaleta\Core\Updater::manifestFile(3), Kaleta\Core\Updater::manifestFile(3, 'stable')], true)) {

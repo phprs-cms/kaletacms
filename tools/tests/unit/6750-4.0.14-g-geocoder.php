@@ -34,10 +34,38 @@ check('4.0.14 the kill switch: only "geocoding": false in a verified manifest sw
     fn (array $m): bool => Updater::geocodingOff($m), [['geocoding' => false], ['geocoding' => 'false'], ['geocoding' => 0], ['geocoding' => true], ['verze' => '4.0.14']]),
     [true, false, false, false, false]);
 
-check('4.0.14 geocoding_off is an internal setting – 0 by default, never exported or offered over MCP; the signature docblock names the one unsigned field a site acts on', [
+check('4.0.14 geocoding_off is an internal setting – 0 by default, never exported or offered over MCP; "geocoding" is not a v2 field', [
     Settings::DEFAULTS['geocoding_off'] ?? null, in_array('geocoding_off', Settings::keysWith('export'), true), in_array('geocoding_off', Settings::keysWith('mcp'), true),
-    in_array('geocoding', Signature::MANIFEST_FIELDS, true), str_contains((string) (new ReflectionClassConstant(Signature::class, 'MANIFEST_FIELDS'))->getDocComment(), '"geocoding": false')],
-    ['0', false, false, false, true]);
+    in_array('geocoding', Signature::MANIFEST_FIELDS, true)],
+    ['0', false, false, false]);
+
+// fix (4.0.14 review): the switch is signed (v4) – an unsigned or altered copy of the manifest can switch geocoding neither off nor on
+if (function_exists('sodium_crypto_sign_seed_keypair')) {
+    $g6750Pair = sodium_crypto_sign_seed_keypair(str_repeat("\x0e", 32));
+    $g6750Pub = (string) tempnam(sys_get_temp_dir(), 'g6750');
+    file_put_contents($g6750Pub, base64_encode(sodium_crypto_sign_publickey($g6750Pair)) . " provozni\n");
+    $g6750Base = ['verze' => '4.0.14', 'vydano' => '2026-12-17', 'url' => 'https://example.com/k.zip', 'sha256' => str_repeat('a', 64), 'podpis' => '',
+        'min_php' => '8.3', 'bezpecnostni' => false, 'zmeny' => ['x'], 'kanal' => 'latest'];
+    $g6750Off = Signature::signManifest($g6750Base + ['geocoding' => false], sodium_crypto_sign_secretkey($g6750Pair));
+    $g6750Plain = Signature::signManifest($g6750Base, sodium_crypto_sign_secretkey($g6750Pair));
+    $g6750Verify = function (array $m) use ($g6750Pub): string {
+        try {
+            return Updater::geocodingOff(Updater::verified($m, $g6750Pub)) ? 'off' : 'on';
+        } catch (RuntimeException) {
+            return 'refused';
+        }
+    };
+    $g6750Flipped = $g6750Off;
+    $g6750Flipped['geocoding'] = true;
+    $g6750Stripped = $g6750Off;
+    unset($g6750Stripped['podpis4']);
+    check('4.0.14 review: "geocoding": false counts only under a valid signature v4; v2 stays valid for older sites; an added, flipped or unsigned field does nothing or refuses', [
+        isset($g6750Off['podpis4']), isset($g6750Plain['podpis4']), Signature::manifestValid($g6750Off, $g6750Pub),
+        $g6750Verify($g6750Off), $g6750Verify($g6750Plain), $g6750Verify($g6750Plain + ['geocoding' => false]), $g6750Verify($g6750Stripped), $g6750Verify($g6750Flipped),
+        Signature::manifestMessageV4($g6750Base + ['geocoding' => 'false'])],
+        [true, false, true, 'off', 'on', 'on', 'on', 'refused', null]);
+    @unlink($g6750Pub);
+}
 
 // the fields a run reads: the Branches preset, a collection made by hand with Czech keys, and collections it cannot search
 $g6750Preset = require KALETA_SYSTEM . '/presets/branches.php';

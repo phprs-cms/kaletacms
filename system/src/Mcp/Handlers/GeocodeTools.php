@@ -52,6 +52,7 @@ trait GeocodeTools
 
             return ['dry_run' => true, 'missing' => $plan['missing'], 'left' => $plan['left'], 'would_send' => $plan['requests']]
                 + ($plan['not_found'] !== [] ? ['not_found' => $mark($plan['not_found'])] : [])
+                + ($plan['not_found_count'] > count($plan['not_found']) ? ['not_found_count' => $plan['not_found_count']] : [])
                 + ($refusal !== null ? ['refused' => $refusal] : []);
         }
         if ($refusal !== null) {

@@ -29,7 +29,7 @@ $running = in_array($state['faze'], ['ulozeni', 'obrazky'], true);
 	<div class="dlazdice-polozka"><strong><?= (int) $c['refused'] ?></strong><span><?= e(t('Refused')) ?></span></div>
 	<div class="dlazdice-polozka"><strong><?= (int) $images['stazeno'] ?></strong><span><?= e(t('Images in Media')) ?></span></div>
 </div>
-<?php $positionsMissing = Kaleta\Builder\Geocoding::fields($k) !== null ? count(Kaleta\Builder\Geocoding::missing($app->db(), $k)) : 0; /* 4.0.14 */ ?>
+<?php $positionsMissing = !$running && Kaleta\Builder\Geocoding::fields($k) !== null ? count(Kaleta\Builder\Geocoding::missing($app->db(), $k)) : 0; /* 4.0.14: once the import is done, not on every refresh */ ?>
 <?php if ($positionsMissing > 0): ?><p class="hlaska" id="import-bez-polohy"><?= e(t('%d items have an address but no position.', $positionsMissing)) ?> <a href="<?= e($module->url('positions', ['id' => $k['idk']])) ?>"><?= e(t('Find positions')) ?></a></p><?php endif ?>
 <?php if ((int) $state['neplatna'] > 0): ?><p class="hlaska hlaska-chyba"><?= e(t('Items with a field that had an invalid value and was left empty: %d. Check them in the list.', (int) $state['neplatna'])) ?></p><?php endif ?>
 <?php if ($state['odmitnute'] !== []): ?>

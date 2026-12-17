@@ -53,13 +53,13 @@ trait PositionActions
             return $this->back(t(Geocoding::ROLE_REFUSAL), 'positions', ['id' => (int) $k['idk']], 'chyba');
         }
         $stored = array_column(Geocoding::rows($this->db, $k), 'location', 'id');
-        $typed = is_array($_POST['poloha'] ?? null) ? $_POST['poloha'] : [];
+        $typed = $this->request->postMap('poloha');
         $withAccuracy = Geocoding::hasAccuracyField($k);
         $saved = 0;
         $invalid = 0;
         foreach ($typed as $idp => $value) {
             $idp = (int) $idp;
-            if (!array_key_exists($idp, $stored) || !is_string($value) || trim($value) === $stored[$idp]) {
+            if (!array_key_exists($idp, $stored) || trim($value) === $stored[$idp]) {
                 continue;
             }
             $location = Collections::cleanLocation($value);
@@ -93,7 +93,7 @@ trait PositionActions
         $order = ['' => 1, 'town' => 2, 'street' => 3, 'address' => 4, 'checked' => 5];
         // missing positions first, then the least precise ones – the rows a person should look at
         usort($rows, fn (array $a, array $b): int => [$a['location'] === '' ? 0 : ($order[$a['accuracy']] ?? 1), $a['id']] <=> [$b['location'] === '' ? 0 : ($order[$b['accuracy']] ?? 1), $b['id']]);
-        $plan = $fields === null ? ['missing' => 0, 'left' => 0, 'requests' => 0, 'not_found' => []] : Geocoding::plan($this->app, $k);
+        $plan = $fields === null ? ['missing' => 0, 'left' => 0, 'requests' => 0, 'not_found' => [], 'not_found_count' => 0] : Geocoding::plan($this->app, $k);
 
         return $this->view('positions', t('Positions of items: %s', $k['nazev']), [
             'k' => $k, 'fields' => $fields, 'rows' => array_slice($rows, 0, 500), 'total' => count($rows), 'plan' => $plan, 'result' => $result,

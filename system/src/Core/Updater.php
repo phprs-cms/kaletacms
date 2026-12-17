@@ -1484,6 +1484,14 @@ final class Updater
         if (!array_key_exists('podpis3', $manifest)) {
             unset($manifest['rozsireni']);
         }
+        // 4.0.14: the switch of geocoding only under a valid signature v4 – one that is there but does not match refuses the
+        // manifest like v2 and v3; without it the field is dropped, so an unsigned copy neither switches geocoding off nor on
+        if (array_key_exists('podpis4', $manifest) && !Signature::manifestValidV4($manifest, $keyFile)) {
+            throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
+        }
+        if (!array_key_exists('podpis4', $manifest)) {
+            unset($manifest['geocoding']);
+        }
 
         return $manifest;
     }
@@ -1678,8 +1686,8 @@ final class Updater
 
     /**
      * 4.0.14: does a verified manifest switch geocoding off for every site ("geocoding": false – Core\Geocoder, at the request
-     * of the OpenStreetMap Foundation)? Only the boolean false does; the field is not signed (Signature::MANIFEST_FIELDS), so a
-     * forged copy can at most switch an optional feature off.
+     * of the OpenStreetMap Foundation)? Only the boolean false does, and verified() keeps the field only under a valid
+     * signature v4 (Signature::manifestMessageV4).
      *
      * @param array<array-key, mixed> $m
      */

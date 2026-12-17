@@ -11,7 +11,7 @@
  * @var array{address: string, location: string}|null $fields
  * @var list<array{id: int, name: string, language: string, address: string, location: string, accuracy: string}> $rows at most 500
  * @var int $total items with an address
- * @var array{missing: int, left: int, requests: int, not_found: list<array{id: int, name: string, address: string}>} $plan
+ * @var array{missing: int, left: int, requests: int, not_found: list<array{id: int, name: string, address: string}>, not_found_count: int} $plan
  * @var array{found: int, approximate: list<array<string, mixed>>, not_found: list<array<string, mixed>>, left: int, requests: int, stopped: ?string, field: string}|null $result the batch that just ran
  * @var string|null $refusal why this person may not run the search (English, shown through t())
  * @var bool $running the page submits itself for the next batch
@@ -28,7 +28,7 @@ $located = $total - $plan['missing'];
 <div class="dlazdice">
 	<div class="dlazdice-polozka"><strong><?= (int) $located ?></strong><span><?= e(t('With a position')) ?></span></div>
 	<div class="dlazdice-polozka"><strong><?= (int) $plan['left'] ?></strong><span><?= e(t('To look up')) ?></span></div>
-	<div class="dlazdice-polozka"><strong><?= count($plan['not_found']) ?></strong><span><?= e(t('Not found on the map')) ?></span></div>
+	<div class="dlazdice-polozka"><strong><?= (int) $plan['not_found_count'] ?></strong><span><?= e(t('Not found on the map')) ?></span></div>
 </div>
 <?php if ($result !== null && $result['stopped'] !== null): ?>
 <p class="hlaska hlaska-chyba" role="alert" id="pozice-zastaveno"><?= e(t($result['stopped'])) ?></p>

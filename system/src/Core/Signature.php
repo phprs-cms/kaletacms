@@ -66,8 +66,8 @@ final class Signature
     /**
      * Manifest signature v2 (3.9, audit findings N38-3 and N37-4): the fields of the update manifest a site acts on, in
      * this order. The v1 signature (packageMessage, field "podpis") covers only the version, the package hash and the
-     * security flag; v2 (field "podpis2") covers all of these. Fields not listed here are not signed and no site acts on them,
-     * except "geocoding": false, which only turns geocoding off (4.0.14, Core\Updater::geocodingOff).
+     * security flag; v2 (field "podpis2") covers all of these. Fields not listed here are not signed by v2; a site acts on
+     * "rozsireni" only under signature v3 and on "geocoding" only under signature v4 (4.0.14, manifestMessageV4).
      */
     public const array MANIFEST_FIELDS = ['verze', 'vydano', 'url', 'sha256', 'min_php', 'bezpecnostni', 'kanal', 'klic', 'zmeny'];
 
@@ -145,6 +145,40 @@ final class Signature
     }
 
     /**
+     * 4.0.14: manifest signature v4 ("podpis4") – the bytes of v2 under the header "kaleta-manifest-v4", then the line
+     * "geocoding=<byte length>:true|false". The switch of geocoding (Core\Updater::geocodingOff: the OpenStreetMap Foundation
+     * asked Kaleta to stop) is signed apart from v2 and v3, so the sites before 4.0.14 still verify both as before (they ignore
+     * the field and podpis4), and a copy of the manifest cannot switch geocoding off or back on. Null = no boolean "geocoding".
+     *
+     * @param array<array-key, mixed> $manifest
+     */
+    public static function manifestMessageV4(array $manifest): ?string
+    {
+        $v2 = self::manifestMessage($manifest);
+        $field = $manifest['geocoding'] ?? null;
+        if ($v2 === null || !is_bool($field)) {
+            return null;
+        }
+        $value = $field ? 'true' : 'false';
+
+        return "kaleta-manifest-v4\n" . substr($v2, strlen("kaleta-manifest-v2\n")) . 'geocoding=' . strlen($value) . ':' . $value . "\n";
+    }
+
+    /**
+     * 4.0.14: does the manifest carry a valid signature v4 ("podpis4", manifestMessageV4)? The key as for v2: the one named in "klic".
+     *
+     * @param array<array-key, mixed> $manifest
+     */
+    public static function manifestValidV4(array $manifest, string $file): bool
+    {
+        $message = self::manifestMessageV4($manifest);
+        $signature = $manifest['podpis4'] ?? null;
+        $keyId = $manifest['klic'] ?? null;
+
+        return $message !== null && is_string($signature) && self::isValid($message, $signature, $file, is_string($keyId) && $keyId !== '' ? $keyId : null);
+    }
+
+    /**
      * 3.57: does the manifest carry a valid signature v3 ("podpis3", manifestMessageV3)? The key as for v2: the one named in "klic".
      *
      * @param array<array-key, mixed> $manifest
@@ -176,7 +210,8 @@ final class Signature
     /**
      * Signs a manifest as tools/release.php publishes it: "klic" = the identifier of the key, "podpis" = signature v1 exactly
      * as before 3.9 (every installed version up to 3.8 checks only that one) and "podpis2" = signature v2 over every field
-     * in MANIFEST_FIELDS; 3.57: "podpis3" = signature v3 when the manifest states the extensions ("rozsireni"). Used by tools/release.php and by the tests (with throwaway keys).
+     * in MANIFEST_FIELDS; 3.57: "podpis3" = signature v3 when the manifest states the extensions ("rozsireni"); 4.0.14: "podpis4" =
+     * signature v4 when it carries the switch of geocoding ("geocoding"). Used by tools/release.php and by the tests (with throwaway keys).
      *
      * @param array<string, mixed> $manifest verze, sha256 and the other fields filled in
      * @param non-empty-string $secretKey
@@ -197,6 +232,11 @@ final class Signature
             // 3.57: the extensions the release needs, under signature v3 (manifestMessageV3)
             $v3 = self::manifestMessageV3($manifest) ?? throw new \InvalidArgumentException('The field "rozsireni" is not a list of extension names.');
             $manifest['podpis3'] = base64_encode(sodium_crypto_sign_detached($v3, $secretKey));
+        }
+        if (array_key_exists('geocoding', $manifest)) {
+            // 4.0.14: the switch of geocoding, under signature v4 (manifestMessageV4)
+            $v4 = self::manifestMessageV4($manifest) ?? throw new \InvalidArgumentException('The field "geocoding" is not true or false.');
+            $manifest['podpis4'] = base64_encode(sodium_crypto_sign_detached($v4, $secretKey));
         }
 
         return $manifest;

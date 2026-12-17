@@ -179,7 +179,7 @@ final class Geocoding
      * would be sent (the cache answers the rest), and the items whose address the map did not know.
      *
      * @param array<string, mixed> $collection
-     * @return array{missing: int, left: int, requests: int, not_found: list<array{id: int, name: string, address: string}>}
+     * @return array{missing: int, left: int, requests: int, not_found: list<array{id: int, name: string, address: string}>, not_found_count: int}
      */
     public static function plan(App $app, array $collection): array
     {
@@ -197,7 +197,7 @@ final class Geocoding
             }
         }
 
-        return ['missing' => count($missing), 'left' => $left, 'requests' => count($addresses), 'not_found' => array_slice($notFound, 0, self::LIST_MAX)];
+        return ['missing' => count($missing), 'left' => $left, 'requests' => count($addresses), 'not_found' => array_slice($notFound, 0, self::LIST_MAX), 'not_found_count' => count($notFound)];
     }
 
     /**

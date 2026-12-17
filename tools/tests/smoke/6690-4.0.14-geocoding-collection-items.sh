@@ -89,6 +89,42 @@ expect "4.0.14 Updater::geocodingOff reads only \"geocoding\": false from a veri
   "$(app_php 'echo json_encode([Kaleta\Core\Updater::geocodingOff(["geocoding" => false]), Kaleta\Core\Updater::geocodingOff(["verze" => "4.0.14"])]);')" "[true,false]"
 setting geocoding_off 0
 
+# 4.0.14 review: the switch comes from a real update check, and only under signature v4 – a throwaway key in
+# system/aktualizace.pub (put back at the end), manifests of the running version (nothing is offered, nothing downloaded)
+S6690K_PORT=$((PORT + 57)); S6690K_DIR="$WORK/kanal6690"; mkdir -p "$S6690K_DIR"
+cp "$WORK/web/system/aktualizace.pub" "$WORK/aktualizace6690.pub"
+S6690K_SAVED=$(sq "SELECT GROUP_CONCAT(CONCAT(promenna, '=', hodnota) SEPARATOR '\n') FROM ka_nastaveni WHERE promenna IN ('update_url', 'update_channel')")
+cat > "$WORK/vydani6690.php" <<'PHP'
+<?php
+[$site, $dir] = [$argv[1], $argv[2]];
+require $site . '/system/bootstrap.php';
+$sk = sodium_crypto_sign_secretkey($pair = sodium_crypto_sign_keypair());
+file_put_contents($site . '/system/aktualizace.pub', base64_encode(sodium_crypto_sign_publickey($pair)) . " test6690\n");
+$base = ['verze' => KALETA_VERSION, 'vydano' => date('Y-m-d'), 'url' => 'https://example.invalid/k.zip', 'sha256' => str_repeat('0', 64), 'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'zmeny' => ['test'], 'kanal' => 'latest'];
+$off = Kaleta\Core\Signature::signManifest($base + ['geocoding' => false], $sk);
+file_put_contents($dir . '/off.json', json_encode($off));
+file_put_contents($dir . '/plain.json', json_encode(Kaleta\Core\Signature::signManifest($base, $sk)));
+file_put_contents($dir . '/added.json', json_encode(Kaleta\Core\Signature::signManifest($base, $sk) + ['geocoding' => false])); // unsigned
+file_put_contents($dir . '/flipped.json', json_encode(['geocoding' => true] + $off)); // podpis4 no longer holds
+PHP
+php "$WORK/vydani6690.php" "$WORK/web" "$S6690K_DIR"
+(cd "$S6690K_DIR" && exec php -S "127.0.0.1:$S6690K_PORT" > /dev/null 2>&1) & S6690K_PID=$!
+for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$S6690K_PORT/off.json" && break; sleep 0.2; done
+s6690_check() {
+  sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('update_url', 'http://127.0.0.1:$S6690K_PORT/$1'), ('update_channel', 'latest'), ('update_cache', ''), ('update_seen', '')" > /dev/null
+  curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=settings&tab=backups"
+  printf '%s' "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'geocoding_off'")"
+}
+S6690K_A=$(s6690_check off.json); S6690K_B=$(s6690_check plain.json); S6690K_C=$(s6690_check added.json)
+S6690K_D=$(s6690_check off.json); S6690K_E=$(s6690_check flipped.json)
+expect "4.0.14 review: the update check switches geocoding off only with a signed \"geocoding\": false (v4); a manifest without it turns it on, an added unsigned field does nothing, an altered one is refused and changes nothing" \
+  "$S6690K_A|$S6690K_B|$S6690K_C|$S6690K_D|$S6690K_E|$(grep -c 'Informace o aktualizaci není podepsaná vydavatelem Kalety' "$WORK/response" || true)" "1|0|0|1|1|1"
+kill "$S6690K_PID" 2>/dev/null || true; await_pids "$S6690K_PID" 2>/dev/null || true
+cp "$WORK/aktualizace6690.pub" "$WORK/web/system/aktualizace.pub"; rm -rf "$S6690K_DIR" "$WORK/vydani6690.php" "$WORK/aktualizace6690.pub"
+sq "DELETE FROM ka_nastaveni WHERE promenna IN ('update_url', 'update_channel'); UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_cache', 'update_seen')" > /dev/null
+printf '%s\n' "$S6690K_SAVED" | while IFS='=' read -r k v; do [ -n "$k" ] && sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('$k', '$(printf '%s' "$v" | sed "s/'/''/g")')" > /dev/null; done
+setting geocoding_off 0
+
 sq "DELETE FROM ka_kolekce_polozky WHERE idk = ${S6690_IDK:-0}; DELETE FROM ka_kolekce WHERE idk = ${S6690_IDK:-0}; DELETE FROM ka_api_tokeny WHERE nazev = 'Drafts 6690'" > /dev/null
 setting company_country ''
 rm -rf "$WORK/web/storage/geocode"

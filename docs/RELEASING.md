@@ -430,12 +430,15 @@ releases are e-mailed, as before).
 
 ### Switching geocoding off (4.0.14)
 
-The OpenStreetMap Foundation may ask a project to stop sending requests to Nominatim. Then add `"geocoding": false` to
-the manifest of the update source (the own-line manifest; it is not a signed field and changes nothing else) and publish it
-as usual. Every site on 4.0.14 or newer reads it at its next update check (`Core\Updater::geocodingOff`, setting
-`geocoding_off`): the Positions screen and `geocode_collection_items` then refuse to send anything and say why; positions
-already found stay. Removing the field (or `"geocoding": true`) turns it back on at the next check. A failed check leaves
-the setting as it was.
+The OpenStreetMap Foundation may ask a project to stop sending requests to Nominatim. Then sign the own-line manifest again
+with `--geocoding-off` – e.g. the current release as a promotion:
+`php tools/release.php 4.0.14 --package=dist/kaleta-4.0.14.zip --url=… --zmena="…" --geocoding-off` – and publish it as usual.
+The manifest then carries `"geocoding": false` under its own signature `podpis4` (`Signature::manifestMessageV4`; sites before
+4.0.14 ignore both and verify v2 and v3 as before). Every site on 4.0.14 or newer reads it at its next update check
+(`Core\Updater::geocodingOff`, setting `geocoding_off`): the Positions screen and `geocode_collection_items` then refuse to
+send anything and say why; positions already found stay. Every later release needs the option too while the request stands: a manifest signed
+without it turns geocoding back on at the next check. A field without a valid `podpis4` is ignored (a copy of the manifest cannot switch it either way), and a failed
+check leaves the setting as it was.
 
 ## Plánovaná výměna provozního klíče
 

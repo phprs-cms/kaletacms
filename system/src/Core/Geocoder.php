@@ -205,7 +205,7 @@ final class Geocoder
             + ($country !== '' ? ['countrycodes' => strtolower($country)] : [])
             + ['accept-language' => Language::defaults($s)];
         $endpoint = Connectors::url(self::ENDPOINT);
-        $referer = $s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin();
+        $referer = (string) preg_replace('/[\x00-\x1F\x7F]/', '', $s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin()); // one header line
 
         return self::throttle(function () use ($endpoint, $params, $referer): ?array {
             [$status, $body] = self::fetch($endpoint . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986), $endpoint !== self::ENDPOINT, $referer);
@@ -283,15 +283,22 @@ final class Geocoder
             throw new GeocoderRefused(self::UNREACHABLE);
         }
         $ch = curl_init($url);
+        $body = '';
         curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => self::TIMEOUT, CURLOPT_TIMEOUT => self::TIMEOUT,
+            // the body is collected here and the transfer stops past MAX_BYTES – CURLOPT_MAXFILESIZE alone needs a Content-Length
+            CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$body): int {
+                $body .= $chunk;
+
+                return strlen($body) > self::MAX_BYTES ? 0 : strlen($chunk);
+            },
+            CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => self::TIMEOUT, CURLOPT_TIMEOUT => self::TIMEOUT,
             // https only; plain http only to the fake service of the tests (Connectors::url changed the address)
             CURLOPT_PROTOCOLS => $fake ? CURLPROTO_HTTPS | CURLPROTO_HTTP : CURLPROTO_HTTPS, CURLOPT_MAXFILESIZE => self::MAX_BYTES,
             CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: Kaleta/' . KALETA_VERSION . self::USER_AGENT_SUFFIX, 'Referer: ' . $referer],
         ]);
-        $body = curl_exec($ch);
+        $ok = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); // no curl_close(): a no-op since PHP 8.0 and deprecated in 8.5
-        if (!is_string($body) || strlen($body) > self::MAX_BYTES) {
+        if ($ok !== true || strlen($body) > self::MAX_BYTES) {
             throw new GeocoderRefused(self::UNREACHABLE);
         }
 

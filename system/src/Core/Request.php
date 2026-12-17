@@ -136,6 +136,18 @@ final class Request
     }
 
     /**
+     * 4.0.14: the string values of a keyed group of fields (name="poloha[12]"), keyed as sent; anything nested is dropped.
+     *
+     * @return array<array-key, string>
+     */
+    public function postMap(string $key): array
+    {
+        $value = $this->post[$key] ?? [];
+
+        return is_array($value) ? array_filter($value, is_string(...)) : [];
+    }
+
+    /**
      * 3.49 A: the rows of a repeated group of fields (name="replies[3][text]"): a list of rows, each with its string values
      * only (anything nested deeper is dropped).
      *
