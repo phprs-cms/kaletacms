@@ -103,6 +103,16 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Oblast (`region`) a nové kolekci dá mapu jako svou stránku výpisu (klíč presetu `page`). Kontrola stavby hlásí výpis bez kolekce, neplatné pole skupiny,
   přes 500 položek a vyhledávač bez kolekce nebo bez polohy. Import CSV/JSON i z WordPressu spojí sloupce šířky a délky do jednoho pole polohy
   (`ItemImport::locationTargets`, `WpTypes::locationPairs`, `joinLocation`); poloviční nebo neplatná poloha nikdy nepřepíše uloženou a hlásí se.
+- **Polohy z adres (4.0.14):** `Core\Geocoder` – jen OpenStreetMap Nominatim, jen HTTPS bez přesměrování, nejvýš 200 kB, 8 s, jeden dotaz
+  za 1,1 s pro celý web (zámek `storage/geocode/zamek`), User-Agent `Kaleta/<verze> (+https://kaletacms.com)`, Referer = `site_url`, `countrycodes`
+  z `company_country`; mezipaměť `storage/geocode/cache.json` (nalezené navždy, nenalezené 30 dní, nejvýš 5 000), přesnost z `place_rank`
+  (address/street/town), druhý pokus bez čísla domu je vždy `town`; 403/429 a nedostupnost běh zastaví. `Builder\Geocoding` vezme první pole polohy
+  a pole adresy `address`/`adresa`, vyplněnou polohu nikdy nepřepíše, první běh (správce) přidá volbu `location_accuracy`
+  (address/street/town/checked); zápis přes verze položky, hledání, ChangeLog a vyčištění cache. Administrace `Admin\PositionActions`
+  (`positions`, `positions_run` po dávkách s `data-auto-odeslat`, `positions_save` = ručně „checked“), MCP `geocode_collection_items`
+  (jen plné připojení, `dry_run`, jedna dávka na volání, `left`). Nic automatického, žádné nastavení. Vypínač pro všechny weby:
+  `"geocoding": false` v podepsaném manifestu aktualizací (podpis v4 `podpis4`, `tools/release.php --geocoding-off`) → nastavení `geocoding_off`.
+  Testy jen proti falešnému `tools/fake/nominatim.php`. `MediaStaging::buildClasses` od 4.0.14 počítá i třídy skupin a hodnot Výpisu kolekce.
 - **Stránky položek bez děr (3.56):** podmínka `podminky.vyplneno` = seznam 1–5 klíčů (jen seznam, `Collections::KEY_PATTERN`,
   `Collections::filledKeys`), splněná, když je vyplněné aspoň jedno pole `$k->item` (`Collections::anyFilled`: trim po U+00A0 → mezera;
   `0` je vyplněné, neznámý klíč ne, bez položky se prvek nevykreslí); vyhodnocuje se před `prihlaseni`, v editoru se přeskočí, stránku nechá

@@ -4,6 +4,46 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.0.14 – positions of stores found from their addresses (17 December 2026)
+
+**Database 148** (no change, no migration). **MCP:** one new tool, `geocode_collection_items` (a full connection only;
+it is offered on demand, so it adds nothing to the focused tool sets); every existing tool keeps its parameters, keys and
+description, and the server instructions are unchanged. The Branches preset's hint for Claude has one more sentence. The
+update manifest can carry a signed `geocoding` field (signature v4, `podpis4`); sites before 4.0.14 ignore it and verify
+v2 and v3 as before.
+
+1. **Positions from addresses.** A collection with an address field (key `address` or `adresa`) and a location field –
+   the Branches collection of a store map, for example – has **Positions from addresses** on its items screen, and a
+   finished import that left items without a position links to it. The screen says how many addresses would be sent and
+   roughly how long it takes; nothing happens until a person presses *Find positions*. The store map then needs no
+   coordinates typed in. Editors and administrators with the Collections section can run it; the first run, which adds a
+   field to the collection, needs an administrator.
+2. **What leaves the server, and only on request:** the addresses of the items without a position – nothing else, and no
+   visitor data – go from the site's server to OpenStreetMap Nominatim (run by the OpenStreetMap Foundation), one per
+   second, with the site's address as the referrer. There is no setting and no background job: it runs only when a person
+   presses the button or Claude calls the tool. Use it for addresses of businesses, never of private persons. Answers are
+   kept on the server (`storage/geocode/`), so a second run asks only for new addresses; the privacy processing record
+   lists the transfer once the site has used it.
+3. **Nothing typed by hand is overwritten.** A filled location stays as it is. The first run adds a choice field
+   *Location accuracy* (exact address, street, town only, checked by hand); an address found only as a street or a town
+   says so. The review table lists missing and approximate positions first, each with *Check on map* (openstreetmap.org),
+   and a position typed there is saved as checked by hand. If Nominatim refuses or cannot be reached, the run stops and
+   says so; what was found until then is kept.
+4. **Claude can do the same** with `geocode_collection_items`: `dry_run` says how many addresses would be sent and sends
+   nothing; a run handles one batch and says how many are `left`, so Claude calls it again until none are. A drafts-only
+   connection cannot use it.
+5. **Kaleta can switch geocoding off for every site** if the OpenStreetMap Foundation asks: a `"geocoding": false` in the
+   signed update information turns the button and the tool off at the next update check. The field counts only when the
+   publisher's signature covers it, so a mirror of the update source cannot add or remove it.
+6. **Fixed from 4.0.13:** a class named only in a Collection list's group fields (or its value classes) now waits in the
+   draft look like any other new class, and its background image goes public when the page is published, instead of
+   staying behind until it is approved in Media.
+
+**3.61 is still unsupported** (since 16 December 2026); sites on 3.x update to 4.x.
+
+Going back to 4.0.13: nothing to do – the database is the same. The *Location accuracy* field and the positions found
+stay; only the screen and the tool are gone.
+
 ## 4.0.13 – store map: a list in groups, a ready-made Store map section, positions from imports (16 December 2026)
 
 **Database 148** (no change, no migration). **MCP:** the same tools and descriptions as 4.0.12. The `collection_list`
