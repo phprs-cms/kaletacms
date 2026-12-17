@@ -114,7 +114,17 @@ final class PersonalData
             $bookings = []; // before the 3.0 migration
         }
         try {
-            $preorders = $db->all('SELECT id, pickup_day, pickup_time, status, name, email, phone, note, payment, food_total, packaging, paid_total, created_at FROM {preorders} WHERE LOWER(email) = ? ORDER BY id', [$email]);
+            $preorders = $db->all('SELECT id, pickup_day, pickup_time, status, name, email, phone, note, payment, food_total, packaging, paid_total, created_at, cancel_reason FROM {preorders} WHERE LOWER(email) = ? ORDER BY id', [$email]);
+            if ($preorders !== []) { // 4.0.14: the export shows what the person ordered, not only the totals
+                $dishes = [];
+                foreach ($db->all('SELECT preorder_id, name, price, quantity FROM {preorder_items} WHERE preorder_id IN (' . implode(',', array_map(fn (array $o): int => (int) $o['id'], $preorders)) . ') ORDER BY id') as $i) {
+                    $dishes[(int) $i['preorder_id']][] = ['name' => $i['name'], 'price' => $i['price'], 'quantity' => (int) $i['quantity']];
+                }
+                foreach ($preorders as &$o) {
+                    $o['items'] = $dishes[(int) $o['id']] ?? [];
+                }
+                unset($o);
+            }
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
             $preorders = []; // before migration 0149

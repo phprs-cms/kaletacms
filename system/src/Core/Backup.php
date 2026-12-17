@@ -598,6 +598,21 @@ final class Backup
     }
 
     /**
+     * 4.0.14: pre-orders taken since the last backup – customers order over a weekend while nobody works in the
+     * administration; false before migration 0149 (no table yet).
+     */
+    private static function newPreorders(Db $db, string $since): bool
+    {
+        try {
+            return $db->value('SELECT 1 FROM {preorders} WHERE created_at > ? LIMIT 1', [$since]) !== null;
+        } catch (\PDOException $e) {
+            Db::rethrowUnlessMissing($e);
+
+            return false;
+        }
+    }
+
+    /**
      * Automatic backup – called when an administrator works in the administration and from cron. Since 1.8 every day
      * something changed on the site (the change log, a new enquiry), otherwise once a week.
      */
@@ -609,7 +624,8 @@ final class Backup
         $last = self::listLocal()[0]['cas'] ?? 0; // 3.31.1: an uploaded copy (….enc) does not stand in for a backup made here
         $age = time() - $last;
         $changed = fn (): bool => (int) $db->value('SELECT COUNT(*) FROM {protokol} WHERE cas > ?', [date('Y-m-d H:i:s', $last)]) > 0
-            || (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE datum > ?', [date('Y-m-d H:i:s', $last)]) > 0;
+            || (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE datum > ?', [date('Y-m-d H:i:s', $last)]) > 0
+            || self::newPreorders($db, date('Y-m-d H:i:s', $last));
         if ($age > 7 * 86400 || ($age > 86400 && $changed())) {
             try {
                 $file = self::create($db, 'auto');

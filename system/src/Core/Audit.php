@@ -128,7 +128,7 @@ final class Audit
             }
             if ($build !== null) {
                 foreach ([...Check::builds($build, true, 50), ...Check::collections($db, $build, null, 50), ...Check::formLimits($build, Files::limit(), Files::postLimit()),
-                    ...Check::formRecipients($build, $this->app->settings()->get('site_email'))] as $c) {
+                    ...Check::formRecipients($build, $this->app->settings()->get('site_email')), ...Check::preorders($this->app, $build)] as $c) {
                     $this->add('build', $where, $c['zprava'], 'admin.php?module=pages&action=builder&id=' . (int) $p['ids'], $url, $target, $c['id']);
                 }
             }
@@ -169,7 +169,8 @@ final class Audit
             $this->links((string) $c['stavba'], $where, $edit, null, ['part' => (string) $c['typ']]);
             $partBuild = (array) Build::fromJson((string) $c['stavba']);
             foreach ([...Check::builds($partBuild, false, 50), ...Check::formLimits($partBuild, Files::limit(), Files::postLimit()),
-                ...Check::formRecipients($partBuild, $this->app->settings()->get('site_email')), ...($c['typ'] === 'novinka' ? Check::newsWrapper($partBuild) : [])] as $f) {
+                ...Check::formRecipients($partBuild, $this->app->settings()->get('site_email')), ...($c['typ'] === 'novinka' ? Check::newsWrapper($partBuild) : []),
+                ...Check::preorders($this->app, $partBuild)] as $f) {
                 $this->add('build', $where, $f['zprava'], $edit, null, ['part' => (string) $c['typ']], $f['id']);
             }
         }
