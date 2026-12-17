@@ -769,7 +769,7 @@ final class Preorders
         }
         $rest = 0;
         foreach (str_split($digits, 7) as $part) {
-            $rest = (int) (($rest . $part) % 97);
+            $rest = ((int) ($rest . $part)) % 97;
         }
 
         return $rest === 1;
