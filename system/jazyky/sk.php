@@ -1409,9 +1409,10 @@ return [
     'QR payment' => 'QR platbou',
     'Cash' => 'V hotovosti',
     'Where' => 'Kde',
-    'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Kolekciu s menu a jej pole s cenou vyberte v Pracoviště → Předobjednávky → Nastavení; objednávkový formulár sa potom zobrazí tu.',
+    'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Kolekciu s menu a jej pole s cenou vyberte v Pracovisko → Predobjednávky → Nastavenia; objednávkový formulár sa potom zobrazí tu.',
     'Store map' => 'Mapa pobočiek',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočným panelom – vyhľadávanie a „Najbližšie ku mne“ – a pod ňou pobočky podľa oblastí z kolekcie Pobočky.',
     'Region' => 'Oblasť',
     'This is more than we can take in a pre-order online. Please call us.' => 'Toľko cez online predobjednávku neprijmeme. Zavolajte nám, prosím.',
+    'We are busy right now. Please send the order again.' => 'Práve máme veľa objednávok. Odošlite, prosím, objednávku znova.',
 ];

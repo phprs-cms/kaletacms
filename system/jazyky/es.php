@@ -1437,4 +1437,5 @@ return [
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Un mapa con panel lateral – búsqueda y «Más cerca de mí» – y debajo las sedes por región, de la colección Sedes.',
     'Region' => 'Región',
     'This is more than we can take in a pre-order online. Please call us.' => 'Es más de lo que podemos aceptar en un pedido anticipado en línea. Llámenos, por favor.',
+    'We are busy right now. Please send the order again.' => 'Ahora mismo estamos muy ocupados. Envíe el pedido de nuevo, por favor.',
 ];

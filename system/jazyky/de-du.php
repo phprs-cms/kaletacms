@@ -294,4 +294,5 @@ return [
     'We are sorry, we had to cancel your pre-order no. %s for %s.' => 'Es tut uns leid, wir mussten deine Vorbestellung Nr. %s für %s stornieren.',
     'Your pre-order no. %s is cancelled – %s' => 'Deine Vorbestellung Nr. %s ist storniert – %s',
     'This is more than we can take in a pre-order online. Please call us.' => 'So viel können wir per Online-Vorbestellung nicht annehmen. Bitte ruf uns an.',
+    'We are busy right now. Please send the order again.' => 'Gerade ist viel los. Bitte schick die Bestellung noch einmal.',
 ];

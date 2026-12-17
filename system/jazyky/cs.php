@@ -3267,4 +3267,5 @@ return [
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Mapa s bočním panelem – hledání a „Nejblíže ke mně“ – a pod ní pobočky podle oblastí z kolekce Pobočky.',
     'Region' => 'Oblast',
     'This is more than we can take in a pre-order online. Please call us.' => 'Tolik online předobjednávkou nepřijmeme. Zavolejte nám prosím.',
+    'We are busy right now. Please send the order again.' => 'Právě máme hodně objednávek. Odešlete prosím objednávku znovu.',
 ];

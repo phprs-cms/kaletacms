@@ -24,7 +24,7 @@ final class Preorder extends Element
 {
     public const string TYPE = 'predobjednavka';
     public const string NAME = 'Pre-order';
-    public const string DESCRIPTION = 'Pre-order for pickup: dishes of the menu, a day and a pickup time, payment at the counter – the orders are in Pre-orders. Shows nothing until an administrator chooses the menu collection in Pre-orders → Settings.';
+    public const string DESCRIPTION = 'Pre-order for pickup: dishes of the menu, a day and a pickup time, payment at the counter – the orders are in Pre-orders. Needs the menu collection chosen in Pre-orders → Settings.';
     public const string ICON = 'formular';
     public const string GROUP = 'Dynamic';
     public const string EXTENSION = 'preorders';
@@ -103,6 +103,7 @@ final class Preorder extends Element
             'payment' => t('Please choose how you will pay at pickup.'),
             'paused' => t('We are not taking pre-orders at the moment.'),
             'many' => t('This is more than we can take in a pre-order online. Please call us.'),
+            'retry' => t('We are busy right now. Please send the order again.'), // two deadlocks or lock waits in a row
             'souhlas' => t('Please tick the consent.'),
             'limit' => t('Too many orders have come from your address in a short time. Please try again later.'),
             'rychle' => t('The form was sent before we could check that a person is sending it. Please wait a moment and send it again.'),

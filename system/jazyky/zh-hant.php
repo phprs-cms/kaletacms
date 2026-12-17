@@ -1448,4 +1448,5 @@ return [
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => '附側邊欄的地圖——搜尋與「離我最近」——下方依地區列出分店，來自「分店」集合。',
     'Region' => '地區',
     'This is more than we can take in a pre-order online. Please call us.' => '這超出了線上預訂單所能接受的數量，請致電我們。',
+    'We are busy right now. Please send the order again.' => '我們現在很忙，請再次送出訂單。',
 ];

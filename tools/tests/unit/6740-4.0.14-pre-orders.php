@@ -72,8 +72,8 @@ check('4.0.14 Preorders::number and when – at least four digits; the slot ends
 // the settings of the feature: one list of defaults – Preorders::SETTINGS mirrors Settings::DEFAULTS
 check('4.0.14 Preorders::SETTINGS has the keys and defaults of Settings::DEFAULTS', array_map('strval', Preorders::SETTINGS),
     array_intersect_key(Settings::DEFAULTS, Preorders::SETTINGS));
-check('4.0.14 the Pre-order element: "many" has its own message (no text from the address), "retry" the general one', [
-    PreorderElement::messages('many') !== PreorderElement::messages('unknown'), PreorderElement::messages('retry') === PreorderElement::messages('unknown')], [true, true]);
+check('4.0.14 the Pre-order element: "many" has its own message (no text from the address), "retry" its own too', [
+    PreorderElement::messages('many') !== PreorderElement::messages('unknown'), PreorderElement::messages('retry') !== PreorderElement::messages('unknown')], [true, true]);
 
 // lines(): names and prices of the menu, never of the request; one line per dish however its id is written
 if (extension_loaded('pdo_sqlite')) {

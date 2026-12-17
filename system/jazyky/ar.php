@@ -1448,4 +1448,5 @@ return [
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'خريطة مع لوحة جانبية – بحث و«الأقرب إليّ» – وتحتها الفروع حسب المنطقة، من مجموعة الفروع.',
     'Region' => 'المنطقة',
     'This is more than we can take in a pre-order online. Please call us.' => 'هذا أكثر مما يمكننا قبوله في طلب مسبق عبر الإنترنت. يرجى الاتصال بنا.',
+    'We are busy right now. Please send the order again.' => 'نحن مشغولون الآن. يرجى إرسال الطلب مرة أخرى.',
 ];
