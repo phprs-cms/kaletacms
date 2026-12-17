@@ -75,7 +75,8 @@ final class Preorders extends Module
         $qr = $o['status'] === 'handed' ? '' : Core::qrPayment($s, $o, (float) $o['food_total']);
 
         return $this->view('detail', t('Pre-order') . ' #' . Core::number($o), ['o' => $o, 'history' => Core::history($this->db, (int) $o['id']),
-            'qr' => $qr !== '' ? \Kaleta\Core\Qr::svg($qr, t('QR payment of the food')) : '', 'minutes' => $s->int('preorder_slot_minutes')]);
+            'qr' => $qr !== '' ? \Kaleta\Core\Qr::svg($qr, t('QR payment of the food')) : '', 'minutes' => $s->int('preorder_slot_minutes'),
+            'focusHand' => $this->request->get('hand') === '1']); // from "Hand out" in the day: straight to the packaging
     }
 
     /** New → preparing → ready (and back, a mis-click). */

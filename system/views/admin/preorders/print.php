@@ -13,8 +13,8 @@ use Kaleta\Core\Preorders;
 
 ?>
 <div class="predobjednavky-tisk">
-<p class="navigace-radek"><a class="navigace" href="<?= e($module->url('', ['day' => $day])) ?>">← <?= e(format_date_long($day)) ?></a></p>
-<h2><?= e(t('What to make')) ?> (<?= count($orders) ?> <?= e(t('orders')) ?>)</h2>
+<p class="navigace-radek"><a class="navigace" href="<?= e($module->url('', ['day' => $day])) ?>">← <?= e(format_date_long($day)) ?></a> <button class="tl" type="button" data-tisk><?= e(t('Print')) ?></button></p>
+<h2><?= e(t('What to make')) ?> (<?= e(t('Orders: %d', count($orders))) ?>)</h2>
 <table class="vypis"><tbody><?php foreach ($prep as $p): ?><tr><td><strong><?= (int) $p['quantity'] ?>×</strong></td><td><?= e($p['name']) ?></td></tr><?php endforeach ?></tbody></table>
 <h2><?= e(t('By pickup time')) ?></h2>
 <?php foreach ($orders as $o): ?>

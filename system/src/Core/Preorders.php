@@ -26,8 +26,8 @@ namespace Kaleta\Core;
  */
 final class Preorders
 {
-    /** status => label (admin, translated with t()) */
-    public const array STATUSES = ['new' => 'New', 'preparing' => 'Preparing', 'ready' => 'Ready', 'handed' => 'Handed out', 'no_show' => 'Not collected', 'cancelled' => 'Cancelled'];
+    /** status => label (admin, translated with t()); own texts, not the buttons' – Czech needs "Přijato", not "Nový" */
+    public const array STATUSES = ['new' => 'Received', 'preparing' => 'Preparing', 'ready' => 'Ready for pickup', 'handed' => 'Handed out', 'no_show' => 'Not collected', 'cancelled' => 'Cancelled'];
 
     /** Statuses the kitchen may set by hand on a running order (hand() and cancel() have their own steps). */
     public const array KITCHEN_STATUSES = ['new', 'preparing', 'ready'];
