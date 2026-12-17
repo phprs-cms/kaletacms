@@ -29,7 +29,7 @@ $sha = hash_file('sha256', dirname($site) . '/kanal/k.zip');
 // signed as tools/release.php signs: v1 ("podpis"), v2 over every field ("podpis2", 3.9) and v3 with the PHP extensions ("podpis3", 3.57 –
 // tools/check-channel.php requires it from 3.57.0 on)
 $m = Kaleta\Core\Signature::signManifest(['verze' => $v(9), 'vydano' => date('Y-m-d'), 'url' => "http://127.0.0.1:$port/k.zip", 'sha256' => $sha, 'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'zmeny' => ['test'],
-    'rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => []]], $sk);
+    'rozsireni' => ['required' => ['pdo_mysql'], 'recommended' => []], 'geocoding' => true], $sk); // 4.0.14: every 4.x release states it (signature v4)
 file_put_contents(dirname($site) . '/kanal/ok.json', json_encode($m));
 // 3.3.2 (N40): the same release, genuinely signed as a security release (the source changes its answer between check and installation)
 file_put_contents(dirname($site) . '/kanal/ok-bezpecnostni.json', json_encode(Kaleta\Core\Signature::signManifest(['bezpecnostni' => true] + $m, $sk)));

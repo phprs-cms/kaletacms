@@ -26,6 +26,11 @@
  * 3.57 (review): signature v3 ("podpis3", over the v2 fields and the PHP extensions "rozsireni" – Core\Signature::manifestValidV3)
  * must hold when it is there, and must be there on any manifest of SIGNED_V3_SINCE or later.
  *
+ * 4.0.14 (review): signature v4 ("podpis4", over the v2 fields and the switch of geocoding "geocoding" – Core\Signature::manifestValidV4)
+ * must hold when it is there (sites from 4.0.14 refuse the manifest otherwise), "geocoding" without it is an error (sites ignore
+ * it), and every 4.x manifest of SIGNED_V4_SINCE or later must carry both. The state is printed and must match the committed
+ * file tools/channel/geocoding-off (there = off): a published "off" without the file would be switched back on by the next release.
+ *
  * 4.0 (REL-4): every 4.x release is the GitHub release marked Latest, and both fixed addresses on the project website lead to its
  * assets – so it must also carry the signed manifest of the 3.x line. The repository keeps that file, byte for byte, as
  * tools/channel/aktualizace.json, and the check above requires the published aktualizace.json to be the same file. A 404 of the
@@ -79,6 +84,9 @@ const RESIGN_BEFORE_DAYS = 14;
 
 /** 3.57 (review): manifests of this release and later must carry a valid signature v3 (podpis3, the PHP extensions). */
 const SIGNED_V3_SINCE = '3.57.0';
+
+/** 4.0.14 (review): 4.x manifests of this release and later must state geocoding under a valid signature v4 (podpis4). */
+const SIGNED_V4_SINCE = '4.0.14';
 
 $manifestUrl = array_values($arguments)[0] ?? Updater::DEFAULT_URL;
 $stableUrl = $stableArgument ?? Updater::stableUrl($manifestUrl);
@@ -156,6 +164,26 @@ $verify = static function (string $json, string $label) use ($keys, $local, &$er
         }
     } elseif (preg_match('/^(\d+\.\d+\.\d+)/', $m['verze'], $release) !== 1 || version_compare($release[1], SIGNED_V3_SINCE, '>=')) {
         $errors[] = "$label: signature v3 (podpis3) with the PHP extensions (rozsireni) is missing – every release from " . SIGNED_V3_SINCE . " carries it; sign it again with tools/release.php";
+    }
+    // 4.0.14 (review): signature v4 ("podpis4") over the switch of geocoding – what installations from 4.0.14 on check
+    // (Core\Updater::verified); release.php signs it into every 4.x manifest, as tools/channel/geocoding-off says
+    if (array_key_exists('podpis4', $m)) {
+        if (!Signature::manifestValidV4($m, $keys)) {
+            $errors[] = "$label: signature v4 (podpis4) does NOT hold – sites from 4.0.14 refuse the manifest (\"geocoding\" changed or removed after signing, or the key in \"klic\" is not in system/aktualizace.pub)";
+        }
+    } elseif (array_key_exists('geocoding', $m)) {
+        $errors[] = "$label: \"geocoding\" without signature v4 (podpis4) – sites ignore it; sign the manifest again with tools/release.php";
+    } elseif (Updater::majorOf($m['verze']) >= 4 && preg_match('/^(\d+\.\d+\.\d+)/', $m['verze'], $release) === 1 && version_compare($release[1], SIGNED_V4_SINCE, '>=')) {
+        $errors[] = "$label: signature v4 (podpis4) with \"geocoding\" is missing – every 4.x release from " . SIGNED_V4_SINCE . " states it; sign it again with tools/release.php";
+    }
+    if (is_bool($m['geocoding'] ?? null)) {
+        $offFile = is_file(dirname(__DIR__) . '/tools/channel/geocoding-off');
+        echo "$label: geocoding " . ($m['geocoding'] ? 'on' : 'OFF for every site') . "\n";
+        if ($m['geocoding'] === $offFile) {
+            $errors[] = $offFile
+                ? "$label: the manifest switches geocoding on while tools/channel/geocoding-off exists – sign it again (docs/RELEASING.md, Switching geocoding off)"
+                : "$label: the manifest switches geocoding off but tools/channel/geocoding-off is not committed – the next release would switch it back on";
+        }
     }
 
     return $m;

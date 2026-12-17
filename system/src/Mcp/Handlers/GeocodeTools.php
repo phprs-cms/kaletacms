@@ -66,6 +66,7 @@ trait GeocodeTools
             + ($r['not_found'] !== [] ? ['not_found' => $mark($r['not_found'])] : [])
             + ($r['field'] === 'added' ? ['field_added' => Geocoding::ACCURACY_KEY] : [])
             + ($r['field'] === 'full' ? ['field_note' => 'The collection has 30 fields, so the accuracy of the positions is not stored.'] : [])
+            + ($r['field'] === 'taken' ? ['field_note' => 'The collection has a field location_accuracy that is not a choice, so the accuracy of the positions is not stored.'] : [])
             + ($r['stopped'] !== null ? ['stopped' => $r['stopped']] : [])
             + ['next' => match (true) {
                 $r['stopped'] !== null => 'Stop here and tell the user; do not call again now.',

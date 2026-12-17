@@ -351,8 +351,12 @@ server to OpenStreetMap Nominatim (OpenStreetMap Foundation), one per second, wi
 use it for addresses of businesses, never of private persons. A filled location is never overwritten. The first run adds
 the choice field *Location accuracy* (exact address, street, town only, checked by hand); the review table lists the
 missing and approximate positions first, each with *Check on map*, and a position typed there is saved as checked by
-hand. Claude does the same with `geocode_collection_items` (a full connection, one call per batch until `left` is 0).
-Answers are kept in `storage/geocode/`, so a second run asks again only for new addresses.
+hand; a position cleared there stays empty (no later run fills it). An address the map does not know is tried once more
+with its town (only a town, village or postcode area counts, marked *Town only*). When the company's country is set
+(Settings → Company), only addresses in that country are searched – addresses abroad come back as not found. Claude does
+the same with `geocode_collection_items` (a full connection, one call per batch until `left` is 0). Answers are kept in
+`storage/geocode/`, so a second run asks again only for new addresses; an address not found is asked again after 30 days.
+The positions come from OpenStreetMap: © OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).
 
 **Categories (3.7).** **Categories** on the items screen sort a collection into groups with pages of their own: a category
 and its subcategories (two levels), each at `/collection/category` and `/collection/category/subcategory`. A category has

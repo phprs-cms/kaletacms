@@ -16,9 +16,17 @@ check('4.0.14 Geocoder::accuracy – place_rank 28 and more is the address, 26�
     [['place_rank' => 30], ['place_rank' => 28], ['place_rank' => '27'], ['place_rank' => 26], ['place_rank' => 16], [], ['place_rank' => 'x']]),
     ['address', 'address', 'street', 'street', 'town', 'town', 'town']);
 
-check('4.0.14 Geocoder::fallbackQuery – the last comma part, else the address without its house numbers; nothing to try is empty', array_map(Geocoder::fallbackQuery(...), [
-    'Bolešov 448', 'Hlavná 12, 911 01 Trenčín', 'Zlín 12/3a', '  Bolešov  ', 'Hlavní, ', '', '448', 'Nám. Míru 1, 760 01 Zlín, ']),
-    ['Bolešov', '911 01 Trenčín', 'Zlín', 'Bolešov', '', '', '', '760 01 Zlín']);
+check('4.0.14 Geocoder::fallbackQuery – the last comma part, else the address without its house numbers; nothing to try (or no letter in it) is empty', array_map(Geocoder::fallbackQuery(...), [
+    'Bolešov 448', 'Hlavná 12, 911 01 Trenčín', 'Zlín 12/3a', '  Bolešov  ', 'Hlavní, ', '', '448', 'Nám. Míru 1, 760 01 Zlín, ', 'Hlavní 1, 760 01']),
+    ['Bolešov', '911 01 Trenčín', 'Zlín', 'Bolešov', '', '', '', '760 01 Zlín', '']);
+
+check('4.0.14 review: a fallback hit counts only as a settlement (place_rank 13–25) – never a country (4), a region (8) or a street elsewhere (26+)',
+    array_map(fn (int $rank): bool => $rank >= Geocoder::FALLBACK_RANKS[0] && $rank <= Geocoder::FALLBACK_RANKS[1], [4, 8, 12, 13, 16, 19, 21, 25, 26, 30]),
+    [false, false, false, true, true, true, true, true, false, false]);
+
+check('4.0.14 review: the fallback query has its own cache key – a cached "town" answer is never read back as the answer for the same text as a full address', [
+    Geocoder::cacheKey('Bolešov', 'CZ', 'town') !== Geocoder::cacheKey('Bolešov', 'CZ'), Geocoder::cacheKey('Bolešov', 'CZ', '') === Geocoder::cacheKey('Bolešov', 'CZ')],
+    [true, true]);
 
 check('4.0.14 Geocoder::cacheKey – the case and the spaces of an address do not matter, the country does', [
     Geocoder::cacheKey('  Hlavní  1,   Zlín ', 'CZ') === Geocoder::cacheKey('hlavní 1, zlín', 'cz'),
@@ -34,12 +42,17 @@ check('4.0.14 the kill switch: only "geocoding": false in a verified manifest sw
     fn (array $m): bool => Updater::geocodingOff($m), [['geocoding' => false], ['geocoding' => 'false'], ['geocoding' => 0], ['geocoding' => true], ['verze' => '4.0.14']]),
     [true, false, false, false, false]);
 
+check('4.0.14 review: Updater::geocodingState – true allows, false switches off, anything else says nothing (the setting stays)', array_map(
+    fn (array $m): ?bool => Updater::geocodingState($m), [['geocoding' => false], ['geocoding' => true], ['geocoding' => 'false'], ['geocoding' => 0], ['verze' => '4.0.14']]),
+    [false, true, null, null, null]);
+
 check('4.0.14 geocoding_off is an internal setting – 0 by default, never exported or offered over MCP; "geocoding" is not a v2 field', [
     Settings::DEFAULTS['geocoding_off'] ?? null, in_array('geocoding_off', Settings::keysWith('export'), true), in_array('geocoding_off', Settings::keysWith('mcp'), true),
     in_array('geocoding', Signature::MANIFEST_FIELDS, true)],
     ['0', false, false, false]);
 
-// fix (4.0.14 review): the switch is signed (v4) – an unsigned or altered copy of the manifest can switch geocoding neither off nor on
+// fix (4.0.14 review): the switch is signed (v4) – an added or altered field never counts; a stripped one says nothing, so
+// the site keeps what the last signed statement said (Updater::manifest changes geocoding_off only for a true or false)
 if (function_exists('sodium_crypto_sign_seed_keypair')) {
     $g6750Pair = sodium_crypto_sign_seed_keypair(str_repeat("\x0e", 32));
     $g6750Pub = (string) tempnam(sys_get_temp_dir(), 'g6750');
@@ -47,10 +60,13 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
     $g6750Base = ['verze' => '4.0.14', 'vydano' => '2026-12-17', 'url' => 'https://example.com/k.zip', 'sha256' => str_repeat('a', 64), 'podpis' => '',
         'min_php' => '8.3', 'bezpecnostni' => false, 'zmeny' => ['x'], 'kanal' => 'latest'];
     $g6750Off = Signature::signManifest($g6750Base + ['geocoding' => false], sodium_crypto_sign_secretkey($g6750Pair));
+    $g6750On = Signature::signManifest($g6750Base + ['geocoding' => true], sodium_crypto_sign_secretkey($g6750Pair));
     $g6750Plain = Signature::signManifest($g6750Base, sodium_crypto_sign_secretkey($g6750Pair));
     $g6750Verify = function (array $m) use ($g6750Pub): string {
         try {
-            return Updater::geocodingOff(Updater::verified($m, $g6750Pub)) ? 'off' : 'on';
+            $state = Updater::geocodingState(Updater::verified($m, $g6750Pub));
+
+            return $state === null ? 'says nothing' : ($state ? 'on' : 'off');
         } catch (RuntimeException) {
             return 'refused';
         }
@@ -58,12 +74,19 @@ if (function_exists('sodium_crypto_sign_seed_keypair')) {
     $g6750Flipped = $g6750Off;
     $g6750Flipped['geocoding'] = true;
     $g6750Stripped = $g6750Off;
-    unset($g6750Stripped['podpis4']);
-    check('4.0.14 review: "geocoding": false counts only under a valid signature v4; v2 stays valid for older sites; an added, flipped or unsigned field does nothing or refuses', [
-        isset($g6750Off['podpis4']), isset($g6750Plain['podpis4']), Signature::manifestValid($g6750Off, $g6750Pub),
-        $g6750Verify($g6750Off), $g6750Verify($g6750Plain), $g6750Verify($g6750Plain + ['geocoding' => false]), $g6750Verify($g6750Stripped), $g6750Verify($g6750Flipped),
+    unset($g6750Stripped['podpis4'], $g6750Stripped['geocoding']);
+    $g6750NoSignature = $g6750Off;
+    unset($g6750NoSignature['podpis4']);
+    $g6750LineDeleted = $g6750Off;
+    unset($g6750LineDeleted['geocoding']);
+    $g6750Later = $g6750Off;
+    $g6750Later['geocoding'] = ['off' => true, 'reason' => 'a later format'];
+    check('4.0.14 review: "geocoding" counts only under a valid signature v4; v2 stays valid for older sites; added, stripped or unreadable says nothing, altered refuses', [
+        isset($g6750Off['podpis4'], $g6750On['podpis4']), isset($g6750Plain['podpis4']), Signature::manifestValid($g6750Off, $g6750Pub),
+        $g6750Verify($g6750Off), $g6750Verify($g6750On), $g6750Verify($g6750Plain), $g6750Verify($g6750Plain + ['geocoding' => false]),
+        $g6750Verify($g6750Stripped), $g6750Verify($g6750NoSignature), $g6750Verify($g6750Flipped), $g6750Verify($g6750LineDeleted), $g6750Verify($g6750Later),
         Signature::manifestMessageV4($g6750Base + ['geocoding' => 'false'])],
-        [true, false, true, 'off', 'on', 'on', 'on', 'refused', null]);
+        [true, false, true, 'off', 'on', 'says nothing', 'says nothing', 'says nothing', 'says nothing', 'refused', 'says nothing', 'says nothing', null]);
     @unlink($g6750Pub);
 }
 
@@ -78,9 +101,15 @@ check('4.0.14 Geocoding::fields – the address (address, else adresa; short or 
     Geocoding::fields(['pole' => [['klic' => 'adresa', 'typ' => 'text'], ['klic' => 'address', 'typ' => 'text'], ['klic' => 'location', 'typ' => 'poloha']]])],
     [['address' => 'address', 'location' => 'location'], ['address' => 'adresa', 'location' => 'mapa'], null, null, ['address' => 'address', 'location' => 'location']]);
 
-check('4.0.14 Geocoding::addressText – lines become one line, tags and extra spaces go', [
-    Geocoding::addressText("Hlavní 1\r\n\r\n 760 01  Zlín "), Geocoding::addressText('<b>Brno</b>'), Geocoding::addressText("\n")],
-    ['Hlavní 1, 760 01 Zlín', 'Brno', '']);
+check('4.0.14 Geocoding::addressText – lines become one line, tags and extra spaces go; a line break in HTML is a line, entities are decoded', [
+    Geocoding::addressText("Hlavní 1\r\n\r\n 760 01  Zlín "), Geocoding::addressText('<b>Brno</b>'), Geocoding::addressText("\n"),
+    Geocoding::addressText('Hlavní 1<br>Zlín'), Geocoding::addressText('<p>Hlavn&iacute; 1</p><p>Zl&iacute;n</p>'), Geocoding::addressText('A &amp; B 2<br />Brno')],
+    ['Hlavní 1, 760 01 Zlín', 'Brno', '', 'Hlavní 1, Zlín', 'Hlavní 1, Zlín', 'A & B 2, Brno']);
+
+check('4.0.14 review: the key location_accuracy decides – a field of another type with it is "taken" (no second field, no administrator needed)', [
+    Geocoding::accuracyFieldType(['pole' => [['klic' => 'location_accuracy', 'typ' => 'volba']]]), Geocoding::accuracyFieldType(['pole' => [['klic' => 'location_accuracy', 'typ' => 'text']]]),
+    Geocoding::accuracyFieldType(['pole' => [['klic' => 'location', 'typ' => 'poloha']]]), Geocoding::hasAccuracyField(['pole' => [['klic' => 'location_accuracy', 'typ' => 'text']]])],
+    ['volba', 'text', '', false]);
 
 check('4.0.14 the accuracy field survives Collections::sanitizeFields as a choice with its four form values; the Branches preset does not have it', [
     Collections::sanitizeFields([['klic' => Geocoding::ACCURACY_KEY, 'popisek' => 'Location accuracy', 'typ' => 'volba', 'moznosti' => Geocoding::ACCURACY]]),

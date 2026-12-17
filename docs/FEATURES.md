@@ -106,12 +106,18 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - **Polohy z adres (4.0.14):** `Core\Geocoder` – jen OpenStreetMap Nominatim, jen HTTPS bez přesměrování, nejvýš 200 kB, 8 s, jeden dotaz
   za 1,1 s pro celý web (zámek `storage/geocode/zamek`), User-Agent `Kaleta/<verze> (+https://kaletacms.com)`, Referer = `site_url`, `countrycodes`
   z `company_country`; mezipaměť `storage/geocode/cache.json` (nalezené navždy, nenalezené 30 dní, nejvýš 5 000), přesnost z `place_rank`
-  (address/street/town), druhý pokus bez čísla domu je vždy `town`; 403/429 a nedostupnost běh zastaví. `Builder\Geocoding` vezme první pole polohy
+  (address/street/town), druhý pokus (poslední část za čárkou, jinak bez čísla domu; jen s písmenem) má vlastní klíč v mezipaměti
+  a platí jen jako sídlo (`place_rank` 13–25, `Geocoder::FALLBACK_RANKS`) – vždy `town`; mezipaměť se čte jednou za požadavek;
+  403/429, nedostupnost, odpověď, která není seznam, i nezapsaná mezipaměť (`NO_CACHE`) běh zastaví, 400/404/414 = nenalezeno. `Builder\Geocoding` vezme první pole polohy
   a pole adresy `address`/`adresa`, vyplněnou polohu nikdy nepřepíše, první běh (správce) přidá volbu `location_accuracy`
-  (address/street/town/checked); zápis přes verze položky, hledání, ChangeLog a vyčištění cache. Administrace `Admin\PositionActions`
+  (address/street/town/checked; klíč obsazený polem jiného typu = `taken`, nic se nepřidá); zápis přes verze položky, hledání,
+  ChangeLog a vyčištění cache. Poloha již nalezená v mezipaměti se počítá do `left` (ne „nenalezeno“); ručně vymazaná poloha je
+  `checked` a prázdná a další běh ji nevyplní; kontrolní tabulka ukládá jen řádky změněné proti zobrazené hodnotě (`puvodni[id]`). Administrace `Admin\PositionActions`
   (`positions`, `positions_run` po dávkách s `data-auto-odeslat`, `positions_save` = ručně „checked“), MCP `geocode_collection_items`
   (jen plné připojení, `dry_run`, jedna dávka na volání, `left`). Nic automatického, žádné nastavení. Vypínač pro všechny weby:
-  `"geocoding": false` v podepsaném manifestu aktualizací (podpis v4 `podpis4`, `tools/release.php --geocoding-off`) → nastavení `geocoding_off`.
+  `"geocoding": false` v podepsaném manifestu aktualizací (podpis v4 `podpis4`; `tools/release.php` ho podepíše do každého manifestu 4.x
+  podle `tools/channel/geocoding-off`, `--geocoding-off` soubor založí, `tools/check-channel.php` ho kontroluje) → nastavení `geocoding_off`;
+  manifest bez podepsaného pole nastavení nemění.
   Testy jen proti falešnému `tools/fake/nominatim.php`. `MediaStaging::buildClasses` od 4.0.14 počítá i třídy skupin a hodnot Výpisu kolekce.
 - **Stránky položek bez děr (3.56):** podmínka `podminky.vyplneno` = seznam 1–5 klíčů (jen seznam, `Collections::KEY_PATTERN`,
   `Collections::filledKeys`), splněná, když je vyplněné aspoň jedno pole `$k->item` (`Collections::anyFilled`: trim po U+00A0 → mezera;

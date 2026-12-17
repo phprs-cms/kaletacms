@@ -148,7 +148,9 @@ final class Signature
      * 4.0.14: manifest signature v4 ("podpis4") – the bytes of v2 under the header "kaleta-manifest-v4", then the line
      * "geocoding=<byte length>:true|false". The switch of geocoding (Core\Updater::geocodingOff: the OpenStreetMap Foundation
      * asked Kaleta to stop) is signed apart from v2 and v3, so the sites before 4.0.14 still verify both as before (they ignore
-     * the field and podpis4), and a copy of the manifest cannot switch geocoding off or back on. Null = no boolean "geocoding".
+     * the field and podpis4). An added or altered field never counts; a stripped one says nothing, so the site keeps what the
+     * last signed statement said (Updater::geocodingState – tools/release.php signs the field into every manifest from 4.0.14).
+     * Null = no boolean "geocoding".
      *
      * @param array<array-key, mixed> $manifest
      */

@@ -25,7 +25,7 @@ export default async (t) => {
       await page.getByRole('link', { name: 'Positions from addresses' }).click();
       await page.waitForLoadState('networkidle');
       const notice = await page.locator('#pozice-upozorneni').innerText();
-      must(/addresses of 1 items will be sent from this server to OpenStreetMap Nominatim \(OpenStreetMap Foundation\)/.test(notice) && /never of private persons/.test(notice), `the notice: ${notice}`);
+      must(/Addresses of items to send from this server to OpenStreetMap Nominatim \(OpenStreetMap Foundation\): 1 /.test(notice) && /never of private persons/.test(notice), `the notice: ${notice}`);
       must(await page.getByRole('button', { name: 'Find positions' }).count() === 1, 'no Find positions button');
       const names = (await page.locator('table.vypis tbody td.vypis-nazev a').allTextContents()).map((n) => n.trim());
       must(JSON.stringify(names) === JSON.stringify(['Missing 600', 'Village 600', 'Exact 600']), `the table order: ${names}`);

@@ -1485,7 +1485,13 @@ final class Updater
             unset($manifest['rozsireni']);
         }
         // 4.0.14: the switch of geocoding only under a valid signature v4 – one that is there but does not match refuses the
-        // manifest like v2 and v3; without it the field is dropped, so an unsigned copy neither switches geocoding off nor on
+        // manifest like v2 and v3; without it the field is dropped. A v4 this version cannot read (no boolean "geocoding" – a
+        // later format, or the line deleted by hand) is dropped like an unreadable v3, so it never locks the site out of updates.
+        // A manifest without a signed statement leaves the setting as it was (manifest()): stripping both keys from an "off"
+        // manifest does not switch geocoding back on.
+        if (array_key_exists('podpis4', $manifest) && Signature::manifestMessageV4($manifest) === null) {
+            unset($manifest['podpis4']);
+        }
         if (array_key_exists('podpis4', $manifest) && !Signature::manifestValidV4($manifest, $keyFile)) {
             throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
         }
@@ -1693,7 +1699,19 @@ final class Updater
      */
     public static function geocodingOff(array $m): bool
     {
-        return array_key_exists('geocoding', $m) && $m['geocoding'] === false;
+        return self::geocodingState($m) === false;
+    }
+
+    /**
+     * 4.0.14 review: what a verified manifest says about geocoding – true (allowed), false (switched off), null (it says
+     * nothing: a manifest before 4.0.14, or one whose signed field was stripped; the setting stays as it was).
+     * tools/release.php signs the field into every manifest from 4.0.14 on.
+     *
+     * @param array<array-key, mixed> $m
+     */
+    public static function geocodingState(array $m): ?bool
+    {
+        return is_bool($m['geocoding'] ?? null) ? $m['geocoding'] : null;
     }
 
     /** @return array<string, mixed> */
@@ -1713,8 +1731,9 @@ final class Updater
         }
         $m = self::verified($m, $this->keyFile); // 3.9: before anything else is read from it
         $this->admitManifest($m); // 3.10 (N39-7, N310-1): of this channel, and not older than what this source gave before
-        if (!$this->major) { // 4.0.14: the kill switch of geocoding rides on the site's own line; a failed check changes nothing
-            $this->settings->set('geocoding_off', self::geocodingOff($m) ? '1' : '0');
+        $geocoding = self::geocodingState($m);
+        if (!$this->major && $geocoding !== null) { // 4.0.14: the kill switch of geocoding rides on the site's own line; a failed check, or a manifest that says nothing, changes nothing
+            $this->settings->set('geocoding_off', $geocoding ? '0' : '1');
         }
         $m['zmeny'] = array_values(array_filter(array_map(fn ($z): string => mb_substr((string) $z, 0, 300), (array) ($m['zmeny'] ?? []))));
 

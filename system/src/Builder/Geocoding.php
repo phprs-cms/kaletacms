@@ -19,7 +19,9 @@ use Kaleta\Core\GeocoderRefused;
  * - A filled location is never overwritten; every written item keeps its previous version (Collections::saveVersion).
  * - How precise each position is goes to the choice field location_accuracy (address, street, town, checked), which the
  *   first run adds to the collection – a definition change, so that first run is an administrator's (FIRST_RUN_ADMIN).
- *   A collection with 30 fields gets no such field; the run goes on without it.
+ *   A collection with 30 fields gets no such field, nor one whose key location_accuracy is taken by a field of another type
+ *   ('taken'); the run goes on without it.
+ * - A position a person cleared in the review table is "checked" and empty: no run fills it again (missing()).
  */
 final class Geocoding
 {
@@ -69,13 +71,24 @@ final class Geocoding
     /** @param array<string, mixed> $collection */
     public static function hasAccuracyField(array $collection): bool
     {
+        return self::accuracyFieldType($collection) === 'volba';
+    }
+
+    /**
+     * The type of the collection's field with the key location_accuracy ('' = there is none). Review (4.0.14): the key decides –
+     * a field of another type with it is left alone, never a second one added beside it.
+     *
+     * @param array<string, mixed> $collection
+     */
+    public static function accuracyFieldType(array $collection): string
+    {
         foreach ((array) ($collection['pole'] ?? []) as $f) {
-            if (is_array($f) && ($f['klic'] ?? '') === self::ACCURACY_KEY && ($f['typ'] ?? '') === 'volba') {
-                return true;
+            if (is_array($f) && ($f['klic'] ?? '') === self::ACCURACY_KEY) {
+                return (string) ($f['typ'] ?? '');
             }
         }
 
-        return false;
+        return '';
     }
 
     /**
@@ -107,20 +120,23 @@ final class Geocoding
     }
 
     /**
-     * The items with an address and no location.
+     * The items with an address and no location – except those a person cleared on purpose (checked and empty).
      *
      * @param array<string, mixed> $collection
+     * @param list<array{id: int, name: string, language: string, address: string, location: string, accuracy: string}>|null $rows rows() when the caller has them
      * @return list<array{id: int, name: string, language: string, address: string, location: string, accuracy: string}>
      */
-    public static function missing(Db $db, array $collection): array
+    public static function missing(Db $db, array $collection, ?array $rows = null): array
     {
-        return array_values(array_filter(self::rows($db, $collection), fn (array $r): bool => $r['location'] === ''));
+        return array_values(array_filter($rows ?? self::rows($db, $collection), fn (array $r): bool => $r['location'] === '' && $r['accuracy'] !== 'checked'));
     }
 
-    /** The address as one line for the search ("Hlavní 1\nZlín" → "Hlavní 1, Zlín"). */
+    /** The address as one line for the search ("Hlavní 1\nZlín" → "Hlavní 1, Zlín"; "Hlavní 1<br>Zlín" too, entities decoded). */
     public static function addressText(string $address): string
     {
-        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', strip_tags($address)) ?: []), fn (string $l): bool => $l !== ''));
+        $address = (string) preg_replace('#<br\s*/?>|</(p|div|li)>#iu', "\n", $address);
+        $address = html_entity_decode(strip_tags($address), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $address) ?: []), fn (string $l): bool => $l !== ''));
 
         return mb_substr((string) preg_replace('/\s+/u', ' ', implode(', ', $lines)), 0, 300);
     }
@@ -142,7 +158,7 @@ final class Geocoding
         if (Geocoder::isOff($app->settings())) {
             return Geocoder::OFF;
         }
-        if (!self::hasAccuracyField($collection) && count((array) $collection['pole']) < self::MAX_FIELDS && !$auth->isAdmin()) {
+        if (self::accuracyFieldType($collection) === '' && count((array) $collection['pole']) < self::MAX_FIELDS && !$auth->isAdmin()) {
             return self::FIRST_RUN_ADMIN;
         }
 
@@ -151,15 +167,17 @@ final class Geocoding
 
     /**
      * Adds the field Location accuracy (a choice, labelled in the site's default language) when the collection has room.
-     * Returns the collection as it is now and what happened: 'added', 'full' (30 fields, none added) or '' (it was there).
+     * Returns the collection as it is now and what happened: 'added', 'full' (30 fields, none added), 'taken' (the key belongs
+     * to a field of another type, none added) or '' (it was there).
      *
      * @param array<string, mixed> $collection
      * @return array{0: array<string, mixed>, 1: string}
      */
     public static function ensureAccuracyField(App $app, array $collection): array
     {
-        if (self::hasAccuracyField($collection)) {
-            return [$collection, ''];
+        $type = self::accuracyFieldType($collection);
+        if ($type !== '') {
+            return [$collection, $type === 'volba' ? '' : 'taken'];
         }
         $pole = (array) $collection['pole'];
         if (count($pole) >= self::MAX_FIELDS) {
@@ -171,38 +189,48 @@ final class Geocoding
         Collections::update($app->db(), $collection, ['pole' => (string) json_encode($clean, JSON_UNESCAPED_UNICODE)]);
         \Kaleta\Core\ChangeLog::write($app, 'collections', 'field added', mb_substr($collection['seo_link'] . ': ' . self::ACCURACY_KEY, 0, 80));
 
-        return [Collections::byId($app->db(), (int) $collection['idk']) ?? $collection, 'added'];
+        $now = Collections::byId($app->db(), (int) $collection['idk']) ?? $collection;
+
+        return [$now, self::hasAccuracyField($now) ? 'added' : 'taken'];
     }
 
     /**
-     * What a run would do now (dry run, the screen): items without a position still to look up, the distinct addresses that
-     * would be sent (the cache answers the rest), and the items whose address the map did not know.
+     * What a run would do now (dry run, the screen): items without a position still to fill (left – a cached position is filled
+     * without a request), the items and distinct addresses that would be sent (the cache answers the rest), and the items whose
+     * address the map did not know.
      *
      * @param array<string, mixed> $collection
-     * @return array{missing: int, left: int, requests: int, not_found: list<array{id: int, name: string, address: string}>, not_found_count: int}
+     * @param list<array{id: int, name: string, language: string, address: string, location: string, accuracy: string}>|null $rows rows() when the caller has them
+     * @return array{missing: int, left: int, send: int, requests: int, not_found: list<array{id: int, name: string, address: string}>, not_found_count: int}
      */
-    public static function plan(App $app, array $collection): array
+    public static function plan(App $app, array $collection, ?array $rows = null): array
     {
         $country = $app->settings()->get('company_country');
         $left = 0;
+        $send = 0;
         $addresses = [];
         $notFound = [];
-        $missing = self::missing($app->db(), $collection);
+        $missing = self::missing($app->db(), $collection, $rows);
         foreach ($missing as $r) {
-            if (Geocoder::known($r['address'], $country)) {
-                $notFound[] = ['id' => $r['id'], 'name' => $r['name'], 'address' => $r['address']]; // a hit would have filled the location
-            } else {
-                $left++;
+            $known = Geocoder::known($r['address'], $country);
+            if ($known === 'miss') {
+                $notFound[] = ['id' => $r['id'], 'name' => $r['name'], 'address' => $r['address']];
+                continue;
+            }
+            $left++; // review (4.0.14): a cached position not written yet (a batch ran out of time) is still to do, not "not found"
+            if ($known === null) {
+                $send++;
                 $addresses[Geocoder::cacheKey($r['address'], $country)] = true;
             }
         }
 
-        return ['missing' => count($missing), 'left' => $left, 'requests' => count($addresses), 'not_found' => array_slice($notFound, 0, self::LIST_MAX), 'not_found_count' => count($notFound)];
+        return ['missing' => count($missing), 'left' => $left, 'send' => $send, 'requests' => count($addresses), 'not_found' => array_slice($notFound, 0, self::LIST_MAX), 'not_found_count' => count($notFound)];
     }
 
     /**
-     * One batch: the items with an address and no location, one lookup at a time, until $seconds or $maxRequests run out.
-     * The caller checked refusal(). A refusal of the service (or the switch) stops the batch with its message.
+     * One batch: the items with an address and no location, one lookup at a time, until $seconds or $maxRequests run out
+     * (an address answered by the cache costs nothing, so those are written to the end). The caller checked refusal(). A
+     * refusal of the service (or the switch) stops the batch with its message; so does an answer the cache did not keep.
      *
      * @param array<string, mixed> $collection
      * @return array{found: int, approximate: list<array{id: int, name: string, address: string, accuracy: string}>, not_found: list<array{id: int, name: string, address: string}>,
@@ -218,17 +246,21 @@ final class Geocoding
         $found = 0;
         $requests = 0;
         $approximate = [];
+        $asked = [];
         $stopped = null;
         foreach (self::missing($app->db(), $collection) as $r) {
-            $cached = Geocoder::known($r['address'], $country);
-            if (!$cached && ($requests >= $maxRequests || microtime(true) - $started >= $seconds)) {
-                break;
+            // a lookup may send two requests (the address, then its town): never past $maxRequests
+            if (Geocoder::known($r['address'], $country) === null && ($requests + 2 > $maxRequests || microtime(true) - $started >= $seconds)) {
+                continue;
             }
             try {
                 [$position, $sent] = Geocoder::locate($app, $r['address'], $country);
             } catch (GeocoderRefused $e) {
                 $stopped = $e->getMessage();
                 break;
+            }
+            if ($sent > 0) {
+                $asked[] = $r['address'];
             }
             $requests += $sent;
             if ($position === null) {
@@ -242,6 +274,11 @@ final class Geocoding
                 }
             }
         }
+        // review (4.0.14): an address asked in this batch that the cache does not know now would be asked again by every next
+        // batch (the page submits itself) – stop instead
+        if ($stopped === null && array_filter($asked, fn (string $a): bool => Geocoder::known($a, $country) === null) !== []) {
+            $stopped = Geocoder::NO_CACHE;
+        }
         if ($found > 0) {
             \Kaleta\Core\PageCache::clear(); // item pages, lists and the store map show the positions at once
             \Kaleta\Core\ChangeLog::write($app, 'collections', 'positions found', mb_substr($collection['seo_link'] . ': ' . $found, 0, 80));
@@ -253,7 +290,8 @@ final class Geocoding
 
     /**
      * Writes a position to one item of the collection (and its accuracy, when the collection has the field; null = leave it).
-     * A run ($byHand false) never overwrites a filled location; a person's save does. The previous version is kept.
+     * A run ($byHand false) never overwrites a filled location; a person's save does – and a position a person clears stays
+     * "checked", so no later run fills it again. The previous version is kept.
      * Returns whether the item changed.
      *
      * @param array<string, mixed> $collection
@@ -273,7 +311,7 @@ final class Geocoding
         }
         $data[$locationKey] = $location;
         if ($accuracy !== null) {
-            $data[self::ACCURACY_KEY] = $location === '' ? '' : $accuracy;
+            $data[self::ACCURACY_KEY] = $location === '' && !$byHand ? '' : $accuracy;
         }
         $json = (string) json_encode($data, JSON_UNESCAPED_UNICODE);
         if ($json === (string) $item['data']) {

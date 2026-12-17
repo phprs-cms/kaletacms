@@ -41,7 +41,11 @@ trait PositionActions
         return $this->positionsView(Collections::byId($this->db, (int) $k['idk']) ?? $k, $result);
     }
 
-    /** Positions a person typed in the review table: each changed one is saved and marked checked by hand. */
+    /**
+     * Positions a person typed in the review table: each changed one is saved and marked checked by hand. Review (4.0.14): a row
+     * counts as changed against the value the form showed (puvodni[id]), not against what is stored now – a row whose stored
+     * position changed meanwhile (a run, a colleague, an import) is left as it is and counted, never cleared by a stale form.
+     */
     protected function actionPositionsSave(): Response
     {
         $k = $this->request->isPost() ? Collections::byId($this->db, $this->request->postInt('idk')) : null;
@@ -54,12 +58,19 @@ trait PositionActions
         }
         $stored = array_column(Geocoding::rows($this->db, $k), 'location', 'id');
         $typed = $this->request->postMap('poloha');
+        $shown = $this->request->postMap('puvodni');
         $withAccuracy = Geocoding::hasAccuracyField($k);
         $saved = 0;
         $invalid = 0;
+        $meanwhile = 0;
         foreach ($typed as $idp => $value) {
             $idp = (int) $idp;
-            if (!array_key_exists($idp, $stored) || trim($value) === $stored[$idp]) {
+            $before = trim($shown[$idp] ?? '');
+            if (!array_key_exists($idp, $stored) || !array_key_exists($idp, $shown) || trim($value) === $before) {
+                continue; // not in this collection any more, not from the table, or not changed by the person
+            }
+            if ($stored[$idp] !== $before) {
+                $meanwhile++;
                 continue;
             }
             $location = Collections::cleanLocation($value);
@@ -75,11 +86,12 @@ trait PositionActions
             \Kaleta\Core\PageCache::clear();
             \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'positions', mb_substr($k['seo_link'] . ': ' . $saved, 0, 80));
         }
-        if ($invalid > 0) {
-            return $this->back(t('Positions saved: %d. Not a position (left as it was): %d – write "latitude, longitude", e.g. 50.0875, 14.4214.', $saved, $invalid), 'positions', ['id' => (int) $k['idk']], 'chyba');
+        $message = $invalid > 0 ? t('Positions saved: %d. Not a position (left as it was): %d – write "latitude, longitude", e.g. 50.0875, 14.4214.', $saved, $invalid) : t('Positions saved: %d.', $saved);
+        if ($meanwhile > 0) {
+            $message .= ' ' . t('Changed in the meantime and left as they are now: %d – check them in the table.', $meanwhile);
         }
 
-        return $this->back(t('Positions saved: %d.', $saved), 'positions', ['id' => (int) $k['idk']]);
+        return $this->back($message, 'positions', ['id' => (int) $k['idk']], $invalid > 0 || $meanwhile > 0 ? 'chyba' : 'ok');
     }
 
     /**
@@ -93,12 +105,13 @@ trait PositionActions
         $order = ['' => 1, 'town' => 2, 'street' => 3, 'address' => 4, 'checked' => 5];
         // missing positions first, then the least precise ones – the rows a person should look at
         usort($rows, fn (array $a, array $b): int => [$a['location'] === '' ? 0 : ($order[$a['accuracy']] ?? 1), $a['id']] <=> [$b['location'] === '' ? 0 : ($order[$b['accuracy']] ?? 1), $b['id']]);
-        $plan = $fields === null ? ['missing' => 0, 'left' => 0, 'requests' => 0, 'not_found' => [], 'not_found_count' => 0] : Geocoding::plan($this->app, $k);
+        $plan = $fields === null ? ['missing' => 0, 'left' => 0, 'send' => 0, 'requests' => 0, 'not_found' => [], 'not_found_count' => 0] : Geocoding::plan($this->app, $k, $rows);
 
         return $this->view('positions', t('Positions of items: %s', $k['nazev']), [
             'k' => $k, 'fields' => $fields, 'rows' => array_slice($rows, 0, 500), 'total' => count($rows), 'plan' => $plan, 'result' => $result,
             'refusal' => $fields === null ? null : Geocoding::refusal($this->app, $k),
             'running' => $result !== null && $result['stopped'] === null && $plan['left'] > 0,
+            'canSave' => $this->app->auth()->canPublish(), // review (4.0.14): without it the table is read-only, nothing typed is lost
         ]);
     }
 }

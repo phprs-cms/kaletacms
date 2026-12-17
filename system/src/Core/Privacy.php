@@ -518,8 +518,8 @@ final class Privacy
             Extensions::isEnabled($s, 'claude') ? t('Claude (MCP): administrators’ assistants work with the content; enquiries are shown to them as the Enquiries screen shows them.') : '',
             // 3.19 (N3182-7): a store locator that loads its map at once sends every visitor's address to OpenStreetMap
             self::mapAtOnce($db) ? t('Maps: a store locator loads its map from OpenStreetMap (OpenStreetMap Foundation) as soon as the page opens – the visitor’s IP address reaches it before any consent in the cookie bar.') : '',
-            // 4.0.14: a person searched for positions of collection items (Core\Geocoder keeps every answer in its cache)
-            Geocoder::used() ? t('Positions of collection items: addresses of businesses were sent to OpenStreetMap Nominatim (OpenStreetMap Foundation) to find their coordinates, started by a person; no visitor data.') : '',
+            // 4.0.14: someone searched for positions of collection items (Core\Geocoder keeps every answer in its cache) – the screen or the MCP tool
+            Geocoder::used() ? t('Positions of collection items: the addresses stored in collection items were sent to OpenStreetMap Nominatim (OpenStreetMap Foundation) to find their coordinates, when an editor or a connected assistant asked for it; no visitor data.') : '',
             $s->get('captcha_provider') !== '' ? t('Spam check: %s receives the visitor’s address and browser details when a form is sent.', Captcha::PROVIDERS[$s->get('captcha_provider')][0] ?? $s->get('captcha_provider')) : t('Spam check: built-in only (a signed time, a trap field, a limit per address) – no third party.'),
         ])];
         $cookies = array_map(fn (array $r): string => $r['name'] . ' – ' . $r['provider'] . ' (' . t(self::CATEGORIES[$r['category']] ?? $r['category']) . ', ' . $r['duration'] . ')', self::cookieTable($app));
