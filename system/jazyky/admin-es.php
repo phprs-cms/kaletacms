@@ -9677,7 +9677,7 @@ return [
     'Region' => 'Región',
     'Pre-orders for pickup: %d' => 'Pedidos anticipados para recoger: %d',
     'It also loses %d pre-orders.' => 'También se pierden %d pedidos anticipados.',
-    'A Czech IBAN, checked by its check digits. With the currency Kč or CZK the order shows a QR code with the amount; another currency or a foreign account gets no QR code.' => 'Un IBAN checo, comprobado por sus dígitos de control. Con la moneda Kč o CZK el pedido muestra un código QR con el importe; otra moneda o una cuenta extranjera no recibe código QR.',
+    'A Czech IBAN, checked by its check digits. In Czech crowns (CZK) the order shows a QR code with the amount; another currency or a foreign account gets no QR code.' => 'Un IBAN checo, comprobado por sus dígitos de control. En coronas checas (CZK) el pedido muestra un código QR con el importe; otra moneda o una cuenta extranjera no recibe código QR.',
     'Checked once an hour, so an order may be marked up to an hour later.' => 'Se comprueba una vez por hora, así que un pedido puede marcarse hasta una hora más tarde.',
     'The pre-order settings: the menu, pickup hours and slots, the cut-off, payments, the account for QR payments and the kitchen e-mail (Workspace → Pre-orders)' => 'Los ajustes de los pedidos anticipados: el menú, las horas y franjas de recogida, el cierre, los pagos, la cuenta para pagos QR y el correo de la cocina (Espacio de trabajo → Pedidos anticipados)',
     'The Pre-order element shows nothing: the Pre-orders feature is switched off (Features).' => 'El elemento Pedido anticipado no muestra nada: la función Pedidos anticipados está desactivada (Funciones).',

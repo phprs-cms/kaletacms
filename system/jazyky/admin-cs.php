@@ -9418,7 +9418,7 @@ return [
     'Region' => 'Oblast',
     'Pre-orders for pickup: %d' => 'Předobjednávky k vyzvednutí: %d',
     'It also loses %d pre-orders.' => 'Předobjednávky, o které přijde: %d.',
-    'A Czech IBAN, checked by its check digits. With the currency Kč or CZK the order shows a QR code with the amount; another currency or a foreign account gets no QR code.' => 'Český IBAN, ověřený kontrolními číslicemi. S měnou Kč nebo CZK ukáže objednávka QR kód s částkou; jiná měna nebo zahraniční účet QR kód nedostane.',
+    'A Czech IBAN, checked by its check digits. In Czech crowns (CZK) the order shows a QR code with the amount; another currency or a foreign account gets no QR code.' => 'Český IBAN, ověřený kontrolními číslicemi. S měnou Kč nebo CZK ukáže objednávka QR kód s částkou; jiná měna nebo zahraniční účet QR kód nedostane.',
     'Checked once an hour, so an order may be marked up to an hour later.' => 'Kontroluje se jednou za hodinu, objednávka se tak může označit až o hodinu později.',
     'The pre-order settings: the menu, pickup hours and slots, the cut-off, payments, the account for QR payments and the kitchen e-mail (Workspace → Pre-orders)' => 'Nastavení předobjednávek: menu, hodiny a časy výdeje, uzávěrka, platby, účet pro QR platby a e-mail kuchyně (Pracoviště → Předobjednávky)',
     'The Pre-order element shows nothing: the Pre-orders feature is switched off (Features).' => 'Prvek Předobjednávka nic neukáže: funkce Předobjednávky je vypnutá (Funkce).',
