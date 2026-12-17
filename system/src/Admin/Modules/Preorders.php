@@ -74,7 +74,7 @@ final class Preorders extends Module
         }
         $s = $this->app->settings();
         // the QR code asks for the food and the saved packaging (not counted yet = none, the caption says so)
-        $open = in_array($o['status'], [...Core::KITCHEN_STATUSES, 'no_show'], true);
+        $open = in_array($o['status'], Core::OPEN_STATUSES, true);
         $qr = $open ? Core::qrPayment($s, $o, Core::toPay($o)) : '';
 
         return $this->view('detail', t('Pre-order') . ' #' . Core::number($o), ['o' => $o, 'history' => Core::history($this->db, (int) $o['id']),
@@ -98,14 +98,14 @@ final class Preorders extends Module
             $this->request->post('zpet') === 'detail' ? ['id' => (int) $o['id']] : ['day' => (string) $o['pickup_day']], $done ? 'ok' : 'chyba');
     }
 
-    /** Hand out: the packaging counted at the counter, how the customer paid. */
+    /** Hand out: the packaging counted at the counter, how the customer paid; obaly_puvodni = the saved packaging the form showed. */
     protected function actionHand(): Response
     {
         $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
         if ($o === null) {
             return $this->back();
         }
-        $error = Core::hand($this->app, $o, $this->request->post('obaly'), $this->request->post('platba'));
+        $error = Core::hand($this->app, $o, $this->request->post('obaly'), $this->request->post('platba'), $this->request->post('obaly_puvodni'));
         if ($error !== null) {
             return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
         }
@@ -126,8 +126,11 @@ final class Preorders extends Module
         if ($error !== null) {
             return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
         }
-        ChangeLog::write($this->app, 'preorders', 'packaging', '#' . Core::number($o));
+        $before = $o['packaging'];
         $o = Core::find($this->db, (int) $o['id']) ?? $o;
+        if ($o['packaging'] !== $before) { // the same amount saved again is no step of the order
+            ChangeLog::write($this->app, 'preorders', 'packaging', '#' . Core::number($o));
+        }
         $message = $o['packaging'] === null ? t('The packaging is not counted yet.') : t('Packaging saved – to pay %s.', Core::money(Core::toPay($o), $this->app->settings()));
 
         return $this->back($message, 'detail', ['id' => (int) $o['id']]);

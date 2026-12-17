@@ -9376,7 +9376,6 @@ return [
     'Will pay by' => 'Zaplatí',
     'Packaging' => 'Obaly',
     'Paid' => 'Zaplaceno',
-    'boxes and bags counted now by the size of the order' => 'krabičky a tašky spočítané teď podle velikosti objednávky',
     'Paid by' => 'Způsob platby',
     'Handed out and paid' => 'Vydáno a zaplaceno',
     'Other steps' => 'Další kroky',
@@ -9462,4 +9461,5 @@ return [
     'not counted yet' => 'zatím nespočítané',
     'packaging saved' => 'obaly uloženy',
     'with packaging %s' => 's obaly %s',
+    'packaging cleared' => 'obaly smazány',
 ];

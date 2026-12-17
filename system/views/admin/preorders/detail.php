@@ -20,28 +20,6 @@ $waiting = in_array($o['status'], Preorders::KITCHEN_STATUSES, true);
 $counted = $o['packaging'] !== null; // the packaging is saved (0 = none); NULL = not counted yet
 // the packaging as it is typed: "45", "12.50" (the server reads a comma too)
 $packagingValue = $counted ? rtrim(rtrim(number_format((float) $o['packaging'], 2, '.', ''), '0'), '.') : '';
-// the hand-out: the packaging counted now and how the customer paid; image/admin.js shows the amount to charge as it is typed
-$handForm = function (string $button, string $confirm = '') use ($module, $csrf, $o, $s, $money, $focusHand, $packagingValue): string {
-    ob_start(); ?>
-<form class="formular" method="post" action="<?= e($module->url('hand')) ?>" data-preorder-hand data-food="<?= e((string) $o['food_total']) ?>" data-currency="<?= e($s->get('preorder_currency')) ?>"<?= $confirm !== '' ? ' data-potvrdit="' . e($confirm) . '"' : '' ?>><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
-<div class="radek"><label for="obaly"><?= e(t('Packaging')) ?></label><div><input class="textpole kratke" id="obaly" name="obaly" inputmode="decimal" maxlength="10" value="<?= e($packagingValue !== '' ? $packagingValue : '0') ?>"<?= $focusHand ? ' autofocus' : '' ?>> <?= e($s->get('preorder_currency')) ?> <span class="napoveda"><?= e(t('boxes and bags counted now by the size of the order')) ?></span></div></div>
-<div class="radek"><span class="popisek"><?= e(t('Paid by')) ?></span><div><?php foreach (Preorders::PAYMENTS as $key => $label): ?><label class="vradku"><input type="radio" name="platba" value="<?= $key ?>" required<?= $key === $o['payment'] ? ' checked' : '' ?>> <?= e(t($label)) ?></label> <?php endforeach ?></div></div>
-<div class="radek"><span class="popisek"><?= e(t('To pay')) ?></span><div><output><strong><?= e($money(Preorders::toPay($o))) ?></strong></output> <span class="napoveda"><?= e(t('food and packaging')) ?></span></div></div>
-<p class="tlacitka"><button class="tl" type="submit"><?= e($button) ?></button></p>
-</form>
-<?php
-    return (string) ob_get_clean();
-};
-// the packaging counted before the hand-out: the QR code and the amount to pay include it, the order keeps its status
-$packagingForm = function () use ($module, $csrf, $o, $s, $packagingValue): string {
-    ob_start(); ?>
-<form class="formular" method="post" action="<?= e($module->url('packaging')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
-<div class="radek"><label for="obaly-predem"><?= e(t('Packaging')) ?></label><div><input class="textpole kratke" id="obaly-predem" name="obaly" inputmode="decimal" maxlength="10" value="<?= e($packagingValue) ?>"> <?= e($s->get('preorder_currency')) ?> <button class="navigace" type="submit"><?= e(t('Save packaging')) ?></button>
-	<span class="napoveda"><?= e(t('Count it before the customer pays by the QR code: the code then asks for the food and the packaging. 0 = no packaging, empty = not counted yet.')) ?></span></div></div>
-</form>
-<?php
-    return (string) ob_get_clean();
-};
 // the QR code with what it asks for: the food and the saved packaging, or the food alone while the packaging is not counted
 $qrFigure = function () use ($qr, $o, $money, $counted): string {
     if ($qr === '') {
@@ -52,6 +30,23 @@ $qrFigure = function () use ($qr, $o, $money, $counted): string {
         : t('The QR code asks for the food only (%s): the packaging is not counted yet. Save it above and the code includes it.', $money($o['food_total']));
 
     return '<figure class="predobjednavka-qr">' . $qr . '<figcaption class="smltxt">' . e($caption) . '</figcaption></figure>';
+};
+// one packaging field with two buttons: "Save packaging" keeps the status and puts it into the QR code (formnovalidate: no
+// payment chosen yet), the hand-out records it with the payment; obaly_puvodni = the packaging saved when the page was shown,
+// so a stale page (another tab, a colleague saved since) is refused instead of overwriting it; image/admin.js shows the
+// amount to charge as it is typed; $confirm goes on the hand-out button, not on the form (saving needs no confirmation)
+$handForm = function (string $button, string $confirm = '') use ($module, $csrf, $o, $s, $money, $focusHand, $packagingValue, $qrFigure): string {
+    ob_start(); ?>
+<form class="formular" method="post" action="<?= e($module->url('hand')) ?>" data-preorder-hand data-food="<?= e((string) $o['food_total']) ?>" data-currency="<?= e($s->get('preorder_currency')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>"><input type="hidden" name="obaly_puvodni" value="<?= e((string) ($o['packaging'] ?? '')) ?>">
+<div class="radek"><label for="obaly"><?= e(t('Packaging')) ?></label><div><input class="textpole kratke" id="obaly" name="obaly" inputmode="decimal" maxlength="10" placeholder="0" value="<?= e($packagingValue) ?>"<?= $focusHand ? ' autofocus' : '' ?>> <?= e($s->get('preorder_currency')) ?> <button class="navigace" type="submit" formaction="<?= e($module->url('packaging')) ?>" formnovalidate><?= e(t('Save packaging')) ?></button>
+	<span class="napoveda"><?= e(t('Count it before the customer pays by the QR code: the code then asks for the food and the packaging. 0 = no packaging, empty = not counted yet.')) ?></span></div></div>
+<?= $qrFigure() ?>
+<div class="radek"><span class="popisek"><?= e(t('Paid by')) ?></span><div><?php foreach (Preorders::PAYMENTS as $key => $label): ?><label class="vradku"><input type="radio" name="platba" value="<?= $key ?>" required<?= $key === $o['payment'] ? ' checked' : '' ?>> <?= e(t($label)) ?></label> <?php endforeach ?></div></div>
+<div class="radek"><span class="popisek"><?= e(t('To pay')) ?></span><div><output><strong><?= e($money(Preorders::toPay($o))) ?></strong></output> <span class="napoveda"><?= e(t('food and packaging')) ?></span></div></div>
+<p class="tlacitka"><button class="tl" type="submit"<?= $confirm !== '' ? ' data-potvrdit="' . e($confirm) . '"' : '' ?>><?= e($button) ?></button></p>
+</form>
+<?php
+    return (string) ob_get_clean();
 };
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url('', ['day' => (string) $o['pickup_day']])) ?>">← <?= e(format_date_long((string) $o['pickup_day'])) ?></a></p>
@@ -92,8 +87,6 @@ $qrFigure = function () use ($qr, $o, $money, $counted): string {
 <?php endforeach ?>
 </div>
 <h2 id="vydat"><?= e(t('Hand out')) ?></h2>
-<?= $packagingForm() ?>
-<?= $qrFigure() ?>
 <?= $handForm(t('Handed out and paid')) ?>
 <h2><?= e(t('Other steps')) ?></h2>
 <form class="vradku" method="post" action="<?= e($module->url('noshow')) ?>" data-potvrdit="<?= e(t('Mark the order as not collected?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $o['id'] ?>"><button class="navigace" type="submit"><?= e(t('Not collected')) ?></button></form>
@@ -104,14 +97,12 @@ $qrFigure = function () use ($qr, $o, $money, $counted): string {
 <?php elseif ($o['status'] === 'no_show'): ?>
 <h2 id="vydat"><?= e(t('Collected after all')) ?></h2>
 <p class="napoveda"><?= e(t('The customer came late: count the packaging, choose how they paid and record the hand-out.')) ?></p>
-<?= $packagingForm() ?>
-<?= $qrFigure() ?>
 <?= $handForm(t('Collected after all'), t('Record the order as collected and paid?')) ?>
 <?php endif ?>
 <h2><?= e(t('History')) ?></h2>
 <ul class="smltxt">
 <?php foreach ($history as $h): ?>
-<li><?= e(format_date((string) $h['created_at'], true)) ?> · <?= e(match ((string) $h['action']) { 'created' => t('ordered on the site'), 'handed' => t('handed out'), 'cancelled' => t('cancelled'), 'packaging' => t('packaging saved'), default => t('status changed') }) ?><?= (string) $h['detail'] !== '' && $h['action'] === 'status' ? ': ' . e(t(Preorders::STATUSES[$h['detail']] ?? $h['detail'])) : '' ?><?= $h['action'] === 'packaging' ? ': ' . ((string) $h['detail'] !== '' ? e($money((string) $h['detail'])) : e(t('not counted yet'))) : '' ?><?= $h['user_name'] !== null ? ' · ' . e((string) $h['user_name']) : '' ?></li>
+<li><?= e(format_date((string) $h['created_at'], true)) ?> · <?= e(match ((string) $h['action']) { 'created' => t('ordered on the site'), 'handed' => t('handed out'), 'cancelled' => t('cancelled'), 'packaging' => (string) $h['detail'] !== '' ? t('packaging saved') . ': ' . $money((string) $h['detail']) : t('packaging cleared'), default => t('status changed') }) ?><?= (string) $h['detail'] !== '' && $h['action'] === 'status' ? ': ' . e(t(Preorders::STATUSES[$h['detail']] ?? $h['detail'])) : '' ?><?= $h['user_name'] !== null ? ' · ' . e((string) $h['user_name']) : '' ?></li>
 <?php endforeach ?>
 </ul>
 </div>

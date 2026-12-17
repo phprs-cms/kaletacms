@@ -45,11 +45,16 @@ p6740_admin packaging -d obaly=12,50
 expect "4.1.0 pre-order: the packaging is saved ahead, the order keeps its status, the step is in its history" \
   "$(sq "SELECT CONCAT(packaging, '|', status, '|', (SELECT COUNT(*) FROM ka_preorder_log WHERE preorder_id = ${P6740_ID:-0} AND action = 'packaging')) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "12.50|new|1"
 p6740_admin packaging -d obaly=abc
-expect "4.1.0 pre-order: a packaging that is not an amount changes nothing" "$(sq "SELECT packaging FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "12.50"
+p6740_admin packaging -d obaly=12.5
+expect "4.1.0 pre-order: a packaging that is not an amount changes nothing, the same amount again writes no second history row" \
+  "$(sq "SELECT CONCAT(packaging, '|', (SELECT COUNT(*) FROM ka_preorder_log WHERE preorder_id = ${P6740_ID:-0} AND action = 'packaging')) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "12.50|1"
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=preorders&action=detail&id=${P6740_ID:-0}"
-grep -q 'id="obaly" name="obaly" inputmode="decimal" maxlength="10" value="12.5"' "$WORK/response" && grep -q 'id="obaly-predem" name="obaly" inputmode="decimal" maxlength="10" value="12.5"' "$WORK/response" \
-  && echo "  ok     4.1.0 pre-order: the detail shows the saved packaging and the hand-out starts from it" || { echo "  CHYBA  4.1.0 pre-order: the hand-out is not pre-filled with the saved packaging"; ERRORS=$((ERRORS+1)); }
-p6740_admin hand -d obaly=12,50 -d platba=cash
+[ "$(grep -c 'name="obaly"' "$WORK/response")" = 1 ] && grep -q 'id="obaly" name="obaly" inputmode="decimal" maxlength="10" placeholder="0" value="12.5"' "$WORK/response" && grep -q 'name="obaly_puvodni" value="12.50"' "$WORK/response" \
+  && echo "  ok     4.1.0 pre-order: the detail has one packaging field with the saved packaging, the hand-out starts from it" || { echo "  CHYBA  4.1.0 pre-order: the hand-out is not pre-filled with the saved packaging"; ERRORS=$((ERRORS+1)); }
+# a stale page (shown before the packaging was saved: another tab, a colleague) must not hand out over the saved packaging
+p6740_admin hand -d obaly=0 -d platba=cash -d obaly_puvodni=
+expect "4.1.0 pre-order: a hand-out from a page shown before the packaging was saved is refused" "$(sq "SELECT CONCAT(status, '|', packaging) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "new|12.50"
+p6740_admin hand -d obaly=12,50 -d platba=cash -d obaly_puvodni=12.50
 p6740_admin packaging -d obaly=99
 expect "4.1.0 pre-order: handed out = food + packaging under the method, the packaging no longer changes" \
   "$(sq "SELECT CONCAT(status, '|', packaging, '|', paid_total, '|', paid_by) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "handed|12.50|190.50|cash"

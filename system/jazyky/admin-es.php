@@ -9635,7 +9635,6 @@ return [
     'Will pay by' => 'Pagará con',
     'Packaging' => 'Envases',
     'Paid' => 'Pagado',
-    'boxes and bags counted now by the size of the order' => 'cajas y bolsas calculadas ahora según el tamaño del pedido',
     'Paid by' => 'Pagado con',
     'Handed out and paid' => 'Entregado y pagado',
     'Other steps' => 'Otros pasos',
@@ -9720,4 +9719,5 @@ return [
     'not counted yet' => 'aún sin contar',
     'packaging saved' => 'envases guardados',
     'with packaging %s' => 'con envases %s',
+    'packaging cleared' => 'envases borrados',
 ];

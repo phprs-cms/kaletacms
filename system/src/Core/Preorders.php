@@ -31,6 +31,7 @@ final class Preorders
 
     /** Statuses the kitchen may set by hand on a running order (hand() and cancel() have their own steps). */
     public const array KITCHEN_STATUSES = ['new', 'preparing', 'ready'];
+    public const array OPEN_STATUSES = [...self::KITCHEN_STATUSES, 'no_show']; // not handed out yet: the packaging may change, the hand-out may come
 
     /** method => label */
     public const array PAYMENTS = ['card' => 'Card', 'qr' => 'QR payment', 'cash' => 'Cash'];
@@ -672,12 +673,12 @@ final class Preorders
     }
 
     /**
-     * Hands an order out at the counter: the packaging counted now is added to the food, the payment is recorded.
-     * Returns null, or the reason it was not handed out.
+     * Hands an order out at the counter: the packaging counted now is added to the food, the payment is recorded. Refused when the
+     * saved packaging is no longer $seen, the one the form was shown with ('' = none). Returns null, or the reason it was not handed out.
      */
-    public static function hand(App $app, array $order, string $packaging, string $paidBy): ?string
+    public static function hand(App $app, array $order, string $packaging, string $paidBy, string $seen): ?string
     {
-        if (!in_array($order['status'], [...self::KITCHEN_STATUSES, 'no_show'], true)) {
+        if (!in_array($order['status'], self::OPEN_STATUSES, true)) {
             return 'This order is not waiting to be handed out.';
         }
         if (!isset(self::PAYMENTS[$paidBy])) {
@@ -687,10 +688,10 @@ final class Preorders
         if ($amount === null) {
             return 'Enter the packaging as an amount, for example 45.';
         }
-        $paid = (float) $order['food_total'] + $amount;
+        $paid = round((float) $order['food_total'] + $amount, 2);
         $at = Clock::now();
-        $done = $app->db()->run("UPDATE {preorders} SET status = 'handed', packaging = ?, paid_total = ?, paid_by = ?, handed_at = ?, updated_at = ? WHERE id = ? AND status = ?",
-            [number_format($amount, 2, '.', ''), number_format($paid, 2, '.', ''), $paidBy, $at, $at, (int) $order['id'], (string) $order['status']])->rowCount() > 0;
+        $done = $app->db()->run("UPDATE {preorders} SET status = 'handed', packaging = ?, paid_total = ?, paid_by = ?, handed_at = ?, updated_at = ? WHERE id = ? AND status = ? AND packaging <=> ?",
+            [number_format($amount, 2, '.', ''), number_format($paid, 2, '.', ''), $paidBy, $at, $at, (int) $order['id'], (string) $order['status'], $seen === '' ? null : $seen])->rowCount() > 0;
         if (!$done) {
             return 'The order changed in the meantime. Open it again.';
         }
@@ -707,14 +708,13 @@ final class Preorders
             return null;
         }
 
-        return $amount;
+        return round($amount, 2);
     }
 
     /** The packaging saved before the hand-out (into the QR code), empty = not counted yet; the status stays. Null or why not. */
     public static function savePackaging(App $app, array $order, string $packaging): ?string
     {
-        $open = [...self::KITCHEN_STATUSES, 'no_show'];
-        if (!in_array($order['status'], $open, true)) {
+        if (!in_array($order['status'], self::OPEN_STATUSES, true)) {
             return 'The packaging can be changed only before the order is handed out.';
         }
         $amount = trim($packaging) === '' ? null : self::packagingAmount($packaging);
@@ -722,10 +722,13 @@ final class Preorders
             return 'Enter the packaging as an amount, for example 45.';
         }
         $value = $amount === null ? null : number_format($amount, 2, '.', '');
-        $marks = implode(', ', array_fill(0, count($open), '?'));
-        $done = $app->db()->run("UPDATE {preorders} SET packaging = ?, updated_at = ? WHERE id = ? AND status IN ($marks)", [$value, Clock::now(), (int) $order['id'], ...$open])->rowCount() > 0;
-        // MySQL counts only changed rows: the same amount saved again within a second is no change, not a refusal
-        if (!$done && !in_array($app->db()->value('SELECT status FROM {preorders} WHERE id = ?', [(int) $order['id']]), $open, true)) {
+        if ($value === $order['packaging']) {
+            return null; // the same amount again (a double click): no change, no history row
+        }
+        $marks = implode(', ', array_fill(0, count(self::OPEN_STATUSES), '?'));
+        $done = $app->db()->run("UPDATE {preorders} SET packaging = ?, updated_at = ? WHERE id = ? AND status IN ($marks)", [$value, Clock::now(), (int) $order['id'], ...self::OPEN_STATUSES])->rowCount() > 0;
+        // MySQL counts only changed rows: a colleague saving the same amount within the same second is no change, not a refusal
+        if (!$done && !in_array($app->db()->value('SELECT status FROM {preorders} WHERE id = ?', [(int) $order['id']]), self::OPEN_STATUSES, true)) {
             return 'The order changed in the meantime. Open it again.';
         }
         self::log($app, (int) $order['id'], 'packaging', $value ?? '');
