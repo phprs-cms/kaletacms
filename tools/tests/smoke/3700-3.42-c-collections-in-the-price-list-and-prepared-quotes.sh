@@ -136,7 +136,8 @@ expect "3.42: one draft per enquiry; spam, an enquiry naming no product and a sw
 # never public (design A4): the mapped items' prices in no page, list, sitemap, search or feed of the site
 C342_LEAKS=""
 for c342_path in "/produkty-342/razova-vlna-x1" "/produkty-342" "/sitemap.xml" "/llms.txt" "/hledani?q=vlna" "/feed.json" "/produkty-342/razova-vlna-x1.md"; do
-  curl -s -o "$WORK/c342-page" "$B$c342_path"; grep -q "87654\|91000\|12500" "$WORK/c342-page" && C342_LEAKS="$C342_LEAKS $c342_path"
+  curl -s -o "$WORK/c342-page" "$B$c342_path"; # the anti-spam time and signature change per request and can hold any digits
+  sed 's/name="as_[a-z_]*" value="[^"]*"//g' "$WORK/c342-page" | grep -q "87654\|91000\|12500" && C342_LEAKS="$C342_LEAKS $c342_path"
 done
 mcp list_collection_items '{"collection":"produkty-342"}' > "$WORK/c342-page"; grep -q "87654\|91000" "$WORK/c342-page" && C342_LEAKS="$C342_LEAKS mcp:list_collection_items"
 expect "3.42: the prices of a mapped collection reach no page of the site and no item tool" "${C342_LEAKS:-none}" "none"

@@ -51,7 +51,8 @@ expect "3.44: a basket with an unknown item, an item of a collection outside the
 # never public (design A4): the mapped prices are on no page with the basket – HTML, its JSON-LD, .md, the list, llms.txt, search, item tools
 A344_LEAKS=""
 for a344_path in "/produkty-342/razova-vlna-x1" "/produkty-342/razova-vlna-x1.md" "/produkty-342/gel-g3?product=produkty-342/gel-g3&quantity=4" "/produkty-342" "/llms.txt" "/hledani?q=vlna" "/sitemap.xml" "/feed.json"; do
-  curl -s -o "$WORK/a344-page" "$B$a344_path"; grep -q "87654\|91000\|12500\|450\.00" "$WORK/a344-page" && A344_LEAKS="$A344_LEAKS $a344_path"
+  curl -s -o "$WORK/a344-page" "$B$a344_path"; # the anti-spam time and signature change per request and can hold any digits
+  sed 's/name="as_[a-z_]*" value="[^"]*"//g' "$WORK/a344-page" | grep -q "87654\|91000\|12500\|450\.00" && A344_LEAKS="$A344_LEAKS $a344_path"
 done
 php -r '$h = (string) file_get_contents($argv[1]); preg_match_all("#<script type=\"application/ld\+json\">(.*?)</script>#s", $h, $m); echo implode("\n", $m[1]);' -- "$WORK/a344-item.html" > "$WORK/a344-ld"
 grep -q "87654\|91000\|\"price\"" "$WORK/a344-ld" && A344_LEAKS="$A344_LEAKS json-ld"
