@@ -14,9 +14,12 @@ namespace Kaleta\Core;
  *  - Pickup slots follow the site's opening hours (Core\Hours, exceptions included), or an own week in preorder_hours
  *    written the same way; every preorder_slot_minutes from the opening, at most preorder_capacity orders each.
  *  - A day is orderable until preorder_cutoff_time on the day before (23:59 = until midnight); never today, at most
- *    preorder_horizon_days ahead. The pure functions (slots(), deadline(), orderable()) are tested without a database.
- *  - Placing an order (place()) locks the row of its slot in ka_preorder_slots and counts again, so two visitors never
- *    both get the last place.
+ *    preorder_horizon_days ahead. Only the slots of the hours are offered; an order outside them (the hours, the slot
+ *    length or a closure changed later) keeps its place in the kitchen's list but opens no slot for others.
+ *  - Placing an order (place()) locks the row of its slot in ka_preorder_slots with one statement and counts again, so
+ *    two visitors never both get the last place; a double submit of the same order inside the lock gives back the first.
+ *  - The pure functions (slots(), deadline(), orderable(), lines(), price(), ibanValid(), qrPayment()) are tested without
+ *    a database (tools/tests/unit/6740-*), ordering against a database by smoke 6740.
  *  - Packaging (boxes, bags) is not priced on the web: the counter counts it at pickup and adds it to what is paid
  *    (hand()). The payment is recorded with the hand-out, so the day ends with a cash, card and QR total.
  *  - An order is personal data: it follows the enquiry retention (purge()), like bookings.
@@ -40,6 +43,13 @@ final class Preorders
     /** At most this many pieces of one dish and this many different dishes in one order. */
     public const int MAX_QUANTITY = 50;
     public const int MAX_LINES = 60;
+
+    /** At most this many pieces in one order and this many orders of one e-mail waiting for pickup – more is for a phone call. */
+    public const int MAX_PIECES = 200;
+    public const int MAX_OPEN_PER_EMAIL = 3;
+
+    /** A second identical order of the same e-mail for the same slot within this many minutes is a double submit. */
+    public const int DOUBLE_SUBMIT_MINUTES = 10;
 
     /** At most this many dishes of the menu are read (as many as one query of a Collection list). */
     public const int MENU_LIMIT = 500;
@@ -106,7 +116,7 @@ final class Preorders
         $groups = self::categoryNames($app->db(), (int) $collection['idk'], array_map(fn (array $i): int => (int) $i['idp'], $items), $language);
         $out = [];
         foreach ($items as $item) {
-            $price = self::price($item['data'][$priceField] ?? '');
+            $price = round(self::price($item['data'][$priceField] ?? ''), 2); // rounded once: the lines and the total agree
             if ($price <= 0) {
                 continue;
             }
@@ -184,18 +194,30 @@ final class Preorders
         return $h * 60 + $m;
     }
 
-    /** The last moment to order for a day: the cut-off time on the day before (23:59 means until 23:59:59). */
+    /** Is it a real calendar day written YYYY-MM-DD (not 2027-02-30 or 2026-12-32)? */
+    public static function validDay(string $day): bool
+    {
+        if (!preg_match(self::DAY_PATTERN, $day)) {
+            return false;
+        }
+        [$y, $m, $d] = array_map(intval(...), explode('-', $day));
+
+        return checkdate($m, $d, $y);
+    }
+
+    /** The last moment to order for a day: the cut-off time on the day before (23:59 means until 23:59:59); long past for a day that does not exist. */
     public static function deadline(string $day, string $cutoff): \DateTimeImmutable
     {
         $cutoff = preg_match(self::TIME_PATTERN, $cutoff) ? $cutoff : '23:59';
+        $before = (new \DateTimeImmutable(self::validDay($day) ? $day : '1970-01-02'))->modify('-1 day')->format('Y-m-d');
 
-        return new \DateTimeImmutable(date('Y-m-d', strtotime($day . ' -1 day')) . ' ' . $cutoff . ':59');
+        return new \DateTimeImmutable($before . ' ' . $cutoff . ':59');
     }
 
-    /** May a visitor still order for this day: after today, before its deadline, within the horizon. */
+    /** May a visitor still order for this day: a real day after today, before its deadline, within the horizon. */
     public static function orderable(string $day, \DateTimeImmutable $now, string $cutoff, int $horizonDays): bool
     {
-        if (!preg_match(self::DAY_PATTERN, $day) || $day <= $now->format('Y-m-d')) {
+        if (!self::validDay($day) || $day <= $now->format('Y-m-d')) {
             return false;
         }
         if ($day > $now->modify('+' . max(1, $horizonDays) . ' days')->format('Y-m-d')) {
@@ -229,21 +251,50 @@ final class Preorders
     }
 
     /**
-     * The slots of one day with how many orders each already has (cancelled ones free their place).
+     * The slots of one day with how many orders each already has (cancelled ones free their place). Only the slots of the
+     * hours are offered; $outsideToo adds the times that hold orders outside them – the kitchen's list, never the form.
      *
      * @return array<string, int> "HH:MM" => orders
      */
-    public static function dayLoad(App $app, string $day): array
+    public static function dayLoad(App $app, string $day, bool $outsideToo = false): array
     {
-        $s = $app->settings();
-        $hours = Hours::day(self::week($s), Hours::exceptions($app->db(), true), new \DateTimeImmutable($day));
-        $load = array_fill_keys(self::slots($hours['ranges'], $s->int('preorder_slot_minutes')), 0);
-        foreach ($app->db()->all("SELECT pickup_time, COUNT(*) AS n FROM {preorders} WHERE pickup_day = ? AND status <> 'cancelled' GROUP BY pickup_time", [$day]) as $r) {
-            $load[(string) $r['pickup_time']] = (int) $r['n']; // an order outside today's hours (the hours changed) still counts
-        }
-        ksort($load);
+        return self::loads($app, [$day], $outsideToo)[$day] ?? [];
+    }
 
-        return $load;
+    /**
+     * dayLoad() for several days with one query of the orders (the form shows up to 90 days).
+     *
+     * @param list<string> $days
+     * @return array<string, array<string, int>> day => "HH:MM" => orders
+     */
+    public static function loads(App $app, array $days, bool $outsideToo = false): array
+    {
+        $days = array_values(array_unique(array_filter($days, self::validDay(...))));
+        if ($days === []) {
+            return [];
+        }
+        $s = $app->settings();
+        $week = self::week($s);
+        // a pickup day is in the future: the exceptions still to come are enough (the oldest of a long history would push
+        // the newest closures out of the read); the kitchen's list of a past day reads the past ones too
+        $exceptions = Hours::exceptions($app->db(), min($days) < Clock::today());
+        $out = [];
+        foreach ($days as $day) {
+            $out[$day] = array_fill_keys(self::slots(Hours::day($week, $exceptions, new \DateTimeImmutable($day))['ranges'], $s->int('preorder_slot_minutes')), 0);
+        }
+        $rows = $app->db()->all("SELECT pickup_day, pickup_time, COUNT(*) AS n FROM {preorders} WHERE pickup_day IN (" . implode(',', array_fill(0, count($days), '?'))
+            . ") AND status <> 'cancelled' GROUP BY pickup_day, pickup_time", $days);
+        foreach ($rows as $r) {
+            $day = substr((string) $r['pickup_day'], 0, 10);
+            if (isset($out[$day][(string) $r['pickup_time']]) || $outsideToo) {
+                $out[$day][(string) $r['pickup_time']] = (int) $r['n'];
+            }
+        }
+        foreach ($out as &$load) {
+            ksort($load);
+        }
+
+        return $out;
     }
 
     /**
@@ -260,16 +311,16 @@ final class Preorders
         }
         $now ??= new \DateTimeImmutable(Clock::now());
         $capacity = max(1, $s->int('preorder_capacity'));
-        $out = [];
+        $days = [];
         for ($i = 1; $i <= max(1, $s->int('preorder_horizon_days')); $i++) {
             $day = $now->modify('+' . $i . ' days')->format('Y-m-d');
-            if (!self::orderable($day, $now, $s->get('preorder_cutoff_time'), $s->int('preorder_horizon_days'))) {
-                continue;
+            if (self::orderable($day, $now, $s->get('preorder_cutoff_time'), $s->int('preorder_horizon_days'))) {
+                $days[] = $day;
             }
-            $free = [];
-            foreach (self::dayLoad($app, $day) as $time => $n) {
-                $free[$time] = max(0, $capacity - $n);
-            }
+        }
+        $out = [];
+        foreach (self::loads($app, $days) as $day => $load) {
+            $free = array_map(fn (int $n): int => max(0, $capacity - $n), $load);
             $out[] = ['day' => $day, 'open' => $free !== [], 'slots' => $free];
         }
 
@@ -289,7 +340,9 @@ final class Preorders
 
     /**
      * Places an order. $input: day, time, items (item id => quantity), name, email, phone, note, payment, language, source.
-     * Returns [order, null] or [null, error code]: day, time, items, name, email, phone, payment, paused, full.
+     * Returns [order, null] or [null, error code]: day, time, items, name, email, phone, payment, paused, full, many (more
+     * pieces or open orders of the e-mail than one person orders online), retry (the database was busy twice). A double
+     * submit gives back the first order with 'duplicate' => true and sends no second confirmation.
      *
      * @param array<string, mixed> $input
      * @return array{0: ?array<string, mixed>, 1: ?string}
@@ -314,6 +367,9 @@ final class Preorders
         if ($lines === []) {
             return [null, 'items'];
         }
+        if (array_sum(array_column($lines, 'quantity')) > self::MAX_PIECES) {
+            return [null, 'many'];
+        }
         $name = mb_substr(trim(strip_tags((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) ($input['name'] ?? '')))), 0, 150);
         if ($name === '') {
             return [null, 'name'];
@@ -332,18 +388,26 @@ final class Preorders
         }
         $token = bin2hex(random_bytes(16));
         $capacity = max(1, $s->int('preorder_capacity'));
-        $result = $db->transaction(function (Db $db) use ($day, $time, $capacity, $lines, $name, $email, $phone, $payment, $input, $token): array {
-            $db->run('INSERT IGNORE INTO {preorder_slots} (pickup_day, pickup_time) VALUES (?, ?)', [$day, $time]);
-            $db->one('SELECT pickup_day FROM {preorder_slots} WHERE pickup_day = ? AND pickup_time = ? FOR UPDATE', [$day, $time]);
+        $email = mb_substr($email, 0, 190);
+        $place = function (Db $db) use ($day, $time, $capacity, $lines, $name, $email, $phone, $payment, $input, $token): array {
+            // the exclusive lock of the slot in one statement: INSERT IGNORE followed by SELECT … FOR UPDATE took a shared
+            // lock first, and two visitors holding it both waited for the exclusive one – a deadlock
+            $db->run('INSERT INTO {preorder_slots} (pickup_day, pickup_time) VALUES (?, ?) ON DUPLICATE KEY UPDATE pickup_time = pickup_time', [$day, $time]);
+            $same = self::sameOrder($db, $day, $time, $email, $lines);
+            if ($same !== null) {
+                return [$same, null, true]; // a double click or a resend: the first order, not a second one
+            }
             $taken = (int) $db->value("SELECT COUNT(*) FROM {preorders} WHERE pickup_day = ? AND pickup_time = ? AND status <> 'cancelled'", [$day, $time]);
             if ($taken >= $capacity) {
-                return [null, 'full'];
+                return [null, 'full', false];
+            }
+            if ((int) $db->value("SELECT COUNT(*) FROM {preorders} WHERE email = ? AND status IN ('new', 'preparing', 'ready') AND pickup_day >= ?", [$email, Clock::today()]) >= self::MAX_OPEN_PER_EMAIL) {
+                return [null, 'many', false];
             }
             $at = Clock::now();
-            $row = ['pickup_day' => $day, 'pickup_time' => $time, 'status' => 'new', 'name' => $name, 'email' => mb_substr($email, 0, 190), 'phone' => mb_substr($phone, 0, 40),
+            $row = ['pickup_day' => $day, 'pickup_time' => $time, 'status' => 'new', 'name' => $name, 'email' => $email, 'phone' => mb_substr($phone, 0, 40),
                 'note' => mb_substr(trim(strip_tags((string) ($input['note'] ?? ''))), 0, 1000), 'payment' => $payment,
-                'food_total' => number_format(array_sum(array_map(fn (array $l): float => $l['price'] * $l['quantity'], $lines)), 2, '.', ''),
-                'token_hash' => hash('sha256', $token), 'language' => Language::offeredOrDefault($input['language'] ?? ''),
+                'food_total' => self::foodTotal($lines), 'token_hash' => hash('sha256', $token), 'language' => Language::offeredOrDefault($input['language'] ?? ''),
                 'source' => mb_substr((string) ($input['source'] ?? ''), 0, 255), 'created_at' => $at, 'updated_at' => $at];
             $id = $db->insert('preorders', $row);
             foreach ($lines as $l) {
@@ -351,20 +415,78 @@ final class Preorders
             }
             $db->insert('preorder_log', ['preorder_id' => $id, 'created_at' => $at, 'user_id' => null, 'action' => 'created', 'detail' => '']);
 
-            return [$id, null];
-        });
+            return [$id, null, false];
+        };
+        $result = null;
+        for ($attempt = 1; $result === null; $attempt++) {
+            try {
+                $result = $db->transaction($place);
+            } catch (\PDOException $e) {
+                // a deadlock or a lock wait that ran out rolls the whole order back: once more, then a calm message, never a 500
+                if (!in_array((int) ($e->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $e;
+                }
+                if ($attempt >= 2) {
+                    return [null, 'retry'];
+                }
+            }
+        }
         if ($result[0] === null) {
-            return $result;
+            return [null, (string) $result[1]];
         }
         $order = self::find($db, (int) $result[0]);
         if ($order === null) {
             return [null, 'full'];
         }
+        if ($result[2]) {
+            return [$order + ['duplicate' => true], null];
+        }
         $order['token'] = $token;
-        Events::record($db, 'preorder.created', 'info', t('A pre-order came in for %s', self::when($order)), ['preorder' => (int) $order['id']]); // never the customer
+        // never the customer; in the language of the site (the visitor's language is not the staff's) and with the real slot length
+        Events::record($db, 'preorder.created', 'info', Language::runWith(Language::defaults($s), fn (): string => t('A pre-order came in for %s', self::when($order, $s->int('preorder_slot_minutes')))),
+            ['preorder' => (int) $order['id']]);
         self::sendConfirmation($app, $order);
 
         return [$order, null];
+    }
+
+    /**
+     * The food of an order: the rounded prices of its lines times their quantities (the lines store the same prices).
+     *
+     * @param list<array{price: float, quantity: int}> $lines
+     */
+    public static function foodTotal(array $lines): string
+    {
+        return number_format(array_sum(array_map(fn (array $l): float => round($l['price'], 2) * $l['quantity'], $lines)), 2, '.', '');
+    }
+
+    /**
+     * The order this one repeats: the same e-mail, slot and dishes, placed in the last DOUBLE_SUBMIT_MINUTES and not
+     * cancelled – read inside the lock of the slot, so the second of two quick submits finds the first.
+     *
+     * @param list<array{id: int, quantity: int}> $lines
+     */
+    private static function sameOrder(Db $db, string $day, string $time, string $email, array $lines): ?int
+    {
+        $want = [];
+        foreach ($lines as $l) {
+            $want[$l['id']] = $l['quantity'];
+        }
+        ksort($want);
+        $recent = $db->all("SELECT id FROM {preorders} WHERE pickup_day = ? AND pickup_time = ? AND email = ? AND status <> 'cancelled' AND created_at >= ? ORDER BY id DESC LIMIT 5",
+            [$day, $time, $email, Clock::at('-' . self::DOUBLE_SUBMIT_MINUTES . ' minutes')]);
+        foreach ($recent as $r) {
+            $have = [];
+            foreach ($db->all('SELECT item_id, quantity FROM {preorder_items} WHERE preorder_id = ?', [(int) $r['id']]) as $i) {
+                $have[(int) $i['item_id']] = ($have[(int) $i['item_id']] ?? 0) + (int) $i['quantity'];
+            }
+            ksort($have);
+            if ($have === $want) {
+                return (int) $r['id'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -389,13 +511,17 @@ final class Preorders
             if (!isset($offer[$id]) || $quantity < 1) {
                 continue;
             }
-            $out[] = ['id' => $id, 'name' => $offer[$id]['name'], 'price' => $offer[$id]['price'], 'quantity' => min(self::MAX_QUANTITY, $quantity)];
-            if (count($out) >= self::MAX_LINES) {
-                break;
+            if (isset($out[$id])) { // "42" and "042" are one dish: one line, still at most MAX_QUANTITY
+                $out[$id]['quantity'] = min(self::MAX_QUANTITY, $out[$id]['quantity'] + $quantity);
+                continue;
             }
+            if (count($out) >= self::MAX_LINES) {
+                continue;
+            }
+            $out[$id] = ['id' => $id, 'name' => $offer[$id]['name'], 'price' => round($offer[$id]['price'], 2), 'quantity' => min(self::MAX_QUANTITY, $quantity)];
         }
 
-        return $out;
+        return array_values($out);
     }
 
     /* ---------- reading ---------- */
@@ -628,11 +754,39 @@ final class Preorders
 
     /* ---------- the QR payment ---------- */
 
-    /** The Czech QR payment (SPD 1.0) for an amount, '' without an account number (IBAN) in the settings. */
+    /** An IBAN written with or without spaces, in capitals and checked by its mod-97 check digits (ISO 13616). */
+    public static function ibanValid(string $iban): bool
+    {
+        $iban = strtoupper((string) preg_replace('/\s+/', '', $iban));
+        if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/D', $iban)) {
+            return false;
+        }
+        $digits = '';
+        foreach (str_split(substr($iban, 4) . substr($iban, 0, 4)) as $c) {
+            $digits .= ctype_digit($c) ? $c : (string) (ord($c) - 55);
+        }
+        $rest = 0;
+        foreach (str_split($digits, 7) as $part) {
+            $rest = (int) (($rest . $part) % 97);
+        }
+
+        return $rest === 1;
+    }
+
+    /** Is the currency of the pre-orders the Czech crown – the only one the Czech QR payment is read in? */
+    public static function inCrowns(Settings $s): bool
+    {
+        return in_array(mb_strtolower(trim($s->get('preorder_currency'))), ['kč', 'czk'], true);
+    }
+
+    /**
+     * The Czech QR payment (SPD 1.0) for an amount. '' unless the currency is Kč/CZK and the account a valid Czech IBAN:
+     * a banking app reads the amount in crowns, so a euro amount would be paid as the same number of crowns.
+     */
     public static function qrPayment(Settings $s, array $order, float $amount): string
     {
         $iban = strtoupper((string) preg_replace('/\s+/', '', $s->get('preorder_account')));
-        if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/D', $iban) || $amount <= 0) {
+        if (!str_starts_with($iban, 'CZ') || !self::ibanValid($iban) || !self::inCrowns($s) || $amount <= 0) {
             return '';
         }
 
@@ -691,7 +845,8 @@ final class Preorders
                     $text .= '      ' . (int) $i['quantity'] . '× ' . $i['name'] . "\n";
                 }
                 if ($o['note'] !== '') {
-                    $text .= '      ! ' . $o['note'] . "\n";
+                    // one line: a note with line breaks could otherwise pass for another order in the plain-text list
+                    $text .= '      ! ' . trim((string) preg_replace('/\s+/u', ' ', (string) $o['note'])) . "\n";
                 }
             }
 
@@ -699,17 +854,20 @@ final class Preorders
         });
     }
 
-    /** The retention of the enquiries: old orders are anonymised or deleted. */
+    /** The retention of the enquiries: old orders are anonymised or deleted. The lock rows of past slots go too. */
     public static function purge(App $app): int
     {
         $s = $app->settings();
-        $months = Retention::effective($s, 'enquiries');
+        $app->db()->run('DELETE FROM {preorder_slots} WHERE pickup_day < ?', [Clock::today()]); // nobody orders for a past day
+        $months = Retention::effective($s, 'preorders');
         if ($months <= 0) {
             return 0;
         }
         $before = substr(Clock::monthsAgo($months), 0, 10);
         if (Retention::anonymises($s)) {
-            return $app->db()->run("UPDATE {preorders} SET name = '', email = '', phone = '', note = '', anonymised_at = ? WHERE anonymised_at IS NULL AND pickup_day < ?", [Clock::now(), $before])->rowCount();
+            // the reason for a cancellation is free text of the staff and may name the person
+            return $app->db()->run("UPDATE {preorders} SET name = '', email = '', phone = '', note = '', cancel_reason = '', anonymised_at = ? WHERE anonymised_at IS NULL AND pickup_day < ?",
+                [Clock::now(), $before])->rowCount();
         }
 
         return $app->db()->run('DELETE FROM {preorders} WHERE pickup_day < ?', [$before])->rowCount();

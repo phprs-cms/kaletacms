@@ -6,7 +6,6 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
 use Kaleta\Core\ChangeLog;
-use Kaleta\Core\PageCache;
 use Kaleta\Core\Preorders as Core;
 use Kaleta\Core\Response;
 
@@ -35,7 +34,7 @@ final class Preorders extends Module
     {
         $day = $this->request->get('day');
 
-        return preg_match(Core::DAY_PATTERN, $day) && strtotime($day) !== false ? $day : \Kaleta\Core\Clock::today();
+        return Core::validDay($day) ? $day : \Kaleta\Core\Clock::today();
     }
 
     protected function actionList(): Response
@@ -43,7 +42,7 @@ final class Preorders extends Module
         $day = $this->day();
         $orders = Core::ofDay($this->db, $day, true);
         $s = $this->app->settings();
-        $load = Core::dayLoad($this->app, $day);
+        $load = Core::dayLoad($this->app, $day, true); // with the times outside today's hours that still hold orders
         $bySlot = array_fill_keys(array_keys($load), []);
         foreach ($orders as $o) {
             $bySlot[(string) $o['pickup_time']][] = $o;
@@ -136,7 +135,6 @@ final class Preorders extends Module
         $done = Core::cancel($this->app, $o, 'admin', $this->request->post('duvod'));
         if ($done) {
             ChangeLog::write($this->app, 'preorders', 'cancel', '#' . Core::number($o));
-            PageCache::clear();
         }
 
         return $this->back($done ? 'The order is cancelled and the customer was told by e-mail.' : 'Only an order waiting for pickup can be cancelled.', 'detail', ['id' => (int) $o['id']], $done ? 'ok' : 'chyba');
@@ -166,13 +164,18 @@ final class Preorders extends Module
         }
         $s = $this->app->settings();
         $r = $this->request;
-        $slug = $r->post('preorder_collection');
-        $s->set('preorder_collection', $slug === '' || $this->db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$slug]) !== null ? $slug : $s->get('preorder_collection'));
-        $s->set('preorder_price_field', preg_match('/^[a-z0-9_]{1,40}$/D', $r->post('preorder_price_field')) ? $r->post('preorder_price_field') : 'cena');
+        // checked before anything is saved, so a refused form changes nothing
+        $iban = strtoupper((string) preg_replace('/\s+/', '', $r->post('preorder_account')));
+        if ($iban !== '' && !Core::ibanValid($iban)) {
+            return $this->back('Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.', '', [], 'chyba');
+        }
         $hours = trim($r->post('preorder_hours'));
         if ($hours !== '' && \Kaleta\Core\Hours::parseOpeningHours($hours, \Kaleta\Core\Language::defaults($s)) === null) {
             return $this->back('The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.', '', [], 'chyba');
         }
+        $slug = $r->post('preorder_collection');
+        $s->set('preorder_collection', $slug === '' || $this->db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$slug]) !== null ? $slug : $s->get('preorder_collection'));
+        $s->set('preorder_price_field', preg_match('/^[a-z0-9_]{1,40}$/D', $r->post('preorder_price_field')) ? $r->post('preorder_price_field') : 'cena');
         $s->set('preorder_hours', mb_substr($hours, 0, 500));
         foreach (['preorder_slot_minutes' => [5, 240], 'preorder_capacity' => [1, 500], 'preorder_horizon_days' => [1, 90], 'preorder_no_show_minutes' => [0, 1440]] as $key => [$min, $max]) {
             $s->set($key, (string) max($min, min($max, $r->postInt($key, (int) $s->get($key)))));
@@ -182,15 +185,10 @@ final class Preorders extends Module
         $s->set('preorder_payments', implode(',', $payments === [] ? ['cash'] : $payments));
         $s->set('preorder_paused', $r->postBool('preorder_paused') ? '1' : '0');
         $s->set('preorder_currency', mb_substr(trim($r->post('preorder_currency')), 0, 8) ?: 'Kč');
-        $iban = strtoupper((string) preg_replace('/\s+/', '', $r->post('preorder_account')));
-        if ($iban !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/D', $iban)) {
-            return $this->back('Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.', '', [], 'chyba');
-        }
         $s->set('preorder_account', $iban);
         $mail = trim($r->post('preorder_kitchen_email'));
         $s->set('preorder_kitchen_email', $mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL) !== false ? $mail : '');
-        ChangeLog::write($this->app, 'preorders', 'settings', '');
-        PageCache::clear();
+        ChangeLog::write($this->app, 'preorders', 'settings', ''); // the page cache is cleared by Admin\Kernel (a POST of this section)
 
         return $this->back('Pre-order settings saved.');
     }

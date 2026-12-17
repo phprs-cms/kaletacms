@@ -1447,4 +1447,5 @@ return [
     'Store map' => 'Telephelytérkép',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Térkép oldalsó panellel – kereséssel és „Legközelebb hozzám” gombbal –, alatta a telephelyek régiónként, a Telephelyek gyűjteményből.',
     'Region' => 'Régió',
+    'This is more than we can take in a pre-order online. Please call us.' => 'Ennyit online előrendelésben nem tudunk fogadni. Kérjük, hívjon minket.',
 ];

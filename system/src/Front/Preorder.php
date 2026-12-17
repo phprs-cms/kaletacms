@@ -8,7 +8,6 @@ use Kaleta\Builder\Elements\Preorder as Element;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\Captcha;
-use Kaleta\Core\PageCache;
 use Kaleta\Core\Preorders;
 use Kaleta\Core\Response;
 
@@ -22,8 +21,9 @@ use Kaleta\Core\Response;
  */
 final class Preorder
 {
-    /** Orders one address may send in an hour. */
+    /** Orders one address may send in an hour and in a day (a fake order costs food: nothing is paid ahead). */
     private const int LIMIT = 5;
+    private const int DAY_LIMIT = 20;
 
     public function __construct(private readonly App $app)
     {
@@ -53,7 +53,7 @@ final class Preorder
         if ($reason !== null) {
             return $redirect($reason === 'rychle' ? 'rychle' : 'overeni');
         }
-        if ($antispam->count($r->ip(), 'predobjednavka', 0, 60) >= self::LIMIT) {
+        if ($antispam->count($r->ip(), 'predobjednavka', 0, 60) >= self::LIMIT || $antispam->count($r->ip(), 'predobjednavka', 0, 1440) >= self::DAY_LIMIT) {
             return $redirect('limit');
         }
         if (!Captcha::accepted($this->app->settings(), Captcha::verify($this->app->settings(), $r))) {
@@ -70,8 +70,10 @@ final class Preorder
         if ($order === null) {
             return $redirect((string) $error);
         }
-        $antispam->write($r->ip(), 'predobjednavka', 0);
-        PageCache::clear(); // the free places on the page changed
+        if (empty($order['duplicate'])) {
+            $antispam->write($r->ip(), 'predobjednavka', 0);
+        }
+        // no PageCache::clear(): a page with the element is never cached (it sets withoutCache), so no cached page holds the free places
 
         return $redirect('ok', Preorders::number($order));
     }
@@ -96,8 +98,14 @@ final class Preorder
             return [t('Your order'), $details . '<p>' . e(t('The order can no longer be cancelled online. Please call us.')) . '</p>', 200];
         }
         if ($this->app->request->isPost() && $this->app->request->post('zrusit') === '1') {
-            Preorders::cancel($this->app, $order, 'customer');
-            PageCache::clear();
+            if (!Preorders::cancel($this->app, $order, 'customer')) {
+                // the kitchen started on it between reading the page and the cancel (or it was cancelled meanwhile)
+                $now = Preorders::byToken($this->app->db(), $token);
+
+                return ($now['status'] ?? '') === 'cancelled'
+                    ? [t('Order cancelled'), $details . '<p>' . e(t('This order is cancelled.')) . '</p>', 200]
+                    : [t('Your order'), $details . '<p>' . e(t('The order can no longer be cancelled online. Please call us.')) . '</p>', 200];
+            }
 
             return [t('Order cancelled'), $details . '<p>' . e(t('Your order is cancelled. You are welcome to order again.')) . '</p>', 200];
         }

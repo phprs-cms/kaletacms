@@ -1447,4 +1447,5 @@ return [
     'Store map' => 'Mapa das unidades',
     'A map with a side panel – search and “Nearest to me” – and the stores by region below it, from the Branches collection.' => 'Um mapa com painel lateral – pesquisa e «Mais perto de mim» – e por baixo as unidades por região, da coleção Unidades.',
     'Region' => 'Região',
+    'This is more than we can take in a pre-order online. Please call us.' => 'É mais do que podemos aceitar numa encomenda antecipada online. Ligue-nos, por favor.',
 ];
