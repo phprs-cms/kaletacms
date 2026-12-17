@@ -1412,7 +1412,7 @@ return [
     'Too many orders have come from your address in a short time. Please try again later.' => '短時間內來自您位址的訂單過多，請稍後再試。',
     'Pre-order' => '預訂單',
     'What you would like' => '您想點的',
-    'Pieces of %s' => '%s 的份數',
+    'Portions of %s' => '%s 的份數',
     'Day and pickup time' => '日期與取餐時間',
     'Order by %s on the day before pickup.' => '請在取餐前一天 %s 之前下單。',
     'full' => '已滿',

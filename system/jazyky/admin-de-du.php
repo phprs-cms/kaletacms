@@ -1592,4 +1592,11 @@ return [
     'Choose the collection with the menu below – until then the order form on the site shows nothing.' => 'Wähle unten die Sammlung mit der Speisekarte – bis dahin zeigt das Bestellformular auf der Website nichts an.',
     'The store locator has no collection to show – create a Branches collection or choose one.' => 'Der Filialfinder hat keine Sammlung zum Anzeigen – lege eine Standorte-Sammlung an oder wähle eine aus.',
     'The collection “%s” has more than %d items – a list in groups shows only the first %d in its order. Filter the list or split it.' => 'Die Sammlung „%s“ hat mehr als %d Einträge – eine Liste in Gruppen zeigt nur die ersten %d in ihrer Reihenfolge. Filtere die Liste oder teile die Sammlung auf.',
+    'Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.' => 'Gib das Konto als IBAN ein, zum Beispiel CZ65 0800 0000 1920 0014 5399.',
+    'The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.' => 'Die Abholzeiten konnten nicht gelesen werden. Schreib sie wie die Öffnungszeiten, zum Beispiel Di–Fr 11:00–18:00.',
+    'The order changed in the meantime. Open it again.' => 'Die Bestellung hat sich inzwischen geändert. Öffne sie erneut.',
+    'This QR code is for the food only (%s), without the packaging. Take the packaging on the terminal or in cash; the hand-out records the whole amount under the method you choose above.' => 'Dieser QR-Code gilt nur für die Speisen (%s), ohne Verpackung. Kassiere die Verpackung am Terminal oder bar; die Ausgabe verbucht den ganzen Betrag unter der oben gewählten Zahlungsart.',
+    'The customer came late: count the packaging, choose how they paid and record the hand-out.' => 'Der Kunde kam zu spät: Zähle die Verpackung, wähle, wie er bezahlt hat, und verbuche die Ausgabe.',
+    'Choose how the customer paid.' => 'Wähle, wie der Kunde bezahlt hat.',
+    'Enter the packaging as an amount, for example 45.' => 'Gib die Verpackung als Betrag ein, zum Beispiel 45.',
 ];

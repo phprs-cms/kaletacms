@@ -1406,7 +1406,7 @@ return [
     'Pre-order' => 'Vorbestellung',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Wählen Sie die Sammlung mit der Speisekarte und ihr Preisfeld unter Arbeitsbereich → Vorbestellungen → Einstellungen; hier erscheint dann das Bestellformular.',
     'What you would like' => 'Ihre Auswahl',
-    'Pieces of %s' => 'Anzahl: %s',
+    'Portions of %s' => 'Anzahl: %s',
     'Day and pickup time' => 'Tag und Abholzeit',
     'Order by %s on the day before pickup.' => 'Bestellen Sie bis %s Uhr am Tag vor der Abholung.',
     'full' => 'ausgebucht',

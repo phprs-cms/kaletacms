@@ -1412,7 +1412,7 @@ return [
     'Too many orders have come from your address in a short time. Please try again later.' => 'وصل عدد كبير جدًا من الطلبات من عنوانك في وقت قصير. يرجى المحاولة لاحقًا.',
     'Pre-order' => 'طلب مسبق',
     'What you would like' => 'ما تودّ طلبه',
-    'Pieces of %s' => 'عدد القطع: %s',
+    'Portions of %s' => 'عدد الحصص: %s',
     'Day and pickup time' => 'اليوم وموعد الاستلام',
     'Order by %s on the day before pickup.' => 'اطلب حتى الساعة %s في اليوم السابق للاستلام.',
     'full' => 'ممتلئ',

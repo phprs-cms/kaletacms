@@ -1412,7 +1412,7 @@ return [
     'Too many orders have come from your address in a short time. Please try again later.' => 'Az Ön címéről rövid idő alatt túl sok rendelés érkezett. Kérjük, próbálja újra később.',
     'Pre-order' => 'Előrendelés',
     'What you would like' => 'Amit kér',
-    'Pieces of %s' => 'Darabszám: %s',
+    'Portions of %s' => 'Adagok száma: %s',
     'Day and pickup time' => 'Nap és átvételi időpont',
     'Order by %s on the day before pickup.' => 'Rendeljen az átvétel előtti napon %s óráig.',
     'full' => 'betelt',

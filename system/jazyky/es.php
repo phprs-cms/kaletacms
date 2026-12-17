@@ -1402,7 +1402,7 @@ return [
     'Pre-order' => 'Pedido anticipado',
     'Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.' => 'Elija la colección con el menú y su campo de precio en Espacio de trabajo → Pedidos anticipados → Ajustes; aquí aparecerá el formulario de pedido.',
     'What you would like' => 'Lo que desea',
-    'Pieces of %s' => 'Unidades de %s',
+    'Portions of %s' => 'Raciones de %s',
     'Day and pickup time' => 'Día y hora de recogida',
     'Order by %s on the day before pickup.' => 'Haga su pedido antes de las %s del día anterior a la recogida.',
     'full' => 'completo',

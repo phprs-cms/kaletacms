@@ -1412,7 +1412,7 @@ return [
     'Too many orders have come from your address in a short time. Please try again later.' => 'Chegaram demasiados pedidos do seu endereço em pouco tempo. Tente novamente mais tarde.',
     'Pre-order' => 'Encomenda antecipada',
     'What you would like' => 'O que deseja',
-    'Pieces of %s' => 'Quantidade: %s',
+    'Portions of %s' => 'Quantidade: %s',
     'Day and pickup time' => 'Dia e horário de levantamento',
     'Order by %s on the day before pickup.' => 'Encomende até às %s do dia anterior ao levantamento.',
     'full' => 'esgotado',

@@ -1393,7 +1393,7 @@ return [
     'Too many orders have come from your address in a short time. Please try again later.' => 'Trop de commandes sont arrivées de votre adresse en peu de temps. Merci de réessayer plus tard.',
     'Pre-order' => 'Précommande',
     'What you would like' => 'Votre choix',
-    'Pieces of %s' => 'Quantité : %s',
+    'Portions of %s' => 'Quantité : %s',
     'Day and pickup time' => 'Jour et horaire de retrait',
     'Order by %s on the day before pickup.' => 'Commandez avant %s la veille du retrait.',
     'full' => 'complet',
