@@ -739,6 +739,21 @@
             "openWorldHint": false
         }
     },
+    "geocode_collection_items": {
+        "parameters": {
+            "collection": "string",
+            "dry_run": "boolean"
+        },
+        "required": [
+            "collection"
+        ],
+        "annotations": {
+            "title": "Find positions of collection items",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "openWorldHint": true
+        }
+    },
     "get_application": {
         "parameters": {
             "id": "integer"

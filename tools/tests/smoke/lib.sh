@@ -356,3 +356,8 @@ form_signature() { local t; t=$(( $(date +%s) - 10 )); echo "$t $(php -r 'echo h
 # enquiry_action <action> [curl args…]: a POST of the Enquiries module with a fresh token (read from the list, so no detail visit marks anything read)
 enquiry_action() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=$1" -d "_csrf=$(csrf)" "${@:2}"; }
 enquiry_state() { sq "SELECT CONCAT_WS('|', stav, IFNULL(prirazeno, '-'), IF(waiting_since IS NULL, 'no', IF(DATE(waiting_since) = '$(site_date today)', 'today', DATE(waiting_since)))) FROM ka_poptavky WHERE idp = $1"; }
+
+# 3.15 N315-1 (0530) and 4.0.14 (6700): a file uploaded by the drafts-only connection of 0530 waits in staging – its path;
+# the HTTP code an anonymous visitor gets for a path
+stage_upload() { mcp_as "$DRAFT_TOKEN" upload_file "{\"filename\":\"$1\",\"data\":\"$2\"}" > "$WORK/response"; mcp_text; grep -o "media/[0-9]*/[0-9]*/${1%.*}-[a-f0-9]*\.${1##*.}" "$WORK/text" | head -1 || true; }
+anon_code() { curl -s -o /dev/null -w '%{http_code}' "$B/$1"; }

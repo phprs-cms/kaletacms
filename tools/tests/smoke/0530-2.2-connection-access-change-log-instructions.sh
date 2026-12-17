@@ -41,8 +41,6 @@ expect "a drafts-only connection cannot insert Custom HTML" "$("${MYSQL[@]}" "$D
 # 3.15 (N10): a file a drafts-only connection uploads waits outside the web root (Core\MediaStaging) – visible to signed-in users
 # and draft previews, public once content using it is published, or approved in Media; nobody approves it: gone after 30 days
 STAGE_PNG=$(php -r '$i = imagecreatetruecolor(1400, 900); imagefill($i, 0, 0, imagecolorallocate($i, 20, 120, 200)); ob_start(); imagepng($i); echo base64_encode(ob_get_clean());')
-stage_upload() { mcp_as "$DRAFT_TOKEN" upload_file "{\"filename\":\"$1\",\"data\":\"$2\"}" > "$WORK/response"; mcp_text; grep -o "media/[0-9]*/[0-9]*/${1%.*}-[a-f0-9]*\.${1##*.}" "$WORK/text" | head -1 || true; }
-anon_code() { curl -s -o /dev/null -w '%{http_code}' "$B/$1"; }
 STAGED=$(stage_upload staged-photo.png "$STAGE_PNG")
 STAGED_THUMB="${STAGED%.png}-nahled.png"
 expect "3.15 N10: a drafts-only upload is staged – the answer says so, nothing in media/, the files in storage/staging/, the row marked" \

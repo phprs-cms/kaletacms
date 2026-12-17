@@ -23,6 +23,11 @@
  * byte to dist/aktualizace.json; nothing is signed when that copy is invalid, old, or not the published file (--offline skips
  * only the comparison with the published one). Signing a 3.x release here (--package, docs/RELEASING.md) refreshes the copy; one
  * older than the copy offers is refused.
+ * 4.0.14: every manifest of Kaleta 4 or later carries "geocoding" under signature v4 ("podpis4", Core\Signature::manifestMessageV4):
+ * true, or false while the committed file tools/channel/geocoding-off exists (the OpenStreetMap Foundation asked Kaleta to stop
+ * geocoding – docs/RELEASING.md, Switching geocoding off). --geocoding-off creates that file; commit it, so every later release
+ * keeps geocoding off, and delete it to switch geocoding back on.
+ *   php tools/release.php 4.0.14 --package=dist/kaleta-4.0.14.zip --url=…/v4.0.14/kaleta-4.0.14.zip --zmena="…" --geocoding-off
  * Instead of a file, the private key can be passed in the KALETA_KLIC environment variable (base64) - for releasing from GitHub Actions.
  *
  * Creates dist/kaleta-<version>.zip (files tracked by git) and the manifest in dist/ signed with the private key – with both
@@ -42,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $root = dirname(__DIR__);
 $version = $argv[1] ?? '';
-$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false, 'offline' => false];
+$options = ['url' => '', 'zmeny' => [], 'bezpecnostni' => false, 'klic' => 'provozni', 'channel' => 'latest', 'package' => '', 'major' => false, 'offline' => false, 'geocoding_off' => false];
 foreach (array_slice($argv, 2) as $arg) {
     if (str_starts_with($arg, '--url=')) {
         $options['url'] = substr($arg, 6);
@@ -60,6 +65,8 @@ foreach (array_slice($argv, 2) as $arg) {
         $options['major'] = true;
     } elseif ($arg === '--offline') {
         $options['offline'] = true;
+    } elseif ($arg === '--geocoding-off') { // 4.0.14: creates tools/channel/geocoding-off – "geocoding": false under signature v4 (docs/RELEASING.md)
+        $options['geocoding_off'] = true;
     }
 }
 if (str_starts_with($version, '--novy-klic=')) {
@@ -226,6 +233,17 @@ $extensions = [
     'recommended' => Kaleta\Core\PhpExtensions::packageList($releaseFile('system/bootstrap.php'), 'KALETA_RECOMMENDED_EXTENSIONS') ?? [],
 ];
 $sha = hash_file('sha256', $zipFile);
+// 4.0.14 (review): the state of geocoding is a committed file, not a flag to remember – a routine release made without the option
+// can never switch geocoding back on while the request stands; every 4.x manifest states it (a stripped copy then says nothing)
+$geocodingFile = $root . '/tools/channel/geocoding-off';
+if ($options['geocoding_off'] && !is_file($geocodingFile)) {
+    file_put_contents($geocodingFile, "The OpenStreetMap Foundation asked Kaleta to stop geocoding: while this file exists, tools/release.php signs \"geocoding\": false\ninto every manifest (docs/RELEASING.md, Switching geocoding off). Delete it to switch geocoding back on.\n");
+    echo "tools/channel/geocoding-off created – commit it, so every later release keeps geocoding off.\n";
+}
+$geocoding = $releaseMajor >= 4 ? ['geocoding' => !is_file($geocodingFile)] : [];
+if ($geocoding === ['geocoding' => false]) {
+    echo "Geocoding: OFF for every site (tools/channel/geocoding-off).\n";
+}
 // two signatures (3.9): "podpis" (v1: version|sha256|security flag – every release from 3.15 on, 4.x included, still checks it
 // at installation, so it stays in aktualizace-4.json) and "podpis2" (v2: every field below, the channel and min_php included –
 // checked by 3.9 and later and required by 4.0, Core\Signature::manifestMessage)
@@ -235,7 +253,8 @@ $manifest = Kaleta\Core\Signature::signManifest([
     'klic' => $keyId, // the key that signed it; signature v2 is checked against this key only
     'min_php' => $minPhp[1], 'bezpecnostni' => $options['bezpecnostni'], 'zmeny' => $options['zmeny'],
     'kanal' => $options['channel'], // 3.8: a site on the stable channel accepts only a manifest that says "stable" (Core\Updater::choose)
-] + ($extensions['required'] !== null ? ['rozsireni' => $extensions] : []), $sk); // 3.57: "podpis3" covers it (Signature::manifestMessageV3)
+] + ($extensions['required'] !== null ? ['rozsireni' => $extensions] : []) // 3.57: "podpis3" covers it (Signature::manifestMessageV3)
+  + $geocoding, $sk); // 4.0.14: "podpis4" covers it (Signature::manifestMessageV4)
 $manifestName = Kaleta\Core\Updater::manifestFile($releaseMajor, $options['channel']); // 3.15: aktualizace.json, aktualizace-stable.json, aktualizace-4.json…
 // N315-8: a 4.x manifest never goes to the 3.x files – sites before 3.15 (stable ones too) read only those and would take it
 if ($releaseMajor > 3 && in_array($manifestName, [Kaleta\Core\Updater::manifestFile(3), Kaleta\Core\Updater::manifestFile(3, 'stable')], true)) {

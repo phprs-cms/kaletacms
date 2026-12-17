@@ -136,15 +136,15 @@ final class Request
     }
 
     /**
-     * 4.1.0: a map of fields keyed by an id (name="items[42]"): the keys with their string values, anything nested dropped.
+     * 4.0.14: the string values of a keyed group of fields (name="poloha[12]"), keyed as sent; anything nested is dropped.
      *
-     * @return array<string, string>
+     * @return array<array-key, string>
      */
     public function postMap(string $key): array
     {
         $value = $this->post[$key] ?? [];
 
-        return is_array($value) ? array_map(strval(...), array_filter($value, is_string(...))) : [];
+        return is_array($value) ? array_filter($value, is_string(...)) : [];
     }
 
     /**

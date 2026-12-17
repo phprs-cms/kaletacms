@@ -1430,4 +1430,5 @@ return [
     'Region' => 'Région',
     'This is more than we can take in a pre-order online. Please call us.' => 'C’est plus que ce que nous pouvons accepter en précommande en ligne. Merci de nous appeler.',
     'We are busy right now. Please send the order again.' => 'Nous sommes très sollicités en ce moment. Merci d’envoyer la commande à nouveau.',
+    'Location accuracy' => 'Précision de la position',
 ];

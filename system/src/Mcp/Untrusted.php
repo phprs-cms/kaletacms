@@ -56,6 +56,8 @@ final class Untrusted
         // 3.56 (C1): what the sanitizer removed may echo stored text that came from an import (a restored version, a section)
         'save_build' => ['dropped'], 'edit_build' => ['dropped'], 'build_from_html' => ['dropped'], 'insert_section' => ['dropped'],
         'restore_build_version' => ['dropped'], 'save_classes' => ['dropped'],
+        // 4.0.14: the names and addresses of items (a drafts-only connection or an import may have written them), on every listed item
+        'geocode_collection_items' => ['name', 'address'],
     ];
 
     /**

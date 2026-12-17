@@ -1415,4 +1415,5 @@ return [
     'Region' => 'Oblasť',
     'This is more than we can take in a pre-order online. Please call us.' => 'Toľko cez online predobjednávku neprijmeme. Zavolajte nám, prosím.',
     'We are busy right now. Please send the order again.' => 'Práve máme veľa objednávok. Odošlite, prosím, objednávku znova.',
+    'Location accuracy' => 'Presnosť polohy',
 ];

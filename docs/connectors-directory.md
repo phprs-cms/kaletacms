@@ -111,7 +111,8 @@ in again. Unused connections are still reported by the security hygiene check.
 
 ## 5. Tools
 
-136 tools in total (Kaleta 3.8). What a connection lists depends on the site's features (News, Enquiries, Redirects,
+137 tools in the table below – the 3.8 snapshot plus `geocode_collection_items` (4.0.14); the current catalogue is
+`Mcp\Catalog` (186 tools in 4.0.14). What a connection lists depends on the site's features (News, Enquiries, Redirects,
 Newsletter, Fleet console), on the connection's access level and on the user's role; Czech names of older connections
 are hidden aliases and never listed.
 
@@ -119,17 +120,18 @@ are hidden aliases and never listed.
 |---|---|---|---|---|
 | read | 59 | `readOnlyHint: true` | yes | yes |
 | draft | 24 | `readOnlyHint: false`, `destructiveHint: false` | yes | no |
-| write | 28 | `readOnlyHint: false`, `destructiveHint: false` | no | no |
+| write | 29 | `readOnlyHint: false`, `destructiveHint: false` | no | no |
 | destructive | 25 | `readOnlyHint: false`, `destructiveHint: true` | no | no |
 
-By feature: 109 core tools, 11 News, 7 Enquiries, 2 Redirects, 5 Newsletter, 2 Fleet console.
+By feature: 110 core tools, 11 News, 7 Enquiries, 2 Redirects, 5 Newsletter, 2 Fleet console.
 
 - `idempotentHint: true` on 41 write tools verified in the code (setters that overwrite, deletes, booking decisions
   that hold for one status only) – `Mcp\Catalog::IDEMPOTENT`.
-- `openWorldHint: true` on 11 tools: downloads from an address the caller gives (`upload_file` with a URL,
-  `import_website`, `migration_report`, `read_old_page`, `import_wordpress`, `save_collection_items` with media URLs) and e-mails to people
-  outside the site's users (`send_newsletter`, `request_testimonial`, `confirm_booking`, `decline_booking`,
-  `cancel_booking`, `propose_booking_times`) – `Mcp\Catalog::OPEN_WORLD`.
+- `openWorldHint: true` on 16 tools (4.0.14): downloads from an address the caller gives (`upload_file` with a URL,
+  `import_website`, `migration_report`, `read_old_page`, `import_wordpress`, `save_collection_items` with media URLs), item
+  addresses sent to OpenStreetMap Nominatim (`geocode_collection_items`, 4.0.14) and e-mails to people
+  outside the site's users (`send_newsletter`, `request_testimonial`, `reply_to_enquiry`, `reply_to_application`,
+  `send_quote`, `confirm_booking`, `decline_booking`, `cancel_booking`, `propose_booking_times`) – `Mcp\Catalog::OPEN_WORLD`.
 - Prompts and resources (the site owner's instructions, an overview) are offered too; the portal syncs them with the
   tools. **The prompts are Kaleta's skills** (owner decision of 13 October 2026): Kaleta runs on many domains of many
   owners, so everything a user needs comes with the connection itself rather than with a plugin from a directory. Each

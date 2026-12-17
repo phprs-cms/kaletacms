@@ -1484,6 +1484,20 @@ final class Updater
         if (!array_key_exists('podpis3', $manifest)) {
             unset($manifest['rozsireni']);
         }
+        // 4.0.14: the switch of geocoding only under a valid signature v4 – one that is there but does not match refuses the
+        // manifest like v2 and v3; without it the field is dropped. A v4 this version cannot read (no boolean "geocoding" – a
+        // later format, or the line deleted by hand) is dropped like an unreadable v3, so it never locks the site out of updates.
+        // A manifest without a signed statement leaves the setting as it was (manifest()): stripping both keys from an "off"
+        // manifest does not switch geocoding back on.
+        if (array_key_exists('podpis4', $manifest) && Signature::manifestMessageV4($manifest) === null) {
+            unset($manifest['podpis4']);
+        }
+        if (array_key_exists('podpis4', $manifest) && !Signature::manifestValidV4($manifest, $keyFile)) {
+            throw new \RuntimeException(t('The update information is not signed by the Kaleta publisher, so nothing is offered or installed.'));
+        }
+        if (!array_key_exists('podpis4', $manifest)) {
+            unset($manifest['geocoding']);
+        }
 
         return $manifest;
     }
@@ -1676,6 +1690,46 @@ final class Updater
         return preg_match("/^const KALETA_MIN_PHP = '(\\d+\\.\\d+(?:\\.\\d+)?)';/m", $bootstrapSource, $found) === 1 ? $found[1] : null;
     }
 
+    /**
+     * 4.0.14: does a verified manifest switch geocoding off for every site ("geocoding": false – Core\Geocoder, at the request
+     * of the OpenStreetMap Foundation)? Only the boolean false does, and verified() keeps the field only under a valid
+     * signature v4 (Signature::manifestMessageV4).
+     *
+     * @param array<array-key, mixed> $m
+     */
+    public static function geocodingOff(array $m): bool
+    {
+        return self::geocodingState($m) === false;
+    }
+
+    /**
+     * 4.0.14 review: what a verified manifest says about geocoding – true (allowed), false (switched off), null (it says
+     * nothing: a manifest before 4.0.14, or one whose signed field was stripped; the setting stays as it was).
+     * tools/release.php signs the field into every manifest from 4.0.14 on.
+     *
+     * @param array<array-key, mixed> $m
+     */
+    public static function geocodingState(array $m): ?bool
+    {
+        return is_bool($m['geocoding'] ?? null) ? $m['geocoding'] : null;
+    }
+
+    /**
+     * 4.0.14 review round 3 (F1): may this manifest's geocoding statement change the setting? Only when it is not older than
+     * the newest manifest this source gave before, over both channels (newestOf) – admit() compares per channel, so on a
+     * custom source (which takes both) an older Stable "on" would otherwise undo a newer Latest "off". A manifest without a
+     * readable date never outranks a remembered one.
+     *
+     * @param array<array-key, mixed> $m the verified manifest
+     * @param array<string, array{verze: string, vydano: string, at: int}> $seen remembered before this manifest was admitted
+     */
+    public static function geocodingApplies(array $m, array $seen, string $url): bool
+    {
+        $newest = self::newestOf($seen, $url);
+
+        return $newest === null || self::releaseDate($m) >= $newest['vydano'];
+    }
+
     /** @return array<string, mixed> */
     private function manifest(): array
     {
@@ -1692,7 +1746,12 @@ final class Updater
             throw new \RuntimeException(t('The update information file is not in a valid format.'));
         }
         $m = self::verified($m, $this->keyFile); // 3.9: before anything else is read from it
+        $seenBefore = $this->seen();
         $this->admitManifest($m); // 3.10 (N39-7, N310-1): of this channel, and not older than what this source gave before
+        $geocoding = self::geocodingApplies($m, $seenBefore, $this->url()) ? self::geocodingState($m) : null;
+        if (!$this->major && $geocoding !== null) { // 4.0.14: the kill switch of geocoding rides on the site's own line; a failed check, or a manifest that says nothing, changes nothing
+            $this->settings->set('geocoding_off', $geocoding ? '0' : '1');
+        }
         $m['zmeny'] = array_values(array_filter(array_map(fn ($z): string => mb_substr((string) $z, 0, 300), (array) ($m['zmeny'] ?? []))));
 
         return $m;

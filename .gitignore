@@ -18,6 +18,7 @@
 /storage/requests/
 /storage/prilohy/
 /storage/import/*
+/storage/geocode/
 !/storage/import/.htaccess
 !/storage/import/.gitkeep
 /.claude/

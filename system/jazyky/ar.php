@@ -1449,4 +1449,5 @@ return [
     'Region' => 'المنطقة',
     'This is more than we can take in a pre-order online. Please call us.' => 'هذا أكثر مما يمكننا قبوله في طلب مسبق عبر الإنترنت. يرجى الاتصال بنا.',
     'We are busy right now. Please send the order again.' => 'نحن مشغولون الآن. يرجى إرسال الطلب مرة أخرى.',
+    'Location accuracy' => 'دقة الموقع',
 ];

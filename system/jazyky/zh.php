@@ -1449,4 +1449,5 @@ return [
     'Region' => '地区',
     'This is more than we can take in a pre-order online. Please call us.' => '这超出了在线预订单所能接受的数量，请致电我们。',
     'We are busy right now. Please send the order again.' => '我们现在很忙，请再次提交订单。',
+    'Location accuracy' => '位置精度',
 ];

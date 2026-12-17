@@ -344,6 +344,22 @@ location field – the pairing offers it twice, as *Location – latitude* and *
 that is not a position, keeps the position the item already had, and the preview lists it. A WordPress export with
 latitude and longitude fields fills the location field the same way, and the import counts the items it left without one.
 
+**Positions from addresses (4.0.14):** a collection with an address field (key `address` or `adresa`) and a location field
+has **Positions from addresses** on its items screen (and a link on a finished import that left items without one). The
+screen says how many addresses would be sent, then sends them – only when a person presses *Find positions* – from the
+server to OpenStreetMap Nominatim (OpenStreetMap Foundation), one per second, with the site's address as the referrer;
+use it for addresses of businesses, never of private persons. A filled location is never overwritten. The first run adds
+the choice field *Location accuracy* (exact address, street, town only, checked by hand); the review table lists the
+missing and approximate positions first, each with *Check on map*, and a position typed there is saved as checked by
+hand; a position cleared there stays empty (no later run fills it) once the collection has *Location accuracy*; without that
+field (before the first run, or with 30 fields, or with the key taken by a field of another type) the next search looks it
+up again – there, remove the item's address to keep it empty. An address the map does not know is tried once more
+with its town (only a town, village or postcode area counts, marked *Town only*). When the company's country is set
+(Settings → Company), only addresses in that country are searched – addresses abroad come back as not found. Claude does
+the same with `geocode_collection_items` (a full connection, one call per batch until `left` is 0). Answers are kept in
+`storage/geocode/`, so a second run asks again only for new addresses; an address not found is asked again after 30 days.
+The positions come from OpenStreetMap: © OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).
+
 **Categories (3.7).** **Categories** on the items screen sort a collection into groups with pages of their own: a category
 and its subcategories (two levels), each at `/collection/category` and `/collection/category/subcategory`. A category has
 a name, an address, a description, an image, its own title and description for search engines, an order and a switch

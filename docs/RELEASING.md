@@ -227,6 +227,13 @@ Manifest (`aktualizace.json` i `aktualizace-stable.json`) nese od 3.9 **dva podp
   bez v3 seznam zahodí (instalace stejně ověří konstantu v balíčku); v3, který nad čitelným seznamem neplatí, manifest
   odmítne. Seznam, který tahle verze přečíst neumí (nový klíč nebo jméno z pozdějšího vydání), se zahodí, neodmítne.
   `tools/check-channel.php` (i denní kontrola) chce platný `podpis3` u každého manifestu verze 3.57.0 a novější.
+- `podpis4` (v4, od 4.0.14): přes stejné řádky jako v2 pod hlavičkou `kaleta-manifest-v4\n` a navíc řádek `geocoding`
+  (`true`/`false`, `Core\Signature::manifestMessageV4`) – vypínač hledání poloh z adres (OpenStreetMap Nominatim).
+  `tools/release.php` ho podepíše do každého manifestu Kalety 4 (`false`, dokud je v repozitáři `tools/channel/geocoding-off`).
+  Web od 4.0.14 pole pod platným v4 použije; bez v4 pole zahodí a nastavení nechá, jak bylo; v4, který nad čitelným polem
+  neplatí, manifest odmítne; v4, který přečíst neumí (pole není `true`/`false`), zahodí. `tools/check-channel.php` chce
+  platný `podpis4` u každého manifestu 4.x verze 4.0.14 a novější, vypíše stav a porovná ho se souborem `tools/channel/geocoding-off`;
+  dokud ten soubor existuje, chce pole `geocoding` u každého manifestu 4.x bez ohledu na verzi.
 
 Web od 3.9 manifest ověří hned po stažení, dřív než cokoli nabídne (`Core\Updater::verified`). Od 4.0 platí jen body 1
 a 4: manifest bez `podpis2` (i starší verze) nebo bez platného `min_php` odmítne. Body 2–3 popisují weby 3.9–3.61:
@@ -427,6 +434,33 @@ site's line has been available for 14 days (`Updater::BEHIND_DAYS`; counted from
 its signed release date, whichever is earlier – setting `update_behind_since`), the dashboard shows a quiet warning with
 an *Update* button among the other warnings, instead of the one-line notice. No e-mail is sent for it (only security
 releases are e-mailed, as before).
+
+### Switching geocoding off (4.0.14)
+
+Every manifest of Kaleta 4 from 4.0.14 on states `"geocoding": true|false` under its own signature `podpis4`
+(`Signature::manifestMessageV4`; sites before 4.0.14 ignore both and verify v2 and v3 as before). The state is the committed
+file `tools/channel/geocoding-off`: while it exists, `tools/release.php` signs `false`, otherwise `true` – so a routine release
+can never switch geocoding back on by accident, and `tools/check-channel.php` reports a published manifest that disagrees with it
+(while the file exists, also any 4.x manifest that states nothing – e.g. a Stable file signed by an older `release.php`).
+
+The OpenStreetMap Foundation may ask a project to stop sending requests to Nominatim. Then:
+
+1. Sign **both** own-line manifests of the current release again with `--geocoding-off` (it creates `tools/channel/geocoding-off`;
+   commit it): `php tools/release.php 4.0.14 --package=dist/kaleta-4.0.14.zip --url=… --zmena="…" --geocoding-off` for
+   `aktualizace-4.json`, and the same with `--channel=stable` for `aktualizace-4-stable.json` once Stable is on 4.x. Publish them as usual.
+2. Give the "off" manifest a later `vydano` than the last "on" one (sign it the next day if the "on" one is from today): sites
+   accept a manifest of the same version and date again, so a same-day replay of the morning's "on" copy would undo it.
+
+Every site on 4.0.14 or newer reads it at its next update check (within about 12 hours, `Core\Updater::geocodingState`,
+setting `geocoding_off`): the Positions screen and `geocode_collection_items` then refuse to send anything and say why;
+positions already found stay. An added or altered field never counts (an altered one refuses the whole manifest), a stripped
+one says nothing, and a failed check leaves the setting as it was. A statement counts only when its manifest is not older
+than the newest one the site has seen from that source on either channel, so an older Stable "on" served from a custom source
+that carries both channels does not undo a newer Latest "off". **Which sites it does not reach:** a site whose update
+check fails (outbound requests blocked, a custom `update_url` that is not kept up to date) and a 4.x site on the Stable
+channel while `aktualizace-4-stable.json` is not published (`NO_STABLE`) keep the setting they had; the switch is not
+"fail-closed", because that would stop geocoding on every site that legitimately has no update source. To switch geocoding
+back on, delete `tools/channel/geocoding-off` and sign the manifests again.
 
 ## Plánovaná výměna provozního klíče
 

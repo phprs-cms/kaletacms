@@ -1449,4 +1449,5 @@ return [
     'Region' => 'Régió',
     'This is more than we can take in a pre-order online. Please call us.' => 'Ennyit online előrendelésben nem tudunk fogadni. Kérjük, hívjon minket.',
     'We are busy right now. Please send the order again.' => 'Éppen sok a rendelés. Kérjük, küldje el újra a rendelést.',
+    'Location accuracy' => 'Helymeghatározás pontossága',
 ];

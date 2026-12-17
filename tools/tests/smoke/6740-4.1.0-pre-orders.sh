@@ -1,5 +1,5 @@
 echo "== 4.1.0: pre-orders – a slot fills up, a double submit is one order, an impossible day is no error"
-# the unit file 6740 covers the pure parts (slots, deadline, prices, IBAN); here the order goes through POST /_preorder and the database
+# the unit file 6770 covers the pure parts (slots, deadline, prices, IBAN); here the order goes through POST /_preorder and the database
 P6740_EXT=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'")
 features +preorders
 mcp create_collection '{"name":"Menu 6740","slug":"menu-6740","fields":[{"label":"Cena","type":"text"}]}' > /dev/null

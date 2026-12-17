@@ -213,7 +213,7 @@ $t324ChangingTools = ['create_page', 'update_page', 'trash_page', 'save_menu', '
     'trash_news', 'create_category', 'update_category', 'delete_category', 'upload_file', 'import_website', 'update_media', 'delete_media', 'erase_personal_data',
     'save_popup', 'delete_popup', 'update_settings', 'save_redirect', 'save_redirects', 'undo_agent_session', 'import_wordpress', 'save_fact', 'delete_fact',
     'apply_blueprint', 'remove_blueprint', 'save_hours_exception', 'delete_hours_exception', 'save_booking_service', 'save_booking_staff', 'cancel_booking',
-    'confirm_booking', 'decline_booking', 'propose_booking_times'];
+    'confirm_booking', 'decline_booking', 'propose_booking_times', 'geocode_collection_items'];
 check('3.24 T1: every MCP write tool is classified once – it changes the site (clears the page cache) or is in Catalog::SITE_NEUTRAL; SITE_NEUTRAL holds only write tools', [
     array_values(array_diff($t324Writes, $t324ChangingTools, Kaleta\Mcp\Catalog::SITE_NEUTRAL)), array_values(array_intersect($t324ChangingTools, Kaleta\Mcp\Catalog::SITE_NEUTRAL)),
     array_values(array_diff(Kaleta\Mcp\Catalog::SITE_NEUTRAL, $t324Writes)), array_values(array_diff($t324ChangingTools, $t324Writes)),
