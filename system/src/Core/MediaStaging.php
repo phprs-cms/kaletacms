@@ -41,6 +41,21 @@ final class MediaStaging
     /** The Core\Preview target of that cookie. */
     public const string PREVIEW_TARGET = 'media';
 
+    /**
+     * 4.0.14: a Collection list (element "kolekce") also names classes in its content – up to three in each group class field
+     * and the class side of up to twenty "value = class" lines. Kept equal to the Collection list element and the build's class
+     * pattern (unit 6740); mirrored here because Core does not reach into the builder.
+     */
+    public const array LIST_CLASS_FIELDS = ['skupina_trida', 'skupina_trida_nadpisu', 'skupina_trida_stitku'];
+
+    /** 4.0.14: a user class name (as the builder's class pattern). */
+    public const string CLASS_PATTERN = '/^(?!ka-)[a-z][a-z0-9-]{0,40}(__[a-z0-9-]{1,30})?(--[a-z0-9-]{1,30})?$/D';
+
+    /** 4.0.14: the most classes of one group class field. */
+    public const int LIST_GROUP_MAX = 3;
+
+    /** 4.0.14: the most "value = class" lines of a list. */
+    public const int LIST_VALUE_MAX = 20;
 
     /**
      * Published content that may refer to media – everything the site shows: [FROM, the content, which rows are on the site].
@@ -347,8 +362,10 @@ final class MediaStaging
     }
 
     /**
-     * Does a published build list the class (an element's "tridy")? Then a class of that name changes what the site shows,
-     * so a new one waits in the draft look like a change of an existing one (Core\Look::setClass, HtmlConverter, N315-1).
+     * Does a published build use the class (an element's "tridy", or a Collection list's group or value classes – 4.0.14)?
+     * Then a class of that name changes what the site shows, so a new one waits in the draft look like a change of an
+     * existing one (Core\Look::setClass, HtmlConverter, N315-1). The LIKE only narrows the rows (a group field holds several
+     * names, a value line "value = class"); buildClasses() decides.
      */
     public static function classInPublishedBuild(Db $db, string $name): bool
     {
@@ -356,7 +373,7 @@ final class MediaStaging
             if (!str_contains($content, 'stavba')) {
                 continue;
             }
-            foreach ($db->all('SELECT stavba FROM ' . $from . ' WHERE ' . $where . ' AND stavba LIKE ?', ['%"' . addcslashes($name, '%_\\') . '"%']) as $r) {
+            foreach ($db->all('SELECT stavba FROM ' . $from . ' WHERE ' . $where . ' AND stavba LIKE ?', ['%' . addcslashes($name, '%_\\') . '%']) as $r) {
                 if (in_array($name, self::buildClasses((string) $r['stavba']), true)) {
                     return true;
                 }
@@ -367,7 +384,8 @@ final class MediaStaging
     }
 
     /**
-     * The class names the elements of a build use.
+     * The class names the elements of a build use – each element's "tridy" and, since 4.0.14, the classes a Collection list
+     * names in its content (listClasses()).
      *
      * @return list<string>
      */
@@ -379,7 +397,7 @@ final class MediaStaging
                 if (!is_array($element)) {
                     continue;
                 }
-                foreach ((array) ($element['tridy'] ?? []) as $class) {
+                foreach ([...(array) ($element['tridy'] ?? []), ...self::listClasses($element)] as $class) {
                     if (is_string($class)) {
                         $names[$class] = true;
                     }
@@ -391,6 +409,45 @@ final class MediaStaging
         $walk(is_array($build) ? (array) ($build['deti'] ?? []) : []);
 
         return array_map(strval(...), array_keys($names));
+    }
+
+    /**
+     * 4.0.14: the classes a Collection list names in its content, read as the list reads them: each group class field split
+     * on white space, user classes only, the first three; each "value = class" line split at the last "=", a non-empty value
+     * and a user class, at most twenty values (a repeated value takes the later class). Any other element gives none.
+     *
+     * @param array<mixed> $element a build element
+     * @return list<string>
+     */
+    private static function listClasses(array $element): array
+    {
+        $content = $element['obsah'] ?? null;
+        if (($element['typ'] ?? '') !== 'kolekce' || !is_array($content)) {
+            return [];
+        }
+        $names = [];
+        foreach (self::LIST_CLASS_FIELDS as $key) {
+            $words = is_string($content[$key] ?? null) ? (preg_split('/\s+/', trim($content[$key])) ?: []) : [];
+            $kept = array_filter($words, fn (string $w): bool => preg_match(self::CLASS_PATTERN, $w) === 1);
+            array_push($names, ...array_slice(array_values(array_unique($kept)), 0, self::LIST_GROUP_MAX));
+        }
+        $map = [];
+        $lines = is_string($content['tridy_hodnot'] ?? null) ? (preg_split('/\R/', $content['tridy_hodnot']) ?: []) : [];
+        foreach ($lines as $line) {
+            $at = strrpos($line, '=');
+            if (trim($line) === '' || $at === false) {
+                continue;
+            }
+            $value = trim(substr($line, 0, $at));
+            $class = trim(substr($line, $at + 1));
+            if ($value === '' || preg_match(self::CLASS_PATTERN, $class) !== 1 || count($map) >= self::LIST_VALUE_MAX) {
+                continue;
+            }
+            $map[$value] = $class;
+        }
+        array_push($names, ...array_values($map));
+
+        return array_values(array_unique($names));
     }
 
     /**

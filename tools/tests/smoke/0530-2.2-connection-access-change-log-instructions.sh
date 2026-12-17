@@ -119,6 +119,23 @@ mcp save_build "{\"id\":${CLASS_PAGE:-0},\"build\":{\"v\":1,\"children\":[{\"typ
 mcp publish_build "{\"id\":${CLASS_PAGE:-0}}" > /dev/null
 expect "3.15 N315-1: publishing a build that uses the class (a person or a full connection) makes its waiting background public" \
   "$(anon_code "$STAGED_BG")|$(sq "SELECT staged_at IS NULL FROM ka_media WHERE obr_poloha = '$STAGED_BG'")" "200|1"
+# 4.0.14 (Lane M): a Collection list names classes in its content too – a group class field ("karta grp414", several names) and
+# "value = class" lines. A drafts-only connection's new class named only there waits in the draft look, and a staged background of
+# a class named only in a draft list's value lines goes public when the build is published
+mcp create_page '{"title":"List classes 414","slug":"list-classes-414","visible":true}' > /dev/null
+LIST_PAGE=$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'list-classes-414'")
+sq "UPDATE ka_stranky SET stavba = '{\"v\":1,\"deti\":[{\"id\":\"l414a\",\"typ\":\"sekce\",\"znacka\":\"section\",\"deti\":[{\"id\":\"l414b\",\"typ\":\"kolekce\",\"znacka\":\"div\",\"obsah\":{\"kolekce\":\"none414\",\"skupina_trida\":\"karta grp414\"},\"deti\":[]}]}]}', zobrazit = 1, show_on_publish = 0 WHERE ids = ${LIST_PAGE:-0}" > /dev/null
+mcp_as "$DRAFT_TOKEN" save_classes '{"css":".grp414 { padding: 2rem }"}' > "$WORK/response"
+curl -s -o "$WORK/list414.html" "$B/list-classes-414"
+expect "4.0.14 N315-1: a drafts-only connection's new class named only in a published list's group classes waits in the draft look, the page has no CSS for it" \
+  "$(sq "SELECT COUNT(*) FROM ka_tridy WHERE nazev = 'grp414'")|$(sq "SELECT hodnota LIKE '%grp414%' FROM ka_nastaveni WHERE promenna = 'look_draft'")|$(grep -c '\.grp414' "$WORK/list414.html")" "0|1|0"
+STAGED_BG414=$(stage_upload staged-bg414.png "$PNG")
+sq "INSERT INTO ka_tridy (nazev, styl, css, zmeneno) VALUES ('bg414', '{\"zaklad\":{\"obrazek_pozadi\":\"$STAGED_BG414\"}}', '', '$(site_time)');
+  UPDATE ka_stranky SET stavba_koncept = '{\"v\":1,\"deti\":[{\"id\":\"l414c\",\"typ\":\"sekce\",\"znacka\":\"section\",\"deti\":[{\"id\":\"l414d\",\"typ\":\"kolekce\",\"znacka\":\"div\",\"obsah\":{\"kolekce\":\"none414\",\"trida_pole\":\"mesto\",\"tridy_hodnot\":\"Brno = bg414\"},\"deti\":[]}]}]}' WHERE ids = ${LIST_PAGE:-0}" > /dev/null
+BG414_BEFORE=$(anon_code "$STAGED_BG414")
+mcp publish_build "{\"id\":${LIST_PAGE:-0}}" > "$WORK/response"
+expect "4.0.14: publishing a build whose list names a class only in its value lines makes the class's waiting background public" \
+  "$BG414_BEFORE|$(sq "SELECT stavba LIKE '%bg414%' FROM ka_stranky WHERE ids = ${LIST_PAGE:-0}")|$(anon_code "$STAGED_BG414")|$(sq "SELECT staged_at IS NULL FROM ka_media WHERE obr_poloha = '$STAGED_BG414'")" "404|1|200|1"
 # N315-4: every waiting file is looked at, not only the oldest 300, and every public place – here a booking service's description
 php -r 'echo "INSERT INTO ka_media (obr_poloha, datum, staged_at) VALUES ", implode(", ", array_map(fn (int $n): string => "(\x27media/2026/01/filler315-" . sprintf("%06d", $n) . ".png\x27, NOW(), NOW())", range(1, 310))), ";";' > "$WORK/filler.sql"
 "${MYSQL[@]}" "$DB_NAME" < "$WORK/filler.sql"
