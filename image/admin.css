@@ -675,11 +675,11 @@ table.vypis td a {
 	table.vypis-karty td.akce-radek:nth-child(2)::before { display: none; }
 	table.vypis-karty tr.nevydany td:first-child { box-shadow: none; }
 	table.vypis-karty tr.nevydany { box-shadow: inset 3px 0 0 var(--varovani); }
-	/* 4.1.0: a footer (totals) has no column labels – one line per row, the label left and the amount right */
-	table.vypis-karty tfoot { display: block; }
-	table.vypis-karty tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
-	table.vypis-karty tfoot :is(th, td) { display: block; padding: 4px 14px; border: 0; background: none; text-align: right; }
-	table.vypis-karty tfoot th { text-align: left; }
+	/* 4.1.0: the totals of a pre-order (a footer with one label and one amount per row) have no column labels – one line per row, the label left and the amount right */
+	table.vypis-karty.vypis-soucty tfoot { display: block; }
+	table.vypis-karty.vypis-soucty tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
+	table.vypis-karty.vypis-soucty tfoot :is(th, td) { display: block; padding: 4px 14px; border: 0; background: none; text-align: right; }
+	table.vypis-karty.vypis-soucty tfoot th { text-align: left; }
 }
 .tab-obal + p.stred,
 form > p.stred {

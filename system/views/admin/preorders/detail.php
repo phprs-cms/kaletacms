@@ -65,7 +65,7 @@ $handForm = function (string $button, string $confirm = '') use ($module, $csrf,
 	<dt><?= e(t('Ordered')) ?></dt><dd><?= e(format_date((string) $o['created_at'], true)) ?></dd>
 	<dt><?= e(t('Will pay by')) ?></dt><dd><?= e(t(Preorders::PAYMENTS[$o['payment']] ?? '')) ?></dd>
 </dl>
-<div class="tab-obal"><table class="vypis">
+<div class="tab-obal"><table class="vypis vypis-soucty">
 <thead><tr><th scope="col"><?= e(t('Dish')) ?></th><th scope="col"><?= e(t('Portions')) ?></th><th scope="col"><?= e(t('Price')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($o['items'] as $i): ?>
