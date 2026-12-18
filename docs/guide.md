@@ -1258,7 +1258,7 @@ are deleted after the period in the settings.
 
 **Personal data on request:** when somebody asks what the site holds about them, open **Enquiries → Personal data
 request** and enter their e-mail address – the screen lists every place (enquiries with their attachments, the
-subscription, e-mails waiting to be sent, testimonial requests, bookings), downloads it as a file for the person and, when
+subscription, e-mails waiting to be sent, testimonial requests, bookings, pre-orders), downloads it as a file for the person and, when
 you tick that you want it, erases it for good. Claude does the same when you ask it to *find their personal data*, and its
 answer also covers customers, applications and comments. Erasing is always your decision, and a backup restored later
 applies the erasures again.

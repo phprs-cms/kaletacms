@@ -8,8 +8,8 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 
 | Release | What |
 |---|---|
-| 4.0.x | Improvements of what Kaleta already does, in small releases: the move from 3.61 to 4.0 and the updates themselves, enquiries and mail that never get lost silently, everyday work in the administration, building and moving sites, the public site. And a clean-up of the code that only guarded against databases older than 4.0's starting point: every 4.0 site has those tables and columns, so the guards go step by step. A guard that also hid real database errors as “nothing there” now lets them show: since 4.0.11 in the administration, the Claude tools and the background jobs (a status chip or card logs the error and stays), the public website next. |
-| 4.1 | **4.1.0: pre-orders for pickup** (feature `preorders`, migration 0149; decided on 17 December 2026). Later in 4.1: the unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
+| 4.1.x | Improvements of what Kaleta already does, in small releases, as in 4.0.x (4.0.1 to 4.0.14): the move from 3.61 to 4.0 and the updates themselves, enquiries and mail that never get lost silently, everyday work in the administration, building and moving sites, the public site. And a clean-up of the code that only guarded against databases older than 4.0's starting point: every 4.0 site has those tables and columns, so the guards go step by step. A guard that also hid real database errors as “nothing there” now lets them show: since 4.0.11 in the administration, the Claude tools and the background jobs (a status chip or card logs the error and stays), the public website next. |
+| Later in 4.1 | The unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
 
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for
 it.
@@ -17,7 +17,8 @@ it.
 ## Decisions of 17 December 2026
 
 - **Pre-orders for pickup ship as 4.1.0**, not as a 4.0.x patch: a new feature with its own tables is a minor
-  release under the [release policy](RELEASE-POLICY.md). Geocoding stays 4.0.14.
+  release under the [release policy](RELEASE-POLICY.md). Geocoding stays 4.0.14. Released in 4.1.0 (18 December 2026),
+  the first minor release of 4.x – see the [changelog](CHANGELOG.md).
 
 ## Decisions of 16 December 2026
 

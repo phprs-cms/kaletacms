@@ -4,13 +4,15 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.1.0 – Pre-orders for pickup
+## 4.1.0 – pre-orders for pickup (18 December 2026)
 
-**Database 149** (migration 0149: `ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`). **MCP:** the same tools and
-parameters as 4.0.14; results only gain keys: `find_personal_data` counts `preorders` under `found`, `processing_record`
-has a `preorders` row under `retention`, and the check returned after saving a build can name a Pre-order element that
-shows nothing. The builder schema knows the new element `predobjednavka` (`preorder`). The pre-order
-settings are set in the administration only, not with `update_settings`.
+The first minor release of Kaleta 4: from any 4.0.x release it installs like any update, in one step. **Database 149** (migration 0149:
+`ka_preorders`, `ka_preorder_items`, `ka_preorder_slots`, `ka_preorder_log`); the minimum stays **PHP 8.3**. **MCP:** the
+same tools, parameters and descriptions as 4.0.14, and the server instructions are unchanged; results only gain keys:
+`find_personal_data` counts `preorders` under `found`, `processing_record` has a `preorders` row under `retention`, and the
+check returned after saving a build can name a Pre-order element that shows nothing. The builder schema knows the new
+element `predobjednavka` (`preorder`), and `list_events` can return the type `preorder.created`. The pre-order settings
+are set in the administration only, not with `update_settings`.
 
 1. **Pre-orders for pickup** (a new feature, off until switched on in Features). A restaurant takes orders of dishes from
    its menu collection for a pickup time on a later day. The **Pre-order** element shows the dishes with their prices, the
@@ -28,6 +30,21 @@ settings are set in the administration only, not with `update_settings`.
 3. **Every hour** orders not collected after their slot are marked, and after midnight the list of the day can go to the
    kitchen by e-mail. Pre-orders are kept as long as enquiries, counted from the pickup day, and are part of the
    personal-data search and erasure.
+4. **Around it:** the daily automatic backup also runs after new pre-orders (customers order over a weekend while nobody
+   works in the administration), and restoring a backup says how many pre-orders it loses. The event log records each
+   order by its pickup time only – never the customer – and Claude's change journal never keeps pre-orders. An export of
+   the site carries neither the orders nor the pre-order settings (the account for QR payments and the kitchen's e-mail
+   belong to the live business). The ready-made role *Office / sales* includes Pre-orders, the site audit lists a
+   Pre-order element that shows nothing, and the Pre-order element keeps what the visitor filled in when the form comes
+   back with an error.
+
+**3.61 is still unsupported** (since 16 December 2026); sites on 3.x update to 4.x. Fixes now come as 4.1.x releases.
+
+Going back to 4.0.14: the database stays at 149 – 4.0.14 runs on it, and System status says the database is ahead of the
+release. Pre-orders stop there: the Pre-order element is left out on the site and dropped from a page saved in the
+builder, the Pre-orders feature is forgotten when Features are saved, the customers' cancel links lead to a page not
+found, and nothing marks, lists, deletes or erases pre-orders – not the hourly job, the retention, nor the personal-data
+search. Hand out or cancel the open orders before going back; the orders stay in the database and come back with 4.1.0.
 
 ## 4.0.14 – positions of stores found from their addresses (18 December 2026)
 

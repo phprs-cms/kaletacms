@@ -36,6 +36,7 @@ the same publisher key and verified the same way.
 | Version | Security fixes |
 | --- | --- |
 | The latest 4.x (Latest channel) | yes |
+| 4.0.x | no – since 4.1.0 (18 December 2026) fixes come in 4.1.x; a site on 4.0.x updates to the latest 4.x in one step |
 | 3.61.x, the final 3.x | no – no longer supported since 16 December 2026; update to 4.x |
 | The current stable line – the minor named in `aktualizace-stable.json` (Stable channel) | yes, as patch releases of that line |
 | Any other version | no – update to a supported one |

@@ -1195,7 +1195,7 @@ Uzavřené případy se smažou po době z nastavení.
 
 **Osobní údaje na žádost:** když se někdo zeptá, co o něm web drží, otevřete **Poptávky → Žádost o osobní údaje** a zadejte
 jeho e-mailovou adresu – obrazovka vyjmenuje každé místo (poptávky s přílohami, odběr, e-maily čekající na odeslání, žádosti
-o referenci, rezervace), stáhne vše jako soubor pro dotyčného a po zaškrtnutí, že to opravdu chcete, to natrvalo vymaže.
+o referenci, rezervace, předobjednávky), stáhne vše jako soubor pro dotyčného a po zaškrtnutí, že to opravdu chcete, to natrvalo vymaže.
 Totéž udělá Claude, když ho požádáte, ať *najde jeho osobní údaje*, a jeho odpověď pokryje i zákazníky, žádosti o místo
 a komentáře. Vymazání je vždy vaše rozhodnutí a záloha obnovená později vymazání použije znovu.
 
