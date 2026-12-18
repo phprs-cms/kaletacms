@@ -4,7 +4,9 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.1.1 – not released yet
+## 4.1.1 – pre-orders can be set up before opening, and a new e-mail goes out at once (18 December 2026)
+
+No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** unchanged.
 
 1. **A new e-mail no longer waits behind older ones.** After its answer a request sent the ten oldest messages due in the
    mail queue, not its own. While ten or more older messages waited for another attempt – after the mail server had been
