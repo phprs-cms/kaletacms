@@ -1450,4 +1450,6 @@ return [
     'This is more than we can take in a pre-order online. Please call us.' => 'Ennyit online előrendelésben nem tudunk fogadni. Kérjük, hívjon minket.',
     'We are busy right now. Please send the order again.' => 'Éppen sok a rendelés. Kérjük, küldje el újra a rendelést.',
     'Location accuracy' => 'Helymeghatározás pontossága',
+    'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Az előrendelés szünetel, rendelést nem fogadunk. Ezt az űrlapot csak a webhely kezelői és a vázlat előnézetei mutatják. A látogatók ezt látják: „%s”',
+    'This is a draft preview: the form is not published yet, so no order was saved.' => 'Ez a vázlat előnézete: az űrlap még nincs közzétéve, ezért nem mentettünk rendelést.',
 ];

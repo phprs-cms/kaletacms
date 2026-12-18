@@ -516,7 +516,10 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   Pracoviště → Předobjednávky: den s tím, co připravit, objednávky podle času, tisk pro kuchyni, stavy Nová / Připravuje se /
   Připraveno, výdej s obaly a skutečně přijatou částkou, Nevyzvednuto, Zrušeno (e-mail zákazníkovi). Hodinová úloha `preorders`
   označí nevyzvednuté a po půlnoci pošle seznam dne kuchyni. Uchování jako poptávky (ode dne výdeje), výpis a výmaz osobních
-  údajů. Nastavení jen v administraci (žádné `update_settings`), žádné nástroje MCP.
+  údajů. Nastavení jen v administraci (žádné `update_settings`), žádné nástroje MCP. 4.1.1: jídla řadí pod kategorie i skryté
+  (přednost má viditelná), bez odkazů; při pozastavení (`preorder_paused`) vidí návštěvník jen text, celý formulář s upozorněním
+  správci webu, editor a podepsaný náhled (`Context::$signedPreview`), `place()` odmítá vždy; odeslání z náhledu se vrací do
+  náhledu (`Front\Preorder::previewQuery`), nepublikovaný formulář odpoví kódem `preview` a nic neuloží.
 - **Soubory u záznamu (3.49 B, `Core\InternalFileLinks`, migrace 0136):** interní soubor připojený k zákazníkovi, firmě, obchodu
   nebo nabídce (`KINDS`); jedno pravidlo – soubor vidím, sekci záznamu smím otevřít se zapnutou funkcí, záznam existuje (neznámý
   a zakázaný dávají stejné hlášení); box na stránce záznamu (`views/admin/internal_files/box.php`, výběr hledáním) jen se sekcí

@@ -614,7 +614,12 @@ připravit celkem, objednávky podle času výdeje a tisk pro kuchyni. U pultu *
 objednávky, a skutečně přijaté peníze. Když zákazník platí QR kódem, spočítejte obaly předem a na objednávce dejte **Uložit
 obaly**: QR kód pak bude na jídlo i obaly a výdej začne z této částky (jiná částka zadaná při výdeji má přednost). Peníze dne
 počítají obaly jen u vydaných objednávek. Objednávku nevyzvednutou po jejím čase označí hodinová úloha a seznam dne může
-každou noc odejít kuchyni e-mailem. Předobjednávky se uchovávají jako poptávky, počítáno ode dne výdeje. Jídlo ukáže
+každou noc odejít kuchyni e-mailem. Předobjednávky se uchovávají jako poptávky, počítáno ode dne výdeje. Formulář řadí jídla
+pod kategorie menu v jejich pořadí, i když jsou kategorie skryté, protože nemají vlastní stránky. **Teď nepřijímat
+předobjednávky** v nastavení formulář pozastaví: návštěvníci vidí jen text pro pozastavení, vy po přihlášení celý formulář
+s upozorněním, stejně jako odkaz na náhled konceptu. Formulář tak připravíte a prohlédnete před otevřením; dokud
+pozastavení nevypnete, žádná objednávka neprojde. Objednávka odeslaná z náhledu stránky, která není publikovaná, se
+neuloží a formulář to řekne. Jídlo ukáže
 popis z pole `popis` a alergeny z pole `alergeny` kolekce s menu, pokud je má. QR platba potřebuje v nastavení český IBAN
 a měnu Kč nebo CZK; s jinou měnou nebo zahraničním účtem se platí u pultu bez QR kódu. Audit webu upozorní, když prvek
 Předobjednávka nic neukáže (funkce je vypnutá, není vybrané menu, žádné jídlo nemá cenu nebo žádný další den nemá hodiny výdeje). Pevné limity brání zneužití formuláře: nejvýš 50 porcí jednoho jídla a 200 v jedné objednávce,

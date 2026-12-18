@@ -1450,4 +1450,6 @@ return [
     'This is more than we can take in a pre-order online. Please call us.' => '这超出了在线预订单所能接受的数量，请致电我们。',
     'We are busy right now. Please send the order again.' => '我们现在很忙，请再次提交订单。',
     'Location accuracy' => '位置精度',
+    'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => '预订单已暂停，不接受任何订单。只有网站管理人员和草稿预览能看到此表单。访客看到的是：“%s”',
+    'This is a draft preview: the form is not published yet, so no order was saved.' => '这是草稿预览：表单尚未发布，因此没有保存任何订单。',
 ];

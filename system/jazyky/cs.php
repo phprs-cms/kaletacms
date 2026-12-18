@@ -3269,4 +3269,6 @@ return [
     'This is more than we can take in a pre-order online. Please call us.' => 'Tolik online předobjednávkou nepřijmeme. Zavolejte nám prosím.',
     'We are busy right now. Please send the order again.' => 'Právě máme hodně objednávek. Odešlete prosím objednávku znovu.',
     'Location accuracy' => 'Přesnost polohy',
+    'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Předobjednávky jsou pozastavené a žádná objednávka se nepřijme. Tento formulář vidí jen správci webu a náhledy konceptu. Návštěvníci vidí: „%s“',
+    'This is a draft preview: the form is not published yet, so no order was saved.' => 'Tohle je náhled konceptu: formulář ještě není publikovaný, takže se žádná objednávka neuložila.',
 ];

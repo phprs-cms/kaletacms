@@ -135,7 +135,8 @@ final class Preorders
     }
 
     /**
-     * The first category of each item: [sort order of the category, its name].
+     * The first category of each item: [sort order of the category, its name]. Only a heading of the order form, so a
+     * category without a public page (hidden) counts too (4.1.1) – after the visible ones, which a dish keeps as its group.
      *
      * @param list<int> $ids
      * @return array<int, array{0: int, 1: string}>
@@ -146,10 +147,10 @@ final class Preorders
             return [];
         }
         $rows = $db->all('SELECT ic.idp, c.sort_order, COALESCE(tl.name, td.name, \'\') AS name FROM {collection_item_categories} ic
-            JOIN {collection_categories} c ON c.id = ic.category_id AND c.idk = ? AND c.visible = 1
+            JOIN {collection_categories} c ON c.id = ic.category_id AND c.idk = ?
             LEFT JOIN {collection_category_texts} tl ON tl.category_id = c.id AND tl.language = ?
             LEFT JOIN {collection_category_texts} td ON td.category_id = c.id AND td.language = \'\'
-            WHERE ic.idp IN (' . implode(',', array_map(intval(...), $ids)) . ') ORDER BY c.sort_order, c.id', [$idk, $language]);
+            WHERE ic.idp IN (' . implode(',', array_map(intval(...), $ids)) . ') ORDER BY c.visible DESC, c.sort_order, c.id', [$idk, $language]);
         $out = [];
         foreach ($rows as $r) {
             $out[(int) $r['idp']] ??= [(int) $r['sort_order'], (string) $r['name']];
@@ -300,14 +301,14 @@ final class Preorders
 
     /**
      * The days a visitor may choose from now on: each with its slots and the free places, closed days included (shown
-     * as closed). Empty while the pre-orders are paused or the menu is not set.
+     * as closed). Empty when the menu is not set. A pause changes nothing here: place() refuses the orders.
      *
      * @return list<array{day: string, open: bool, slots: array<string, int>}> slot => free places
      */
     public static function days(App $app, ?\DateTimeImmutable $now = null): array
     {
         $s = $app->settings();
-        if ($s->bool('preorder_paused') || self::collection($app) === null) {
+        if (self::collection($app) === null) {
             return [];
         }
         $now ??= new \DateTimeImmutable(Clock::now());

@@ -114,12 +114,26 @@ if (extension_loaded('pdo_sqlite')) {
     check('4.1.0 Preorders::menu – visible dishes with a price, by the order of their first category, the price rounded to cents, description and allergens as text',
         [array_column($u6740Menu, 'group'), array_map(fn (array $g): array => array_column($g['items'], 'price', 'name'), $u6740Menu), $u6740Menu[1]['items'][0]['description'] ?? '?', $u6740Menu[1]['items'][0]['allergens'] ?? '?'],
         [['Desserts', 'Mains'], [['Cake' => 40.0], ['Soup' => 89.0, 'Roll' => 12.35]], 'Hot', '1, 7']);
+    // a menu without public category pages keeps its categories hidden: the form still has their headings and their order
+    $u6740Pdo->exec('UPDATE ka_collection_categories SET visible = 0');
+    check('4.1.1 Preorders::menu – hidden categories group the dishes as visible ones do', Preorders::menu($u6740App), $u6740Menu);
+    // a hidden category (a draft, a label of the team) takes no dish away from a visible one, though it sorts first
+    $u6740Pdo->exec('UPDATE ka_collection_categories SET visible = 1 WHERE id = 10; INSERT INTO ka_collection_item_categories VALUES (2, 11)');
+    check('4.1.1 Preorders::menu – a dish in a visible and a hidden category stays under the visible one',
+        array_map(fn (array $g): array => [$g['group'], array_column($g['items'], 'name')], Preorders::menu($u6740App)), [['Desserts', ['Cake']], ['Mains', ['Soup', 'Roll']]]);
+    $u6740Pdo->exec('UPDATE ka_collection_categories SET visible = 1; DELETE FROM ka_collection_item_categories WHERE idp = 2 AND category_id = 11');
     $u6740Lines = Preorders::lines($u6740App, ['1' => '2', '01' => 3, '2' => '3', '3' => 1, '4' => 1, '99' => 1, 'x' => 1, '5' => -1, '005' => '1.9']);
     check('4.1.0 Preorders::lines – only dishes on offer, "1" and "01" are one line, hidden, free, unknown and negative ones dropped, the price of the menu',
         $u6740Lines, [['id' => 1, 'name' => 'Soup', 'price' => 89.0, 'quantity' => 5], ['id' => 2, 'name' => 'Roll', 'price' => 12.35, 'quantity' => 3], ['id' => 5, 'name' => 'Cake', 'price' => 40.0, 'quantity' => 1]]);
     check('4.1.0 Preorders::lines – one dish written twice still at most MAX_QUANTITY pieces; the total of the lines', [
         array_column(Preorders::lines($u6740App, ['1' => 40, '001' => 40]), 'quantity'), Preorders::foodTotal($u6740Lines)], [[Preorders::MAX_QUANTITY], '522.05']);
 }
+
+// 4.1.1: the address a preview returns to after sending is put together from known parameters only, never taken over as sent
+check('4.1.1 Front\\Preorder::previewQuery – only the parameters of a preview, encoded; nothing without a draft', array_map(Kaleta\Front\Preorder::previewQuery(...), [
+    'build=koncept&preview_key=1800000000.ab', 'build=koncept&part=paticka&variant=a%26b&editor=1&result=ok', 'preview_key=1800000000.ab', 'build=x', 'build[]=koncept', '', 'build=koncept&part[]=x&preview_key=' . str_repeat('a', 200)]),
+    ['build=koncept&preview_key=1800000000.ab', 'build=koncept&part=paticka&variant=a%26b', '', '', '', '', 'build=koncept']);
+check('4.1.1 the Pre-order element: an order sent from an unpublished draft has its own message', PreorderElement::messages('preview') !== PreorderElement::messages('unknown'), true);
 
 /* ---------- 4.1.0 review (UX): the admin texts are translated, also the flash messages that only reach t() in the layout ---------- */
 // the 13 flash and history texts were English in a Czech administration because the dictionary checks see only t('…'):

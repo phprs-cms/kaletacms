@@ -19,6 +19,10 @@ use Kaleta\Core\Preorders;
  * visitor types (the total is hidden without it), waits out the bot protection's few seconds instead of being refused,
  * and after a refused order (data-obnovit) gets back the dishes, the time and the contact the visitor filled in. The page
  * is never cached – the free places change with every order.
+ *
+ * While pre-orders are paused a visitor sees only the text of the element; whoever manages the site, the builder and a
+ * signed draft preview get the whole form with a notice (4.1.1), so it can be set up and tried before opening. No order
+ * passes: Core\Preorders::place() refuses every one with "paused".
  */
 final class Preorder extends Element
 {
@@ -102,6 +106,7 @@ final class Preorder extends Element
             'phone' => t('Phone number, for example +44 20 7946 0958.'),
             'payment' => t('Please choose how you will pay at pickup.'),
             'paused' => t('We are not taking pre-orders at the moment.'),
+            'preview' => t('This is a draft preview: the form is not published yet, so no order was saved.'),
             'many' => t('This is more than we can take in a pre-order online. Please call us.'),
             'retry' => t('We are busy right now. Please send the order again.'), // two deadlocks or lock waits in a row
             'souhlas' => t('Please tick the consent.'),
@@ -110,6 +115,24 @@ final class Preorder extends Element
             'captcha' => t('Please confirm that you are not a robot and send the form again.'),
             default => t('The form could not be verified. Reload the page and try again.'),
         };
+    }
+
+    /** Who sees the form while it is paused: a signed-in user with Pre-orders, Pages or the appearance of the site. */
+    private static function managesSite(\Kaleta\Core\Auth $auth): bool
+    {
+        return $auth->hasModule('preorders') || $auth->hasModule('pages') || $auth->hasAppearanceArea();
+    }
+
+    /** In a draft preview: where the answer returns to – the published page may not exist or not have this form (Front\Preorder::process). */
+    private static function previewFields(Context $k, array $p): string
+    {
+        $r = $k->app->request;
+        if ($k->editor || (!$k->signedPreview && $r->get('build') !== 'koncept')) {
+            return '';
+        }
+        $query = \Kaleta\Front\Preorder::previewQuery(http_build_query(['build' => 'koncept', 'preview_key' => $r->get('preview_key'), 'part' => $r->get('part'), 'variant' => $r->get('variant'), 'popup' => $r->get('popup')]));
+
+        return '<input type="hidden" name="nahled" value="' . e($query) . '"><input type="hidden" name="kotva" value="' . e(self::anchor($p)) . '">';
     }
 
     public static function render(array $p, string $a, string $children, Context $k): string
@@ -129,18 +152,21 @@ final class Preorder extends Element
             return '<div' . Text::withClass($a, 'ka-predobjednavka-hotovo') . $id . ' role="status" data-odeslano="' . e(t('Pre-order')) . '">'
                 . ($number !== '' ? '<strong>' . e(t('Order no. %s', $number)) . '</strong>' : '') . '<p>' . e($o['dekujeme']) . '</p></div>';
         }
-        if ($s->bool('preorder_paused')) {
-            return '<div' . Text::withClass($a, 'ka-predobjednavka-prazdne') . $id . '><p>' . e($o['pozastaveno']) . '</p></div>';
+        $paused = $s->bool('preorder_paused');
+        $pausedText = '<div' . Text::withClass($a, 'ka-predobjednavka-prazdne') . $id . '><p>' . e($o['pozastaveno']) . '</p></div>';
+        if ($paused && !$k->editor && !$k->signedPreview && !self::managesSite($app->auth())) {
+            return $pausedText;
         }
         $language = \Kaleta\Core\Language::siteColumn();
         $menu = Preorders::menu($app, $language);
         if ($menu === []) {
-            return $k->editor ? '<div' . Text::withClass($a, 'ka-predobjednavka-prazdne') . '><p>' . e(t('Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.')) . '</p></div>' : '';
+            return $k->editor ? '<div' . Text::withClass($a, 'ka-predobjednavka-prazdne') . '><p>' . e(t('Choose the collection with the menu and its price field in Workspace → Pre-orders → Settings; the order form appears here.')) . '</p></div>' : ($paused ? $pausedText : '');
         }
         $days = Preorders::days($app);
         $name = 'p-' . $p['id'];
         $currency = $s->get('preorder_currency');
-        $html = $result !== '' ? '<p class="ka-predobjednavka-chyba" role="alert">' . e(self::messages($result)) . '</p>' : '';
+        $html = $paused ? '<p class="ka-predobjednavka-prazdne">' . e(t('Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”', $o['pozastaveno'])) . '</p>' : '';
+        $html .= $result !== '' ? '<p class="ka-predobjednavka-chyba" role="alert">' . e(self::messages($result)) . '</p>' : '';
 
         // 1. the dishes
         $html .= '<fieldset><legend>' . e(t('What you would like')) . '</legend>';
@@ -210,6 +236,7 @@ final class Preorder extends Element
         return '<form' . Text::withClass($a, 'ka-predobjednavka') . $id . ' method="post" action="' . e($k->url('_preorder')) . '" data-predobjednavka="' . e($p['id']) . '"' . ($result !== '' ? ' data-obnovit' : '') . '>'
             . '<input type="hidden" name="zdroj" value="' . e($k->source) . '"><input type="hidden" name="prvek" value="' . e($p['id']) . '">'
             . '<input type="hidden" name="zpet" value="' . e($app->url($r->path())) . '">'
+            . self::previewFields($k, $p)
             . $antispam->fields('predobjednavka|' . $k->source . '|' . $p['id'])
             . $html
             . Form::captcha($k)

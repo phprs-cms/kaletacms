@@ -15,7 +15,7 @@ use Kaleta\Core\Response;
  * The public side of pre-orders for pickup (4.1.0, Core\Preorders):
  *  - POST /_preorder                  the order itself – protected like the forms (Core\Antispam, the CAPTCHA when the
  *                                     site has one, a limit per address), the element taken from the PUBLISHED build,
- *                                     back to the page with a result code;
+ *                                     back to the page with a result code (4.1.1: back to the draft preview it came from);
  *  - /_preorder/cancel/<token>        the customer's cancel page (GET shows it, POST cancels – a link a mail client
  *                                     prefetches must not cancel anything), until the cut-off on the day before pickup.
  */
@@ -25,8 +25,32 @@ final class Preorder
     private const int LIMIT = 5;
     private const int DAY_LIMIT = 20;
 
+    /** The query parameters of a draft preview (Core\Preview, Kernel::siteParts) the form returns to. */
+    private const array PREVIEW_PARAMETERS = ['preview_key', 'part', 'variant', 'popup'];
+
     public function __construct(private readonly App $app)
     {
+    }
+
+    /**
+     * 4.1.1: the query of the draft preview a form was shown in, put together again from its known parameters; '' = not a
+     * preview. It opens nothing by itself: the page checks the key or the signed-in user again (Kernel::canSeeDraft).
+     */
+    public static function previewQuery(string $query): string
+    {
+        parse_str($query, $given);
+        if (($given['build'] ?? '') !== 'koncept') {
+            return '';
+        }
+        $out = ['build' => 'koncept'];
+        foreach (self::PREVIEW_PARAMETERS as $name) {
+            $value = $given[$name] ?? '';
+            if (is_string($value) && $value !== '' && strlen($value) <= 100) {
+                $out[$name] = $value;
+            }
+        }
+
+        return http_build_query($out);
     }
 
     /** POST /_preorder */
@@ -38,12 +62,17 @@ final class Preorder
         }
         $source = $r->post('zdroj');
         $back = $r->post('zpet');
-        $back = preg_match('#^/[^\s\\\\?]*$#D', $back) && !str_starts_with($back, '//') ? $back : $this->app->url('');
+        $path = preg_match('#^/[^\s\\\\?]*$#D', $back) && !str_starts_with($back, '//') ? $back : $this->app->url('');
+        $preview = self::previewQuery($r->post('nahled'));
+        $back = $path . '?' . ($preview !== '' ? $preview . '&' : '');
         $element = Forms::findElement($this->app->db(), $source, $r->post('prvek'), Element::TYPE, \Kaleta\Core\Language::siteColumn());
         if ($element === null) {
-            return Response::redirect($back, 303);
+            // 4.1.1: sent from the preview of a page or a form that is not published – no order, and the preview says why
+            $anchor = preg_match('/^[A-Za-z0-9_-]{1,80}$/D', $r->post('kotva')) ? '#' . $r->post('kotva') : '';
+
+            return Response::redirect($preview !== '' ? $back . 'preorder=' . rawurlencode($r->post('prvek')) . '&result=preview' . $anchor : $path, 303);
         }
-        $redirect = fn (string $result, string $number = ''): Response => Response::redirect($back . '?preorder=' . rawurlencode($element['id']) . '&result=' . $result
+        $redirect = fn (string $result, string $number = ''): Response => Response::redirect($back . 'preorder=' . rawurlencode($element['id']) . '&result=' . $result
             . ($number !== '' ? '&number=' . $number : '') . '#' . Element::anchor($element), 303);
         $antispam = new Antispam($this->app->db(), $this->app->settings());
         $reason = $antispam->reason($r, 'predobjednavka|' . $source . '|' . $element['id']);
@@ -66,7 +95,7 @@ final class Preorder
         [$day, $time] = preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/D', $slot, $m) ? [$m[1], $m[2]] : ['', ''];
         $items = $r->postMap('items');
         [$order, $error] = Preorders::place($this->app, ['day' => $day, 'time' => $time, 'items' => $items, 'name' => $r->post('jmeno'), 'email' => $r->post('email'),
-            'phone' => $r->post('telefon'), 'note' => $r->post('poznamka'), 'payment' => $r->post('platba'), 'source' => $back, 'language' => \Kaleta\Core\Language::siteColumn()]);
+            'phone' => $r->post('telefon'), 'note' => $r->post('poznamka'), 'payment' => $r->post('platba'), 'source' => $path, 'language' => \Kaleta\Core\Language::siteColumn()]);
         if ($order === null) {
             return $redirect((string) $error);
         }

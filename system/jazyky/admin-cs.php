@@ -9508,4 +9508,5 @@ return [
     'checked' => 'ověřeno ručně',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search.' => 'Poloha, kterou tady změníte, se uloží tak, jak ji napíšete; poloha, kterou vymažete, se při dalším hledání vyhledá znovu.',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.' => 'Poloha, kterou tady změníte, se uloží tak, jak ji napíšete; poloha, kterou vymažete, se při dalším hledání vyhledá znovu – aby zůstala prázdná, odstraňte adresu položky.',
+    'Visitors see only the text of the element. The whole form stays visible to you while you are signed in and in draft previews, so you can try it before opening.' => 'Návštěvníci vidí jen text prvku. Vy po přihlášení a v náhledech konceptu vidíte dál celý formulář, takže si ho můžete před otevřením vyzkoušet.',
 ];
