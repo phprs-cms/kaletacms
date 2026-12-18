@@ -74,7 +74,7 @@ if (extension_loaded('pdo_sqlite')) {
         $r690Tried += Kaleta\Core\Mail::send($r690Settings, 'copy-r690@example.com', 'Copy R690', 'The second copy.', '', [], true, '', [], 0, false) || Kaleta\Core\Mail::$error !== '' ? 1 : 0;
     }
     Kaleta\Core\Mail::close();
-    (new ReflectionProperty(Kaleta\Core\Mail::class, 'pending'))->setValue(null, false);
+    (new ReflectionProperty(Kaleta\Core\Mail::class, 'pending'))->setValue(null, []);
     $r690Result = [$r690Tried === 0, (int) $r690Pdo->query("SELECT COUNT(*) FROM ka_posta WHERE komu = 'copy-r690@example.com' AND odeslano IS NULL AND telo IS NOT NULL")->fetchColumn() - 300,
         (int) $r690Pdo->query("SELECT COUNT(*) FROM ka_posta WHERE pokusu > 0 AND komu = 'copy-r690@example.com'")->fetchColumn()];
 }

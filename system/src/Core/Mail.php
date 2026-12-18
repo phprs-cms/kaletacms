@@ -91,7 +91,7 @@ final class Mail
                 'dalsi_pokus' => $ok || !$queueOnFailure ? null : date('Y-m-d H:i:s', time() + ($tryNow ? self::RETRY_DELAYS[0] * 60 : 0)),
             ]);
             if (!$tryNow) {
-                self::$pending = true;
+                self::$pending[] = self::$lastId;
             }
         } catch (\Throwable $e) {
             // the mail log must not break sending (e.g. before the migration runs, the table does not exist yet). 3.50.1
@@ -190,8 +190,8 @@ final class Mail
             . '<body><div dir="rtl" style="font:15px/1.6 Tahoma, Arial, sans-serif; text-align: right; white-space: pre-wrap;">' . $body . '</div></body></html>';
     }
 
-    /** A message was queued by later() in this request: afterResponse() sends it. */
-    private static bool $pending = false;
+    /** @var list<int> the messages (ka_posta.idp) queued in this request by later() or send(): afterResponse() sends them */
+    private static array $pending = [];
 
     /**
      * Puts the message into the queue (ka_posta) and sends it right after the response (afterResponse in admin.php; the
@@ -201,12 +201,11 @@ final class Mail
     public static function later(Settings $siteSettings, string $recipient, string $subject, string $text, int $expires = 0): void
     {
         try {
-            $siteSettings->db()->insert('posta', [
+            self::$pending[] = $siteSettings->db()->insert('posta', [
                 'komu' => mb_substr($recipient, 0, 190), 'predmet' => mb_substr($subject, 0, 255), 'vytvoreno' => date('Y-m-d H:i:s'), 'pokusu' => 0,
                 'odeslano' => null, 'chyba' => '', 'dalsi_pokus' => date('Y-m-d H:i:s'),
                 'telo' => json_encode(['text' => $text, 'html' => '', 'hlavicky' => []] + ($expires > 0 ? ['expires' => $expires] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             ]);
-            self::$pending = true;
         } catch (\Throwable) {
             self::send($siteSettings, $recipient, $subject, $text, expires: $expires); // without the queue table (before a migration) right away
         }
@@ -279,22 +278,32 @@ final class Mail
         return $row;
     }
 
-    /** After the page was sent (admin.php): delivers what later() queued in this request; what fails waits for a retry. */
+    /**
+     * After the page was sent (admin.php, index.php): delivers what this request queued; what fails waits for a retry. Only
+     * its own messages (4.1.1): older ones due for another attempt belong to the background jobs – while ten of them waited
+     * (the mail server was down), a new password link or notification was not even tried.
+     */
     public static function afterResponse(App $app): void
     {
-        if (!self::$pending || RestoreLedger::$busy) { // 3.46 review M2: nothing goes out while another request restores the database
+        if (self::$pending === [] || RestoreLedger::$busy) { // 3.46 review M2: nothing goes out while another request restores the database
             return;
         }
-        self::$pending = false;
-        AfterResponse::run(['mail' => fn () => self::processQueue($app->settings())]); // what fails, the background jobs try again
+        $ids = self::$pending;
+        self::$pending = [];
+        AfterResponse::run(['mail' => fn () => self::processQueue($app->settings(), only: $ids)]); // what fails, the background jobs try again
     }
 
-    /** Another attempt at messages waiting in the queue; called from background tasks. Returns the number sent. */
-    public static function processQueue(Settings $siteSettings, int $maxCount = 10): int
+    /**
+     * Another attempt at messages waiting in the queue, the oldest first; called from background tasks. Returns the number sent.
+     *
+     * @param list<int> $only just these messages (afterResponse); [] = every message that is due
+     */
+    public static function processQueue(Settings $siteSettings, int $maxCount = 10, array $only = []): int
     {
         $db = $siteSettings->db();
         $sent = 0;
-        foreach ($db->all('SELECT * FROM {posta} WHERE odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus <= ? ORDER BY idp LIMIT ' . max(1, $maxCount), [Clock::now()]) as $z) {
+        $which = $only === [] ? '' : ' AND idp IN (' . implode(',', array_map('intval', $only)) . ')';
+        foreach ($db->all('SELECT * FROM {posta} WHERE odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus <= ?' . $which . ' ORDER BY idp LIMIT ' . max(1, $maxCount), [Clock::now()]) as $z) {
             $body = json_decode((string) $z['telo'], true) ?: [];
             if ((int) ($body['expires'] ?? 0) > 0 && (int) $body['expires'] <= time()) {
                 // 3.41 (N114): the password or invitation link in it no longer works – the body goes, nothing is sent

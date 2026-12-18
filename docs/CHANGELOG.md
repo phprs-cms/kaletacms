@@ -4,6 +4,14 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.1 – not released yet
+
+1. **A new e-mail no longer waits behind older ones.** After its answer a request sent the ten oldest messages due in the
+   mail queue, not its own. While ten or more older messages waited for another attempt – after the mail server had been
+   down – a new password link, an instant notification or a hidden copy of a form was not tried until the background
+   jobs had worked through the older ones. Now a request sends what it queued itself; the older messages stay with the
+   background jobs. No message was lost: each stayed in the queue until its turn.
+
 ## 4.1.0 – pre-orders for pickup (18 December 2026)
 
 The first minor release of Kaleta 4: from any 4.0.x release it installs like any update, in one step. **Database 149** (migration 0149:
