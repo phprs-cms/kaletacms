@@ -14,6 +14,11 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for
 it.
 
+## Decisions of 18 December 2026
+
+- **4.0.x gets no more fixes once 4.1.0 is out.** Fixes come as 4.1.x releases, and a site on any 4.0.x reaches the
+  latest 4.1.x in one update (see [SECURITY](../SECURITY.md) and the [release policy](RELEASE-POLICY.md)).
+
 ## Decisions of 17 December 2026
 
 - **Pre-orders for pickup ship as 4.1.0**, not as a 4.0.x patch: a new feature with its own tables is a minor
