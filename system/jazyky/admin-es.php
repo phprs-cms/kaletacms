@@ -9766,4 +9766,5 @@ return [
     'checked' => 'comprobado a mano',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search.' => 'Una posición que cambies aquí se guarda tal como la escribes; una posición que borres se vuelve a buscar en la próxima búsqueda.',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.' => 'Una posición que cambies aquí se guarda tal como la escribes; una posición que borres se vuelve a buscar en la próxima búsqueda; para que quede vacía, quita la dirección del elemento.',
+    'Visitors see only the text of the element. The whole form stays visible to you while you are signed in and in draft previews, so you can try it before opening.' => 'Los visitantes ven solo el texto del elemento. Con la sesión iniciada y en las vistas previas del borrador se sigue viendo el formulario completo, para probarlo antes de abrir.',
 ];

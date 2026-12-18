@@ -650,7 +650,11 @@ counted by the size of the order, and the money actually taken. When the custome
 first and **Save packaging** on the order: the QR code then asks for the food and the packaging, and the hand-out starts
 from it (a different amount typed at the hand-out wins). The money of the day counts packaging only for orders handed out. An order not collected after its slot is marked by the
 hourly job, and a list of the day can go to the kitchen by e-mail every night. Pre-orders follow the enquiry retention,
-counted from the pickup day. A dish shows its description from the field `popis` and its allergens from the field
+counted from the pickup day. The form groups the dishes under the categories of the menu in their order, also when the
+categories are hidden because they have no pages of their own. **Take no pre-orders for now** in the settings pauses the
+form: visitors see only its text for a pause, while you see the whole form with a notice when signed in, and so does a
+draft preview link. Set it up and look it over before you open; no order passes until you switch the pause off. An order
+sent from the preview of a page that is not published is not saved and the form says so. A dish shows its description from the field `popis` and its allergens from the field
 `alergeny` of the menu collection, when they exist. The QR payment needs a Czech IBAN in the settings and the currency Kč
 or CZK; with another currency or a foreign account the order is paid at the counter without a QR code. The site audit
 tells you when a Pre-order element shows nothing (the feature is off, no menu is chosen, no dish has a price, or no day

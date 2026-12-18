@@ -104,6 +104,9 @@ final class Context
     /** Comment mode of a shared preview (2.15, Core\DraftComments): elements carry data-ka-id so a comment can point at one, nothing else of the editor. */
     public bool $markIds = false;
 
+    /** 4.1.1: the request came with a valid signed preview link (one draft or the whole site) – the Pre-order element shows its form there even while paused. */
+    public bool $signedPreview = false;
+
     public function __construct(public readonly App $app, public bool $editor = false)
     {
     }

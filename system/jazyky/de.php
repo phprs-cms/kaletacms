@@ -1443,4 +1443,6 @@ return [
     'This is more than we can take in a pre-order online. Please call us.' => 'So viel können wir per Online-Vorbestellung nicht annehmen. Bitte rufen Sie uns an.',
     'We are busy right now. Please send the order again.' => 'Gerade ist viel los. Bitte senden Sie die Bestellung noch einmal.',
     'Location accuracy' => 'Genauigkeit der Position',
+    'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Vorbestellungen sind pausiert, es wird keine Bestellung angenommen. Dieses Formular sehen nur Personen, die die Website verwalten, und Entwurfsvorschauen. Besucher sehen: „%s“',
+    'This is a draft preview: the form is not published yet, so no order was saved.' => 'Dies ist eine Entwurfsvorschau: Das Formular ist noch nicht veröffentlicht, daher wurde keine Bestellung gespeichert.',
 ];

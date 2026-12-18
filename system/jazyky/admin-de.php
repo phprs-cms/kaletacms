@@ -9749,4 +9749,5 @@ return [
     'checked' => 'von Hand geprüft',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search.' => 'Eine hier geänderte Position wird so gespeichert, wie sie eingegeben wurde; eine hier gelöschte Position wird bei der nächsten Suche erneut gesucht.',
     'A position you change here is saved as you type it; a position you clear is looked up again by the next search – to keep it empty, remove the item\'s address.' => 'Eine hier geänderte Position wird so gespeichert, wie sie eingegeben wurde; eine hier gelöschte Position wird bei der nächsten Suche erneut gesucht – damit sie leer bleibt, entfernen Sie die Adresse des Eintrags.',
+    'Visitors see only the text of the element. The whole form stays visible to you while you are signed in and in draft previews, so you can try it before opening.' => 'Besucher sehen nur den Text des Elements. Sie sehen weiterhin das ganze Formular, solange Sie angemeldet sind, und in Entwurfsvorschauen – so können Sie es vor der Eröffnung ausprobieren.',
 ];

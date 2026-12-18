@@ -4,6 +4,17 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## Next release (not released yet)
+
+1. **Pre-orders: dishes keep their headings when the categories of the menu are hidden.** A menu without category pages
+   gave one long list of dishes. The order form now groups them by the name and order of the category either way; a dish
+   that also has a visible category stays under that one. The form links to no category page.
+2. **Pre-orders: the form can be set up while it is paused.** Visitors still see only the text for a pause. Signed-in people who
+   manage the site (Pre-orders, Pages or the appearance), the builder and signed draft previews now get the whole form with
+   a notice; every order is still refused until the pause is switched off.
+3. **Pre-orders: an order sent from a draft preview returns to that preview.** From the preview of a hidden page it ended
+   on a "not found" page; now the form says that it is not published yet and that no order was saved.
+
 ## 4.1.0 – pre-orders for pickup (18 December 2026)
 
 The first minor release of Kaleta 4: from any 4.0.x release it installs like any update, in one step. **Database 149** (migration 0149:

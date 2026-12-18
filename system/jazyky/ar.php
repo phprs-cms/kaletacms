@@ -1450,4 +1450,6 @@ return [
     'This is more than we can take in a pre-order online. Please call us.' => 'هذا أكثر مما يمكننا قبوله في طلب مسبق عبر الإنترنت. يرجى الاتصال بنا.',
     'We are busy right now. Please send the order again.' => 'نحن مشغولون الآن. يرجى إرسال الطلب مرة أخرى.',
     'Location accuracy' => 'دقة الموقع',
+    'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'الطلبات المسبقة متوقفة مؤقتًا ولا يُقبل أي طلب. لا يظهر هذا النموذج إلا لمن يديرون الموقع وفي معاينات المسودة. يرى الزوار: «%s»',
+    'This is a draft preview: the form is not published yet, so no order was saved.' => 'هذه معاينة للمسودة: لم يُنشر النموذج بعد، لذلك لم يُحفظ أي طلب.',
 ];

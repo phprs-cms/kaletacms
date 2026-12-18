@@ -1914,6 +1914,7 @@ final class Kernel
     {
         if ($this->context === null) {
             $this->context = new \Kaleta\Builder\Context($this->app);
+            $this->context->signedPreview = $this->sitePreview;
             // path of the shown page already for the content (filter and pagination links of a collection list, active
             // navigation item)
             $this->context->path = (string) parse_url($this->app->url(ltrim($this->app->request->path(), '/')), PHP_URL_PATH);
@@ -1990,6 +1991,7 @@ final class Kernel
         if ($key === '' || !\Kaleta\Core\Preview::verify($this->app->db(), $this->app->settings(), $target, $key)) {
             return false;
         }
+        $this->context()->signedPreview = true;
         \Kaleta\Core\MediaStaging::previewCookie($this->app, $key); // 3.15: the preview shows the files that wait for approval too
 
         return true;

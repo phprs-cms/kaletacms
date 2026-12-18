@@ -58,10 +58,47 @@ p6740_admin hand -d obaly=12,50 -d platba=cash -d obaly_puvodni=12.50
 p6740_admin packaging -d obaly=99
 expect "4.1.0 pre-order: handed out = food + packaging under the method, the packaging no longer changes" \
   "$(sq "SELECT CONCAT(status, '|', packaging, '|', paid_total, '|', paid_by) FROM ka_preorders WHERE id = ${P6740_ID:-0}")" "handed|12.50|190.50|cash"
+# 4.1.1: a menu whose categories have no public pages – the form keeps their headings and links nowhere
+mcp save_collection_category '{"collection":"menu-6740","name":"Polévky 6740","slug":"polevky-6740","visible":false}' > /dev/null
+P6740_CATEGORY=$(sq "SELECT c.id FROM ka_collection_categories c JOIN ka_kolekce k ON k.idk = c.idk WHERE k.seo_link = 'menu-6740' LIMIT 1")
+sq "UPDATE ka_collection_categories SET visible = 0 WHERE id = ${P6740_CATEGORY:-0}; INSERT INTO ka_collection_item_categories (idp, category_id) VALUES (${P6740_ITEM:-0}, ${P6740_CATEGORY:-0})" > /dev/null
+curl -s -o "$WORK/preorder.html" "$B/predobjednavka-6740"
+grep -q '<h3>Polévky 6740</h3>' "$WORK/preorder.html" && ! grep -q 'polevky-6740' "$WORK/preorder.html" \
+  && echo "  ok     4.1.1 pre-order: a hidden category is a heading of the form, without a link to its page" || { echo "  CHYBA  4.1.1 pre-order: heading of a hidden category"; ERRORS=$((ERRORS+1)); }
+# 4.1.1: paused – visitors get the text only, whoever manages the site and a draft preview get the form with a notice, and no order passes
+p6740_setting preorder_paused 1
+p6740_form() { grep -q 'data-predobjednavka="po6740"' "$1" || { echo none; return 0; }
+  echo "form$(! grep -q 'class="ka-predobjednavka-prazdne"' "$1" || echo +notice)$(! grep -q "value=\"$P6740_DAY 11:30\"" "$1" || echo +times)"; }
+curl -s -o "$WORK/preorder.html" "$B/predobjednavka-6740"; P6740_R=$(p6740_form "$WORK/preorder.html")
+curl -s -o "$WORK/preorder.html" "$B/predobjednavka-6740?build=koncept&preview_key=1.x"; P6740_R="$P6740_R|$(p6740_form "$WORK/preorder.html")"
+curl -s -b "$JAR" -o "$WORK/preorder.html" "$B/predobjednavka-6740"; P6740_R="$P6740_R|$(p6740_form "$WORK/preorder.html")"
+mcp preview_link "{\"id\":${P6740_PAGE:-0}}" > "$WORK/response"; mcp_text
+P6740_KEY=$(grep -o 'preview_key=[0-9a-z.]*' "$WORK/text" | head -1 | sed 's/preview_key=//')
+P6740_PREVIEW="$B/predobjednavka-6740?build=koncept&preview_key=$P6740_KEY"
+curl -s -o "$WORK/preorder.html" "$P6740_PREVIEW"; P6740_R="$P6740_R|$(p6740_form "$WORK/preorder.html")"
+expect "4.1.1 pre-order paused: a visitor and a false key see no form, the signed-in administrator and a draft preview see it with the notice" "$P6740_R" "none|none|form+notice+times|form+notice+times"
+sq "DELETE FROM ka_kontrola_ip WHERE typ = 'predobjednavka'" > /dev/null
+p6740_preview_order() { p6740_order --data-urlencode "slot=$P6740_DAY 11:30" -d email=f-6740@example.cz --data-urlencode "nahled=build=koncept&preview_key=$P6740_KEY" -d kotva=predobjednavka-po6740; }
+P6740_R=$(p6740_preview_order)
+expect "4.1.1 pre-order paused: an order from the preview is refused and returns to the preview" "$P6740_R|$(sq "SELECT COUNT(*) FROM ka_preorders WHERE email = 'f-6740@example.cz'")" \
+  "303 $P6740_PREVIEW&preorder=po6740&result=paused#predobjednavka-po6740|0"
+# 4.1.1: the preview of a hidden page – its form is not published, so the order is not taken; the answer says so instead of a 404
+p6740_setting preorder_paused 0
+sq "UPDATE ka_stranky SET zobrazit = 0 WHERE ids = ${P6740_PAGE:-0}" > /dev/null
+curl -s -o "$WORK/preorder.html" "$P6740_PREVIEW"
+grep -q 'name="nahled" value="build=koncept&amp;preview_key=' "$WORK/preorder.html" && grep -q 'name="kotva" value="predobjednavka-po6740"' "$WORK/preorder.html" \
+  && echo "  ok     4.1.1 pre-order: the form of a preview knows where to return" || { echo "  CHYBA  4.1.1 pre-order: the form of a preview does not know where to return"; ERRORS=$((ERRORS+1)); }
+P6740_R=$(p6740_preview_order)
+expect "4.1.1 pre-order: an order from the preview of a hidden page returns to the preview, none is saved" "$P6740_R|$(sq "SELECT COUNT(*) FROM ka_preorders WHERE email = 'f-6740@example.cz'")" \
+  "303 $P6740_PREVIEW&preorder=po6740&result=preview#predobjednavka-po6740|0"
+P6740_R="${P6740_R#303 }"
+expect "4.1.1 pre-order: the preview it returns to is there and shows the message at the form" \
+  "$(curl -s -o "$WORK/preorder.html" -w '%{http_code}' "${P6740_R%#*}")|$(grep -c 'class="ka-predobjednavka-chyba"' "$WORK/preorder.html")|$(p6740_form "$WORK/preorder.html")" "200|1|form+times"
 # clean up: the orders, the page, the menu and the settings of this section
 sq "DELETE i FROM ka_preorder_items i JOIN ka_preorders o ON o.id = i.preorder_id WHERE o.email LIKE '%-6740@example.cz'; DELETE l FROM ka_preorder_log l JOIN ka_preorders o ON o.id = l.preorder_id WHERE o.email LIKE '%-6740@example.cz';
   DELETE FROM ka_preorders WHERE email LIKE '%-6740@example.cz'; DELETE FROM ka_preorder_slots WHERE pickup_day = '$P6740_DAY'; DELETE FROM ka_kontrola_ip WHERE typ = 'predobjednavka';
   DELETE FROM ka_posta WHERE komu LIKE '%-6740@example.cz'; DELETE FROM ka_stranky WHERE ids = ${P6740_PAGE:-0};
+  DELETE FROM ka_collection_item_categories WHERE category_id = ${P6740_CATEGORY:-0}; DELETE FROM ka_collection_category_texts WHERE category_id = ${P6740_CATEGORY:-0}; DELETE FROM ka_collection_categories WHERE id = ${P6740_CATEGORY:-0};
   DELETE p FROM ka_kolekce_polozky p JOIN ka_kolekce k ON k.idk = p.idk WHERE k.seo_link = 'menu-6740'; DELETE FROM ka_kolekce WHERE seo_link = 'menu-6740';
   DELETE FROM ka_nastaveni WHERE promenna IN ('preorder_collection', 'preorder_hours', 'preorder_capacity', 'preorder_slot_minutes', 'preorder_cutoff_time', 'preorder_payments', 'preorder_paused')" > /dev/null
 features --exact "$P6740_EXT"
