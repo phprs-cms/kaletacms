@@ -157,6 +157,9 @@ mail_sink_default() {
 # own on 127.0.0.1), never through PHP's mail(); a section that left it there is named and the sink is set again
 mail_sink_guard() {
   [ "$MAIL_SINK_ON" = 1 ] || return 0
+  # 4.1.1: what a section left waiting in the mail queue goes with it. A failed message is due again after five minutes: on a fast
+  # run the 23 of the booking section came due in the middle of a later one and took the ten places of its background job
+  "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_posta WHERE odeslano IS NULL AND telo IS NOT NULL" 2>/dev/null || true
   kill -0 "$MAIL_SINK_PID" 2>/dev/null || { echo "  CHYBA  ${1##*/}: the suite's mail sink (tools/fake-smtp.php on port $MAIL_SINK_PORT) is not running: $(tail -n 3 "$WORK/mail-sink.log" | tr '\n' ' ')"; ERRORS=$((ERRORS+1)); MAIL_SINK_ON=0; return 0; }
   local mode; mode=$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT CONCAT(IFNULL((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'mail_mode'), 'mail'), '|', IFNULL((SELECT hodnota FROM ka_nastaveni WHERE promenna = 'smtp_host'), ''))" 2>/dev/null || echo '?')
   [ "$mode" = 'smtp|127.0.0.1' ] && return 0
