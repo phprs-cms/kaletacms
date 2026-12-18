@@ -250,6 +250,8 @@ $v1 = Kaleta\Core\Signature::isValid(Kaleta\Core\Signature::packageMessage((stri
 $v2 = isset($m['podpis2']) ? Kaleta\Core\Signature::manifestValid($m, $keys) : null;
 // 3.57: signature v3 (podpis3, the PHP extensions) must hold for the publisher's key too, before the address changes
 $v3 = isset($m['podpis3']) ? Kaleta\Core\Signature::manifestValidV3($m, $keys) : null;
+// 4.0.14: signature v4 (podpis4, the geocoding state) must hold too; an old checkout without v4 skips it
+$v4 = isset($m['podpis4']) && method_exists(Kaleta\Core\Signature::class, 'manifestValidV4') ? Kaleta\Core\Signature::manifestValidV4($m, $keys) : null;
 unlink($keys);
 if (!$v1 || $v2 === false) {
     fwrite(STDOUT, '  CHYBA  the manifest ' . $source . ': signature ' . (!$v1 ? 'v1' : 'v2') . " does not hold for system/aktualizace.pub\n");
@@ -262,6 +264,13 @@ if ($v3 === false) {
 }
 if ($v3) {
     echo "  ok     the manifest holds signature v3\n";
+}
+if ($v4 === false) {
+    fwrite(STDOUT, '  CHYBA  the manifest ' . $source . ": signature v4 does not hold for system/aktualizace.pub\n");
+    exit(1);
+}
+if ($v4) {
+    echo "  ok     the manifest holds signature v4\n";
 }
 $m['url'] = "http://127.0.0.1:$port/kaleta.zip";
 if ($fromV2 === '1') {
@@ -276,6 +285,11 @@ if ($fromV2 === '1') {
         // v3 covers the address too and uses the same key (klic): a 3.57+ site would refuse the manifest otherwise
         $m['podpis3'] = base64_encode(sodium_crypto_sign_detached((string) Kaleta\Core\Signature::manifestMessageV3($m), sodium_crypto_sign_secretkey($pair)));
         echo "  ok     v3 signed again for the local package address\n";
+    }
+    if ($v4) {
+        // v4 covers the address too: a 4.0.14+ site refuses a manifest whose podpis4 does not hold
+        $m['podpis4'] = base64_encode(sodium_crypto_sign_detached((string) Kaleta\Core\Signature::manifestMessageV4($m), sodium_crypto_sign_secretkey($pair)));
+        echo "  ok     v4 signed again for the local package address\n";
     }
 }
 file_put_contents($target, json_encode($m));
