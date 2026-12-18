@@ -619,7 +619,7 @@ popis z pole `popis` a alergeny z pole `alergeny` kolekce s menu, pokud je má. 
 a měnu Kč nebo CZK; s jinou měnou nebo zahraničním účtem se platí u pultu bez QR kódu. Audit webu upozorní, když prvek
 Předobjednávka nic neukáže (funkce je vypnutá, není vybrané menu, žádné jídlo nemá cenu nebo žádný další den nemá hodiny výdeje). Pevné limity brání zneužití formuláře: nejvýš 50 porcí jednoho jídla a 200 v jedné objednávce,
 nejvýš 3 otevřené objednávky na jednu e-mailovou adresu (vydané, nevyzvednuté a zrušené se nepočítají) a nejvýš 5 objednávek
-za hodinu a 20 za den z jedné internetové adresy. Zákazníka nad limitem formulář požádá, ať vám zavolá. Stejná objednávka
+za hodinu a 20 za den z jedné internetové adresy. Nad limitem objednávky nebo e-mailu formulář zákazníka požádá, ať vám zavolá; nad limitem adresy, ať to zkusí později. Stejná objednávka
 odeslaná znovu do 10 minut (stejný e-mail, jméno, poznámka, čas a jídla) zůstane jednou objednávkou.
 
 ## 8. Údaje o firmě
