@@ -13,8 +13,12 @@
 <p><?= e(t('Changes one Claude connection makes in a row (with less than %d minutes between them) form a session. Undo puts back everything the session changed – pages, builds and drafts, news, collection items, menus, settings, the look – as it was before. Sessions are kept %d days.', Kaleta\Core\AgentJournal::SESSION_GAP, Kaleta\Core\AgentJournal::JOURNAL_DAYS)) ?></p>
 <?php if ($result !== null && ($result['conflicts'] !== [] || $result['untracked'] !== [])): ?>
 <div class="hlaska chyba" role="alert">
-<?php if ($result['conflicts'] !== []): ?><p><?= e(t('%d rows were changed after the session (by a person or another session) and were left as they are. Undo again with “Also overwrite later changes” to put them back too.', count($result['conflicts']))) ?></p>
-<ul><?php foreach (array_slice($result['conflicts'], 0, 20) as $c): ?><li><code><?= e($c['table']) ?> <?= e((string) json_encode($c['key'], JSON_UNESCAPED_UNICODE)) ?></code></li><?php endforeach ?></ul><?php endif ?>
+<?php $later = array_values(array_filter($result['conflicts'], fn (array $c): bool => ($c['reason'] ?? '') === Kaleta\Core\AgentJournal::CHANGED));
+$blocked = array_values(array_filter($result['conflicts'], fn (array $c): bool => ($c['reason'] ?? '') !== Kaleta\Core\AgentJournal::CHANGED)); // 4.1.5: the database refused them ?>
+<?php if ($later !== []): ?><p data-undo="changed"><?= e(t('%d rows were changed after the session (by a person or another session) and were left as they are. Undo again with “Also overwrite later changes” to put them back too.', count($later))) ?></p>
+<ul><?php foreach (array_slice($later, 0, 20) as $c): ?><li><code><?= e($c['table']) ?> <?= e((string) json_encode($c['key'], JSON_UNESCAPED_UNICODE)) ?></code></li><?php endforeach ?></ul><?php endif ?>
+<?php if ($blocked !== []): ?><p data-undo="blocked"><?= e(t('%d rows could not be put back, because something newer uses their address or other content depends on them. They stay as they are – check them by hand:', count($blocked))) ?></p>
+<ul><?php foreach (array_slice($blocked, 0, 20) as $c): ?><li><code><?= e($c['table']) ?> <?= e((string) json_encode($c['key'], JSON_UNESCAPED_UNICODE)) ?></code></li><?php endforeach ?></ul><?php endif ?>
 <?php if ($result['untracked'] !== []): ?><p><?= e(t('These changes could not be followed row by row and stay as they are – check them by hand:')) ?></p>
 <ul><?php foreach ($result['untracked'] as $u): ?><li><?= e($u) ?></li><?php endforeach ?></ul><?php endif ?>
 </div>

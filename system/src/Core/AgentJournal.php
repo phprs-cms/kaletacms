@@ -11,9 +11,10 @@ namespace Kaleta\Core;
  * can take a whole session back in one step.
  *
  *  - Undo restores, in reverse order, every row the session touched to its state before the session: rows it created are
- *    deleted, rows it changed or deleted are written back (an upsert – never REPLACE, which would cascade-delete children).
+ *    deleted, rows it changed or deleted are written back by their primary key (never REPLACE, which would cascade-delete children).
  *  - A row someone changed after the session (a person in the admin, another session) is a conflict: it is left alone and
- *    reported, unless the undo is forced.
+ *    reported, unless the undo is forced. So is, also when forced, a row whose address another row has taken meanwhile, or
+ *    a created row that other content depends on now (4.1.5).
  *  - A write the journal cannot follow (a raw INSERT … SELECT, a statement without a WHERE it can repeat) is recorded as
  *    untracked and named in the result – undo never pretends to be complete when it is not.
  *  - Only content tables are journaled (TABLES); logs, statistics, queues and security tables are not part of a session.
@@ -54,6 +55,13 @@ final class AgentJournal
      * content, so a journal row does not carry up to 200 KB of it twice; undo empties it for the job to make again.
      */
     private const array DERIVED = ['stranky' => 'hledani', 'kolekce_polozky' => 'hledani', 'novinky' => 'hledani'];
+
+    /** Why undo left a row as it is (4.1.5, the reason of a conflict): a later change, or what the database refused. */
+    public const string CHANGED = 'changed after the session';
+
+    public const string ADDRESS_TAKEN = 'its address or name is used by another row';
+
+    public const string IN_USE = 'other content depends on it, or what it belongs to no longer exists';
 
     /** @var array<string, list<string>> primary key columns by table */
     private static array $keys = [];
@@ -243,7 +251,7 @@ final class AgentJournal
      * Takes a session back. Returns what happened: rows restored, rows of the session deleted, conflicts left alone (with
      * table and key) and writes it could not follow.
      *
-     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>}>, untracked: list<string>, undone: bool}
+     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>, reason: string}>, untracked: list<string>, undone: bool}
      */
     public static function undo(App $app, int $sessionId, bool $force = false): array
     {
@@ -271,39 +279,62 @@ final class AgentJournal
         $derived = SearchIndex::ready($app->settings()) ? self::DERIVED : ['novinky' => 'hledani'];
         $components = []; // 3.53 (B5): a restored or removed component changes the text of the pages that use it
         $collections = []; // 3.53: restored fields of a collection change the text of its items – [idk, fields now, fields restored]
-        $db->transaction(function (Db $db) use ($rows, $force, $derived, &$result, &$components, &$collections): void {
-            foreach (array_reverse($rows) as $row) {
-                $current = $db->one('SELECT * FROM {' . $row['table'] . '} WHERE ' . self::condition(array_keys($row['key'])), array_values($row['key']));
-                $expected = $row['after'] !== null ? json_decode((string) $row['after'], true) : null;
-                if (!$force && !self::same($current, $expected)) {
-                    $result['conflicts'][] = ['table' => $row['table'], 'key' => $row['key']];
+        // 4.1.5: one row back to its state before the session. It is found and written by its primary key only – an upsert would
+        // overwrite another row that got its address (a second unique key) meanwhile. The database refuses such a write.
+        $putBack = function (Db $db, array $row) use ($force, $derived, &$result, &$components, &$collections): void {
+            $current = $db->one('SELECT * FROM {' . $row['table'] . '} WHERE ' . self::condition(array_keys($row['key'])), array_values($row['key']));
+            $expected = $row['after'] !== null ? json_decode((string) $row['after'], true) : null;
+            if (!$force && !self::same($current, $expected)) {
+                $result['conflicts'][] = ['table' => $row['table'], 'key' => $row['key'], 'reason' => self::CHANGED];
 
-                    continue;
+                return;
+            }
+            $before = $row['before'] !== null ? self::withoutDerived($row['table'], (array) json_decode((string) $row['before'], true)) : null; // a journal before 3.53 has it
+            if ($before === null) {
+                if ($current !== null) {
+                    $db->delete($row['table'], $row['key']);
+                    $result['removed']++;
                 }
-                if ($row['table'] === 'komponenty' && isset($row['key']['idm'])) {
-                    $components[] = (int) $row['key']['idm'];
-                }
-                if ($row['table'] === 'kolekce' && isset($row['key']['idk'])) {
-                    $fields = fn (?array $r): array => array_values(array_filter((array) (json_decode((string) ($r['pole'] ?? ''), true) ?: []), 'is_array'));
-                    $collections[] = [(int) $row['key']['idk'], $fields($current), $fields($row['before'] !== null ? (array) json_decode((string) $row['before'], true) : null)];
-                }
-                if ($row['before'] === null) {
-                    if ($current !== null) {
-                        $db->delete($row['table'], $row['key']);
-                        $result['removed']++;
-                    }
-
-                    continue;
-                }
-                $before = self::withoutDerived($row['table'], (array) json_decode((string) $row['before'], true)); // a journal before 3.53 has it
+            } else {
                 if (isset($derived[$row['table']])) {
                     $before[$derived[$row['table']]] = null;
                 }
-                $columns = array_keys($before);
-                $db->run('INSERT INTO {' . $row['table'] . '} (' . implode(', ', array_map(fn (string $c): string => '`' . str_replace('`', '', $c) . '`', $columns)) . ') VALUES ('
-                    . implode(', ', array_fill(0, count($columns), '?')) . ') ON DUPLICATE KEY UPDATE '
-                    . implode(', ', array_map(fn (string $c): string => '`' . str_replace('`', '', $c) . '` = VALUES(`' . str_replace('`', '', $c) . '`)', $columns)), array_values($before));
+                if ($current === null) {
+                    $db->insert($row['table'], $before);
+                } elseif (($values = array_diff_key($before, $row['key'])) !== []) {
+                    $db->update($row['table'], $values, $row['key']);
+                }
                 $result['restored']++;
+            }
+            if ($row['table'] === 'komponenty' && isset($row['key']['idm'])) {
+                $components[] = (int) $row['key']['idm'];
+            }
+            if ($row['table'] === 'kolekce' && isset($row['key']['idk'])) {
+                $fields = fn (?array $r): array => array_values(array_filter((array) (json_decode((string) ($r['pole'] ?? ''), true) ?: []), 'is_array'));
+                $collections[] = [(int) $row['key']['idk'], $fields($current), $fields($before)];
+            }
+        };
+        $db->transaction(function (Db $db) use ($rows, $putBack, &$result): void {
+            // a refused row is tried again while others move: a row of the same session may still hold its address. What stays
+            // refused is left as it is and reported (InnoDB takes back only the refused statement, not the transaction)
+            $left = array_reverse($rows);
+            do {
+                $tried = count($left);
+                $refused = [];
+                foreach ($left as $row) {
+                    try {
+                        $putBack($db, $row);
+                    } catch (\PDOException $e) {
+                        if ((string) $e->getCode() !== '23000') {
+                            throw $e;
+                        }
+                        $refused[] = $row + ['reason' => (int) ($e->errorInfo[1] ?? 0) === 1062 ? self::ADDRESS_TAKEN : self::IN_USE];
+                    }
+                }
+                $left = array_map(fn (array $row): array => array_diff_key($row, ['reason' => true]), $refused);
+            } while ($left !== [] && count($left) < $tried);
+            foreach ($refused as $row) {
+                $result['conflicts'][] = ['table' => $row['table'], 'key' => $row['key'], 'reason' => $row['reason']];
             }
         });
         foreach (array_unique($components) as $idm) {
@@ -317,7 +348,7 @@ final class AgentJournal
         $result['undone'] = true;
         \Kaleta\Core\PageCache::clear();
         \Kaleta\Core\ChangeLog::write($app, 'changelog', 'undo_session', '#' . $sessionId . ' ' . $session['connection'] . ': ' . $result['restored'] . '/' . $result['removed'] . '/' . count($result['conflicts']));
-        Events::record($db, 'claude.session_undone', 'info', t('A Claude session was undone: %d rows restored, %d removed, %d left because they changed since.', $result['restored'], $result['removed'], count($result['conflicts'])),
+        Events::record($db, 'claude.session_undone', 'info', t('A Claude session was undone: %d rows restored, %d removed, %d left as they are.', $result['restored'], $result['removed'], count($result['conflicts'])),
             ['session' => $sessionId, 'restored' => $result['restored'], 'removed' => $result['removed'], 'conflicts' => count($result['conflicts'])]);
 
         return $result;

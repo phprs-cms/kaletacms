@@ -348,6 +348,9 @@ s354_fixture() {
     Kaleta\Core\SendRegister::record($db, "bounced", "s354-bounced@example.com");'
 }
 newsletter_state() { sq "SELECT CONCAT(status, '/', recipients, '/', (SELECT COUNT(*) FROM ka_newsletter_queue WHERE newsletter_id = ka_newsletters.id)) FROM ka_newsletters WHERE id = ${1:-0}"; }
+# claude_session_new: the next change of Claude starts a new session; claude_undo [arguments]: undoes the newest session, the answer in $WORK/text (4.1.5)
+claude_session_new() { sq "UPDATE ka_agent_sessions SET last_at = '2000-01-01 00:00:00'" > /dev/null; }
+claude_undo() { mcp undo_agent_session "{\"id\":$(sq "SELECT MAX(id) FROM ka_agent_sessions"),\"confirm\":true${1:-}}" > "$WORK/response"; mcp_text; claude_session_new; }
 mcp_to_response() { curl -s -X POST "$B/mcp" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}" > "$WORK/response"; }
 # response_value <key>…: a value of the tool result (the text of the answer as JSON); an error text is printed as it is
 response_value() { php -r '$t = (string) (json_decode(file_get_contents($argv[1]), true)["result"]["content"][0]["text"] ?? ""); $v = json_decode($t, true); if (!is_array($v)) { echo $t; exit; }
