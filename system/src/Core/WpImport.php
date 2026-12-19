@@ -109,7 +109,7 @@ final class WpImport
             'prehled' => ['clanky' => [], 'stranky' => [], 'rubriky' => 0, 'stitky' => 0, 'autori' => 0, 'prilohy' => 0, 'obrazky' => 0, 'jine' => [], 'zkratky' => [], 'seo' => [], 'typy' => [],
                 'menu' => [], 'menu_bez' => 0, 'prispevky_autoru' => [], 'stavitele' => [], 'stavitele_nazvy' => [], 'odkazy' => [],
                 'cile_stranek' => [], // 3.33: where the pages land (always there since 3.33 – its absence marks an older analysis, review L7)
-                'galerie' => ['chybi' => 0, 'bez_cisel' => 0, 'odkazy' => 0, 'popisky' => 0]], // 4.1.3: what of the photo galleries cannot come over
+                'galerie' => ['chybi' => 0, 'bez_cisel' => 0, 'odkazy' => 0, 'popisky' => 0, 'ikony' => 0]], // 4.1.3: what of the photo galleries cannot come over
             'galerie_fotky' => [], // 4.1.3: photo numbers of [gallery ids], only until the whole file is read
             'prilohy' => [], 'volby' => self::DEFAULT_OPTIONS, 'nahledy' => [],
             'menu' => [], // items of the navigation menus (tallyMenuItem), built after the content (menus())
@@ -1999,6 +1999,7 @@ final class WpImport
         'bez_cisel' => ['galleries_without_photos', '[gallery] without photo numbers – the export does not say which photos it shows; put the gallery together again from Media'],
         'odkazy' => ['gallery_links', 'links of gallery photos – a photo in a Gallery opens full screen'],
         'popisky' => ['gallery_captions', 'captions of gallery photos that already have their own description'],
+        'ikony' => ['icon_links_without_name', 'links that are only an icon and have no name (aria-label, title) – nothing of them shows; write a text for them'], // 4.1.4
     ];
 
     /** Post types of WooCommerce without a counterpart here (3.12), in English for the summary. */
@@ -2173,10 +2174,11 @@ final class WpImport
         $state['prehled']['galerie']['bez_cisel'] += $losses['without_ids'];
         $state['prehled']['galerie']['odkazy'] += $losses['links'];
         $state['prehled']['galerie']['popisky'] += $losses['captions'];
+        $state['prehled']['galerie']['ikony'] = (int) ($state['prehled']['galerie']['ikony'] ?? 0) + WpContent::namelessIconLinks((string) $p['obsah']); // 4.1.4
     }
 
     /**
-     * What is missing in the imported photo galleries (4.1.3), one sentence each, for the preview and the result.
+     * What is missing in the imported photo galleries (4.1.3) and icon links without a name (4.1.4), one sentence each, for the preview and the result.
      *
      * @param array<string, mixed> $state
      * @return list<string>
@@ -2191,6 +2193,7 @@ final class WpImport
             $count('bez_cisel') > 0 ? t('Galleries that do not say which photos they show: %s – they are left out, put them together again from Media.', $count('bez_cisel')) : '',
             $count('odkazy') > 0 ? t('Links of gallery photos that are left out: %s – a photo in a gallery opens full screen.', $count('odkazy')) : '',
             $count('popisky') > 0 ? t('Captions of gallery photos that are left out, because the photo has its own description: %s.', $count('popisky')) : '',
+            $count('ikony') > 0 ? t('Links that are only an icon and have no name: %s – nothing of them shows, write a text for them.', $count('ikony')) : '',
         ]));
     }
 

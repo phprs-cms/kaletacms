@@ -6,6 +6,7 @@ namespace Kaleta\Builder;
 
 use Dom\Element;
 use Dom\Node;
+use Kaleta\Core\IconLinks;
 
 /**
  * Converting HTML to a build: the language model (or an import) writes ordinary semantic HTML with a <style> block and a clean
@@ -72,7 +73,11 @@ final class HtmlConverter
         foreach ($document->querySelectorAll('style') as $style) {
             $conversion->styles($style->textContent);
         }
-        $conversion->nameIconLinks($document->body);
+        foreach (IconLinks::name($document->body) as $link) {
+            if ($link->closest('ul, ol, p') !== null) { // elsewhere it is a button, and the check names a button without a text
+                $conversion->messages[] = 'The link ' . mb_substr(trim((string) $link->getAttribute('href')), 0, 100) . ' holds only an icon and has no name, so nothing of it shows – give it a text or an aria-label.';
+            }
+        }
         $elements = $conversion->children($document->body);
 
         // sections make up the top level of the build: continuous runs of other elements are wrapped into one section
@@ -333,55 +338,7 @@ final class HtmlConverter
     private function isInline(Element $el): bool
     {
         return in_array(strtolower($el->localName), self::INLINE_TAGS, true) && $this->classesOf($el) === [] && (string) $el->getAttribute('id') === ''
-            && !$this->hasBlocks($el) && $el->querySelector('picture, audio, p, ul, ol, table') === null && HtmlWidgets::kind($el) === null && !$this->isIconLink($el);
-    }
-
-    /**
-     * 4.1.3: a link with nothing but an icon in it (a drawing, an empty <i>, a sign of an icon font). A build does not keep the
-     * icon, so in a text nothing would be left to see or click. Not it: an anchor target (no address) and a link with an image or blocks.
-     */
-    private function isIconLink(Element $el): bool
-    {
-        if (strtolower($el->localName) !== 'a' || trim((string) $el->getAttribute('href')) === '' || $this->hasBlocks($el) || $el->querySelector('picture, audio, object, image') !== null) {
-            return false;
-        }
-        $rest = $el->cloneNode(true);
-        foreach ($rest->querySelectorAll('svg') as $drawing) {
-            $drawing->remove(); // its <title> is no visible text
-        }
-
-        return preg_match('/[^\p{Z}\p{C}]/u', $rest->textContent) !== 1;
-    }
-
-    /** 4.1.3: the name of an icon link (aria-label, title, the title of its drawing) becomes its text. A permalink of a heading stays as it is – its name would join the heading. */
-    private function nameIconLinks(Element $root): void
-    {
-        foreach ($root->querySelectorAll('a[href]') as $link) {
-            if ($link->closest('svg') !== null || !$this->isIconLink($link)) {
-                continue;
-            }
-            $heading = $link->closest('h1, h2, h3, h4, h5, h6');
-            if ($heading !== null && (str_starts_with((string) $link->getAttribute('href'), '#') || self::textOutsideDrawings($heading) !== '')) {
-                continue; // a permalink or an icon beside the words of a heading: its name would join them
-            }
-            foreach ([$link->getAttribute('aria-label'), $link->getAttribute('title'), $link->querySelector('svg title')?->textContent] as $name) {
-                if (($name = self::oneLine((string) $name)) !== '') {
-                    $link->textContent = $name;
-                    break;
-                }
-            }
-        }
-    }
-
-    /** What a reader sees of an element's text: the title inside a drawing is not a part of it. */
-    private static function textOutsideDrawings(Element $element): string
-    {
-        $copy = $element->cloneNode(true);
-        foreach (iterator_to_array($copy->querySelectorAll('svg')) as $drawing) {
-            $drawing->remove();
-        }
-
-        return self::oneLine((string) $copy->textContent);
+            && !$this->hasBlocks($el) && $el->querySelector('picture, audio, p, ul, ol, table') === null && HtmlWidgets::kind($el) === null && !IconLinks::isOne($el);
     }
 
     /** @return list<array<string, mixed>> one element, several elements (an unwrapped wrapper) or nothing */
@@ -831,7 +788,7 @@ final class HtmlConverter
     /** Does the element contain block tags (then it is not plain text but structure)? */
     private function hasBlocks(Element $el): bool
     {
-        return $el->querySelector('div, section, article, header, footer, aside, nav, h1, h2, h3, h4, h5, h6, figure, img, blockquote, details, a.btn, a.button, a[class*="tlacitko"], iframe, video, form, kaleta-widget') !== null;
+        return $el->querySelector(IconLinks::BLOCKS) !== null;
     }
 
     /** @return list<string> classes in a form the build accepts */

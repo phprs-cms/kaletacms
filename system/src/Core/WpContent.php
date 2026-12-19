@@ -55,7 +55,7 @@ final class WpContent
             $html = self::paragraphs($html);
         }
 
-        return self::allowedHtml($html, false); // data-id of the old site's images means another site's numbers
+        return self::allowedHtml($html, false, true); // data-id of the old site's images means another site's numbers
     }
 
     /** Text for the builder (Text element, FAQ answers…): the same tag allowlist as the editor, without the WordPress conversions. */
@@ -197,6 +197,17 @@ final class WpContent
         return $losses;
     }
 
+    /** 4.1.4: how many links of a content are only an icon nothing names – nothing of them shows on the new site (the import preview says so). */
+    public static function namelessIconLinks(string $content): int
+    {
+        if (preg_match('#<a\s[^>]*>(?:\s|&nbsp;|<(?!/a>)[^>]*>)*</a>#i', $content) !== 1 || HtmlLimits::check($content) !== null) {
+            return 0;
+        }
+        $body = HtmlLimits::fragment($content)?->body;
+
+        return $body === null ? 0 : count(IconLinks::name($body));
+    }
+
     private const string GALLERY_SHORTCODE = '#\[gallery\b([^\]]*)\]#';
 
     /** @return list<int> the photo numbers of a [gallery] shortcode */
@@ -326,9 +337,10 @@ final class WpContent
 
     /**
      * Lets through only tags and attributes from the ALLOWED list; the HTML is read by a real HTML5 parser, not regular
-     * expressions. Over a limit of HtmlLimits: '' (HtmlLimits::guard() turns that into an error).
+     * expressions. Over a limit of HtmlLimits: '' (HtmlLimits::guard() turns that into an error). $iconNames (imports, 4.1.4):
+     * a link with nothing but an icon gets its name as its text first – aria-label and drawings do not pass the list.
      */
-    private static function allowedHtml(string $html, bool $mediaIds = true): string
+    private static function allowedHtml(string $html, bool $mediaIds = true, bool $iconNames = false): string
     {
         if (trim($html) === '') {
             return '';
@@ -337,6 +349,9 @@ final class WpContent
         $body = $doc?->body;
         if ($doc === null || $body === null) {
             return '';
+        }
+        if ($iconNames) {
+            IconLinks::name($body);
         }
         self::sanitizeNode($doc, $body, $mediaIds);
         self::normalizeRoot($doc, $body);
@@ -611,7 +626,9 @@ final class WpContent
             }
             $text = trim(str_replace("\u{00A0}", ' ', (string) $n->textContent));
             if ($text === '' && $images === []) {
-                $n->remove(); // empty paragraph
+                if ($n->querySelector('img') === null) { // 4.1.4: a photo in a link that leads elsewhere is no empty paragraph
+                    $n->remove(); // empty paragraph
+                }
             } elseif ($text === '' && count($images) === 1) {
                 $wrapper = $doc->createElement('figure'); // a paragraph with only an image = an image, as the editor inserts it
                 $wrapper->appendChild($images[0]);
