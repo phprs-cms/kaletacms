@@ -113,6 +113,10 @@ final class Kernel
             $language = $prefix[0];
             $app->languagePrefix = $prefix[0];
             $app->request->setPath($prefix[1]);
+        } elseif ($prefix !== null && in_array($prefix[1], ['/subscription', '/odber'], true)) {
+            // 4.1.5: links in e-mails already sent outlive their language version – the page opens in the default language; no
+            // redirect, it would lose the one-click unsubscribe (POST) of the mail client
+            $app->request->setPath($prefix[1]);
         }
         Language::setSite($app->settings(), $language);
         // system URLs in the version's language (/news ↔ /novinky): the internal form is used from here on, a foreign form

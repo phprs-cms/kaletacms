@@ -26,9 +26,10 @@ and what visitors and search engines get. Two findings were high, the rest mediu
 **Collections and addresses**
 
 5. **Changing the address of a collection no longer empties its lists.** Lists, store locators, linked fields, pop-up rules, the
-   menu of pre-orders and the screen follow the new address. Restoring an older version of a build from before the change still
-   brings the old address back.
-6. **Items, categories and whole collections redirect from their old address**, as pages and news always did.
+   menu of pre-orders and the screen follow the new address. So does a list filtered by a linked item when that item gets a new
+   address. Restoring an older version of a build from before the change still brings the old address back.
+6. **Items, categories and whole collections redirect from their old address**, as pages and news always did. When two collections
+   swap their addresses, only the one that moved last redirects – rules for both would lead in a circle.
 7. **Every item is on exactly one page of a paged list.** Items with the same order and name could be on two pages or on none, and a
    list that leaves out the item being shown skipped some.
 8. A page that moves always redirects from its old address, also when a "gone" or temporary redirect was left there. The redirect of
@@ -41,12 +42,14 @@ and what visitors and search engines get. Two findings were high, the rest mediu
 10. **Cancel scheduling says the truth** when the newsletter has already started.
 11. After a change of the mailing service or its list, Send all confirmed subscribers really sends them all. The service is told
     about each subscriber once, also when two background runs meet.
-12. The unsubscribe link opens in the language of the newsletter.
+12. The unsubscribe link opens in the language of the newsletter, and in the default language once the site no longer has that one.
 
 **Trash, versions and undo**
 
 13. **Undoing a Claude session leaves newer content alone.** It could overwrite a category created meanwhile at the same address, or
-    end in an error. Undo now puts back the rest and lists what it could not put back and why, including what was deleted for good.
+    end in an error. A collection or a collection category Claude created was deleted with the items and subcategories people had
+    added to it; it now stays when something of theirs is in it. Undo puts back the rest and lists what it could not put back and
+    why, including what was deleted for good. A tag Claude created is still removed, also from the news people gave it to.
 14. **A scheduled page or item restored from the trash stays hidden.** It could publish itself by its old schedule.
 15. The address of a language version shows its live home page, also when an older translation of it is in the trash.
 

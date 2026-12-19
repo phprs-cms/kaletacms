@@ -6,6 +6,7 @@ namespace Kaleta\Builder;
 
 use Kaleta\Core\Db;
 use Kaleta\Core\Documents;
+use Kaleta\Core\Language;
 use Kaleta\Core\LinkHealing;
 use Kaleta\Core\RedirectRules;
 use Kaleta\Core\RedirectStore;
@@ -136,11 +137,26 @@ final class CollectionAddresses
         RedirectStore::add($db, $prefix . $from, $prefix . $to, $heal);
     }
 
-    /** Every page under the old address of a collection: one pattern rule. Older redirects into it lead to the new address at once. */
+    /**
+     * Every page under the old address of a collection: one pattern rule. Older redirects into it lead to the new address
+     * at once. Of rules that would then lead in a circle (two collections that swapped their addresses) the older one goes.
+     */
     private static function redirectAll(Db $db, string $old, string $new): void
     {
-        $db->run('UPDATE {presmerovani} SET na_adresu = CONCAT(?, SUBSTRING(na_adresu, ?)) WHERE na_adresu LIKE ?', [$new, strlen($old) + 1, $old . '/%']);
-        $db->run('DELETE FROM {presmerovani} WHERE na_adresu = z_adresy AND z_adresy LIKE ?', [$new . '/%']); // back at an earlier address
+        $back = $db->value('SELECT 1 FROM {presmerovani} WHERE z_adresy = ? AND na_adresu = ?', [$new . '/*', $old . '/*']) !== null; // at an earlier address again
+        foreach (['', ...array_map(fn (string $l): string => $l . '/', Language::additional(new Settings($db)))] as $prefix) {
+            [$from, $to] = [$prefix . $old . '/', $prefix . $new . '/'];
+            $db->run('UPDATE {presmerovani} SET na_adresu = CONCAT(?, SUBSTRING(na_adresu, ?)) WHERE na_adresu LIKE ?', [$to, strlen($from) + 1, $from . '%']);
+            $db->run('DELETE FROM {presmerovani} WHERE na_adresu = z_adresy AND z_adresy LIKE ?', [$to . '%']);
+            if ($back) {
+                self::redirectRenamed($db, $from, $to, $new);
+            }
+        }
+        foreach ($db->all("SELECT idp, z_adresy, na_adresu FROM {presmerovani} WHERE z_adresy = ? OR (na_adresu = ? AND z_adresy LIKE '%*%') ORDER BY z_adresy = ? DESC, idp", array_fill(0, 3, $new . '/*')) as $r) {
+            if (RedirectRules::refusal($db, (string) $r['z_adresy'], (string) $r['na_adresu']) === RedirectRules::LOOP) {
+                $db->delete('presmerovani', ['idp' => (int) $r['idp']]);
+            }
+        }
         $public = $db->value('SELECT 1 FROM {kolekce} k WHERE k.seo_link = ? AND (EXISTS (SELECT 1 FROM {collection_categories} c WHERE c.idk = k.idk AND c.visible = 1)
             OR (k.detail = 1 AND EXISTS (SELECT 1 FROM {kolekce_polozky} p WHERE p.idk = k.idk AND p.zobrazit = 1 AND p.smazano IS NULL)))', [$new]) !== null;
         if ($public && RedirectRules::refusal($db, $old . '/*', $new . '/*') === null) {
@@ -148,11 +164,30 @@ final class CollectionAddresses
         }
     }
 
-    /** The items of other collections linking to the item by its address (a field "item of another collection"). */
+    /**
+     * The collection is back at an earlier address, whose pattern rule went: what was renamed meanwhile (reference/x → ref/y) had
+     * its first address (ref/x) only through that rule – it gets a redirect of its own, unless an item or a rule has it.
+     */
+    private static function redirectRenamed(Db $db, string $from, string $to, string $collection): void
+    {
+        foreach ($db->all("SELECT z_adresy, na_adresu FROM {presmerovani} WHERE z_adresy LIKE ? AND na_adresu LIKE ? AND z_adresy NOT LIKE '%*%'", [$from . '%', $to . '%']) as $r) {
+            $first = $to . substr((string) $r['z_adresy'], strlen($from));
+            if ($db->value('SELECT 1 FROM {presmerovani} WHERE z_adresy = ?', [$first]) === null
+                && $db->value('SELECT 1 FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND p.seo_link = ? LIMIT 1', [$collection, explode('/', substr($first, strlen($to)))[0]]) === null) {
+                RedirectStore::add($db, $first, (string) $r['na_adresu'], false);
+            }
+        }
+    }
+
+    /** The items of other collections linking to the item by its address (a field "item of another collection"), and the lists with that address as the value of such a field. */
     private static function relink(Db $db, string $collection, string $old, string $new): void
     {
-        foreach ($db->all('SELECT idk, pole FROM {kolekce} WHERE pole LIKE ?', ['%"' . $collection . '"%']) as $r) {
+        $linking = []; // collection => its fields linking to the items of $collection
+        foreach ($db->all('SELECT idk, seo_link, pole FROM {kolekce} WHERE pole LIKE ?', ['%"' . $collection . '"%']) as $r) {
             $keys = array_column(array_filter(json_decode((string) $r['pole'], true) ?: [], fn (mixed $f): bool => is_array($f) && ($f['typ'] ?? '') === 'polozka' && ($f['kolekce'] ?? '') === $collection), 'klic');
+            if ($keys !== []) {
+                $linking[(string) $r['seo_link']] = $keys;
+            }
             foreach ($keys === [] ? [] : $db->all('SELECT idp, data FROM {kolekce_polozky} WHERE idk = ? AND data LIKE ?', [(int) $r['idk'], '%"' . $old . '"%']) as $item) {
                 $data = json_decode((string) $item['data'], true) ?: [];
                 $changed = $data;
@@ -166,5 +201,17 @@ final class CollectionAddresses
                 }
             }
         }
+        if ($linking === []) {
+            return;
+        }
+        // "Class of a row by a field" knows the linked item by its name, so only the filter is here
+        LinkHealing::inBuilds($db, $old, function (array $node) use ($linking, $old, $new): array {
+            $keys = is_string($node['kolekce'] ?? null) ? $linking[$node['kolekce']] ?? [] : [];
+            if (in_array($node['filtr_pole'] ?? null, $keys, true) && ($node['filtr_hodnota'] ?? null) === $old) {
+                $node['filtr_hodnota'] = $new;
+            }
+
+            return $node;
+        });
     }
 }

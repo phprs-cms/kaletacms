@@ -14,7 +14,7 @@ namespace Kaleta\Core;
  *    deleted, rows it changed or deleted are written back by their primary key (never REPLACE, which would cascade-delete children).
  *  - A row someone changed after the session (a person in the admin, another session) is a conflict: it is left alone and
  *    reported, unless the undo is forced. So is, also when forced, a row whose address another row has taken meanwhile, or
- *    a created row that other content depends on now (4.1.5).
+ *    a created row that other content depends on now (4.1.5), also content the database would delete along (DEPENDENTS).
  *  - A write the journal cannot follow (a raw INSERT … SELECT, a statement without a WHERE it can repeat) is recorded as
  *    untracked and named in the result – undo never pretends to be complete when it is not.
  *  - Only content tables are journaled (TABLES); logs, statistics, queues and security tables are not part of a session.
@@ -55,6 +55,17 @@ final class AgentJournal
      * content, so a journal row does not carry up to 200 KB of it twice; undo empties it for the job to make again.
      */
     private const array DERIVED = ['stranky' => 'hledani', 'kolekce_polozky' => 'hledani', 'novinky' => 'hledani'];
+
+    /**
+     * 4.1.5: what the database deletes along with a created row (ON DELETE CASCADE) – table => [its key, [table, column]…]. Undo takes
+     * back the session's own rows first, so what is still there is newer. The name of a category goes only with the category.
+     * A tag is not here: it only labels news, and news lose nothing but the label.
+     */
+    private const array DEPENDENTS = [
+        'kolekce' => ['idk', ['kolekce_polozky', 'idk'], ['collection_categories', 'idk']],
+        'collection_categories' => ['id', ['collection_categories', 'parent_id'], ['collection_item_categories', 'category_id']],
+        'collection_category_texts' => ['category_id', ['collection_categories', 'parent_id'], ['collection_item_categories', 'category_id']],
+    ];
 
     /** Why undo left a row as it is (4.1.5, the reason of a conflict): a later change, or what the database refused. */
     public const string CHANGED = 'changed after the session';
@@ -323,7 +334,25 @@ final class AgentJournal
                 $collections[] = [(int) $row['key']['idk'], $fields($current), $fields($before)];
             }
         };
-        $db->transaction(function (Db $db) use ($rows, $putBack, &$result): void {
+        // 4.1.5: rows of the session that would take other content with them
+        $inUse = function (array $row) use ($db, $rows): bool {
+            if ($row['before'] !== null || !isset(self::DEPENDENTS[$row['table']])) {
+                return false;
+            }
+            $dependents = self::DEPENDENTS[$row['table']];
+            $id = (int) $row['key'][array_shift($dependents)];
+            if ($row['table'] === 'collection_category_texts' && array_filter($rows, fn (array $r): bool => $r['table'] === 'collection_categories' && $r['before'] === null && (int) $r['key']['id'] === $id) === []) {
+                return false; // a translation added to an older category
+            }
+            foreach ($dependents as [$table, $column]) {
+                if ($db->value('SELECT 1 FROM {' . $table . '} WHERE ' . $column . ' = ? LIMIT 1', [$id]) !== null) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $db->transaction(function (Db $db) use ($rows, $putBack, $inUse, &$result): void {
             // a refused row is tried again while others move: a row of the same session may still hold its address. What stays
             // refused is left as it is and reported (InnoDB takes back only the refused statement, not the transaction)
             $left = array_reverse($rows);
@@ -331,6 +360,10 @@ final class AgentJournal
                 $tried = count($left);
                 $refused = [];
                 foreach ($left as $row) {
+                    if ($inUse($row)) {
+                        $refused[] = $row + ['reason' => self::IN_USE];
+                        continue;
+                    }
                     try {
                         $putBack($db, $row);
                     } catch (\PDOException $e) {
