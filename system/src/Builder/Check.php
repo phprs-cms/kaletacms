@@ -432,6 +432,100 @@ final class Check
         return array_map('strval', [...array_keys($values), 'latest', 'versions']); // + a document library's file links (Core\Documents::values)
     }
 
+    /** 4.1.3: a label is this short; what is longer is a text of its own that happens to hold a field. */
+    private const int LABEL_LENGTH = 60;
+
+    /**
+     * 4.1.3: a heading or a text such as "Phone: {{phone}}" prints its label alone for an item with the field empty – nothing
+     * hides it, guessing what is a label would hide real sentences. One finding per element with the number of items and the
+     * exact fix, the condition "filled". An item counts when it is visible, every {{field}} of the element is empty and no
+     * such condition of the element or a parent already hides it. Judged only in an item template and in the rows of a
+     * Collection list; a {{key}} the items do not have is collections()' finding. Each collection is read once, its first
+     * MAX_ITEMS visible items (a save must not wait for thousands).
+     *
+     * @param array<string, mixed> $build sanitized build
+     * @param ?array<string, mixed> $collection the collection whose item template this is (null = a page, a part…)
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function emptyLabels(\Kaleta\Core\Db $db, array $build, ?array $collection): array
+    {
+        $findings = [];
+        $read = [];
+        $items = static function (array $collection) use ($db, &$read): array {
+            // of each value only its start is kept: what counts is whether there is any
+            return $read[(int) $collection['idk']] ??= array_map(static function (array $item) use ($collection, $db): array {
+                $item['data'] = json_decode((string) $item['data'], true) ?: [];
+                $values = Collections::values($collection, $item, static fn (string $path): string => $path, $db);
+
+                return array_combine(array_keys($values), array_map(static fn (string $key): array => [Collections::anyFilled([$key], $values) ? '1' : '', 'text'], array_map(strval(...), array_keys($values))));
+            }, $db->all('SELECT * FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL ORDER BY idp LIMIT ' . Collections::MAX_ITEMS, [(int) $collection['idk']]));
+        };
+        // $conditions: the "filled" conditions between the item and the element, each a list of keys
+        $walk = static function (array $children, ?array $collection, array $conditions) use (&$walk, &$findings, $items, $db): void {
+            foreach ($children as $p) {
+                if (!is_array($p)) {
+                    continue;
+                }
+                $o = is_array($p['obsah'] ?? null) ? $p['obsah'] : [];
+                $type = $p['typ'] ?? '';
+                $own = is_array($p['podminky']['vyplneno'] ?? null) ? [...$conditions, $p['podminky']['vyplneno']] : $conditions;
+                $html = (string) match ($type) {
+                    Elements\Heading::TYPE => $o['text'] ?? '',
+                    Elements\Text::TYPE => $o['html'] ?? '',
+                    default => '',
+                };
+                $label = self::text(preg_replace(Collections::PLACEHOLDER_PATTERN, ' ', $html));
+                if ($collection !== null && preg_match('/[\p{L}\p{N}]/u', $label) === 1 && !str_contains($label, '{{') && mb_strlen($label) <= self::LABEL_LENGTH
+                    && preg_match_all(Collections::PLACEHOLDER_PATTERN, $html, $m) > 0) {
+                    $keys = array_values(array_unique($m[1]));
+                    $count = count(array_filter($items($collection), static fn (array $values): bool => array_diff($keys, array_keys($values)) === [] && !Collections::anyFilled($keys, $values)
+                        && array_filter($own, static fn (array $filled): bool => !Collections::anyFilled($filled, $values)) === []));
+                    if ($count > 0) {
+                        $findings[] = ['id' => isset($p['id']) ? (string) $p['id'] : null, 'zprava' => t('The text “%s” prints its label even where the field is empty (visible items: %d). Set its display condition “Show only when filled” (conditions.filled) to: %s.',
+                            $label, $count, implode(', ', array_slice($keys, 0, 5)))];
+                    }
+                }
+                if ($type === Elements\CollectionList::TYPE) {
+                    // a row is an item of its own: the conditions around the list are about the item outside
+                    $list = ($o['zdroj'] ?? 'polozky') !== 'kategorie' && (string) ($o['kolekce'] ?? '') !== '' ? Collections::bySlug($db, (string) $o['kolekce']) : null;
+                    $walk(is_array($p['deti'] ?? null) ? $p['deti'] : [], $list, []);
+                } elseif ($type !== Elements\Component::TYPE) {
+                    $walk(is_array($p['deti'] ?? null) ? $p['deti'] : [], $collection, $own);
+                }
+            }
+        };
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : [], $collection, []);
+
+        return $findings;
+    }
+
+    /**
+     * 4.1.3: an anchor on an element of a component. A component can be on a page several times, so its elements are written
+     * without an id (Build::renderElement) and a menu link to the anchor leads nowhere. Forms, bookings and pre-orders write
+     * theirs (the page returns to it after sending). Pure.
+     *
+     * @param array<string, mixed> $build sanitized build of a component
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function componentAnchors(array $build): array
+    {
+        $findings = [];
+        $walk = static function (array $children) use (&$walk, &$findings): void {
+            foreach ($children as $p) {
+                if (!is_array($p)) {
+                    continue;
+                }
+                if (is_string($p['kotva'] ?? null) && $p['kotva'] !== '' && !in_array($p['typ'] ?? '', [Elements\Form::TYPE, Elements\Booking::TYPE, Elements\Preorder::TYPE], true)) {
+                    $findings[] = ['id' => isset($p['id']) ? (string) $p['id'] : null, 'zprava' => t('The anchor “%s” inside a component is not written to the page, so a link to it leads nowhere. Set it on the Component element of the page.', $p['kotva'])];
+                }
+                $walk(is_array($p['deti'] ?? null) ? $p['deti'] : []);
+            }
+        };
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : []);
+
+        return $findings;
+    }
+
     private static function text(mixed $html): string
     {
         return trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5));

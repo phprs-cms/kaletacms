@@ -248,14 +248,17 @@ trait BuilderActions
 
     /**
      * What only the server checks before publishing: the recipients of forms (4.0.1), a Booking element fixed to somebody
-     * or something switched off (4.1.2) and the title of a news item in its wrapper (4.0.7).
+     * or something switched off (4.1.2), the title of a news item in its wrapper (4.0.7), anchors inside a component and
+     * labels over empty fields (4.1.3).
      *
      * @return list<array{id: ?string, zprava: string}>
      */
     private function serverFindings(array $target, array $build): array
     {
         return [...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), ...\Kaleta\Builder\Check::bookings($this->app, $build),
-            ...(self::isNewsWrapper($target) ? \Kaleta\Builder\Check::newsWrapper($build) : [])];
+            ...(self::isNewsWrapper($target) ? \Kaleta\Builder\Check::newsWrapper($build) : []),
+            ...(str_starts_with((string) ($target['revize']['cast'] ?? ''), 'komponenta:') ? \Kaleta\Builder\Check::componentAnchors($build) : []),
+            ...\Kaleta\Builder\Check::emptyLabels($this->db, $build, isset($target['radek']['idk'], $target['radek']['pole']) && ($target['radek']['sablona_druh'] ?? '') !== 'kategorie' ? $target['radek'] : null)]; // 4.1.3
     }
 
     private static function isNewsWrapper(array $target): bool

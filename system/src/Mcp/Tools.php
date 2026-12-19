@@ -543,7 +543,8 @@ final class Tools
             ...($target['druh'] !== 'kolekce' ? \Kaleta\Builder\SampleContent::findings($build) : []),
             ...\Kaleta\Builder\Check::builds($build, $target['druh'] === 'stranka'),
             ...\Kaleta\Builder\Check::collections($this->app->db(), $build, $collection, \Kaleta\Builder\Check::MAX, $placeKeys),
-            ...\Kaleta\Builder\Check::formLimits($build, \Kaleta\Core\Files::limit(), \Kaleta\Core\Files::postLimit())], 0, \Kaleta\Builder\Check::MAX); // 3.47
+            ...\Kaleta\Builder\Check::formLimits($build, \Kaleta\Core\Files::limit(), \Kaleta\Core\Files::postLimit()),
+            ...($target['druh'] === 'komponenta' ? \Kaleta\Builder\Check::componentAnchors($build) : []), ...\Kaleta\Builder\Check::emptyLabels($this->app->db(), $build, $collection)], 0, \Kaleta\Builder\Check::MAX); // 3.47
 
         return $findings === [] ? [] : ['kontrola' => $findings];
     }
