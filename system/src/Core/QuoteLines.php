@@ -134,7 +134,7 @@ final class QuoteLines
     private static function namesProduct(Db $db, int $priceListId, string $name, string $code): bool
     {
         $names = array_values(array_unique(array_filter([$name, trim(explode(' – ', $name)[0])])));
-        if ($code !== '' && Prices::findCode($db, $code) !== null) {
+        if ($code !== '' && (Prices::findCode($db, $code) !== null || Prices::isSharedVariant($db, $code))) {
             return true;
         }
         $collections = array_column(Prices::productCollections($db), 'idk');

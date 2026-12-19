@@ -856,26 +856,29 @@ final class Quotes extends Module
     }
 
     /**
-     * The products of a price list "Add product" offers – code or #item, the name (with the variant) and the internal price
-     * (or "no internal price"); by a word in the name or code. At most $limit.
+     * The products of a price list "Add product" offers – code or #item (4.1.2: #item:variant when several
+     * products have that variant code), the name (with the variant) and the internal price (or "no internal price"); by a word in the name or code. At most $limit.
      *
      * @param array<string, mixed> $list Prices::priceList
      * @return list<array{value: string, name: string, note: string}>
      */
     private static function products(Db $db, array $list, string $search, int $limit): array
     {
-        $out = [];
-        foreach (Prices::grid($db, (int) $list['id'], $search !== '' ? ['search' => $search] : [], 1, $limit)['rows'] as $row) {
-            foreach ($row['lines'] as $line) {
-                if ($line['gone'] || ($line['variant'] === '' && $line['code'] === '' && $row['variants'] !== [])) {
-                    continue;
+        return Prices::withCodeIndex(function () use ($db, $list, $search, $limit): array {
+            $out = [];
+            foreach (Prices::grid($db, (int) $list['id'], $search !== '' ? ['search' => $search] : [], 1, $limit)['rows'] as $row) {
+                foreach ($row['lines'] as $line) {
+                    if ($line['gone'] || ($line['variant'] === '' && $line['code'] === '' && $row['variants'] !== [])) {
+                        continue;
+                    }
+                    $shared = $line['variant'] !== '' && Prices::isSharedVariant($db, $line['variant']);
+                    $out[] = ['value' => $shared ? '#' . $row['idp'] . ':' . $line['variant'] : ($line['code'] !== '' ? (string) $line['code'] : '#' . $row['idp']), 'name' => $row['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : ''),
+                        'note' => $line['price'] !== null ? Money::format($line['price']['minor'], (string) $list['currency']) : t('no internal price')];
                 }
-                $out[] = ['value' => $line['code'] !== '' ? (string) $line['code'] : '#' . $row['idp'], 'name' => $row['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : ''),
-                    'note' => $line['price'] !== null ? Money::format($line['price']['minor'], (string) $list['currency']) : t('no internal price')];
             }
-        }
 
-        return array_slice($out, 0, $limit);
+            return array_slice($out, 0, $limit);
+        });
     }
 
     /**
@@ -1031,8 +1034,8 @@ final class Quotes extends Module
         $quantity = $r->post('add_quantity');
         $product = trim($r->post('add_product'));
         if ($product !== '') {
-            if (preg_match('/^#(\d+)$/', $product, $m) === 1) {
-                $lines[] = ['item_id' => (int) $m[1], 'quantity' => $quantity];
+            if (preg_match('/^#(\d+)(?::(.+))?$/u', $product, $m) === 1) {
+                $lines[] = ['item_id' => (int) $m[1], 'variant_code' => $m[2] ?? '', 'quantity' => $quantity];
             } elseif (Prices::findCode($this->db, $product) !== null || Prices::byCode($this->db, $listId, $product) !== null) {
                 $lines[] = ['code' => $product, 'quantity' => $quantity];
             } else {
