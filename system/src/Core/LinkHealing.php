@@ -104,6 +104,40 @@ final class LinkHealing
     }
 
     /**
+     * Passes every node of the stored builds (a JSON object at any depth) that mention $word through $change and writes the
+     * changed ones; $more = further JSON columns by table (4.1.5, Builder\CollectionAddresses).
+     *
+     * @param callable(array<array-key, mixed>): array<array-key, mixed> $change
+     * @param array<string, list<string>> $more
+     */
+    public static function inBuilds(Db $db, string $word, callable $change, array $more = []): void
+    {
+        $walk = function (array $node) use (&$walk, $change): array {
+            return array_map(fn (mixed $value): mixed => is_array($value) ? $walk($value) : $value, $change($node));
+        };
+        foreach (self::PLACES as $table => [$keys, $places]) {
+            $columns = array_values(array_intersect(array_keys($places), ['stavba', 'stavba_koncept', 'prvek']));
+            $columns = [...$columns, ...$more[$table] ?? []];
+            if ($columns === []) {
+                continue;
+            }
+            $where = implode(' OR ', array_map(fn (string $c): string => $c . ' LIKE ?', $columns));
+            foreach ($db->all('SELECT ' . implode(', ', [...$keys, ...$columns]) . ' FROM {' . $table . '} WHERE ' . $where, array_fill(0, count($columns), '%"' . addcslashes($word, '%_\\') . '"%')) as $row) {
+                $update = [];
+                foreach ($columns as $column) {
+                    $data = json_decode((string) $row[$column], true);
+                    if (is_array($data) && ($changed = $walk($data)) !== $data) {
+                        $update[$column] = (string) json_encode($changed, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    }
+                }
+                if ($update !== []) {
+                    $db->update($table, $update, array_intersect_key($row, array_flip($keys)));
+                }
+            }
+        }
+    }
+
+    /**
      * One link: the new address when it is the old one of this site, otherwise null. Keeps the form of the link – a
      * language prefix, a trailing slash, a #part and a ?query stay, an absolute own URL stays absolute. $anyVersion = false
      * (slugs per language, 3.9): only the link without a language prefix is the old address.

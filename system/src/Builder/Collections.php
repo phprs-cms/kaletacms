@@ -859,14 +859,22 @@ final class Collections
 
     /**
      * Writes changed columns of a collection ($previous = its row from byId()): a new field definition ('pole', JSON) that
-     * changes the searched fields empties the items' search text (searchFieldsChanged, 3.53 A4).
+     * changes the searched fields empties the items' search text (searchFieldsChanged, 3.53 A4). A new address (seo_link)
+     * is written to everything on the site that uses the collection by the old one (4.1.5).
      *
      * @param array<string, mixed> $previous
      * @param array<string, scalar|null> $changes
      */
     public static function update(Db $db, array $previous, array $changes): void
     {
-        $db->update('kolekce', $changes, ['idk' => (int) $previous['idk']]);
+        $db->transaction(function () use ($db, $previous, $changes): void {
+            $db->update('kolekce', $changes, ['idk' => (int) $previous['idk']]);
+            [$old, $new] = [(string) ($previous['seo_link'] ?? ''), (string) ($changes['seo_link'] ?? '')];
+            if ($old !== '' && $new !== '' && $old !== $new) {
+                CollectionAddresses::collectionMoved($db, $old, $new);
+                self::$linked = [];
+            }
+        });
         if (isset($changes['pole'])) {
             self::searchFieldsChanged($db, (int) $previous['idk'], (array) $previous['pole'], (array) (json_decode((string) $changes['pole'], true) ?: []));
         }
