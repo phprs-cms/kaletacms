@@ -254,18 +254,22 @@ abstract class Module
      * that points a signed-in colleague at a guessed record) shows one Download button instead of the file: the file and
      * its change-log line come only with the colleague's own click (a POST with the session's token). A link from the
      * administration itself, and a browser that sends no such header, download at once. Null = download now.
+     * $action = what the button does when it is not the opened action (4.1.2: a preview is offered as a download).
      */
-    protected function downloadConfirmation(): ?Response
+    protected function downloadConfirmation(string $action = ''): ?Response
     {
         $site = strtolower(trim((string) ($this->request->serverValues()['HTTP_SEC_FETCH_SITE'] ?? '')));
         if ($this->request->isPost() || !in_array($site, ['cross-site', 'same-site'], true)) {
             return null;
         }
         $query = [];
-        foreach (['module', 'action', 'id', 'index', 'field', 'expires', 'sig'] as $name) {
+        foreach (['module', 'action', 'id', 'version', 'index', 'field', 'expires', 'sig'] as $name) {
             if ($this->request->has($name)) {
                 $query[$name] = $this->request->get($name);
             }
+        }
+        if ($action !== '') {
+            $query['action'] = $action;
         }
 
         return $this->kernel->page('Download', '<p>' . e(t('The link came from another page. Download the file with the button – a link elsewhere cannot do it in your name.')) . '</p>'

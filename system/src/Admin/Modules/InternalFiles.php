@@ -22,6 +22,7 @@ use Kaleta\Core\Response;
  *  - file: the detail – name, description, tags, folder, status, the versions with a download each, Replace, Delete.
  *  - save, replace, delete: the changes (delete: an administrator or who uploaded it).
  *  - download: the file as an attachment with its Content-Type, no-store and nosniff; one change-log line each.
+ *    4.1.2 (N174): a download or a preview that arrives from another site shows a Download button first (downloadConfirmation).
  *  - preview (3.47): a raster image (at most 10 MB) or a text document shown inline – never PDF or SVG; one change-log line.
  *  - search_json (3.49 C): ready files by a word, for a choice by search – GET, read-only.
  *  - link, unlink (3.49 B, Core\InternalFileLinks): a file linked to a customer, a company, a deal or a quote from the box
@@ -238,6 +239,9 @@ final class InternalFiles extends Module
 
     protected function actionDownload(): Response
     {
+        if (($confirmation = $this->downloadConfirmation()) !== null) { // 4.1.2 (N174), as a CV or an enquiry's file
+            return $confirmation;
+        }
         $id = $this->request->getInt('id');
         $file = Library::download($this->app, $id, $this->request->getInt('version'));
         if ($file === null) {
@@ -286,6 +290,9 @@ final class InternalFiles extends Module
      */
     protected function actionPreview(): Response
     {
+        if (($confirmation = $this->downloadConfirmation('download')) !== null) { // 4.1.2 (N174); the <img> of the file's page is same-origin
+            return $confirmation;
+        }
         $id = $this->request->getInt('id');
         $file = Library::file($this->app, $id);
         $kind = $file !== null ? self::previewKind($file) : null;
