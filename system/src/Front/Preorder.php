@@ -8,6 +8,7 @@ use Kaleta\Builder\Elements\Preorder as Element;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\Captcha;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Preorders;
 use Kaleta\Core\Response;
 
@@ -82,7 +83,9 @@ final class Preorder
         if ($reason !== null) {
             return $redirect($reason === 'rychle' ? 'rychle' : 'overeni');
         }
-        if ($antispam->count($r->ip(), 'predobjednavka', 0, 60) >= self::LIMIT || $antispam->count($r->ip(), 'predobjednavka', 0, 1440) >= self::DAY_LIMIT) {
+        // 4.1.2: the visitor's address also behind Cloudflare – its customers shared one counter
+        $visitor = Firewall::visitorKey($r, $this->app->settings());
+        if (self::overLimit($antispam, $visitor)) {
             return $redirect('limit');
         }
         if (!Captcha::accepted($this->app->settings(), Captcha::verify($this->app->settings(), $r))) {
@@ -91,20 +94,39 @@ final class Preorder
         if ($r->post('souhlas') !== '1') {
             return $redirect('souhlas');
         }
+        // 4.1.2: counted before the order is placed, under a lock of the address – orders sent at the same moment do not all
+        // read the count before the others are written. The lock is released before place() takes its own; an order that was
+        // refused or only repeated is taken off the count again
+        $db = $this->app->db();
+        $counted = $db->withLock($db->lockName('preorder-ip', Antispam::hash($visitor)), Preorders::LOCK_SECONDS,
+            fn (): int => self::overLimit($antispam, $visitor) ? 0 : $antispam->write($visitor, 'predobjednavka', 0));
+        if ($counted === null || $counted === 0) {
+            return $redirect($counted === null ? 'retry' : 'limit');
+        }
         $slot = $r->post('slot');
         [$day, $time] = preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/D', $slot, $m) ? [$m[1], $m[2]] : ['', ''];
         $items = $r->postMap('items');
-        [$order, $error] = Preorders::place($this->app, ['day' => $day, 'time' => $time, 'items' => $items, 'name' => $r->post('jmeno'), 'email' => $r->post('email'),
-            'phone' => $r->post('telefon'), 'note' => $r->post('poznamka'), 'payment' => $r->post('platba'), 'source' => $path, 'language' => \Kaleta\Core\Language::siteColumn()]);
+        $order = null;
+        try {
+            [$order, $error] = Preorders::place($this->app, ['day' => $day, 'time' => $time, 'items' => $items, 'name' => $r->post('jmeno'), 'email' => $r->post('email'),
+                'phone' => $r->post('telefon'), 'note' => $r->post('poznamka'), 'payment' => $r->post('platba'), 'source' => $path, 'language' => \Kaleta\Core\Language::siteColumn()]);
+        } finally {
+            if ($order === null || !empty($order['duplicate'])) {
+                $db->delete('kontrola_ip', ['idk' => $counted]);
+            }
+        }
         if ($order === null) {
             return $redirect((string) $error);
-        }
-        if (empty($order['duplicate'])) {
-            $antispam->write($r->ip(), 'predobjednavka', 0);
         }
         // no PageCache::clear(): a page with the element is never cached (it sets withoutCache), so no cached page holds the free places
 
         return $redirect('ok', Preorders::number($order));
+    }
+
+    /** @phpstan-impure the count changes with the orders of others */
+    private static function overLimit(Antispam $antispam, string $visitor): bool
+    {
+        return $antispam->count($visitor, 'predobjednavka', 0, 60) >= self::LIMIT || $antispam->count($visitor, 'predobjednavka', 0, 1440) >= self::DAY_LIMIT;
     }
 
     /**

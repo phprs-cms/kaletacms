@@ -49,6 +49,9 @@ final class Preorders
     public const int MAX_PIECES = 200;
     public const int MAX_OPEN_PER_EMAIL = 3;
 
+    /** 4.1.2: how long an order waits for another of the same address or e-mail before it is told to try again ('retry'). */
+    public const int LOCK_SECONDS = 5;
+
     /** A second identical order of the same e-mail for the same slot within this many minutes is a double submit. */
     public const int DOUBLE_SUBMIT_MINUTES = 10;
 
@@ -344,7 +347,7 @@ final class Preorders
     /**
      * Places an order. $input: day, time, items (item id => quantity), name, email, phone, note, payment, language, source.
      * Returns [order, null] or [null, error code]: day, time, items, name, email, phone, payment, paused, full, many (more
-     * pieces or open orders of the e-mail than one person orders online), retry (the database was busy twice). A double
+     * pieces or open orders of the e-mail than one person orders online), retry (the database was busy twice, or another order of the same e-mail took too long). A double
      * submit gives back the first order with 'duplicate' => true and sends no second confirmation.
      *
      * @param array<string, mixed> $input
@@ -421,20 +424,9 @@ final class Preorders
 
             return [$id, null, false];
         };
-        $result = null;
-        for ($attempt = 1; $result === null; $attempt++) {
-            try {
-                $result = $db->transaction($place);
-            } catch (\PDOException $e) {
-                // a deadlock or a lock wait that ran out rolls the whole order back: once more, then a calm message, never a 500
-                if (!in_array((int) ($e->errorInfo[1] ?? 0), [1205, 1213], true)) {
-                    throw $e;
-                }
-                if ($attempt >= 2) {
-                    return [null, 'retry'];
-                }
-            }
-        }
+        // 4.1.2: one order of an e-mail at a time – the slot lock is per slot, so orders for different slots sent at once would
+        // each count the open orders before the others are written. Always taken before the slot lock, never after it
+        $result = $db->withLock($db->lockName('preorder-email', mb_strtolower($email)), self::LOCK_SECONDS, fn (): ?array => $db->transactionTwice($place)) ?? [null, 'retry', false];
         if ($result[0] === null) {
             return [null, (string) $result[1]];
         }

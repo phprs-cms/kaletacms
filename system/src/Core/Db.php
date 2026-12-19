@@ -415,6 +415,48 @@ final class Db
         }
     }
 
+    /**
+     * 4.1.2: a transaction that a deadlock or a lock wait that ran out rolled back is tried once more; null when the database
+     * was busy twice – the caller answers with a calm message, never a 500.
+     *
+     * @template T
+     * @param callable(self): T $fn
+     * @return T|null
+     */
+    public function transactionTwice(callable $fn): mixed
+    {
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            try {
+                return $this->transaction($fn);
+            } catch (\PDOException $e) {
+                if (!in_array((int) ($e->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $e;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 4.1.2: runs a callback while holding a GET_LOCK (lockName) and always releases it; null when it was not obtained in time.
+     *
+     * @template T
+     * @param callable(): T $fn
+     * @return T|null
+     */
+    public function withLock(string $lock, int $seconds, callable $fn): mixed
+    {
+        if ((int) $this->value('SELECT GET_LOCK(?, ?)', [$lock, $seconds]) !== 1) {
+            return null;
+        }
+        try {
+            return $fn();
+        } finally {
+            $this->value('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+    }
+
     public static function quoteName(string $name): string
     {
         if (!preg_match('/^[a-z][a-z0-9_]*$/iD', $name)) {

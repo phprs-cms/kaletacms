@@ -9,6 +9,7 @@ use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\Booking as Bookings;
 use Kaleta\Core\Captcha;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\PageCache;
 use Kaleta\Core\Response;
 
@@ -40,10 +41,11 @@ final class Booking
     {
         $r = $this->app->request;
         $antispam = new Antispam($this->app->db(), $this->app->settings());
-        if ($antispam->count($r->ip(), 'rezervace_dotaz', 0, 1) >= self::QUERY_LIMIT) {
+        $visitor = Firewall::visitorKey($r, $this->app->settings()); // 4.1.2: also behind Cloudflare
+        if ($antispam->count($visitor, 'rezervace_dotaz', 0, 1) >= self::QUERY_LIMIT) {
             return Response::json(['error' => 'limit'], 429);
         }
-        $antispam->write($r->ip(), 'rezervace_dotaz', 0);
+        $antispam->write($visitor, 'rezervace_dotaz', 0);
         $service = Bookings::service($this->app->db(), $r->getInt('service'), true);
         if ($service === null) {
             return Response::json(['error' => 'service'], 404);
@@ -82,7 +84,8 @@ final class Booking
         if ($reason !== null) {
             return $redirect($reason === 'rychle' ? 'rychle' : 'overeni');
         }
-        if ($antispam->count($r->ip(), 'rezervace', 0, 60) >= self::LIMIT) {
+        $visitor = Firewall::visitorKey($r, $this->app->settings()); // 4.1.2: also behind Cloudflare
+        if ($antispam->count($visitor, 'rezervace', 0, 60) >= self::LIMIT) {
             return $redirect('limit');
         }
         if (!Captcha::accepted($this->app->settings(), Captcha::verify($this->app->settings(), $r))) {
@@ -101,7 +104,7 @@ final class Booking
         if ($booking === null) {
             return $redirect($error === 'taken' ? 'obsazeno' : (string) $error);
         }
-        $antispam->write($r->ip(), 'rezervace', 0);
+        $antispam->write($visitor, 'rezervace', 0);
         PageCache::clear(); // the free times on the page changed
 
         return $redirect($booking['status'] === 'pending' ? 'pending' : 'ok');

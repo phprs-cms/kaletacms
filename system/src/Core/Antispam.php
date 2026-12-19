@@ -80,12 +80,15 @@ final class Antispam
         );
     }
 
-    public function write(string $ip, string $type, int $target): void
+    /** Counts one try; returns its row, so a caller may take it back (Front\Preorder). */
+    public function write(string $ip, string $type, int $target): int
     {
-        $this->db->insert('kontrola_ip', ['ip_adresa' => self::hash($ip), 'typ' => $type, 'cil' => $target, 'cas' => date('Y-m-d H:i:s')]);
+        $id = $this->db->insert('kontrola_ip', ['ip_adresa' => self::hash($ip), 'typ' => $type, 'cil' => $target, 'cas' => date('Y-m-d H:i:s')]);
         if (random_int(1, 50) === 1) {
             $this->db->run('DELETE FROM {kontrola_ip} WHERE cas < ?', [Clock::at('-40 days')]);
         }
+
+        return $id;
     }
 
     /**
