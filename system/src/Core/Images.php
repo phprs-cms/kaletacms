@@ -16,7 +16,7 @@ final class Images
     public const int MAX_SIDE = 2000;
     public const int THUMBNAIL_SIDE = 640;
     public const int MEDIUM_SIDE = 1200;
-    private const int MAX_BYTES = 20 * 1024 * 1024;
+    public const int MAX_BYTES = 20 * 1024 * 1024;
     private const int MAX_PIXELS = 50_000_000;
 
     private const array TYPES = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];

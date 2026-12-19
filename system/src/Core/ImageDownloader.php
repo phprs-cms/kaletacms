@@ -13,14 +13,14 @@ namespace Kaleta\Core;
  *  2. the domain is resolved to IP addresses and ALL of them must be public (not 10.x, 192.168.x, 127.x, 169.254.x, 100.64.x, ::1, fc00::/7…);
  *     the connection is then pinned to the verified address, so that it cannot be swapped between the check and the download (DNS rebinding);
  *  3. at most 3 redirects, never automatic – every step goes through points 1 and 2 again;
- *  4. connection within 5 s, the whole download within 20 s, at most 15 MB (checked already while reading);
+ *  4. connection within 5 s, the whole download within 20 s, at most 20 MB like an uploaded image (checked already while reading);
  *  5. only JPEG, PNG, GIF and WebP are accepted – by the response header AND by the actual content. Never SVG;
  *  6. no cookies, credentials or headers from the import are sent; the client identifies itself as „Kaleta-import“.
  * The downloaded data goes on only through Core\Images, which re-encodes the image.
  */
 final class ImageDownloader
 {
-    public const int MAX_BYTES = 15 * 1024 * 1024;
+    public const int MAX_BYTES = Images::MAX_BYTES;
     public const int MAX_REDIRECTS = 3;
     public const int CONNECT_TIMEOUT = 5;
     public const int TOTAL_TIMEOUT = 20;
@@ -312,7 +312,7 @@ final class ImageDownloader
     /** The message when a download goes over the limit: the image limit keeps its translated text. */
     private function tooLarge(): string
     {
-        return $this->maxBytes === self::MAX_BYTES ? 'The image is larger than 15 MB.' : 'The file is larger than the download limit.';
+        return $this->maxBytes === self::MAX_BYTES ? 'The image is larger than 20 MB.' : 'The file is larger than the download limit.';
     }
 
     /** Does the address lie in the network? The first $mask bits are compared. */
