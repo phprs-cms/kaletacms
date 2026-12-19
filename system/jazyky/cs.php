@@ -1416,7 +1416,7 @@ return [
     'The old site did not return the image, it responded with error' => 'Starý web obrázek nevydal, odpověděl chybou',
     'The file is not a JPG, PNG, GIF or WebP image.' => 'Soubor není obrázek JPG, PNG, GIF ani WebP.',
     'Too many redirects.' => 'Příliš mnoho přesměrování.',
-    'The image is larger than 15 MB.' => 'Obrázek je větší než 15 MB.',
+    'The image is larger than 20 MB.' => 'Obrázek je větší než 20 MB.',
     'The old site is not responding.' => 'Starý web neodpovídá.',
     'The old site responds too slowly.' => 'Starý web odpovídá příliš pomalu.',
     'The media exceed 1 GB, so the export contains data only (JSON). Download the media/ folder over FTP.' => 'Média mají přes 1 GB, export proto obsahuje jen data (JSON). Složku media/ si stáhněte přes FTP.',

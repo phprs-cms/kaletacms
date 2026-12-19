@@ -4,6 +4,42 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.4 – the quiet failures that were left (20 December 2026)
+
+No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged;
+`import_wordpress` can list nameless icon links under `skipped`, and `save_classes` and `build_from_html` keep a background image.
+
+**The public site**
+
+1. **A short database failure no longer leaves wrong information on the site.** A page could say "open now" on a holiday, or lose
+   the facts of the business or the booking form, and keep showing that from the cache for several minutes. Now the page leaves out
+   what it could not read, the next visitor gets the whole page again, and the error log says what happened.
+2. **Opening hours past midnight on Google.** Hours such as 18:00–2:00 were sent to the Google Business Profile as closing on the
+   day they opened. They are now sent as closing on the next day. The structured data of the site was right and stays.
+
+**Enquiries and job applications**
+
+3. **Reopening a closed deal** could leave one enquiry with two open deals. Kaleta now refuses and says which deal is open.
+4. **The form of a job opening cannot be hidden by a style change** published by somebody without access to job applications.
+5. Settings and the record of processing say that an undecided application with an interview ahead is not deleted before it.
+
+**Building and moving sites**
+
+6. **A class keeps its background image.** When a class was saved through Claude with an image from Media as its background, the
+   image was dropped. Addresses of other sites are still refused.
+7. **New ready-made collections** (branches, jobs, events and others) show a line with a label only when its field is filled in.
+   Lines that join several fields show when at least one is filled. Existing collections stay as they are.
+8. **Links that are only an icon** keep their name in a move from WordPress, and the import says how many have none. A photo
+   that links to another page and stands alone in a paragraph is no longer removed, also when a text is saved.
+9. **Old addresses `/?p=12`, `/?page_id=12` and `/?lang=en`** can be redirected by hand, from a CSV file and through Claude.
+   Until now only an import could write them.
+10. An image fetched from an address may have 20 MB, as an uploaded one; it was 15 MB.
+
+**Small security improvements and wording**
+
+11. Names of downloaded CSV files are cleaned, and the phone version of a background image is never looked for outside the folder
+    of the site. Claude still may not change the site e-mail, but the refusal now says where to set it.
+
 ## 4.1.3 – nothing disappears without a word (19 December 2026)
 
 No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; the

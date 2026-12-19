@@ -1404,7 +1404,7 @@ window.KALETA_PREKLAD = {
 	"The old site did not return the image, it responded with error": "Die alte Website hat das Bild nicht ausgeliefert, sie hat mit einem Fehler geantwortet",
 	"The file is not a JPG, PNG, GIF or WebP image.": "Die Datei ist kein Bild im Format JPG, PNG, GIF oder WebP.",
 	"Too many redirects.": "Zu viele Weiterleitungen.",
-	"The image is larger than 15 MB.": "Das Bild ist größer als 15 MB.",
+	"The image is larger than 20 MB.": "Das Bild ist größer als 20 MB.",
 	"The old site is not responding.": "Die alte Website antwortet nicht.",
 	"The old site responds too slowly.": "Die alte Website antwortet zu langsam.",
 	"The media exceed 1 GB, so the export contains data only (JSON). Download the media/ folder over FTP.": "Die Medien sind größer als 1 GB, daher enthält der Export nur Daten (JSON). Laden Sie den Ordner media/ per FTP herunter.",
