@@ -182,7 +182,7 @@ final class Preorders
         $out = [];
         foreach ($ranges as [$from, $to]) {
             $start = self::minute($from);
-            $end = self::minute(Hours::closing($from, $to));
+            $end = self::minute($to === '00:00' ? '24:00' : Hours::closing($from, $to)); // 0:00-0:00 is a pickup point open all day, as in 4.1.0
             for ($m = $start; $m + $minutes <= $end; $m += $minutes) {
                 $out[] = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
             }

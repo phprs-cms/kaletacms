@@ -11,10 +11,11 @@ use Kaleta\Core\Preorders;
 check('4.1.2 Hours::closing – at midnight, after it and past 24:00 is the end of the day, anything else stays', array_map(fn (array $r): string => Hours::closing(...$r), [
     ['11:00', '00:00'], ['17:00', '01:00'], ['11:00', '24:00'], ['24:00', '24:30'], ['20:00', '24:30'], ['09:00', '17:00'], ['10:00', '04:00']]),
     ['24:00', '24:00', '24:00', '24:00', '24:00', '17:00', '24:00']);
-check('4.1.2 Hours::closing – "9-5" meant as 9–17 and "0:00-0:00" of a closed day are no hours past midnight: not open, no times, no pickup', [
+check('4.1.2 Preorders::slots – pickup hours 0:00-0:00 are a pickup point open all day, as before', count(Preorders::slots([['00:00', '00:00']], 60)), 24);
+check('4.1.2 Hours::closing – "9-5" meant as 9–17 and "0:00-0:00" of a closed day are no hours past midnight: not open, no times; no pickup for 9-5', [
     array_map(fn (array $r): string => Hours::closing(...$r), [['09:00', '05:00'], ['00:00', '00:00'], ['09:00', '09:00']]),
     Hours::status(array_fill_keys(Hours::DAYS, [['09:00', '05:00']]), [], new DateTimeImmutable('2026-12-18 20:00'))['open'], Hours::status(array_fill_keys(Hours::DAYS, [['00:00', '00:00']]), [], new DateTimeImmutable('2026-12-18 20:00'))['open'],
-    Booking::free([['09:00', '05:00'], ['00:00', '00:00']], [], [], 60, 0, 60, '2026-12-18', new DateTimeImmutable('2026-12-17 10:00'), 0, 400), Preorders::slots([['09:00', '05:00'], ['00:00', '00:00']], 60)],
+    Booking::free([['09:00', '05:00'], ['00:00', '00:00']], [], [], 60, 0, 60, '2026-12-18', new DateTimeImmutable('2026-12-17 10:00'), 0, 400), Preorders::slots([['09:00', '05:00']], 60)],
     [['05:00', '00:00', '09:00'], false, false, [], []]);
 $u6790Due = fn (array $week, string $from, int $hours): string => Kaleta\Front\NextSteps::deadline($week, [], new DateTimeImmutable($from), $hours)->format('Y-m-d H:i');
 check('4.1.2 NextSteps::deadline – the evening until midnight counts as working hours, the night does not', [
