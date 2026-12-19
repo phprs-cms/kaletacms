@@ -449,27 +449,32 @@ final class SiteImport
             }
             $f = new \SplFileObject($file, 'rb');
             $f->seek((int) $state['pozice']);
-            $this->db->transaction(function () use ($f, $table, &$state, &$done, $start): void {
-                while (!$f->eof() && $done < self::BATCH && microtime(true) - $start < self::SECONDS) {
-                    $line = trim((string) $f->current());
-                    $f->next();
-                    $state['pozice']++;
-                    if ($line === '') {
-                        continue; // 3.18.2: the newline after the last row is no skipped record
+            $before = [$state, $this->notes, self::$limitNotes, $this->renamedPages];
+            try {
+                $this->db->transaction(function () use ($f, $table, &$state, &$done, $start): void {
+                    while (!$f->eof() && $done < self::BATCH && microtime(true) - $start < self::SECONDS) {
+                        $line = trim((string) $f->current());
+                        $f->next();
+                        $state['pozice']++;
+                        if ($line === '') {
+                            continue; // 3.18.2: the newline after the last row is no skipped record
+                        }
+                        $done++;
+                        $row = json_decode($line, true);
+                        $row = is_array($row) ? self::renameMedia($row, (array) ($state['media_nazvy'] ?? [])) : $row;
+                        $ok = is_array($row) && $this->insert($table, $row);
+                        $state['vysledek'][$table][$ok ? 'ok' : 'preskoceno'] = ($state['vysledek'][$table][$ok ? 'ok' : 'preskoceno'] ?? 0) + 1;
                     }
-                    $done++;
-                    $row = json_decode($line, true);
-                    $row = is_array($row) ? self::renameMedia($row, (array) ($state['media_nazvy'] ?? [])) : $row;
-                    $ok = is_array($row) && $this->insert($table, $row);
-                    $state['vysledek'][$table][$ok ? 'ok' : 'preskoceno'] = ($state['vysledek'][$table][$ok ? 'ok' : 'preskoceno'] ?? 0) + 1;
-                }
-            });
+                });
+            } catch (\Throwable $e) {
+                // 4.1.5: the transaction rolled the rows back, so the position, the counts and the notes go back with them –
+                // Continue starts again at the first row of this batch; what earlier batches of this request noted is kept
+                [$state, $this->notes, self::$limitNotes, $this->renamedPages] = $before;
+                $this->keepNotes($state);
+                throw $e;
+            }
         }
-        // what was changed so the imported site keeps working (3.7, N37-2 and N37-11) – listed with the result
-        $state['zmeny'] = array_slice([...(array) $state['zmeny'], ...$this->notes, ...self::$limitNotes], 0, 200);
-        $state['prejmenovane_stranky'] = $this->renamedPages;
-        $this->notes = [];
-        self::$limitNotes = [];
+        $this->keepNotes($state);
         if ($state['tabulka'] >= count(self::TABLES)) {
             $this->applySettings((string) $state['soubor'], (array) ($state['media_nazvy'] ?? []));
             $note = self::bookingsNote((string) ($state['hlavicka']['kaleta'] ?? ''), $this->db->value('SELECT 1 FROM {booking_services} LIMIT 1') !== null,
@@ -480,6 +485,19 @@ final class SiteImport
                 $this->finish();
             }
         }
+    }
+
+    /**
+     * What was changed so the imported site keeps working (3.7, N37-2 and N37-11) goes into the state – listed with the result.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function keepNotes(array &$state): void
+    {
+        $state['zmeny'] = array_slice([...(array) $state['zmeny'], ...$this->notes, ...self::$limitNotes], 0, 200);
+        $state['prejmenovane_stranky'] = $this->renamedPages;
+        $this->notes = [];
+        self::$limitNotes = [];
     }
 
     /**

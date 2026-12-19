@@ -47,5 +47,14 @@ for kind in 3 old; do
   expect "4.1.5 move ($kind): the result names every protected page once" "$(m415_notes 'Ceník pro partnery')|$(m415_notes 'Ceník později')|$(m415_notes 'Veřejná 6910')" "1|1|0"
 done
 
+# a deadlock in the middle of a batch: the transaction is rolled back, so the state must go back with it
+s3_install export; m415_start "$WORK/presun6910-3.zip"
+"${MYSQL[@]}" --delimiter=// "$S3_DB" -e "CREATE TRIGGER ka_t6910 BEFORE INSERT ON ka_novinky FOR EACH ROW BEGIN IF NEW.seo_link = 'zprava-6910-40' THEN SIGNAL SQLSTATE '40001' SET MESSAGE_TEXT = 'Deadlock 6910'; END IF; END"
+m415_run
+expect "4.1.5 import: a database error stops the import, says so and leaves nothing of the batch" "$(grep -c 'Import se zastavil' "$WORK/response" || true)|$(s3q "SELECT COUNT(*) FROM ka_novinky")" "1|0"
+s3q "DROP TRIGGER ka_t6910"
+m415_run
+expect "4.1.5 import: Continue brings every row of the interrupted batch, and the notes from before the error are there once" \
+  "$(grep -c 'Web je naimportovaný' "$WORK/response" || true)|$(s3q "SELECT COUNT(*) FROM ka_novinky")|$(s3q "SELECT COUNT(*) FROM ka_stranky WHERE seo_link = 'verejna-6910'")|$(grep -c 'přeskočen' "$WORK/response" || true)|$(m415_notes 'Ceník pro partnery')" "1|$M415_NEWS|1|0|1"
 [ -s "$WORK/web333/storage/log/chyby.log" ] && { echo "  CHYBA  errors on the second site:"; cat "$WORK/web333/storage/log/chyby.log"; ERRORS=$((ERRORS+1)); }
 kill "$S3_PID" 2>/dev/null || true; wait "$S3_PID" 2>/dev/null || true; S3_PID=; "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$S3_DB\`"
