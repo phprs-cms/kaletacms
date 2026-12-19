@@ -58,3 +58,13 @@ $u6840['pdo']->prepare("INSERT INTO ka_komponenty VALUES (1, 'K', ?, NULL, ?)")-
 $u6840Text = fn (string $a): ?string => (new Kaleta\Front\PageText($u6840App))->html(Build::sanitize(['deti' => [['typ' => 'komponenta', 'obsah' => ['komponenta' => '1', 'hodnoty' => ['a' => $a]]]]])[0], '');
 $u6840Full = (string) $u6840Text('4');
 check('4.1.3: the Markdown text of a page leaves the same elements of a component out', [trim((string) $u6840Text('')), str_contains($u6840Full, 'Jana'), str_contains($u6840Full, 'projects')], ['<h2>Stays</h2>', true, true]);
+// the canvas of a page shows a component used on it whole, as before: an empty one could not be seen or clicked
+$u6840Page = Build::sanitize(['deti' => [['typ' => 'komponenta', 'obsah' => ['komponenta' => '1', 'hodnoty' => ['a' => '']]]]])[0];
+$u6840K = new Kaleta\Builder\Context($u6840App, true);
+$u6840Canvas = Build::html($u6840Page, $u6840K);
+$u6840K->editor = false; // the same context goes on with the next part of the site (Front\Kernel)
+$u6840Site = Build::html($u6840Page, $u6840K);
+check('4.1.3: the canvas keeps the empty elements inside a component, the site does not, also after the canvas in one context', [
+    array_map(fn (string $s): bool => str_contains($u6840Canvas, $s), ['<blockquote', 'ka-hodnoceni', 'projects']), str_contains($u6840Canvas, 'data-ka-typ="nadpis"'),
+    array_map(fn (string $s): bool => str_contains($u6840Site, $s), ['<blockquote', 'ka-hodnoceni', 'projects', 'Stays']),
+], [[true, true, true], false, [false, false, false, true]]);

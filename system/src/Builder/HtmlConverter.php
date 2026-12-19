@@ -72,6 +72,7 @@ final class HtmlConverter
         foreach ($document->querySelectorAll('style') as $style) {
             $conversion->styles($style->textContent);
         }
+        $conversion->nameIconLinks($document->body);
         $elements = $conversion->children($document->body);
 
         // sections make up the top level of the build: continuous runs of other elements are wrapped into one section
@@ -332,7 +333,40 @@ final class HtmlConverter
     private function isInline(Element $el): bool
     {
         return in_array(strtolower($el->localName), self::INLINE_TAGS, true) && $this->classesOf($el) === [] && (string) $el->getAttribute('id') === ''
-            && !$this->hasBlocks($el) && $el->querySelector('picture, audio, p, ul, ol, table') === null && HtmlWidgets::kind($el) === null;
+            && !$this->hasBlocks($el) && $el->querySelector('picture, audio, p, ul, ol, table') === null && HtmlWidgets::kind($el) === null && !$this->isIconLink($el);
+    }
+
+    /**
+     * 4.1.3: a link with nothing but an icon in it (a drawing, an empty <i>, a sign of an icon font). A build does not keep the
+     * icon, so in a text nothing would be left to see or click. Not it: an anchor target (no address) and a link with an image or blocks.
+     */
+    private function isIconLink(Element $el): bool
+    {
+        if (strtolower($el->localName) !== 'a' || trim((string) $el->getAttribute('href')) === '' || $this->hasBlocks($el) || $el->querySelector('picture, audio, object, image') !== null) {
+            return false;
+        }
+        $rest = $el->cloneNode(true);
+        foreach ($rest->querySelectorAll('svg') as $drawing) {
+            $drawing->remove(); // its <title> is no visible text
+        }
+
+        return preg_match('/[^\p{Z}\p{C}]/u', $rest->textContent) !== 1;
+    }
+
+    /** 4.1.3: the name of an icon link (aria-label, title, the title of its drawing) becomes its text. A permalink of a heading stays as it is – its name would join the heading. */
+    private function nameIconLinks(Element $root): void
+    {
+        foreach ($root->querySelectorAll('a[href]') as $link) {
+            if ($link->closest('svg') !== null || !$this->isIconLink($link) || (str_starts_with((string) $link->getAttribute('href'), '#') && $link->closest('h1, h2, h3, h4, h5, h6') !== null)) {
+                continue;
+            }
+            foreach ([$link->getAttribute('aria-label'), $link->getAttribute('title'), $link->querySelector('svg title')?->textContent] as $name) {
+                if (($name = self::oneLine((string) $name)) !== '') {
+                    $link->textContent = $name;
+                    break;
+                }
+            }
+        }
     }
 
     /** @return list<array<string, mixed>> one element, several elements (an unwrapped wrapper) or nothing */
@@ -455,6 +489,11 @@ final class HtmlConverter
     private function figure(Element $el, int $depth): ?array
     {
         $images = iterator_to_array($el->querySelectorAll('img'), false);
+        // a lazy photo stands there twice, its copy in <noscript>: the copy counts only where every one replaces a placeholder
+        $copies = count(array_filter($images, fn (Element $i): bool => $i->closest('noscript') !== null));
+        $isPlaceholder = fn (Element $i): bool => preg_match('/^\s*(?:data:|$)/Di', (string) $i->getAttribute('src')) === 1;
+        $useCopies = $copies > 0 && count(array_filter($images, $isPlaceholder)) === $copies;
+        $images = array_values(array_filter($images, fn (Element $i): bool => $useCopies ? !$isPlaceholder($i) : $i->closest('noscript') === null)) ?: $images;
         if ($images === []) {
             return ['znacka' => 'div'] + Build::fresh('kontejner', [], $this->children($el, $depth + 1));
         }
@@ -586,7 +625,7 @@ final class HtmlConverter
     private static function isIcon(Element $el): bool
     {
         return strtolower($el->localName) === 'svg' || strtolower((string) $el->getAttribute('aria-hidden')) === 'true' || preg_match('/[\p{L}\p{N}]/u', $el->textContent) !== 1
-            || preg_match('/icon|ikon|arrow|sipka|chevron|sr-only|visually-hidden|screen-reader/i', (string) $el->getAttribute('class')) === 1;
+            || preg_match('/icon|ikon|material-symbols|arrow|sipka|chevron|sr-only|visually-hidden|screen-reader/i', (string) $el->getAttribute('class')) === 1;
     }
 
     /** The label of a button: its text on one line, with a space where two tags or lines touch. */

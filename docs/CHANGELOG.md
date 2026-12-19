@@ -28,6 +28,7 @@ photos under `skipped`, and the check after a build write knows two more finding
    they show, and links or captions that are left out.
 6. **Cards, sentences and lists survive the conversion from HTML.** A link with several texts is a card instead of a button with the
    words run together, a sentence with bold words or a link stays one paragraph, and a list with a class keeps its links.
+   A link with only an icon in it takes its name from the HTML (`aria-label` or `title`) as its text.
 7. **The check before publishing** names a label that prints over an empty field ("Phone:") with the condition to set, and an
    anchor inside a component, which is never written to the page.
 

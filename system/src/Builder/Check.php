@@ -455,6 +455,7 @@ final class Check
             // of each value only its start is kept: what counts is whether there is any
             return $read[(int) $collection['idk']] ??= array_map(static function (array $item) use ($collection, $db): array {
                 $item['data'] = json_decode((string) $item['data'], true) ?: [];
+                unset($item['idp']); // without it Calendar::values() does not count the registrations, a query per event on every save
                 $values = Collections::values($collection, $item, static fn (string $path): string => $path, $db);
 
                 return array_combine(array_keys($values), array_map(static fn (string $key): array => [Collections::anyFilled([$key], $values) ? '1' : '', 'text'], array_map(strval(...), array_keys($values))));

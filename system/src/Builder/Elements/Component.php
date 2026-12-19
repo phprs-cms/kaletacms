@@ -47,16 +47,17 @@ final class Component extends Element
         }
         // inside, only the published version is used, without editor markers (the component is selected as a whole);
         // a component can be on a page several times, hence the style through a class as in a collection list
-        [$item, $editor, $loop] = [$k->item, $k->editor, $k->inLoop];
+        [$item, $editor, $canvas, $loop] = [$k->item, $k->editor, $k->canvas, $k->inLoop];
         $k->nesting[] = $id;
         $k->item = Components::values($component, is_array($p['obsah']['hodnoty'] ?? null) ? $p['obsah']['hodnoty'] : []);
+        $k->canvas = $canvas || $editor;
         $k->editor = false;
         $k->inLoop++;
         try {
             return $render($build);
         } finally {
             array_pop($k->nesting);
-            [$k->item, $k->editor, $k->inLoop] = [$item, $editor, $loop];
+            [$k->item, $k->editor, $k->canvas, $k->inLoop] = [$item, $editor, $canvas, $loop];
         }
     }
 

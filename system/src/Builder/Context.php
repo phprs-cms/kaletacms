@@ -107,6 +107,9 @@ final class Context
     /** 4.1.1: the request came with a valid signed preview link (one draft or the whole site) – the Pre-order element shows its form there even while paused. */
     public bool $signedPreview = false;
 
+    /** 4.1.3: the inside of a component on the builder's canvas: $editor is off there, but an element an empty property leaves blank is still shown. */
+    public bool $canvas = false;
+
     public function __construct(public readonly App $app, public bool $editor = false)
     {
     }

@@ -57,6 +57,23 @@ check('4.1.3: a figure with more than photos converts as before, but says that a
     count($c6830Find($c6830['stavba'], 'obrazek')), count($c6830Find($c6830['stavba'], 'galerie')), $c6830['hlaseni'],
 ], [1, 0, ['A figure with more than images and captions kept only its first image – images left out: 1.']]);
 
+// lazy loading: the photo stands in <img> and once more in <noscript>
+$c6830Lazy = fn (string ...$src): array => array_map(fn (string $s): string => '<img src="' . $s . '" alt="A">', $src);
+$c6830Shape = function (string $html) use ($c6830Find, $c6830Photos): array {
+    $tree = HtmlConverter::convert($html)['stavba'];
+
+    return [array_map(fn (array $i): string => $i['src'] . '=' . $i['popisek'], $c6830Find($tree, 'obrazek')), array_map($c6830Photos, $c6830Find($tree, 'galerie'))];
+};
+[$c6830A, $c6830B, $c6830Small, $c6830Blank] = $c6830Lazy($c6830Up . 'a.jpg', $c6830Up . 'b.jpg', $c6830Up . 'a-300x200.jpg', 'data:image/gif;base64,R0lGOD');
+check('4.1.3: a lazy photo with its copy in <noscript> is one Image, not a Gallery of the same photo twice; the copy counts where the photo itself is only a placeholder', [
+    $c6830Shape('<figure>' . $c6830Small . '<noscript>' . $c6830A . '</noscript><figcaption>Cap</figcaption></figure>'),
+    $c6830Shape('<figure>' . $c6830Blank . '<noscript>' . $c6830A . '</noscript><figcaption>Cap</figcaption></figure>'),
+    $c6830Shape('<figure><noscript>' . $c6830A . '</noscript></figure>'),
+    $c6830Shape('<figure>' . $c6830A . $c6830Blank . '<noscript>' . $c6830B . '</noscript></figure>'),
+], [
+    [[$c6830Up . 'a-300x200.jpg=Cap'], []], [[$c6830Up . 'a.jpg=Cap'], []], [[$c6830Up . 'a.jpg='], []], [[], [[$c6830Up . 'a.jpg=A', $c6830Up . 'b.jpg=A']]],
+]);
+
 /* ---------- the WordPress side ---------- */
 
 $c6830Block = '<!-- wp:gallery {"ids":[1,2]} --><figure class="wp-block-gallery"><ul><li><figure>' . $c6830Img('1.jpg') . '<figcaption class="blocks-gallery-item__caption">Front gate</figcaption></figure></li>'

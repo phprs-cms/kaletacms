@@ -62,3 +62,29 @@ check('4.1.3: a list with a class keeps links, formatting and lists inside it as
     $c6831('<ol class="l"><li>A<ul><li>B</li></ul></li></ol>'),
     $c6831("<ul class=\"l\"><li>A\n   wrapped</li><li><i></i>B</li></ul>"),
 ], ['text:<ul><li><a href="/a">A</a></li><li>B</li></ul>', 'text:<ol><li>A<ul><li>B</li></ul></li></ol>', "seznam:A wrapped\nB"]);
+
+/* a link with nothing but an icon in it has its name only in an attribute or in the drawing: it becomes the text */
+check('4.1.3: an icon link is named by its aria-label, else its title, else the title of its drawing – in a sentence, on its own and in a list', [
+    $c6831('Follow us: <a href="https://f.example/x" aria-label="Facebook" title="FB"><svg viewBox="0 0 1 1"><path d="M0 0"/></svg></a> <a href="https://i.example/x" title="IG"><i class="fab"></i></a>'),
+    $c6831('Follow us: <a href="https://f.example/x"><svg viewBox="0 0 1 1"><title>Facebook</title></svg></a>'),
+    $c6831('<a href="https://f.example/x" aria-label="Facebook"><svg viewBox="0 0 1 1"></svg></a>'),
+    $c6831("<ul class=\"social\"><li><a href=\"https://f.example/x\" aria-label=\"Facebook\"><svg viewBox=\"0 0 1 1\"></svg></a></li><li><a href=\"https://i.example/x\" aria-label=\"IG\"><i class=\"fab\">\u{F16D}</i></a></li></ul>"),
+], [
+    'text:<p>Follow us: <a href="https://f.example/x" title="FB">Facebook</a> <a href="https://i.example/x" title="IG">IG</a></p>',
+    'text:<p>Follow us: <a href="https://f.example/x">Facebook</a></p>',
+    'tlacitko(https://f.example/x):Facebook',
+    'text:<ul><li><a href="https://f.example/x">Facebook</a></li><li><a href="https://i.example/x">IG</a></li></ul>',
+]);
+check('4.1.3: an icon link nothing names stays an element of its own, not an invisible link in a sentence', $c6831('Follow us: <a href="https://f.example/x"><i class="fab"></i></a>'), 'text:<p>Follow us:</p> tlacitko(https://f.example/x)');
+check('4.1.3: no name for an anchor target, a link with an image, with a visible sign or with blocks, a permalink of a heading, a link inside a drawing', [
+    $c6831('<a name="x" title="X"></a>Text <b>b</b>'), $c6831('<p><a id="x" title="X"></a>Text</p>'),
+    $c6831('<a href="/z" title="Photo"><img src="/media/a.jpg" alt=""></a>'),
+    $c6831('More <a href="/z" aria-label="Next">→</a>'),
+    $c6831('<a href="/z" aria-label="Card"><div><svg viewBox="0 0 1 1"></svg></div></a>'),
+    $c6831('<h2>Title<a href="#title" aria-label="Permalink"></a></h2>'),
+    str_contains((string) json_encode(HtmlConverter::convert('<svg viewBox="0 0 1 1"><a href="/z" aria-label="Zoom"><path d="M0 0"/></a></svg>', true)['stavba']), 'path d='),
+], ['text:<p>Text <b>b</b></p>', 'text:<p>Text</p>', 'kontejner(/z)[obrazek:/media/a.jpg]', 'text:<p>More <a href="/z">→</a></p>', 'kontejner(/z)[kontejner]', 'nadpis:Title<a href="#title"></a>', true]);
+check('4.1.3: an icon written as a word (Material Symbols) beside one label is still a button', [
+    $c6831('<a href="/z"><i class="material-symbols-outlined">phone</i><span>Call</span></a>'),
+    $c6831('<a class="cta" href="/z"><span class="material-symbols-rounded">arrow_forward</span><span>Next</span></a>'),
+], ['tlacitko(/z):phone Call', 'tlacitko(/z):arrow_forward Next']);

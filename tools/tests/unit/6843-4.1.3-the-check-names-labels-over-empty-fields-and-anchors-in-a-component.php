@@ -42,3 +42,14 @@ check('4.1.3: nothing to say – a field every item has, no field, no label, a l
 $u6843Anchor = fn (string $id, string $type): array => ['id' => $id, 'typ' => $type, 'kotva' => 'a-' . $id];
 check('4.1.3: an anchor inside a component is named at any depth; a form writes its own', array_column(Check::componentAnchors(['deti' => [
     $u6843Anchor('one', 'sekce') + ['deti' => [$u6843Anchor('two', 'nadpis'), ['id' => 'three', 'typ' => 'nadpis']]], $u6843Anchor('form', 'formular')]]), 'id'), ['one', 'two']);
+
+// events with a capacity: the check runs on every autosave of the builder, so it must not count the registrations of each event
+$u6843Pdo->exec("INSERT INTO ka_kolekce VALUES (2, 'Events', 'events', '[{\"klic\":\"start\",\"popisek\":\"Start\",\"typ\":\"termin\"},{\"klic\":\"capacity\",\"popisek\":\"Capacity\",\"typ\":\"cislo\"},{\"klic\":\"price\",\"popisek\":\"Price\",\"typ\":\"text\"}]', 1, 'events')");
+$u6843Pdo->exec("CREATE TABLE ka_poptavky (zdroj TEXT, stranka TEXT, datum TEXT, kategorie TEXT DEFAULT '')");
+foreach (range(11, 30) as $u6843Id) {
+    $u6843Pdo->exec("INSERT INTO ka_kolekce_polozky VALUES ($u6843Id, 2, 'Event $u6843Id', 'event-$u6843Id', '{\"start\":\"2099-01-01 10:00\",\"capacity\":\"20\"}', '2026-01-15 10:00:00', $u6843Id, 1, '', NULL, '')");
+}
+$u6843Events = Collections::bySlug($u6843Db, 'events');
+$u6843Before = $u6843Db->queryCount;
+$u6843Found = $u6843Counts([$u6843Text('<p>Price: {{price}}</p>'), $u6843Text('<p>Places: {{places_left}}</p>')], $u6843Events);
+check('4.1.3: labels of 20 events are checked without a query per event', [$u6843Found, $u6843Db->queryCount - $u6843Before < 10], [[20], true]);

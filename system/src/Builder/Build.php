@@ -809,7 +809,7 @@ final class Build
             } else {
                 $p = NewsWrapper::fill($fillable, $p, $k->newsItem); // 4.0.7
             }
-            if (!$k->editor && self::leftEmpty($className::TYPE, $stored, $p['obsah'])) {
+            if (!$k->editor && !$k->canvas && self::leftEmpty($className::TYPE, $stored, $p['obsah'])) {
                 return ''; // 4.1.3: before the type and the style are noted – what is not on the page has no CSS either
             }
         }
