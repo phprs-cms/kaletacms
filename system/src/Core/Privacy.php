@@ -450,6 +450,7 @@ final class Privacy
                 t('Applications: %d. They arrive from the job pages and from forms meant for job applications, apart from enquiries – no customer record, no deal.', (int) $db->value('SELECT COUNT(*) FROM {applications}')),
                 $applicationMonths > 0 ? t('Retention: deleted %d months after the decision, or after %d months without any activity, including the CVs.', $applicationMonths, $applicationMonths)
                     : t('Retention: not limited – set it in Settings → Privacy and cookies.'),
+                ...($applicationMonths > 0 ? [t('An undecided application with an interview ahead is not deleted before the interview.')] : []), // 4.1.4
                 t('With the applicant’s consent an application is kept for future openings for %d months.', Retention::effective($s, 'talent_pool')),
                 t('%d days before that consent lapses, the applicant is asked by e-mail whether to keep the application for another period or delete it now.', TalentPool::RENEW_DAYS), // 3.40
                 t('Legal basis: steps before a contract (Art. 6(1)(b)) for the selection; consent (Art. 6(1)(a)) only for keeping the application for future openings.'),

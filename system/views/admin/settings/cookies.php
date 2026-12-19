@@ -26,7 +26,8 @@ $retentionInput = function (array $r) use ($values, $invalidFields, $retentionHi
     echo '<div class="radek"><label for="' . e($key) . '">' . e(t($r['label'])) . '</label><div><input class="textpole" type="number" id="' . e($key) . '" name="' . e($key) . '" value="'
         . e($values[$key] ?? (string) $r['value']) . '" min="' . (int) $row['min'] . '" max="' . (int) $row['max'] . '" size="4"'
         . (in_array($key, $invalidFields, true) ? ' aria-invalid="true"' : '') . '> ' . e($r['unit'] === 'days' ? t('days') : t('months'))
-        . ($zero !== '' ? '<span class="napoveda">' . e($zero) . '</span>' : '') . '</div></div>';
+        . ($zero !== '' ? '<span class="napoveda">' . e($zero) . '</span>' : '')
+        . ($r['key'] === 'applications' ? '<span class="napoveda" data-retention-interviews>' . e(t('An undecided application with an interview ahead is not deleted before the interview.')) . '</span>' : '') . '</div></div>';
     if ($r['key'] === 'enquiries') {
         $expiry = ($values['enquiries_expiry'] ?? '') === 'anonymise' ? 'anonymise' : 'delete';
         echo '<div class="radek"><span class="popisek">' . e(t('After that period')) . '</span><div class="volby volby-radky">';

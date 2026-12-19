@@ -388,11 +388,19 @@ final class Retention
             return null;
         }
         try {
-            return (int) $db->value($sql[0], $sql[1]);
+            return (int) $db->value($sql[0], $sql[1]) - ($key === 'applications' ? self::waitingForInterview($db, $before) : 0);
         } catch (\PDOException $e) {
             Db::rethrowUnlessMissing($e);
             return null; // a table of a release not migrated yet
         }
+    }
+
+    /** 4.1.4: applications past the limit the clean-up leaves – undecided with an interview ahead (ApplicationRetention::purge). */
+    private static function waitingForInterview(Db $db, string $before): int
+    {
+        $undecided = $db->all("SELECT id FROM {applications} WHERE last_activity_at < ? AND status NOT IN ('" . implode("', '", Applications::DECIDED) . "')", [$before]);
+
+        return count(Interviews::upcomingFor($db, array_map(intval(...), array_column($undecided, 'id'))));
     }
 
     /**
