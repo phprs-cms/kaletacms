@@ -704,7 +704,9 @@ final class Build
                 $html .= self::renderElement($p, $k);
             } catch (\Throwable $e) {
                 // "doctor": a broken element is left out on the site, the editor shows a message
-                error_log('Builder: prvek ' . ($p['id'] ?? '?') . ' – ' . $e->getMessage());
+                \Kaleta\Core\ErrorLog::write('Builder: element ' . ($p['id'] ?? '?') . ' – ' . \Kaleta\Core\ErrorLog::exception($e));
+                // 4.1.3: a lost query is over in a moment, so the page without the element is not kept; an element broken for good must not slow the page down
+                $k->withoutCache = $k->withoutCache || $e instanceof \PDOException;
                 $html .= $k->editor ? '<div data-ka-id="' . e((string) ($p['id'] ?? '')) . '" style="padding:1rem;border:2px dashed #b3261e;color:#b3261e">' . e(t('Prvek se nepodařilo vykreslit.')) . '</div>' : '';
             }
         }
