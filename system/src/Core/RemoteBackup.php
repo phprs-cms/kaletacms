@@ -297,7 +297,14 @@ final class RemoteBackup
         if (!is_dir(Backup::FOLDER)) {
             @mkdir(Backup::FOLDER, 0775, true);
         }
-        file_put_contents($file, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX);
+        // 4.1.2 (I57): written next to it and renamed – closed to the other accounts, and replaced also by another user of the
+        // folder's group (cron and the web), who could not write into it
+        $temporary = $file . '.' . bin2hex(random_bytes(4));
+        Backup::closedFile($temporary);
+        if (@file_put_contents($temporary, (string) json_encode($manifest, JSON_UNESCAPED_SLASHES), LOCK_EX) === false || !@rename($temporary, $file)) {
+            @unlink($temporary);
+            error_log('Kaleta: the list of the off-site copy could not be written to storage/zalohy.');
+        }
     }
 
     /**

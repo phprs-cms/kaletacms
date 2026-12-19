@@ -128,6 +128,7 @@ final class BackupEncryption
             throw new \RuntimeException(t('The backup cannot be read.'));
         }
         $partial = $to . '.part';
+        Backup::closedFile($partial);
         $out = @fopen($partial, 'wb');
         if ($out === false) {
             fclose($in);
@@ -211,6 +212,7 @@ final class BackupEncryption
                     ? t('This backup was encrypted with libsodium, which this server\'s PHP lacks. Restore it on a server with the sodium extension (part of standard PHP), or ask the hosting to enable it.')
                     : t('This backup was encrypted with OpenSSL AES-256-GCM, which this server\'s PHP lacks. Ask the hosting for the openssl extension.'));
             }
+            Backup::closedFile($partial);
             $out = @fopen($partial, 'wb');
             if ($out === false) {
                 throw new \RuntimeException(t('The backup cannot be decrypted here – check the write permissions of storage/zalohy.'));

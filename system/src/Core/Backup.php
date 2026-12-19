@@ -64,6 +64,7 @@ final class Backup
         // review L6: the name carries this site's mark (s + 8 hex, siteMark()) – the off-site prune deletes only names with it
         $file = 'kaleta-' . date('Ymd-His') . '-' . preg_replace('/[^a-z0-9]/', '', $reason) . '-' . bin2hex(random_bytes(4)) . '-' . self::siteMark($db) . '.sql' . ($gz ? '.gz' : '');
         $path = self::FOLDER . '/' . $file;
+        self::closedFile($path);
         $f = $gz ? gzopen($path, 'wb6') : fopen($path, 'wb');
         $write = fn (string $s) => $gz ? gzwrite($f, $s) : fwrite($f, $s);
 
@@ -117,6 +118,27 @@ final class Backup
         }
 
         return $file;
+    }
+
+    /**
+     * 4.1.2 (I57): makes an empty file in the backup folder that the other accounts of the server cannot read – before its
+     * content is written, so not even for a moment (a dump holds every account and key of the site; a server's own umask
+     * mostly lets everyone read a new file). 0600 when only this user may write the folder – nobody else can make, rotate or
+     * delete a backup there. Otherwise 0640 and the folder's group: cron or a web server running as another user of the group
+     * works with the same backups and must read them (deleting needs only the folder). Writing into the file keeps its mode.
+     */
+    public static function closedFile(string $path): void
+    {
+        $folder = dirname($path);
+        clearstatcache(true, $folder);
+        $alone = function_exists('posix_geteuid') && @fileowner($folder) === posix_geteuid() && ((int) @fileperms($folder) & 0022) === 0;
+        $old = umask($alone ? 0077 : 0027);
+        @touch($path); // a folder that cannot be written shows when the caller opens the file
+        umask($old);
+        $group = @filegroup($folder);
+        if (!$alone && $group !== false && @filegroup($path) !== $group) {
+            @chgrp($path, $group);
+        }
     }
 
     /**

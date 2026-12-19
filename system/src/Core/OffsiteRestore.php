@@ -134,6 +134,7 @@ final class OffsiteRestore
             if ($size > self::DOWNLOAD_LIMIT || ($free !== false && $size * 1.1 > $free)) {
                 throw new \RuntimeException(t('The off-site copy %s is too large for the free space of this server.', $name));
             }
+            Backup::closedFile($part);
             $get($name, $part, (int) $size); // review 3.57 (2): no more than the listing said
             BackupEncryption::inspect($part); // throws when it is not an encrypted backup of this format
             if (!@rename($part, Backup::FOLDER . '/' . $name)) {
