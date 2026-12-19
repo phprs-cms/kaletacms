@@ -158,8 +158,8 @@ foreach ([KALETA_SYSTEM . '/src/Admin/Modules/Preorders.php', ...glob(KALETA_SYS
         }
     }
 }
-preg_match('/function hand\(.*?\n    \}/s', (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Preorders.php'), $u6740Hand);
-preg_match_all("/return '([^']+)';/", $u6740Hand[0] ?? '', $u6740Match);
+preg_match_all('/function (?:hand|refusal)\(.*?\n    \}/s', (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Preorders.php') . (string) file_get_contents(KALETA_SYSTEM . '/src/Core/PreorderUndo.php'), $u6740Hand); // 4.1.2: why a hand-out cannot be undone
+preg_match_all("/(?:return|=>) '([^']+ [^']+)'[;,]/", implode('', $u6740Hand[0]), $u6740Match);
 foreach ([...$u6740Match[1], ...array_values(Preorders::STATUSES), ...array_values(Preorders::PAYMENTS)] as $u6740Text) {
     $u6740AdminTexts[$u6740Text] ??= 'Core\Preorders';
 }

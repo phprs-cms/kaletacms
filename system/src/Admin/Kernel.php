@@ -152,7 +152,7 @@ final class Kernel
         'popups' => self::BUILDER_NEUTRAL,
         'parts' => self::BUILDER_NEUTRAL,
         'bookings' => ['anonymise'], // the person is removed, the booking keeps its time – the free times on the site stay
-        'preorders' => ['status', 'packaging', 'hand', 'noshow', 'cancel'], // 4.1.0: the counter's work – a page with the Pre-order element is never cached
+        'preorders' => ['status', 'packaging', 'hand', 'noshow', 'undo', 'cancel'], // 4.1.0: the counter's work – a page with the Pre-order element is never cached
         'redirects' => ['ignore', 'ignore_all', 'clear'], // the list of addresses not found
         'users' => ['password_link', 'reactivate', 'revoke_connection'], // a saved or deleted account changes author names
         'whistleblowing' => ['detail', 'reply', 'status', 'attachment'], // the reports; the channel's setup and footer link are public

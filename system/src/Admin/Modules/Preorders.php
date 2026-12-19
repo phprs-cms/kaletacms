@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
 use Kaleta\Core\ChangeLog;
+use Kaleta\Core\PreorderUndo;
 use Kaleta\Core\Preorders as Core;
 use Kaleta\Core\Response;
 
@@ -13,7 +14,7 @@ use Kaleta\Core\Response;
  * Pre-orders for pickup (4.1.0, Core\Preorders) – the screen of the kitchen and the counter:
  *  - the day (?day=YYYY-MM-DD, today by default): the orders by pickup slot, what to make in total, the money of the day;
  *  - one order: start preparing / ready, the packaging counted ahead (it goes into the QR code), hand out with the packaging
- *    and how the customer paid, not collected, cancel;
+ *    and how the customer paid, not collected, cancel, taking back a hand-out or "not collected" marked by mistake (4.1.2);
  *  - a print view of the day for the kitchen wall;
  *  - the settings (administrators).
  */
@@ -148,6 +149,22 @@ final class Preorders extends Module
         }
 
         return $this->back($done ? 'Marked as not collected.' : 'Only an order waiting for pickup can be marked.', 'detail', ['id' => (int) $o['id']], $done ? 'ok' : 'chyba');
+    }
+
+    /** A hand-out or "not collected" marked by mistake: ready for pickup again; zmeneno = updated_at of the order the page showed. */
+    protected function actionUndo(): Response
+    {
+        $o = $this->request->isPost() ? Core::find($this->db, $this->request->postInt('id')) : null;
+        if ($o === null) {
+            return $this->back();
+        }
+        $error = PreorderUndo::undo($this->app, $o, $this->request->post('zmeneno'));
+        if ($error !== null) {
+            return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
+        }
+        ChangeLog::write($this->app, 'preorders', $o['status'] === 'handed' ? 'undo_hand' : 'undo_no_show', '#' . Core::number($o));
+
+        return $this->back($o['status'] === 'handed' ? 'The hand-out is undone, the order is ready for pickup again.' : 'The order is ready for pickup again.', 'detail', ['id' => (int) $o['id']]);
     }
 
     /** Cancel by the staff: the place is free again, the customer gets an e-mail with the reason. */

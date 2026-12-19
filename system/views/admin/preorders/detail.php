@@ -1,7 +1,7 @@
 <?php
 /**
  * One pre-order (4.1.0): the dishes, the customer, preparing / ready, the packaging counted ahead (into the QR code), the
- * hand-out with packaging and payment, cancel.
+ * hand-out with packaging and payment, cancel, taking back a hand-out or "not collected" marked by mistake (4.1.2).
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Preorders $module
@@ -12,6 +12,7 @@
  * @var int $minutes
  * @var bool $focusHand arrived from "Hand out" in the day (?hand=1#vydat): the packaging field gets the focus
  */
+use Kaleta\Core\PreorderUndo;
 use Kaleta\Core\Preorders;
 
 $s = $app->settings();
@@ -48,6 +49,10 @@ $handForm = function (string $button, string $confirm = '') use ($module, $csrf,
 <?php
     return (string) ob_get_clean();
 };
+// 4.1.2: a hand-out or "not collected" marked by mistake; zmeneno = the state the page shows, a stale page changes nothing
+$undoForm = fn (string $button, string $confirm): string => '<form class="vradku" method="post" action="' . e($module->url('undo')) . '" data-potvrdit="' . e($confirm) . '">' . $csrf
+    . '<input type="hidden" name="id" value="' . (int) $o['id'] . '"><input type="hidden" name="zmeneno" value="' . e((string) $o['updated_at']) . '"><button class="navigace" type="submit">' . e($button) . '</button></form>';
+$undoRefusal = PreorderUndo::refusal($s, $o);
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url('', ['day' => (string) $o['pickup_day']])) ?>">← <?= e(format_date_long((string) $o['pickup_day'])) ?></a></p>
 <div class="formular">
@@ -100,11 +105,30 @@ $handForm = function (string $button, string $confirm = '') use ($module, $csrf,
 <h2 id="vydat"><?= e(t('Collected after all')) ?></h2>
 <p class="napoveda"><?= e(t('The customer came late: count the packaging, choose how they paid and record the hand-out.')) ?></p>
 <?= $handForm(t('Collected after all'), t('Record the order as collected and paid?')) ?>
+<?php if ($undoRefusal === null): ?>
+<h2><?= e(t('Other steps')) ?></h2>
+<?= $undoForm(t('Undo “not collected”'), t('Undo “not collected”? The order is ready for pickup again.')) ?>
+<?php endif ?>
+<?php elseif ($o['status'] === 'handed'): ?>
+<h2><?= e(t('Other steps')) ?></h2>
+<?php if ($undoRefusal !== null): ?>
+<p class="napoveda"><?= e(t($undoRefusal)) ?></p>
+<?php else: ?>
+<p class="napoveda"><?= e(t('Handed out by mistake? The order goes back to ready for pickup and its packaging and payment are cleared. The history keeps both steps.')) ?><?= PreorderUndo::pickupOver($s, $o) ? ' ' . e(t('Its pickup time is over, so within an hour it becomes not collected; the hand-out can still be recorded then.')) : '' ?></p>
+<?= $undoForm(t('Undo hand-out'), t('Undo the hand-out? The paid %s leaves the totals of the day.', $money($o['paid_total']))) ?>
+<?php endif ?>
 <?php endif ?>
 <h2><?= e(t('History')) ?></h2>
 <ul class="smltxt">
-<?php foreach ($history as $h): ?>
-<li><?= e(format_date((string) $h['created_at'], true)) ?> · <?= e(match ((string) $h['action']) { 'created' => t('ordered on the site'), 'handed' => t('handed out'), 'cancelled' => t('cancelled'), 'packaging' => (string) $h['detail'] !== '' ? t('packaging saved') . ': ' . $money((string) $h['detail']) : t('packaging cleared'), default => t('status changed') }) ?><?= (string) $h['detail'] !== '' && $h['action'] === 'status' ? ': ' . e(t(Preorders::STATUSES[$h['detail']] ?? $h['detail'])) : '' ?><?= $h['user_name'] !== null ? ' · ' . e((string) $h['user_name']) : '' ?></li>
+<?php
+// "cash 190.50" of a hand-out and of its undo => ": 190,50 Kč (Cash)"
+$paid = function (string $detail) use ($money): string {
+    [$method, $amount] = explode(' ', $detail, 2) + [1 => ''];
+
+    return isset(Preorders::PAYMENTS[$method]) && is_numeric($amount) ? ': ' . $money($amount) . ' (' . t(Preorders::PAYMENTS[$method]) . ')' : '';
+};
+foreach ($history as $h): ?>
+<li><?= e(format_date((string) $h['created_at'], true)) ?> · <?= e(match ((string) $h['action']) { 'created' => t('ordered on the site'), 'handed' => t('handed out') . $paid((string) $h['detail']), 'hand_undone' => t('hand-out undone') . $paid((string) $h['detail']), 'cancelled' => t('cancelled'), 'packaging' => (string) $h['detail'] !== '' ? t('packaging saved') . ': ' . $money((string) $h['detail']) : t('packaging cleared'), default => t('status changed') }) ?><?= (string) $h['detail'] !== '' && $h['action'] === 'status' ? ': ' . e(t(Preorders::STATUSES[$h['detail']] ?? $h['detail'])) : '' ?><?= $h['user_name'] !== null ? ' · ' . e((string) $h['user_name']) : '' ?></li>
 <?php endforeach ?>
 </ul>
 </div>

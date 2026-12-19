@@ -793,7 +793,7 @@ final class Preorders
         return $db->all('SELECT l.*, u.jmeno AS user_name FROM {preorder_log} l LEFT JOIN {uzivatele} u ON u.idu = l.user_id WHERE l.preorder_id = ? ORDER BY l.created_at DESC, l.id DESC', [$id]);
     }
 
-    private static function log(App $app, int $id, string $action, string $detail = ''): void
+    public static function log(App $app, int $id, string $action, string $detail = ''): void
     {
         $user = $app->auth()->user();
         $app->db()->insert('preorder_log', ['preorder_id' => $id, 'created_at' => Clock::now(), 'user_id' => $user !== null ? (int) $user['idu'] : null, 'action' => $action, 'detail' => mb_substr($detail, 0, 200)]);
@@ -852,11 +852,9 @@ final class Preorders
             return '';
         }
         $s = $app->settings();
-        $minutes = max(1, $s->int('preorder_slot_minutes')) + max(0, $s->int('preorder_no_show_minutes'));
-        $limit = new \DateTimeImmutable(Clock::at('-' . $minutes . ' minutes'));
         $n = 0;
-        foreach ($app->db()->all("SELECT * FROM {preorders} WHERE status IN ('new', 'preparing', 'ready') AND pickup_day <= ? LIMIT 500", [$limit->format('Y-m-d')]) as $o) {
-            if ($o['pickup_day'] . ' ' . $o['pickup_time'] <= $limit->format('Y-m-d H:i') && self::noShow($app, $o)) {
+        foreach ($app->db()->all("SELECT * FROM {preorders} WHERE status IN ('new', 'preparing', 'ready') AND pickup_day <= ? LIMIT 500", [substr(PreorderUndo::noShowBefore($s), 0, 10)]) as $o) {
+            if (PreorderUndo::pickupOver($s, $o) && self::noShow($app, $o)) {
                 $n++;
             }
         }

@@ -519,7 +519,9 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   údajů. Nastavení jen v administraci (žádné `update_settings`), žádné nástroje MCP. 4.1.1: jídla řadí pod kategorie i skryté
   (přednost má viditelná), bez odkazů; při pozastavení (`preorder_paused`) vidí návštěvník jen text, celý formulář s upozorněním
   správci webu, editor a podepsaný náhled (`Context::$signedPreview`), `place()` odmítá vždy; odeslání z náhledu se vrací do
-  náhledu (`Front\Preorder::previewQuery`), nepublikovaný formulář odpoví kódem `preview` a nic neuloží.
+  náhledu (`Front\Preorder::previewQuery`), nepublikovaný formulář odpoví kódem `preview` a nic neuloží. 4.1.2: omylem zapsaný
+  výdej (i „nevyzvednuto“, dokud neskončil čas výdeje) vrátí detail objednávky zpět na Připraveno (`Core\PreorderUndo`, akce `undo`):
+  obaly a platba se vymažou, součty dne klesnou, historie drží oba kroky; objednávku s odstraněnými osobními údaji vrátit nejde.
 - **Soubory u záznamu (3.49 B, `Core\InternalFileLinks`, migrace 0136):** interní soubor připojený k zákazníkovi, firmě, obchodu
   nebo nabídce (`KINDS`); jedno pravidlo – soubor vidím, sekci záznamu smím otevřít se zapnutou funkcí, záznam existuje (neznámý
   a zakázaný dávají stejné hlášení); box na stránce záznamu (`views/admin/internal_files/box.php`, výběr hledáním) jen se sekcí

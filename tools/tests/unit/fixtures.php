@@ -116,6 +116,7 @@ function unit_admin_parity(): array
             'packaging' => 'admin: the counter saves the packaging before the hand-out so the QR code asks for the whole amount – entered by the person who counts it',
             'hand' => 'admin: handing an order out records the packaging and the money taken at the counter – entered by the person who took it',
             'noshow' => 'admin: the counter marks an order not collected; the hourly job "preorders" does it by itself after the slot',
+            'undo' => 'admin: taking back a hand-out or a “not collected” marked by mistake changes the money of the day – the counter does it (4.1.2)',
             'cancel' => 'admin: cancelling a pre-order e-mails the customer – a person of the restaurant decides it',
             'settings' => 'admin: the menu collection, pickup hours, payments and the account for QR payments are set in Workspace → Pre-orders, checked there'],
         // 3.28: Customers – Claude reads and changes the same records with list_contacts, get_contact, save_contact (a company too),
