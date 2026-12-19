@@ -297,7 +297,7 @@ trait CollectionTools
             $whereParts[] = 'idp IN (SELECT idp FROM {collection_item_categories} WHERE category_id IN (' . implode(',', array_fill(0, count($ids), '?')) . '))';
             $args = [...$args, ...$ids];
         }
-        $rows = $db->all('SELECT ' . \Kaleta\Core\SearchIndex::columns($db, 'kolekce_polozky') . ' FROM {kolekce_polozky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY poradi, ' . $db->sortText('nazev') . ' LIMIT 5000', $args);
+        $rows = $db->all('SELECT ' . \Kaleta\Core\SearchIndex::columns($db, 'kolekce_polozky') . ' FROM {kolekce_polozky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY poradi, ' . $db->sortText('nazev') . ', idp LIMIT 5000', $args);
         $withCategories = CollectionCategories::has($db, (int) $collection['idk']);
         if (is_string($a['pole'] ?? null) && $a['pole'] !== '') {
             // exact match of a field value (JSON in the database – filtered here, without depending on the MySQL version)
@@ -434,7 +434,7 @@ trait CollectionTools
         }
         if ($previous !== null) {
             Collections::saveVersion($this->app, $previous, $row);
-            $db->update('kolekce_polozky', $row, ['idp' => $previous['idp']]);
+            \Kaleta\Builder\CollectionAddresses::saveItem($db, $collection, $previous, $row); // 4.1.5: a changed address redirects
             $idp = (int) $previous['idp'];
         } else {
             $row += ['idk' => $collection['idk'], 'datum' => date('Y-m-d H:i:s'), 'zobrazit' => 0];
@@ -587,7 +587,7 @@ trait CollectionTools
             unset($version['seo_link']); // the address is taken by another item or a category meanwhile (3.7, N37-8)
         }
         \Kaleta\Builder\Collections::saveVersion($this->app, $item, $version);
-        $db->update('kolekce_polozky', $version + ['zmeneno' => date('Y-m-d H:i:s')], ['idp' => $id]);
+        \Kaleta\Builder\CollectionAddresses::saveItem($db, $k, $item, $version + ['zmeneno' => date('Y-m-d H:i:s')]);
         \Kaleta\Core\SearchIndex::item($db, $id); // 3.53 (A4)
         Notices::recordSave($this->app, $k, $item, $version, $id);
         \Kaleta\Core\PageCache::clear();

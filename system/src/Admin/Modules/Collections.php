@@ -389,7 +389,7 @@ final class Collections extends Module
         }
         if ($previous !== null) {
             KolekceObsahu::saveVersion($this->app, $previous, $row);
-            $this->db->update('kolekce_polozky', $row, ['idp' => $idp]);
+            \Kaleta\Builder\CollectionAddresses::saveItem($this->db, $k, $previous, $row); // 4.1.5: a changed address redirects
         } else {
             $idp = $this->db->insert('kolekce_polozky', $row + ['datum' => date('Y-m-d H:i:s')]);
             \Kaleta\Core\Slug::fromId($this->db, 'kolekce_polozky', $idp); // a name with nothing to transliterate: item-<id>
@@ -823,7 +823,7 @@ final class Collections extends Module
             unset($version['seo_link']);
         }
         KolekceObsahu::saveVersion($this->app, $item, $version);
-        $this->db->update('kolekce_polozky', $version + ['zmeneno' => date('Y-m-d H:i:s')], ['idp' => $idp]);
+        \Kaleta\Builder\CollectionAddresses::saveItem($this->db, (array) KolekceObsahu::byId($this->db, $idk), $item, $version + ['zmeneno' => date('Y-m-d H:i:s')]);
         \Kaleta\Core\SearchIndex::item($this->db, $idp); // 3.53 (A4)
         Notices::recordSave($this->app, (array) KolekceObsahu::byId($this->db, $idk), $item, $version, $idp);
         \Kaleta\Core\PageCache::clear();

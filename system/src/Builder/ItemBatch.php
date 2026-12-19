@@ -362,7 +362,7 @@ final class ItemBatch
                             $row['data'] = (string) json_encode($entry['set'] + (json_decode((string) $previous['data'], true) ?: []), JSON_UNESCAPED_UNICODE);
                         }
                         Collections::saveVersion($app, $previous, $row);
-                        $db->update('kolekce_polozky', $row, ['idp' => $previous['idp']]);
+                        CollectionAddresses::saveItem($db, $collection, $previous, $row, false); // 4.1.5: a changed address redirects
                         $idp = (int) $previous['idp'];
                     } else {
                         $row += ['idk' => $collection['idk'], 'datum' => date('Y-m-d H:i:s')];

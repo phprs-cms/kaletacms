@@ -450,7 +450,10 @@ final class CollectionCategories
             'seo_title' => $text('seo_title', 200) ?? $stored['seo_title'] ?? '', 'seo_description' => $text('seo_description', 300) ?? $stored['seo_description'] ?? '',
         ];
 
-        return $db->transaction(function () use ($db, $idk, $id, $language, $shared, $texts, $stored): int {
+        return $db->transaction(function () use ($db, $idk, $id, $language, $shared, $texts, $stored, $previous): int {
+            // 4.1.5: a changed address or parent moves the pages of the category and of its subcategories
+            $moved = $previous !== null && ($shared['parent_id'] !== $previous['parent_id'] || ($stored !== null && $stored['slug'] !== $texts['slug']));
+            $before = $moved ? CollectionAddresses::categoryPaths($db, $idk) : [];
             if ($id === null) {
                 $id = $db->insert('collection_categories', $shared + ['idk' => $idk]);
             } else {
@@ -460,6 +463,9 @@ final class CollectionCategories
                 $db->insert('collection_category_texts', $texts + ['category_id' => $id, 'language' => $language, 'idk' => $idk]);
             } else {
                 $db->update('collection_category_texts', $texts, ['category_id' => $id, 'language' => $language]);
+            }
+            if ($moved) {
+                CollectionAddresses::categoryMoved($db, $idk, $stored['slug'] ?? $texts['slug'], $texts['slug'], $before);
             }
 
             return $id;

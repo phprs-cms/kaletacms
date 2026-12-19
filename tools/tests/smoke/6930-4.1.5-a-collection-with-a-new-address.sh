@@ -28,7 +28,11 @@ expect "4.1.5: the published build (list and locator), the draft, the saved sect
     (SELECT COUNT(*) FROM ka_sekce WHERE nazev = 'S6930' AND prvek LIKE '%\"kolekce\":\"reference-s6930\"%'), (SELECT pole LIKE '%\"kolekce\":\"reference-s6930\"%' FROM ka_kolekce WHERE seo_link = 'lide-s6930'),
     (SELECT pravidla LIKE '%[\"lide-s6930\",\"reference-s6930\"]%' FROM ka_popupy WHERE idpp = ${S6930_POPUP:-0}), (SELECT pravidla LIKE '%[\"reference-s6930\"]%' FROM ka_casti WHERE varianta = 's6930')) FROM ka_stranky WHERE ids = ${S6930_PAGE:-0}")" "2|1|1|1|1|1"
 expect "4.1.5: … and so do the pre-order menu and the screen" "$(setting_stored preorder_collection)|$(setting_stored screen_collections)" "reference-s6930|lide-s6930,reference-s6930"
+expect "4.1.5: the old address of an item leads to the new one; the address of the list alone is nobody's redirect" "$(rcode /ref-s6930/dum)|$(rcode /ref-s6930)" "301 $B/reference-s6930/dum|404 "
+# over MCP onwards and back to the first address: one step, no loop, also for an item that does not exist
 mcp update_collection '{"collection":"reference-s6930","slug":"prace-s6930"}' > /dev/null
-expect "4.1.5: the same over MCP" "$(s6930_names /vypis-s6930)|$(setting_stored preorder_collection)" "[Dum S6930];[Most S6930];|prace-s6930"
+expect "4.1.5: a second change over MCP – both old addresses lead straight to the third" "$(rcode /ref-s6930/dum)|$(rcode /reference-s6930/dum)|$(s6930_names /vypis-s6930)" "301 $B/prace-s6930/dum|301 $B/prace-s6930/dum|[Dum S6930];[Most S6930];"
+mcp update_collection '{"collection":"prace-s6930","slug":"ref-s6930"}' > /dev/null
+expect "4.1.5: back at the first address nothing redirects from it and a missing item is a plain 404" "$(rcode /ref-s6930/dum)|$(rcode /prace-s6930/dum)|$(rcode /reference-s6930/neni)|$(rcode /ref-s6930/neni)" "200 |301 $B/ref-s6930/dum|301 $B/ref-s6930/neni|404 "
 setting preorder_collection "$S6930_MENU"; setting screen_collections "$S6930_SCREEN"
 sq "DELETE FROM ka_casti WHERE varianta = 's6930'; DELETE FROM ka_popupy WHERE idpp = ${S6930_POPUP:-0}; DELETE FROM ka_sekce WHERE nazev = 'S6930'; DELETE FROM ka_presmerovani WHERE z_adresy LIKE '%s6930%'" > /dev/null
