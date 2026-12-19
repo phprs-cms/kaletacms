@@ -859,6 +859,69 @@ final class RemoteBackup
         if (!function_exists('ftp_connect')) {
             throw new \RuntimeException('The PHP extension for FTP is missing on the server.');
         }
+        $connection = self::ftpConnect($s);
+        $made = [];
+        $put = function (string $remote, string $local) use (&$connection, &$made): void {
+            // media/2026/09/photo.jpg: the folders on the way are created once per connection
+            $dir = '';
+            foreach (array_slice(explode('/', $remote), 0, -1) as $part) {
+                $dir .= ($dir === '' ? '' : '/') . $part;
+                if (!isset($made[$dir])) {
+                    @ftp_mkdir($connection, $dir);
+                    $made[$dir] = true;
+                }
+            }
+            if (!@ftp_put($connection, $remote, $local, FTP_BINARY)) {
+                throw new \RuntimeException(t('The file could not be uploaded to the FTP server.'), self::FILE_REFUSED);
+            }
+        };
+
+        $list = function () use (&$connection): array {
+            return array_values(array_map('basename', array_map('strval', @ftp_nlist($connection, '.') ?: [])));
+        };
+        $delete = function (string $name) use (&$connection): void {
+            // 3.46.1 (N2): a file that is not there (deleted by hand, never on this server) counts as deleted – 3.50 N169: only
+            // when the listing itself succeeded; a refused or broken listing keeps the entry for the next run
+            if (!@ftp_delete($connection, $name)) {
+                if (!self::goneFrom(fn (string $dir): array|false => @ftp_nlist($connection, $dir), $name)) {
+                    throw new \RuntimeException(t('The file %s could not be deleted on the FTP server.', $name));
+                }
+            }
+        };
+
+        $close = function () use (&$connection): void {
+            @ftp_close($connection);
+        };
+        // 3.57: downloading and listing with the sizes (MLSD); 4.1.2 (N178): the download itself stops past $limit too
+        $get = function (string $remote, string $local, int $limit) use (&$connection, $s): void {
+            $result = @ftp_size($connection, $remote) > $limit ? 'failed' : self::ftpDownload($connection, $remote, $local, $limit);
+            if ($result === 'stopped') {
+                $connection = self::ftpConnect($s); // the other files of the run go on over a new connection
+            }
+            if ($result !== 'done') {
+                throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote));
+            }
+        };
+        $read = function (string $dir) use (&$connection): array {
+            $entries = @ftp_mlsd($connection, $dir === '' ? '.' : $dir);
+            if ($entries === false) {
+                throw new \RuntimeException(t('The folder %s could not be listed on the FTP server.', $dir === '' ? '.' : $dir));
+            }
+            $out = [];
+            foreach ($entries as $entry) {
+                $out[(string) ($entry['name'] ?? '')] = [strtolower((string) ($entry['type'] ?? '')), (int) ($entry['size'] ?? 0)];
+            }
+
+            return $out;
+        };
+        $scan = fn (string $folder): array => OffsiteRestore::walkFolder($folder, $read);
+
+        return [$put, $close, $list, $delete, $get, $scan, OffsiteRestore::folderStep($read)];
+    }
+
+    /** A signed-in FTPS connection of the PHP extension, in the backup folder (made when it is missing) – ftp(). */
+    private static function ftpConnect(Settings $s): \FTP\Connection
+    {
         $host = $s->get('backup_host');
         // encrypted FTPS only: the backup contains passwords and secret keys, over plain FTP they would travel the network
         // readable (the FTP password too)
@@ -880,60 +943,42 @@ final class RemoteBackup
                 throw new \RuntimeException(t('The folder %s does not exist on the FTP server and cannot be created.', $folder));
             }
         }
-        $made = [];
-        $put = function (string $remote, string $local) use ($connection, &$made): void {
-            // media/2026/09/photo.jpg: the folders on the way are created once per connection
-            $dir = '';
-            foreach (array_slice(explode('/', $remote), 0, -1) as $part) {
-                $dir .= ($dir === '' ? '' : '/') . $part;
-                if (!isset($made[$dir])) {
-                    @ftp_mkdir($connection, $dir);
-                    $made[$dir] = true;
-                }
-            }
-            if (!@ftp_put($connection, $remote, $local, FTP_BINARY)) {
-                throw new \RuntimeException(t('The file could not be uploaded to the FTP server.'), self::FILE_REFUSED);
-            }
-        };
 
-        $list = fn (): array => array_values(array_map('basename', array_map('strval', @ftp_nlist($connection, '.') ?: [])));
-        $delete = function (string $name) use ($connection): void {
-            // 3.46.1 (N2): a file that is not there (deleted by hand, never on this server) counts as deleted – 3.50 N169: only
-            // when the listing itself succeeded; a refused or broken listing keeps the entry for the next run
-            if (!@ftp_delete($connection, $name)) {
-                if (!self::goneFrom(fn (string $dir): array|false => @ftp_nlist($connection, $dir), $name)) {
-                    throw new \RuntimeException(t('The file %s could not be deleted on the FTP server.', $name));
-                }
-            }
-        };
+        return $connection;
+    }
 
-        $close = function () use ($connection): void {
-            @ftp_close($connection);
-        };
-        // 3.57: downloading and listing with the sizes (MLSD) – the extension cannot stop a transfer midway, so the size is
-        // asked first and the file checked after
-        $get = function (string $remote, string $local, int $limit) use ($connection): void {
-            $size = @ftp_size($connection, $remote);
-            if ($size > $limit || !@ftp_get($connection, $local, $remote, FTP_BINARY) || (int) @filesize($local) > $limit) {
-                @unlink($local);
-                throw new \RuntimeException(t('The file %s could not be downloaded from the FTP server.', $remote));
+    /**
+     * 4.1.2 (N178): one file downloaded over the PHP extension into $local, never more than $limit bytes (and one block of
+     * 4 kB) on the disk – the size a server states proves nothing, so the bytes are counted as they come. "stopped" = the
+     * file went past the limit, or the server sent nothing for the time limit of the connection, as ftp_get() gave up before;
+     * the connection is then in the middle of a transfer and cannot be used for another file. What was written goes unless "done".
+     *
+     * @return 'done'|'failed'|'stopped'
+     */
+    public static function ftpDownload(\FTP\Connection $connection, string $remote, string $local, int $limit): string
+    {
+        $f = @fopen($local, 'wb');
+        if ($f === false) {
+            return 'failed';
+        }
+        $patience = (int) ftp_get_option($connection, FTP_TIMEOUT_SEC);
+        $written = 0;
+        $last = time();
+        $state = @ftp_nb_fget($connection, $f, $remote, FTP_BINARY);
+        while ($state === FTP_MOREDATA && (int) ftell($f) <= $limit && time() - $last <= $patience) {
+            $state = @ftp_nb_continue($connection); // waits for data for a second at most
+            if ((int) ftell($f) !== $written) {
+                $written = (int) ftell($f);
+                $last = time();
             }
-        };
-        $read = function (string $dir) use ($connection): array {
-            $entries = @ftp_mlsd($connection, $dir === '' ? '.' : $dir);
-            if ($entries === false) {
-                throw new \RuntimeException(t('The folder %s could not be listed on the FTP server.', $dir === '' ? '.' : $dir));
-            }
-            $out = [];
-            foreach ($entries as $entry) {
-                $out[(string) ($entry['name'] ?? '')] = [strtolower((string) ($entry['type'] ?? '')), (int) ($entry['size'] ?? 0)];
-            }
+        }
+        $done = $state === FTP_FINISHED && (int) ftell($f) <= $limit;
+        fclose($f);
+        if (!$done) {
+            @unlink($local);
+        }
 
-            return $out;
-        };
-        $scan = fn (string $folder): array => OffsiteRestore::walkFolder($folder, $read);
-
-        return [$put, $close, $list, $delete, $get, $scan, OffsiteRestore::folderStep($read)];
+        return $done ? 'done' : ($state === FTP_MOREDATA ? 'stopped' : 'failed');
     }
 
     /**
