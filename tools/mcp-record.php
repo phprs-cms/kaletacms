@@ -13,6 +13,9 @@
  */
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    exit('Command line only.');
+}
 $options = getopt('', ['site:', 'url:', 'out:']);
 $site = rtrim((string) ($options['site'] ?? ''), '/');
 $url = rtrim((string) ($options['url'] ?? ''), '/');

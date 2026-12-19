@@ -46,6 +46,9 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    exit('Command line only.');
+}
 require dirname(__DIR__) . '/system/bootstrap.php';
 
 use Kaleta\Core\Signature;
