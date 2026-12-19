@@ -492,7 +492,9 @@ final class Health
             : t('via SMTP server %s', $app->settings()->get('smtp_host'))) : (function_exists('mail') ? t('using the server\'s mail() function – SMTP is more reliable (Settings → Mail)') : t('the mail() function is disabled – set up SMTP (Settings → Mail)'));
         // 4.0.1: set up is not delivered – messages the queue gave up on; the mail server's own words only on the site itself, without addresses
         $unsent = Mail::givenUp($db, Clock::at('-7 days'));
-        $add(t('Operation'), t('Mail delivery'), ($smtp || function_exists('mail')) && $unsent['count'] === 0 ? 'ok' : 'varovani', match (true) {
+        $partly = $unsent['count'] === 0 ? Mail::partlyRefused($db, Clock::at('-7 days')) : 0; // 4.1.2: sent, but an address was refused for good
+        $add(t('Operation'), t('Mail delivery'), ($smtp || function_exists('mail')) && $unsent['count'] + $partly === 0 ? 'ok' : 'varovani', match (true) {
+            $partly > 0 => t('%d message(s) of the last 7 days did not reach every recipient, see Settings → Mail', $partly) . ' – ' . $transport,
             $unsent['count'] === 0 => $transport,
             $details && $unsent['error'] !== '' => t('%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s', $unsent['count'], ErrorLog::clean($unsent['error'])) . ' – ' . $transport,
             default => t('%d message(s) of the last 7 days could not be sent, see Settings → Mail', $unsent['count']) . ' – ' . $transport,

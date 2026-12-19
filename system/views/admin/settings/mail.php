@@ -160,7 +160,7 @@ $field('mail_refuse_text', 'Refuse line of a testimonial request', 'text', $word
 	<td class="cislo"><?= e(format_date($z['vytvoreno'], true)) ?></td>
 	<td><?= e($z['komu']) ?></td>
 	<td><?= e($z['predmet']) ?></td>
-	<td><?php if ($z['odeslano'] !== null): ?><span class="stitek stitek-vydano"><?= e(t('sent')) ?></span><?= (int) $z['pokusu'] > 1 ? ' ' . e(t('on attempt %s', (int) $z['pokusu'])) : '' ?>
+	<td><?php if ($z['odeslano'] !== null): ?><span class="stitek stitek-vydano"><?= e(t('sent')) ?></span><?= (int) $z['pokusu'] > 1 ? ' ' . e(t('on attempt %s', (int) $z['pokusu'])) : '' ?><?php if ($z['chyba'] !== ''): // 4.1.2: an address the server refused while the others got the message ?><br><small><?= e($z['chyba']) ?></small><?php endif ?>
 <?php elseif ($z['dalsi_pokus'] !== null): ?><span class="stitek stitek-koncept"><?= e(t('waiting for the next attempt')) ?></span> <?= e(format_date($z['dalsi_pokus'], true)) ?><br><small><?= e($z['chyba']) ?></small>
 <?php else: ?><span class="stitek stitek-koncept"><?= e(t('not sent')) ?></span><br><small><?= e($z['chyba']) ?></small><?php endif ?></td>
 </tr>

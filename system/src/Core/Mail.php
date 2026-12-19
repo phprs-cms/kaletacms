@@ -30,6 +30,9 @@ final class Mail
     /** The SMTP step running now (lastResult's stage when it fails). */
     private static string $stage = 'local';
 
+    /** 4.1.2: "addresses – the reply" of the recipients the server refused for good while the others got the message; '' = none. */
+    private static string $refused = '';
+
     /** The ka_posta row of the last send() (3.22): a reply to an enquiry follows its delivery there; null = not logged. */
     public static ?int $lastId = null;
 
@@ -78,13 +81,14 @@ final class Mail
         }
         $attachments = self::attachments($attachments);
         $ok = $tryNow && self::deliver($siteSettings, $recipient, $subject, $text, $html, $headers, $attachments);
-        $error = $tryNow ? self::$error : '';
+        $error = $tryNow && !$ok ? self::$error : '';
         self::$lastId = null;
         try {
             self::$lastId = $siteSettings->db()->insert('posta', [
                 'komu' => mb_substr($recipient, 0, 190), 'predmet' => mb_substr($logSubject !== '' ? $logSubject : $subject, 0, 255), 'vytvoreno' => date('Y-m-d H:i:s'), 'pokusu' => $tryNow ? 1 : 0,
-                'odeslano' => $ok ? date('Y-m-d H:i:s') : null, 'chyba' => mb_substr($error, 0, 255),
+                'odeslano' => $ok ? date('Y-m-d H:i:s') : null, 'chyba' => mb_substr($ok ? self::$refused : $error, 0, 255),
                 'telo' => $ok || !$queueOnFailure ? null : json_encode(['text' => $text, 'html' => $html, 'hlavicky' => $headers] + ($logSubject !== '' ? ['predmet' => $subject] : [])
+                    + (mb_strlen($recipient) > 190 ? ['komu' => $recipient] : []) // 4.1.2: the column keeps the start of a long list for the log, the queue sends to all of it
                     + (($queued = array_values(array_filter($attachments, fn (array $a): bool => ($a['queue'] ?? true) !== false))) !== []
                         ? ['prilohy' => array_map(fn (array $a): array => ['name' => $a['name'], 'type' => $a['type'], 'data' => base64_encode($a['data'])] + (isset($a['method']) ? ['method' => $a['method']] : []), $queued)] : [])
                     + ($expires > 0 ? ['expires' => $expires] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
@@ -227,6 +231,12 @@ final class Mail
         return ['count' => $count, 'error' => $count > 0 ? (string) $db->value('SELECT chyba ' . $where . ' ORDER BY idp DESC LIMIT 1', $params) : ''];
     }
 
+    /** 4.1.2: how many messages since $since went out but not to every recipient – the server refused an address for good (its answer is in the mail log). */
+    public static function partlyRefused(Db $db, string $since): int
+    {
+        return (int) $db->value("SELECT COUNT(*) FROM {posta} WHERE odeslano IS NOT NULL AND chyba <> '' AND vytvoreno > ?", [$since]);
+    }
+
     /** 3.41 (N114): the error a queued message gets when the link in it expired before it could be sent. */
     public const string LINK_EXPIRED = 'The link in the message expired before the message could be sent.';
 
@@ -333,8 +343,8 @@ final class Mail
                     $files[] = ['name' => (string) ($a['name'] ?? ''), 'type' => (string) ($a['type'] ?? ''), 'data' => $data, 'method' => $a['method'] ?? null];
                 }
             }
-            if (self::deliver($siteSettings, $z['komu'], is_string($body['predmet'] ?? null) ? $body['predmet'] : $z['predmet'], (string) ($body['text'] ?? ''), (string) ($body['html'] ?? ''), (array) ($body['hlavicky'] ?? []), self::attachments($files))) {
-                $db->update('posta', ['odeslano' => date('Y-m-d H:i:s'), 'telo' => null, 'dalsi_pokus' => null, 'chyba' => ''], ['idp' => $z['idp']]);
+            if (self::deliver($siteSettings, is_string($body['komu'] ?? null) ? $body['komu'] : $z['komu'], is_string($body['predmet'] ?? null) ? $body['predmet'] : $z['predmet'], (string) ($body['text'] ?? ''), (string) ($body['html'] ?? ''), (array) ($body['hlavicky'] ?? []), self::attachments($files))) {
+                $db->update('posta', ['odeslano' => date('Y-m-d H:i:s'), 'telo' => null, 'dalsi_pokus' => null, 'chyba' => mb_substr(self::$refused, 0, 255)], ['idp' => $z['idp']]);
                 $sent++;
             } else {
                 $end = !isset(self::RETRY_DELAYS[$attempt - 1]);
@@ -383,7 +393,7 @@ final class Mail
      */
     private static function deliver(Settings $siteSettings, string $recipient, string $subject, string $text, string $html = '', array $headers = [], array $attachments = []): bool
     {
-        self::$error = '';
+        self::$error = self::$refused = '';
         self::$result = ['ok' => false, 'stage' => 'local', 'code' => 0, 'enhanced' => ''];
         self::$stage = 'local';
         if (Demo::active()) {
@@ -497,6 +507,10 @@ final class Mail
     }
 
     /**
+     * 4.1.2: an address refused for good (5xx) does not stop the message to the others – it is left out and noted ($refused);
+     * a retry would only send them the same message again. A temporary refusal (4xx) or a lost connection ends the attempt
+     * before anybody got anything, so the whole message is tried again, and all addresses refused is a failure.
+     *
      * @param list<string> $recipients
      * @param list<string> $headers
      */
@@ -511,8 +525,21 @@ final class Mail
         self::$stage = 'mail';
         self::statement('MAIL FROM:<' . $from . '>', [250]);
         self::$stage = 'rcpt';
+        $refused = [];
+        $reply = null;
         foreach ($recipients as $recipient) {
-            self::statement('RCPT TO:<' . $recipient . '>', [250, 251]);
+            try {
+                self::statement('RCPT TO:<' . $recipient . '>', [250, 251]);
+            } catch (\RuntimeException $e) {
+                if (self::$result['code'] < 500) {
+                    throw $e;
+                }
+                $refused[] = $recipient;
+                $reply ??= $e;
+            }
+        }
+        if ($reply !== null && count($refused) === count($recipients)) {
+            throw $reply;
         }
         self::$stage = 'data';
         self::statement('DATA', [354]);
@@ -520,6 +547,7 @@ final class Mail
         // a line starting with a dot gets the dot doubled, a lone dot ends the message
         $message = preg_replace('/^\./m', '..', implode("\r\n", $headers) . "\r\n\r\n" . $body) ?? '';
         self::statement(rtrim($message, "\r\n") . "\r\n.", [250]);
+        self::$refused = $reply === null ? '' : implode(', ', $refused) . ' – ' . $reply->getMessage();
     }
 
     private static function connect(Settings $siteSettings): void
