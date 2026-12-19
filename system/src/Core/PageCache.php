@@ -98,7 +98,7 @@ final class PageCache
             return $produce();
         }
         // the .html extension only because of clear() - any change in the administration deletes these files too
-        $file = self::FOLDER . '/zdroj-' . sha1($app->request->basePath() . '|' . $key) . '.html';
+        $file = self::FOLDER . '/zdroj-' . sha1(KALETA_VERSION . '|' . $app->request->basePath() . '|' . $key) . '.html';
         if (is_file($file) && filemtime($file) >= time() - self::LINK_LIFETIME && ($content = file_get_contents($file)) !== false && $content !== '') {
             return $content;
         }
@@ -136,6 +136,6 @@ final class PageCache
             }
         }
 
-        return self::FOLDER . '/' . md5($r->origin() . '|' . Language::code() . '|' . $r->path() . '|' . $r->getInt('page', 1)) . '.html';
+        return self::FOLDER . '/' . md5(KALETA_VERSION . '|' . $r->origin() . '|' . Language::code() . '|' . $r->path() . '|' . $r->getInt('page', 1)) . '.html';
     }
 }

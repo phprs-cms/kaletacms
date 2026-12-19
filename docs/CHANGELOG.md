@@ -4,6 +4,43 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.3 – nothing disappears without a word (19 December 2026)
+
+No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; the
+answer after publishing a hidden page gains `visible: false` with a message, the preview of `import_wordpress` can list gallery
+photos under `skipped`, and the check after a build write knows two more findings.
+
+**What changes on existing sites without an edit**
+
+1. **An empty field leaves no empty piece on the page.** A heading, list, quote, rating or counter filled from a `{{field}}` is
+   left out when the field is empty. Until now visitors got an empty heading, a quote nobody said, or "Rated 0 out of 5" – a false
+   statement about the business. The builder still shows the element, the value 0 counts as filled, and Text elements stay.
+2. **A related list inside a row of another list shows nothing when its field is empty.** It used to show the whole collection.
+3. **A rating can take its number from a field.** Saving cut `{{stars}}` after four characters, so every such rating said 0. A
+   rating saved before this release has to be given its field again; until then it is missing on the page of an item.
+
+**Building and moving sites**
+
+4. **A photo gallery comes over whole.** A figure with several photos became one image without a word – in every WordPress or
+   website import and in `build_from_html`. It is now a Gallery with the descriptions of the photos, and an image in a link keeps
+   the link. Pages imported before are not repaired: compare their galleries with the old site.
+5. **The WordPress import says what the galleries lack**: photos that are not in the export, galleries that do not say which photos
+   they show, and links or captions that are left out.
+6. **Cards, sentences and lists survive the conversion from HTML.** A link with several texts is a card instead of a button with the
+   words run together, a sentence with bold words or a link stays one paragraph, and a list with a class keeps its links.
+7. **The check before publishing** names a label that prints over an empty field ("Phone:") with the condition to set, and an
+   anchor inside a component, which is never written to the page.
+
+**The public site**
+
+8. **A page with a failed part is not kept in the cache.** One lost connection to the database could show every visitor a page
+   without its header or form for five minutes. After an update visitors get the new pages at once, too.
+9. **Behind Cloudflare, visitors no longer share one limit** for forms, newsletter sign-up, search and downloads. It needs
+   Settings → Firewall → The site runs behind: Cloudflare; System status now warns when that is missing. On such sites some
+   visitors of the day of the update are counted twice in the statistics. Other sites count as before.
+10. `publish_build` says when the page is still hidden, and `migration_report` no longer reports a missing description on items
+    whose page prints one.
+
 ## 4.1.2 – security and reliability (19 December 2026)
 
 The result of an audit of everything new since 4.0.11 and of bookings, enquiries, sales and access rights: no critical or
