@@ -346,11 +346,16 @@ final class Blueprint
                 $facts[] = ['key' => $f['key'], 'label' => $f['label'], 'type' => $f['type']] + ($f['schema'] !== '' ? ['schema' => $f['schema']] : []);
             }
         }
+        // 4.1.5: a fact deleted from the site takes its questions and checks along – sanitize() would refuse the whole file
+        $factKeys = array_column($facts, 'key');
+        $questions = array_filter(array_merge(...array_column($applied, 'questions')), fn (array $q): bool => in_array($q['fact'], $factKeys, true));
+        $audit = array_filter(array_merge(...array_column($applied, 'audit')),
+            fn (array $r): bool => $r['check'] !== 'fact' || in_array($r['fact'], $factKeys, true) || isset(Facts::BUILT_IN[$r['fact']]));
         $manifest = ['kaleta_blueprint' => self::FORMAT, 'key' => $key, 'name' => $name, 'group' => (string) (array_values($applied)[0]['group'] ?? 'other'), 'description' => '',
             'presets' => array_values(array_filter(array_map('strval', array_column($db->all("SELECT DISTINCT preset FROM {kolekce} WHERE preset <> '' ORDER BY preset"), 'preset')), fn (string $p): bool => Presets::get($p) !== null)),
             'facts' => $facts,
-            'questions' => array_merge(...array_values(array_map(fn (array $m): array => $m['questions'], $applied)) ?: [[]]),
-            'audit' => array_merge(...array_values(array_map(fn (array $m): array => $m['audit'], $applied)) ?: [[]]),
+            'questions' => array_values($questions),
+            'audit' => array_values($audit),
             'claude' => implode("\n", array_filter(array_map(fn (array $m): string => $m['claude'], $applied)))];
 
         return self::sanitize($manifest)[0] ?? $manifest;

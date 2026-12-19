@@ -19,5 +19,13 @@ expect "4.1.5 backup: a booking, its cancellation, a job application, a sign-up 
 expect "4.1.5 backup: a pre-order and its cancellation too" \
   "$(b415 "INSERT INTO ka_preorders (pickup_day, pickup_time, name, token_hash, created_at, updated_at) VALUES (CURDATE(), '11:00', 'x', 'x', NOW(), NOW())")$(b415 "INSERT INTO ka_preorders (pickup_day, pickup_time, name, token_hash, created_at, updated_at, cancelled_at) VALUES (CURDATE(), '11:00', 'x', 'x', $B415_OLD, NOW(), NOW())")" "11"
 
+expect "4.1.5 blueprint: the site as a blueprint leaves out the questions and checks of a deleted fact, keeps the others and can be applied" \
+  "$(cd "$WORK/web333" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); use Kaleta\Core\Blueprint;
+    [$m, $e] = Blueprint::sanitize(["kaleta_blueprint" => 1, "key" => "bp6911", "name" => "Test", "presets" => [], "facts" => [["key" => "insurers", "label" => "Insurers"], ["key" => "founded", "label" => "Founded", "type" => "year"]],
+      "questions" => [["question" => "Which?", "fact" => "insurers"], ["question" => "When?", "fact" => "founded"]],
+      "audit" => [["check" => "fact", "fact" => "insurers", "message" => "a"], ["check" => "fact", "fact" => "founded", "message" => "b"], ["check" => "fact", "fact" => "company_phone", "message" => "c"], ["check" => "setting", "setting" => "company_hours", "message" => "d"]]]);
+    Blueprint::apply($app, $m ?? exit(json_encode($e))); Kaleta\Core\Facts::delete($app, "insurers");
+    [$x, $errors] = Blueprint::sanitize(json_decode((string) json_encode(Blueprint::export($app, "next6911", "Next")), true));
+    echo json_encode([$errors, array_column($x["questions"] ?? [], "fact"), array_map(fn ($r) => $r["fact"] ?? $r["check"], $x["audit"] ?? [])]);')" '[[],["founded"],["founded","company_phone","setting"]]'
 [ -s "$WORK/web333/storage/log/chyby.log" ] && { echo "  CHYBA  errors on the second site:"; cat "$WORK/web333/storage/log/chyby.log"; ERRORS=$((ERRORS+1)); }
 "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$S3_DB\`"
