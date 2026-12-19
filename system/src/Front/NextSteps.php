@@ -49,6 +49,7 @@ final class NextSteps
             $ranges = Hours::day($week, $exceptions, $date)['ranges'];
             usort($ranges, fn (array $a, array $b): int => strcmp($a[0], $b[0]));
             foreach ($ranges as [$opens, $closes]) {
+                $closes = Hours::closing($opens, $closes); // 4.1.2: hours past midnight count until the end of their day
                 $start = $date->setTime((int) substr($opens, 0, 2), (int) substr($opens, 3, 2));
                 $start = $start < $from ? $from : $start;
                 $end = $date->setTime((int) substr($closes, 0, 2), (int) substr($closes, 3, 2));

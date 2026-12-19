@@ -32,7 +32,7 @@ use Kaleta\Core\Booking;
 <?php endif ?>
 	<dt><?= e(t('Booked')) ?></dt><dd><?= e(format_date((string) $b['created_at'], true)) ?><?= (string) $b['source'] !== '' ? ' · ' . ($b['source'] === 'admin' ? e(t('in the administration')) : '<a href="' . e((string) $b['source']) . '" target="_blank" rel="noopener">' . e((string) $b['source']) . '</a>') : '' ?></dd>
 <?php if ($b['status'] === 'confirmed'): ?>
-	<dt><?= e(t('Reminder')) ?></dt><dd><?= $b['reminded_at'] !== null ? e(t('sent %s', format_date((string) $b['reminded_at'], true))) : e(t('not yet')) ?> · <?= e(t('the customer may cancel online until %s', format_date($deadline, true))) ?></dd>
+	<dt><?= e(t('Reminder')) ?></dt><dd><?= e(match (true) { Booking::reminderSent($b) => t('sent %s', format_date((string) $b['reminded_at'], true)), $b['reminded_at'] !== null => t('not needed – the confirmation went out shortly before the appointment'), default => t('not yet') }) ?> · <?= e(t('the customer may cancel online until %s', format_date($deadline, true))) ?></dd>
 <?php endif ?>
 </dl>
 <?php if ($contactBox !== null): /* 3.28: the customer this booking belongs to */ ?>

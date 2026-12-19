@@ -197,14 +197,24 @@ final class Hours
         return ['ranges' => $week[$date->format('l')] ?? [], 'exception' => null];
     }
 
+    /** The longest range over midnight, in minutes, that is still read as one ("10:00-04:00" yes, "9-5" no). */
+    private const int LONGEST_NIGHT = 18 * 60;
+
     /**
      * 4.1.2: the closing of a range within its own day. Hours that close at midnight ("17:00-00:00") or after it
      * ("17:00-01:00") run until the end of the day they opened on, "24:00" – the one rule of the open-now status, the
-     * booking times and the pickup slots, so nothing is ever offered on the day after. The text of the hours stays as written.
+     * booking times, the pickup slots and the promised reply time, so nothing is ever offered on the day after. The text of
+     * the hours stays as written. "9-5" is 9-17 written another way, not 20 hours through the night, and "0:00-0:00" is a
+     * closed day: such a range stays as it is and nothing is open in it.
      */
     public static function closing(string $opens, string $closes): string
     {
-        return $closes <= $opens || $closes > '24:00' ? '24:00' : $closes;
+        if ($closes > '24:00' || ($closes === '00:00' && $opens !== '00:00')) {
+            return '24:00';
+        }
+        $minutes = fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
+
+        return $closes < $opens && 1440 - $minutes($opens) + $minutes($closes) <= self::LONGEST_NIGHT ? '24:00' : $closes;
     }
 
     /**

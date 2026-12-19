@@ -9769,4 +9769,5 @@ return [
     'The validity of the quote has passed – set a new date.' => 'Die Gültigkeit des Angebots ist abgelaufen – legen Sie ein neues Datum fest.',
     'several products have a variant with this code – fill in the code of the product too' => 'mehrere Produkte haben eine Variante mit diesem Code – geben Sie auch den Code des Produkts an',
     'a product and an own row have this code and the name does not say which is meant' => 'ein Produkt und eine eigene Zeile haben diesen Code und der Name sagt nicht, was gemeint ist',
+    'not needed – the confirmation went out shortly before the appointment' => 'nicht nötig – die Bestätigung ging kurz vor dem Termin hinaus',
 ];

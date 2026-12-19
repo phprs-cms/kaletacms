@@ -29,7 +29,8 @@ high finding, six medium ones and a number of small ones, all fixed here. No mig
 6. **A Booking element fixed to a person or service that was switched off** offered times and refused every booking. It now says
    that there are no free times, and the check of the page tells the owner why.
 7. **Hours that close at midnight or later** ("17:00–01:00", "11:00–00:00") gave no evening pickup times, no booking times and
-   "Closed now" in the evening. They now count until the end of the day.
+   "Closed now" in the evening. They now count until the end of the day, also for the reply time a form promises. "9–5"
+   written for 9–17 is still no range through the night.
 8. Accepting a booking request can no longer collide with a booking made at that very moment, and an appointment confirmed
    shortly before it starts gets no second e-mail as a reminder.
 9. The pre-order limits per internet address and per e-mail hold also for orders sent at the same moment. Behind

@@ -9528,4 +9528,5 @@ return [
     'The validity of the quote has passed – set a new date.' => 'Platnost nabídky už vypršela – nastavte nové datum.',
     'several products have a variant with this code – fill in the code of the product too' => 'variantu s tímto kódem má více produktů – vyplňte i kód produktu',
     'a product and an own row have this code and the name does not say which is meant' => 'tento kód má produkt i vlastní řádek a název neříká, který z nich myslíte',
+    'not needed – the confirmation went out shortly before the appointment' => 'není potřeba – potvrzení odešlo krátce před termínem',
 ];

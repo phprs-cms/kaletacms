@@ -247,14 +247,15 @@ trait BuilderActions
     }
 
     /**
-     * What only the server checks before publishing: the recipients of forms (4.0.1) and the title of a news item in its
-     * wrapper (4.0.7).
+     * What only the server checks before publishing: the recipients of forms (4.0.1), a Booking element fixed to somebody
+     * or something switched off (4.1.2) and the title of a news item in its wrapper (4.0.7).
      *
      * @return list<array{id: ?string, zprava: string}>
      */
     private function serverFindings(array $target, array $build): array
     {
-        return [...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), ...(self::isNewsWrapper($target) ? \Kaleta\Builder\Check::newsWrapper($build) : [])];
+        return [...\Kaleta\Builder\Check::formRecipients($build, $this->app->settings()->get('site_email')), ...\Kaleta\Builder\Check::bookings($this->app, $build),
+            ...(self::isNewsWrapper($target) ? \Kaleta\Builder\Check::newsWrapper($build) : [])];
     }
 
     private static function isNewsWrapper(array $target): bool

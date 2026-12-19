@@ -28,10 +28,11 @@ t6791_page() { curl -s -o "$WORK/t6791.html" "$B/rezervace-t6791"; echo "$(grep 
 t6791_warned() { contains -q 'fixed to a' "$WORK/text" && echo warned || echo -; }
 t6791_build "$T6791_COLOUR" "$T6791_EVA"; T6791_R="$(t6791_page) $(t6791_warned)"
 sq "UPDATE ka_booking_staff SET active = 0 WHERE id = $T6791_EVA" > /dev/null; t6791_build "$T6791_COLOUR" "$T6791_EVA"; T6791_R="$T6791_R|$(t6791_page) $(t6791_warned)"
+admin_page_as "module=pages&action=builder&id=${T6791_PAGE:-0}" > /dev/null; T6791_EDITOR=$(response_has_text 'má napevno osobu')
 mcp site_audit '{}' > "$WORK/response"; mcp_text; T6791_R="$T6791_R $(t6791_warned)"
 sq "UPDATE ka_booking_staff SET active = 1 WHERE id = $T6791_EVA; UPDATE ka_booking_services SET active = 0 WHERE id = $T6791_COLOUR" > /dev/null; t6791_build "$T6791_COLOUR" 0; T6791_R="$T6791_R|$(t6791_page) $(t6791_warned)"
 sq "UPDATE ka_booking_services SET active = 1 WHERE id = $T6791_COLOUR" > /dev/null; t6791_build "$T6791_COLOUR" 0; T6791_R="$T6791_R|$(t6791_page) $(t6791_warned)"
-expect "4.1.2: a Booking element fixed to a person or a service switched off offers nothing and the check says why" "$T6791_R" "1/0 -|0/1 warned warned|0/1 warned|1/0 -"
+expect "4.1.2: a Booking element fixed to a person or a service switched off offers nothing and the check says why, also the builder's" "$T6791_R|$T6791_EDITOR" "1/0 -|0/1 warned warned|0/1 warned|1/0 -|1"
 
 # accepting a request whose hold ran out while a visitor books the same time (the transaction of book(), still open)
 t6791_request() { sq "INSERT INTO ka_bookings (service_id, staff_id, starts_at, ends_at, name, email, status, hold_until, token_hash, created_at, language) VALUES ($T6791_CUT, $T6791_JANA, '$2', '$3', '$1', '$1-t6791@example.cz', 'pending', '$(site_time '-1 hour')', SHA2('$1', 256), '$(site_time '-3 days')', ''); SELECT LAST_INSERT_ID();"; }
@@ -57,9 +58,13 @@ T6791_PROPOSAL=$(sq "INSERT INTO ka_booking_proposals (booking_id, starts_at, en
 T6791_R="$T6791_R $(app_db_php 'echo Kaleta\Core\Booking::acceptProposal($app, Kaleta\Core\Booking::find($db, (int) $a[0]), (int) $a[1]) ?? "picked";' "$T6791_PICK" "$T6791_PROPOSAL")"
 t6791_mails() { for n in soon far pick; do sq "SELECT COUNT(*) FROM ka_posta WHERE komu = '$n-t6791@example.cz'"; done | tr '\n' ' '; }
 app_db_php 'Kaleta\Core\Booking::remind($app);' > /dev/null; T6791_R="$T6791_R|$(t6791_mails)"
+t6791_reminded() { mcp list_bookings '{"status":"all"}' > "$WORK/response"; mcp_text; for n in soon far pick; do php -r 'foreach (json_decode((string) file_get_contents($argv[1]), true)["bookings"] ?? [] as $b) { if ($b["email"] === $argv[2]) { echo $b["reminded"] ? "yes " : "no "; } }' -- "$WORK/text" "$n-t6791@example.cz"; done; }
+t6791_detail() { admin_page_as "module=bookings&action=detail&id=$1" > /dev/null; echo "$(response_has_text 'není potřeba – ')$(response_has_text '<dd>odeslána ')$(response_has_text '<dd>zatím ne')"; }
+T6791_SAYS="$(t6791_reminded)$(t6791_detail "$T6791_SOON") $(t6791_detail "$T6791_PICK") $(t6791_detail "$T6791_FAR")"
 sq "UPDATE ka_bookings SET starts_at = starts_at - INTERVAL 30 HOUR, ends_at = ends_at - INTERVAL 30 HOUR WHERE id = $T6791_FAR" > /dev/null
 app_db_php 'Kaleta\Core\Booking::remind($app); Kaleta\Core\Booking::remind($app);' > /dev/null
 expect "4.1.2: accepted inside the reminder window – only the confirmation; accepted before it – the confirmation and later one reminder" "$T6791_R|$(t6791_mails)" "accepted accepted picked|1 1 1 |1 2 1 "
+expect "4.1.2: only a reminder that went out is called sent – in the administration and over MCP" "$T6791_SAYS|$(t6791_reminded)$(t6791_detail "$T6791_FAR")" "no no no 100 100 001|no yes no 010"
 
 sq "DELETE FROM ka_bookings WHERE email LIKE '%-t6791@example.cz'; DELETE FROM ka_booking_services WHERE name LIKE '% T6791'; DELETE FROM ka_booking_staff WHERE name LIKE '% T6791'; DELETE FROM ka_posta WHERE komu LIKE '%-t6791@example.cz'; DELETE FROM ka_stranky WHERE ids = ${T6791_PAGE:-0}" > /dev/null
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ($T6791_KEYS); INSERT INTO ka_nastaveni SELECT * FROM ka_t6791_set; DROP TABLE ka_t6791_set" > /dev/null

@@ -1230,13 +1230,20 @@ final class Booking
 
     /**
      * 4.1.2: an appointment confirmed inside the reminder window needs no reminder – the confirmation going out now is one
-     * (as a booking made inside the window, remind()). The moment for reminded_at, null = it is to be reminded later.
+     * (as a booking made inside the window, remind()). The value for reminded_at: the start itself, which no reminder that
+     * went out can have (reminderSent), null = it is to be reminded later.
      */
     private static function remindedByConfirmation(Settings $s, string $startsAt): ?string
     {
         $hours = $s->int('booking_reminder_hours');
 
-        return $hours > 0 && $startsAt <= Clock::at('+' . $hours . ' hours') ? Clock::now() : null;
+        return $hours > 0 && $startsAt <= Clock::at('+' . $hours . ' hours') ? $startsAt : null;
+    }
+
+    /** Did a reminder go out? A real one is marked before the start; reminded_at from the start on means none was needed (4.1.2). */
+    public static function reminderSent(array $booking): bool
+    {
+        return $booking['reminded_at'] !== null && (string) $booking['reminded_at'] < (string) $booking['starts_at'];
     }
 
     /** The provider declines a pending booking: the time is free again, the customer is told – with a personal message when given. */
