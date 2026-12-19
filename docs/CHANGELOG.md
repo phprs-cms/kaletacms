@@ -4,6 +4,52 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.5 – content, moves and newsletters under audit (20 December 2026)
+
+The result of an audit of four areas that earlier ones left out: versions and the trash, moving a site and backups, newsletters,
+and what visitors and search engines get. Two findings were high, the rest medium or low; all are fixed here. No migration
+(**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; conflicts in
+`undo_agent_session` gain a `reason`.
+
+**Moving a site and backups**
+
+1. **A page protected with a password stays closed after a move.** It used to arrive on the new site open to everyone, and the
+   export held the hash of its password. It is now imported hidden and named in the result: give it a new password and show it. The
+   export no longer holds page passwords or the code in the head of pages. **If you moved a site with protected pages before, check
+   them on the new site** – this release does not find them for you.
+2. **An interrupted import loses nothing.** After a database error in the middle of a batch, Continue skipped the batch without a
+   word. It now imports the batch again.
+3. **The daily backup notices visitors.** Bookings, job applications, sign-ups, reports and testimonials did not count as a change,
+   so a site where only visitors were active was backed up once a week.
+4. A blueprint exported after one of its facts was deleted can be applied again.
+
+**Collections and addresses**
+
+5. **Changing the address of a collection no longer empties its lists.** Lists, store locators, linked fields, pop-up rules, the
+   menu of pre-orders and the screen follow the new address. Restoring an older version of a build from before the change still
+   brings the old address back.
+6. **Items, categories and whole collections redirect from their old address**, as pages and news always did.
+7. **Every item is on exactly one page of a paged list.** Items with the same order and name could be on two pages or on none, and a
+   list that leaves out the item being shown skipped some.
+8. A page that moves always redirects from its old address, also when a "gone" or temporary redirect was left there. The redirect of
+   an item scheduled for later is temporary until the item is published.
+
+**Newsletters**
+
+9. **A scheduled newsletter never goes out empty.** When its news items were hidden or deleted meanwhile, it goes back to the drafts
+   and its author gets an e-mail. The same when the Newsletter feature is switched off; one being sent is paused.
+10. **Cancel scheduling says the truth** when the newsletter has already started.
+11. After a change of the mailing service or its list, Send all confirmed subscribers really sends them all. The service is told
+    about each subscriber once, also when two background runs meet.
+12. The unsubscribe link opens in the language of the newsletter.
+
+**Trash, versions and undo**
+
+13. **Undoing a Claude session leaves newer content alone.** It could overwrite a category created meanwhile at the same address, or
+    end in an error. Undo now puts back the rest and lists what it could not put back and why, including what was deleted for good.
+14. **A scheduled page or item restored from the trash stays hidden.** It could publish itself by its old schedule.
+15. The address of a language version shows its live home page, also when an older translation of it is in the trash.
+
 ## 4.1.4 – the quiet failures that were left (20 December 2026)
 
 No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged;
