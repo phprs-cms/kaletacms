@@ -63,35 +63,52 @@ final class Testimonials
         if ($send) {
             self::settle($db); // a request whose queued e-mail the queue gave up on no longer counts as e-mailed
         }
-        $reason = $send ? self::maySend($db, $s, $enquiry) : null;
         $token = bin2hex(random_bytes(16));
+        // 3.51 review (fourth round): a random code of its own, not a signature with the site's key – a new signing key
+        // must not kill the refuse line of an e-mail already delivered; only its hash is stored (refuse_hash)
+        $refuseCode = bin2hex(random_bytes(16));
         $expires = time() + self::DAYS * 86400;
-        $id = $db->insert('testimonial_requests', ['idp' => $idp, 'token_hash' => hash('sha256', $token), 'email' => (string) $enquiry['email'],
-            'created_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', $expires)]);
+        // 4.1.2 (N176): the request claims its enquiry before it e-mails – maySend() and the row with sent_at happen under one
+        // lock, so a double click, or the administration and Claude at the same moment, e-mail the customer once
+        $lock = $db->lockName('testimonial', (string) $idp);
+        $locked = $send && (int) $db->value('SELECT GET_LOCK(?, 5)', [$lock]) === 1;
+        try {
+            // no lock in 5 s: another request of this enquiry is claiming it now
+            $reason = !$send ? null : ($locked ? self::maySend($db, $s, $enquiry) : 'already_sent');
+            $id = $db->insert('testimonial_requests', ['idp' => $idp, 'token_hash' => hash('sha256', $token), 'email' => (string) $enquiry['email'],
+                'created_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', $expires)]
+                + ($send && $reason === null ? ['sent_at' => Clock::now(), 'refuse_hash' => hash('sha256', $refuseCode)] : []));
+        } finally {
+            if ($locked) {
+                $db->value('SELECT RELEASE_LOCK(?)', [$lock]);
+            }
+        }
         $link = Mailing::absolute($app, '_testimonial/' . $token);
         $sent = $queued = false;
         if ($send && $reason === null) {
-            $site = $s->get('site_name');
-            // in the language of the version the customer wrote from, not of the admin who clicked
-            $language = SavedReplies::languageOf($s, $enquiry);
-            $identity = (string) SenderIdentity::line($s, $language); // maySend() made sure it exists
-            // 3.51 review (fourth round): a random code of its own, not a signature with the site's key – a new signing key
-            // must not kill the refuse line of an e-mail already delivered; only its hash is stored (refuse_hash)
-            $refuseCode = bin2hex(random_bytes(16));
-            $refuse = strtr($s->wording('mail_refuse_text', $language), ['{{link}}' => $link . '?refuse=' . $refuseCode]);
-            [$subject, $text] = Language::runWith($language !== '' ? $language : Language::defaults($s), fn (): array => [t('Would you share your experience with %s?', $site),
-                t("Hello,\n\nthank you for working with us. Would you write a few words about your experience? It takes a minute, and we publish it only with your consent:\n\n%s\n\nThe link works for %d days.\n\n%s", $link, self::DAYS, $site)]);
-            // expires (3.51 review): a backup never carries the queued body with its live links, and a copy the queue still holds
-            // when the link stops working is dropped instead of sent
-            $delivered = Mail::send($s, (string) $enquiry['email'], $subject, $text . "\n\n-- \n" . $identity . "\n" . $refuse . "\n", expires: $expires);
-            // 3.51 review: a failed first attempt still leaves the message in the mail queue (ka_posta), which delivers it later
-            // with its refuse line – that e-mail exists, so the request counts as e-mailed (once per enquiry) and its refuse link
-            // works. The queue row is remembered (mail_id): when the queue gives up on it, settle() takes it back. Only when not
-            // even the queue row could be written does no e-mail exist: then nothing is recorded.
-            $queued = !$delivered && Mail::$lastId !== null;
-            $sent = $delivered || $queued;
-            if ($sent) {
-                $db->update('testimonial_requests', ['sent_at' => Clock::now(), 'refuse_hash' => hash('sha256', $refuseCode), 'mail_id' => $queued ? Mail::$lastId : null], ['id' => $id]);
+            try {
+                $site = $s->get('site_name');
+                // in the language of the version the customer wrote from, not of the admin who clicked
+                $language = SavedReplies::languageOf($s, $enquiry);
+                $identity = (string) SenderIdentity::line($s, $language); // maySend() made sure it exists
+                $refuse = strtr($s->wording('mail_refuse_text', $language), ['{{link}}' => $link . '?refuse=' . $refuseCode]);
+                [$subject, $text] = Language::runWith($language !== '' ? $language : Language::defaults($s), fn (): array => [t('Would you share your experience with %s?', $site),
+                    t("Hello,\n\nthank you for working with us. Would you write a few words about your experience? It takes a minute, and we publish it only with your consent:\n\n%s\n\nThe link works for %d days.\n\n%s", $link, self::DAYS, $site)]);
+                // expires (3.51 review): a backup never carries the queued body with its live links, and a copy the queue still holds
+                // when the link stops working is dropped instead of sent
+                $delivered = Mail::send($s, (string) $enquiry['email'], $subject, $text . "\n\n-- \n" . $identity . "\n" . $refuse . "\n", expires: $expires);
+                // 3.51 review: a failed first attempt still leaves the message in the mail queue (ka_posta), which delivers it later
+                // with its refuse line – that e-mail exists, so the request counts as e-mailed (once per enquiry) and its refuse link
+                // works. The queue row is remembered (mail_id): when the queue gives up on it, settle() takes it back.
+                $queued = !$delivered && Mail::$lastId !== null;
+                $sent = $delivered || $queued;
+                if ($queued) {
+                    $db->update('testimonial_requests', ['mail_id' => Mail::$lastId], ['id' => $id]);
+                }
+            } finally {
+                if (!$sent) { // not even the queue row could be written: no e-mail exists, so the claim goes and the enquiry may be asked again
+                    $db->update('testimonial_requests', ['sent_at' => null, 'refuse_hash' => null], ['id' => $id]);
+                }
             }
         }
         \Kaleta\Core\ChangeLog::write($app, 'enquiries', 'testimonial_request', '#' . $idp . ($sent ? ($queued ? ' (e-mail queued)' : ' (e-mail)') : ($reason !== null ? ' (' . $reason . ')' : '')));
