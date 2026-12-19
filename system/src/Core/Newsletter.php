@@ -63,8 +63,13 @@ final class Newsletter
             return 0;
         }
         $count = 0;
-        foreach ($app->db()->all("SELECT email FROM {odberatele} WHERE stav = 1 AND sync <> 'ok'") as $o) {
-            self::enqueue($app, (string) $o['email'], 'pridat');
+        // 4.1.5: an address another run is sending right now (claimed by processQueue: its turn is ahead and no attempt has
+        // failed) is going already – a second task would tell the service about it twice
+        foreach ($app->db()->all("SELECT o.email, EXISTS (SELECT 1 FROM {odber_fronta} f WHERE f.email = o.email AND f.akce = 'pridat' AND f.pokusy = 0 AND f.dalsi > ?) AS going
+            FROM {odberatele} o WHERE o.stav = 1 AND o.sync <> 'ok'", [Clock::now()]) as $o) {
+            if ((int) $o['going'] === 0) {
+                self::enqueue($app, (string) $o['email'], 'pridat');
+            }
             $count++;
         }
 
@@ -107,6 +112,11 @@ final class Newsletter
         $db = $app->db();
         $done = 0;
         foreach ($db->all('SELECT * FROM {odber_fronta} WHERE dalsi IS NOT NULL AND dalsi <= ? ORDER BY idf LIMIT ' . max(1, $limit), [Clock::now()]) as $u) {
+            // 4.1.5: claim the task first – the buttons in Subscribers run beside the background job, and a task replaced or
+            // deleted since the read (an unsubscribe) is not ours either; a run cut off here leaves it for 10 minutes
+            if ($db->run('UPDATE {odber_fronta} SET dalsi = ? WHERE idf = ? AND dalsi = ?', [Clock::at('+10 minutes'), $u['idf'], $u['dalsi']])->rowCount() === 0) {
+                continue;
+            }
             try {
                 self::apply($s, (string) $u['email'], (string) $u['akce'], (string) $db->value('SELECT zdroj FROM {odberatele} WHERE email = ?', [$u['email']]));
                 $db->delete('odber_fronta', ['idf' => $u['idf']]);
