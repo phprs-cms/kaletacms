@@ -76,9 +76,7 @@ final class EnquiryOrigin
             $language = array_shift($segments);
         }
         $row = match (count($segments)) {
-            0 => $language === ''
-                ? $db->one('SELECT ids, titulek, seo_link, jazyk, zobrazit FROM {stranky} WHERE ids = ? AND smazano IS NULL', [$settings->int('home_page')])
-                : $db->one('SELECT ids, titulek, seo_link, jazyk, zobrazit FROM {stranky} WHERE preklad_z = ? AND jazyk = ? AND smazano IS NULL', [$settings->int('home_page'), $language]),
+            0 => $db->one('SELECT ids, titulek, seo_link, jazyk, zobrazit FROM {stranky} WHERE ids = ? AND smazano IS NULL', [Language::homePageId($db, $settings, $language)]),
             1 => $db->one('SELECT ids, titulek, seo_link, jazyk, zobrazit FROM {stranky} WHERE seo_link = ? AND jazyk = ? AND smazano IS NULL', [$segments[0], $language]),
             default => null,
         };

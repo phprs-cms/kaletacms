@@ -448,6 +448,19 @@ final class Language
         return array_values(array_intersect($additional, $done));
     }
 
+    /**
+     * The home page of a language version ($column: '' = the default language, the page from Settings); 0 = the news list is
+     * home. 4.1.5: never a translation in the trash, which keeps its language and original for 30 days; a visible translation
+     * before a hidden one.
+     */
+    public static function homePageId(Db $db, Settings $s, string $column): int
+    {
+        $home = $s->int('home_page');
+
+        return $home === 0 || $column === '' ? $home
+            : (int) $db->value('SELECT ids FROM {stranky} WHERE preklad_z = ? AND jazyk = ? AND smazano IS NULL ORDER BY zobrazit DESC, ids DESC LIMIT 1', [$home, $column]);
+    }
+
     /** Language of content by the "jazyk" column (page, category, news item): empty = the site's default language. */
     public static function ofContent(Settings $s, string $column): string
     {

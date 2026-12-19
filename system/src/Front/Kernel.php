@@ -1242,12 +1242,7 @@ final class Kernel
     /** Home page ID in a language version ('' = the default one; counterpart of the page from Settings); 0 = the news listing is home. */
     private function homePageId(string $language): int
     {
-        $id = $this->app->settings()->int('home_page');
-        if ($id === 0 || $language === '') {
-            return $id;
-        }
-
-        return (int) $this->app->db()->value('SELECT ids FROM {stranky} WHERE preklad_z = ? AND jazyk = ?', [$id, $language]);
+        return Language::homePageId($this->app->db(), $this->app->settings(), $language);
     }
 
     /** @return array<string, mixed>|null the page shown at the root of a language version; null = the news list (with News on) */

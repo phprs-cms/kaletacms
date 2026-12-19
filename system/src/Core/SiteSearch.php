@@ -610,12 +610,7 @@ final class SiteSearch
     /** The page that is the home page of the language version $column (its result has the path ''). */
     private static function home(App $app, string $column): int
     {
-        if (!isset(self::$home[$column])) {
-            $home = $app->settings()->int('home_page');
-            self::$home[$column] = $column !== '' && $home > 0 ? (int) $app->db()->value('SELECT ids FROM {stranky} WHERE preklad_z = ? AND jazyk = ?', [$home, $column]) : $home;
-        }
-
-        return self::$home[$column];
+        return self::$home[$column] ??= Language::homePageId($app->db(), $app->settings(), $column);
     }
 
     /** The plain values of an item's fields the index holds (SearchIndex::SEARCH_TYPES) – for a snippet. */
