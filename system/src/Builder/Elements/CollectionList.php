@@ -436,13 +436,15 @@ final class CollectionList extends Element
 
     /**
      * 3.56: a list filtered by {{field}} directly in the template of the item shown, whose field is empty (or no field of it),
-     * lists nothing – "related items" of an item without a group were the whole collection before. A list with visitor
-     * filter buttons, inside a row of another list or a component (inLoop), on a category page or an ordinary page (no
-     * itemPage) and a plainly empty filter value are unchanged. Pure.
+     * lists nothing – "related items" of an item without a group were the whole collection before. 4.1.3: the same in a row
+     * of another list, on any page – the row is the item. Unchanged: a list with visitor filter buttons, anywhere inside a
+     * component (it raises inLoop as a row does, but is in $nesting), directly on a category page or an ordinary page (no
+     * itemPage) and a plainly empty filter value. Pure.
      */
     public static function unfilledFilter(string $template, string $filled, string $field, bool $buttons, Context $k): bool
     {
-        return str_contains($template, '{{') && $filled === '' && $field !== '' && !$buttons && $k->itemPage !== null && $k->inLoop === 0;
+        return str_contains($template, '{{') && $filled === '' && $field !== '' && !$buttons
+            && ($k->inLoop > 0 ? $k->nesting === [] : $k->itemPage !== null);
     }
 
     /**
