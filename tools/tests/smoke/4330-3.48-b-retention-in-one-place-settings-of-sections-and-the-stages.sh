@@ -72,15 +72,15 @@ expect "4.0: the old retention fields posted to Enquiries and Quotes leave every
 retention_apply enquiries_months=6
 expect "3.48 B2: a shorter enquiries period confirmed on the confirmation screen of Settings is saved" "$(b348_get enquiries_months)" "6"
 
-# update_settings: cookies_log_months stays settable; a shorter value is logged with both values
+# update_settings: cookies_log_months can only get longer; a shorter value waits for the confirmation screen (4.1.2, N173)
 B348_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 B348_TOKEN="kaleta_$(openssl rand -hex 24)"
 sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) VALUES ($B348_ADMIN, 'b348 full', 'full', 'all', SHA2('$B348_TOKEN', 256), '$(site_time)')" > /dev/null
 B348_MLOG=$(b348_logged settings)
 mcp_call "$B348_TOKEN" update_settings '{"settings":{"cookies_log_months":12}}' > /dev/null
-expect "3.48 B5: update_settings cookies_log_months 36 → 12 is saved and written to the change log with both values; the other periods stay admin-only" \
-  "$(b348_get cookies_log_months)|$(( $(b348_logged settings) - B348_MLOG ))|$(sq "SELECT popis FROM ka_protokol WHERE akce = 'retention' AND modul = 'settings' AND popis <> '' ORDER BY idp DESC LIMIT 1" | grep -c '36 .* 12')|$(mcp_call "$B348_TOKEN" update_settings '{"settings":{"enquiries_months":1}}' | grep -c 'enquiries_months')|$(b348_get enquiries_months)" \
-  "12|1|1|1|6"
+expect "4.1.2 N173: update_settings cookies_log_months 36 → 12 changes nothing and logs no new period; the other periods stay admin-only" \
+  "$(b348_get cookies_log_months)|$(( $(b348_logged settings) - B348_MLOG ))|$(mcp_call "$B348_TOKEN" update_settings '{"settings":{"enquiries_months":1}}' | grep -c 'enquiries_months')|$(b348_get enquiries_months)" \
+  "36|0|1|6"
 expect "3.48 B5: processing_record carries the retention rows (key, label, value, unit, zero, editable, feature_on)" \
   "$(mcp_call "$B348_TOKEN" processing_record '{}' | php -r '$r = json_decode(stream_get_contents(STDIN), true); $o = json_decode((string) ($r["result"]["content"][0]["text"] ?? "{}"), true); $row = $o["retention"][0] ?? []; echo implode(",", array_keys($row)), "|", count($o["retention"] ?? []);')" \
   "key,label,value,unit,zero,editable,feature_on|11"

@@ -172,11 +172,13 @@ trait SettingsTools
                 $errors[$key] = \Kaleta\Core\Settings::claudeMaySet($key) ? 'Neplatná hodnota.' : 'Tohle nastavení přes MCP měnit nejde (jen v administraci).';
                 continue;
             }
-            if (\Kaleta\Core\Retention::keyOf($key) !== null) {
-                \Kaleta\Core\Retention::saveUnconfirmed($this->app, 'settings', [$key => $clean]); // 3.48 B: a shorter period goes to the change log with both values
-            } else {
-                $siteSettings->set($key, $clean);
+            if (\Kaleta\Core\Retention::keyOf($key) !== null
+                && \Kaleta\Core\Retention::harsherSettings(\Kaleta\Core\Retention::changes($siteSettings, [$key => $clean])) !== []) {
+                // 4.1.2 (N173): the next clean-up would delete records for good – a person confirms it on the screen of the administration
+                $errors[$key] = 'A shorter period deletes records for good, so an administrator sets and confirms it in the administration (Settings → Privacy and cookies → How long data is kept). Here it can only stay or get longer.';
+                continue;
             }
+            $siteSettings->set($key, $clean);
             $stored[$key] = $clean;
         }
         if ($stored !== []) {

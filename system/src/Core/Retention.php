@@ -25,7 +25,7 @@ final class Retention
      * the field; zero: what 0 means – keep (no limit), inherit:<key> (as that period), default:<n>, min (the minimum);
      * floor: the lowest period allowed (legal hold, all 0 in 3.48); feature: the feature whose data it is ('' = always);
      * then: the setting that says what happens after the period; follows: the period it takes; edit: the screen where it
-     * is set when that is not the Privacy tab; mcp: update_settings may set it.
+     * is set when that is not the Privacy tab; mcp: update_settings may set it (4.1.2: only a longer one).
      *
      * @var array<string, array{label: string, setting: string, unit: string, min: int, max: int, zero: string, floor: int, feature: string, mcp: bool, then?: string, follows?: string, edit?: string}>
      */
