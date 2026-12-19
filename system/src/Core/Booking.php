@@ -490,7 +490,7 @@ final class Booking
      * times; the day may change clocks (DST) – the slots are stepped on the real timeline and shown as wall-clock times.
      *
      * @param list<array{0: string, 1: string}> $ranges the person's hours of the day, "HH:MM" from and to
-     * @param list<array{0: string, 1: string}> $busy existing bookings, 'Y-m-d H:i:s' start and end (any day – others are ignored)
+     * @param list<array{0: string, 1: string, 2?: int}> $busy existing bookings, 'Y-m-d H:i:s' start and end (any day – others are ignored) and the buffer of their own service in minutes (without it $bufferMin)
      * @param list<array{0: string, 1: string}> $off blocked intervals (days off), 'Y-m-d H:i:s'
      * @param string $day YYYY-MM-DD
      * @param \DateTimeImmutable $now the moment of asking, in the site's time zone
@@ -508,10 +508,10 @@ final class Booking
         }
         $at = fn (string $local): \DateTimeImmutable => new \DateTimeImmutable($local, $tz);
         $blocked = [];
-        foreach ($busy as [$start, $end]) {
-            // the buffer of a service is kept free on both sides of an existing booking: after it (cleaning, notes) and
-            // before it (the new booking's own buffer must fit)
-            $blocked[] = [$at($start)->modify('-' . $bufferMin . ' minutes'), $at($end)->modify('+' . $bufferMin . ' minutes')];
+        foreach ($busy as $b) {
+            // a buffer is the time after an appointment (cleaning, notes): after an existing booking the buffer of its own
+            // service is kept free (4.1.2), before it the buffer of the service booked now must fit
+            $blocked[] = [$at($b[0])->modify('-' . $bufferMin . ' minutes'), $at($b[1])->modify('+' . ($b[2] ?? $bufferMin) . ' minutes')];
         }
         foreach ($off as [$start, $end]) {
             $blocked[] = [$at($start), $at($end)];
@@ -580,8 +580,8 @@ final class Booking
         $in = implode(',', $ids);
         $from = $fromDay . ' 00:00:00';
         $to = date('Y-m-d 00:00:00', strtotime($toDay . ' +2 days'));
-        foreach ($db->all('SELECT staff_id, starts_at, ends_at FROM {bookings} WHERE staff_id IN (' . $in . ') AND (status IN (\'confirmed\', \'done\') OR (status = \'pending\' AND hold_until > ?)) AND id <> ? AND ends_at > ? AND starts_at < ?', [Clock::now(), $exclude, date('Y-m-d H:i:s', strtotime($from . ' -1 day')), $to]) as $b) {
-            $cal['busy'][(int) $b['staff_id']][] = [(string) $b['starts_at'], (string) $b['ends_at']];
+        foreach ($db->all('SELECT b.staff_id, b.starts_at, b.ends_at, COALESCE(s.buffer_min, 0) AS buffer_min FROM {bookings} b LEFT JOIN {booking_services} s ON s.id = b.service_id WHERE b.staff_id IN (' . $in . ') AND (b.status IN (\'confirmed\', \'done\') OR (b.status = \'pending\' AND b.hold_until > ?)) AND b.id <> ? AND b.ends_at > ? AND b.starts_at < ?', [Clock::now(), $exclude, date('Y-m-d H:i:s', strtotime($from . ' -1 day')), $to]) as $b) {
+            $cal['busy'][(int) $b['staff_id']][] = [(string) $b['starts_at'], (string) $b['ends_at'], (int) $b['buffer_min']];
         }
         foreach ($db->all('SELECT staff_id, off_from, off_to FROM {booking_off} WHERE (staff_id IS NULL OR staff_id IN (' . $in . ')) AND off_to > ? AND off_from < ?', [$from, $to]) as $o) {
             foreach ($o['staff_id'] === null ? $ids : [(int) $o['staff_id']] as $id) {

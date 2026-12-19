@@ -29,3 +29,10 @@ check('4.1.2 Preorders::slots – the evening range is offered until midnight, n
 check('4.1.2 Booking::parseHours – the own hours of a person may close at 00:00; a closing before the opening is still refused', [
     Booking::parseHours([5 => '9-12, 18:00-00:00']), Booking::parseHours([5 => '17-9']), Booking::parseHours([5 => '9-9'])],
     [[5 => [['09:00', '12:00'], ['18:00', '24:00']]], null, null]);
+
+/* ---------- 4.1.2: the buffer kept free after a booking is the one of its own service ---------- */
+
+$u6790Busy = fn (int $own, int $duration, int $buffer): array => Booking::free([['08:00', '12:00']], [['2026-12-18 09:00:00', '2026-12-18 10:00:00', $own]], [], $duration, $buffer, 30, '2026-12-18', $u6790Now, 0, 60);
+check('4.1.2 Booking::free – a service without a buffer does not start in the buffer of the booking before it; after a booking without a buffer the next starts at once; the new buffer fits before a booking', [
+    $u6790Busy(30, 30, 0), $u6790Busy(0, 30, 30), $u6790Busy(0, 30, 0)],
+    [['08:00', '08:30', '10:30', '11:00', '11:30'], ['08:00', '10:00', '10:30', '11:00', '11:30'], ['08:00', '08:30', '10:00', '10:30', '11:00', '11:30']]);
