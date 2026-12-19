@@ -177,6 +177,7 @@ trait MediaTools
         if (\Kaleta\Core\Files::stillOnDisk($file['obr_poloha'])) { // 3.50 (N154): the row stays while its file does
             throw new \DomainException('The file could not be removed from the disk, so it stays in Media – the administrator can check the permissions of the media folder or remove it over FTP.');
         }
+        $db->journal?->untracked('media', \Kaleta\Core\AgentJournal::FILE_GONE); // 4.1.5: undo cannot bring the file back
         $db->delete('media', ['ido' => $id]);
 
         return ['deleted' => $id, 'path' => $file['obr_poloha']];

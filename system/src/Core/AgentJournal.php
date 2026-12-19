@@ -18,7 +18,7 @@ namespace Kaleta\Core;
  *  - A write the journal cannot follow (a raw INSERT … SELECT, a statement without a WHERE it can repeat) is recorded as
  *    untracked and named in the result – undo never pretends to be complete when it is not.
  *  - Only content tables are journaled (TABLES); logs, statistics, queues and security tables are not part of a session.
- *    Files uploaded to Media stay on disk; their Media rows go.
+ *    Files uploaded to Media stay on disk; their Media rows go. A file deleted from the disk does not come back, nor does its row.
  *
  * The journal is kept JOURNAL_DAYS days.
  */
@@ -62,6 +62,9 @@ final class AgentJournal
     public const string ADDRESS_TAKEN = 'its address or name is used by another row';
 
     public const string IN_USE = 'other content depends on it, or what it belongs to no longer exists';
+
+    /** The untracked note of a deleted file of Media – its row alone never comes back (4.1.5). */
+    public const string FILE_GONE = 'the file was removed from the disk';
 
     /** @var array<string, list<string>> primary key columns by table */
     private static array $keys = [];
@@ -272,6 +275,7 @@ final class AgentJournal
             $id = $e['tbl'] . '|' . $e['row_key'];
             $rows[$id] ??= ['table' => $e['tbl'], 'key' => (array) json_decode((string) $e['row_key'], true), 'before' => $e['before_row']];
             $rows[$id]['after'] = $e['after_row'];
+            $rows[$id]['tool'] = $e['tool'];
         }
         $result = ['restored' => 0, 'removed' => 0, 'conflicts' => [], 'untracked' => $untracked, 'undone' => false];
         // 3.53 (A4): a restored page, item or news item gets its search text emptied – the job makes it from the restored
@@ -290,6 +294,11 @@ final class AgentJournal
                 return;
             }
             $before = $row['before'] !== null ? self::withoutDerived($row['table'], (array) json_decode((string) $row['before'], true)) : null; // a journal before 3.53 has it
+            if ($row['table'] === 'media' && $before !== null && $current === null && !Files::stillOnDisk((string) ($before['obr_poloha'] ?? ''))) {
+                $result['untracked'][] = 'media: ' . self::FILE_GONE . ' (' . $row['tool'] . ')'; // 4.1.5: Media would list a file that is gone
+
+                return;
+            }
             if ($before === null) {
                 if ($current !== null) {
                     $db->delete($row['table'], $row['key']);
@@ -337,6 +346,7 @@ final class AgentJournal
                 $result['conflicts'][] = ['table' => $row['table'], 'key' => $row['key'], 'reason' => $row['reason']];
             }
         });
+        $result['untracked'] = array_values(array_unique($result['untracked'])); // sessions since 4.1.5 carry the note of a deleted file themselves
         foreach (array_unique($components) as $idm) {
             SearchIndex::componentChanged($db, $idm);
         }

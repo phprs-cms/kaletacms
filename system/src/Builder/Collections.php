@@ -174,13 +174,15 @@ final class Collections
      * refuses it (error 6575, a cascade over more than 30 tables). So the children go first, step by step, in one
      * transaction: the item links to categories, the items in batches, the categories from the deepest level up (each
      * delete cascades only to its texts), then the collection row, whose cascade is left with the templates. As with the
-     * cascade, only the collection row goes into the undo journal of a Claude session (Core\AgentJournal). Returns the
-     * number of deleted collections (0 or 1).
+     * cascade, only the collection row goes into the undo journal of a Claude session (Core\AgentJournal); the rest is named
+     * there as a write undo cannot take back (4.1.5). Returns the number of deleted collections (0 or 1).
      */
     public static function delete(Db $db, int $idk): int
     {
         return $db->transaction(function () use ($db, $idk): int {
             $journal = $db->journal;
+            $lost = $journal === null ? [] : ($db->one('SELECT (SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ?) AS items, (SELECT COUNT(*) FROM {collection_categories} WHERE idk = ?) AS categories,
+                (SELECT COUNT(*) FROM {kolekce_sablony} WHERE idk = ?) + (SELECT COUNT(*) FROM {collection_category_templates} WHERE idk = ?) AS templates', [$idk, $idk, $idk, $idk]) ?? []);
             $db->journal = null; // what the cascade removed was never journaled either
             try {
                 $db->run('DELETE ic FROM {collection_item_categories} ic JOIN {kolekce_polozky} p ON p.idp = ic.idp WHERE p.idk = ?', [$idk]);
@@ -203,6 +205,9 @@ final class Collections
                 }
             } finally {
                 $db->journal = $journal;
+            }
+            if (array_sum($lost) > 0) {
+                $journal?->untracked('kolekce', sprintf('%d items, %d categories and %d extra templates were deleted for good with the collection', $lost['items'], $lost['categories'], $lost['templates']));
             }
 
             return $db->delete('kolekce', ['idk' => $idk]);

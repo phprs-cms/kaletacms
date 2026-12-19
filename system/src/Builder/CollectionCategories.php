@@ -478,6 +478,7 @@ final class CollectionCategories
         if ($db->value('SELECT 1 FROM {collection_categories} WHERE parent_id = ? LIMIT 1', [$id]) !== null) {
             throw new \InvalidArgumentException(t('The category has subcategories – delete them or move them under another category first.'));
         }
+        $db->journal?->untracked('collection_categories', 'the texts of the category and its links to items were deleted for good'); // 4.1.5: they go by the cascade
         $db->delete('collection_categories', ['id' => $id]);
     }
 
