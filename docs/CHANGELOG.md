@@ -16,7 +16,9 @@ high finding, six medium ones and a number of small ones, all fixed here. No mig
    of a form, nobody got the message. The others now get it; the refused address is named in Settings → Mail and System status
    warns for seven days. A long list of recipients is also kept whole for later attempts.
 2. **A form sent twice is one enquiry.** A double click stored the enquiry and sent every e-mail twice. The same message from
-   the same page within ten minutes now gets the thank-you again and nothing else happens.
+   the same page within ten minutes now gets the thank-you again and nothing else happens. Answers without a contact, a file
+   or a longer text (a poll) are all kept: they may come from two people in one office. A choice written as a number
+   ("1" to "5") is no longer refused.
 3. A customer is asked for a testimonial once, also when two colleagues click at the same moment.
 
 **Bookings and pre-orders**

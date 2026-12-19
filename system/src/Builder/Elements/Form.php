@@ -487,7 +487,7 @@ final class Form extends Element
     /** @return list<string> options of a select or radio buttons */
     public static function options(array $field): array
     {
-        return array_keys(self::optionPrices($field));
+        return array_map(strval(...), array_keys(self::optionPrices($field))); // PHP turns the key "5" into a number, the answer is text
     }
 
     /**

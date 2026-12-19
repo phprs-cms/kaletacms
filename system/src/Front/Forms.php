@@ -26,6 +26,9 @@ final class Forms
     /** 4.1.2: for how many minutes the same submission counts as one sent twice. */
     private const int REPEAT_MINUTES = 10;
 
+    /** 4.1.2: from how many written characters (a name and a sentence) a submission without a contact is told from another person's. */
+    private const int REPEAT_TEXT = 20;
+
     /**
      * Where a lead came from (2.3): the first page of the visit, its campaign and the site that sent the visitor. The cookie
      * bar fills these fields only when the visitor allowed marketing (views/front/cookies.php); otherwise they stay empty.
@@ -70,11 +73,14 @@ final class Forms
         // 3.47: empty=1 – a required field was left out (a file field then says so, not that the file was refused)
         $redirectUri = fn (string $result, int $field = -1, bool $empty = false): Response => Response::redirect($back . '?form=' . rawurlencode($element['id']) . '&result=' . $result . ($field >= 0 ? '&field=' . $field : '') . ($empty ? '&empty=1' : '') . '#' . Form::anchor($element), 303);
 
+        $submission = $this->submission($element, $source, $back);
+        if ($submission === '') { // nothing tells the same person from another one
+            return $this->accept(new Antispam($this->app->db(), $this->app->settings()), $element, $source, $back, '', $redirectUri);
+        }
         // 4.1.2: a double click or a POST the browser repeats is one message – the second request waits for the first and gets its
         // thank-you. The lock spans the whole work, so neither the captcha (a token works once) nor a full event refuses it
         $db = $this->app->db();
         $antispam = new Antispam($db, $this->app->settings());
-        $submission = $this->submission($source, (string) $element['id'], $back);
         $lock = $db->lockName('form', $submission);
         $locked = (int) $db->value('SELECT GET_LOCK(?, 10)', [$lock]) === 1; // not free in 10 s: rather a message twice than one lost
         try {
@@ -90,15 +96,42 @@ final class Forms
     /**
      * 4.1.2: what makes two requests the same submission – the form as the page gave it, the visitor's address, every field
      * as sent and the content of the files. Anything different is another message. Stored only as a hash (Antispam::write).
+     * '' = it cannot be told: two people in one office get the same page from the cache, so the same choice or a short "Great"
+     * is no repeat. Only a contact, a file or a sentence (REPEAT_TEXT characters) is – rather a message twice than one lost.
+     *
+     * @param array<string, mixed> $element
      */
-    private function submission(string $source, string $elementId, string $back): string
+    private function submission(array $element, string $source, string $back): string
     {
         $r = $this->app->request;
+        $personal = false;
+        $written = '';
+        foreach ($element['obsah']['pole'] as $i => $field) {
+            $sent = trim($r->post('p' . $i));
+            $personal = $personal || match ($field['typ']) {
+                'email', 'tel' => $sent !== '',
+                'soubor' => is_uploaded_file((string) (is_string($_FILES['p' . $i]['tmp_name'] ?? null) ? $_FILES['p' . $i]['tmp_name'] : '')),
+                default => false,
+            };
+            $written .= in_array($field['typ'], ['text', 'textarea'], true) ? $sent : '';
+        }
+        if (!$personal && mb_strlen($written) < self::REPEAT_TEXT) {
+            return '';
+        }
+        $visitor = \Kaleta\Core\Firewall::visitorIp($r->serverValues(), $this->app->settings()->get('firewall_proxy')); // behind Cloudflare not the proxy
         $fields = array_filter($_POST, fn (int|string $name): bool => preg_match('/^(p\d+|as_cas|as_podpis|ka_news|ka_pool)$/D', (string) $name) === 1, ARRAY_FILTER_USE_KEY);
         $files = array_map(fn (mixed $f): array => is_array($f) && is_string($f['tmp_name'] ?? null)
             ? [$f['name'] ?? '', $f['error'] ?? 0, is_uploaded_file($f['tmp_name']) ? (string) @hash_file('sha256', $f['tmp_name']) : ''] : [], $_FILES);
 
-        return hash('sha256', serialize([$source, $elementId, $back, $r->ip(), $fields, $files]));
+        return hash('sha256', serialize([$source, (string) $element['id'], $back, $visitor, $fields, $files]));
+    }
+
+    /** Remembers the stored submission, so that its repeat is recognised. */
+    private function arrived(Antispam $antispam, string $submission): void
+    {
+        if ($submission !== '') {
+            $antispam->write($submission, 'form_sent', 0);
+        }
     }
 
     /**
@@ -142,13 +175,13 @@ final class Forms
             } catch (\RuntimeException) {
                 return $redirectUri('ulozeni');
             }
-            $antispam->write($submission, 'form_sent', 0);
+            $this->arrived($antispam, $submission);
             \Kaleta\Core\EnquiryDelivery::enquiryReceived($this->app, 0, $source, (string) $element['obsah']['nazev'], '', $email, $back, \Kaleta\Core\EnquiryDelivery::fields($data, $types), true);
 
             return $this->finish($element, $email, $redirectUri);
         }
 
-        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, function () use ($antispam, $submission): void { $antispam->write($submission, 'form_sent', 0); }, $redirectUri);
+        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, function () use ($antispam, $submission): void { $this->arrived($antispam, $submission); }, $redirectUri);
     }
 
     /**

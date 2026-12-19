@@ -126,7 +126,8 @@ abstract class SettingsForm extends Module
             'tasksToken' => $settings->get('tasks_token'),
             'errorLog' => $tab === 'health' ? self::readFileTail(\Kaleta\Core\ErrorLog::file(), 40) : [],
             'domainWatch' => in_array($tab, ['health', 'mail'], true) ? \Kaleta\Core\DomainWatch::cached($settings) : null, // Mail (3.9): the SPF and DKIM of the chosen service
-            'mail' => $tab === 'mail' ? $this->db->all('SELECT komu, predmet, vytvoreno, odeslano, pokusu, dalsi_pokus, chyba FROM {posta} ORDER BY idp DESC LIMIT 30') : [],
+            'mail' => $tab === 'mail' ? $this->db->all("SELECT komu, predmet, vytvoreno, odeslano, pokusu, dalsi_pokus, chyba FROM {posta}
+                ORDER BY (odeslano IS NOT NULL AND chyba <> '' AND vytvoreno > ?) DESC, idp DESC LIMIT 30", [\Kaleta\Core\Clock::at('-7 days')]) : [], // 4.1.2: first those System status warns about (Mail::partlyRefused)
             'webhookSecret' => $tab === 'webhooks' ? \Kaleta\Core\Webhook::secret($settings) : '',
             'deliveries' => $tab === 'webhooks' ? $this->db->all('SELECT id, event, url, attempts, status, error, created, next_attempt, delivered, body IS NOT NULL AS resendable FROM {webhook_deliveries} ORDER BY id DESC LIMIT 30') : [],
             'enabledExtensions' => Extensions::enabled($settings),

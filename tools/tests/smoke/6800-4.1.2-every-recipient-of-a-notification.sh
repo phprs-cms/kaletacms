@@ -15,5 +15,8 @@ check "4.1.2: the mail log names the refused address and the server's answer at 
 expect "4.1.2: the living address got the message once, nothing waits for another attempt; System status warns about it" \
   "$(t6800_rcpt info@t6800.example)|$(sq "SELECT CONCAT(odeslano IS NOT NULL, '|', telo IS NULL, '|', dalsi_pokus IS NULL, '|', chyba LIKE 'odmitnout.byvaly@t6800.example – %550 5.1.1%') FROM ka_posta WHERE predmet = 'T6800 refused'")|$T6800_BEFORE|$(t6800_health)" \
   "info@t6800.example|1|1|1|1|silent|warned"
+# the log shows 30 messages – the one System status speaks of is among them also after 30 later ones
+sq "INSERT INTO ka_posta (komu, predmet, vytvoreno, odeslano) VALUES $(php -r 'echo implode(", ", array_fill(0, 31, "(\x27later@t6800.example\x27, \x27T6800 later\x27, \x27$argv[1]\x27, \x27$argv[1]\x27)"));' -- "$(site_time)")" > /dev/null
+check "4.1.2: the refused address stays in the mail log for as long as System status warns" 200 "/admin.php?module=settings&tab=mail" "odmitnout.byvaly@t6800.example – "
 sq "DELETE FROM ka_posta WHERE predmet LIKE 'T6800 %'" > /dev/null
 setting mail_from "$T6800_FROM"
