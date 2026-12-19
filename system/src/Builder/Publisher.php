@@ -53,6 +53,9 @@ final class Publisher
         $everyForm = $app !== null && self::everyFormIsApplication($app, $row); // 4.1.2 (N172)
         if ($everyForm) {
             $holding = self::applicationFormComponents($app->db(), true);
+            if (isset($row['idm'])) {
+                $published ??= $new; // never published: the site shows the draft already (shownComponents), publishing it changes nothing
+            }
             [$published, $new] = [ApplicationForms::asApplicationForms($published, $holding), ApplicationForms::asApplicationForms($new, $holding)];
         }
         if (ApplicationForms::droppedApplicationForms($published, $new) !== []) {

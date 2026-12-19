@@ -347,7 +347,7 @@ trait BuilderTools
         };
 
         $need($auth->hasAppearanceArea() && $auth->canPublish(), 'Components can be deleted only by an administrator, or an editor with the Appearance area.'); // 3.22 (C9)
-        \Kaleta\Builder\Publisher::guardRemoval($db->value('SELECT stavba FROM {komponenty} WHERE idm = ?', [$id]), $this->app, row: ['idm' => $id]); // 3.50.1: an application form needs the section
+        \Kaleta\Builder\Publisher::guardRemoval($db->value('SELECT COALESCE(stavba, stavba_koncept) FROM {komponenty} WHERE idm = ?', [$id]), $this->app, row: ['idm' => $id]); // 3.50.1: an application form needs the section
         $need($db->delete('komponenty', ['idm' => $id]) > 0, 'The component does not exist. Use list_components.');
         \Kaleta\Core\SearchIndex::componentChanged($db, $id);
         \Kaleta\Core\PageCache::clear();

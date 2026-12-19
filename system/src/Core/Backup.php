@@ -139,15 +139,24 @@ final class Backup
         umask($old);
         clearstatcache(true, $path);
         $user = @fileowner($path); // the user PHP runs as – it has just made the file
-        $owner = @fileowner(KALETA_ROOT);
         if (!$made || $user === false) {
             return;
         }
-        $foreign = $owner !== false && $owner !== $user;
+        $owner = self::reader($user, @fileowner(KALETA_ROOT));
+        $foreign = $owner !== $user;
         $group = @filegroup($foreign ? KALETA_ROOT : $folder);
         $grouped = !($alone && !$foreign) && $group !== false && (@filegroup($path) === $group || @chgrp($path, $group));
         clearstatcache(true, $path);
-        @chmod($path, self::closedMode($user, $owner === false ? $user : $owner, $alone, $grouped && @filegroup($path) === $group && (!$foreign || self::inGroup($owner, $group)), 0666 & ~$old));
+        @chmod($path, self::closedMode($user, $owner, $alone, $grouped && @filegroup($path) === $group && (!$foreign || self::inGroup($owner, $group)), 0666 & ~$old));
+    }
+
+    /**
+     * 4.1.2 (I57, pure): the account besides PHP's that must be able to read a backup – the owner of Kaleta's files. Root
+     * reads every file anyway, so code deployed as root (a VPS, a container) asks for nothing: then it is PHP's own account.
+     */
+    public static function reader(int $user, int|false $owner): int
+    {
+        return $owner === false || $owner === 0 ? $user : $owner;
     }
 
     /**

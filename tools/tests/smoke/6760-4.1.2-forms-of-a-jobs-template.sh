@@ -32,6 +32,14 @@ expect "4.1.2 N172: nor swap the component with the form for another one" \
 expect "4.1.2 N172: nor delete it – the inner and the outer component stay; the one placed nowhere is deleted" \
   "$(mcp_result "$R6760_TOKEN" delete_component "{\"id\":$R6760_INNER}" | grep -c 'can remove a job application form')|$(mcp_result "$R6760_TOKEN" delete_component "{\"id\":$R6760_OUTER}" | grep -c 'can remove a job application form')|$(mcp_result "$R6760_TOKEN" delete_component "{\"id\":$R6760_OTHER}" | grep -c '"deleted"')|$(sq "SELECT COUNT(*) FROM ka_komponenty WHERE nazev LIKE 'r6760-%'")" "1|1|1|2"
 
+# a component nobody has published yet: the site shows its draft, so the draft holds the live application form
+R6760_FRESH=$(sq "INSERT INTO ka_komponenty (nazev, vlastnosti, stavba, stavba_koncept) VALUES ('r6760-fresh', '[]', NULL, '$(r6760_form f6762 hr@example.com)'); SELECT LAST_INSERT_ID();")
+sq "UPDATE ka_kolekce SET stavba = JSON_ARRAY_APPEND(stavba, '\$.deti', JSON_OBJECT('id', 'p6762', 'typ', 'komponenta', 'obsah', JSON_OBJECT('komponenta', '$R6760_FRESH'))) WHERE idk = $R6760_JOBS" > /dev/null
+R6760_GONE=$(mcp_result "$R6760_TOKEN" delete_component "{\"id\":$R6760_FRESH}" | grep -c 'can remove a job application form' || true)
+mcp_result "$R6760_TOKEN" publish_build "{\"component\":$R6760_FRESH}" > /dev/null
+expect "4.1.2 N172: a never published component cannot be deleted either; publishing it unchanged passes" "$R6760_GONE|$(r6760_to "$R6760_FRESH")" "1|hr@example.com"
+sq "DELETE FROM ka_stavba_revize WHERE cast = 'komponenta:${R6760_FRESH:-0}'; DELETE FROM ka_komponenty WHERE idm = ${R6760_FRESH:-0}" > /dev/null
+
 # with the feature off the form sends an ordinary enquiry; with the section (an administrator) nothing is locked
 features -applications
 mcp_result "$R6760_TOKEN" save_build "{\"component\":$R6760_INNER,\"publish\":true,\"build\":$(r6760_form f6760 office@example.com)}" > /dev/null

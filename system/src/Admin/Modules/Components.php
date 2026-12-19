@@ -82,7 +82,7 @@ final class Components extends Module
         if ($this->request->isPost()) {
             $id = $this->request->postInt('idm');
             try { // 3.50.1: a component holding a published application form is removed only by someone with Applications
-                \Kaleta\Builder\Publisher::guardRemoval($this->db->value('SELECT stavba FROM {komponenty} WHERE idm = ?', [$id]), $this->app, row: ['idm' => $id]);
+                \Kaleta\Builder\Publisher::guardRemoval($this->db->value('SELECT COALESCE(stavba, stavba_koncept) FROM {komponenty} WHERE idm = ?', [$id]), $this->app, row: ['idm' => $id]);
             } catch (\DomainException) {
                 return $this->back('Only a user who may open Applications can remove a job application form – nothing was deleted.', '', [], 'chyba');
             }
