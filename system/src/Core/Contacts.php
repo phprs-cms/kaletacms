@@ -667,7 +667,7 @@ final class Contacts
      * Merges contact $from into $into – a person's decision, never Kaleta's (two different addresses are merged only here):
      * the enquiries, bookings, subscription, activities, the team's comments and tasks, the notifications and (3.31) the deals of $from move to
      * $into; $into keeps its address and fills its empty name, phone, company, responsible person and language from $from,
-     * the summaries are joined, the first and last activity span both. $from is deleted; a note on $into keeps the history
+     * and (4.1.2) an address and a price list it has none of; the summaries are joined, the first and last activity span both. $from is deleted; a note on $into keeps the history
      * (which contact and address were merged, by whom). Returns what moved.
      *
      * @param int $byUserId who merges (the author of the note; 0 = Kaleta itself)
@@ -727,6 +727,21 @@ final class Contacts
             if ($a['owner_id'] === null && $b['owner_id'] !== null) {
                 $fill['owner_id'] = $b['owner_id'];
             }
+            // 4.1.2: the price list agreed with the customer, and the only address (without it the next enquiry makes the duplicate
+            // again) with the mark that a Claude connection wrote it. SELECT *: a column may come with a later migration
+            $row = fn (int $id): array => $db->one('SELECT * FROM {contacts} WHERE id = ?', [$id]) ?? [];
+            [$kept, $gone] = [$row($a['id']), $row($b['id'])];
+            if ($a['email_norm'] === null && $b['email_norm'] !== null) {
+                $fill += array_intersect_key($gone, array_flip(['email', 'email_norm', 'email_by_agent_at']));
+            }
+            $otherList = null;
+            if (isset($gone['price_list_id'])) {
+                if (!isset($kept['price_list_id'])) {
+                    $fill['price_list_id'] = (int) $gone['price_list_id'];
+                } elseif ((int) $kept['price_list_id'] !== (int) $gone['price_list_id']) {
+                    $otherList = Prices::priceList($db, (int) $gone['price_list_id']);
+                }
+            }
             if ($b['summary'] !== '') {
                 $fill['summary'] = mb_substr(trim($a['summary'] !== '' ? $a['summary'] . "\n\n" . $b['summary'] : $b['summary']), 0, self::MAX_TEXT);
             }
@@ -738,6 +753,9 @@ final class Contacts
             if (($merged = PersonalData::normalise((string) $b['email'])) !== null) {
                 // 3.35 review L5: the stable marker of a merge note – a personal-data request finds it in any language
                 $db->run('UPDATE {contact_activities} SET merged_email = ? WHERE id = ?', [$merged, $note]);
+            }
+            if ($otherList !== null) {
+                self::insertActivity($db, $a['id'], 'note', t('The merged contact had another price list (%s) – this contact keeps its own.', $otherList['name']), $user, Clock::now());
             }
 
             return $moved;
