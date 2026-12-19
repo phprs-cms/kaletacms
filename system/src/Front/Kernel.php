@@ -1128,13 +1128,10 @@ final class Kernel
         [$k->item, $k->editor, $k->itemPage] = [null, false, null];
 
         // description and image for search engines and sharing: the item's first longer text and first image
-        $description = '';
+        $description = \Kaleta\Core\ItemDescription::derived($collection['pole'], $item['data'] ?? []);
         $image = '';
         foreach ($collection['pole'] as $field) {
             $h = (string) ($item['data'][$field['klic']] ?? '');
-            if ($description === '' && in_array($field['typ'], ['radky', 'html'], true) && $h !== '') {
-                $description = plain_text($h, 300);
-            }
             if ($image === '' && $field['typ'] === 'obrazek' && $h !== '') {
                 $image = preg_match('#^https?://#', $h) ? $h : $this->app->request->origin() . $this->app->url(ltrim($h, '/'));
             }

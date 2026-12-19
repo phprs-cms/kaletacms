@@ -513,7 +513,7 @@ final class Tools
 
         return $this->describeTarget($target) + ['stav' => $publish ? 'publikováno' : 'koncept – na webu se ukáže po publikování', 'prvku' => $this->countElements($build['deti']),
             'chyby' => $errors, 'nahled' => $publish ? $this->targetUrl($target) : $this->targetPreviewUrl($target, 60),
-            'stavitel' => $this->app->request->origin() . $this->app->url('admin.php?' . $params)] + $this->checkTarget($target, $build)
+            'stavitel' => $this->app->request->origin() . $this->app->url('admin.php?' . $params)] + ($publish ? $this->stillHidden($target) : []) + $this->checkTarget($target, $build)
             // 3.56 (C1): what the sanitizer removed without refusing it; a value may echo imported text (a restored version, a library section)
             + (($removed = \Kaleta\Builder\Dropped::result($dropped)) !== [] ? $removed + Untrusted::mark(['dropped']) : []);
     }

@@ -205,7 +205,7 @@ trait BuilderTools
         }
         $this->publishTarget($target);
 
-        return $this->describeTarget($target) + ['stav' => 'publikováno', 'adresa' => $this->targetUrl($target)]
+        return $this->describeTarget($target) + ['stav' => 'publikováno', 'adresa' => $this->targetUrl($target)] + $this->stillHidden($target)
             + $this->checkTarget($target, Build::fromJson($target['koncept'] ?? $target['stavba']));
     }
 
@@ -687,6 +687,18 @@ trait BuilderTools
         if (!empty($a['publikovat']) && !$this->app->auth()->canPublish()) {
             throw new \DomainException('Publishing needs an editor or an administrator and a connection with full access. Save the build without publish – it stays a draft for the user to publish.');
         }
+    }
+
+    /**
+     * 4.1.3: publishing a build does not show a hidden page – the answer says so, or the address would look live.
+     *
+     * @param array<string, mixed> $target
+     * @return array<string, mixed>
+     */
+    private function stillHidden(array $target): array
+    {
+        return $target['druh'] === 'stranka' && !$target['radek']['zobrazit']
+            ? ['zobrazit' => false, 'zprava' => 'The build is published, but the page is still hidden and visitors get a 404 – show it only when the owner asks.'] : [];
     }
 
     private function publishTarget(array $target): void
