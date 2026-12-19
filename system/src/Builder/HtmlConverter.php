@@ -357,8 +357,12 @@ final class HtmlConverter
     private function nameIconLinks(Element $root): void
     {
         foreach ($root->querySelectorAll('a[href]') as $link) {
-            if ($link->closest('svg') !== null || !$this->isIconLink($link) || (str_starts_with((string) $link->getAttribute('href'), '#') && $link->closest('h1, h2, h3, h4, h5, h6') !== null)) {
+            if ($link->closest('svg') !== null || !$this->isIconLink($link)) {
                 continue;
+            }
+            $heading = $link->closest('h1, h2, h3, h4, h5, h6');
+            if ($heading !== null && (str_starts_with((string) $link->getAttribute('href'), '#') || self::textOutsideDrawings($heading) !== '')) {
+                continue; // a permalink or an icon beside the words of a heading: its name would join them
             }
             foreach ([$link->getAttribute('aria-label'), $link->getAttribute('title'), $link->querySelector('svg title')?->textContent] as $name) {
                 if (($name = self::oneLine((string) $name)) !== '') {
@@ -367,6 +371,17 @@ final class HtmlConverter
                 }
             }
         }
+    }
+
+    /** What a reader sees of an element's text: the title inside a drawing is not a part of it. */
+    private static function textOutsideDrawings(Element $element): string
+    {
+        $copy = $element->cloneNode(true);
+        foreach (iterator_to_array($copy->querySelectorAll('svg')) as $drawing) {
+            $drawing->remove();
+        }
+
+        return self::oneLine((string) $copy->textContent);
     }
 
     /** @return list<array<string, mixed>> one element, several elements (an unwrapped wrapper) or nothing */

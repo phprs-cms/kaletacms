@@ -457,6 +457,9 @@ final class Check
                 $item['data'] = json_decode((string) $item['data'], true) ?: [];
                 unset($item['idp']); // without it Calendar::values() does not count the registrations, a query per event on every save
                 $values = Collections::values($collection, $item, static fn (string $path): string => $path, $db);
+                if (isset($values['event_status']) && Collections::anyFilled(['places_left'], $values)) {
+                    $values['event_status'] = ['?', 'text']; // whether the event is full is not known here, so nothing is said about it
+                }
 
                 return array_combine(array_keys($values), array_map(static fn (string $key): array => [Collections::anyFilled([$key], $values) ? '1' : '', 'text'], array_map(strval(...), array_keys($values))));
             }, $db->all('SELECT * FROM {kolekce_polozky} WHERE idk = ? AND zobrazit = 1 AND smazano IS NULL ORDER BY idp LIMIT ' . Collections::MAX_ITEMS, [(int) $collection['idk']]));

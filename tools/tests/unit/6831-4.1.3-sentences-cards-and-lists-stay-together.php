@@ -88,3 +88,8 @@ check('4.1.3: an icon written as a word (Material Symbols) beside one label is s
     $c6831('<a href="/z"><i class="material-symbols-outlined">phone</i><span>Call</span></a>'),
     $c6831('<a class="cta" href="/z"><span class="material-symbols-rounded">arrow_forward</span><span>Next</span></a>'),
 ], ['tlacitko(/z):phone Call', 'tlacitko(/z):arrow_forward Next']);
+check('4.1.3: an icon link beside the words of a heading does not join its name to them, whatever its address; alone in a heading it is the heading', [
+    $c6831('<h2>Our services <a href="https://o.example/page/#services" title="Permalink"><svg><title>Link</title></svg></a></h2>'),
+    $c6831('<h3><a href="/service" title="Service"><svg></svg></a>Service</h3>'),
+    str_contains($c6831('<h3><a href="/service" title="Our service"><svg></svg></a></h3>'), 'Our service'),
+], ['nadpis:Our services <a href="https://o.example/page/#services" title="Permalink"></a>', 'nadpis:<a href="/service" title="Service"></a>Service', true]);

@@ -53,3 +53,4 @@ $u6843Events = Collections::bySlug($u6843Db, 'events');
 $u6843Before = $u6843Db->queryCount;
 $u6843Found = $u6843Counts([$u6843Text('<p>Price: {{price}}</p>'), $u6843Text('<p>Places: {{places_left}}</p>')], $u6843Events);
 check('4.1.3: labels of 20 events are checked without a query per event', [$u6843Found, $u6843Db->queryCount - $u6843Before < 10], [[20], true]);
+check('4.1.3: whether an event with a capacity is full is not counted here, so its {{event_status}} is not called empty', $u6843Counts([$u6843Text('<p>Status: {{event_status}}</p>')], $u6843Events), []);
