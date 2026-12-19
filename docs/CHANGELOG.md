@@ -4,6 +4,61 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.2 – security and reliability (19 December 2026)
+
+The result of an audit of everything new since 4.0.11 and of bookings, enquiries, sales and access rights: no critical or
+high finding, six medium ones and a number of small ones, all fixed here. No migration (**database 149**); the minimum stays
+**PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; three answers are stricter – see 12, 13 and 14.
+
+**Enquiries and mail**
+
+1. **One dead address no longer stops a notification for everyone.** When the mail server refused one of several recipients
+   of a form, nobody got the message. The others now get it; the refused address is named in Settings → Mail and System status
+   warns for seven days. A long list of recipients is also kept whole for later attempts.
+2. **A form sent twice is one enquiry.** A double click stored the enquiry and sent every e-mail twice. The same message from
+   the same page within ten minutes now gets the thank-you again and nothing else happens.
+3. A customer is asked for a testimonial once, also when two colleagues click at the same moment.
+
+**Bookings and pre-orders**
+
+4. **Pre-orders: a hand-out marked by mistake can be taken back.** The order returns to ready for pickup, its payment leaves
+   the totals of the day and the history keeps both steps. "Not collected" can be taken back until the pickup time is over.
+5. **The time kept free after an appointment is really kept free**, also when the next customer books a service without one.
+6. **A Booking element fixed to a person or service that was switched off** offered times and refused every booking. It now says
+   that there are no free times, and the check of the page tells the owner why.
+7. **Hours that close at midnight or later** ("17:00–01:00", "11:00–00:00") gave no evening pickup times, no booking times and
+   "Closed now" in the evening. They now count until the end of the day.
+8. Accepting a booking request can no longer collide with a booking made at that very moment, and an appointment confirmed
+   shortly before it starts gets no second e-mail as a reminder.
+9. The pre-order limits per internet address and per e-mail hold also for orders sent at the same moment. Behind
+   Cloudflare pre-orders and bookings count the visitor, not the address of the proxy, which many visitors share.
+
+**Customers and quotes**
+
+10. **A product variant without a price never takes the price of another product's variant with the same code** ("M", "100W").
+    A code that several products share no longer names a product by itself: in the editor pick the product from the list, in a
+    CSV file fill in the code of the product too.
+11. **A revision of an expired quote gets a fresh validity**, and a quote whose validity has passed is not sent. Merging two
+    contacts keeps the price list agreed with the customer and their only e-mail address, and an enquiry gets one open deal
+    also when two people create it at once.
+
+**Access and security**
+
+12. **`find_claims` needs the right to Business details**, as its screen does. Until now any connected account of the team could
+    read sentences from unpublished news and hidden pages with it.
+13. `update_settings` refuses a shorter `cookies_log_months`: it deletes records of consent, so an administrator confirms it in
+    the administration. `delete_enquiry` also clears the enquiry's deliveries still waiting for a webhook or a connector.
+14. Claude can always pause a newsletter that is being sent, also over the limit of changes. The change log calls it
+    `stop_newsletter`.
+15. **The form on the item template of a jobs collection** is protected like the other job application forms: without the right
+    to Applications nobody changes who receives them.
+16. Internal files opened from a link on another site ask first, like CVs. The palette forgets the recently opened records at
+    the sign-out; the list is now kept for one browser tab.
+17. New backups are readable by the site only, not by other accounts of the server. Where PHP runs as another user than the
+    hosting account, the backup stays readable over FTP – the way back when the administration is down.
+18. A download from an off-site FTP storage stops once it passes its limit. `install.sql` of an add-on may hold only plain
+    `CREATE TABLE` statements with the options listed in [EXTENSIONS.md](EXTENSIONS.md).
+
 ## 4.1.1 – pre-orders can be set up before opening, and a new e-mail goes out at once (18 December 2026)
 
 No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** unchanged.
