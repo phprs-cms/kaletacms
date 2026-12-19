@@ -167,7 +167,8 @@ final class Preorders
     /* ---------- days and slots (pure) ---------- */
 
     /**
-     * The slot starts of one day: every $minutes from each opening while the whole slot fits before the closing.
+     * The slot starts of one day: every $minutes from each opening while the whole slot fits before the closing
+     * (hours past midnight end with the day, Hours::closing).
      *
      * @param list<array{0: string, 1: string}> $ranges [opens, closes] "HH:MM"
      * @return list<string> "HH:MM"
@@ -178,7 +179,7 @@ final class Preorders
         $out = [];
         foreach ($ranges as [$from, $to]) {
             $start = self::minute($from);
-            $end = self::minute($to === '00:00' ? '24:00' : $to);
+            $end = self::minute(Hours::closing($from, $to));
             for ($m = $start; $m + $minutes <= $end; $m += $minutes) {
                 $out[] = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
             }

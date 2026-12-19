@@ -198,6 +198,16 @@ final class Hours
     }
 
     /**
+     * 4.1.2: the closing of a range within its own day. Hours that close at midnight ("17:00-00:00") or after it
+     * ("17:00-01:00") run until the end of the day they opened on, "24:00" – the one rule of the open-now status, the
+     * booking times and the pickup slots, so nothing is ever offered on the day after. The text of the hours stays as written.
+     */
+    public static function closing(string $opens, string $closes): string
+    {
+        return $closes <= $opens || $closes > '24:00' ? '24:00' : $closes;
+    }
+
+    /**
      * Open now? Until when, or when it opens next (within two weeks).
      *
      * @param array<string, list<array{0: string, 1: string}>> $week
@@ -209,6 +219,7 @@ final class Hours
         $today = self::day($week, $exceptions, $now);
         $time = $now->format('H:i');
         foreach ($today['ranges'] as [$opens, $closes]) {
+            $closes = self::closing($opens, $closes);
             if ($time >= $opens && $time < $closes) {
                 return ['open' => true, 'until' => $closes, 'next' => null, 'exception' => $today['exception']];
             }

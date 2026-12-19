@@ -201,7 +201,8 @@ final class Booking
             if ($ranges === null) {
                 return null;
             }
-            foreach ($ranges as [$from, $to]) {
+            foreach ($ranges as $i => [$from, $to]) {
+                $ranges[$i][1] = $to = $to === '00:00' ? '24:00' : $to; // 4.1.2: "18:00-00:00" is until midnight
                 if ($to <= $from) {
                     return null;
                 }
@@ -518,6 +519,7 @@ final class Booking
         $out = [];
         foreach ($ranges as [$from, $to]) {
             $rangeStart = $at($day . ' ' . $from);
+            $to = Hours::closing($from, $to);
             $rangeEnd = $to === '24:00' ? $at($day . ' 00:00')->modify('+1 day') : $at($day . ' ' . $to);
             for ($t = $rangeStart; $t->modify('+' . $durationMin . ' minutes') <= $rangeEnd; $t = $t->modify('+' . $stepMin . ' minutes')) {
                 if ($t < $earliest) {
