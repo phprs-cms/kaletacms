@@ -794,6 +794,7 @@ final class Settings
             // the old news URLs keep redirecting to the new ones (Core\Routes::internalPath)
             $this->set('news_slug_previous', Routes::rememberSlug($this->get('news_slug_previous'), $old, $value));
         }
+        $subscribersTo = in_array($key, ['newsletter_service', 'newsletter_list', 'newsletter_webhook'], true) ? Newsletter::target($this) : null;
         $this->db->run(
             'INSERT INTO {nastaveni} (promenna, hodnota) VALUES (?, ?) ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)',
             [$key, $value],
@@ -801,6 +802,9 @@ final class Settings
         if ($this->values !== null) {
             $this->values[$key] = $value;
             $this->lazyRead[$key] = true;
+        }
+        if ($subscribersTo !== null && !in_array(Newsletter::target($this), ['', $subscribersTo], true)) {
+            Newsletter::targetChanged($this->db); // 4.1.5: the new list has none of them yet
         }
         if ($key === 'news_slug' || $key === 'news_slug_previous') {
             Routes::setNewsSlug(null); // read again (and checked) on the next use

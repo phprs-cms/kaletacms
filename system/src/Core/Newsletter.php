@@ -72,6 +72,23 @@ final class Newsletter
     }
 
     /**
+     * 4.1.5: another service, list or webhook address (Settings::set) – it has none of the subscribers the old one got, so
+     * they are unsent again and "Send all confirmed subscribers" sends them. Nothing goes out by itself.
+     */
+    public static function targetChanged(Db $db): void
+    {
+        $db->run("UPDATE {odberatele} SET sync = '', sync_chyba = '' WHERE sync = 'ok'");
+    }
+
+    /** Where the subscribers go – the service with its list, or with its address for the webhook; '' without a service. */
+    public static function target(Settings $s): string
+    {
+        $service = $s->get('newsletter_service');
+
+        return $service === '' ? '' : $service . ' ' . $s->get($service === 'webhook' ? 'newsletter_webhook' : 'newsletter_list');
+    }
+
+    /**
      * Retry abandoned tasks right away – 3.46.1 (re-audit L5): not the rows a restore stopped (RestoreLedger::STOPPED): they are
      * the backup's queue, which went out before or was replaced since.
      */
