@@ -94,7 +94,8 @@ export default async (t) => {
     // the stored id the site does not have: after a reload it is shown, marked, and still saved as it was
     await visit('/admin.php?module=pages&action=builder&id=1');
     await page.waitForTimeout(1500);
-    await canvas().locator('.ka-rezervace').last().click({ position: { x: 6, y: 6 } });
+    // 4.1.2: fixed to a person the site lacks, the element shows "no free times" instead of a form it would refuse
+    await canvas().locator('.ka-rezervace-prazdne').last().click({ position: { x: 6, y: 6 } });
     await page.getByRole('tab', { name: 'Content' }).first().click().catch(() => {});
     await choice('Person').waitFor();
     const shown = (await choice('Person').locator('select option:checked').textContent()).trim();
