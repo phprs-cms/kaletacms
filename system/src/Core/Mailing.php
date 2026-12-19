@@ -389,10 +389,17 @@ final class Mailing
         return (bool) $db->value('SELECT 1 FROM {newsletter_queue} WHERE newsletter_id = ? AND sent_at IS NOT NULL LIMIT 1', [$id]);
     }
 
-    /** A scheduled newsletter goes back to the drafts. */
+    /**
+     * A scheduled newsletter goes back to the drafts. 4.1.5: one that started in the meantime (cron met the click) is refused
+     * in words – its author must not believe it stopped; a draft (the second click of a double click) is left as it is.
+     */
     public static function unschedule(App $app, int $id): void
     {
         $app->db()->run("UPDATE {newsletters} SET status = 'draft', scheduled_at = NULL WHERE id = ? AND status = 'scheduled'", [$id]);
+        $n = self::byId($app->db(), $id) ?? throw new \InvalidArgumentException('The newsletter does not exist.');
+        if ($n['status'] !== 'draft') {
+            throw new \DomainException(in_array($n['status'], ['sending', 'paused'], true) ? 'The newsletter has already started – pause or cancel it.' : 'The newsletter has already been sent.');
+        }
     }
 
     /**

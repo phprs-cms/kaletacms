@@ -173,6 +173,7 @@ final class Newsletters extends Module
             match ($what) {
                 'pause' => Mailing::pause($this->app, $id),
                 'resume' => Mailing::resume($this->app, $id),
+                'unschedule' => Mailing::unschedule($this->app, $id),
                 default => Mailing::cancel($this->app, $id),
             };
         } catch (\InvalidArgumentException | \DomainException $e) {
@@ -184,11 +185,7 @@ final class Newsletters extends Module
 
     protected function actionUnschedule(): Response
     {
-        if ($this->request->isPost() && $this->app->auth()->canPublish()) {
-            Mailing::unschedule($this->app, $this->request->postInt('id'));
-        }
-
-        return $this->back('Scheduling was cancelled – the newsletter is a draft again.', 'edit', ['id' => $this->request->postInt('id')]);
+        return $this->stopOrGo('unschedule', 'Scheduling was cancelled – the newsletter is a draft again.');
     }
 
     protected function actionDelete(): Response
