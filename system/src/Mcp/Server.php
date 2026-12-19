@@ -249,7 +249,7 @@ final class Server
             // – a batch records how many rows it sent, an import 1 until its step has run (Guardrails::COUNTED_AFTER)
             $what = isset(\Kaleta\Core\Guardrails::BATCH_ROWS[$tool]) || in_array($tool, \Kaleta\Core\Guardrails::COUNTED_AFTER, true) ? \Kaleta\Core\Guardrails::weight($tool, $arguments) . ' rows'
                 : mb_substr((string) ($arguments['titulek'] ?? $arguments['nazev'] ?? $arguments['sablona'] ?? $arguments['id'] ?? ''), 0, 200);
-            $logged = \Kaleta\Core\Guardrails::reserve($this->app, $tool, $writes ? Catalog::access($tool) : 'read', $arguments, (string) ($this->app->auth()->connection()['name'] ?? ''), $what, $reason);
+            $logged = \Kaleta\Core\Guardrails::reserve($this->app, $tool, $writes ? Catalog::access($tool) : 'read', $arguments, (string) ($this->app->auth()->connection()['name'] ?? ''), $what, $reason, $writes && Confirmation::isStop($english, $arguments));
             if (is_string($logged)) {
                 return ['content' => [['type' => 'text', 'text' => $logged]], 'isError' => true];
             }

@@ -99,6 +99,9 @@ final class Guardrails
     /** Seconds a call waits for another call of the same connection to pass the limit check (3.7, N37-20). */
     private const int LOCK_SECONDS = 10;
 
+    /** The change-log action of a call that only stops a newsletter (reserve) – its rows are not counted against the hourly limit. */
+    private const string STOP_ACTION = 'stop_newsletter';
+
     /**
      * The changes of a connection in the last hour: one per change-log row, a batch row counts its rows ("<n> rows").
      * 3.43 (N167): the rows of this user only – the display name alone ("Claude") is shared by every user's connector.
@@ -111,7 +114,7 @@ final class Guardrails
         [$where, $bind] = self::limitScope($app, $connection);
 
         return (int) $app->db()->value("SELECT COALESCE(SUM(CASE WHEN akce IN ($batch) AND popis REGEXP '^[0-9]+ rows' THEN CAST(SUBSTRING_INDEX(popis, ' ', 1) AS UNSIGNED) ELSE 1 END), 0)"
-            . " FROM {protokol} WHERE modul = 'claude' AND $where AND cas > ?", [$bind, Clock::at('-1 hour')]);
+            . " FROM {protokol} WHERE modul = 'claude' AND akce <> ? AND $where AND cas > ?", [self::STOP_ACTION, $bind, Clock::at('-1 hour')]);
     }
 
     /**
@@ -169,14 +172,19 @@ final class Guardrails
      * caller rewrites the row when the tool is done (ChangeLog::describe) or removes it when the tool refused the call
      * (ChangeLog::remove); a call that dies halfway keeps its row and stays counted – counting too much is safe, too little
      * is not.
+     * 4.1.2 (N175): $onlyStops – the call only stops a newsletter (Mcp\Confirmation::isStop). Stopping is the safety action: it
+     * passes over the hourly limit and with deleting switched off, never waits for the lock and does not use up the limit.
      *
      * @param array<string, mixed> $arguments Czech arguments
      * @return string|int the refusal, or the id of the change-log row (0 for a read tool: nothing is written)
      */
-    public static function reserve(App $app, string $tool, string $access, array $arguments, string $connection, string $description, string $reason): string|int
+    public static function reserve(App $app, string $tool, string $access, array $arguments, string $connection, string $description, string $reason, bool $onlyStops = false): string|int
     {
         if ($access === 'read') {
             return self::refusal($app, $tool, $access, $arguments, $connection) ?? 0;
+        }
+        if ($onlyStops) {
+            return ChangeLog::write($app, 'claude', self::STOP_ACTION, $description, $reason);
         }
         $db = $app->db();
         $limited = $app->settings()->int('claude_change_limit') > 0;

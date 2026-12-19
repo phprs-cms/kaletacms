@@ -82,6 +82,16 @@ final class Confirmation
     }
 
     /**
+     * 4.1.2 (N175): is the call only such a stop (onlyStops)? Then it passes the site's guardrails too (Guardrails::reserve).
+     *
+     * @param array<string, mixed> $arguments
+     */
+    public static function isStop(string $tool, array $arguments): bool
+    {
+        return (self::TOOLS[$tool] ?? null) === 'unless_stops' && self::onlyStops($arguments);
+    }
+
+    /**
      * 3.51: does a send_newsletter call only stop a newsletter – exactly one of pause and unschedule, and no time? Stopping is
      * always safe, so it needs no code; anything else (a mixed call too – the tool refuses it) does.
      *
