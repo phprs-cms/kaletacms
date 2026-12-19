@@ -126,19 +126,53 @@ final class Backup
      * mostly lets everyone read a new file). 0600 when only this user may write the folder – nobody else can make, rotate or
      * delete a backup there. Otherwise 0640 and the folder's group: cron or a web server running as another user of the group
      * works with the same backups and must read them (deleting needs only the folder). Writing into the file keeps its mode.
+     * Where PHP runs as another user than the owner of Kaleta's files (mod_php), that owner must still read the backup over
+     * FTP – the way back when the administration is down (closedMode).
      */
     public static function closedFile(string $path): void
     {
         $folder = dirname($path);
         clearstatcache(true, $folder);
         $alone = function_exists('posix_geteuid') && @fileowner($folder) === posix_geteuid() && ((int) @fileperms($folder) & 0022) === 0;
-        $old = umask($alone ? 0077 : 0027);
-        @touch($path); // a folder that cannot be written shows when the caller opens the file
+        $old = umask(0077);
+        $made = @touch($path); // a folder that cannot be written shows when the caller opens the file
         umask($old);
-        $group = @filegroup($folder);
-        if (!$alone && $group !== false && @filegroup($path) !== $group) {
-            @chgrp($path, $group);
+        clearstatcache(true, $path);
+        $user = @fileowner($path); // the user PHP runs as – it has just made the file
+        $owner = @fileowner(KALETA_ROOT);
+        if (!$made || $user === false) {
+            return;
         }
+        $foreign = $owner !== false && $owner !== $user;
+        $group = @filegroup($foreign ? KALETA_ROOT : $folder);
+        $grouped = !($alone && !$foreign) && $group !== false && (@filegroup($path) === $group || @chgrp($path, $group));
+        clearstatcache(true, $path);
+        @chmod($path, self::closedMode($user, $owner === false ? $user : $owner, $alone, $grouped && @filegroup($path) === $group && (!$foreign || self::inGroup($owner, $group)), 0666 & ~$old));
+    }
+
+    /**
+     * 4.1.2 (I57, pure): the mode of a backup file. PHP runs as the owner of Kaleta: 0600 when only that account may write the
+     * folder, else 0640. As another user: 0640 when the owner reads the file through its group, otherwise the mode every
+     * new file of this server has ($usual) – a backup its owner cannot download is no backup.
+     */
+    public static function closedMode(int $user, int $owner, bool $alone, bool $groupReaches, int $usual): int
+    {
+        if ($user === $owner) {
+            return $alone ? 0600 : 0640;
+        }
+
+        return $groupReaches ? 0640 : $usual;
+    }
+
+    /** Is this account in the group – its own, or one it was added to? What the server does not tell counts as no. */
+    private static function inGroup(int $user, int $group): bool
+    {
+        $account = function_exists('posix_getpwuid') ? @posix_getpwuid($user) : false;
+        if ($account === false) {
+            return false;
+        }
+
+        return $account['gid'] === $group || in_array($account['name'], (@posix_getgrgid($group) ?: [])['members'] ?? [], true);
     }
 
     /**
