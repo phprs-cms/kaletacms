@@ -1095,11 +1095,12 @@ final class Kernel
             return $this->notFound();
         }
         if ($item === null && !$draft && ($collection['hidden_redirect'] ?? '') !== ''
-            && $db->value('SELECT 1 FROM {kolekce_polozky} WHERE idk = ? AND seo_link = ?', [$collection['idk'], $seo]) !== null) {
+            // 4.1.5: 1 = the item is scheduled, its address will be a page – a browser must not remember the redirect
+            && ($scheduled = $db->value('SELECT MAX(CASE WHEN smazano IS NULL AND zverejnit_od IS NOT NULL THEN 1 ELSE 0 END) FROM {kolekce_polozky} WHERE idk = ? AND seo_link = ?', [$collection['idk'], $seo])) !== null) {
             // a hidden or deleted item (a person who left, 2.10): its old address leads to the chosen page instead of a 404
             $to = (string) $collection['hidden_redirect'];
 
-            return Response::redirect(str_starts_with($to, 'https://') ? $to : $this->app->url(ltrim($to, '/')), 301);
+            return Response::redirect(str_starts_with($to, 'https://') ? $to : $this->app->url(ltrim($to, '/')), (int) $scheduled === 1 ? 302 : 301);
         }
         if ($item === null && !($draft && $seo === '_ukazka')) {
             return $this->notFound();

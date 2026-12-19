@@ -157,7 +157,7 @@ final class Documents
         if ($file === '') {
             $to = (string) ($collection['hidden_redirect'] ?? '');
             if ($to !== '' && $db->value('SELECT 1 FROM {kolekce_polozky} WHERE idk = ? AND seo_link = ?', [$collection['idk'], $seo]) !== null) {
-                return Response::redirect(str_starts_with($to, 'https://') ? $to : $app->url(ltrim($to, '/')), 301);
+                return Response::redirect(str_starts_with($to, 'https://') ? $to : $app->url(ltrim($to, '/')), 302); // 4.1.5: never remembered – this address is meant to change its target
             }
 
             return null;
