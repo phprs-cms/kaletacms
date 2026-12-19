@@ -18,5 +18,14 @@ mcp save_classes '{"css":".band6870 { background-image: url(/media/other.png); b
 mcp list_classes '{"name":"band6870"}' > "$WORK/response"; mcp_text
 expect "4.1.4: a new image from CSS keeps the layout chosen in the builder and drops the old tile" \
   "$(php -r '$c = json_decode(file_get_contents($argv[1]), true); $c = $c[0] ?? $c["classes"][0] ?? []; echo json_encode($c["style"]["base"] ?? $c, JSON_UNESCAPED_SLASHES);' "$WORK/text")" '{"background_image":"/media/other.png","display":"flex"}'
+# a base rule without an image: the image stays with its layout and the answer says so; "none" removes it for good
+t6870_class() { mcp list_classes '{"name":"band6870"}' > "$WORK/response"; mcp_text; php -r '$c = json_decode(file_get_contents($argv[1]), true); $c = $c[0] ?? $c["classes"][0] ?? []; echo ($c["style"]["base"]["background_image"] ?? "-") . "|" . ($c["css"] ?? "");' "$WORK/text"; }
+mcp save_classes '{"css":".band6870 { color: red }"}' > "$WORK/response"; mcp_text
+expect "4.1.4: a new base rule without an image keeps the image with its size and says how to remove it" \
+  "$(grep -c 'background image stays' "$WORK/text" || true)|$(t6870_class)" "1|/media/other.png|background-size: cover; color: red;"
+mcp save_classes '{"css":".band6870 { background-image: none }"}' > /dev/null
+mcp save_classes '{"css":".band6870 { color: blue }"}' > "$WORK/response"; mcp_text
+expect "4.1.4: background-image: none removes it, the next rule does not bring it back" \
+  "$(grep -c 'background image stays' "$WORK/text" || true)|$(t6870_class)" "0|-|color: blue;"
 mcp discard_look '{}' > /dev/null
 sq "DELETE FROM ka_stranky WHERE ids = ${S6870_PAGE:-0}; DELETE FROM ka_stavba_revize WHERE ids = ${S6870_PAGE:-0}; DELETE FROM ka_tridy WHERE nazev = 'band6870'" > /dev/null

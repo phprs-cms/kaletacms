@@ -47,3 +47,6 @@ check('4.1.4: several labelled lines become one text each, a heading line stays 
 $u6871Jobs = Presets::get('jobs');
 check('4.1.4: the headings over the sections of a job hide with them', array_values(array_filter(array_map(fn (array $p): ?array => $p['typ'] === 'nadpis' ? $p['podminky']['vyplneno'] ?? null : null,
     $u6871Nodes(Presets::itemTemplate($u6871Jobs, array_map(fn (array $f): array => ['klic' => $f[0], 'popisek' => $f[1], 'typ' => $f[2]], $u6871Jobs['fields'])))))), [['requirements'], ['we_offer']]);
+$u6871Rooms = Presets::get('rooms');
+check('4.1.4: the heading over the amenities of a room hides with them', array_column(array_column(array_filter($u6871Nodes(Presets::itemTemplate($u6871Rooms,
+    array_map(fn (array $f): array => ['klic' => $f[0], 'popisek' => $f[1], 'typ' => $f[2]], $u6871Rooms['fields']))), fn (array $p): bool => $p['typ'] === 'nadpis' && $p['znacka'] === 'h2'), 'podminky'), 'vyplneno'), [['amenities']]);

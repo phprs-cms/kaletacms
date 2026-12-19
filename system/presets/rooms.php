@@ -39,7 +39,7 @@ return [
             $n('text', ['html' => '<p><strong>{{summary}}</strong></p>']),
             $n('text', ['html' => '<p>' . e($label['guests']) . ': {{guests}} · ' . e($label['beds']) . ': {{beds}} · ' . e($label['size']) . ': {{size}}</p>'
                 . '<p><strong>' . e($label['price_from']) . ':</strong> {{price_from}} {{price_note}}</p>']),
-            ['znacka' => 'h2'] + $n('nadpis', ['text' => $label['amenities']]),
+            ['znacka' => 'h2', 'podminky' => ['vyplneno' => ['amenities']]] + $n('nadpis', ['text' => $label['amenities']]),
             $n('text', ['html' => '<p>{{amenities}}</p>']),
             $n('text', ['html' => '{{description}}']),
             $n('tlacitko', ['text' => t('Book now'), 'odkaz' => '{{booking_link}}']),

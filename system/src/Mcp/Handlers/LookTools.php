@@ -73,8 +73,15 @@ trait LookTools
         foreach (array_unique(array_merge(array_keys($conversion['tridy']), array_keys($conversion['tridy_styl']))) as $className) {
             // merged: a rule only for :hover or @media keeps the class base and the other states (nahradit: true = the whole class anew)
             $previous = empty($a['nahradit']) ? (\Kaleta\Core\Look::classes($db, $siteSettings, true)[$className] ?? null) : null; // the draft, when there is one
-            $style = \Kaleta\Builder\Style::mergeStates($conversion['tridy_styl'][$className] ?? [], (array) ($previous['styl'] ?? []));
+            $previousStyle = (array) ($previous['styl'] ?? []);
             $css = $conversion['tridy'][$className] ?? (string) ($previous['css'] ?? '');
+            if (isset($conversion['tridy'][$className]) && !isset($conversion['tridy_styl'][$className]['zaklad']['obrazek_pozadi'])) {
+                [$previousStyle, $css, $imageStays] = \Kaleta\Builder\Style::baseRuleOverImage($previousStyle, $css, (string) ($previous['css'] ?? ''));
+                if ($imageStays) {
+                    $conversion['hlaseni'][] = 'Class .' . $className . ': its background image stays – the new rule does not set one. "background-image: none" in the rule or replace: true removes it.';
+                }
+            }
+            $style = \Kaleta\Builder\Style::mergeStates($conversion['tridy_styl'][$className] ?? [], $previousStyle);
             // a change of an existing class goes to the draft look, a new class is live at once (it changes nothing published)
             \Kaleta\Core\Look::setClass($siteSettings, $className, ['styl' => $style, 'css' => $css]) ? $inDraft[] = $className : $stored[] = $className;
         }

@@ -83,9 +83,12 @@ final class WpContent
             return [self::sanitize($parts[0], $attachments), self::sanitize($parts[1], $attachments)];
         }
         $text = self::sanitize($content, $attachments);
-        // the first paragraph that contains real text
-        if (preg_match('#<p>((?:(?!</?p>).)*?\p{L}(?:(?!</?p>).)*?)</p>\s*#su', $text, $m, PREG_OFFSET_CAPTURE)) {
-            return ['<p>' . $m[1][0] . '</p>', trim(substr($text, 0, $m[0][1]) . substr($text, $m[0][1] + strlen($m[0][0])))];
+        // the first paragraph that contains real text – letters of a tag do not count (4.1.4: a linked photo alone stays in the text)
+        preg_match_all('#<p>((?:(?!</?p>).)*+)</p>\s*#su', $text, $paragraphs, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($paragraphs as [[$whole, $at], [$inside]]) {
+            if (preg_match('/\p{L}/u', strip_tags($inside)) === 1) {
+                return ['<p>' . $inside . '</p>', trim(substr($text, 0, $at) . substr($text, $at + strlen($whole)))];
+            }
         }
 
         return ['', $text];

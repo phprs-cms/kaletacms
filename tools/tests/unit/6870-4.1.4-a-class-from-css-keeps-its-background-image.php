@@ -13,14 +13,18 @@ $u6870 = function (string $css): array {
     return [$c['tridy_styl']['band']['zaklad'] ?? [], $c['tridy']['band'] ?? null, count($c['hlaseni'])];
 };
 $u6870Tile = fn (string $image): array => ['obrazek_pozadi' => $image, 'velikost_pozadi' => 'vzor', 'poloha_pozadi' => 'top left'];
-check('4.1.4: the image of a class becomes its background image; without a size it stays a tile from the corner, as CSS draws it', [
+check('4.1.4: the image of a class becomes its background image; without a size it stays a tile, without a position it starts in the corner, as CSS draws it', [
     $u6870('.band { padding: 2rem; background-image: url(/media/2026/12/x.webp); background-size: cover; color: red }'),
     $u6870('.band { background-image: url("media/2026/12/x.webp") }'),
     $u6870(".band { background-image: url( '/media/x.webp' ) !important; background-position: center }"),
+    $u6870('.band { background-image: url(/media/x.webp); background-size: 24px; background-repeat: no-repeat }'),
+    $u6870('.band { background-image: url(/media/x.webp); background-size: contain; background-position: right top }'),
 ], [
     [['obrazek_pozadi' => '/media/2026/12/x.webp'], 'padding: 2rem; background-size: cover; color: red;', 0],
     [$u6870Tile('media/2026/12/x.webp'), '', 0],
     [['obrazek_pozadi' => '/media/x.webp', 'velikost_pozadi' => 'vzor'], 'background-position: center;', 0],
+    [['obrazek_pozadi' => '/media/x.webp', 'poloha_pozadi' => 'top left'], 'background-size: 24px; background-repeat: no-repeat;', 0],
+    [['obrazek_pozadi' => '/media/x.webp'], 'background-size: contain; background-position: right top;', 0],
 ]);
 check('4.1.4: an outside address, a path out of Media, data:, two layers and a state are still left out and reported', array_map($u6870, [
     '.band { background-image: url(https://cdn.example/media/x.webp) }', '.band { background-image: url(//cdn.example/media/x.webp) }', '.band { background-image: url(/media/../config.php) }',

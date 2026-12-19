@@ -496,7 +496,8 @@ final class Style
 
     /**
      * 4.1.4: the style properties that keep a background image from CSS as CSS draws it. The builder's default is "fill the area",
-     * a stylesheet without background-size means the original size, repeated from the top left corner.
+     * a stylesheet without background-size means the original size, repeated; without background-position it starts in the top left
+     * corner (an image that covers the area keeps the builder's default, the focal point or the centre).
      *
      * @return array<string, string>
      */
@@ -504,7 +505,34 @@ final class Style
     {
         $says = fn (string $property): bool => preg_match('/(^|; )' . $property . ':/i', $css) === 1;
 
-        return $says('background-size') ? [] : ['velikost_pozadi' => 'vzor'] + ($says('background-position(-[xy])?') ? [] : ['poloha_pozadi' => 'top left']);
+        $covers = preg_match('/.*(?:^|; )background-size:\s*([^;]+)/is', $css, $m) === 1 && strtolower(trim($m[1])) === 'cover'; // the last one wins
+
+        return ($says('background-size') ? [] : ['velikost_pozadi' => 'vzor']) + ($covers || $says('background-position(-[xy])?') ? [] : ['poloha_pozadi' => 'top left']);
+    }
+
+    /**
+     * 4.1.4: a new base rule without an image over a class that has one (save_classes). The class's own CSS is replaced as a whole, the
+     * image is a style property and stays – so the background-* declarations that lay it out stay with it unless the rule sets them
+     * (a logo must not become a tile). A rule with its own background replaces the image, as the cascade would.
+     *
+     * @param array<string, mixed> $style the stored style
+     * @return array{0: array<string, mixed>, 1: string, 2: bool} the style, the new own CSS, whether the image stays
+     */
+    public static function baseRuleOverImage(array $style, string $css, string $previousCss): array
+    {
+        if (!isset($style['zaklad']['obrazek_pozadi'])) {
+            return [$style, $css, false];
+        }
+        if (preg_match('/(^|; )background(-image)?:/i', $css) === 1) {
+            $style['zaklad'] = array_diff_key($style['zaklad'], ['obrazek_pozadi' => true, 'velikost_pozadi' => true, 'poloha_pozadi' => true]);
+
+            return [array_filter($style, fn (mixed $state): bool => $state !== []), $css, false];
+        }
+        // before the new ones, so that the rule wins also where a shorthand meets a longhand (background-position and -x)
+        $layout = array_filter(preg_split('/(?<=;) /', $previousCss, -1, PREG_SPLIT_NO_EMPTY) ?: [], fn (string $d): bool =>
+            preg_match('/^(background-(?:repeat|size|position|attachment|origin|clip)(?:-[xy])?):/i', $d, $m) === 1 && preg_match('/(^|; )' . $m[1] . ':/i', $css) !== 1);
+
+        return [$style, trim(implode(' ', $layout) . ' ' . $css), true];
     }
 
     /** Color: a design system token, or a safely written custom color. */

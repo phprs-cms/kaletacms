@@ -617,18 +617,29 @@ final class Deals
             $note = $note !== '' ? $note : null;
         }
         $now = Clock::now();
-        $closedAt = $to['kind'] === 'open' ? null : ($deal['closed_at'] !== null && (self::stage($app->settings(), $deal['stage'])['kind'] ?? 'open') === $to['kind'] ? $deal['closed_at'] : $now);
-        $db->transaction(function (Db $db) use ($deal, $to, $closedAt, $reason, $note, $now, $byUserId): void {
+        $from = $db->transaction(function (Db $db) use ($app, $deal, $to, $reason, $note, $now, $byUserId): ?string {
             $source = (int) ($deal['source_enquiry_id'] ?? 0);
-            if ($deal['closed_at'] !== null && $closedAt === null && $source > 0) {
+            if ($to['kind'] === 'open' && $source > 0) {
                 $db->value('SELECT 1 FROM {poptavky} WHERE idp = ? FOR UPDATE', [$source]); // in turn with save() and another reopening
+            }
+            // what the deal is now: somebody else may have moved it since it was read above
+            $current = $db->one('SELECT stage, closed_at FROM {deals} WHERE id = ? FOR UPDATE', [$deal['id']]) ?? throw new \DomainException(t('The deal does not exist.'));
+            if ($current['stage'] === $to['key']) {
+                return null;
+            }
+            if ($to['kind'] === 'open' && $current['closed_at'] !== null && $source > 0) {
                 self::refuseSecondOpen($db, $source);
             }
+            $closedAt = $to['kind'] === 'open' ? null : ($current['closed_at'] !== null && (self::stage($app->settings(), $current['stage'])['kind'] ?? 'open') === $to['kind'] ? $current['closed_at'] : $now);
             $db->update('deals', ['stage' => $to['key'], 'closed_at' => $closedAt, 'lost_reason' => $reason, 'lost_note' => $note, 'updated_at' => $now], ['id' => $deal['id']]);
-            $db->insert('deal_stage_history', ['deal_id' => $deal['id'], 'from_stage' => $deal['stage'], 'to_stage' => $to['key'], 'at' => $now, 'user_id' => $byUserId > 0 ? $byUserId : null]);
+            $db->insert('deal_stage_history', ['deal_id' => $deal['id'], 'from_stage' => $current['stage'], 'to_stage' => $to['key'], 'at' => $now, 'user_id' => $byUserId > 0 ? $byUserId : null]);
+
+            return $current['stage'];
         });
-        \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'move', '#' . $deal['id'] . ' ' . $deal['stage'] . ' → ' . $to['key']);
-        Contacts::touch($db, (int) $deal['contact_id'], $now);
+        if ($from !== null) { // null = a colleague made the same move a moment ago
+            \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'move', '#' . $deal['id'] . ' ' . $from . ' → ' . $to['key']);
+            Contacts::touch($db, (int) $deal['contact_id'], $now);
+        }
 
         return self::get($db, $id) ?? $deal;
     }

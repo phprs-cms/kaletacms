@@ -25,8 +25,9 @@ No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, 
 
 **Building and moving sites**
 
-6. **A class keeps its background image.** When a class was saved through Claude with an image from Media as its background, the
-   image was dropped. Addresses of other sites are still refused.
+6. **A class keeps its background image.** When a class was saved through Claude with `background-image: url(/media/…)`, the image
+   was dropped. A later rule without an image keeps it and the answer says so; `background-image: none` removes it. The shorthand
+   `background: url(…)`, full addresses, and images for hover or smaller screens are still left out and reported.
 7. **New ready-made collections** (branches, jobs, events and others) show a line with a label only when its field is filled in.
    Lines that join several fields show when at least one is filled. Existing collections stay as they are.
 8. **Links that are only an icon** keep their name in a move from WordPress, and the import says how many have none. A photo
