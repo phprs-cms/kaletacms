@@ -9526,4 +9526,6 @@ return [
     '%d message(s) of the last 7 days did not reach every recipient, see Settings → Mail' => 'Zprávy, které za posledních 7 dní nedošly všem příjemcům: %d, viz Nastavení → Pošta',
     'The merged contact had another price list (%s) – this contact keeps its own.' => 'Sloučený kontakt měl jiný ceník (%s) – tento kontakt si nechává svůj.',
     'The validity of the quote has passed – set a new date.' => 'Platnost nabídky už vypršela – nastavte nové datum.',
+    'several products have a variant with this code – fill in the code of the product too' => 'variantu s tímto kódem má více produktů – vyplňte i kód produktu',
+    'a product and an own row have this code and the name does not say which is meant' => 'tento kód má produkt i vlastní řádek a název neříká, který z nich myslíte',
 ];

@@ -1616,4 +1616,5 @@ return [
     'The Booking element is fixed to a service that is switched off or deleted, so visitors cannot book. Choose another one, or switch it on again.' => 'Das Element Buchung ist auf eine ausgeschaltete oder gelöschte Leistung festgelegt, Besucher können daher nicht buchen. Wähle eine andere oder schalte sie wieder ein.',
     'The Booking element is fixed to a person who is switched off or deleted, so visitors cannot book. Choose another one, or switch them on again.' => 'Das Element Buchung ist auf eine ausgeschaltete oder gelöschte Person festgelegt, Besucher können daher nicht buchen. Wähle eine andere oder schalte sie wieder ein.',
     'The validity of the quote has passed – set a new date.' => 'Die Gültigkeit des Angebots ist abgelaufen – lege ein neues Datum fest.',
+    'several products have a variant with this code – fill in the code of the product too' => 'mehrere Produkte haben eine Variante mit diesem Code – gib auch den Code des Produkts an',
 ];

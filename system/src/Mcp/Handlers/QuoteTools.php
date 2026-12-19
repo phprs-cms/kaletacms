@@ -177,12 +177,17 @@ trait QuoteTools
                         $item = (int) ($row['item'] ?? 0);
                         $code = is_scalar($row['code'] ?? null) ? trim((string) $row['code']) : '';
                         if ($item <= 0 && $code !== '' && !array_key_exists('label', $row)) {
-                            // a product's (or a variant's) code names the product unless it is an own row of the list
-                            $own = $db->value('SELECT 1 FROM {prices} WHERE price_list_id = ? AND item_id IS NULL AND code = ?', [$list['id'], $code]);
-                            $found = $own === null ? Prices::findCode($db, $code) : null;
+                            // a product's (or a variant's) code names the product unless it is an own row of the list; 4.1.2: an own
+                            // row has no variants, so a variant given with the code always means a product
+                            $variant = is_scalar($row['variant'] ?? null) ? trim((string) $row['variant']) : '';
+                            $own = $variant === '' ? $db->value('SELECT 1 FROM {prices} WHERE price_list_id = ? AND item_id IS NULL AND code = ?', [$list['id'], $code]) : null;
+                            $pair = $variant !== '' ? Prices::findPair($db, $code, $variant) : null;
+                            $found = $pair ?? ($own === null ? Prices::findCode($db, $code) : null);
                             if ($found !== null) {
                                 $item = $found['item_id'];
-                                $values['variant_code'] ??= $found['variant_code'];
+                                $values['variant_code'] = $pair['variant_code'] ?? ($variant !== '' ? $variant : $found['variant_code']);
+                            } elseif ($variant !== '' || ($own === null && Prices::isSharedVariant($db, $code))) {
+                                throw new \InvalidArgumentException('Price ' . ($i + 1) . ': the code ' . mb_substr($code, 0, 60) . ' does not name one product – give item (list_prices) and variant. Nothing was saved.');
                             }
                         }
                         if ($item > 0) {

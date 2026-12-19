@@ -55,14 +55,19 @@ final class QuoteLines
         $name = '';
         $unit = '';
         if ($itemId <= 0 && $code !== '') {
-            $price = Prices::byCode($db, $list['id'], $code);
-            if ($price !== null && $price['item_id'] !== null) {
+            // 4.1.2: a variant given with the code stays the one asked for – refused below when the product does not have it
+            $pair = $variant !== '' ? Prices::findPair($db, $code, $variant) : null;
+            $price = $pair === null ? Prices::byCode($db, $list['id'], $code) : null;
+            if ($pair !== null) {
+                $itemId = $pair['item_id'];
+                $variant = $pair['variant_code'];
+            } elseif ($price !== null && $price['item_id'] !== null) {
                 $itemId = $price['item_id'];
-                $variant = $price['variant_code'];
+                $variant = $variant !== '' ? $variant : $price['variant_code'];
                 $price = null;
             } elseif ($price === null && ($found = Prices::findCode($db, $code)) !== null) {
                 $itemId = $found['item_id'];
-                $variant = $found['variant_code'];
+                $variant = $variant !== '' ? $variant : $found['variant_code'];
             } elseif ($price !== null) {
                 $name = $price['label'];
             }

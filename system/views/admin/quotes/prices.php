@@ -63,7 +63,7 @@ $field = function (string $name, string $value, string $label, string $extra = '
 <?php $problems = array_values(array_filter($import['rows'], fn (array $r): bool => in_array($r['status'], ['unknown', 'invalid'], true))); if ($problems !== []): ?>
 	<ul>
 <?php foreach (array_slice($problems, 0, 20) as $p): ?>
-		<li><?= e(t('Line %d', $p['line'])) ?>: <bdi><?= e($p['code'] . ($p['variant'] !== '' ? ' / ' . $p['variant'] : '')) ?></bdi> – <?= e($p['status'] === 'unknown' ? t('no product or own row has this code') : $p['reason']) ?></li>
+		<li><?= e(t('Line %d', $p['line'])) ?>: <bdi><?= e($p['code'] . ($p['variant'] !== '' ? ' / ' . $p['variant'] : '')) ?></bdi> – <?= e($p['reason'] !== '' ? $p['reason'] : t('no product or own row has this code')) ?></li>
 <?php endforeach ?>
 	</ul>
 <?php endif ?>

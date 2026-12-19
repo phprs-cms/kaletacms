@@ -492,30 +492,35 @@ final class Prices
                 }
             }
         }
-        if ($variantCode !== '' && $item['code'] !== '') {
+        if ($item['code'] !== '') {
+            // p.code is the code at the time of saving, so the item of each row is asked for the code it has now
             $mapped = array_column(self::mapping($db), null, 'collection');
             foreach ($db->all('SELECT p.*, l.currency, i.idp, i.idk, i.nazev, i.seo_link, i.jazyk, i.zobrazit, i.data, k.preset, k.pole FROM {prices} p JOIN {price_lists} l ON l.id = p.price_list_id'
-                . ' JOIN {kolekce_polozky} i ON i.idp = p.item_id AND i.smazano IS NULL JOIN {kolekce} k ON k.idk = i.idk WHERE p.price_list_id = ? AND p.variant_code = ? ORDER BY p.id', [$listId, $variantCode]) as $row) {
-                if (self::itemRow($row, $mapped)['code'] === $item['code']) {
+                . ' JOIN {kolekce_polozky} i ON i.idp = p.item_id JOIN {kolekce} k ON k.idk = i.idk WHERE p.price_list_id = ? AND '
+                . ($variantCode !== '' ? 'p.variant_code = ?' : "p.code = ? AND p.variant_code IN ('', p.code)") . " ORDER BY p.variant_code <> '', i.smazano IS NOT NULL, p.id",
+                [$listId, $variantCode !== '' ? $variantCode : $item['code']]) as $row) {
+                if (mb_strtolower(self::itemRow($row, $mapped)['code']) === mb_strtolower($item['code'])) {
                     return self::priceRow($row, 'code');
                 }
             }
         }
         $code = $variantCode !== '' ? $variantCode : $item['code'];
-        if ($code !== '') {
-            $row = $db->one('SELECT p.*, l.currency FROM {prices} p JOIN {price_lists} l ON l.id = p.price_list_id WHERE p.price_list_id = ? AND p.code = ?'
-                . ($variantCode !== '' ? ' AND p.item_id IS NULL' : " AND p.variant_code = ''") . ' ORDER BY p.item_id IS NULL, p.id LIMIT 1', [$listId, $code]);
-            if ($row !== null) {
-                return self::priceRow($row, 'code');
-            }
-        }
+        $row = $code !== '' ? self::ownRow($db, $listId, $code) : null;
 
-        return null;
+        return $row === null ? null : self::priceRow($row, 'code');
+    }
+
+    /** The own row of a list (not a product) with this code, with the list's currency. @return array<string, mixed>|null */
+    private static function ownRow(Db $db, int $priceListId, string $code): ?array
+    {
+        return $db->one('SELECT p.*, l.currency FROM {prices} p JOIN {price_lists} l ON l.id = p.price_list_id WHERE p.price_list_id = ? AND p.item_id IS NULL AND p.code = ? ORDER BY p.id LIMIT 1',
+            [$priceListId, $code]);
     }
 
     /**
-     * A row of a price list by its code: an own row first, then a product's (the product code, or a variant's code
-     * – 4.1.2: not one that several products share, nor one that is another product's own code).
+     * A row of a price list by its code: an own row first, then the row of the product or variant the code names
+     * (findCode, 4.1.2); for a product without a price of its own also its variant with the same code. A code no product
+     * has any more finds the row saved with it.
      *
      * @return array{id: int, price_list_id: int, currency: string, item_id: ?int, variant_code: string, code: string, label: string, unit_price: string, minor: int, unit: string, vat_rate: ?string, note: string, updated_at: string, matched: string}|null
      */
@@ -525,12 +530,14 @@ final class Prices
         if ($code === '' || $priceListId <= 0) {
             return null;
         }
-        $row = $db->one('SELECT p.*, l.currency FROM {prices} p JOIN {price_lists} l ON l.id = p.price_list_id WHERE p.price_list_id = ? AND (p.code = ? OR p.variant_code = ?)'
-            . ' ORDER BY p.item_id IS NOT NULL, p.variant_code = ?, p.id LIMIT 1', [$priceListId, $code, $code, $code]);
-
-        if ($row !== null && (string) $row['variant_code'] !== ''
-            && (self::isSharedVariant($db, $code) || (self::findCode($db, $code)['variant_code'] ?? $code) === '')) {
-            return null;
+        $row = self::ownRow($db, $priceListId, $code);
+        $named = $row === null ? self::findCode($db, $code) : null;
+        if ($row === null && ($named !== null || !self::isSharedVariant($db, $code))) {
+            $select = 'SELECT p.*, l.currency FROM {prices} p JOIN {price_lists} l ON l.id = p.price_list_id WHERE p.price_list_id = ?';
+            $row = $named === null
+                ? $db->one($select . ' AND (p.code = ? OR p.variant_code = ?) ORDER BY p.variant_code = ?, p.id LIMIT 1', [$priceListId, $code, $code, $code])
+                : $db->one($select . " AND p.item_id = ? AND p.variant_code IN (?, ?) ORDER BY p.variant_code <> '' LIMIT 1",
+                    [$priceListId, $named['item_id'], $named['variant_code'], self::namesOnly($db, $code, $named['item_id'], $named['variant_code']) ? $named['variant_code'] : $code]);
         }
 
         return $row === null ? null : self::priceRow($row, 'code');
@@ -552,6 +559,32 @@ final class Prices
         return self::codeIndex($db)[mb_strtolower($code)] ?? null;
     }
 
+    /**
+     * 4.1.2: the variant a product's code and a variant's code name together; by the variant's code alone (given twice)
+     * when one product has it. null = no such variant.
+     *
+     * @return array{item_id: int, variant_code: string}|null
+     */
+    public static function findPair(Db $db, string $code, string $variant): ?array
+    {
+        ['pairs' => $pairs, 'variants' => $variants] = self::codes($db);
+        [$owner, $key] = [mb_strtolower(trim($code)), mb_strtolower(trim($variant))];
+
+        return $pairs[$owner][$key] ?? ($owner === $key ? $variants[$key] ?? null : null);
+    }
+
+    /**
+     * 4.1.2: does the code say exactly this product (variant '') or variant, and nothing else? Not when another product or
+     * several variants have it, nor when the product and one of its own variants do – a list then offers the item instead.
+     */
+    public static function namesOnly(Db $db, string $code, int $itemId, string $variant): bool
+    {
+        $key = mb_strtolower(trim($code));
+        ['index' => $index, 'pairs' => $pairs] = self::codes($db);
+
+        return ($index[$key] ?? null) === ['item_id' => $itemId, 'variant_code' => $variant] && ($variant !== '' || !isset($pairs[$key][$key]));
+    }
+
     /** 4.1.2: do variants of several products have this code (M, L…)? Then only the product with it says which is meant. */
     public static function isSharedVariant(Db $db, string $code): bool
     {
@@ -571,11 +604,11 @@ final class Prices
     }
 
     /**
-     * The codes of the products read once: index (codeIndex), shared (variant codes of several products) and pairs (the
-     * product code, then the variant code). Two items are one product when they share the product code, or the collection
+     * The codes of the products read once: index (codeIndex), variants (variant codes of one product, also those that are a
+     * product's own code), shared (variant codes of several products) and pairs (the product code, then the variant code). Two items are one product when they share the product code, or the collection
      * and address (a translation).
      *
-     * @return array{index: array<string, array{item_id: int, variant_code: string}>, shared: array<string, true>, pairs: array<string, array<string, array{item_id: int, variant_code: string}>>}
+     * @return array{index: array<string, array{item_id: int, variant_code: string}>, variants: array<string, array{item_id: int, variant_code: string}>, shared: array<string, true>, pairs: array<string, array<string, array{item_id: int, variant_code: string}>>}
      */
     private static function codes(Db $db): array
     {
@@ -611,7 +644,8 @@ final class Prices
                 }
             }
         }
-        $codes = ['index' => $products + array_diff_key($variants, $shared), 'shared' => $shared, 'pairs' => $pairs];
+        $variants = array_diff_key($variants, $shared);
+        $codes = ['index' => $products + $variants, 'variants' => $variants, 'shared' => $shared, 'pairs' => $pairs];
         if (self::$codeScope > 0) {
             self::$codeMemo = $codes;
         }
@@ -619,7 +653,7 @@ final class Prices
         return $codes;
     }
 
-    /** @var array{index: array<string, array{item_id: int, variant_code: string}>, shared: array<string, true>, pairs: array<string, array<string, array{item_id: int, variant_code: string}>>}|null codes() inside withCodeIndex() */
+    /** @var array{index: array<string, array{item_id: int, variant_code: string}>, variants: array<string, array{item_id: int, variant_code: string}>, shared: array<string, true>, pairs: array<string, array<string, array{item_id: int, variant_code: string}>>}|null codes() inside withCodeIndex() */
     private static ?array $codeMemo = null;
 
     private static int $codeScope = 0;
@@ -849,19 +883,25 @@ final class Prices
 
     /**
      * The whole price list as CSV (UTF-8 with BOM, semicolons – opens in a spreadsheet): CSV_COLUMNS, one row per price –
-     * products by their code and variant, own rows by their code and name. A cell starting with = + - @ is quoted so a
+     * products by their code (the one they have now) and variant, own rows by their code and name; without products in the
+     * trash, whose codes another product may have by now (4.1.2). A cell starting with = + - @ is quoted so a
      * spreadsheet never runs it. One change-log line (without amounts).
      */
     public static function exportCsv(App $app, int $priceListId): string
     {
         $db = $app->db();
         $list = self::priceList($db, $priceListId) ?? throw new \DomainException(t('The price list does not exist.'));
-        $rows = $db->all('SELECT p.*, i.nazev FROM {prices} p LEFT JOIN {kolekce_polozky} i ON i.idp = p.item_id WHERE p.price_list_id = ? ORDER BY p.item_id IS NULL, i.nazev, p.item_id, p.variant_code, p.code', [$list['id']]);
+        $rows = $db->all('SELECT p.*, i.nazev FROM {prices} p LEFT JOIN {kolekce_polozky} i ON i.idp = p.item_id WHERE p.price_list_id = ?'
+            . ' AND (p.item_id IS NULL OR i.smazano IS NULL) ORDER BY p.item_id IS NULL, i.nazev, p.item_id, p.variant_code, p.code', [$list['id']]);
         $out = [];
         $own = [];
         foreach ($rows as $r) {
             $isProduct = $r['item_id'] !== null;
-            $code = $isProduct ? ($r['variant_code'] !== '' ? (string) (self::item($db, (int) $r['item_id'])['code'] ?? $r['code']) : (string) $r['code']) : (string) $r['code'];
+            $item = $isProduct ? self::item($db, (int) $r['item_id']) : null;
+            if ($isProduct && ($item === null || ($item['code'] === '' && $r['variant_code'] !== '' && !in_array((string) $r['variant_code'], array_column($item['variants'], 'code'), true)))) {
+                continue; // a variant that is gone from a product without a code: the import could only find someone else's
+            }
+            $code = $item !== null ? $item['code'] : (string) $r['code'];
             $cells = [$code, (string) $r['variant_code'], (string) $r['unit_price'], (string) $r['unit'], $r['vat_rate'] === null ? '' : Money::short((string) $r['vat_rate']), (string) $r['note'],
                 $isProduct ? (string) ($r['nazev'] ?? '') : (string) $r['label']];
             if ($isProduct) {
@@ -875,7 +915,7 @@ final class Prices
         foreach (self::grid($db, $list['id'], ['missing' => true], 1, PHP_INT_MAX)['rows'] as $item) {
             foreach ($item['lines'] as $line) {
                 if ($line['price'] === null && !$line['gone'] && ($line['variant'] !== '' || $item['code'] !== '')) {
-                    $out[] = [$item['code'] !== '' ? $item['code'] : $line['variant'], $line['variant'], '', '', '', '', $item['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : '')];
+                    $out[] = [$item['code'], $line['variant'], '', '', '', '', $item['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : '')];
                 }
             }
         }
@@ -931,36 +971,49 @@ final class Prices
 
     /**
      * What an import would do, row by row, without writing: each row matched to a product (by its code and variant
-     * code together – 4.1.2: by the variant code alone only when the row's code is no product's and one product has it), an own row of the list, or nothing ("unknown"); new (no price yet), changed, the same, or refused with the
-     * reason (a bad price or rate). An unknown code with a name and no variant becomes a new own row.
+     * code together – 4.1.2: by the variant code alone only when the row's code is no product's and one product has it), an
+     * own row of the list, or nothing ("unknown", with a reason when the code is not clear); new (no price yet), changed, the
+     * same, or refused with the reason (a bad price or rate). An unknown code with a name and no variant becomes a new own
+     * row, but not one that variants of several products have. A code of both an own row and a product goes by the name.
      *
      * @param list<array<string, string>> $rows from parseCsv()
      * @return array{new: int, changed: int, same: int, unknown: int, invalid: int, rows: list<array<string, mixed>>}
      */
     public static function importPreview(Db $db, int $priceListId, array $rows): array
     {
-        ['index' => $index, 'pairs' => $pairs] = self::codes($db);
+        ['index' => $index, 'variants' => $variants, 'shared' => $shared, 'pairs' => $pairs] = self::codes($db);
         $counts = ['new' => 0, 'changed' => 0, 'same' => 0, 'unknown' => 0, 'invalid' => 0];
         $planned = [];
         foreach ($rows as $row) {
             $code = trim($row['code'] ?? '');
             $variant = trim($row['variant'] ?? '');
+            $name = trim($row['name'] ?? '');
+            $owner = mb_strtolower($code);
+            $key = mb_strtolower($variant);
             $target = null;
+            $reason = '';
             if ($variant !== '') {
-                $owner = mb_strtolower($code);
-                $named = ($index[$owner]['variant_code'] ?? null) === ''; // the row's code is a product's: only that product's variant
-                $hit = $pairs[$owner][mb_strtolower($variant)] ?? ($named ? null : $index[mb_strtolower($variant)] ?? null);
-                $target = $hit !== null && $hit['variant_code'] !== '' ? $hit : null;
+                $named = $owner !== $key && ($index[$owner]['variant_code'] ?? null) === ''; // the row's code is a product's: only that product's variant
+                $target = $pairs[$owner][$key] ?? ($named ? null : $variants[$key] ?? null);
+                $reason = $target === null && !$named && isset($shared[$key]) ? t('several products have a variant with this code – fill in the code of the product too') : '';
             } elseif ($code !== '') {
-                $own = $db->one('SELECT id FROM {prices} WHERE price_list_id = ? AND item_id IS NULL AND code = ?', [$priceListId, $code]);
-                $hit = $index[mb_strtolower($code)] ?? null;
-                $target = $own !== null ? ['own' => $code] : $hit;
-                if ($target === null && trim($row['name'] ?? '') !== '') {
-                    $target = ['own' => $code, 'label' => trim($row['name'])];
+                $own = self::ownRow($db, $priceListId, $code);
+                $target = $hit = $index[$owner] ?? null;
+                if ($own !== null) {
+                    $target = ['own' => $code];
+                    if ($hit !== null && $hit['variant_code'] === '' && $name !== '') {
+                        $isProduct = $name === (self::item($db, $hit['item_id'])['name'] ?? '');
+                        $isOwn = $name === (string) $own['label'];
+                        $target = $isProduct === $isOwn ? null : ($isProduct ? $hit : $target);
+                        $reason = $target === null ? t('a product and an own row have this code and the name does not say which is meant') : '';
+                    }
+                } elseif ($hit === null && isset($shared[$owner])) {
+                    $reason = t('several products have a variant with this code – fill in the code of the product too');
+                } elseif ($hit === null && $name !== '') {
+                    $target = ['own' => $code, 'label' => $name];
                 }
             }
             $status = 'unknown';
-            $reason = '';
             if ($target !== null) {
                 try {
                     $price = Money::parse($row['price'] ?? '');

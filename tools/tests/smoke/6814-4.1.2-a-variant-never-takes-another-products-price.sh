@@ -41,6 +41,22 @@ T6814_Q=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["title" => "T68
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=quotes&action=edit&id=$T6814_Q"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&action=save" -d "_csrf=$(csrf)" -d "id=$T6814_Q" --data-urlencode "add_product=#$T6814_TANK:M6814" -d add_quantity=2
 expect "4.1.2: choosing the tank's variant in the editor adds the tank without a price" "$(sq "SELECT CONCAT_WS('|', item_id = $T6814_TANK, variant_code, ROUND(quantity), IFNULL(unit_price, 'none')) FROM ka_quote_lines WHERE quote_id = $T6814_Q")" "1|M6814|2|none"
+# 4.1.2 review: the same over MCP – a code with a variant means that pair also where an own row has the code; a shared code alone is refused
+mcp_call "$API_TOKEN" save_collection_item "{\"collection\":\"$T6814_SLUG\",\"name\":\"Lampa 6814\",\"slug\":\"lampa-6814\",\"values\":{\"code\":\"LA6814\",\"variants\":\"Základní | LA6814\nVelká | LB6814\"},\"visible\":true}" > /dev/null
+T6814_LAMP=$(t6814_item lampa-6814)
+mcp_call "$API_TOKEN" save_price "{\"price_list\":\"$T6814_L\",\"code\":\"T6814\",\"label\":\"Vlastní T6814\",\"unit_price\":\"5\"}" > /dev/null
+mcp_call "$API_TOKEN" save_price "{\"price_list\":\"$T6814_L\",\"prices\":[{\"code\":\"LA6814\",\"variant\":\"LA6814\",\"unit_price\":\"100\"},{\"code\":\"T6814\",\"variant\":\"M6814\",\"unit_price\":\"700\"}]}" > /dev/null
+T6814_SHARED=$(mcp_call "$API_TOKEN" save_price "{\"price_list\":\"$T6814_L\",\"code\":\"M6814\",\"unit_price\":\"1\"}")
+expect "4.1.2: save_price by code and variant prices that variant, not the own row of the code; a shared variant code alone is refused" \
+  "$(sq "SELECT CONCAT_WS('|', (SELECT unit_price FROM ka_prices WHERE price_list_id = $T6814_L AND item_id = $T6814_LAMP AND variant_code = 'LA6814'), (SELECT unit_price FROM ka_prices WHERE price_list_id = $T6814_L AND item_id = $T6814_TANK AND variant_code = 'M6814'), (SELECT unit_price FROM ka_prices WHERE price_list_id = $T6814_L AND item_id IS NULL AND code = 'T6814'))")|$(grep -c 'does not name one product' <<< "$T6814_SHARED")" "100.00|700.00|5.00|1"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=quotes&action=edit&id=$T6814_Q"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&action=save" -d "_csrf=$(csrf)" -d "id=$T6814_Q" --data-urlencode "add_product=#$T6814_LAMP:LA6814"
+expect "4.1.2: a variant with its own product's code is added as the variant with its price" "$(sq "SELECT CONCAT_WS('|', name, variant_code, unit_price) FROM ka_quote_lines WHERE quote_id = $T6814_Q AND item_id = $T6814_LAMP")" "Lampa 6814 – Základní|LA6814|100.00"
+printf 'code;price;name\nM6814;999;Tričko M\n' > "$WORK/t6814.csv"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&action=prices_import" -F "_csrf=$(csrf)" -F "list=$T6814_L" -F "csv=@$WORK/t6814.csv;type=text/csv"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=quotes&action=prices&list=$T6814_L&import=1"
+expect "4.1.2: the import preview says that several products have the variant code and imports nothing" "$(grep -c 'variantu s tímto kódem má více produktů\|several products have a variant with this code' "$WORK/response")|$(grep -c 'type="submit" disabled' "$WORK/response")" "1|1"
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&action=prices_import" -d "_csrf=$(csrf)" -d "list=$T6814_L" -d discard=1
 sq "DELETE FROM ka_quote_lines WHERE quote_id IN (SELECT id FROM ka_quotes WHERE title = 'T6814'); DELETE FROM ka_quotes WHERE title = 'T6814'; DELETE FROM ka_prices WHERE price_list_id = $T6814_L; DELETE FROM ka_price_lists WHERE id = $T6814_L;
   DELETE FROM ka_kolekce_polozky WHERE idk = $T6814_IDK; DELETE FROM ka_kolekce WHERE idk = $T6814_IDK" > /dev/null
 features --exact "$T6814_EXT"

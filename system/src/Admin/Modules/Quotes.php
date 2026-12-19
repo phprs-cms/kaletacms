@@ -856,8 +856,8 @@ final class Quotes extends Module
     }
 
     /**
-     * The products of a price list "Add product" offers – code or #item (4.1.2: #item:variant when several
-     * products have that variant code), the name (with the variant) and the internal price (or "no internal price"); by a word in the name or code. At most $limit.
+     * The products of a price list "Add product" offers – its code, or #item and
+     * #item:variant when the code does not say exactly this line (4.1.2: an own row, another product or variant has it too), the name (with the variant) and the internal price (or "no internal price"); by a word in the name or code. At most $limit.
      *
      * @param array<string, mixed> $list Prices::priceList
      * @return list<array{value: string, name: string, note: string}>
@@ -866,13 +866,14 @@ final class Quotes extends Module
     {
         return Prices::withCodeIndex(function () use ($db, $list, $search, $limit): array {
             $out = [];
+            $own = array_flip(array_map(fn (array $r): string => mb_strtolower($r['code']), Prices::ownRows($db, (int) $list['id'])));
             foreach (Prices::grid($db, (int) $list['id'], $search !== '' ? ['search' => $search] : [], 1, $limit)['rows'] as $row) {
                 foreach ($row['lines'] as $line) {
                     if ($line['gone'] || ($line['variant'] === '' && $line['code'] === '' && $row['variants'] !== [])) {
                         continue;
                     }
-                    $shared = $line['variant'] !== '' && Prices::isSharedVariant($db, $line['variant']);
-                    $out[] = ['value' => $shared ? '#' . $row['idp'] . ':' . $line['variant'] : ($line['code'] !== '' ? (string) $line['code'] : '#' . $row['idp']), 'name' => $row['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : ''),
+                    $byCode = !isset($own[mb_strtolower($line['code'])]) && Prices::namesOnly($db, $line['code'], $row['idp'], $line['variant']);
+                    $out[] = ['value' => $byCode ? $line['code'] : '#' . $row['idp'] . ($line['variant'] !== '' ? ':' . $line['variant'] : ''), 'name' => $row['name'] . ($line['name'] !== '' ? ' – ' . $line['name'] : ''),
                         'note' => $line['price'] !== null ? Money::format($line['price']['minor'], (string) $list['currency']) : t('no internal price')];
                 }
             }

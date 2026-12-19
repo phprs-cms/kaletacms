@@ -209,7 +209,7 @@ final class QuoteIntake
                 $plain[] = (string) $field[1]; // 3.42: read below for product names and codes (an attachment – [2] – never)
             }
             foreach ($basket as $b) {
-                $hit = $b['code'] !== '' ? Prices::findCode($db, $b['code']) : null;
+                $hit = $b['code'] !== '' ? self::basketCode($db, $b) : null;
                 if ($hit === null) {
                     $names ??= self::productNames($db);
                     $item = $names[mb_strtolower($b['name'])] ?? null;
@@ -259,6 +259,33 @@ final class QuoteIntake
         }
 
         return ['lines' => $lines, 'matched' => $matched, 'unmatched' => $unmatched];
+    }
+
+    /**
+     * The product or variant the code of a basket line names. 4.1.2: a line with a variant whose code is also a product's
+     * own code means the variant of that name, never the bare product; null = the names of the line decide.
+     *
+     * @param array{quantity: int, name: string, variant: string, code: string} $line parseBasket()
+     * @return array{item_id: int, variant_code: string}|null
+     */
+    private static function basketCode(Db $db, array $line): ?array
+    {
+        $hit = Prices::findCode($db, $line['code']);
+        if ($hit === null || $hit['variant_code'] !== '' || $line['variant'] === ''
+            || mb_strtolower(Prices::item($db, $hit['item_id'])['name'] ?? '') === mb_strtolower($line['name'] . ' – ' . $line['variant'])) {
+            return $hit;
+        }
+        if (Prices::isSharedVariant($db, $line['code'])) {
+            return null;
+        }
+        $pair = Prices::findPair($db, $line['code'], $line['code']);
+        foreach ($pair !== null ? Prices::item($db, $pair['item_id'])['variants'] ?? [] : [] as $v) {
+            if ($v['code'] === $pair['variant_code'] && mb_strtolower($v['name']) === mb_strtolower($line['variant'])) {
+                return $pair;
+            }
+        }
+
+        return $pair === null ? $hit : null;
     }
 
     /**

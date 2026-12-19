@@ -9767,4 +9767,6 @@ return [
     '%d message(s) of the last 7 days did not reach every recipient, see Settings → Mail' => 'Nachrichten der letzten 7 Tage, die nicht alle Empfänger erreicht haben: %d, siehe Einstellungen → E-Mail',
     'The merged contact had another price list (%s) – this contact keeps its own.' => 'Der zusammengeführte Kontakt hatte eine andere Preisliste (%s) – dieser Kontakt behält seine eigene.',
     'The validity of the quote has passed – set a new date.' => 'Die Gültigkeit des Angebots ist abgelaufen – legen Sie ein neues Datum fest.',
+    'several products have a variant with this code – fill in the code of the product too' => 'mehrere Produkte haben eine Variante mit diesem Code – geben Sie auch den Code des Produkts an',
+    'a product and an own row have this code and the name does not say which is meant' => 'ein Produkt und eine eigene Zeile haben diesen Code und der Name sagt nicht, was gemeint ist',
 ];
