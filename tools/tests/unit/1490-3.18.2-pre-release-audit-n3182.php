@@ -185,5 +185,5 @@ check('3.19 (N319-7, N319-1, N319-3): the failure texts – the database message
 check('3.19 (N319-2): the refusal of an accent twin names the saved address, in Czech too', [
     Kaleta\Core\Language::runWith('cs', fn (): string => t(Kaleta\Admin\Modules\Redirects::TWIN, '/cafe'), 'admin-'),
     Kaleta\Core\Language::runWith('cs', fn (): string => t(Kaleta\Core\RedirectRules::TWIN), 'admin-') !== Kaleta\Core\RedirectRules::TWIN],
-    ['Stará adresa, která se od této liší jen velikostí písmen nebo diakritikou, už je uložená: /cafe. Upravte raději to přesměrování – do Kalety 4.0 nemohou mít obě různé cíle.', true]);
+    ['Stará adresa, která se od této liší jen velikostí písmen nebo diakritikou, už je uložená: /cafe. Upravte raději to přesměrování – obě nemohou mít různé cíle.', true]);
 

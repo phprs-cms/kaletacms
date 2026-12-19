@@ -14,8 +14,8 @@ final class RedirectStore
     /**
      * The old address of a redirect is unique under the Czech collation of z_adresy (uq_presmerovani: letter case and
      * accents folded – "cafe" = "café"), while since 3.19 the site looks redirects up by the exact normal form (source_norm:
-     * case still folded, accents kept). So "cafe" and "café" are two addresses for visitors but cannot be two rows until 4.0
-     * moves the key onto source_norm. twin() finds the row that blocks $from: an existing row equal under the collation whose
+     * case still folded, accents kept). So "cafe" and "café" are two addresses for visitors but cannot be two rows as long
+     * as the unique key is on z_adresy. twin() finds the row that blocks $from: an existing row equal under the collation whose
      * normal form differs (accents, or another case on an edit, $sameForm). null = $from can be saved (a row with the same
      * normal form – "Cafe" for "cafe" – is the same address and is simply updated). N319-2.
      *
@@ -82,7 +82,7 @@ final class RedirectStore
             'typ' => $code, 'auto_score' => null, 'pocet' => 0, 'vytvoreno' => Clock::now()], ['idp' => $twin['idp']]);
         $shown = static fn (string $address): string => preg_match('#^https?://#i', $address) ? $address : '/' . ltrim($address, '/');
         Events::record($db, 'redirect.replaced', 'warning',
-            t('%s now redirects to %s and took over the redirect of %s (to %s) – the two addresses differ only in accents and cannot both have a redirect until Kaleta 4.0.', $shown($from), $shown($to), $shown($twin['z_adresy']), $shown($twin['na_adresu'])),
+            t('%s now redirects to %s and took over the redirect of %s (to %s) – the two addresses differ only in accents and cannot both have a redirect.', $shown($from), $shown($to), $shown($twin['z_adresy']), $shown($twin['na_adresu'])),
             ['from' => $shown($from), 'to' => $shown($to), 'code' => $code, 'replaced' => $shown($twin['z_adresy']), 'replaced_to' => $shown($twin['na_adresu'])]);
     }
 }

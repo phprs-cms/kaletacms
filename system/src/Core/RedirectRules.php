@@ -277,7 +277,7 @@ final class RedirectRules
     public const string TOO_MANY = 'The site already has the most pattern rules it can use (500).';
 
     /** N319-2: plan() refuses a row whose old address differs from a saved one only in accents (the saved one is in existing). */
-    public const string TWIN = 'An old address that differs from this one only in letter case or accents is already saved – change that redirect instead (until Kaleta 4.0 the two cannot have different targets):';
+    public const string TWIN = 'An old address that differs from this one only in letter case or accents is already saved – change that redirect instead (the two cannot have different targets):';
 
     /** All redirects of the site (but the one being edited), for checking new ones for loops. */
     public static function load(Db $db, int $exceptIdp = 0): self

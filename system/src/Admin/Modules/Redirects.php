@@ -35,7 +35,7 @@ final class Redirects extends Module
     }
 
     /** What a person saving $from by hand (the admin form, MCP save_redirect) is told when twin() finds a row (N319-2). */
-    public const string TWIN = 'An old address that differs from this one only in letter case or accents is already saved: %s. Change that redirect instead – until Kaleta 4.0 the two cannot have different targets.';
+    public const string TWIN = 'An old address that differs from this one only in letter case or accents is already saved: %s. Change that redirect instead – the two cannot have different targets.';
 
     private const int PER_PAGE = 50;
 
