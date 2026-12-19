@@ -147,10 +147,7 @@ trait EnquiryAndPopupTools
         $enquiry = $db->one('SELECT idp, data, stav, anonymizovano, prirazeno, waiting_since FROM {poptavky} WHERE idp = ? AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), $auth->hasModule(\Kaleta\Core\Applications::SECTION)), [$id])
             ?? throw new \InvalidArgumentException('The enquiry does not exist. Use list_enquiries.');
         if ($name === 'delete_enquiry') {
-            \Kaleta\Core\EnquiryFiles::delete([$enquiry], $db);
-            \Kaleta\Core\Deals::forgetEnquiries($db, [$id]); // N331-2: a deal from it stays, without the link and (3.32) the person's words – before the row goes
-            $db->delete('poptavky', ['idp' => $id]);
-            \Kaleta\Core\Comments::forgetEnquiries($db, [$id]); // 3.25: its internal notes too
+            \Kaleta\Core\EnquiryFiles::deleteEnquiries($db, [$id]);
 
             return ['deleted' => $id];
         }

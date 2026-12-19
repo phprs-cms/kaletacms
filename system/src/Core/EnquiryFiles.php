@@ -33,6 +33,26 @@ final class EnquiryFiles
     }
 
     /**
+     * 4.1.2: deletes enquiries with everything that belongs to them, for the administration and delete_enquiry alike – the
+     * files, the link and the person's words in their deals (before the rows go, N331-2), the internal notes, and what
+     * waits for a webhook or a connector (3.46, N161: no retry sends a deleted enquiry on).
+     *
+     * @param list<int> $ids
+     */
+    public static function deleteEnquiries(Db $db, array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+        $in = implode(',', array_map('intval', $ids));
+        self::delete($db->all('SELECT idp, data FROM {poptavky} WHERE idp IN (' . $in . ')'), $db);
+        Deals::forgetEnquiries($db, $ids);
+        $db->run('DELETE FROM {poptavky} WHERE idp IN (' . $in . ')');
+        Comments::forgetEnquiries($db, $ids);
+        PersonalData::forgetQueued($db, '', $ids);
+    }
+
+    /**
      * Which of these storage/prilohy paths an application still lists (attachment_paths, old); [] before migration 0119.
      *
      * @param list<string> $paths

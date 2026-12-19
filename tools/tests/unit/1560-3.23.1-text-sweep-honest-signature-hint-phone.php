@@ -301,10 +301,10 @@ check('[source-pin] 3.25 (A): a note is plain text kept as written (control char
     in_array('comments', Kaleta\Core\AgentJournal::PERSONAL_TABLES, true), Kaleta\Core\AgentJournal::journaled('comments'),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Enquiries.php'), 'Comments::forgetEnquiries('),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Jobs.php'), 'Comments::forgetEnquiries('), str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/PersonalData.php'), 'Comments::forgetEnquiries('),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Mcp/Handlers/EnquiryAndPopupTools.php'), 'Comments::forgetEnquiries($db, [$id]);'),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/EnquiryFiles.php'), 'Comments::forgetEnquiries($db, $ids);'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Privacy.php'), "Comments::anonymiseEnquiries(\$db, array_map('intval', array_column(\$rows, 'idp')));"),
     Kaleta\Admin\Modules\Enquiries::GROUP,
-], ["a\nb\tc", '', 5000, 'enquiry:12', true, false, 3, true, true, true, true, 'Workspace']);
+], ["a\nb\tc", '', 5000, 'enquiry:12', true, false, 1, true, true, true, true, 'Workspace']);
 
 // 3.25 (C21, U17): the builder's draft history next to the published versions, and the per-section text compare
 $c325Section = fn (string $id, string $heading, string $text, array $style = []): array => ['id' => $id, 'typ' => 'sekce', 'znacka' => 'section', 'obsah' => [], 'styl' => $style, 'deti' => [

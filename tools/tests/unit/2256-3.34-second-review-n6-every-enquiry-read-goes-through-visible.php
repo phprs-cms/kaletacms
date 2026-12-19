@@ -14,6 +14,7 @@ $n6Exempt = [
     'src/Core/Deals.php' => [
         'SELECT DISTINCT p.idp FROM {poptavky} p JOIN {deals}' => 'the retention asks which enquiries a deal holds – ids only',
         'SELECT idp, formular, tema, zdroj, email, data FROM {poptavky} WHERE idp IN' => 'the neutral title of deals whose enquiries go (forgetEnquiries) – the callers chose the rows'],
+    'src/Core/EnquiryFiles.php' => ['SELECT idp, data FROM {poptavky} WHERE idp IN (\' . $in' => 'the files of the enquiries to delete – the callers found them visible (deleteEnquiries, 4.1.2)'],
     'src/Core/Inbox.php' => ['SELECT idp FROM {poptavky} WHERE idp IN' => 'which targets still exist – ids only'],
     'src/Core/QuoteDelivery.php' => ['SELECT email, zdroj FROM {poptavky} WHERE idp = ?' => 'the address (and whether an import brought it) of the enquiry a quote was made from – compared with the quote\'s, never shown (send_quote, A-5)'],
     'src/Core/Comments.php' => ['SELECT idp FROM {poptavky} WHERE idp IN' => 'which targets still exist – ids only'],
@@ -28,8 +29,6 @@ $n6Exempt = [
     'src/Admin/Modules/Enquiries.php' => [
         'FROM {poptavky} \' . $whereParts' => 'the list: $whereParts carries visibleHere()',
         'SELECT formular FROM {poptavky} WHERE idp = ?' => 'the title of a follow-up after a reply EnquiryReply::send allowed',
-        'SELECT idp, data FROM {poptavky} WHERE idp IN (\' . $v' => 'the files of the ids visibleHere() kept',
-        'SELECT idp, data FROM {poptavky} WHERE idp = ?' => 'the files of an enquiry findVisible() found',
         'SELECT idp, data FROM {poptavky} WHERE datum < ?\' . $keep' => 'the retention: $keep carries visible()'],
     'src/Mcp/Handlers/EnquiryAndPopupTools.php' => ['FROM {poptavky} WHERE \' . implode(\' AND \', $whereParts)' => 'list_enquiries: $whereParts carries visible()'],
     'src/Core/ApplicationFiles.php' => ['SELECT idp, data FROM {poptavky} WHERE idp > ?' => 'which CV paths enquiries still name – the sweep keeps their encrypted copies (N9)'],

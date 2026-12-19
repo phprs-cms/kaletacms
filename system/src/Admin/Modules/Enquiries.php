@@ -542,11 +542,7 @@ final class Enquiries extends Module
         }
         $v = implode(',', $ids);
         if ($this->request->post('provest') === 'smazat') {
-            EnquiryFiles::delete($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp IN (' . $v . ')'), $this->db);
-            \Kaleta\Core\Deals::forgetEnquiries($this->db, $ids); // N331-2: a deal from one stays, without the link and (3.32) the person's words – before the rows go
-            $this->db->run('DELETE FROM {poptavky} WHERE idp IN (' . $v . ')');
-            \Kaleta\Core\Comments::forgetEnquiries($this->db, $ids);
-            \Kaleta\Core\PersonalData::forgetQueued($this->db, '', $ids); // 3.46 (N161)
+            EnquiryFiles::deleteEnquiries($this->db, $ids);
             $this->logEach('delete', $ids);
 
             return $this->back(t('Enquiries deleted: %d.', count($ids)));
@@ -647,11 +643,7 @@ final class Enquiries extends Module
     protected function actionDelete(): Response
     {
         if ($this->request->isPost() && $this->findVisible($this->request->postInt('idp'), 'idp') !== null) {
-            EnquiryFiles::delete($this->db->all('SELECT idp, data FROM {poptavky} WHERE idp = ?', [$this->request->postInt('idp')]), $this->db);
-            \Kaleta\Core\Deals::forgetEnquiries($this->db, [$this->request->postInt('idp')]); // N331-2: a deal from it stays, without the link and (3.32) the person's words – before the row goes
-            $this->db->delete('poptavky', ['idp' => $this->request->postInt('idp')]);
-            \Kaleta\Core\Comments::forgetEnquiries($this->db, [$this->request->postInt('idp')]);
-            \Kaleta\Core\PersonalData::forgetQueued($this->db, '', [$this->request->postInt('idp')]); // 3.46 (N161): no retry sends a deleted enquiry on
+            EnquiryFiles::deleteEnquiries($this->db, [$this->request->postInt('idp')]);
         }
 
         return $this->back('The enquiry was deleted.');

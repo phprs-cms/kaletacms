@@ -104,6 +104,10 @@ trait FactTools
     /** find_claims */
     private function toolFindClaims(string $name, array $a): mixed
     {
+        // 4.1.2: the same right as its screen (Business details → Facts) – it quotes hidden pages and drafts too
+        if (!$this->app->auth()->hasModule('business')) {
+            throw new \DomainException('Claims are listed for people with access to Business details.');
+        }
         $text = trim((string) ($a['text'] ?? ''));
         $limit = max(1, min(300, (int) ($a['limit'] ?? 100)));
         $found = $text !== '' ? Facts::occurrences($this->app->db(), $text, $limit) : Facts::claims($this->app->db(), $limit);
