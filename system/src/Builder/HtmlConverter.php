@@ -843,8 +843,15 @@ final class HtmlConverter
             foreach (array_map('trim', explode(',', $selectors)) as $selector) {
                 if (preg_match('/^\.([a-z][a-z0-9_-]*)$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
                     $discarded = [];
-                    $safe = Style::customCss($declarations, $discarded);
-                    $this->classes[$t[1]] = trim(($this->classes[$t[1]] ?? '') . ' ' . $safe);
+                    $this->classes[$t[1]] ??= '';
+                    foreach (preg_split('/;(?![^(]*\))/', $declarations) ?: [] as $d) {
+                        if (($image = Style::ownBackgroundImage($d)) !== null && ($css = Style::underBackgroundImage($this->classes[$t[1]])) !== null) {
+                            $this->classes[$t[1]] = $css;
+                            $this->classStyles[$t[1]]['zaklad'] = ['obrazek_pozadi' => $image];
+                            continue;
+                        }
+                        $this->classes[$t[1]] = trim($this->classes[$t[1]] . ' ' . Style::customCss($d, $discarded));
+                    }
                     foreach ($discarded as $d) {
                         $this->messages[] = 'Třída .' . $t[1] . ': nepovolená deklarace „' . mb_substr($d, 0, 60) . '“ vynechána.';
                         $this->dropped[] = Dropped::classDeclaration($t[1], null, $d);
@@ -854,6 +861,11 @@ final class HtmlConverter
                 } elseif ($selector !== '') {
                     $other[] = $selector;
                 }
+            }
+        }
+        foreach ($this->classStyles as $className => $style) {
+            if (isset($style['zaklad']['obrazek_pozadi'])) {
+                $this->classStyles[$className]['zaklad'] += Style::cssBackgroundLayout($this->classes[$className] ?? '');
             }
         }
         foreach ($this->transforms as $className => $moved) {

@@ -259,6 +259,10 @@ final class Style
         $new = self::withTransformResets($new, $moved($new), $kept + [self::STATE_CSS => $keptCss], $moved($kept));
         $css = $own($new) + $keptCss;
         unset($new[self::STATE_CSS]);
+        if (isset($new['zaklad']) && is_array($previous['zaklad'] ?? null)) {
+            // 4.1.4: the base rule brings only a background image – the base properties chosen in the builder stay beside it
+            $new['zaklad'] += array_diff_key($previous['zaklad'], ['velikost_pozadi' => true, 'poloha_pozadi' => true, 'prechod' => true]);
+        }
 
         return $new + $kept + ($css !== [] ? [self::STATE_CSS => $css] : []);
     }
@@ -450,6 +454,57 @@ final class Style
         }
 
         return null;
+    }
+
+    /**
+     * 4.1.4: the image of a "background-image: url(…)" declaration in a class's base rule, as a value of the style property
+     * obrazek_pozadi – only a file of the site's own media, never an outside address (custom CSS still takes no url()).
+     */
+    public static function ownBackgroundImage(string $declaration): ?string
+    {
+        if (preg_match('/^\s*background-image\s*:\s*url\(\s*(["\']?)([^"\'()\s]+)\1\s*\)\s*(?:!\s*important\s*)?$/iD', $declaration, $m) !== 1
+            || preg_match('#^/?media/#', $m[2]) !== 1 || str_contains($m[2], '..')) {
+            return null;
+        }
+
+        return self::value('obrazek_pozadi', $m[2]);
+    }
+
+    /**
+     * 4.1.4: a class's own CSS written before its background image, so that it stays under the image: the style properties come first
+     * in the rule and a later "background: …" would take the image away. A plain colour is only the colour; null = a shorthand with
+     * more in it, which cannot stand beside the image.
+     */
+    public static function underBackgroundImage(string $css): ?string
+    {
+        $kept = [];
+        foreach (preg_split('/(?<=;) /', $css, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $declaration) {
+            if (preg_match('/^background-image:/i', $declaration) === 1) {
+                continue; // replaced by the image
+            }
+            if (preg_match('/^background:\s*(.+?);$/iD', $declaration, $m) === 1) {
+                if (!isset((self::fromCss('background', $m[1]) ?? [])['pozadi'])) {
+                    return null;
+                }
+                $declaration = 'background-color: ' . $m[1] . ';';
+            }
+            $kept[] = $declaration;
+        }
+
+        return implode(' ', $kept);
+    }
+
+    /**
+     * 4.1.4: the style properties that keep a background image from CSS as CSS draws it. The builder's default is "fill the area",
+     * a stylesheet without background-size means the original size, repeated from the top left corner.
+     *
+     * @return array<string, string>
+     */
+    public static function cssBackgroundLayout(string $css): array
+    {
+        $says = fn (string $property): bool => preg_match('/(^|; )' . $property . ':/i', $css) === 1;
+
+        return $says('background-size') ? [] : ['velikost_pozadi' => 'vzor'] + ($says('background-position(-[xy])?') ? [] : ['poloha_pozadi' => 'top left']);
     }
 
     /** Color: a design system token, or a safely written custom color. */
