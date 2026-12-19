@@ -521,17 +521,16 @@ final class Mailing
             return 0; // waits until SMTP is set up again
         }
         foreach ($db->all("SELECT * FROM {newsletters} WHERE status = 'scheduled' AND scheduled_at <= ? ORDER BY scheduled_at", [Clock::now()]) as $n) {
-            if (SenderIdentity::line($s, (string) $n['language']) === null) {
-                self::backToDraft($app, $n, 'sender'); // 3.51 (B5): it cannot go out without its sender
-                continue;
-            }
-            // 3.54 (A2): the audience is counted again at the start – refused or empty, it goes back to the drafts, never "sent" to nobody
-            if (Audience::problem($app, $n) !== null) {
-                self::backToDraft($app, $n, 'audience');
-                continue;
-            }
-            if (self::recipientCount($app, $n) === 0) {
-                self::backToDraft($app, $n, 'empty');
+            // the checks of send() again at the start – the sender, the audience (3.54 A2), the news items (4.1.5) may be gone by now
+            $reason = match (true) {
+                SenderIdentity::line($s, (string) $n['language']) === null => 'sender',
+                Audience::problem($app, $n) !== null => 'audience',
+                self::recipientCount($app, $n) === 0 => 'empty',
+                $n['news_mode'] !== 'none' && self::newsItems($app, $n) === [] => 'news',
+                default => null,
+            };
+            if ($reason !== null) {
+                self::backToDraft($app, $n, $reason);
                 continue;
             }
             try {
@@ -747,11 +746,12 @@ final class Mailing
         'sender' => 'not sent: the sender\'s address is missing',
         'audience' => 'not sent: its audience cannot be sent to',
         'empty' => 'not sent: nobody is in its audience',
+        'news' => 'not sent: it has no news items to send', // 4.1.5
     ];
 
     /**
      * 3.51 (B5): a due scheduled newsletter that cannot go out goes back to the drafts; the change log and its author say
-     * why (3.54: $reason of DRAFT_REASONS – the sender is missing, the audience is refused, nobody is in the audience).
+     * why (3.54: $reason of DRAFT_REASONS – the sender is missing, the audience is refused or empty; 4.1.5: no news).
      */
     private static function backToDraft(App $app, array $n, string $reason): void
     {
@@ -764,8 +764,8 @@ final class Mailing
 
     /**
      * 3.51: one e-mail to the newsletter's author (the site e-mail when the author is gone) – never to the list – when the
-     * brake paused it, when it went back to the drafts ($reason: no sender, a refused or an empty audience) or when a paused
-     * one was cancelled automatically.
+     * brake paused it, when it went back to the drafts ($reason of DRAFT_REASONS) or when a paused one was
+     * cancelled automatically.
      *
      * @param array<string, mixed> $n
      */
@@ -786,6 +786,7 @@ final class Mailing
             'draft' => [t('Newsletter not sent: %s', $subject), match ($reason) {
                 'audience' => t('The newsletter “%s” was scheduled but did not go out: its audience cannot be sent to (an unknown audience, or only customers while the sales pipeline and quotes are switched off). It is a draft again – choose who it goes to and send it again.', $subject),
                 'empty' => t('The newsletter “%s” was scheduled but did not go out: nobody was in its audience at the time of sending. It is a draft again – check who it goes to and send it again.', $subject),
+                'news' => t('The newsletter “%s” was scheduled but did not go out: the news items it should carry are not published. It is a draft again – publish a news item or choose No news, and send it again.', $subject),
                 default => t('The newsletter “%s” was scheduled but did not go out: the company name or the postal address of the sender is missing (Settings → Business details). It is a draft again – fill them in and send it again.', $subject),
             }],
             default => [t('Newsletter cancelled: %s', $subject), t('The newsletter “%s” stayed paused for %d days and was cancelled; the e-mails not sent yet will not go.', $subject, self::PAUSED_DAYS)
