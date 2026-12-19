@@ -148,7 +148,7 @@ final class Forms
             return $this->finish($element, $email, $redirectUri);
         }
 
-        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, fn () => $antispam->write($submission, 'form_sent', 0), $redirectUri);
+        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, function () use ($antispam, $submission): void { $antispam->write($submission, 'form_sent', 0); }, $redirectUri);
     }
 
     /**
