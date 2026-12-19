@@ -276,7 +276,7 @@ trait BuilderActions
         if (($conflict = $this->checkVersionConflict($target)) !== null) {
             return $conflict;
         }
-        [$build, $errors] = Build::sanitize($input, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']));
+        [$build, $errors] = Build::sanitize($input, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']), Publisher::everyFormIsApplication($this->app, $target['radek']));
         $json = Build::toJson($build);
         $this->saveDraft($target, $json);
         \Kaleta\Builder\DraftHistory::record($this->app, $target['revize'], $json); // 3.25 (U17): draft history
@@ -697,7 +697,7 @@ trait BuilderActions
         // 3.50 review: like every draft write, without Applications the restored version keeps the recipients (and Purpose)
         // of the draft's application forms – Publisher::guard refuses a publish that would change them anyway
         if (Build::$purposeAllowed === false && ($restored = Build::fromJson($build)) !== null) {
-            $build = Build::toJson(Build::sanitize($restored, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']))[0]);
+            $build = Build::toJson(Build::sanitize($restored, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']), Publisher::everyFormIsApplication($this->app, $target['radek']))[0]);
         }
         $this->saveDraft($target, $build);
         \Kaleta\Builder\DraftHistory::record($this->app, $target['revize'], $build, $target['koncept'] ?? $target['stavba'], true);

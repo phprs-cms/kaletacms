@@ -42,12 +42,53 @@ final class ApplicationForms
     }
 
     /**
+     * 4.1.2 (N172): the build as the locks have to read it where every Form takes applications – in the item template of a
+     * jobs collection and in a component placed there (Publisher::everyFormIsApplication, the rule of Front\Forms): each Form
+     * gets the Purpose, and an element placing a component that holds a Form ($components) is read as such a form whose
+     * recipients are the component, so swapping the component is a change of the recipients. Only to compare with, never
+     * stored. Pure.
+     *
+     * @param list<int> $components
+     */
+    public static function asApplicationForms(?string $json, array $components = []): ?string
+    {
+        $build = $json === null ? null : Build::fromJson($json);
+        if ($build === null) {
+            return $json;
+        }
+        $walk = function (array $children) use (&$walk, $components): array {
+            foreach ($children as &$p) {
+                if (!is_array($p)) {
+                    continue;
+                }
+                $component = ($p['typ'] ?? '') === 'komponenta' ? (int) ($p['obsah']['komponenta'] ?? 0) : 0;
+                if (($p['typ'] ?? '') === 'formular') {
+                    $p['obsah'] = ['ucel' => \Kaleta\Core\Applications::PURPOSE] + (is_array($p['obsah'] ?? null) ? $p['obsah'] : []);
+                } elseif (in_array($component, $components, true)) {
+                    $p['typ'] = 'formular';
+                    $p['obsah'] = ['ucel' => \Kaleta\Core\Applications::PURPOSE, 'prijemce' => 'component:' . $component];
+                }
+                if (is_array($p['deti'] ?? null)) {
+                    $p['deti'] = $walk($p['deti']);
+                }
+            }
+
+            return $children;
+        };
+        $build['deti'] = $walk(is_array($build['deti'] ?? null) ? $build['deti'] : []);
+
+        return Build::toJson($build);
+    }
+
+    /**
      * 3.50 review: the ids of the application forms of $published that $new still has but with other recipients
      * (LOCKED_RECIPIENTS) – e.g. an older version restored into the draft. A dropped form is droppedApplicationForms(). Pure.
+     * 4.1.2 (N172): with $added also a form $published did not have that brings recipients of its own – where every Form
+     * takes applications (asApplicationForms) it is one the moment it is published.
      *
      * @return list<string>
      */
-    public static function changedApplicationRecipients(?string $published, ?string $new): array
+    public static function changedApplicationRecipients(?string $published, ?string $new, bool $added = false): array
     {
         $forms = function (?string $json): array {
             $build = $json === null ? null : Build::fromJson($json);
@@ -56,8 +97,14 @@ final class ApplicationForms
         };
         $recipients = fn (array $p): array => array_map(fn (string $field): string => (string) ($p['obsah'][$field] ?? ''), self::LOCKED_RECIPIENTS);
         $newForms = $forms($new);
+        $oldForms = $forms($published);
         $changed = [];
-        foreach ($forms($published) as $id => $p) {
+        foreach ($added ? array_diff_key($newForms, $oldForms) : [] as $id => $p) {
+            if (implode('', $recipients($p)) !== '') {
+                $changed[] = (string) $id;
+            }
+        }
+        foreach ($oldForms as $id => $p) {
             if (($p['obsah']['ucel'] ?? '') === \Kaleta\Core\Applications::PURPOSE && isset($newForms[$id]) && $recipients($p) !== $recipients($newForms[$id])) {
                 $changed[] = (string) $id;
             }

@@ -50,12 +50,17 @@ final class Publisher
         }
         $published = $row['stavba'] ?? null;
         $new = $row['stavba_koncept'] ?? $published;
+        $everyForm = $app !== null && self::everyFormIsApplication($app, $row); // 4.1.2 (N172)
+        if ($everyForm) {
+            $holding = self::applicationFormComponents($app->db(), true);
+            [$published, $new] = [ApplicationForms::asApplicationForms($published, $holding), ApplicationForms::asApplicationForms($new, $holding)];
+        }
         if (ApplicationForms::droppedApplicationForms($published, $new) !== []) {
             throw new \DomainException(self::APPLICATION_FORM_REFUSED);
         }
         // 3.50 review: nor one that gives a published application form other recipients – sanitize() locks them in every
         // draft write, but a restored older version (or a draft someone with the section left) could still carry old ones
-        if (ApplicationForms::changedApplicationRecipients($published, $new) !== []) {
+        if (ApplicationForms::changedApplicationRecipients($published, $new, $everyForm) !== []) {
             throw new \DomainException(self::APPLICATION_RECIPIENTS_REFUSED);
         }
         // 3.50.1 release review: with the database at hand a new class counts only when its style hides (on the site or in the draft look)
@@ -73,15 +78,90 @@ final class Publisher
      * 3.50.1: removing what holds a published application form (a pop-up, a component) – refused for a person who may not
      * open Applications, by the rule of guard(). $published is the stored build as the database returns it (not a string =
      * no build). 3.50.1 review: also switching off a pop-up, changing its rules and trashing or hiding a page, with
-     * $refusal (APPLICATION_FORM_OFF_SITE_REFUSED) when it is not a deletion.
+     * $refusal (APPLICATION_FORM_OFF_SITE_REFUSED) when it is not a deletion. 4.1.2 (N172): $row names the component (idm)
+     * being deleted – placed in a jobs template, any Form in it takes applications.
      *
+     * @param array<string, mixed> $row
      * @throws \DomainException
      */
-    public static function guardRemoval(mixed $published, ?App $app = null, string $refusal = self::APPLICATION_FORM_REMOVAL_REFUSED): void
+    public static function guardRemoval(mixed $published, ?App $app = null, string $refusal = self::APPLICATION_FORM_REMOVAL_REFUSED, array $row = []): void
     {
-        if (!self::mayChangeApplicationForms($app) && ApplicationForms::droppedApplicationForms(is_string($published) ? $published : null, null) !== []) {
+        if (self::mayChangeApplicationForms($app)) {
+            return;
+        }
+        $published = is_string($published) ? $published : null;
+        if ($app !== null && self::everyFormIsApplication($app, $row)) {
+            $published = ApplicationForms::asApplicationForms($published, self::applicationFormComponents($app->db(), true));
+        }
+        if (ApplicationForms::droppedApplicationForms($published, null) !== []) {
             throw new \DomainException($refusal);
         }
+    }
+
+    /**
+     * 4.1.2 (N172): does every Form of this row's build take job applications, whatever its Purpose? The rule is the one
+     * Front\Forms receives them by (Applications::isOn and isApplicationForm with the sources of the jobs collections): the
+     * item template of a jobs collection ($row with idk), and a component ($row with idm) that a published one places,
+     * directly or through another component. False for a person who may change application forms – nothing is locked then.
+     *
+     * @param array<string, mixed> $row the row of the build's target
+     */
+    public static function everyFormIsApplication(App $app, array $row): bool
+    {
+        if ((!isset($row['idk']) && !isset($row['idm'])) || self::mayChangeApplicationForms($app) || !\Kaleta\Core\Applications::isOn($app->settings())) {
+            return false;
+        }
+        $db = $app->db();
+        $sources = \Kaleta\Core\Jobs::sources($db);
+        if (isset($row['idk'])) {
+            return ($row['sablona_druh'] ?? '') !== 'kategorie' && \Kaleta\Core\Applications::isApplicationForm([], 'kolekce:' . (int) $row['idk'], $sources);
+        }
+        if ($sources === []) {
+            return false;
+        }
+        $embeds = array_map(fn (string $json): array => ApplicationForms::fileFormsAndComponents($json)[1], self::shownComponents($db));
+        $placing = self::withEmbedding($embeds, [(int) $row['idm']]);
+        foreach ($db->all('SELECT stavba FROM {kolekce} WHERE preset = ? AND stavba IS NOT NULL UNION ALL
+            SELECT t.stavba FROM {kolekce_sablony} t JOIN {kolekce} k ON k.idk = t.idk WHERE k.preset = ? AND t.stavba IS NOT NULL', [\Kaleta\Core\Jobs::PRESET, \Kaleta\Core\Jobs::PRESET]) as $r) {
+            if (array_intersect(ApplicationForms::fileFormsAndComponents((string) $r['stavba'])[1], $placing) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The build of every component as the site shows it: the published one, until the first publish its draft (Elements\Component).
+     *
+     * @return array<int, string> component => build
+     */
+    private static function shownComponents(Db $db): array
+    {
+        return array_map('strval', array_column($db->all('SELECT idm, COALESCE(stavba, stavba_koncept) AS stavba FROM {komponenty} WHERE COALESCE(stavba, stavba_koncept) IS NOT NULL'), 'stavba', 'idm'));
+    }
+
+    /**
+     * The components $ids and every component that embeds one of them, also through another.
+     *
+     * @param array<int, list<int>> $embeds component => the components its build places
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    private static function withEmbedding(array $embeds, array $ids): array
+    {
+        $found = array_fill_keys($ids, true);
+        do {
+            $grown = false;
+            foreach ($embeds as $id => $inner) {
+                if (!isset($found[$id]) && array_intersect($inner, array_keys($found)) !== []) {
+                    $found[$id] = true;
+                    $grown = true;
+                }
+            }
+        } while ($grown);
+
+        return array_keys($found);
     }
 
     /**
@@ -168,24 +248,15 @@ final class Publisher
             return;
         }
         // the component and every component that embeds it (published builds), then any published build holding both it and an application form
-        $targets = [$idm => true];
         $componentBuilds = [];
         foreach ($db->all('SELECT idm, stavba FROM {komponenty} WHERE stavba IS NOT NULL') as $r) {
             $componentBuilds[(int) $r['idm']] = ApplicationForms::fileFormsAndComponents((string) $r['stavba'])[1];
         }
-        do {
-            $grown = false;
-            foreach ($componentBuilds as $id => $inner) {
-                if (!isset($targets[$id]) && array_intersect($inner, array_keys($targets)) !== []) {
-                    $targets[$id] = true;
-                    $grown = true;
-                }
-            }
-        } while ($grown);
+        $targets = self::withEmbedding($componentBuilds, [$idm]);
         $formComponents = self::applicationFormComponents($db);
         foreach (self::publishedBuilds($db) as $json) {
             $components = ApplicationForms::fileFormsAndComponents($json)[1];
-            if (array_intersect($components, array_keys($targets)) !== []
+            if (array_intersect($components, $targets) !== []
                 && (ApplicationForms::droppedApplicationForms($json, null) !== [] || array_intersect($components, $formComponents) !== [])) {
                 throw new \DomainException(self::APPLICATION_FORM_SHADOWED);
             }
@@ -193,32 +264,25 @@ final class Publisher
     }
 
     /**
-     * The components whose published build holds an application form, directly or through a component it embeds.
+     * The components whose published build holds an application form, directly or through a component it embeds. 4.1.2
+     * (N172): with $everyForm those holding any Form in the build the site shows.
      *
      * @return list<int>
      */
-    private static function applicationFormComponents(Db $db): array
+    private static function applicationFormComponents(Db $db, bool $everyForm = false): array
     {
         $holding = [];
         $embeds = [];
-        foreach ($db->all('SELECT idm, stavba FROM {komponenty} WHERE stavba IS NOT NULL') as $r) {
-            $json = (string) $r['stavba'];
-            if (ApplicationForms::droppedApplicationForms($json, null) !== []) {
-                $holding[(int) $r['idm']] = true;
+        $builds = $everyForm ? self::shownComponents($db)
+            : array_map('strval', array_column($db->all('SELECT idm, stavba FROM {komponenty} WHERE stavba IS NOT NULL'), 'stavba', 'idm'));
+        foreach ($builds as $idm => $json) {
+            if (ApplicationForms::droppedApplicationForms($everyForm ? ApplicationForms::asApplicationForms($json) : $json, null) !== []) {
+                $holding[] = $idm;
             }
-            $embeds[(int) $r['idm']] = ApplicationForms::fileFormsAndComponents($json)[1];
+            $embeds[$idm] = ApplicationForms::fileFormsAndComponents($json)[1];
         }
-        do {
-            $grown = false;
-            foreach ($embeds as $id => $inner) {
-                if (!isset($holding[$id]) && array_intersect($inner, array_keys($holding)) !== []) {
-                    $holding[$id] = true;
-                    $grown = true;
-                }
-            }
-        } while ($grown);
 
-        return array_keys($holding);
+        return self::withEmbedding($embeds, $holding);
     }
 
     /**

@@ -99,6 +99,8 @@ final class Build
      *
      * @param bool $admin can change ADMIN_ONLY elements (custom HTML); for others their content is taken over from $previous
      * @param array<string, mixed>|null $previous the existing build (because of ADMIN_ONLY elements)
+     * @param bool $everyForm 4.1.2 (N172): every Form of the build takes job applications (Publisher::everyFormIsApplication) –
+     *   their recipients are locked whatever the Purpose, and a new Form gets none
      * @return array{0: array<string, mixed>, 1: array<string, string>} [build, errors path => text]
      */
     /**
@@ -133,12 +135,16 @@ final class Build
     /** @var array<string, array<string, string>> the recipients (LOCKED_RECIPIENTS) of each application form of the previous build while sanitize() runs (purposeAllowed false, 3.50 N132) */
     private static array $previousRecipients = [];
 
-    public static function sanitize(mixed $input, bool $admin = true, ?array $previous = null): array
+    /** @var array<string, string> the recipients a Form without previous ones gets while sanitize() runs with $everyForm (4.1.2) */
+    private static array $newRecipients = [];
+
+    public static function sanitize(mixed $input, bool $admin = true, ?array $previous = null, bool $everyForm = false): array
     {
         $previousForms = self::$purposeAllowed === false && $previous !== null ? ApplicationForms::elementsOfType($previous, fn (string $className): bool => $className::TYPE === 'formular') : [];
         self::$previousPurposes = array_map(fn (array $p): string => (string) ($p['obsah']['ucel'] ?? ''), $previousForms);
         self::$previousRecipients = array_map(fn (array $p): array => array_map(fn (string $field): string => (string) ($p['obsah'][$field] ?? ''), array_combine(ApplicationForms::LOCKED_RECIPIENTS, ApplicationForms::LOCKED_RECIPIENTS)),
-            array_filter($previousForms, fn (array $p): bool => ($p['obsah']['ucel'] ?? '') === \Kaleta\Core\Applications::PURPOSE));
+            array_filter($previousForms, fn (array $p): bool => $everyForm || ($p['obsah']['ucel'] ?? '') === \Kaleta\Core\Applications::PURPOSE));
+        self::$newRecipients = $everyForm ? array_fill_keys(ApplicationForms::LOCKED_RECIPIENTS, '') : [];
         $errors = [];
         $used = [];
         $count = 0;
@@ -188,7 +194,7 @@ final class Build
             }
             // 3.50 N132: the recipients of an application form are locked the same way – they receive the applicants' CVs; the
             // hidden copy (Bcc) gets the same notification, so it is locked too (3.50 review)
-            foreach ($className::TYPE === 'formular' && self::$purposeAllowed === false ? self::$previousRecipients[$id] ?? [] : [] as $field => $kept) {
+            foreach ($className::TYPE === 'formular' && self::$purposeAllowed === false ? self::$previousRecipients[$id] ?? self::$newRecipients : [] as $field => $kept) {
                 if ((string) ($clean['obsah'][$field] ?? '') === $kept) {
                     continue;
                 }

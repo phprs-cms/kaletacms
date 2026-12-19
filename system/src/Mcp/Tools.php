@@ -482,7 +482,7 @@ final class Tools
         $this->mayPublish(['publikovat' => $publish]);
         $db = $this->app->db();
         $before = $target['koncept'] ?? $target['stavba'];
-        [$build, $errors, $dropped] = Build::sanitize($input, $this->app->auth()->canWriteCode(), Build::fromJson($before));
+        [$build, $errors, $dropped] = Build::sanitize($input, $this->app->auth()->canWriteCode(), Build::fromJson($before), \Kaleta\Builder\Publisher::everyFormIsApplication($this->app, $target['radek']));
         $r = $target['radek'];
         if ($target['druh'] === 'stranka') {
             $db->update('stranky', ['stavba_koncept' => Build::toJson($build)], ['ids' => $r['ids']]);
