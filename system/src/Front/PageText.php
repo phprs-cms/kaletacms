@@ -136,7 +136,11 @@ final class PageText
         $properties = $className::properties();
         $p['obsah'] = (is_array($p['obsah'] ?? null) ? $p['obsah'] : []) + array_map(fn (array $field): mixed => $field['vychozi'] ?? '', $properties);
         if ($this->k->item !== null) {
-            $p['obsah'] = Build::fillItem($properties, $p['obsah'], $this->k->item);
+            $stored = $p['obsah'];
+            $p['obsah'] = Build::fillItem($properties, $stored, $this->k->item);
+            if (Build::leftEmpty($type, $stored, $p['obsah'])) {
+                return ''; // 4.1.3: the page leaves it out too
+            }
         }
 
         return match (true) {

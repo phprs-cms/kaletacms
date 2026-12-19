@@ -374,7 +374,7 @@ final class Build
             $value = $content[$key] ?? $def['vychozi'] ?? '';
             $max = (int) ($def['max'] ?? 5000);
             $clean[$key] = match ($def['typ']) {
-                'text' => mb_substr(trim(strip_tags(is_scalar($value) ? (string) $value : '')), 0, $max),
+                'text' => self::shortText(is_scalar($value) ? (string) $value : '', $max),
                 'radky' => mb_substr(strip_tags(is_scalar($value) ? (string) $value : ''), 0, $max),
                 'inline' => self::withinLimits(fn (): string => self::inline(is_scalar($value) ? (string) $value : '', $max), $path . '.' . $key, $errors),
                 'html' => self::withinLimits(fn (): string => WpContent::safeHtml(is_scalar($value) ? mb_substr((string) $value, 0, 200000) : ''), $path . '.' . $key, $errors),
@@ -577,6 +577,14 @@ final class Build
         }
     }
 
+    /** 4.1.3: the limit is for what people read – a field holding only {{key}} keeps it whole (a Rating allows 4 characters, so "{{stars}}" was cut to "{{st" and read as 0). */
+    private static function shortText(string $value, int $max): string
+    {
+        $text = trim(strip_tags($value));
+
+        return preg_match('/^\{\{[a-z][a-z0-9_]{0,30}\}\}$/D', $text) === 1 ? $text : mb_substr($text, 0, $max);
+    }
+
     private static function link(string $url, string $path, array &$errors): string
     {
         $url = trim($url);
@@ -737,6 +745,35 @@ final class Build
         return true;
     }
 
+    /** 4.1.3: the element types that say nothing (or something false) without one field: type => the field. */
+    private const array KEY_FIELDS = [Elements\Heading::TYPE => 'text', Elements\BulletList::TYPE => 'polozky', Elements\Quote::TYPE => 'text', Elements\Rating::TYPE => 'hodnota', Elements\Counter::TYPE => 'cislo'];
+
+    /**
+     * 4.1.3: whether an element is to be left out of the site because the item (a component's properties, a news item) has
+     * nothing for its key field: the field was written with a {{key}} and is blank once filled – no empty <h2> or list, no
+     * "Rated 0 out of 5". A field left empty by hand, the value 0 and a fact token (never filled here) are not it. Pure.
+     *
+     * @param array<string, mixed> $stored the content as the build has it
+     * @param array<string, mixed> $filled the same with the values filled in
+     */
+    public static function leftEmpty(string $type, array $stored, array $filled): bool
+    {
+        $key = self::KEY_FIELDS[$type] ?? null;
+        if ($key === null || !is_string($stored[$key] ?? null) || !is_string($filled[$key] ?? null)) {
+            return false;
+        }
+        if ($type === Elements\Rating::TYPE && str_contains($stored[$key], '{{')) {
+            return preg_match('/\d/', $filled[$key]) !== 1; // anything without a number is read as 0 – also "{{st", a {{key}} cut to four characters by a save before 4.1.3
+        }
+        if (preg_match(Collections::PLACEHOLDER_PATTERN, $stored[$key]) !== 1) {
+            return false;
+        }
+        // the text of a heading and a quote is HTML (<strong>{{key}}</strong> leaves empty tags), the other fields are plain text
+        $text = $key === 'text' ? html_entity_decode(strip_tags($filled[$key]), ENT_QUOTES | ENT_HTML5) : $filled[$key];
+
+        return trim(str_replace("\u{00A0}", ' ', $text)) === '';
+    }
+
     private static function renderElement(array $p, Context $k): string
     {
         $className = self::className((string) $p['typ']);
@@ -758,19 +795,23 @@ final class Build
         }
         // a build saved by an older version may lack properties the element got later – they are filled with the default value
         $p['obsah'] = (is_array($p['obsah'] ?? null) ? $p['obsah'] : []) + array_map(fn (array $field): mixed => $field['vychozi'] ?? '', $className::properties());
-        $k->types[$className::TYPE] = true;
         // 3.56: a Collection list needs its filter as written ({{skupina}}) – once filled, an empty field looks like no filter
         $filterTemplate = (string) ($p['obsah']['filtr_hodnota'] ?? '');
         if ($k->item !== null || $k->newsItem !== null) {
             // 3.54 review: a consent wording is never filled – the server stores it from the published build as the proof,
             // so the page shows it as stored (Collections::withoutPlaceholders), not with an item's or a component's values
             $fillable = array_diff_key($className::properties(), array_flip(self::CONSENT_TEXTS[$className::TYPE] ?? []));
+            $stored = $p['obsah'] ?? [];
             if ($k->item !== null) {
-                $p['obsah'] = self::fillItem($fillable, $p['obsah'] ?? [], $k->item);
+                $p['obsah'] = self::fillItem($fillable, $stored, $k->item);
             } else {
                 $p = NewsWrapper::fill($fillable, $p, $k->newsItem); // 4.0.7
             }
+            if (!$k->editor && self::leftEmpty($className::TYPE, $stored, $p['obsah'])) {
+                return ''; // 4.1.3: before the type and the style are noted – what is not on the page has no CSS either
+            }
         }
+        $k->types[$className::TYPE] = true;
         $children = match (true) {
             $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (?string $rowClass = null): string => self::renderChildren($rowClass === null ? ($p['deti'] ?? [])
                 : array_map(fn (mixed $c): mixed => is_array($c) ? ['tridy' => [...(is_array($c['tridy'] ?? null) ? $c['tridy'] : []), $rowClass]] + $c : $c, $p['deti'] ?? []), $k), $filterTemplate),
