@@ -251,11 +251,18 @@ final class Subscription
     /**
      * Unsubscribe link for the mailing tool (subscriber export) and the newsletters (Core\Mailing). 3.54: a newsletter's
      * own link carries its id (&newsletter=), so the unsubscribe counts for it – both the button page and the one-click
-     * unsubscribe of the mail client (List-Unsubscribe-Post) post to this address.
+     * unsubscribe of the mail client (List-Unsubscribe-Post) post to this address. 4.1.5: $language is the language version
+     * whose page the link opens – '' or a language the site no longer has = the default one.
      */
-    public static function unsubscribeLink(App $app, string $token, int $newsletterId = 0): string
+    public static function unsubscribeLink(App $app, string $token, int $newsletterId = 0, string $language = ''): string
     {
-        return (new self($app))->address('odber?unsubscribe=' . $token . ($newsletterId > 0 ? '&newsletter=' . $newsletterId : ''));
+        $previous = $app->languagePrefix;
+        $app->languagePrefix = in_array($language, Language::additional($app->settings()), true) ? $language : '';
+        try {
+            return (new self($app))->address('odber?unsubscribe=' . $token . ($newsletterId > 0 ? '&newsletter=' . $newsletterId : ''));
+        } finally {
+            $app->languagePrefix = $previous;
+        }
     }
 
     /** 3.54: the newsletter id an unsubscribe link carries – a positive integer, otherwise 0 (an old link, a forged value). */

@@ -131,7 +131,7 @@ final class Subscribers extends Module
     {
         $rows = [];
         foreach ($this->db->all('SELECT * FROM {odberatele} WHERE stav = 1 ORDER BY ido') as $o) {
-            $rows[] = [(string) $o['email'], (string) $o['datum'], (string) $o['potvrzeno'], \Kaleta\Front\Subscription::unsubscribeLink($this->app, (string) $o['token']),
+            $rows[] = [(string) $o['email'], (string) $o['datum'], (string) $o['potvrzeno'], \Kaleta\Front\Subscription::unsubscribeLink($this->app, (string) $o['token'], 0, (string) $o['language']),
                 (string) $o['language'] !== '' ? (string) $o['language'] : \Kaleta\Core\Language::defaults($this->app->settings()), // 3.51
                 (string) $o['consent_text'], (string) $o['zdroj'], self::consentForm($o)];
         }

@@ -573,8 +573,8 @@ final class Mailing
                 $db->update('newsletter_queue', ['next_attempt' => null, 'error' => $blocked], ['id' => $q['id']]);
                 continue;
             }
-            $n = $newsletters[$newsletterId] ??= (array) $db->one('SELECT subject, html, text FROM {newsletters} WHERE id = ?', [$newsletterId]);
-            $unsubscribe = Subscription::unsubscribeLink($app, (string) $q['token'], $newsletterId); // 3.54: the link counts its unsubscribe for this newsletter
+            $n = $newsletters[$newsletterId] ??= (array) $db->one('SELECT subject, html, text, language FROM {newsletters} WHERE id = ?', [$newsletterId]);
+            $unsubscribe = Subscription::unsubscribeLink($app, (string) $q['token'], $newsletterId, (string) $n['language']); // 3.54: the link counts its unsubscribe for this newsletter; 4.1.5: in its language
             $ok = Mail::deliverNow($s, (string) $q['email'], (string) $n['subject'],
                 str_replace(self::UNSUBSCRIBE, $unsubscribe, (string) $n['text']), str_replace(self::UNSUBSCRIBE, e($unsubscribe), (string) $n['html']),
                 ['List-Unsubscribe' => '<' . $unsubscribe . '>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']);
