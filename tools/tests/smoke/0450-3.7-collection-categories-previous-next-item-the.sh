@@ -164,7 +164,7 @@ sq "INSERT INTO ka_kolekce_sablony (idk, jazyk, stavba, zmeneno) VALUES ($FORMY3
 SECRET37=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'secret_key'")
 submit37() { local t; t=$(( $(date +%s) - 30 )); curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/en/form" -d "zdroj=$1" -d "prvek=$2" -d zpet=/en/formy-37/x -d "as_cas=$t" -d p0=Jana \
   -d "as_podpis=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$1|$2|$t" "$SECRET37")"; }
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 expect "3.7 N37-7: a form of the English item template and of the English category template is found in its language" \
   "$(submit37 "kolekce:$FORMY37" f37item | grep -c 'form=f37item&result=ok' || true)|$(submit37 "kategorie:$FORMY37" f37cat | grep -c 'form=f37cat&result=ok' || true)|$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE prvek IN ('f37item', 'f37cat')")" "1|1|2"
 sq "DELETE FROM ka_poptavky WHERE prvek IN ('f37item', 'f37cat')" > /dev/null; mcp delete_collection '{"collection":"formy-37"}' > /dev/null
@@ -185,7 +185,7 @@ check "3.7: the form says the effective limit – its own, at most what the serv
 head -c 1258291 /dev/zero > "$WORK/vykres.pdf"
 draw_submit() { local t; t=$(( $(date +%s) - 30 )); curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -F "zdroj=stranka:$DRAW_PAGE" -F prvek=vyk1 -F zpet=/vykresy -F "as_cas=$t" \
   -F "as_podpis=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|stranka:$DRAW_PAGE|vyk1|$t" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'secret_key'")")" -F p0=Jana -F "p1=@$WORK/vykres.pdf;type=application/pdf"; }
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null # earlier submissions from this address must not hit the limit
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null # earlier submissions from this address must not hit the limit
 if [ "$FORM_MB" -ge 2 ]; then
   case "$(draw_submit)" in *result=ok*) echo "  ok     3.7: a 1.2 MB drawing passes a form with a higher limit";; *) echo "  CHYBA  3.7 attachment under the limit"; ERRORS=$((ERRORS+1));; esac
   draw_form 1

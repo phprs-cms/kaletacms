@@ -1,5 +1,5 @@
 echo "== 2.12: enquiry triage"
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 TRIAGE_ID=$(sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav) VALUES ('$(site_time)', 'Kontakt', 'stranka:1', '/kontakt', 'eva@example.cz', '[[\"Zpráva\",\"Chceme nabídku na 40 oken do pátku\"]]', 0); SELECT LAST_INSERT_ID();")
 SPAM_ID=$(sq "INSERT INTO ka_poptavky (datum, formular, zdroj, stranka, email, data, stav) VALUES ('$(site_time)', 'Kontakt', 'stranka:1', '/kontakt', 'seo@example.com', '[[\"Zpráva\",\"We can get you to the first page of Google\"]]', 0); SELECT LAST_INSERT_ID();")
 mcp triage_enquiries '{}' > "$WORK/response"

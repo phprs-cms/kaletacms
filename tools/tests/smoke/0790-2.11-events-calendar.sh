@@ -28,7 +28,7 @@ curl -s -D "$WORK/headers" -o "$WORK/response" "$B/akce-test/joga.ics"
 grep -qi 'content-disposition: attachment; filename="joga.ics"' "$WORK/headers" && [ "$(grep -c 'BEGIN:VEVENT' "$WORK/response")" = 1 ] && echo "  ok     events: one event as a file to add" || { echo "  CHYBA  iCal akce"; ERRORS=$((ERRORS+1)); }
 expect "events: a collection that is not a calendar has no .ics" "$(curl -s -o /dev/null -w '%{http_code}' "$B/typy-poli.ics")" "404"
 # registration: capacity 1 – the first registration fills it, the form closes and the server refuses another one
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 FORM_SOURCE=$(field_value zdroj || true); FORM_ELEMENT=$(field_value prvek || true); FORM_TIME=$(field_value as_cas || true); FORM_SIGNATURE=$(field_value as_podpis || true); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 case "$(register eva@example.cz)" in *result=ok*) echo "  ok     events: a registration is accepted";; *) echo "  CHYBA  registrace na akci"; ERRORS=$((ERRORS+1));; esac
 expect "events: the registration is an enquiry from the event's page" "$(sq "SELECT CONCAT(zdroj, '|', stranka) FROM ka_poptavky ORDER BY idp DESC LIMIT 1")" "kolekce:$EVENTS_IDK|/akce-test/joga"

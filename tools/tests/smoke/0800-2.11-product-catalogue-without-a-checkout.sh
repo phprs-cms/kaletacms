@@ -21,7 +21,7 @@ mcp update_page "{\"id\":$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'prod
 # without the script: Add to enquiry opens the list page with the product, the basket field has it
 curl -s -o "$WORK/formular.html" "$B/produkty-test?product=produkty-test/lehatko-basic&variant=$(php -r 'echo rawurlencode("Šedá");')&quantity=2"
 grep -q 'data-kosik-pole' "$WORK/formular.html" && grep -q '2 × Lehátko Basic – Šedá (LB-1-S)' "$WORK/formular.html" && echo "  ok     products: the enquiry form takes the product from the address" || { echo "  CHYBA  košík bez skriptu"; ERRORS=$((ERRORS+1)); }
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 FORM_SOURCE=$(field_value zdroj || true); FORM_ELEMENT=$(grep -o 'name="prvek" value="[^"]*"' "$WORK/formular.html" | tail -1 | sed 's/.*value="//;s/"$//'); FORM_TIME=$(grep -o 'name="as_cas" value="[^"]*"' "$WORK/formular.html" | tail -1 | sed 's/.*value="//;s/"$//')
 FORM_SIGNATURE=$(grep -o 'name="as_podpis" value="[^"]*"' "$WORK/formular.html" | tail -1 | sed 's/.*value="//;s/"$//'); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 basket_send() { curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdroj=$FORM_SOURCE" -d "prvek=$FORM_ELEMENT" -d "zpet=/produkty-test" -d "as_cas=$FORM_TIME" -d "as_podpis=$FORM_SIGNATURE" --data-urlencode "p0=$1" -d p1=Eva -d p2=eva@example.cz -d p5=1; }

@@ -17,7 +17,7 @@ B5050_SOURCE="stranka:$B5050_PAGE"
 b5050_clear
 # b5050_form <element> <e-mail> [curl args…]: the enquiry form as the browser sends it (name, e-mail, the processing consent ticked unless overridden)
 b5050_form() {
-  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(form_signature "formular|$B5050_SOURCE|$1")
+  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; sig=$(form_signature "formular|$B5050_SOURCE|$1")
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$B5050_SOURCE" -d "prvek=$1" -d zpet=/b5050-form -d "as_cas=${sig% *}" -d "as_podpis=${sig#* }" -d "p0=Pat 5050" --data-urlencode "p1=$2" "${@:3}"
 }
 # b5050_element <e-mail> [curl args…]: the Newsletter element's sign-up

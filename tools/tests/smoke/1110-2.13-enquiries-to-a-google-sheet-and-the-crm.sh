@@ -6,7 +6,7 @@ rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/formular.html"
 FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis)
 [ -n "$FORM_ELEMENT" ] && echo "  ok     enquiries: the test form with every field type the mapping uses is on its page" || { echo "  CHYBA  test form page"; ERRORS=$((ERRORS+1)); }
 # crm_submit: that form; the per-IP limit of the form tests above is cleared first
-crm_submit() { sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; submit_form -d zpet=/poptavka-crm "$@"; }
+crm_submit() { sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; submit_form -d zpet=/poptavka-crm "$@"; }
 connect_fake google
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=connectors"
 grep -q 'name="config\[enquiries\]" value="1"' "$WORK/response" && grep -q 'action=sheet' "$WORK/response" && grep -q 'name="config\[domain\]"' "$WORK/response" && grep -q 'name="config\[instance\]"' "$WORK/response" && grep -q 'name="config\[enquiry_jobs\]"' "$WORK/response" \
@@ -59,7 +59,7 @@ expect "enquiries: the known sender's deliveries went through" "$(sq "SELECT CON
 # a job application (an enquiry from a jobs collection, 2.11) is not sent unless the administrator ticks it – and then without the CV
 [ -n "${JOB_ELEMENT:-}" ] || { curl -s -o "$WORK/job.html" "$B/volna-mista/truhlar"; JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis); as_backdate "formular|$JOB_SOURCE|$JOB_ELEMENT" JOB_TIME JOB_SIGNATURE; }
 printf '%%PDF-1.4 test CV\n' > "$WORK/cv.pdf"
-submit_application() { sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -F "zdroj=$JOB_SOURCE" -F "prvek=$JOB_ELEMENT" -F zpet=/volna-mista/truhlar -F "as_cas=$JOB_TIME" -F "as_podpis=$JOB_SIGNATURE" \
+submit_application() { sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -F "zdroj=$JOB_SOURCE" -F "prvek=$JOB_ELEMENT" -F zpet=/volna-mista/truhlar -F "as_cas=$JOB_TIME" -F "as_podpis=$JOB_SIGNATURE" \
   -F p0=Petr -F "p1=$1" -F p2= -F "p3=@$WORK/cv.pdf" --form-string "p4=Hlásím se." -F p5=1 --form-string "p6=Truhlář"; }
 QID2=$(sq "SELECT MAX(id) FROM ka_connector_queue")
 case "$(submit_application f13-applicant@example.cz)" in *result=ok*) echo "  ok     enquiries: an application with a CV was sent";; *) echo "  CHYBA  application"; ERRORS=$((ERRORS+1));; esac

@@ -110,7 +110,15 @@ final class Subscription
         if ($subscriber === null) {
             $r = $this->app->request;
             [$landing, $visitCampaign] = Forms::attribution($r); // with the visitor's consent to marketing (2.3)
-            $db->insert('odberatele', ['email' => $email, 'kampan' => Forms::campaign($r->referer(), $r->origin()) ?: $visitCampaign, 'vstup' => $landing] + $row);
+            try {
+                $db->insert('odberatele', ['email' => $email, 'kampan' => Forms::campaign($r->referer(), $r->origin()) ?: $visitCampaign, 'vstup' => $landing] + $row);
+            } catch (\PDOException $e) {
+                if ((string) $e->getCode() !== '23000') {
+                    throw $e;
+                }
+
+                return false; // 4.1.2: another request signed the address up at this moment and sends its confirmation e-mail
+            }
         } else {
             $db->update('odberatele', $row, ['ido' => (int) $subscriber['ido']]);
         }

@@ -21,7 +21,7 @@ a344_field() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/a344-item.html" | h
 A344_SOURCE=$(a344_field zdroj); A344_ELEMENT=$(a344_field prvek)
 a344_post() { # <basket JSON> <message> <e-mail>: the redirect after the submission
   local time sig; time=$(( $(date +%s) - 60 )); sig=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$A344_SOURCE|$A344_ELEMENT|$time" "$(setting_plain secret_key)")
-  sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+  sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$A344_SOURCE" -d "prvek=$A344_ELEMENT" -d zpet=/produkty-342/razova-vlna-x1 -d "as_cas=$time" -d "as_podpis=$sig" \
     --data-urlencode "p0=$1" --data-urlencode "p1=$2" -d "p2=$3"
 }

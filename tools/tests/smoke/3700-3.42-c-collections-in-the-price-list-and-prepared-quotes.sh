@@ -96,7 +96,7 @@ curl -s -o "$WORK/formular.html" "$B/$(sq "SELECT seo_link FROM ka_stranky WHERE
 c342_field() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$WORK/formular.html" | head -1 | sed 's/.*value="//;s/"$//' || true; }
 C342_SOURCE=$(c342_field zdroj); C342_ELEMENT=$(c342_field prvek); C342_TIME=$(( $(date +%s) - 60 ))
 C342_SIG=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$C342_SOURCE|$C342_ELEMENT|$C342_TIME" "$(setting_plain secret_key)")
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 C342_SENT=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$C342_SOURCE" -d "prvek=$C342_ELEMENT" -d zpet=/poptavka-342 -d "as_cas=$C342_TIME" -d "as_podpis=$C342_SIG" \
   -d p0=RV-X1-S -d p1=fyzio342@example.cz)
 C342_ENQ_C=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE email = 'fyzio342@example.cz'"); C342_ENQ_C="${C342_ENQ_C:-0}"

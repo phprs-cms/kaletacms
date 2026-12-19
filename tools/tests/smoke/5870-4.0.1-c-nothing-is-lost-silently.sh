@@ -10,7 +10,7 @@ rm -f "$WORK"/web/storage/cache/stranky/*.html
 C5870_P0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_poptavky"); C5870_M0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta"); C5870_E0=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_events")
 C5870_MARK=$(find "$MAIL_SINK_DIR" -name '*.eml' 2>/dev/null | sort | tail -1 || true)
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n' > "$WORK/c5870.pdf"
-c5870_submit() { local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(form_signature "formular|stranka:$C5870_PAGE|cf5870")
+c5870_submit() { local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; sig=$(form_signature "formular|stranka:$C5870_PAGE|cf5870")
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -F "zdroj=stranka:$C5870_PAGE" -F prvek=cf5870 -F zpet=/c5870-form -F "as_cas=${sig% *}" -F "as_podpis=${sig#* }" -F "p0=Pat C5870" -F "p1=@$WORK/c5870.pdf;filename=plan-c5870.pdf"; }
 [ ! -e "$WORK/web/storage/prilohy" ] || mv "$WORK/web/storage/prilohy" "$WORK/c5870-prilohy"
 : > "$WORK/web/storage/prilohy"

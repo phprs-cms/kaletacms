@@ -9,7 +9,7 @@ W5120_SOURCE="stranka:$W5120_PAGE"
 rm -f "$WORK"/web/storage/cache/stranky/*.html
 # w5120_form <element> <e-mail>: the form as the browser sends it; prints the redirect
 w5120_form() {
-  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; sig=$(form_signature "formular|$W5120_SOURCE|$1")
+  local sig; sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; sig=$(form_signature "formular|$W5120_SOURCE|$1")
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$W5120_SOURCE" -d "prvek=$1" -d zpet=/w5120-form -d "as_cas=${sig% *}" -d "as_podpis=${sig#* }" -d "p0=Pat 5120" --data-urlencode "p1=$2"
 }
 w5120_ok() { printf '%s' "$1" | grep -q 'result=ok' && echo ok || echo "$1"; }

@@ -67,7 +67,7 @@ background_jobs hold
 R342Q_MAIL0=$(sq "SELECT IFNULL(MAX(idp), 0) FROM ka_posta")
 R342Q_TIME=$(( $(date +%s) - 60 ))
 R342Q_SIG=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$C342_SOURCE|$C342_ELEMENT|$R342Q_TIME" "$(setting_plain secret_key)")
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 curl -s -o /dev/null -X POST "$B/form" -d "zdroj=$C342_SOURCE" -d "prvek=$C342_ELEMENT" -d zpet=/poptavka-342 -d "as_cas=$R342Q_TIME" -d "as_podpis=$R342Q_SIG" -d p0=LH-L2 -d p1=fyzio342@example.cz
 R342Q_ENQ_F=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE email = 'fyzio342@example.cz'"); R342Q_ENQ_F="${R342Q_ENQ_F:-0}"
 R342Q_QF=$(sq "SELECT IFNULL(MAX(id), 0) FROM ka_quotes WHERE enquiry_id = $R342Q_ENQ_F")

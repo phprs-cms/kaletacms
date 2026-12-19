@@ -5,7 +5,7 @@ expect "topic: a registration from an event's page records the calendar and the 
 mcp create_page '{"title":"Koupelny F7","visible":true}' > /dev/null; PAGE_F7=$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'koupelny-f7'")
 mcp stavba_uloz "{\"id\":$PAGE_F7,\"publikovat\":true,\"stavba\":{\"v\":1,\"deti\":[{\"typ\":\"sekce\",\"deti\":[{\"typ\":\"formular\",\"obsah\":{\"nazev\":\"Poptavka F7\",\"pole\":[{\"popisek\":\"Email\",\"typ\":\"email\",\"povinne\":true}],\"dalsi_kroky\":\"Zavoláme vám\\nPřijedeme na zaměření\",\"odpovime_do\":4,\"odpovida\":\"Jana z kanceláře\"}}]}]}}" > "$WORK/response"
 expect "next steps: the form keeps the steps, the working hours and who replies" "$(sq "SELECT CONCAT(stavba LIKE '%\"dalsi_kroky\":\"Zavol%', '|', stavba LIKE '%\"odpovime_do\":4%', '|', stavba LIKE '%\"odpovida\":\"Jana z kancel%') FROM ka_stranky WHERE ids = $PAGE_F7")" "1|1|1"
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 rm -f "$WORK"/web/storage/cache/stranky/*.html; curl -s -o "$WORK/formular.html" "$B/koupelny-f7"
 FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
 location=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdroj=$FORM_SOURCE" -d "prvek=$FORM_ELEMENT" -d zpet=/koupelny-f7 -d "as_cas=$FORM_TIME" -d "as_podpis=$FORM_SIGNATURE" --data-urlencode p0=f7@example.cz -d tema=Podvrh -d about=Podvrh)

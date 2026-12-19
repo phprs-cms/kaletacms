@@ -23,6 +23,9 @@ final class Forms
     /** How many messages one IP address can send in 10 minutes. */
     private const int LIMIT = 5;
 
+    /** 4.1.2: for how many minutes the same submission counts as one sent twice. */
+    private const int REPEAT_MINUTES = 10;
+
     /**
      * Where a lead came from (2.3): the first page of the visit, its campaign and the site that sent the visitor. The cookie
      * bar fills these fields only when the visitor allowed marketing (views/front/cookies.php); otherwise they stay empty.
@@ -67,7 +70,46 @@ final class Forms
         // 3.47: empty=1 – a required field was left out (a file field then says so, not that the file was refused)
         $redirectUri = fn (string $result, int $field = -1, bool $empty = false): Response => Response::redirect($back . '?form=' . rawurlencode($element['id']) . '&result=' . $result . ($field >= 0 ? '&field=' . $field : '') . ($empty ? '&empty=1' : '') . '#' . Form::anchor($element), 303);
 
-        $antispam = new Antispam($this->app->db(), $this->app->settings());
+        // 4.1.2: a double click or a POST the browser repeats is one message – the second request waits for the first and gets its
+        // thank-you. The lock spans the whole work, so neither the captcha (a token works once) nor a full event refuses it
+        $db = $this->app->db();
+        $antispam = new Antispam($db, $this->app->settings());
+        $submission = $this->submission($source, (string) $element['id'], $back);
+        $lock = $db->lockName('form', $submission);
+        $locked = (int) $db->value('SELECT GET_LOCK(?, 10)', [$lock]) === 1; // not free in 10 s: rather a message twice than one lost
+        try {
+            return $antispam->count($submission, 'form_sent', 0, self::REPEAT_MINUTES) > 0 ? $this->thankYou($element, $redirectUri)
+                : $this->accept($antispam, $element, $source, $back, $submission, $redirectUri);
+        } finally {
+            if ($locked) {
+                $db->value('SELECT RELEASE_LOCK(?)', [$lock]);
+            }
+        }
+    }
+
+    /**
+     * 4.1.2: what makes two requests the same submission – the form as the page gave it, the visitor's address, every field
+     * as sent and the content of the files. Anything different is another message. Stored only as a hash (Antispam::write).
+     */
+    private function submission(string $source, string $elementId, string $back): string
+    {
+        $r = $this->app->request;
+        $fields = array_filter($_POST, fn (int|string $name): bool => preg_match('/^(p\d+|as_cas|as_podpis|ka_news|ka_pool)$/D', (string) $name) === 1, ARRAY_FILTER_USE_KEY);
+        $files = array_map(fn (mixed $f): array => is_array($f) && is_string($f['tmp_name'] ?? null)
+            ? [$f['name'] ?? '', $f['error'] ?? 0, is_uploaded_file($f['tmp_name']) ? (string) @hash_file('sha256', $f['tmp_name']) : ''] : [], $_FILES);
+
+        return hash('sha256', serialize([$source, $elementId, $back, $r->ip(), $fields, $files]));
+    }
+
+    /**
+     * A submission that has not arrived yet: the checks, the fields, then an application or an enquiry.
+     *
+     * @param array<string, mixed> $element
+     * @param \Closure(string, int=, bool=): Response $redirectUri
+     */
+    private function accept(Antispam $antispam, array $element, string $source, string $back, string $submission, \Closure $redirectUri): Response
+    {
+        $r = $this->app->request;
         $refused = $this->refusal($antispam, $element, $source, $back, $redirectUri);
         if ($refused !== null) {
             return $refused;
@@ -100,12 +142,13 @@ final class Forms
             } catch (\RuntimeException) {
                 return $redirectUri('ulozeni');
             }
+            $antispam->write($submission, 'form_sent', 0);
             \Kaleta\Core\EnquiryDelivery::enquiryReceived($this->app, 0, $source, (string) $element['obsah']['nazev'], '', $email, $back, \Kaleta\Core\EnquiryDelivery::fields($data, $types), true);
 
             return $this->finish($element, $email, $redirectUri);
         }
 
-        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, $redirectUri);
+        return $this->storeEnquiry($element, $source, $back, $data, $types, $email, $attachments, $gatedFile, fn () => $antispam->write($submission, 'form_sent', 0), $redirectUri);
     }
 
     /**
@@ -309,9 +352,10 @@ final class Forms
      * @param list<array<int, string>> $data
      * @param list<string> $types
      * @param array<int, array{0: string, 1: string, 2: string, 3: int}> $attachments
+     * @param \Closure(): void $stored called as soon as the row is there (4.1.2: from then on a repeated request is not another enquiry)
      * @param \Closure(string, int=, bool=): Response $redirectUri
      */
-    private function storeEnquiry(array $element, string $source, string $back, array $data, array $types, string $email, array $attachments, string $gatedFile, \Closure $redirectUri): Response
+    private function storeEnquiry(array $element, string $source, string $back, array $data, array $types, string $email, array $attachments, string $gatedFile, \Closure $stored, \Closure $redirectUri): Response
     {
         $r = $this->app->request;
         // attachments outside public folders (storage/ is not reachable from the web); only a signed-in user can download
@@ -349,6 +393,7 @@ final class Forms
             'datum' => date('Y-m-d H:i:s'), 'formular' => mb_substr((string) $element['obsah']['nazev'], 0, 120), 'zdroj' => $source, 'prvek' => $element['id'],
             'stranka' => mb_substr($back, 0, 255), 'tema' => $about, 'vstup' => $landing, 'odkud' => $referrer, 'kampan' => $campaign, 'email' => $email, 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE), 'stav' => 0,
         ]);
+        $stored();
         \Kaleta\Core\Events::record($db, 'enquiry.received', 'info', t('Form “%s” sent from %s', mb_substr((string) $element['obsah']['nazev'], 0, 80), mb_substr($back, 0, 120)),
             ['enquiry' => $idp, 'form' => (string) $element['id'], 'source' => $source]); // the form and the page, never the sender
         \Kaleta\Core\Triage::afterSubmit($this->app, $idp); // what is certain is sorted at once (a job application, 2.12)
@@ -437,6 +482,19 @@ final class Forms
             Mail::send($siteSettings, $email, t('Confirmation: %s', $siteSettings->get('site_name')), self::confirmationText($this->app, $element['obsah'])
                 . "\n\n—\n" . $siteSettings->get('site_name') . "\n" . rtrim($siteSettings->get('site_url') ?: $r->origin(), '/'), '');
         }
+
+        return $this->thankYou($element, $redirectUri);
+    }
+
+    /**
+     * The form's thank-you page, or the thank-you in place of the form.
+     *
+     * @param array<string, mixed> $element
+     * @param callable(string): Response $redirectUri
+     */
+    private function thankYou(array $element, callable $redirectUri): Response
+    {
+        $r = $this->app->request;
         $thankYouUrl = (string) ($element['obsah']['dekovna'] ?? '');
         // the browser reads „/\cizi.cz“ as //cizi.cz – a backslash in the thank-you page URL is rejected
         if ($thankYouUrl !== '' && !str_contains($thankYouUrl, '\\') && (str_starts_with($thankYouUrl, '/') && !str_starts_with($thankYouUrl, '//') || preg_match('#^https://#', $thankYouUrl))) {

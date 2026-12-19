@@ -10,12 +10,12 @@ c15_send() { # c15_send <element id> <e-mail>
   php -r '$h = file_get_contents($argv[1]); preg_match("~<form[^>]*>(?:(?!</form>).)*name=\"prvek\" value=\"" . $argv[2] . "\"(?:(?!</form>).)*</form>~s", $h, $m); file_put_contents($argv[1], $m[0] ?? "");' -- "$WORK/formular.html" "$1"
   local source element time signature; source=$(field_value zdroj); element=$(field_value prvek); time=$(field_value as_cas); signature=$(field_value as_podpis); as_backdate "formular|$source|$element" time signature
   curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "zdroj=$source" -d "prvek=$element" -d zpet=/potvrzeni-322 -d "as_cas=$time" -d "as_podpis=$signature" --data-urlencode "p0=$2"; }
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 case "$(c15_send c15own vlastni322@example.cz)" in *result=ok*) echo "  ok     3.22 C15: the form with its own text was sent";; *) echo "  CHYBA  3.22 C15: sending the form"; ERRORS=$((ERRORS+1));; esac
 F=$(grep -l "^X-Rcpt-To: vlastni322@example.cz" "$WORK"/smtp-c10/*.eml 2>/dev/null | tail -1 || true); if [ -n "$F" ]; then gate_mail "$F" > "$WORK/eml.txt"; else : > "$WORK/eml.txt"; fi
 expect "3.22 C15: the confirmation carries the form's own text with its lines, not the default thank-you" \
   "$(grep -c '^Dobrý den,$' "$WORK/eml.txt")|$(grep -c '^ozveme se do 24 hodin.$' "$WORK/eml.txt")|$(grep -c '^Katalog: https://example.cz/katalog$' "$WORK/eml.txt")|$(grep -c 'Díky 322\|Zavoláme' "$WORK/eml.txt")" "1|1|1|0"
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 c15_send c15def vychozi322@example.cz > /dev/null
 F=$(grep -l "^X-Rcpt-To: vychozi322@example.cz" "$WORK"/smtp-c10/*.eml 2>/dev/null | tail -1 || true); if [ -n "$F" ]; then gate_mail "$F" > "$WORK/eml.txt"; else : > "$WORK/eml.txt"; fi
 expect "3.22 C15: without its own text the confirmation is the thank-you with the next steps, as before" "$(grep -c '^Díky 322$' "$WORK/eml.txt")|$(grep -c '^1. Zavoláme$' "$WORK/eml.txt")" "1|1"

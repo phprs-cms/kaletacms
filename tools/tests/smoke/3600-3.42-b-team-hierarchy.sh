@@ -41,7 +41,7 @@ expect "3.42: the absence is saved with its deputy" "$(sq "SELECT CONCAT(reason,
 # the right contact: a new enquiry from the department's form goes to the deputy while the head is away, and says so
 background_jobs hold
 sleep 1
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null # earlier submissions from this address must not hit the limit
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null # earlier submissions from this address must not hit the limit
 # a fresh signature (the one 0150 read may be older than the secret's last rotation): ten seconds ago, as a person would
 H342_AT=$(( $(date +%s) - 10 )); H342_SIG=$(php -r 'echo hash_hmac("sha256", $argv[1], $argv[2]);' "formular|$FORM_SOURCE|$FORM_ELEMENT|$H342_AT" "$(setting_plain secret_key)")
 H342_SENT=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/form" -d "zdroj=$FORM_SOURCE" -d "prvek=$FORM_ELEMENT" -d zpet=/kontakt -d "as_cas=$H342_AT" -d "as_podpis=$H342_SIG" --data-urlencode "p0=Rita Route 342" --data-urlencode p1=rita342@example.com -d p2=777342342 --data-urlencode "p3=Routing test" -d p4=1)

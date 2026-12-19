@@ -15,7 +15,7 @@ T328_CO=$(sq "INSERT INTO ka_companies (name, domain, created_at, updated_at) VA
 # the linking job is held far ahead: whatever is linked below, the after-response path linked it
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('contacts_backfill', '{\"enquiry\":2000000000,\"booking\":2000000000,\"subscriber\":2000000000}')" > /dev/null
 curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
-t328_submit() { sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null; submit_form "$@" > /dev/null; sq "SELECT MAX(idp) FROM ka_poptavky"; }
+t328_submit() { sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null; submit_form "$@" > /dev/null; sq "SELECT MAX(idp) FROM ka_poptavky"; }
 T328_E1=$(t328_submit --data-urlencode "p0=Marta T328" --data-urlencode p1=Marta.T328@Firma-T328.cz -d p2=777328328 --data-urlencode "p3=Tajná zpráva T328" -d p4=1)
 expect "3.28: a submitted enquiry is linked after the response – one contact by the normalised address, the name and phone from the form, the company of its domain, source enquiry" \
   "$(sq "SELECT CONCAT(c.email_norm, '|', c.name, '|', c.phone, '|', c.company_id = $T328_CO, '|', c.source, '|', c.first_seen_at = p.datum, '|', c.last_activity_at = p.datum) FROM ka_poptavky p JOIN ka_contacts c ON c.id = p.contact_id WHERE p.idp = ${T328_E1:-0}")" \

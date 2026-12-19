@@ -10,7 +10,7 @@ T331_JANA=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 't331-jana'"); T331_PE
 T331_TJ=$(api_token 3 "$T331_JANA" t331-jana work); T331_TP=$(api_token 4 "$T331_PETR" t331-petr work); T331_TA=$(api_token 5 "$T331_ADMIN" t331-admin all)
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('contacts_backfill', '{\"enquiry\":2000000000,\"booking\":2000000000,\"subscriber\":2000000000}')" > /dev/null
 curl -sL -o "$WORK/formular.html" "$B/kontakt"; FORM_SOURCE=$(field_value zdroj); FORM_ELEMENT=$(field_value prvek); FORM_TIME=$(field_value as_cas); FORM_SIGNATURE=$(field_value as_podpis); as_backdate "formular|$FORM_SOURCE|$FORM_ELEMENT" FORM_TIME FORM_SIGNATURE
-sq "DELETE FROM ka_kontrola_ip WHERE typ = 'formular'" > /dev/null
+sq "DELETE FROM ka_kontrola_ip WHERE typ IN ('formular', 'form_sent')" > /dev/null
 submit_form --data-urlencode "p0=Karel Dvořák" --data-urlencode p1=karel.t331@firma-t331.cz -d p2=777331331 --data-urlencode "p3=Secret message T331" -d p4=1 > /dev/null
 T331_E1=$(sq "SELECT MAX(idp) FROM ka_poptavky"); T331_C1=$(sq "SELECT IFNULL(contact_id, 0) FROM ka_poptavky WHERE idp = ${T331_E1:-0}")
 sq "UPDATE ka_poptavky SET tema = 'Website redesign T331', prirazeno = $T331_JANA WHERE idp = ${T331_E1:-0}" > /dev/null
