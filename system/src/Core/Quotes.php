@@ -489,8 +489,8 @@ final class Quotes
 
     /**
      * Why a quote cannot be sent or finalised now (translated), or null: it is not a draft, has no line, a line without a
-     * price, no customer name, or reverse charge without the customer's VAT number. $needsEmail: sending also needs the
-     * customer's e-mail (Finalise does not – a quote handed over on paper).
+     * price, no customer name, reverse charge without the customer's VAT number, or (4.1.2) a validity that has passed –
+     * the customer could not accept it. $needsEmail: sending also needs the customer's e-mail (Finalise does not – a quote handed over on paper).
      *
      * @param array<string, mixed> $quote as get() returns it
      */
@@ -502,6 +502,7 @@ final class Quotes
             $quote['totals']['unpriced'] > 0 => t('Fill the price of every line first – lines without a price: %d.', $quote['totals']['unpriced']),
             trim($quote['customer']['name']) === '' && trim($quote['customer']['company']) === '' => t('Fill in the customer – a name or a company.'),
             $quote['vat_mode'] === 'reverse_charge' && trim($quote['customer']['vat_id']) === '' => t('Reverse charge needs the customer’s VAT number.'),
+            ($quote['valid_until'] ?? null) !== null && $quote['valid_until'] < Clock::today() => t('The validity of the quote has passed – set a new date.'),
             $needsEmail && trim($quote['customer']['email']) === '' => t('The customer has no e-mail – finalise the quote and hand it over, or add the e-mail.'),
             default => null,
         };
@@ -895,7 +896,8 @@ final class Quotes
 
     /**
      * A revision: a new draft with the same customer, texts and lines (their prices as they were), revision_of = the
-     * original; it gets the original's number with /2, /3… when sent, and then the original expires ("replaced").
+     * original; it gets the original's number with /2, /3… when sent, and then the original expires ("replaced"). A
+     * validity that has passed is not copied: the draft gets a fresh one (quote_valid_days, 4.1.2).
      *
      * @throws \DomainException
      */
@@ -909,6 +911,9 @@ final class Quotes
         $now = Clock::now();
         $row = $db->one('SELECT * FROM {quotes} WHERE id = ?', [$id]) ?? [];
         unset($row['id']);
+        if ($quote['valid_until'] !== null && $quote['valid_until'] < Clock::today()) {
+            $row['valid_until'] = self::validUntil([], $app->settings(), 'default');
+        }
         $newId = $db->transaction(function (Db $db) use ($row, $quote, $byUserId, $now, $id): int {
             $newId = $db->insert('quotes', ['number' => null, 'revision_of' => $id, 'status' => 'draft', 'snapshot' => null, 'token_hash' => null, 'token_expires_at' => null,
                 'sent_at' => null, 'sent_by' => null, 'sent_mail' => null, 'decided_at' => null, 'decided_by' => null, 'decline_reason' => null, 'anonymised_at' => null,
