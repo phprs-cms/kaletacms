@@ -19,4 +19,6 @@ if (($u6930 = unit_people_collection()) !== null) {
         }
         check('4.1.5 items(): equal rows come by their number over all pages – ' . $u6930Sort, array_map(intval(...), $u6930Ids), range(1, 7));
     }
+    [$u6930Rows, $u6930Total] = Kaleta\Builder\Collections::items($u6930['db'], 1, '', 3, 'poradi', null, 2, '', null, null, 2);
+    check('4.1.5 items(): an item left out is missing from the pages and from the total', [array_map(intval(...), array_column($u6930Rows, 'idp')), $u6930Total], [[5, 6, 7], 6]);
 }

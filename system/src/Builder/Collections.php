@@ -462,9 +462,10 @@ final class Collections
      * @param array{0: string, 1: string}|null $filter [field key, value]
      * @param array{0: string, 1: string, 2: string}|null $period [PERIODS key, start field, end field] (2.11)
      * @param list<int>|null $categories only items in one of these categories (3.7); [] = none, null = no filter
+     * @param int $exceptIdp an item to leave out (4.1.5) – in the query, so that the pages and the total agree
      * @return array{0: list<array<string, mixed>>, 1: int} [items, total]
      */
-    public static function items(Db $db, int $idk, string $language, int $count, string $sort = 'poradi', ?array $filter = null, int $pageNumber = 1, string $sortField = '', ?array $period = null, ?array $categories = null): array
+    public static function items(Db $db, int $idk, string $language, int $count, string $sort = 'poradi', ?array $filter = null, int $pageNumber = 1, string $sortField = '', ?array $period = null, ?array $categories = null, int $exceptIdp = 0): array
     {
         $field = fn (string $key): string => (string) self::jsonField($key); // only called with a key that passed KEY_PATTERN
         $whereParts = 'idk = ? AND zobrazit = 1 AND jazyk = ?';
@@ -483,6 +484,10 @@ final class Collections
             $whereParts .= $categories === [] ? ' AND 0 = 1'
                 : ' AND idp IN (SELECT idp FROM {collection_item_categories} WHERE category_id IN (' . implode(',', array_fill(0, count($categories), '?')) . '))';
             $params = [...$params, ...$categories];
+        }
+        if ($exceptIdp > 0) {
+            $whereParts .= ' AND idp <> ?';
+            $params[] = $exceptIdp;
         }
         $byField = preg_match(self::KEY_PATTERN, $sortField) === 1;
         $name = $db->sortText('nazev'); // names and text fields in the alphabet of the site language (3.12, Core\Collation)

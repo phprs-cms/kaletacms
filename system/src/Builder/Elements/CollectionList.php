@@ -287,7 +287,7 @@ final class CollectionList extends Element
         $filter = $filterField === '' ? null : [$filterField, $selected !== '' ? $selected : $filterValue];
         // clamped (4.0.13): an 18-digit page number times the page size is a float, which neither the offset nor array_slice takes
         $pageNumber = $o['strankovani'] ? min(max(1, $r->getInt($pageParam, 1)), 1000000) : 1;
-        $withoutCurrent = !empty($o['bez_aktualni']) && ($custom['url'][0] ?? '') !== '';
+        $except = !empty($o['bez_aktualni']) ? self::shownItem($collection, $k) : 0;
         // by date (2.11): what is upcoming, current or past changes with time, not with an edit – such a page is not cached
         $period = ($o['obdobi'] ?? '') !== '' ? [(string) $o['obdobi'], (string) ($o['obdobi_od'] ?? ''), (string) ($o['obdobi_do'] ?? '')] : null;
         if ($period !== null) {
@@ -301,15 +301,12 @@ final class CollectionList extends Element
         } elseif ($groupField !== '') {
             // a grouped list reads the whole filtered set in its sort, puts it in groups, and only then takes "Maximum items"
             // and the page – a group cut by a page boundary shows its heading again on the next page
-            [$items] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), Collections::MAX_ITEMS, (string) $o['razeni'], $filter, 1, (string) $o['razeni_pole'], $period, $categories);
-            if ($withoutCurrent) {
-                $items = array_values(array_filter($items, fn (array $item): bool => ($collection['detail'] ? $k->url($collection['seo_link'] . '/' . $item['seo_link']) : '') !== $custom['url'][0]));
-            }
+            [$items] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), Collections::MAX_ITEMS, (string) $o['razeni'], $filter, 1, (string) $o['razeni_pole'], $period, $categories, $except);
             $items = self::inGroups($items, $groupField);
             $total = count($items);
             $items = array_slice($items, ($pageNumber - 1) * $perPage, $perPage);
         } else {
-            [$items, $total] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), $perPage + ($withoutCurrent ? 1 : 0), (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories);
+            [$items, $total] = Collections::items($db, (int) $collection['idk'], Language::siteColumn(), $perPage, (string) $o['razeni'], $filter, $pageNumber, (string) $o['razeni_pole'], $period, $categories, $except);
         }
         if ($current && $pageNumber > 1 && $items === []) {
             $k->pastEnd = true; // a page of the category past its last one is a 404, as with the news list
@@ -317,9 +314,6 @@ final class CollectionList extends Element
         $k->surroundings[$p['id']] = ['pred' => self::filters($filterValues, $selected, $filterParam, $k, $labels), 'za' => $o['strankovani'] ? self::pagination($total, (int) $o['pocet'], $pageNumber, $pageParam, $selected !== '' ? [$filterParam => $selected] : [], $k) : ''];
         // a document library (2.11) adds {{latest}} – the stable address of the current file – to every card
         $values = array_map(fn (array $item): array => Collections::values($collection, $item, $k->url(...), $db) + \Kaleta\Core\Documents::values($k->app, $collection, $item, false), $items);
-        if ($withoutCurrent && $groupField === '') {
-            $values = array_slice(array_values(array_filter($values, fn (array $h): bool => $h['url'][0] !== $custom['url'][0])), 0, (int) $o['pocet']);
-        }
         $sample = false;
         if ($values === []) {
             if (!$k->editor) {
@@ -476,6 +470,21 @@ final class CollectionList extends Element
         $category = \Kaleta\Builder\CollectionCategories::bySlug($db, $idk, $value, Language::siteColumn()) ?? \Kaleta\Builder\CollectionCategories::bySlug($db, $idk, $value, '');
 
         return [$category !== null ? $category['id'] : false, false];
+    }
+
+    /**
+     * The item of the list's collection that is shown here – the one of the item page, or the row of a list around this one
+     * (4.1.5) – found by its address; 0 = none, or an item of another collection.
+     */
+    private static function shownItem(array $collection, Context $k): int
+    {
+        $url = (string) ($k->item['url'][0] ?? '');
+        $slug = (string) preg_replace('#\.html$#', '', basename($url));
+        if ($url === '' || !$collection['detail'] || $k->url($collection['seo_link'] . '/' . $slug) !== $url) {
+            return 0;
+        }
+
+        return (int) $k->app->db()->value('SELECT idp FROM {kolekce_polozky} WHERE idk = ? AND jazyk = ? AND seo_link = ?', [(int) $collection['idk'], Language::siteColumn(), $slug]);
     }
 
     /** The categories of a collection as cards: the subcategories of the category, without one the top-level categories. */
