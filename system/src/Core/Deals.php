@@ -556,10 +556,7 @@ final class Deals
                     if ($db->value('SELECT 1 FROM {poptavky} WHERE idp = ? FOR UPDATE', [$source]) === null) {
                         throw new \DomainException(t('The enquiry does not exist.'));
                     }
-                    $open = self::openForEnquiry($db, $source);
-                    if ($open !== null) {
-                        throw new \DomainException(t('The enquiry already has an open deal (#%d).', $open));
-                    }
+                    self::refuseSecondOpen($db, $source);
                 }
                 $id = $db->insert('deals', $data + ['assigned_by' => $byUserId > 0 ? $byUserId : null, 'stage' => $stage, 'source_enquiry_id' => $source > 0 ? $source : null, 'closed_at' => null, 'lost_reason' => null, 'lost_note' => null,
                     'created_by' => $byUserId > 0 ? $byUserId : null, 'created_at' => $now, 'updated_at' => $now]);
@@ -594,7 +591,8 @@ final class Deals
     /**
      * Moves a deal to another stage and returns it: the move is recorded in the history; a won or lost stage closes the
      * deal (closed_at = now), a lost one needs a reason (LOST_REASONS) and takes an optional note; moving a closed deal to an
-     * open stage reopens it (closed_at, the reason and the note are cleared). The same stage changes nothing. The contact's
+     * open stage reopens it (closed_at, the reason and the note are cleared) – 4.1.4: not while another deal of the same enquiry
+     * is open, one enquiry has one open deal (save). The same stage changes nothing. The contact's
      * last activity moves; the change log names the stages.
      *
      * @return array<string, mixed> the deal as get() returns it
@@ -621,6 +619,11 @@ final class Deals
         $now = Clock::now();
         $closedAt = $to['kind'] === 'open' ? null : ($deal['closed_at'] !== null && (self::stage($app->settings(), $deal['stage'])['kind'] ?? 'open') === $to['kind'] ? $deal['closed_at'] : $now);
         $db->transaction(function (Db $db) use ($deal, $to, $closedAt, $reason, $note, $now, $byUserId): void {
+            $source = (int) ($deal['source_enquiry_id'] ?? 0);
+            if ($deal['closed_at'] !== null && $closedAt === null && $source > 0) {
+                $db->value('SELECT 1 FROM {poptavky} WHERE idp = ? FOR UPDATE', [$source]); // in turn with save() and another reopening
+                self::refuseSecondOpen($db, $source);
+            }
             $db->update('deals', ['stage' => $to['key'], 'closed_at' => $closedAt, 'lost_reason' => $reason, 'lost_note' => $note, 'updated_at' => $now], ['id' => $deal['id']]);
             $db->insert('deal_stage_history', ['deal_id' => $deal['id'], 'from_stage' => $deal['stage'], 'to_stage' => $to['key'], 'at' => $now, 'user_id' => $byUserId > 0 ? $byUserId : null]);
         });
@@ -702,6 +705,15 @@ final class Deals
         }
 
         return self::save($app, null, $given + ['title' => $defaults['title'], 'contact_id' => $contactId ?? 0, 'owner_id' => $defaults['owner_id'], 'source_enquiry_id' => $idp], $byUserId);
+    }
+
+    /** One open deal per enquiry, asked under the lock of the enquiry (save, move). @throws \DomainException naming the open deal */
+    private static function refuseSecondOpen(Db $db, int $idp): void
+    {
+        $open = self::openForEnquiry($db, $idp);
+        if ($open !== null) {
+            throw new \DomainException(t('The enquiry already has an open deal (#%d).', $open));
+        }
     }
 
     /** The open deal that came from this enquiry, or null. */
