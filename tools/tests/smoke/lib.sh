@@ -84,6 +84,8 @@ mcp_value() { php -r '$v = json_decode(json_decode(file_get_contents($argv[1]), 
 # step by its "<n> rows"); 3.43 review L1: the limit is per user – every Claude row of the user who owns the connection <via>
 claude_used() { sq "SELECT COALESCE(SUM(CASE WHEN akce IN ('save_redirects','save_collection_items','importuj_web','import_wordpress') AND popis REGEXP '^[0-9]+ rows' THEN CAST(SUBSTRING_INDEX(popis, ' ', 1) AS UNSIGNED) ELSE 1 END), 0) FROM ka_protokol WHERE modul = 'claude' AND cas > '$(site_time '-1 hour')'
   AND kdo = (SELECT kdo FROM (SELECT kdo FROM ka_protokol WHERE modul = 'claude' AND via = '$1' AND kdo IS NOT NULL ORDER BY idp DESC LIMIT 1) w)"; }
+# the status of an address of the site and where it redirects ("301 http://…/kontakt", "404 ")
+rcode() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$B$1"; }
 redirect_form() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=save" -d "_csrf=$TOKEN" "$@"; }
 save_page() { curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=pages&action=save" -d "_csrf=$TOKEN" "$@"; }
 tok() { php -r 'echo bin2hex(random_bytes(16));'; }

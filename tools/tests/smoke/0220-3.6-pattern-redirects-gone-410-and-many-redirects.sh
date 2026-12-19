@@ -3,7 +3,6 @@ mcp save_redirects '{"redirects":[{"from":"/stary-blog/*","to":"/novinky/*"},{"f
 expect "3.6 MCP save_redirects: per-row results (loop, a host from the visitor and a duplicate refused)" \
   "$(mcp_value added)|$(mcp_value refused)|$(mcp_value results 6 status)|$(mcp_value results 7 status)|$(mcp_value results 8 reason)" \
   "6|3|refused|refused|The same old address is in an earlier row – the first one counts."
-rcode() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$B$1"; }
 expect "3.6: a pattern keeps the rest of the path, an exact redirect wins over it" "$(rcode /stary-blog/vitejte-v-kalete)|$(rcode /stary-blog/zvlastni)|$(rcode /old/kontakt)" \
   "301 $B/novinky/vitejte-v-kalete|301 $B/z-html|301 $B/kontakt"
 expect "3.6: an absolute target the administrator saved keeps its host, the rest of the path follows" "$(rcode /ven/cenik/2026)" "302 https://example.org/cenik/2026"

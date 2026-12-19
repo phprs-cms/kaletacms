@@ -60,7 +60,7 @@ final class RedirectStore
         } else {
             // 3.19: with its exact normal form (source_norm), which the site looks redirects up by
             $db->run(
-                'INSERT INTO {presmerovani} (z_adresy, source_norm, na_adresu, vytvoreno) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE na_adresu = VALUES(na_adresu)', // the same address in another letter case: the row keeps its z_adresy and normal form
+                'INSERT INTO {presmerovani} (z_adresy, source_norm, na_adresu, vytvoreno) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE na_adresu = VALUES(na_adresu), typ = 301, auto_score = NULL', // the same address in another letter case: the row keeps its z_adresy and normal form; 4.1.5: an old 410 or 302 rule of the address becomes the new redirect (callers with another code set it after)
                 [$from, RedirectSources::normalize($from), $target, Clock::now()],
             );
         }
