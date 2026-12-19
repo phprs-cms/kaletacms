@@ -535,6 +535,11 @@
 	if (autoSubmit) { setTimeout(function () { autoSubmit.requestSubmit ? autoSubmit.requestSubmit() : autoSubmit.submit(); }, parseInt(autoSubmit.getAttribute('data-auto-odeslat'), 10) || 1200); }
 	/* ---------- command palette: Ctrl/⌘+K – sections, quick actions and (3.52, A4) every kind of record, searched on the server ---------- */
 
+	// 4.1.2 (N177): someone signed out in another tab (image/tema.js on the sign-in page) – this tab forgets "Recently opened" too
+	var popupRecentKey = 'kaleta-paleta-posledni';
+	window.addEventListener('storage', function (e) {
+		if (e.key === popupRecentKey && e.newValue !== null) { try { sessionStorage.removeItem(popupRecentKey); } catch (error) { /* private mode */ } }
+	});
 	var palette = document.getElementById('paleta');
 	if (palette && typeof palette.showModal === 'function') {
 		var popupFields = palette.querySelector('.paleta-pole');
@@ -554,7 +559,6 @@
 		var popupSelectedUrl = ''; // 3.52 (A5): the selection stays on its row when the answer comes, Enter never opens another one
 		var popupTimer = null;
 		var popupAbort = null;
-		var popupRecentKey = 'kaleta-paleta-posledni';
 		var popupSignIn = palette.getAttribute('data-paleta-prihlaseni') || ''; // "<user id>:<start of the sign-in>" (Core\Auth's login_at)
 		var removeDiacritics = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
 
@@ -565,17 +569,18 @@
 			if (w === '' || n === '') { return 3; }
 			return n === w ? 0 : (n.indexOf(w) === 0 ? 1 : ((' ' + n).indexOf(' ' + w) !== -1 ? 2 : 3));
 		};
-		// 3.52 (A5): the last records and screens opened from the palette – in this browser only (localStorage), never on the server;
+		// 3.52 (A5): the last records and screens opened from the palette – in this browser only, never on the server; 4.1.2 (N177): in
+		// this tab only (sessionStorage) and gone with the sign-out (image/tema.js): the names and e-mails must not outlive the session;
 		// 3.52 review: only of this account and sign-in ({who, list}) – another person or a new sign-in never sees them
 		var popupRecent = function () {
 			try {
-				var stored = JSON.parse(localStorage.getItem(popupRecentKey) || '{}') || {};
+				var stored = JSON.parse(sessionStorage.getItem(popupRecentKey) || '{}') || {};
 				if (popupSignIn === '' || stored.who !== popupSignIn) {
-					if (popupSignIn !== '' && localStorage.getItem(popupRecentKey) !== null) { localStorage.removeItem(popupRecentKey); } // of someone else: forgotten
+					if (popupSignIn !== '' && sessionStorage.getItem(popupRecentKey) !== null) { sessionStorage.removeItem(popupRecentKey); } // of someone else: forgotten
 					return [];
 				}
 				var list = stored.list;
-				return Array.isArray(list) ? list.filter(function (p) { return p && typeof p.n === 'string' && typeof p.u === 'string' && p.u.charAt(0) === '/' && p.u.charAt(1) !== '/'; }).slice(0, 8) : [];
+				return Array.isArray(list) ? list.filter(function (p) { return p && typeof p.n === 'string' && typeof p.u === 'string' && p.u.charAt(0) === '/' && new URL(p.u, location.origin).origin === location.origin; }).slice(0, 8) : [];
 			} catch (e) { return []; }
 		};
 		var popupRemember = function (p) {
@@ -583,7 +588,7 @@
 			try {
 				var list = popupRecent().filter(function (r) { return r.u !== p.u; });
 				list.unshift({ n: p.n, u: p.u, s: p.s || '' });
-				if (popupSignIn !== '') { localStorage.setItem(popupRecentKey, JSON.stringify({ who: popupSignIn, list: list.slice(0, 8) })); }
+				if (popupSignIn !== '') { sessionStorage.setItem(popupRecentKey, JSON.stringify({ who: popupSignIn, list: list.slice(0, 8) })); }
 			} catch (e) {}
 		};
 
