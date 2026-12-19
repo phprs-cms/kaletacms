@@ -487,12 +487,12 @@ final class Collections
         $byField = preg_match(self::KEY_PATTERN, $sortField) === 1;
         $name = $db->sortText('nazev'); // names and text fields in the alphabet of the site language (3.12, Core\Collation)
         $order = match (true) {
-            $sort === 'nazev' => $name,
+            $sort === 'nazev' => $name . ', idp', // 4.1.5: every order ends with the unique number – equal rows would change places between pages
             $sort === 'nejnovejsi' => 'datum DESC, idp DESC',
             // numbers sort as numbers, everything else as text
-            $sort === 'pole' && $byField => '(' . $field($sortField) . ' + 0) ASC, ' . $db->sortText($field($sortField)) . ' ASC, ' . $name,
-            $sort === 'pole_sestupne' && $byField => '(' . $field($sortField) . ' + 0) DESC, ' . $db->sortText($field($sortField)) . ' DESC, ' . $name,
-            default => 'poradi, ' . $name,
+            $sort === 'pole' && $byField => '(' . $field($sortField) . ' + 0) ASC, ' . $db->sortText($field($sortField)) . ' ASC, ' . $name . ', idp',
+            $sort === 'pole_sestupne' && $byField => '(' . $field($sortField) . ' + 0) DESC, ' . $db->sortText($field($sortField)) . ' DESC, ' . $name . ', idp',
+            default => 'poradi, ' . $name . ', idp',
         };
         $count = max(1, min(self::MAX_ITEMS, $count)); // the elements keep their own limits; a Collection list and the Store locator read up to this many (4.0.13)
         $total = (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE ' . $whereParts, $params);
