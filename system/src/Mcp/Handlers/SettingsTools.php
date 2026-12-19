@@ -168,6 +168,11 @@ trait SettingsTools
                 $errors[$key] = 'Google Tag Manager and Matomo load script chosen by whoever runs them, so they are set only in the administration (Settings → Analytics), not through a Claude connection. ga4_id and plausible_domain can be set here.';
                 continue;
             }
+            if ($key === 'site_email') {
+                // 4.1.4: stays refused – system messages and the enquiries of forms without an address of their own go there
+                $errors[$key] = 'The site e-mail receives system messages and enquiries, so an administrator sets it in the administration (Settings → General → Site email), not through a Claude connection. A form can have its own address: the recipient property of its form element.';
+                continue;
+            }
             if ($clean === null) {
                 $errors[$key] = \Kaleta\Core\Settings::claudeMaySet($key) ? 'Neplatná hodnota.' : 'Tohle nastavení přes MCP měnit nejde (jen v administraci).';
                 continue;
