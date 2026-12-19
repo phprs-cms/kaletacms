@@ -564,7 +564,7 @@ final class Booking
      * (or the site's), their bookings and days off, the site's hours exceptions.
      *
      * @param list<array<string, mixed>> $members
-     * @return array{week: array<int, array<int, list<array{0: string, 1: string}>>>, site: array<string, list<array{0: string, 1: string}>>, exceptions: list<array<string, mixed>>, busy: array<int, list<array{0: string, 1: string}>>, off: array<int, list<array{0: string, 1: string}>>}
+     * @return array{week: array<int, array<int, list<array{0: string, 1: string}>>>, site: array<string, list<array{0: string, 1: string}>>, exceptions: list<array<string, mixed>>, busy: array<int, list<array{0: string, 1: string, 2: int}>>, off: array<int, list<array{0: string, 1: string}>>}
      */
     private static function calendar(App $app, array $members, int $serviceId, string $fromDay, string $toDay, int $exclude = 0): array
     {
@@ -1197,17 +1197,28 @@ final class Booking
         if ($booking['status'] !== 'pending') {
             return 'Only a booking waiting for confirmation can be accepted.';
         }
-        if (self::timePassed($booking)) {
-            return $passed;
+        $error = $db->transaction(function (Db $db) use ($app, $booking, $passed): ?string {
+            // 4.1.2: the person is locked first, as in book() and acceptProposal() – a visitor booking the same time at this
+            // moment (the hold ran out, so it is offered again) is finished before the time is read here, or waits for this
+            $db->all('SELECT id FROM {booking_staff} WHERE id = ? FOR UPDATE', [(int) $booking['staff_id']]);
+            if (self::timePassed($booking)) {
+                return $passed;
+            }
+            if (self::occupied($db, (int) $booking['staff_id'], (string) $booking['starts_at'], (string) $booking['ends_at'], (int) $booking['id'])) {
+                return 'This time has been taken meanwhile – propose other times or decline the request.';
+            }
+            // the conditions again in the write itself: the request may have been answered, or its time may have come, since it was read
+            if ($db->run("UPDATE {bookings} SET status = 'confirmed', hold_until = NULL, reminded_at = COALESCE(?, reminded_at) WHERE id = ? AND status = 'pending' AND starts_at > ?",
+                [self::remindedByConfirmation($app->settings(), (string) $booking['starts_at']), (int) $booking['id'], Clock::now()])->rowCount() === 0) {
+                return (self::find($db, (int) $booking['id'])['status'] ?? '') === 'pending' ? $passed : 'Only a booking waiting for confirmation can be accepted.';
+            }
+            $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
+
+            return null;
+        });
+        if ($error !== null) {
+            return $error;
         }
-        if (self::occupied($db, (int) $booking['staff_id'], (string) $booking['starts_at'], (string) $booking['ends_at'], (int) $booking['id'])) {
-            return 'This time has been taken meanwhile – propose other times or decline the request.';
-        }
-        // the conditions again in the write itself: the request may have been answered, or its time may have come, since it was read
-        if ($db->run("UPDATE {bookings} SET status = 'confirmed', hold_until = NULL WHERE id = ? AND status = 'pending' AND starts_at > ?", [(int) $booking['id'], Clock::now()])->rowCount() === 0) {
-            return (self::find($db, (int) $booking['id'])['status'] ?? '') === 'pending' ? $passed : 'Only a booking waiting for confirmation can be accepted.';
-        }
-        $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
         $token = self::rotateToken($db, (int) $booking['id']);
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'confirm', '#' . $booking['id']);
@@ -1215,6 +1226,17 @@ final class Booking
         self::sendConfirmation($app, $booking);
 
         return null;
+    }
+
+    /**
+     * 4.1.2: an appointment confirmed inside the reminder window needs no reminder – the confirmation going out now is one
+     * (as a booking made inside the window, remind()). The moment for reminded_at, null = it is to be reminded later.
+     */
+    private static function remindedByConfirmation(Settings $s, string $startsAt): ?string
+    {
+        $hours = $s->int('booking_reminder_hours');
+
+        return $hours > 0 && $startsAt <= Clock::at('+' . $hours . ' hours') ? Clock::now() : null;
     }
 
     /** The provider declines a pending booking: the time is free again, the customer is told – with a personal message when given. */
@@ -1328,7 +1350,8 @@ final class Booking
             }
             // a second submit (double click, back and resend) finds the booking confirmed already: no second e-mail and no new
             // token, which would break the links in the first confirmation (3.4.2, N34-3)
-            if ($db->run("UPDATE {bookings} SET starts_at = ?, ends_at = ?, status = 'confirmed', hold_until = NULL WHERE id = ? AND status = 'pending'", [$proposal['starts_at'], $proposal['ends_at'], (int) $booking['id']])->rowCount() === 0) {
+            if ($db->run("UPDATE {bookings} SET starts_at = ?, ends_at = ?, status = 'confirmed', hold_until = NULL, reminded_at = COALESCE(?, reminded_at) WHERE id = ? AND status = 'pending'",
+                [$proposal['starts_at'], $proposal['ends_at'], self::remindedByConfirmation($app->settings(), $proposal['starts_at']), (int) $booking['id']])->rowCount() === 0) {
                 return 'This request is no longer waiting for an answer.';
             }
             $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
@@ -1595,7 +1618,7 @@ final class Booking
 
     /**
      * The hourly reminder job (Core\Scheduler): confirmed bookings starting within the set hours, each reminded once
-     * (reminded_at). A booking made inside the window gets no reminder – the confirmation just arrived. Requests without an
+     * (reminded_at). A booking made or accepted inside the window gets no reminder – the confirmation just arrived. Requests without an
      * answer are looked after also with the reminders switched off: remindHolds(), closeExpired().
      */
     public static function remind(App $app): string
