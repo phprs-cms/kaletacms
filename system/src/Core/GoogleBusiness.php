@@ -117,8 +117,9 @@ final class GoogleBusiness
         $periods = [];
         foreach (Hours::DAYS as $day) {
             foreach ($week[$day] ?? [] as [$opens, $closes]) {
-                $googleDay = strtoupper($day);
-                $periods[] = ['openDay' => $googleDay, 'openTime' => self::time($opens), 'closeDay' => $googleDay, 'closeTime' => self::time($closes)];
+                [$closes, $nextDay] = self::closing($opens, $closes);
+                $periods[] = ['openDay' => strtoupper($day), 'openTime' => self::time($opens),
+                    'closeDay' => strtoupper($nextDay ? Hours::DAYS[((int) array_search($day, Hours::DAYS, true) + 1) % 7] : $day), 'closeTime' => self::time($closes)];
             }
         }
 
@@ -144,12 +145,14 @@ final class GoogleBusiness
                 continue; // nothing Google could show
             }
             for ($day = new \DateTimeImmutable(max($e['from'], $first)); $day->format('Y-m-d') <= min($e['to'], $last); $day = $day->modify('+1 day')) {
-                $date = ['year' => (int) $day->format('Y'), 'month' => (int) $day->format('n'), 'day' => (int) $day->format('j')];
+                $date = self::date($day);
                 if ($e['closed']) {
                     $periods[] = ['startDate' => $date, 'endDate' => $date, 'closed' => true];
                 }
                 foreach ($ranges as [$opens, $closes]) {
-                    $periods[] = ['startDate' => $date, 'openTime' => self::time($opens), 'endDate' => $date, 'closeTime' => self::time($closes)];
+                    [$closes, $nextDay] = self::closing($opens, $closes);
+                    $periods[] = ['startDate' => $date, 'openTime' => self::time($opens), 'endDate' => $nextDay ? self::date($day->modify('+1 day')) : $date,
+                        'closeTime' => self::time($nextDay ? min($closes, '11:59') : $closes)]; // Google's limit for the day after
                 }
                 if (count($periods) >= 400) {
                     return ['specialHourPeriods' => array_slice($periods, 0, 400)];
@@ -170,6 +173,28 @@ final class GoogleBusiness
     public static function hoursBody(Settings $s, array $exceptions, \DateTimeImmutable $today): array
     {
         return (Hours::understood($s) ? ['regularHours' => self::regularHours(Hours::week($s))] : []) + ['specialHours' => self::specialHours($exceptions, $today)];
+    }
+
+    /**
+     * 4.1.4: how Google writes a closing – it must come after the opening, on that day or the next one. Hours over midnight
+     * (the rule of Hours::closing) close on the day after, "00:00" is "24:00" of the day they opened on. Anything else
+     * stays as written.
+     *
+     * @return array{0: string, 1: bool} the closing time and whether it is on the next day
+     */
+    private static function closing(string $opens, string $closes): array
+    {
+        if ($closes >= $opens || Hours::closing($opens, $closes) !== '24:00') {
+            return [$closes, false];
+        }
+
+        return $closes === '00:00' ? ['24:00', false] : [$closes, true];
+    }
+
+    /** @return array{year: int, month: int, day: int} */
+    private static function date(\DateTimeImmutable $day): array
+    {
+        return ['year' => (int) $day->format('Y'), 'month' => (int) $day->format('n'), 'day' => (int) $day->format('j')];
     }
 
     /** "09:30" → TimeOfDay {hours, minutes}; "24:00" is how Google writes midnight at the end of a day. @return array{hours: int, minutes: int} */
