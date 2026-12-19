@@ -108,7 +108,9 @@ final class WpImport
             'soubor' => $file, 'otisk' => '', 'faze' => 'analyza', 'pozice' => 0, 'celkem' => 0, 'web' => ['nazev' => '', 'adresa' => ''],
             'prehled' => ['clanky' => [], 'stranky' => [], 'rubriky' => 0, 'stitky' => 0, 'autori' => 0, 'prilohy' => 0, 'obrazky' => 0, 'jine' => [], 'zkratky' => [], 'seo' => [], 'typy' => [],
                 'menu' => [], 'menu_bez' => 0, 'prispevky_autoru' => [], 'stavitele' => [], 'stavitele_nazvy' => [], 'odkazy' => [],
-                'cile_stranek' => []], // 3.33: where the pages land (always there since 3.33 – its absence marks an older analysis, review L7)
+                'cile_stranek' => [], // 3.33: where the pages land (always there since 3.33 – its absence marks an older analysis, review L7)
+                'galerie' => ['chybi' => 0, 'bez_cisel' => 0, 'odkazy' => 0, 'popisky' => 0]], // 4.1.3: what of the photo galleries cannot come over
+            'galerie_fotky' => [], // 4.1.3: photo numbers of [gallery ids], only until the whole file is read
             'prilohy' => [], 'volby' => self::DEFAULT_OPTIONS, 'nahledy' => [],
             'menu' => [], // items of the navigation menus (tallyMenuItem), built after the content (menus())
             // 3.9: the languages of a multilingual export (Polylang, WPML – Core\WpLanguages): the plugin, Polylang slug => our code
@@ -207,6 +209,9 @@ final class WpImport
         $state['celkem'] = $state['pozice'];
         $state['pozice'] = 0;
         $state['faze'] = 'nahled';
+        // 4.1.3: an export without Media has no addresses of the photos in [gallery ids]
+        $state['prehled']['galerie']['chybi'] = count(array_diff_key($state['galerie_fotky'], $state['prilohy']));
+        $state['galerie_fotky'] = [];
         arsort($state['prehled']['zkratky']);
         $state['prehled']['zkratky'] = array_slice($state['prehled']['zkratky'], 0, 15, true);
     }
@@ -246,6 +251,7 @@ final class WpImport
                 }
             }
             $overview['obrazky'] += substr_count(strtolower($p['obsah']), '<img');
+            self::tallyGalleries($state, $p);
             self::tallyLinks($state, (string) $p['obsah']);
             foreach (WpContent::unknownShortcodes($p['obsah']) as $shortcode) {
                 $overview['zkratky'][$shortcode] = ($overview['zkratky'][$shortcode] ?? 0) + 1;
@@ -272,6 +278,7 @@ final class WpImport
                 }
             }
             self::tallyLanguage($state, $p);
+            self::tallyGalleries($state, $p);
             $prefix = WpTypes::prefix($p['odkaz']);
             if ($prefix !== '') {
                 $t['predpony'][$prefix] = ($t['predpony'][$prefix] ?? 0) + 1;
@@ -1986,6 +1993,14 @@ final class WpImport
         'language_unavailable' => 'posts in a language this site does not have (languages.not_available lists the ones Kaleta cannot offer; others need add_languages: true or the language added in Settings first) – nothing of them was imported',
     ];
 
+    /** What of the photo galleries does not come over (4.1.3): what and why, in English for the summary. */
+    private const array GALLERY_LOSSES = [
+        'chybi' => ['gallery_photos', 'photos of [gallery ids] that are not in the export – export Media too (Tools → Export → All content) and import that file'],
+        'bez_cisel' => ['galleries_without_photos', '[gallery] without photo numbers – the export does not say which photos it shows; put the gallery together again from Media'],
+        'odkazy' => ['gallery_links', 'links of gallery photos – a photo in a Gallery opens full screen'],
+        'popisky' => ['gallery_captions', 'captions of gallery photos that already have their own description'],
+    ];
+
     /** Post types of WooCommerce without a counterpart here (3.12), in English for the summary. */
     private const array OTHER_TYPES = [
         'product_variation' => 'WooCommerce variations – each product came over without them; list the sizes or colours in its Variants field (name | code | price per line)',
@@ -2033,6 +2048,11 @@ final class WpImport
         }
         foreach ($p['zkratky'] as $code => $count) {
             $skipped[] = ['what' => 'shortcode:' . $code, 'count' => (int) $count, 'why' => 'a plugin shortcode – the tag is removed, the text inside stays'];
+        }
+        foreach (self::GALLERY_LOSSES as $key => [$what, $why]) {
+            if ((int) ($p['galerie'][$key] ?? 0) > 0) {
+                $skipped[] = ['what' => $what, 'count' => (int) $p['galerie'][$key], 'why' => $why];
+            }
         }
         if ((int) ($p['menu_bez'] ?? 0) > 0) {
             $skipped[] = ['what' => 'menu_items', 'count' => (int) $p['menu_bez'], 'why' => 'menu items outside a menu, not published, or over ' . self::MAX_MENU_ITEMS];
@@ -2135,6 +2155,43 @@ final class WpImport
                 . 'Slugs are unique across languages until per-language slugs are on: a slug another language version already has got a number '
                 . '(slug_clashes – these addresses change once slugs are per language), and the old address redirects to the new one.',
         ];
+    }
+
+    /**
+     * The photo galleries of a post that will be imported (4.1.3): the photos they need and what cannot be kept of them.
+     *
+     * @param array<string, mixed> $state
+     * @param array<string, mixed> $p
+     */
+    private static function tallyGalleries(array &$state, array $p): void
+    {
+        if (self::articleStatus($p['stav']) === null) {
+            return;
+        }
+        $losses = WpContent::galleryLosses((string) $p['obsah']);
+        $state['galerie_fotky'] += array_fill_keys($losses['ids'], true);
+        $state['prehled']['galerie']['bez_cisel'] += $losses['without_ids'];
+        $state['prehled']['galerie']['odkazy'] += $losses['links'];
+        $state['prehled']['galerie']['popisky'] += $losses['captions'];
+    }
+
+    /**
+     * What is missing in the imported photo galleries (4.1.3), one sentence each, for the preview and the result.
+     *
+     * @param array<string, mixed> $state
+     * @return list<string>
+     */
+    public static function galleryNotes(array $state): array
+    {
+        $galleries = (array) ($state['prehled']['galerie'] ?? []);
+        $count = fn (string $key): int => (int) ($galleries[$key] ?? 0);
+
+        return array_values(array_filter([
+            $count('chybi') > 0 ? t('Gallery photos that are not in the export: %s – export Media too (in WordPress, Tools → Export → All content).', $count('chybi')) : '',
+            $count('bez_cisel') > 0 ? t('Galleries that do not say which photos they show: %s – they are left out, put them together again from Media.', $count('bez_cisel')) : '',
+            $count('odkazy') > 0 ? t('Links of gallery photos that are left out: %s – a photo in a gallery opens full screen.', $count('odkazy')) : '',
+            $count('popisky') > 0 ? t('Captions of gallery photos that are left out, because the photo has its own description: %s.', $count('popisky')) : '',
+        ]));
     }
 
     /**

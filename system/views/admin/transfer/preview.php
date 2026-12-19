@@ -112,7 +112,8 @@ foreach ($t['pole'] as $key => $votes) {
 <p><?= e(t('SEO plugin %s: %s custom titles, %s meta descriptions, %s noindex – they go into the SEO fields of the news items and pages. A title made only of the plugin’s variables is skipped; the site builds it itself.', $plugin, (int) $n['title'], (int) $n['description'], (int) $n['noindex'])) ?><?= (int) $n['canonical'] > 0 ? ' ' . e(t('Canonical addresses (%s) go into the “Canonical address” field; one that points at the item itself is left out.', (int) $n['canonical'])) : '' ?></p>
 <?php endforeach ?>
 
-<details class="pokrocile import-nepreveditelne"<?= $p['jine'] !== [] || $p['zkratky'] !== [] ? ' open' : '' ?>>
+<?php $galleryNotes = Kaleta\Core\WpImport::galleryNotes($state) ?>
+<details class="pokrocile import-nepreveditelne"<?= $p['jine'] !== [] || $p['zkratky'] !== [] || $galleryNotes !== [] ? ' open' : '' ?>>
 <summary><?= e(t('What will not be converted')) ?></summary>
 <ul>
 	<li><?= e(t('User accounts and passwords – no account is created. A news item belongs to the user here with the same e-mail as its WordPress author, otherwise to you. Comments are not transferred.')) ?></li>
@@ -125,6 +126,9 @@ foreach ($t['pole'] as $key => $votes) {
 <?php if ($p['zkratky'] !== []): ?>
 	<li><?= e(t('Plug-in shortcodes (forms, page builders…) – the tag disappears, the text inside stays:')) ?> <?= e(implode(', ', array_map(fn (string $z, int $count): string => '[' . $z . '] ' . $count . '×', array_keys($p['zkratky']), $p['zkratky']))) ?></li>
 <?php endif ?>
+<?php foreach ($galleryNotes as $note): // 4.1.3 ?>
+	<li data-import-galerie><?= e($note) ?></li>
+<?php endforeach ?>
 	<li><?= e(t('Images stay on the old site for now; after the import you can download them to your site with one button.')) ?></li>
 </ul>
 </details>

@@ -80,6 +80,13 @@ $running = in_array($state['faze'], ['analyza', 'import', 'obrazky'], true);
 <?php endforeach ?>
 </ul></div>
 <?php endif ?>
+<?php if (($galleryNotes = Kaleta\Core\WpImport::galleryNotes($state)) !== []): // 4.1.3: photo galleries that did not come over whole ?>
+<div class="hlaska hlaska-varovani"><ul>
+<?php foreach ($galleryNotes as $note): ?>
+	<li data-import-galerie><?= e($note) ?></li>
+<?php endforeach ?>
+</ul></div>
+<?php endif ?>
 <?php $menuReasons =['no_location' => 'this site has a main and a footer menu, and other menus took them', 'empty' => 'none of its links lead to anything that was imported',
     'draft_taken' => 'the draft look already holds a different menu for this place – nothing was overwritten', 'already_imported' => 'it was imported by an earlier run']; ?>
 <?php
