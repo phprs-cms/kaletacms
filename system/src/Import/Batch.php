@@ -279,6 +279,9 @@ final class Batch
                     $state = $before; // left out, with its title and the limit in the report (as WordPress posts)
                     $state['prilis_velke'] = array_slice([...(array) ($state['prilis_velke'] ?? []),
                         ['titulek' => mb_substr($record->title !== '' ? $record->title : $record->key, 0, 120), 'limit' => $e->violation]], -15);
+                } catch (\Throwable $e) {
+                    $state = $before; // 4.1.5: the post was rolled back, so it is not counted either – the next run starts with it
+                    throw $e;
                 }
             }
             $state['pozice'] = $order + 1;

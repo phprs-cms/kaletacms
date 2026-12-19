@@ -56,5 +56,13 @@ s3q "DROP TRIGGER ka_t6910"
 m415_run
 expect "4.1.5 import: Continue brings every row of the interrupted batch, and the notes from before the error are there once" \
   "$(grep -c 'Web je naimportovaný' "$WORK/response" || true)|$(s3q "SELECT COUNT(*) FROM ka_novinky")|$(s3q "SELECT COUNT(*) FROM ka_stranky WHERE seo_link = 'verejna-6910'")|$(grep -c 'přeskočen' "$WORK/response" || true)|$(m415_notes 'Ceník pro partnery')" "1|$M415_NEWS|1|0|1"
+# the importers of other systems (Import\\Batch) keep the same promise: the state after a database error is the state before the post
+s3q "INSERT INTO ka_kategorie (nazev, seo_link) SELECT 'Novinky', 'novinky-6910' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ka_kategorie)"
+"${MYSQL[@]}" --delimiter=// "$S3_DB" -e "CREATE TRIGGER ka_t6910 AFTER INSERT ON ka_import_mapa FOR EACH ROW BEGIN SIGNAL SQLSTATE '40001' SET MESSAGE_TEXT = 'Deadlock 6910'; END"
+expect "4.1.5 import: a post of another system rolled back by the database is not counted" "$(cd "$WORK/web333" && php -r 'require "system/bootstrap.php"; $app = new Kaleta\Core\App(require "config.php"); use Kaleta\Import\Batch;
+  $state = Batch::newState("ghost-6910.json"); Batch::analyze($state, 60, $argv[1]); $state["mapovani"]["site_url"] = "http://127.0.0.1:1"; $before = $state["vysledek"]; $caught = 0;
+  try { (new Batch($app->db(), $app->settings(), "", 1))->import($state, $argv[1]); } catch (PDOException $e) { $caught = (int) str_contains($e->getMessage(), "Deadlock 6910"); }
+  echo $caught, json_encode($state["vysledek"] === $before), json_encode($state["nahledy"]);' -- "$ROOT/tools/fixtures/ghost-export.json")" "1true[]"
+s3q "DROP TRIGGER ka_t6910"
 [ -s "$WORK/web333/storage/log/chyby.log" ] && { echo "  CHYBA  errors on the second site:"; cat "$WORK/web333/storage/log/chyby.log"; ERRORS=$((ERRORS+1)); }
 kill "$S3_PID" 2>/dev/null || true; wait "$S3_PID" 2>/dev/null || true; S3_PID=; "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$S3_DB\`"
