@@ -41,14 +41,15 @@ final class PageTrash
     }
 
     /**
-     * Brings a page back from the trash. It stays hidden (trash() hid it) – only the user publishes it. Returns the address
+     * Brings a page back from the trash. It stays hidden (trash() hid it) – only the user publishes it, so the time it was
+     * scheduled for goes too (4.1.5: past by now, the background job would publish it at once). Returns the address
      * it had, null = not in the trash. The caller then gives it a free address when the news or the system took the old one
      * meanwhile (Admin\Modules\Pages::freeRestoredSlug – Core stays below the admin layer, unit 3100).
      */
     public static function restore(Db $db, int $ids): ?string
     {
         $old = (string) $db->value('SELECT seo_link FROM {stranky} WHERE ids = ? AND smazano IS NOT NULL', [$ids]);
-        if ($db->run('UPDATE {stranky} SET smazano = NULL WHERE ids = ? AND smazano IS NOT NULL', [$ids])->rowCount() === 0) {
+        if ($db->run('UPDATE {stranky} SET smazano = NULL, zverejnit_od = NULL WHERE ids = ? AND smazano IS NOT NULL', [$ids])->rowCount() === 0) {
             return null;
         }
         PageCache::clear();

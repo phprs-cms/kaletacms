@@ -936,7 +936,7 @@ final class Collections extends Module
 
     public static function restoreItem(\Kaleta\Core\Db $db, int $idp, int $idk): bool
     {
-        return $db->run('UPDATE {kolekce_polozky} SET smazano = NULL WHERE idp = ? AND idk = ? AND smazano IS NOT NULL', [$idp, $idk])->rowCount() > 0;
+        return $db->run('UPDATE {kolekce_polozky} SET smazano = NULL, zverejnit_od = NULL WHERE idp = ? AND idk = ? AND smazano IS NOT NULL', [$idp, $idk])->rowCount() > 0; // 4.1.5: hidden, so without its old schedule (as PageTrash::restore)
     }
 
     /** Items longer than 30 days in the trash are deleted permanently (with pages and news, by the daily trash job of Core\Scheduler), their team threads with them (3.26). */
