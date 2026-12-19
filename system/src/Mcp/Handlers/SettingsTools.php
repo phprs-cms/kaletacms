@@ -170,7 +170,7 @@ trait SettingsTools
             }
             if ($key === 'site_email') {
                 // 4.1.4: stays refused – system messages and the enquiries of forms without an address of their own go there
-                $errors[$key] = 'The site e-mail receives system messages and enquiries, so an administrator sets it in the administration (Settings → General → Site email), not through a Claude connection. A form can have its own address: the recipient property of its form element.';
+                $errors[$key] = 'This setting cannot be changed through the Claude connection: the site e-mail receives system messages and enquiries, so an administrator sets it in the administration (Settings → General → Site email). A form can have its own address: the recipient property of its form element.';
                 continue;
             }
             if ($clean === null) {
