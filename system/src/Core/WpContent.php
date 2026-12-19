@@ -116,12 +116,8 @@ final class WpContent
 
     private static function blocks(string $html): string
     {
-        // photo gallery: only the images remain from the block, put together into our gallery
-        $html = preg_replace_callback('#<!--\s*wp:gallery\b.*?-->(.*?)<!--\s*/wp:gallery\s*-->#s', function (array $m): string {
-            preg_match_all('#<img\b[^>]*>#i', $m[1], $images);
-
-            return self::gallery($images[0]);
-        }, $html) ?? $html;
+        // photo gallery: only the images and the captions remain from the block, put together into our gallery
+        $html = preg_replace_callback(self::GALLERY_BLOCK, fn (array $m): string => self::galleryBlock($m[1]), $html) ?? $html;
         // an embedded video or post: the URL is in the block settings; for us the URL on its own line is enough (Front\NewsText)
         $html = preg_replace_callback('#<!--\s*wp:(?:core-embed/[\w-]+|embed)\s+(\{.*?\})\s*-->.*?<!--\s*/wp:(?:core-embed/[\w-]+|embed)\s*-->#s', function (array $m): string {
             $url = (string) (json_decode($m[1], true)['url'] ?? '');
@@ -133,10 +129,86 @@ final class WpContent
         return preg_replace('/<!--.*?-->/s', '', $html) ?? $html;
     }
 
-    /** @param list<string> $imgTags finished <img …> tags */
-    private static function gallery(array $imgTags): string
+    private const string GALLERY_BLOCK = '#<!--\s*wp:gallery\b.*?-->(.*?)<!--\s*/wp:gallery\s*-->#s';
+
+    /** The inside of a gallery block as our gallery: a photo's own caption becomes its description when it has none (4.1.3), the caption of the block stays. */
+    private static function galleryBlock(string $html): string
     {
-        return $imgTags === [] ? '' : "\n" . '<figure class="galerie">' . implode('', $imgTags) . '</figure>' . "\n";
+        $body = HtmlLimits::fragment($html)?->body;
+        if ($body === null) {
+            preg_match_all('#<img\b[^>]*>#i', $html, $images);
+
+            return self::gallery($images[0]);
+        }
+        $images = [];
+        foreach ($body->querySelectorAll('img') as $image) {
+            $caption = self::photoCaption($image);
+            if ($caption !== '' && trim((string) $image->getAttribute('alt')) === '') {
+                $image->setAttribute('alt', $caption);
+            }
+            $images[] = Html::outer($image);
+        }
+        $caption = trim($body->querySelector('figcaption.blocks-gallery-caption')->innerHTML ?? '');
+
+        return self::gallery($images, $caption);
+    }
+
+    /** The caption of one photo inside a gallery block ('' when its figure holds more photos – then it belongs to the gallery). */
+    private static function photoCaption(\Dom\Element $image): string
+    {
+        $figure = $image->closest('figure');
+
+        return $figure === null || $figure->querySelectorAll('img')->length !== 1 ? ''
+            : trim((string) preg_replace('/[ \t\r\n\f]+/', ' ', $figure->querySelector('figcaption:not(.blocks-gallery-caption)')->textContent ?? ''));
+    }
+
+    /**
+     * What sanitize() cannot keep of the photo galleries in a content (4.1.3), for the import preview: the photo numbers of
+     * [gallery ids] (the caller knows which of them the export holds), [gallery] without numbers, and in gallery blocks the
+     * links of photos that lead elsewhere than to the photo and the captions of photos with a description of their own.
+     *
+     * @return array{ids: list<int>, without_ids: int, links: int, captions: int}
+     */
+    public static function galleryLosses(string $content): array
+    {
+        $losses = ['ids' => [], 'without_ids' => 0, 'links' => 0, 'captions' => 0];
+        if (strlen($content) > HtmlLimits::MAX_BYTES || stripos($content, 'gallery') === false) {
+            return $losses;
+        }
+        self::outsideCode($content, function (string $part) use (&$losses): string {
+            foreach (preg_match_all(self::GALLERY_SHORTCODE, $part, $m) ? $m[1] : [] as $attributes) {
+                $ids = self::galleryIds($attributes);
+                $losses['without_ids'] += (int) ($ids === []);
+                array_push($losses['ids'], ...$ids);
+            }
+
+            return $part;
+        });
+        foreach (preg_match_all(self::GALLERY_BLOCK, $content, $m) ? $m[1] : [] as $block) {
+            foreach (HtmlLimits::check($block) === null ? HtmlLimits::fragment($block)?->body?->querySelectorAll('img') ?? [] : [] as $image) {
+                $link = $image->closest('a');
+                $losses['links'] += (int) ($link !== null && !in_array(trim((string) $link->getAttribute('href')), ['', '#'], true) && !self::isLinkToOwnImage($link));
+                $caption = self::photoCaption($image);
+                $alt = trim((string) $image->getAttribute('alt'));
+                $losses['captions'] += (int) ($caption !== '' && $alt !== '' && $caption !== $alt);
+            }
+        }
+
+        return $losses;
+    }
+
+    private const string GALLERY_SHORTCODE = '#\[gallery\b([^\]]*)\]#';
+
+    /** @return list<int> the photo numbers of a [gallery] shortcode */
+    private static function galleryIds(string $attributes): array
+    {
+        return preg_match('#\b(?:ids|include)=["\']([\d,\s]+)["\']#', $attributes, $a) ? array_values(array_filter(array_map(intval(...), explode(',', $a[1])))) : [];
+    }
+
+    /** @param list<string> $imgTags finished <img …> tags */
+    private static function gallery(array $imgTags, string $caption = ''): string
+    {
+        return $imgTags === [] ? '' : "\n" . '<figure class="galerie">' . implode('', $imgTags) . ($caption !== '' ? '<figcaption>' . $caption . '</figcaption>' : '') . '</figure>' . "\n";
     }
 
     /* ---------- shortcodes in square brackets ---------- */
@@ -155,10 +227,10 @@ final class WpContent
         }, $html) ?? $html;
 
         // [gallery ids="1,2,3"] → our gallery; the images are looked up among the export's attachments
-        $html = preg_replace_callback('#\[gallery\b([^\]]*)\]#', function (array $m) use ($attachments): string {
+        $html = preg_replace_callback(self::GALLERY_SHORTCODE, function (array $m) use ($attachments): string {
             $images = [];
-            foreach (preg_match('#\bids="([\d,\s]+)"#', $m[1], $a) ? explode(',', $a[1]) : [] as $id) {
-                $url = $attachments[(int) $id] ?? '';
+            foreach (self::galleryIds($m[1]) as $id) {
+                $url = $attachments[$id] ?? '';
                 if (preg_match('#\.(jpe?g|png|gif|webp)$#i', (string) parse_url($url, PHP_URL_PATH))) {
                     $images[] = '<img src="' . e($url) . '" alt="">';
                 }

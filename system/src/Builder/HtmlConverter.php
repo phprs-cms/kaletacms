@@ -348,14 +348,83 @@ final class HtmlConverter
         return Build::fresh('text', ['html' => self::html($el)]);
     }
 
+    /** One image is an Image (with its link), several with nothing but links and captions around them a Gallery (4.1.3). */
     private function figure(Element $el, int $depth): ?array
     {
-        $image = $el->querySelector('img');
-        if ($image === null) {
+        $images = iterator_to_array($el->querySelectorAll('img'), false);
+        if ($images === []) {
             return ['znacka' => 'div'] + Build::fresh('kontejner', [], $this->children($el, $depth + 1));
         }
+        $image = $images[0];
+        if (count($images) > 1) {
+            $rest = $el->cloneNode(true);
+            foreach ($rest->querySelectorAll('figcaption') as $caption) {
+                $caption->remove();
+            }
+            if (trim($rest->textContent, " \t\n\r\0\x0B\u{00A0}") === '') {
+                return $this->gallery($el, $images);
+            }
+            $this->messages[] = 'A figure with more than images and captions kept only its first image – images left out: ' . (count($images) - 1) . '.';
+        }
 
-        return Build::fresh('obrazek', ['src' => $image->getAttribute('src') ?? '', 'alt' => $image->getAttribute('alt') ?? '', 'popisek' => trim($el->querySelector('figcaption')?->textContent ?? '')]);
+        return Build::fresh('obrazek', ['src' => $image->getAttribute('src') ?? '', 'alt' => $image->getAttribute('alt') ?? '', 'popisek' => trim($el->querySelector('figcaption')?->textContent ?? ''),
+            'odkaz' => count($images) === 1 ? self::imageLink($image) : '']);
+    }
+
+    /**
+     * Photos as a Gallery element: a photo's own caption becomes its description when it has none, the figure's caption the
+     * gallery's. Over the limit of one element the rest goes to further galleries, so no photo is lost.
+     *
+     * @param list<Element> $images
+     */
+    private function gallery(Element $el, array $images): array
+    {
+        $photos = [];
+        $links = 0;
+        $captions = 0;
+        foreach ($images as $image) {
+            $alt = trim($image->getAttribute('alt') ?? '');
+            $own = $image->closest('figure');
+            $caption = $own === null || $own === $el ? '' : self::oneLine($own->querySelector('figcaption')->textContent ?? '');
+            $captions += (int) ($caption !== '' && $alt !== '' && $caption !== $alt);
+            $links += (int) (self::imageLink($image) !== '');
+            $photos[] = ['src' => $image->getAttribute('src') ?? '', 'alt' => $alt !== '' ? $alt : $caption];
+        }
+        $caption = '';
+        foreach ($el->querySelectorAll('figcaption') as $candidate) {
+            if ($candidate->closest('figure') === $el) {
+                $caption = self::oneLine($candidate->textContent);
+            }
+        }
+        if ($links > 0) {
+            $this->messages[] = 'Links of gallery photos were left out (' . $links . ') – a photo in a Gallery opens full screen.';
+        }
+        if ($captions > 0) {
+            $this->messages[] = 'Captions of gallery photos that have their own description were left out (' . $captions . ').';
+        }
+        $parts = array_chunk($photos, Elements\Gallery::properties()['fotky']['max']);
+        $galleries = array_map(fn (array $part, int $i): array => Build::fresh('galerie', ['fotky' => $part, 'popisek' => $i === count($parts) - 1 ? $caption : '']), $parts, array_keys($parts));
+        if (count($galleries) === 1) {
+            return $galleries[0];
+        }
+        $this->messages[] = 'A gallery of ' . count($photos) . ' photos became ' . count($galleries) . ' Gallery elements – one holds at most ' . count($parts[0]) . '.';
+
+        return ['znacka' => 'div'] + Build::fresh('kontejner', [], $galleries);
+    }
+
+    /** Where the link around an image leads; '' without one, and for a link that only opens the same picture in full size (on the old site). */
+    private static function imageLink(Element $image): string
+    {
+        $url = trim($image->closest('a')?->getAttribute('href') ?? '');
+        // photo-300x200.jpg, photo-scaled.jpg and photo.jpg are one picture
+        $name = fn (string $address): string => (string) preg_replace('/(?:-\d+x\d+|-scaled)?\.(?:jpe?g|png|gif|webp|avif)$/iD', '.', basename((string) parse_url($address, PHP_URL_PATH)), 1, $count) . ($count > 0 ? '' : '/');
+
+        return $url === '#' || (str_ends_with($name($url), '.') && $name($url) === $name($image->getAttribute('src') ?? '')) ? '' : $url;
+    }
+
+    private static function oneLine(string $text): string
+    {
+        return trim((string) preg_replace('/[ \t\r\n\f]+/', ' ', $text));
     }
 
     /** A link with block content (a card) is a link container, a standalone text link is a button. */
