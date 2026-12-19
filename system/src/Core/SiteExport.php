@@ -30,8 +30,11 @@ final class SiteExport
     /** News item columns that are only operational (search index, link check…) and do not belong in the export. */
     private const array EXCLUDED_ARTICLE_COLUMNS = ['hledani', 'odkazy_cas', 'oznameno', 'autor', 'autor_jmeno'];
 
-    /** Page columns that are derived data (3.53: the search text, made again on the receiving site) – never in the export. */
-    public const array EXCLUDED_PAGE_COLUMNS = ['hledani'];
+    /**
+     * Page columns never in the export: derived data (3.53: the search text, made again on the receiving site), the hash of
+     * the page password and the code in the head of the page (4.1.5).
+     */
+    public const array EXCLUDED_PAGE_COLUMNS = ['hledani', 'heslo_hash', 'kod_hlavicky'];
 
     /**
      * @param int $format the version of obsah.json: FORMAT_VERSION (3), or 2 with the Czech header and table keys of 1.8–3.61 (ExportFormat)
@@ -192,11 +195,15 @@ final class SiteExport
         }
     }
 
-    /** The pages without their derived columns (EXCLUDED_PAGE_COLUMNS). */
+    /**
+     * The pages without EXCLUDED_PAGE_COLUMNS. A page protected with a password (4.1.5) is marked password_protected and
+     * written as hidden, without its schedule – so no site that imports it, an older Kaleta included, ever shows it openly.
+     */
     private static function pages(Db $db): \Generator
     {
         foreach (self::streamRows($db, 'SELECT * FROM {stranky} WHERE ids > ? AND smazano IS NULL ORDER BY ids LIMIT 200', 'ids') as $page) {
-            yield array_diff_key($page, array_flip(self::EXCLUDED_PAGE_COLUMNS));
+            $row = array_diff_key($page, array_flip(self::EXCLUDED_PAGE_COLUMNS));
+            yield PageLock::isProtected($page) ? array_replace($row, ['zobrazit' => 0, 'zverejnit_od' => null, 'password_protected' => 1]) : $row;
         }
     }
 
@@ -308,7 +315,8 @@ final class SiteExport
                     . $line('settings', 'site name and description, identity (logo, colours, fonts, networks), time zone, languages, home page')
                 : $line('format, verze_formatu, kaleta, vytvoreno', '') . str_repeat(' ', 17) . "header (format \"kaleta-export\", format version, Kaleta version, created)\n"
                     . $line('nastaveni', 'site name and description, identity (logo, colours, fonts, networks), time zone, languages, home page'))
-            . $line($t('stranky'), 'pages: ids, seo_link, titulek, popis, text (HTML), stavba and stavba_koncept (builder JSON), jazyk, preklad_z, nadrazena')
+            . $line($t('stranky'), "pages: ids, seo_link, titulek, popis, text (HTML), stavba and stavba_koncept (builder JSON), jazyk, preklad_z, nadrazena;\n"
+                . str_repeat(' ', 17) . 'password_protected (1 = the page had a password: it is written as hidden, the password is not here)')
             . $line($t('kategorie'), 'news categories: idt, nazev, seo_link, popis, jazyk, preklad_z')
             . $line($t('stitky'), 'tags: ids, nazev, seo_link, jazyk, popis, obrazek')
             . $line($t('novinky'), "news: titulek, uvod and text (HTML), datum, visible (1 = published), tema (= category idt), jazyk,\n"
@@ -337,8 +345,8 @@ final class SiteExport
             . $line('notebook', 'agent notebook: notes for whoever works on the site next – topic, title, text, pinned, author, via and access')
             . $line('notice_log', 'audit trail of official notice boards: idp (= collection item idp), action, at, by, fields (JSON) – append-only')
             . "\nAddresses on the site: page /<seo_link>; other language versions have the prefix /<language>/.\n"
-            . "\nNot in the export on purpose: user accounts and passwords, keys and tokens, mail and backup settings, analytics\n"
-            . "IDs and tracking codes of the site, enquiries, subscribers and visit statistics.\n"
+            . "\nNot in the export on purpose: user accounts and passwords, passwords of pages, keys and tokens, mail and backup settings, analytics\n"
+            . "IDs and tracking codes of the site and of its pages, enquiries, subscribers and visit statistics.\n"
             . "Another Kaleta site imports this file in Import and export -> Import from Kaleta.\n"
             . "To restore this same site, use the database backup (Settings -> Backups and updates).\n";
     }

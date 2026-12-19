@@ -978,7 +978,8 @@ accessibility toolbar. Every row keeps its
 number, so all links between pages, menus and components stay valid, and every build goes through the same checks as
 a save in the builder. User accounts, passwords, keys, tokens and the mail and backup settings are never in an export,
 so the new site keeps its own; imported news belong to you. Analytics IDs and tracking codes do not move either, so a copy
-never measures into the account of the live site. The last screen of the import lists what to set by hand. The import works only on an empty site – a fresh install,
+never measures into the account of the live site. A page protected with a password is imported hidden, because its password
+does not move: give it a new one and show the page. The last screen of the import lists what to set by hand. The import works only on an empty site – a fresh install,
 optionally with a starter site.
 
 The content file `obsah.json` in the archive is versioned, and its `README.txt` describes it. Kaleta 4.0 writes format 3:

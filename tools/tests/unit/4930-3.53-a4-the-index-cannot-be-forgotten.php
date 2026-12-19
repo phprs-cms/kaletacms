@@ -101,4 +101,4 @@ check('3.53 A4: AgentJournal::same() compares rows without the search text – t
         Kaleta\Core\AgentJournal::same(['ids' => 1, 'titulek' => 'A', 'hledani' => 'a'], ['ids' => 1, 'titulek' => 'B', 'hledani' => 'a'])],
     [true, true, false]);
 
-check('3.53 A4: the site export leaves the derived search text of pages out (news already were)', Kaleta\Core\SiteExport::EXCLUDED_PAGE_COLUMNS, ['hledani']);
+check('3.53 A4: the site export leaves the derived search text of pages out (news already were)', in_array('hledani', Kaleta\Core\SiteExport::EXCLUDED_PAGE_COLUMNS, true), true);

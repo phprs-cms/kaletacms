@@ -59,6 +59,7 @@ final class SiteImport
         'The pre-order settings: the menu, pickup hours and slots, the cut-off, payments, the account for QR payments and the kitchen e-mail (Workspace → Pre-orders)'
             => ['preorder_collection', 'preorder_price_field', 'preorder_hours', 'preorder_slot_minutes', 'preorder_capacity', 'preorder_cutoff_time', 'preorder_horizon_days',
                 'preorder_payments', 'preorder_paused', 'preorder_currency', 'preorder_account', 'preorder_kitchen_email', 'preorder_no_show_minutes'],
+        'The passwords of protected pages – such a page is imported hidden, so that nobody reads it before you give it a new password and show it (Pages)' => [], // 4.1.5
         'User accounts and passwords, enquiries, contacts, quotes, bookings, subscribers and visit statistics' => [],
     ];
 
@@ -873,11 +874,16 @@ final class SiteImport
         if ($text === null) {
             return null;
         }
+        // 4.1.5: the password never travels, so the page waits hidden and without a schedule; an export from before carries the hash
+        $protected = !empty($r['password_protected']) || PageLock::isProtected($r);
+        if ($protected) {
+            $this->notes[] = ['The page “%s” was protected with a password, which an export never carries – it was imported hidden. Give it a new password, then show it.', $title];
+        }
 
         return ['ids' => (int) $r['ids'], 'titulek' => $title, 'seo_link' => $this->freePageSlug(self::pageSlug($r['seo_link'] ?? '', $title), self::language($r['jazyk'] ?? '')), 'popis' => self::text($r['popis'] ?? '', 300),
             'seo_titulek' => self::text($r['seo_titulek'] ?? '', 200), 'obrazek' => self::file($r['obrazek'] ?? ''), 'noindex' => (int) !empty($r['noindex']),
             'canonical_url' => CanonicalUrl::clean($r['canonical_url'] ?? '') ?? '', // 3.22 (C13); an export from before has none
-            'text' => $text, 'zobrazit' => (int) !empty($r['zobrazit']), 'zverejnit_od' => self::date($r['zverejnit_od'] ?? null),
+            'text' => $text, 'zobrazit' => (int) (!$protected && !empty($r['zobrazit'])), 'zverejnit_od' => $protected ? null : self::date($r['zverejnit_od'] ?? null),
             'v_menu' => (int) !empty($r['v_menu']), 'poradi' => (int) ($r['poradi'] ?? 0), 'zmeneno' => self::date($r['zmeneno'] ?? null) ?? date('Y-m-d H:i:s'),
             'jazyk' => self::language($r['jazyk'] ?? ''), 'preklad_z' => (int) ($r['preklad_z'] ?? 0) ?: null, 'nadrazena' => (int) ($r['nadrazena'] ?? 0) ?: null,
             'stavba' => self::build($r['stavba'] ?? null), 'stavba_koncept' => self::build($r['stavba_koncept'] ?? null)] + self::validity($r);
