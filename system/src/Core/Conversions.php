@@ -67,10 +67,11 @@ final class Conversions
         }
         $db = $app->db();
         $antispam = new Antispam($db, $app->settings());
-        if ($antispam->count($request->ip(), 'konverze', 0, 60) >= 60) {
+        $visitor = Firewall::limitKey($request, $app->settings());
+        if ($antispam->count($visitor, 'konverze', 0, 60) >= 60) {
             return new Response('', 204);
         }
-        $antispam->write($request->ip(), 'konverze', 0);
+        $antispam->write($visitor, 'konverze', 0);
         // only pages the statistics have seen (the page view is counted before anyone can click) – no rows for made-up addresses
         if ((int) $db->value('SELECT COUNT(*) FROM {stat_stranky} WHERE cesta = ? AND den >= ?', [$path, Clock::day('-1 day')]) === 0) {
             return new Response('', 204);
@@ -79,7 +80,7 @@ final class Conversions
         // once per visitor, page and type a day: the statistics' daily fingerprint with the page and the type mixed in; the mark
         // is a different hash than the visitor's, so it never makes a visit "new" for Front\Stats
         $salt = $antispam->key() . $today;
-        $mark = substr(hash('sha256', $salt . '|' . $request->ip() . '|' . $ua . '|' . $path . '|' . $type), 0, 32);
+        $mark = substr(hash('sha256', $salt . '|' . Firewall::visitorIp($request->serverValues(), $app->settings()->get('firewall_proxy')) . '|' . $ua . '|' . $path . '|' . $type), 0, 32);
         if ($db->run('INSERT IGNORE INTO {stat_navstevnici} (den, otisk) VALUES (?, ?)', [$today, $mark])->rowCount() !== 1) {
             return new Response('', 204);
         }

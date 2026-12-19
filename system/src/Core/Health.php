@@ -174,6 +174,12 @@ final class Health
         }
         $add(t('Bezpečnost'), t('Instalátor'), !is_file(KALETA_ROOT . '/install.php') ? 'ok' : 'varovani', is_file(KALETA_ROOT . '/install.php') ? t('install.php is still on the server - delete it') : t('install.php has been removed'));
         $add(t('Bezpečnost'), 'HTTPS', $app->request->isHttps() ? 'ok' : 'varovani', $app->request->isHttps() ? t('the site runs over an encrypted connection') : t('the site does not run over HTTPS - sign-in details travel unencrypted'));
+        // 4.1.3: this very request came through Cloudflare and the setting does not say so – every visitor then counts as one
+        // address. Only said, never switched; never in what leaves the site (a monitor or the cron is not the administrator)
+        if ($details && $siteSettings->get('firewall_proxy') === '' && Firewall::throughCloudflare($app->request->serverValues())) {
+            $add(t('Bezpečnost'), 'Cloudflare', 'varovani', t('You reached this site through Cloudflare, but the firewall settings say that visitors connect directly. Kaleta then sees Cloudflare\'s address instead of the visitor\'s, so people who have nothing in common share one limit for forms, newsletter sign-up and search, and some may be refused. Set “The site runs behind” to Cloudflare.'),
+                [['text' => t('Settings → Firewall'), 'url' => $app->url('admin.php?module=settings&tab=firewall')]]);
+        }
         // 3.19.1 (N83): config.php holds the database password and the encryption key
         $configOpen = Vault::configWorldReadable();
         $add(t('Bezpečnost'), 'config.php', $configOpen ? 'varovani' : 'ok', $configOpen

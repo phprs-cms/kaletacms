@@ -203,10 +203,11 @@ final class Documents
             return;
         }
         $antispam = new Antispam($app->db(), $app->settings());
-        if ($antispam->count($r->ip(), 'stazeni', $idp, 60) > 0) {
+        $visitor = Firewall::limitKey($r, $app->settings());
+        if ($antispam->count($visitor, 'stazeni', $idp, 60) > 0) {
             return;
         }
-        $antispam->write($r->ip(), 'stazeni', $idp);
+        $antispam->write($visitor, 'stazeni', $idp);
         $app->db()->run('INSERT INTO {document_downloads} (idp, day, count) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE count = count + 1', [$idp, Clock::today()]);
     }
 

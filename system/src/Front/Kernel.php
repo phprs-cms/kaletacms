@@ -517,8 +517,8 @@ final class Kernel
         // cookie consent log: without the IP address, only a random identifier from the visitor's cookie
         $category = implode(',', array_intersect(explode(',', $request->post('kategorie')), ['analytika', 'marketing'])) ?: 'nic';
         $antispam = new \Kaleta\Core\Antispam($this->app->db(), $this->app->settings());
-        if ($this->app->settings()->bool('cookies_log') && preg_match('/^[a-f0-9]{32}$/D', $request->post('id')) && $antispam->count($request->ip(), 'souhlas', 0, 60) < 20) {
-            $antispam->write($request->ip(), 'souhlas', 0);
+        if ($this->app->settings()->bool('cookies_log') && preg_match('/^[a-f0-9]{32}$/D', $request->post('id')) && $antispam->count(\Kaleta\Core\Firewall::limitKey($request, $this->app->settings()), 'souhlas', 0, 60) < 20) {
+            $antispam->write(\Kaleta\Core\Firewall::limitKey($request, $this->app->settings()), 'souhlas', 0);
             $this->app->db()->insert('souhlasy', ['id_souhlasu' => $request->post('id'), 'cas' => date('Y-m-d H:i:s'), 'kategorie' => $category]);
         }
 
@@ -532,8 +532,8 @@ final class Kernel
         // popup counters: views, closes, conversions – without cookies and without data about the visitor
         $column = ['zobrazeni' => 'zobrazeni', 'zavreni' => 'zavreni', 'konverze' => 'konverze'][$request->post('udalost')] ?? null;
         $antispam = new \Kaleta\Core\Antispam($this->app->db(), $this->app->settings());
-        if ($column !== null && $request->postInt('id') > 0 && $antispam->count($request->ip(), 'popup', 0, 60) < 60) {
-            $antispam->write($request->ip(), 'popup', 0);
+        if ($column !== null && $request->postInt('id') > 0 && $antispam->count(\Kaleta\Core\Firewall::limitKey($request, $this->app->settings()), 'popup', 0, 60) < 60) {
+            $antispam->write(\Kaleta\Core\Firewall::limitKey($request, $this->app->settings()), 'popup', 0);
             $this->app->db()->run('UPDATE {popupy} SET ' . $column . ' = ' . $column . ' + 1 WHERE idpp = ? AND aktivni = 1', [$request->postInt('id')]);
         }
 
@@ -1522,10 +1522,11 @@ final class Kernel
         // search is the site's most expensive query and is not cached: at most 30 searches per minute from one address
         $antispam = new \Kaleta\Core\Antispam($this->app->db(), $this->app->settings());
         if ($searching) {
-            if ($antispam->count($this->app->request->ip(), 'hledani', 0, 1) >= 30) {
+            $visitor = \Kaleta\Core\Firewall::limitKey($this->app->request, $this->app->settings());
+            if ($antispam->count($visitor, 'hledani', 0, 1) >= 30) {
                 return new Response(t('Too many searches in a row. Please try again in a moment.'), 429, ['Content-Type' => 'text/plain; charset=utf-8', 'Retry-After' => '60']);
             }
-            $antispam->write($this->app->request->ip(), 'hledani', 0);
+            $antispam->write($visitor, 'hledani', 0);
         }
         // 3.52 (B1): one list ranked across pages, collection items and news (Core\SiteSearch), one paging; 3.54 (D3): rows
         // that wait for their search text are not found – the page says so and fills a short slice of the index first (heal)

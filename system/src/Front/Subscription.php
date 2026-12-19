@@ -7,6 +7,7 @@ namespace Kaleta\Front;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\Clock;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Language;
 use Kaleta\Core\Mail;
 use Kaleta\Core\SendRegister;
@@ -48,13 +49,14 @@ final class Subscription
         if ($reason !== null) {
             return 'chyba';
         }
-        if ($antispam->count($r->ip(), 'odber', 0, 10) >= self::LIMIT) {
+        $visitor = Firewall::limitKey($r, $this->app->settings());
+        if ($antispam->count($visitor, 'odber', 0, 10) >= self::LIMIT) {
             return 'limit';
         }
         if (!\Kaleta\Core\Captcha::accepted($this->app->settings(), \Kaleta\Core\Captcha::verify($this->app->settings(), $r))) {
             return 'captcha';
         }
-        $antispam->write($r->ip(), 'odber', 0);
+        $antispam->write($visitor, 'odber', 0);
         $email = mb_strtolower(trim($r->post('email')));
         if (mb_strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return 'chyba';

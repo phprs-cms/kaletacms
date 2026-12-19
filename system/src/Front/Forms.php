@@ -6,6 +6,7 @@ namespace Kaleta\Front;
 
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Mail;
 use Kaleta\Core\Response;
 use Kaleta\Builder\SiteParts;
@@ -118,7 +119,7 @@ final class Forms
         if (!$personal && mb_strlen($written) < self::REPEAT_TEXT) {
             return '';
         }
-        $visitor = \Kaleta\Core\Firewall::visitorIp($r->serverValues(), $this->app->settings()->get('firewall_proxy')); // behind Cloudflare not the proxy
+        $visitor = Firewall::visitorIp($r->serverValues(), $this->app->settings()->get('firewall_proxy')); // behind Cloudflare not the proxy
         $fields = array_filter($_POST, fn (int|string $name): bool => preg_match('/^(p\d+|as_cas|as_podpis|ka_news|ka_pool)$/D', (string) $name) === 1, ARRAY_FILTER_USE_KEY);
         $files = array_map(fn (mixed $f): array => is_array($f) && is_string($f['tmp_name'] ?? null)
             ? [$f['name'] ?? '', $f['error'] ?? 0, is_uploaded_file($f['tmp_name']) ? (string) @hash_file('sha256', $f['tmp_name']) : ''] : [], $_FILES);
@@ -157,7 +158,7 @@ final class Forms
             return $collected;
         }
         [$data, $types, $email, $attachments] = $collected;
-        $antispam->write($r->ip(), 'formular', 0);
+        $antispam->write(Firewall::limitKey($r, $this->app->settings()), 'formular', 0);
         // a gated download (2.11, Core\Documents): the enquiry records which file the visitor got
         $gatedFile = $email !== '' ? \Kaleta\Core\Documents::gatedFile($element['obsah']) : '';
         if ($gatedFile !== '') {
@@ -202,7 +203,7 @@ final class Forms
             // a too-fast submission (autofill) has its own message: waiting a moment is enough, no need to reload the page
             return $redirectUri($reason === 'rychle' ? 'rychle' : 'overeni');
         }
-        if ($antispam->count($r->ip(), 'formular', 0, 10) >= self::LIMIT) {
+        if ($antispam->count(Firewall::limitKey($r, $this->app->settings()), 'formular', 0, 10) >= self::LIMIT) {
             return $redirectUri('limit');
         }
         // an event's registration (2.11): the server checks again that it is still open – the page may be older than the last place

@@ -7,6 +7,7 @@ namespace Kaleta\Front;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\ApplicationReplies;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Language;
 use Kaleta\Core\TalentPool;
 
@@ -29,7 +30,7 @@ final class ApplicationConsent
     public static function page(App $app, string $token): array
     {
         $r = $app->request;
-        $ip = Antispam::network($r->ip());
+        $ip = Firewall::visitorKey($r, $app->settings());
         $antispam = new Antispam($app->db(), $app->settings());
         $invalid = [t('The link is no longer valid'), '<p>' . e(t('The link is invalid, has already been used or has expired. If you have a question about your application, reply to the e-mail you received.')) . '</p>'];
         if ($antispam->count($ip, TalentPool::TRIES, 0, 60) >= TalentPool::MAX_TRIES) {

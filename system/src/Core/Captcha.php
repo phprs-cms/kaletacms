@@ -86,7 +86,7 @@ final class Captcha
         }
         // KALETA_CAPTCHA_VERIFY replaces the provider's address in the tests (tools/test.sh), never needed on a real site
         $url = TestSeams::value('KALETA_CAPTCHA_VERIFY') ?: $url;
-        $result = self::post($url, ['secret' => $s->get('captcha_secret'), 'response' => $answer, 'remoteip' => $r->ip()]);
+        $result = self::post($url, ['secret' => $s->get('captcha_secret'), 'response' => $answer, 'remoteip' => Firewall::visitorIp($r->serverValues(), $s->get('firewall_proxy'))]);
         if ($result === null) {
             return null;
         }

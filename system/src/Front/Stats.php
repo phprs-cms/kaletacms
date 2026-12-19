@@ -7,6 +7,7 @@ namespace Kaleta\Front;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
 use Kaleta\Core\Clock;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Response;
 
 /**
@@ -133,7 +134,7 @@ final class Stats
         $db = $app->db();
         $today = date('Y-m-d');
         $antispam = new Antispam($db, $app->settings());
-        $hash = substr(hash('sha256', $antispam->key() . $today . '|' . $app->request->ip() . '|' . $ua), 0, 32);
+        $hash = substr(hash('sha256', $antispam->key() . $today . '|' . Firewall::visitorIp($app->request->serverValues(), $app->settings()->get('firewall_proxy')) . '|' . $ua), 0, 32);
 
         $new = $db->run('INSERT IGNORE INTO {stat_navstevnici} (den, otisk, views, window_start) VALUES (?, ?, 1, ?)', [$today, $hash, time()])->rowCount() === 1;
         if (!$new && !self::addView($db, $today, $hash)) {

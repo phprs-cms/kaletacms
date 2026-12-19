@@ -7,6 +7,7 @@ namespace Kaleta\Front;
 use Kaleta\Builder\DesignSystem;
 use Kaleta\Core\Antispam;
 use Kaleta\Core\App;
+use Kaleta\Core\Firewall;
 use Kaleta\Core\Language;
 use Kaleta\Core\Money;
 use Kaleta\Core\QuoteDelivery;
@@ -40,7 +41,7 @@ final class QuotePage
     public static function response(App $app, string $token, bool $pdf = false): ?Response
     {
         $db = $app->db();
-        $ip = Antispam::network($app->request->ip());
+        $ip = Firewall::visitorKey($app->request, $app->settings());
         $antispam = new Antispam($db, $app->settings());
         if ($antispam->count($ip, QuoteDelivery::TRIES, 0, 60) >= QuoteDelivery::MAX_TRIES) {
             return null;

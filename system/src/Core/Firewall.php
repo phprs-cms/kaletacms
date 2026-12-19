@@ -115,13 +115,35 @@ final class Firewall
     public static function visitorIp(array $server, string $proxy): string
     {
         $remote = (string) ($server['REMOTE_ADDR'] ?? '');
-        if ($proxy === 'cloudflare' && isset($server['HTTP_CF_CONNECTING_IP']) && self::inList($remote, self::CLOUDFLARE)) {
+        if ($proxy === 'cloudflare' && self::throughCloudflare($server)) {
             $ip = trim((string) $server['HTTP_CF_CONNECTING_IP']);
 
             return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : $remote;
         }
 
         return $remote;
+    }
+
+    /**
+     * The request really comes through Cloudflare: from one of its addresses and with the visitor's address it passes on.
+     *
+     * @param array<string, mixed> $server
+     */
+    public static function throughCloudflare(array $server): bool
+    {
+        return isset($server['HTTP_CF_CONNECTING_IP']) && self::inList((string) ($server['REMOTE_ADDR'] ?? ''), self::CLOUDFLARE);
+    }
+
+    /**
+     * What the limits of the public site count by (4.1.3: forms, sign-ups, search, downloads, beacons…): behind Cloudflare the
+     * visitor as visitorKey() counts him, never the proxy all visitors share; a visitor who connects directly counts by the
+     * address of the connection, exactly as before.
+     */
+    public static function limitKey(Request $request, Settings $settings): string
+    {
+        $visitor = self::visitorIp($request->serverValues(), $settings->get('firewall_proxy'));
+
+        return $visitor === $request->ip() ? $visitor : Antispam::network($visitor);
     }
 
     /**
