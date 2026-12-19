@@ -219,10 +219,50 @@ final class Presets
     {
         $n = Build::fresh(...);
         $children = ($preset['template'])($fields);
+        $children = is_array($children) ? self::whenFilled(array_values($children)) : [];
 
         return Build::sanitize(['v' => Build::VERSION, 'deti' => [$n('sekce', ['sirka' => 'uzka'], [
-            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'm']]] + $n('kontejner', [], is_array($children) ? array_values($children) : []),
+            ['styl' => ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => 'm']]] + $n('kontejner', [], $children),
         ])]])[0];
+    }
+
+    /**
+     * 4.1.4: the texts of a new template or card show only when one of their {{fields}} is filled, like in
+     * Collections::defaultTemplate() – no label over nothing and no empty block. Several paragraphs with labels become one text each,
+     * so that each has its own condition. A value a feature computes (an event's {{when}}) is a field of the item like any other.
+     *
+     * @param list<array<string, mixed>> $children
+     * @return list<array<string, mixed>>
+     */
+    private static function whenFilled(array $children): array
+    {
+        $keys = static fn (string $html): array => preg_match_all(Collections::PLACEHOLDER_PATTERN, $html, $m) > 0 ? array_values(array_unique($m[1])) : [];
+        $out = [];
+        foreach ($children as $p) {
+            $html = ($p['typ'] ?? '') === 'text' && !isset($p['podminky']) ? (string) ($p['obsah']['html'] ?? '') : '';
+            if ($keys($html) === []) {
+                $out[] = $p;
+                continue;
+            }
+            $parts = [$html];
+            $label = strip_tags((string) preg_replace(Collections::PLACEHOLDER_PATTERN, '', $html));
+            if (preg_match('/[\p{L}\p{N}]/u', $label) === 1 && preg_match('#^(?:<p>(?:(?!</?p>).)*</p>)+$#sD', $html) === 1) {
+                preg_match_all('#<p>(?:(?!</?p>).)*</p>#s', $html, $m);
+                $parts = [];
+                foreach ($m[0] as $paragraph) {
+                    // a paragraph without a field is the heading of the next one ("Opening hours")
+                    $parts !== [] && $keys(end($parts)) === [] ? $parts[array_key_last($parts)] .= $paragraph : $parts[] = $paragraph;
+                }
+            }
+            foreach ($parts as $i => $part) {
+                $filled = $keys($part);
+                $element = $i === 0 ? $p : array_diff_key($p, ['id' => true]) + Build::fresh('text');
+                $element['obsah']['html'] = $part;
+                $out[] = $element + (count($filled) > 0 && count($filled) <= 5 ? ['podminky' => ['vyplneno' => $filled]] : []);
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -265,7 +305,7 @@ final class Presets
             array_push($card, ...array_values((array) ($preset['card_extra'])()));
         }
 
-        return $page([$n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], $card)])]);
+        return $page([$n('kolekce', ['kolekce' => $seo, 'pocet' => 24] + (array) $preset['list'], [['tridy' => ['karta']] + $n('kontejner', [], self::whenFilled($card))])]);
     }
 
     /**

@@ -37,7 +37,7 @@ return [
         $types = array_column($fields, 'typ', 'klic');
         // one line per fact; a text field that the administrator removed is left out
         $fact = fn (string $key, string $label, string $tags): ?array => isset($types[$key]) ? $n('text', ['html' => '<p><strong>' . e(t($label)) . ':</strong> ' . $tags . '</p>']) : null;
-        $section = fn (string $key, string $label): array => isset($types[$key]) ? [['znacka' => 'h2'] + $n('nadpis', ['text' => t($label)]), $n('text', ['html' => '{{' . $key . '}}'])] : [];
+        $section = fn (string $key, string $label): array => isset($types[$key]) ? [['znacka' => 'h2', 'podminky' => ['vyplneno' => [$key]]] + $n('nadpis', ['text' => t($label)]), $n('text', ['html' => '{{' . $key . '}}'])] : [];
 
         return array_values(array_filter([
             ['znacka' => 'h1'] + $n('nadpis', ['text' => '{{nazev}}']),
