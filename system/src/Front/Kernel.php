@@ -2024,7 +2024,10 @@ final class Kernel
                 $variant = $preview === $type ? $previewVariant : \Kaleta\Builder\SiteParts::variantFor($db, $type, $language, $where);
                 $build = \Kaleta\Builder\SiteParts::build($db, $type, $language, $preview === $type || $allDrafts, $variant);
             } catch (\Throwable $e) {
-                error_log('Site parts: ' . $e->getMessage()); // a site without the table (before migration) renders the parts from the layout
+                // a site without the table (before migration) renders the parts from the layout; 4.1.3: a page that lost its header
+                // or footer is never kept in the page cache – the next visitor gets a whole one
+                \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+                $k->withoutCache = true;
 
                 return null;
             }
@@ -2092,7 +2095,8 @@ final class Kernel
                 'kolekce' => $this->pageCollection, 'novinky' => $news, 'jazyk' => Language::code(), 'dnes' => date('Y-m-d')]);
             $draft = $preview > 0 ? \Kaleta\Builder\Popups::byId($db, $preview) : null;
         } catch (\Throwable $e) {
-            error_log('Pop-up okna: ' . $e->getMessage()); // site before migration
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e)); // site before migration
+            $k->withoutCache = true; // 4.1.3: the page without its pop-ups is not kept for the next visitors
 
             return '';
         }
