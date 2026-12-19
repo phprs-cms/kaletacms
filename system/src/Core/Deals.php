@@ -550,16 +550,17 @@ final class Deals
                 throw new \DomainException(t('A new deal starts in an open stage.'));
             }
             $source = (int) (is_scalar($fields['source_enquiry_id'] ?? null) ? $fields['source_enquiry_id'] : 0);
-            if ($source > 0) {
-                if ($db->value('SELECT 1 FROM {poptavky} WHERE idp = ?', [$source]) === null) {
-                    throw new \DomainException(t('The enquiry does not exist.'));
-                }
-                $open = self::openForEnquiry($db, $source);
-                if ($open !== null) {
-                    throw new \DomainException(t('The enquiry already has an open deal (#%d).', $open));
-                }
-            }
             $id = $db->transaction(function (Db $db) use ($data, $stage, $source, $byUserId, $now): int {
+                if ($source > 0) {
+                    // 4.1.2: the second of two people creating it at once waits here for the first, then sees that deal
+                    if ($db->value('SELECT 1 FROM {poptavky} WHERE idp = ? FOR UPDATE', [$source]) === null) {
+                        throw new \DomainException(t('The enquiry does not exist.'));
+                    }
+                    $open = self::openForEnquiry($db, $source);
+                    if ($open !== null) {
+                        throw new \DomainException(t('The enquiry already has an open deal (#%d).', $open));
+                    }
+                }
                 $id = $db->insert('deals', $data + ['assigned_by' => $byUserId > 0 ? $byUserId : null, 'stage' => $stage, 'source_enquiry_id' => $source > 0 ? $source : null, 'closed_at' => null, 'lost_reason' => null, 'lost_note' => null,
                     'created_by' => $byUserId > 0 ? $byUserId : null, 'created_at' => $now, 'updated_at' => $now]);
                 $db->insert('deal_stage_history', ['deal_id' => $id, 'from_stage' => null, 'to_stage' => $stage, 'at' => $now, 'user_id' => $byUserId > 0 ? $byUserId : null]);
