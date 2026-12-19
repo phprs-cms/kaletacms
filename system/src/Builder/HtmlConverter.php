@@ -27,6 +27,14 @@ final class HtmlConverter
     /** Tags that have no counterpart in the build and are always left out. */
     private const array SKIP = ['script', 'noscript', 'style', 'link', 'meta', 'template', 'input', 'select', 'textarea', 'button', 'label', 'canvas', 'object', 'embed'];
 
+    /** Tags a sentence runs through (4.1.3): with bare text beside them they are one paragraph. */
+    private const array INLINE_TAGS = ['a', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'mark', 'small', 'sub', 'sup', 'span', 'code', 'kbd', 'abbr', 'cite', 'q', 'time', 'br', 'wbr'];
+
+    /** Standalone inline tags that keep their emphasis in the paragraph they become (with a class the class gives the look). */
+    private const array EMPHASIS = ['strong', 'b', 'em', 'i', 'u', 's', 'mark', 'sub', 'sup', 'code'];
+
+    private const string INLINE_STYLE = 'Vložené styly (atribut style) se nepřevádějí – vzhled patří do tříd v <style>.';
+
     /** @var list<string> */
     private array $messages = [];
 
@@ -190,10 +198,14 @@ final class HtmlConverter
         return $node;
     }
 
-    /** @return list<array<string, mixed>> */
-    private function children(Node $parent, int $depth = 0): array
+    /**
+     * @param bool $sentences bare text and the inline tags around it are one paragraph (4.1.3); false inside a flex or grid, where each is an item of its own
+     * @return list<array<string, mixed>>
+     */
+    private function children(Node $parent, int $depth = 0, bool $sentences = true): array
     {
         $output = [];
+        $sentence = null;
         $flow = '';          // continuous text (paragraphs, lists) waiting to be merged into one Text element
         $questions = [];       // continuous <details> waiting to be merged into an FAQ element
         $flushFlow = function () use (&$output, &$flow, &$questions): void {
@@ -207,7 +219,23 @@ final class HtmlConverter
             }
         };
 
-        foreach ($parent->childNodes as $node) {
+        $nodes = iterator_to_array($parent->childNodes, false);
+        $checked = 0; // the first node behind the last run of inline nodes
+        foreach ($nodes as $i => $node) {
+            if ($sentences && $i >= $checked) {
+                $run = $this->inlineRun($nodes, $i);
+                $checked = $i + count($run);
+                $sentence = $this->sentence($run);
+            }
+            if ($sentence !== null && $i < $checked) {
+                if ($i + 1 === $checked) {
+                    if ($questions !== []) {
+                        $flushFlow();
+                    }
+                    $flow .= '<p>' . $sentence . '</p>';
+                }
+                continue;
+            }
             if ($node->nodeType === XML_TEXT_NODE) {
                 if (trim($node->textContent) !== '') {
                     $flow .= '<p>' . e(trim($node->textContent)) . '</p>';
@@ -247,6 +275,66 @@ final class HtmlConverter
         return $output;
     }
 
+    /**
+     * The bare text and inline tags that follow each other from a place on.
+     *
+     * @param list<Node> $nodes
+     * @return list<Node>
+     */
+    private function inlineRun(array $nodes, int $from): array
+    {
+        $run = [];
+        for ($i = $from; isset($nodes[$i]) && (!$nodes[$i] instanceof Element || $this->isInline($nodes[$i])); $i++) {
+            $run[] = $nodes[$i];
+        }
+
+        return $run;
+    }
+
+    /**
+     * 4.1.3: neighbouring bare text and inline tags without a class as the inside of one paragraph. Null when there is
+     * nothing to join: inline tags without any text of their own around them stay separate (a row of links stays buttons,
+     * <strong>Title</strong><span>Year</span> two texts), except behind a label that ends with a colon.
+     *
+     * @param list<Node> $nodes
+     */
+    private function sentence(array $nodes): ?string
+    {
+        $bareText = array_filter($nodes, fn (Node $n): bool => $n->nodeType === XML_TEXT_NODE && trim($n->textContent) !== '') !== [];
+        $tags = count(array_filter($nodes, fn (Node $n): bool => $n instanceof Element));
+        if ($tags === 0 || trim(implode('', array_map(fn (Node $n): string => $n->textContent ?? '', $nodes))) === '') {
+            return null;
+        }
+        if (!$bareText) {
+            // a label and what it belongs to: <strong>Phone:</strong> <a href="tel:…">…</a>
+            $words = array_values(array_filter($nodes, fn (Node $n): bool => $n instanceof Element && trim($n->textContent) !== ''));
+            $label = $words[0] ?? null;
+            if (count($words) < 2 || !str_ends_with(rtrim($label->textContent), ':') || strtolower($label->localName) === 'a') {
+                return null;
+            }
+        }
+        $html = '';
+        foreach ($nodes as $node) {
+            if ($node instanceof Element) {
+                if ($node->hasAttribute('style')) {
+                    $this->messages[] = self::INLINE_STYLE;
+                }
+                $html .= strtolower($node->localName) === 'span' ? $node->innerHTML : self::html($node);
+            } elseif ($node->nodeType === XML_TEXT_NODE) {
+                $html .= e($node->textContent);
+            }
+        }
+
+        return (string) preg_replace('#^(?:\s|<br>)+|(?:\s|<br>)+$#D', '', $html);
+    }
+
+    /** A tag a sentence runs through: no class or anchor of its own (they would need an element), nothing but text in it, not a widget. */
+    private function isInline(Element $el): bool
+    {
+        return in_array(strtolower($el->localName), self::INLINE_TAGS, true) && $this->classesOf($el) === [] && (string) $el->getAttribute('id') === ''
+            && !$this->hasBlocks($el) && $el->querySelector('picture, audio, p, ul, ol, table') === null && HtmlWidgets::kind($el) === null;
+    }
+
     /** @return list<array<string, mixed>> one element, several elements (an unwrapped wrapper) or nothing */
     private function element(Element $el, int $depth): array
     {
@@ -265,7 +353,7 @@ final class HtmlConverter
             return [];
         }
         if ($el->hasAttribute('style')) {
-            $this->messages[] = 'Vložené styly (atribut style) se nepřevádějí – vzhled patří do tříd v <style>.';
+            $this->messages[] = self::INLINE_STYLE;
         }
         if ($depth >= Build::MAX_DEPTH - 1) {
             $this->messages[] = 'Příliš hluboké vnoření – nejhlubší část převedena jako text.';
@@ -289,7 +377,9 @@ final class HtmlConverter
             $htmlTag === 'hr' => Build::fresh('oddelovac'),
             $htmlTag === 'form' => $this->form($el),
             in_array($htmlTag, ['svg', 'iframe', 'video', 'picture', 'audio'], true) => $this->customHtml($el),
-            default => Build::fresh('text', ['html' => '<p>' . trim($el->innerHTML) . '</p>']),
+            $htmlTag === 'span' && $el->closest('a') !== null && self::severalTexts($el) => $this->wrapper($el, 'div', $depth), // the inside of a card
+            $htmlTag === 'br' => null, // a line break between elements means nothing in a build
+            default => Build::fresh('text', ['html' => '<p>' . (in_array($htmlTag, self::EMPHASIS, true) && $this->classesOf($el) === [] ? self::html($el) : trim($el->innerHTML)) . '</p>']),
         };
         if ($p === null) {
             return [];
@@ -311,7 +401,7 @@ final class HtmlConverter
     /** section/div/… – at the top level a section (section, header, footer), elsewhere a container or grid. */
     private function wrapper(Element $el, string $htmlTag, int $depth): array
     {
-        $children = $this->children($el, $depth + 1);
+        $children = $this->children($el, $depth + 1, !$this->laysOutItems($el));
         if ($depth === 0 && in_array($htmlTag, ['section', 'header', 'footer', 'aside', 'article'], true)) {
             // the site's inner wrapper (.container, .wrapper) is needless in a section – the section has its own; it stays only when its class has a style
             if (count($children) === 1 && $children[0]['typ'] === 'kontejner' && array_intersect($children[0]['tridy'] ?? [], array_keys($this->classes)) === []) {
@@ -325,15 +415,28 @@ final class HtmlConverter
         return ['znacka' => $htmlTag] + Build::fresh('kontejner', [], $children);
     }
 
-    /** A list with a class or with complex items (cards in <ul>) is a container, a simple list with a class is a List element. */
+    /** Does a class of the element from <style> make its children items of a flex or grid (text beside a link is then an item, not a sentence)? */
+    private function laysOutItems(Element $el): bool
+    {
+        return array_filter($this->classesOf($el), fn (string $c): bool => preg_match('/\bdisplay\s*:\s*(?:inline-)?(?:flex|grid)\b/i', $this->classes[$c] ?? '') === 1) !== [];
+    }
+
+    /** A list with a class or with complex items (cards in <ul>) is a container, a simple list with a class is a List element; with links, formatting or lists inside it is a Text with the whole list (4.1.3). */
     private function textOrWrapper(Element $el, string $htmlTag, int $depth): array
     {
         if (in_array($htmlTag, ['ul', 'ol'], true)) {
             if (!$this->hasBlocks($el)) {
+                if ($this->formattedItems($el)) {
+                    if (array_intersect($this->classesOf($el), array_keys($this->classes + $this->classStyles)) !== []) {
+                        $this->messages[] = 'A list with links or formatting became a Text element – its class is on the wrapper of the list.';
+                    }
+
+                    return Build::fresh('text', ['html' => self::html($el)]);
+                }
                 $items = [];
                 // Element::$children exists only from PHP 8.5 (on 8.4 the list came out empty, with warnings)
                 for ($li = $el->firstElementChild; $li !== null; $li = $li->nextElementSibling) {
-                    $items[] = trim($li->textContent);
+                    $items[] = self::oneLine($li->textContent); // one line of the element = one item
                 }
 
                 return ['znacka' => $htmlTag] + Build::fresh('seznam', ['polozky' => implode("\n", $items)]);
@@ -427,12 +530,29 @@ final class HtmlConverter
         return trim((string) preg_replace('/[ \t\r\n\f]+/', ' ', $text));
     }
 
-    /** A link with block content (a card) is a link container, a standalone text link is a button. */
+    /** Do the items of a list hold more than their plain text (a List element keeps only that)? */
+    private function formattedItems(Element $list): bool
+    {
+        if ($list->querySelector('li ul, li ol, li br, li table, li dl, li p + p') !== null) {
+            return true;
+        }
+        foreach ($list->querySelectorAll('li a[href], li ' . implode(', li ', self::EMPHASIS)) as $tag) {
+            if (trim($tag->textContent) !== '') {
+                return true; // an empty <i> is an icon
+            }
+        }
+
+        return false;
+    }
+
+    /** A link with block content or several texts (a card) is a link container, a standalone text link is a button. */
     private function link(Element $el, int $depth): array
     {
         $url = $el->getAttribute('href') ?? '';
-        if ($this->hasBlocks($el) || $el->querySelector('img') !== null) {
-            return ['znacka' => 'div'] + Build::fresh('kontejner', ['odkaz' => $url], $this->children($el, $depth + 1));
+        $marked = preg_match('/btn|button|tlacitk/i', (string) $el->getAttribute('class')) === 1;
+        $lines = preg_match('#\S\s*<br>\s*\S#', strip_tags($el->innerHTML, '<br>')) === 1;
+        if ($this->hasBlocks($el) || (!$marked && ($lines || $el->querySelector('p, ul, ol') !== null || self::severalTexts($el)))) {
+            return ['znacka' => 'div'] + Build::fresh('kontejner', ['odkaz' => $url], $this->children($el, $depth + 1, !$this->laysOutItems($el)));
         }
         $className = strtolower((string) $el->getAttribute('class'));
         $variant = match (true) {
@@ -441,7 +561,43 @@ final class HtmlConverter
             default => 'primarni',
         };
 
-        return Build::fresh('tlacitko', ['text' => trim($el->textContent), 'odkaz' => $url, 'varianta' => $variant, 'nove_okno' => $el->getAttribute('target') === '_blank']);
+        return Build::fresh('tlacitko', ['text' => self::label($el), 'odkaz' => $url, 'varianta' => $variant, 'nove_okno' => $el->getAttribute('target') === '_blank']);
+    }
+
+    /**
+     * Does the link hold several texts that CSS puts under or beside each other (4.1.3: <a><strong>Title</strong><span>2024</span></a>)? An icon beside one label and a phrase with emphasis in it are one text.
+     */
+    private static function severalTexts(Element $link): bool
+    {
+        $texts = [];
+        foreach ($link->childNodes as $node) {
+            if ($node->nodeType === XML_TEXT_NODE && trim($node->textContent) !== '') {
+                return false;
+            }
+            if ($node instanceof Element && !self::isIcon($node)) {
+                $texts[] = $node;
+            }
+        }
+
+        return count($texts) > 1 || (count($texts) === 1 && self::severalTexts($texts[0]));
+    }
+
+    /** An icon, an arrow or a note only for screen readers – no text of a link on its own. */
+    private static function isIcon(Element $el): bool
+    {
+        return strtolower($el->localName) === 'svg' || strtolower((string) $el->getAttribute('aria-hidden')) === 'true' || preg_match('/[\p{L}\p{N}]/u', $el->textContent) !== 1
+            || preg_match('/icon|ikon|arrow|sipka|chevron|sr-only|visually-hidden|screen-reader/i', (string) $el->getAttribute('class')) === 1;
+    }
+
+    /** The label of a button: its text on one line, with a space where two tags or lines touch. */
+    private static function label(Element $link): string
+    {
+        $label = '';
+        foreach ($link->childNodes as $node) {
+            $label .= ($node instanceof Element && $node->previousSibling instanceof Element ? ' ' : '') . $node->textContent;
+        }
+
+        return self::oneLine($label);
     }
 
     /** Form → Form element: fields by the form controls and their labels; it always sends to the site's Enquiries. */
