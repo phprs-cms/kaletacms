@@ -118,6 +118,11 @@ final class Booking extends Element
         if ($result === 'ok') {
             return '<div' . Text::withClass($a, 'ka-rezervace-hotovo') . $id . ' role="status" data-odeslano="' . e(t('Booking')) . '"><p>' . e($o['dekujeme']) . '</p></div>';
         }
+        // 4.1.2: fixed to a service or a person switched off or deleted since – the server refuses every booking of it
+        // (Front\Booking takes the fixed one), so no times of others are offered; Builder\Check tells the owner
+        if (self::deadPin($db, $o) !== null) {
+            return '<div' . Text::withClass($a, 'ka-rezervace-prazdne') . $id . '><p>' . e(t('There are no free times at the moment. Please contact us.')) . '</p></div>';
+        }
         $services = Bookings::services($db);
         $staff = Bookings::staff($db);
         $fixedService = (int) $o['sluzba'] > 0 ? Bookings::service($db, (int) $o['sluzba'], true) : null;
@@ -215,6 +220,23 @@ final class Booking extends Element
             . $html
             . Form::captcha($k)
             . '<p class="ka-pole"><button class="ka-tlacitko ka-tlacitko--primarni" type="submit"' . $buttonData . '>' . e($buttonText) . '</button></p></form>';
+    }
+
+    /**
+     * 4.1.2: what the element is fixed to and cannot be booked any more: 'service' or 'staff' switched off or deleted; null = nothing.
+     *
+     * @param array<string, mixed> $content
+     */
+    public static function deadPin(\Kaleta\Core\Db $db, array $content): ?string
+    {
+        $service = (int) ($content['sluzba'] ?? 0);
+        $staff = (int) ($content['osoba'] ?? 0);
+
+        return match (true) {
+            $service > 0 && Bookings::service($db, $service, true) === null => 'service',
+            $staff > 0 && Bookings::member($db, $staff, true) === null => 'staff',
+            default => null,
+        };
     }
 
     /**

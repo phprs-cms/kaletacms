@@ -245,6 +245,38 @@ final class Check
         return $message === '' ? [] : [['id' => $first === '' ? null : $first, 'zprava' => $message]];
     }
 
+    /**
+     * 4.1.2: a Booking element fixed to a service or a person that was switched off or deleted offers no time – the page
+     * asks visitors to get in touch instead.
+     *
+     * @param array<string, mixed> $build sanitized build
+     * @return list<array{id: ?string, zprava: string}>
+     */
+    public static function bookings(\Kaleta\Core\App $app, array $build): array
+    {
+        if (!\Kaleta\Core\Booking::isOn($app->settings())) {
+            return [];
+        }
+        $findings = [];
+        $walk = static function (array $children) use (&$walk, &$findings, $app): void {
+            foreach ($children as $p) {
+                if (!is_array($p)) {
+                    continue;
+                }
+                $dead = ($p['typ'] ?? '') === Elements\Booking::TYPE ? Elements\Booking::deadPin($app->db(), is_array($p['obsah'] ?? null) ? $p['obsah'] : []) : null;
+                if ($dead !== null) {
+                    $findings[] = ['id' => isset($p['id']) ? (string) $p['id'] : null, 'zprava' => $dead === 'service'
+                        ? t('The Booking element is fixed to a service that is switched off or deleted, so visitors cannot book. Choose another one, or switch it on again.')
+                        : t('The Booking element is fixed to a person who is switched off or deleted, so visitors cannot book. Choose another one, or switch them on again.')];
+                }
+                $walk(is_array($p['deti'] ?? null) ? $p['deti'] : []);
+            }
+        };
+        $walk(is_array($build['deti'] ?? null) ? $build['deti'] : []);
+
+        return $findings;
+    }
+
     /** A server limit for people: "2 MB" for whole megabytes, otherwise as Core\Files::size writes it. */
     private static function megabytes(int $bytes): string
     {
