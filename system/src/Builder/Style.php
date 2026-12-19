@@ -791,11 +791,12 @@ final class Style
 
     /**
      * 4.0.9: the name of the 1200 px variant Images::save() makes of a Media image (media/2026/12/hero.jpg → media/2026/12/hero-1200.jpg),
-     * with the stored address's own prefix; null for anything else, a variant itself included. Pure: whether the file exists is the caller's.
+     * with the stored address's own prefix; null for anything else, a variant itself and an address with ./ or ../ included
+     * (4.1.4: nothing above the site is looked up; the stored address itself stays as it is). Pure: whether the file exists is the caller's.
      */
     public static function mediumVariant(string $image): ?string
     {
-        if (preg_match('#^(/?(?:[A-Za-z0-9_.-]+/){0,3}?media/\d{4}/\d{2}/[a-z0-9-]+)\.(jpg|png|webp)$#D', $image, $m) !== 1 || preg_match('/-(1200|nahled)$/D', $m[1]) === 1) {
+        if (preg_match('#^(/?(?:(?!\.{1,2}/)[A-Za-z0-9_.-]+/){0,3}?media/\d{4}/\d{2}/[a-z0-9-]+)\.(jpg|png|webp)$#D', $image, $m) !== 1 || preg_match('/-(1200|nahled)$/D', $m[1]) === 1) {
             return null;
         }
 

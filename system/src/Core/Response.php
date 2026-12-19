@@ -52,11 +52,13 @@ final class Response
 
     /**
      * A CSV download (3.60, ADMIN-9; the body from Csv::build): always an attachment, never kept by a cache (exports are
-     * the team's records) and never sniffed as anything else. $filename is written into the header as it is – the
-     * callers build it from a date, an id and an address slug.
+     * the team's records) and never sniffed as anything else. The callers build $filename from a date, an id and
+     * an address slug; 4.1.4: what could end the quoted value or the header is left out all the same.
      */
     public static function csv(string $body, string $filename): self
     {
+        $filename = (string) preg_replace('#["\\\\/\x00-\x1f\x7f]#', '', $filename);
+
         return new self($body, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="' . $filename . '"']
             + self::NO_STORE + ['X-Content-Type-Options' => 'nosniff']);
     }
