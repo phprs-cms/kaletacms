@@ -358,7 +358,7 @@ final class Kernel
         }
         $this->app->db()->run('UPDATE {presmerovani} SET pocet = pocet + 1 WHERE idp = ?', [$target['idp']]);
 
-        return $this->ruleResponse((string) $target['na_adresu'], (int) $target['typ'] === 410 ? 410 : 301);
+        return $this->ruleResponse((string) $target['na_adresu'], (int) $target['typ']);
     }
 
     /** @param array<int|string, string> $m the customer's quote: [1] its token, [2] '.pdf' for the PDF (3.38, 3.40) */

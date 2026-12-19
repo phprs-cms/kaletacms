@@ -65,22 +65,37 @@ final class RedirectRules
     }
 
     /**
+     * The three old addresses with a query Front\Kernel looks up, as the table keeps them – the WordPress import writes the
+     * same: "?p=12" (a post), also for "?page_id=12" (a page – WordPress numbers both together), and "?lang=en" (the home
+     * page of a language version, Polylang). From a path or a full URL; null for any other address.
+     */
+    public static function parameterAddress(string $from): ?string
+    {
+        if (preg_match('#^(?:https?://[^/?\#\s]+)?/?\?(?:(?:p|page_id)=0*([1-9]\d{0,9})|lang=([a-z0-9-]+))$#iD', trim($from), $m) !== 1) {
+            return null;
+        }
+        $language = strtolower($m[2] ?? '');
+
+        return $m[1] !== '' ? '?p=' . $m[1] : (Language::isTag($language) ? '?lang=' . $language : null);
+    }
+
+    /**
      * The old address as the table keeps it: a path without the slashes around it, percent-decoded (Request::path() is
-     * decoded too), from a full URL only its path; "/?p=123" stays "?p=123" (Front\Kernel looks old WordPress addresses
-     * up by the parameter). An encoded asterisk stays encoded, so it never becomes a wildcard.
+     * decoded too), from a full URL only its path; "/?p=123" stays "?p=123" (parameterAddress()). An encoded
+     * asterisk stays encoded, so it never becomes a wildcard.
      */
     public static function normalizeFrom(string $from): string
     {
         $from = trim($from);
+        if (($parameter = self::parameterAddress($from)) !== null) {
+            return $parameter;
+        }
         if (preg_match('#^https?://#i', $from)) {
             $parts = parse_url($from);
             if ($parts === false) {
                 return '';
             }
             $from = ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
-        }
-        if (preg_match('#^/?\?p=(\d{1,10})$#D', $from, $m)) {
-            return '?p=' . $m[1];
         }
         $decoded = rawurldecode(str_ireplace('%2A', '%252A', $from));
         if (mb_check_encoding($decoded, 'UTF-8') && !preg_match('/[\x00-\x1f\x7f]/', $decoded)) {
@@ -109,9 +124,8 @@ final class RedirectRules
         if (mb_strlen($from) > 255 || mb_strlen($to) > 255) {
             return 'An address may have at most 255 characters.';
         }
-        $numeric = preg_match('#^\?p=\d{1,10}$#D', $from) === 1;
-        if (!$numeric && (preg_match('#[\x00-\x1f\x7f?\#]#', $from) || str_contains($from, '//') || !mb_check_encoding($from, 'UTF-8'))) {
-            return 'The old address must be a path on this site, e.g. /old-page (without ? or #).';
+        if (self::parameterAddress($from) === null && (preg_match('#[\x00-\x1f\x7f?\#]#', $from) || str_contains($from, '//') || !mb_check_encoding($from, 'UTF-8'))) {
+            return self::NOT_A_PATH;
         }
         $wildcards = substr_count($from, '*');
         if ($wildcards > self::MAX_WILDCARDS || str_contains($from, '**')) {
@@ -255,6 +269,8 @@ final class RedirectRules
 
         return $set->addUnlessLoop($from, $to, $code === self::GONE) ? null : self::LOOP;
     }
+
+    public const string NOT_A_PATH = 'The old address must be a path on this site, e.g. /old-page. Of the addresses with a question mark only /?p=12, /?page_id=12 and /?lang=en can be redirected.';
 
     public const string LOOP = 'It would make a loop – the redirects would lead back to this address.';
 
