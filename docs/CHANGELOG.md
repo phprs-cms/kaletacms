@@ -8,7 +8,7 @@ What each released version brought, newest first. Owner decisions that set the d
 
 The result of an audit of everything new since 4.0.11 and of bookings, enquiries, sales and access rights: no critical or
 high finding, six medium ones and a number of small ones, all fixed here. No migration (**database 149**); the minimum stays
-**PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; three answers are stricter – see 12, 13 and 14.
+**PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged; some answers are stricter – see 10, 12 and 13.
 
 **Enquiries and mail**
 
