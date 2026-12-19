@@ -248,14 +248,23 @@ final class Registry
     }
 
     /**
-     * Does install.sql's statement only create a table (3.19.1, N85, N3191-7)? One statement, and no SELECT anywhere in its
-     * code: CREATE TABLE … (…) SELECT … (or AS SELECT, or a query in the parentheses) would copy other tables into it.
+     * Does install.sql's statement only create a table (3.19.1, N85, N3191-7)? One statement: a column list and plain table
+     * options, nothing after them (4.1.2, N180). Whatever fills the table from another one – SELECT, TABLE <name>, VALUES, with
+     * or without AS and parentheses – or copies its definition (LIKE) is refused, as are options that read elsewhere (UNION,
+     * CONNECTION). LIKE inside a CHECK of the column list is a condition and stays.
      */
     public static function isPlainCreateTable(string $sql): bool
     {
         $code = self::codeOf($sql);
 
-        return $code !== null && self::isSingleStatement($sql) && preg_match('/\bSELECT\b/i', $code) !== 1;
+        if ($code === null || !self::isSingleStatement($sql)
+            || preg_match('/^\s*CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+(?:\w+|``)\s*(?<columns>\((?:[^()]++|(?&columns))*+\))(?<options>[^()]*)$/iD', $code, $m) !== 1) {
+            return false;
+        }
+        $option = '(?:ENGINE|(?:DEFAULT\s+)?(?:CHARSET|CHARACTER\s+SET|COLLATE)|COMMENT|ROW_FORMAT|AUTO_INCREMENT)(?:\s*=\s*|\s+|(?=[\'"]))(?:\w+|\'\'|""|``)';
+
+        return preg_match('/\b(?:SELECT|TABLE|VALUES)\b|^\(\s*LIKE\b/i', $m['columns']) !== 1
+            && preg_match('/^(?:[\s,]*' . $option . ')*\s*;?\s*$/iD', $m['options']) === 1;
     }
 
     /** A broken add-on is switched off at once and the error kept for the Add-ons screen. */

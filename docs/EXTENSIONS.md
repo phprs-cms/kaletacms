@@ -45,7 +45,7 @@ Since 3.3.2 the web server serves only `extensions/<slug>/public/` to visitors (
 
 ### install.sql
 
-When the add-on is switched on, `install.sql` runs. It may only contain `CREATE TABLE IF NOT EXISTS ka_ext_<slug>_<name> (…)` statements, one per statement – each ends with a semicolon at the end of its line. Since 3.19.1 a second statement after a semicolon on the same line, or a `/*! … */` comment, is refused and nothing runs. Kaleta replaces `ka_` with the site's own table prefix.
+When the add-on is switched on, `install.sql` runs. It may only contain `CREATE TABLE IF NOT EXISTS ka_ext_<slug>_<name> (…)` statements, one per statement – each ends with a semicolon at the end of its line. Since 3.19.1 a second statement after a semicolon on the same line, or a `/*! … */` comment, is refused and nothing runs. Since 4.1.2 only plain table options may follow the column list (`ENGINE`, `DEFAULT CHARSET` or `CHARACTER SET`, `COLLATE`, `COMMENT`, `ROW_FORMAT`, `AUTO_INCREMENT`); a statement that takes another table's rows or definition (`SELECT`, `TABLE`, `VALUES`, `LIKE`) is refused. Kaleta replaces `ka_` with the site's own table prefix.
 
 `install.sql` is a convenience, not a sandbox: your add-on's PHP runs with Kaleta's rights anyway. The check keeps the file honest for the administrator who reads it before switching the add-on on.
 
