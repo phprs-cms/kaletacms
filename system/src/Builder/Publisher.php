@@ -124,14 +124,51 @@ final class Publisher
         }
         $embeds = array_map(fn (string $json): array => ApplicationForms::fileFormsAndComponents($json)[1], self::shownComponents($db));
         $placing = self::withEmbedding($embeds, [(int) $row['idm']]);
-        foreach ($db->all('SELECT stavba FROM {kolekce} WHERE preset = ? AND stavba IS NOT NULL UNION ALL
-            SELECT t.stavba FROM {kolekce_sablony} t JOIN {kolekce} k ON k.idk = t.idk WHERE k.preset = ? AND t.stavba IS NOT NULL', [\Kaleta\Core\Jobs::PRESET, \Kaleta\Core\Jobs::PRESET]) as $r) {
-            if (array_intersect(ApplicationForms::fileFormsAndComponents((string) $r['stavba'])[1], $placing) !== []) {
+        foreach (self::jobTemplates($db) as $json) {
+            if (array_intersect(ApplicationForms::fileFormsAndComponents($json)[1], $placing) !== []) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * The published item templates of the jobs collections.
+     *
+     * @return list<string>
+     */
+    private static function jobTemplates(Db $db): array
+    {
+        return array_map('strval', array_column($db->all('SELECT stavba FROM {kolekce} WHERE preset = ? AND stavba IS NOT NULL UNION ALL
+            SELECT t.stavba FROM {kolekce_sablony} t JOIN {kolekce} k ON k.idk = t.idk WHERE k.preset = ? AND t.stavba IS NOT NULL', [\Kaleta\Core\Jobs::PRESET, \Kaleta\Core\Jobs::PRESET]), 'stavba'));
+    }
+
+    /**
+     * 4.1.4: the builds where every Form takes job applications (everyFormIsApplication) – the item templates of the jobs
+     * collections and the components they place, also through another component – each read as asApplicationForms() does.
+     *
+     * @return list<string>
+     */
+    private static function buildsOfJobs(App $app): array
+    {
+        $db = $app->db();
+        $builds = \Kaleta\Core\Applications::isOn($app->settings()) ? self::jobTemplates($db) : [];
+        if ($builds === []) {
+            return [];
+        }
+        $components = self::shownComponents($db);
+        for ($i = 0; $i < count($builds); $i++) { // grows by the components placed, each once
+            foreach (ApplicationForms::fileFormsAndComponents($builds[$i])[1] as $idm) {
+                if (isset($components[$idm])) {
+                    $builds[] = $components[$idm];
+                    unset($components[$idm]);
+                }
+            }
+        }
+        $holding = self::applicationFormComponents($db, true);
+
+        return array_map(fn (string $json): string => (string) ApplicationForms::asApplicationForms($json, $holding), $builds);
     }
 
     /**
@@ -198,6 +235,7 @@ final class Publisher
      * 3.50.1 review: publishing the draft look (Core\Look::publish) – refused for a person who may not open Applications
      * when a draft class that a published application form or one of its ancestors carries (in any published build,
      * ApplicationForms::applicationFormClasses) would get display none in some state while the class on the site does not hide.
+     * 4.1.4: in a jobs item template and a component placed there every Form counts, whatever its Purpose.
      * $classes is the draft's "classes" (name => class, null = deleted).
      *
      * @param array<string, mixed> $classes
@@ -222,7 +260,7 @@ final class Publisher
             return;
         }
         $formComponents = self::applicationFormComponents($db);
-        foreach (self::publishedBuilds($db) as $json) {
+        foreach ([...self::publishedBuilds($db), ...self::buildsOfJobs($app)] as $json) {
             if (array_intersect($hiding, ApplicationForms::applicationFormClasses($json, $formComponents)) !== []) {
                 throw new \DomainException(self::APPLICATION_FORM_SHADOWED);
             }
