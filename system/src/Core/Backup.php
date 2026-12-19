@@ -663,23 +663,39 @@ final class Backup
     }
 
     /**
-     * 4.1.0: pre-orders taken since the last backup – customers order over a weekend while nobody works in the
-     * administration; false before migration 0149 (no table yet).
+     * What visitors leave on the site without a row in the change log: table => its time columns (4.1.0 pre-orders, 4.1.5 the
+     * rest). Enquiries are asked about on their own below.
      */
-    private static function newPreorders(Db $db, string $since): bool
-    {
-        try {
-            return $db->value('SELECT 1 FROM {preorders} WHERE created_at > ? LIMIT 1', [$since]) !== null;
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e);
+    private const array FROM_VISITORS = [
+        'preorders' => ['created_at', 'cancelled_at'], 'bookings' => ['created_at', 'cancelled_at'], 'applications' => ['received_at'],
+        'odberatele' => ['datum', 'potvrzeno'], 'whistleblowing_cases' => ['created_at'], 'whistleblowing_messages' => ['created_at'],
+        'testimonial_requests' => ['used_at'],
+    ];
 
-            return false;
+    /**
+     * Did customers, applicants, subscribers or reporters send something since the last backup – over a weekend nobody works
+     * in the administration. A table or column this database does not have yet counts as nothing new.
+     */
+    private static function newFromVisitors(Db $db, string $since): bool
+    {
+        foreach (self::FROM_VISITORS as $table => $columns) {
+            foreach ($columns as $column) {
+                try {
+                    if ($db->value('SELECT 1 FROM {' . $table . '} WHERE ' . $column . ' > ? LIMIT 1', [$since]) !== null) {
+                        return true;
+                    }
+                } catch (\PDOException $e) {
+                    Db::rethrowUnlessMissing($e);
+                }
+            }
         }
+
+        return false;
     }
 
     /**
      * Automatic backup – called when an administrator works in the administration and from cron. Since 1.8 every day
-     * something changed on the site (the change log, a new enquiry), otherwise once a week.
+     * something changed on the site (the change log, a new enquiry, what visitors send – FROM_VISITORS), otherwise once a week.
      */
     public static function createAutomatic(Db $db, Settings $settings): void
     {
@@ -690,7 +706,7 @@ final class Backup
         $age = time() - $last;
         $changed = fn (): bool => (int) $db->value('SELECT COUNT(*) FROM {protokol} WHERE cas > ?', [date('Y-m-d H:i:s', $last)]) > 0
             || (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE datum > ?', [date('Y-m-d H:i:s', $last)]) > 0
-            || self::newPreorders($db, date('Y-m-d H:i:s', $last));
+            || self::newFromVisitors($db, date('Y-m-d H:i:s', $last));
         if ($age > 7 * 86400 || ($age > 86400 && $changed())) {
             try {
                 $file = self::create($db, 'auto');
