@@ -84,7 +84,7 @@ final class CompanyDetails extends Element
     {
         $limit = date('Y-m-d', strtotime('+30 days'));
 
-        return array_map(\Kaleta\Core\Hours::describe(...), array_values(array_filter(\Kaleta\Core\Hours::exceptions($k->app->db()), fn (array $e): bool => $e['from'] <= $limit)));
+        return array_map(\Kaleta\Core\Hours::describe(...), array_values(array_filter(\Kaleta\Core\Hours::exceptionsForPage($k->app->db()) ?? [], fn (array $e): bool => $e['from'] <= $limit)));
     }
 
     /**

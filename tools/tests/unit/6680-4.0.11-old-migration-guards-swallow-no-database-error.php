@@ -91,26 +91,25 @@ $g4011 = g4011_old_migration_guards(KALETA_ROOT);
 $g4011Batch = ['system/src/Core/Booking.php', 'system/src/Core/PersonalData.php', 'system/src/Core/ClaudeConnection.php', 'system/src/Core/Notebook.php',
     'system/src/Core/SocialDrafts.php', 'system/src/Core/AskClaude.php', 'system/src/Core/Notifications.php'];
 $g4011InBatch = fn (array $list): array => array_values(array_filter($list, fn (string $at): bool => in_array(explode('::', $at)[0], $g4011Batch, true)));
-check('4.0.11: in the files of the batch no catch-all "before the N.N migration" swallows a database error silently – only Booking::services is left, it serves the website (the second batch)',
-    $g4011InBatch($g4011['silent']), ['system/src/Core/Booking.php::services']);
+check('4.0.11: in the files of the batch no catch-all "before the N.N migration" swallows a database error silently (4.1.4: nor do the website reads of Booking)',
+    $g4011InBatch($g4011['silent']), []);
 check('4.0.11: … the decorative status reads log the error and keep the page (the Claude connection chip, the drafts box of a news item, the Ask Claude card)', $g4011['logged'], [
     'system/src/Core/AskClaude.php::routine', 'system/src/Core/ClaudeConnection.php::facts', 'system/src/Core/ClaudeConnection.php::facts', 'system/src/Core/ClaudeConnection.php::facts',
     'system/src/Core/SocialDrafts.php::forNews',
 ]);
 check('4.0.11: … the personal-data search lets every error but a missing table through, so an erasure never reports success after skipping the bookings',
     in_array('system/src/Core/PersonalData.php::find', $g4011['missing'], true), true);
-check('4.0.11: … elsewhere the silent catch-alls of that age are only those of the public website (the second batch; the list may only get shorter)',
+check('4.0.11: … elsewhere the silent catch-alls of that age are known (4.1.4: none of the public website; the list may only get shorter)',
     array_values(array_diff($g4011['silent'], [
-        'system/src/Core/Booking.php::services', 'system/src/Core/Facts.php::all', 'system/src/Core/GoogleBusiness.php::reviews', 'system/src/Core/GoogleBusiness.php::forget',
-        'system/src/Core/Hours.php::exceptions', 'system/src/Core/Hours.php::find', 'system/src/Core/Hours.php::proposed', 'system/src/Core/SearchData.php::report',
+        'system/src/Core/GoogleBusiness.php::reviews', 'system/src/Core/GoogleBusiness.php::forget', 'system/src/Core/SearchData.php::report',
     ])), []);
 // every catch-all of the batch files and of the screens and tools that call them, with or without the comment – so that a
 // guard cannot hide from the check above by its wording (review of 4.0.11: SocialDrafts::find had no comment)
 $g4011All = g4011_old_migration_guards(KALETA_ROOT, [...$g4011Batch, 'system/src/Admin/Modules/News.php', 'system/src/Admin/Modules/Bookings.php',
     'system/src/Mcp/Handlers/NotebookTools.php']);
-check('4.0.11: … with or without the comment, the silent catch-alls left there are known (the list may only get shorter): the website reads of the second batch '
-    . '(Booking::services, Booking::staff), the best-effort stamp of the last Claude call and the lookup of one post draft',
-    $g4011All['silent'], ['system/src/Core/Booking.php::services', 'system/src/Core/Booking.php::staff', 'system/src/Core/ClaudeConnection.php::stamp', 'system/src/Core/SocialDrafts.php::find']);
+check('4.0.11: … with or without the comment, the silent catch-alls left there are known (the list may only get shorter): '
+    . 'the best-effort stamp of the last Claude call and the lookup of one post draft',
+    $g4011All['silent'], ['system/src/Core/ClaudeConnection.php::stamp', 'system/src/Core/SocialDrafts.php::find']);
 check('4.0.11: … and the screens keep their page when a housekeeping or draft step fails – the news form, the Bookings list and delete_notebook_entry log it',
     array_values(array_intersect(['system/src/Admin/Modules/Bookings.php::actionList', 'system/src/Admin/Modules/News.php::form', 'system/src/Mcp/Handlers/NotebookTools.php::toolDeleteNotebookEntry'], $g4011All['logged'])),
     ['system/src/Admin/Modules/Bookings.php::actionList', 'system/src/Admin/Modules/News.php::form', 'system/src/Mcp/Handlers/NotebookTools.php::toolDeleteNotebookEntry']);

@@ -225,7 +225,7 @@ final class Seo
             array_push($rows, '> ' . str_replace("\n", ' ', $s->get('site_description')), '');
         }
         // business facts (2.10): what the company states about itself, kept in one place
-        $facts = array_filter(\Kaleta\Core\Facts::all($this->app, \Kaleta\Core\Language::siteColumn()), fn (array $f): bool => !$f['builtIn'] && $f['display'] !== '');
+        $facts = array_filter(\Kaleta\Core\Facts::forPage($this->app), fn (array $f): bool => !$f['builtIn'] && $f['display'] !== '');
         if ($facts !== []) {
             $rows[] = '## ' . t('Facts');
             foreach ($facts as $f) {
@@ -601,7 +601,7 @@ final class Seo
         $s = $this->app->settings();
         // company from "Nastavení → Firma" (Business details) (Organization or LocalBusiness with address, opening hours and map)
         $issuer = Company::schema($s, $this->siteSettings, $this->absoluteUrl(...)) + \Kaleta\Core\Facts::schema($this->app); // + facts with a schema property (2.10)
-        if (($issuer['@type'] ?? 'Organization') !== 'Organization' && ($special = \Kaleta\Core\Hours::schema(\Kaleta\Core\Hours::exceptions($this->app->db()))) !== []) {
+        if (($issuer['@type'] ?? 'Organization') !== 'Organization' && ($special = \Kaleta\Core\Hours::schema(\Kaleta\Core\Hours::exceptionsForPage($this->app->db()) ?? [])) !== []) {
             $issuer['specialOpeningHoursSpecification'] = $special; // holidays and other exceptions to the opening hours (2.10)
         }
         if ($newsItem === null) {

@@ -84,7 +84,7 @@ final class Facts
 
     /**
      * Every fact for a language version: the site's own ones (with the default value where the language has none) and
-     * the built-in ones.
+     * the built-in ones. A database error is thrown (4.1.4); a page that only shows the values uses forPage().
      *
      * @return array<string, array{key: string, label: string, type: string, value: string, display: string, schema: string, source: string, updated: ?string, builtIn: bool, translated: bool}>
      */
@@ -93,23 +93,8 @@ final class Facts
         if (isset(self::$cache[$language])) {
             return self::$cache[$language];
         }
-        $s = $app->settings();
-        $out = [];
-        foreach (self::BUILT_IN as $key => $label) {
-            $value = match ($key) {
-                'site_name' => $s->get('site_name'),
-                'company_address' => implode(', ', \Kaleta\Front\Company::address($s)),
-                'year' => date('Y'),
-                default => $s->get($key),
-            };
-            $type = match ($key) { 'company_phone' => 'phone', 'company_email' => 'email', 'year' => 'year', 'google_rating', 'google_reviews' => 'number', default => 'text' };
-            $out[$key] = ['key' => $key, 'label' => t($label), 'type' => $type, 'value' => $value, 'display' => $value, 'schema' => '', 'source' => '', 'updated' => null, 'builtIn' => true, 'translated' => false];
-        }
-        try {
-            $rows = $app->db()->all('SELECT * FROM {facts} WHERE language IN (?, ?) ORDER BY fact_key, language', ['', $language]);
-        } catch (\Throwable) {
-            $rows = []; // before the 2.10 migration
-        }
+        $rows = $app->db()->all('SELECT * FROM {facts} WHERE language IN (?, ?) ORDER BY fact_key, language', ['', $language]);
+        $out = self::builtIn($app);
         foreach ($rows as $r) {
             $key = (string) $r['fact_key'];
             if ((string) $r['language'] !== '' && isset($out[$key])) {
@@ -123,6 +108,46 @@ final class Facts
         }
 
         return self::$cache[$language] = $out;
+    }
+
+    /**
+     * 4.1.4: the facts of the language version a page shows. When they cannot be read, the built-in ones: the page goes out
+     * with nothing in place of the others and is not kept (PageCache::incomplete).
+     *
+     * @return array<string, array{key: string, label: string, type: string, value: string, display: string, schema: string, source: string, updated: ?string, builtIn: bool, translated: bool}>
+     */
+    public static function forPage(App $app): array
+    {
+        try {
+            return self::all($app, Language::siteColumn());
+        } catch (\PDOException $e) {
+            PageCache::incomplete($e);
+
+            return self::builtIn($app);
+        }
+    }
+
+    /**
+     * The facts every site has, from its settings.
+     *
+     * @return array<string, array{key: string, label: string, type: string, value: string, display: string, schema: string, source: string, updated: ?string, builtIn: bool, translated: bool}>
+     */
+    private static function builtIn(App $app): array
+    {
+        $s = $app->settings();
+        $out = [];
+        foreach (self::BUILT_IN as $key => $label) {
+            $value = match ($key) {
+                'site_name' => $s->get('site_name'),
+                'company_address' => implode(', ', \Kaleta\Front\Company::address($s)),
+                'year' => date('Y'),
+                default => $s->get($key),
+            };
+            $type = match ($key) { 'company_phone' => 'phone', 'company_email' => 'email', 'year' => 'year', 'google_rating', 'google_reviews' => 'number', default => 'text' };
+            $out[$key] = ['key' => $key, 'label' => t($label), 'type' => $type, 'value' => $value, 'display' => $value, 'schema' => '', 'source' => '', 'updated' => null, 'builtIn' => true, 'translated' => false];
+        }
+
+        return $out;
     }
 
     /** The value as the site shows it: numbers with the thousands separator of the language, a date in its format. */
@@ -455,7 +480,7 @@ final class Facts
     /** @param callable(string): string $out how a value goes into the text (escaped for HTML, as is for plain text) */
     private static function replace(string $text, App $app, callable $out): string
     {
-        $facts = self::all($app, Language::siteColumn());
+        $facts = self::forPage($app);
         $text = (string) preg_replace_callback(self::TOKEN_PATTERN, fn (array $m): string => $out((string) ($facts[$m[1]]['display'] ?? '')), $text);
         $text = (string) preg_replace_callback(self::HOURS_PATTERN, fn (array $m): string => $out(self::hours($app, $m[1])), $text);
 
@@ -479,7 +504,7 @@ final class Facts
     public static function computed(App $app, string $kind, string $argument, ?\DateTimeImmutable $now = null): ?string
     {
         if ($kind === 'years_since') {
-            $value = str_starts_with($argument, 'fact.') ? (string) (self::all($app, Language::siteColumn())[substr($argument, 5)]['value'] ?? '') : $argument;
+            $value = str_starts_with($argument, 'fact.') ? (string) (self::forPage($app)[substr($argument, 5)]['value'] ?? '') : $argument;
             $years = self::yearsSince($value, $now ?? new \DateTimeImmutable());
 
             return $years === null ? null : format_count($years);
@@ -522,8 +547,10 @@ final class Facts
             } elseif (preg_match('/^[a-z0-9][a-z0-9-]{0,109}$/D', $what) && $db->one('SELECT idk FROM {kolekce} WHERE seo_link = ?', [$what]) !== null) {
                 $count = (int) $db->value('SELECT COUNT(*) FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND p.zobrazit = 1 AND p.smazano IS NULL AND p.jazyk = ?', [$what, $language]);
             }
-        } catch (\Throwable) {
-            $count = null;
+        } catch (\PDOException $e) {
+            PageCache::incomplete($e); // 4.1.4: nothing in its place, the page is not kept
+
+            return null;
         }
 
         return self::$counts[$what] = $count;
@@ -539,11 +566,7 @@ final class Facts
     {
         $dated = array_filter(self::all($app), fn (array $f): bool => !$f['builtIn'] && in_array($f['type'], ['year', 'date'], true) && $f['value'] !== '');
         $factKey = array_key_first($dated) ?? 'founded';
-        try {
-            $collection = (string) ($app->db()->value('SELECT seo_link FROM {kolekce} ORDER BY idk LIMIT 1') ?? 'reference');
-        } catch (\Throwable) {
-            $collection = 'reference';
-        }
+        $collection = (string) ($app->db()->value('SELECT seo_link FROM {kolekce} ORDER BY idk LIMIT 1') ?? 'reference');
         $out = [];
         foreach ([
             ['years_since', '2004', 'Full years since a year or a date (2004 or 2004-05-01).'],
@@ -594,7 +617,7 @@ final class Facts
     public static function schema(App $app): array
     {
         $out = [];
-        foreach (self::all($app, Language::siteColumn()) as $f) {
+        foreach (self::forPage($app) as $f) {
             if ($f['schema'] === '' || $f['value'] === '') {
                 continue;
             }

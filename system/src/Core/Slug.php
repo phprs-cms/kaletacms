@@ -62,8 +62,10 @@ final class Slug
         if (self::$perLanguage === null && $db !== null) {
             try {
                 self::$perLanguage = $db->value("SELECT hodnota FROM {nastaveni} WHERE promenna = 'slugs_per_language'") === '1';
-            } catch (\Throwable) {
-                return false; // a site before installation
+            } catch (\Throwable $e) {
+                PageCache::incomplete($e, beforeInstall: true);
+
+                return false;
             }
         }
 

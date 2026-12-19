@@ -89,7 +89,8 @@ final class Hours
     }
 
     /**
-     * Exceptions that have not ended yet (or all of them), the nearest first.
+     * Exceptions that have not ended yet (or all of them), the nearest first. A database error is thrown (4.1.4): free times,
+     * pickup slots and the hours sent to Google must never be worked out as if there were no holiday.
      *
      * @return list<array{id: int, from: string, to: string, closed: bool, hours: string, note: string, notice_days: int}>
      */
@@ -100,13 +101,26 @@ final class Hours
         if (isset(self::$read[$key])) {
             return self::$read[$key];
         }
-        try {
-            $rows = $db->all('SELECT * FROM {hours_exceptions} WHERE proposed = 0' . ($pastToo ? '' : ' AND date_to >= ?') . ' ORDER BY date_from, id LIMIT 200', $pastToo ? [] : [Clock::today()]);
-        } catch (\Throwable) {
-            return []; // before the 2.10 migration
-        }
+        $rows = $db->all('SELECT * FROM {hours_exceptions} WHERE proposed = 0' . ($pastToo ? '' : ' AND date_to >= ?') . ' ORDER BY date_from, id LIMIT 200', $pastToo ? [] : [Clock::today()]);
 
         return self::$read[$key] = array_map(self::row(...), $rows);
+    }
+
+    /**
+     * 4.1.4: the exceptions for a place that only shows them on a page. Null when they cannot be read: the page goes out
+     * without saying what it does not know – no "open now" on a holiday – and is not kept (PageCache::incomplete).
+     *
+     * @return list<array{id: int, from: string, to: string, closed: bool, hours: string, note: string, notice_days: int}>|null
+     */
+    public static function exceptionsForPage(Db $db): ?array
+    {
+        try {
+            return self::exceptions($db);
+        } catch (\Throwable $e) {
+            PageCache::incomplete($e);
+
+            return null;
+        }
     }
 
     /**
@@ -124,11 +138,7 @@ final class Hours
      */
     public static function find(Db $db, int $id, bool $proposed = false): ?array
     {
-        try {
-            $row = $id > 0 ? $db->one('SELECT * FROM {hours_exceptions} WHERE id = ? AND proposed = ' . ($proposed ? 1 : 0), [$id]) : null;
-        } catch (\Throwable) {
-            return null; // before the 2.10 migration
-        }
+        $row = $id > 0 ? $db->one('SELECT * FROM {hours_exceptions} WHERE id = ? AND proposed = ' . ($proposed ? 1 : 0), [$id]) : null;
 
         return $row === null ? null : self::row($row);
     }
@@ -140,11 +150,7 @@ final class Hours
      */
     public static function proposed(Db $db): array
     {
-        try {
-            return array_map(self::row(...), $db->all('SELECT * FROM {hours_exceptions} WHERE proposed = 1 AND date_to >= ? ORDER BY date_from, id LIMIT 200', [Clock::today()]));
-        } catch (\Throwable) {
-            return []; // before the 3.2 migration
-        }
+        return array_map(self::row(...), $db->all('SELECT * FROM {hours_exceptions} WHERE proposed = 1 AND date_to >= ? ORDER BY date_from, id LIMIT 200', [Clock::today()]));
     }
 
     /**
@@ -247,12 +253,12 @@ final class Hours
         return ['open' => false, 'until' => null, 'next' => null, 'exception' => $today['exception']];
     }
 
-    /** "Open now, until 17:00" / "Closed now, opens tomorrow at 8:00" in the site language ('' without opening hours). */
+    /** "Open now, until 17:00" / "Closed now, opens tomorrow at 8:00" in the site language ('' without opening hours, or when the exceptions cannot be read). */
     public static function statusText(App $app, ?\DateTimeImmutable $now = null): string
     {
         $week = self::week($app->settings());
-        $exceptions = self::exceptions($app->db());
-        if (array_merge(...array_values($week)) === [] && $exceptions === []) {
+        $exceptions = self::exceptionsForPage($app->db());
+        if ($exceptions === null || (array_merge(...array_values($week)) === [] && $exceptions === [])) {
             return '';
         }
         $now ??= new \DateTimeImmutable();
@@ -274,10 +280,14 @@ final class Hours
         } . $note;
     }
 
-    /** The hours of today as text: "8:00–12:00, 13:00–17:00", or "closed". */
+    /** The hours of today as text: "8:00–12:00, 13:00–17:00", or "closed" ('' when the exceptions cannot be read). */
     public static function todayText(App $app, ?\DateTimeImmutable $now = null): string
     {
-        $day = self::day(self::week($app->settings()), self::exceptions($app->db()), $now ?? new \DateTimeImmutable());
+        $exceptions = self::exceptionsForPage($app->db());
+        if ($exceptions === null) {
+            return '';
+        }
+        $day = self::day(self::week($app->settings()), $exceptions, $now ?? new \DateTimeImmutable());
 
         return $day['ranges'] === [] ? t('closed') : self::rangesText($day['ranges']);
     }
@@ -320,7 +330,7 @@ final class Hours
     /** The notice bar for the top of the site ('' when nothing is coming). */
     public static function noticeBar(App $app): string
     {
-        $noticed = self::noticed(self::exceptions($app->db()), new \DateTimeImmutable());
+        $noticed = self::noticed(self::exceptionsForPage($app->db()) ?? [], new \DateTimeImmutable());
         if ($noticed === []) {
             return '';
         }

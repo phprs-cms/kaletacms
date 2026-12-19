@@ -22,6 +22,33 @@ final class PageCache
     /** @var resource|null lock of the page this request is regenerating right now */
     private static $lock = null;
 
+    /** @var array<string, true> 4.1.4: the failed reads of this request (incomplete), each logged once */
+    private static array $incomplete = [];
+
+    /**
+     * 4.1.4: a read of the public site failed and the page goes out without what it would have shown (the opening-hours
+     * exceptions, a business fact, the news address). The error is one line of the error log however many places of the page
+     * ask for it, and nothing this request produces is kept: the next visitor gets the whole page.
+     *
+     * @param bool $beforeInstall the read also runs before the installation: a missing table then says nothing
+     */
+    public static function incomplete(\Throwable $e, bool $beforeInstall = false): void
+    {
+        if ($beforeInstall && $e instanceof \PDOException && Db::tableMissing($e)) {
+            return;
+        }
+        if (!isset(self::$incomplete[$e->getMessage()])) {
+            self::$incomplete[$e->getMessage()] = true;
+            ErrorLog::write(ErrorLog::exception($e));
+        }
+    }
+
+    /** Did a read of this request fail (incomplete)? */
+    public static function isIncomplete(): bool
+    {
+        return self::$incomplete !== [];
+    }
+
     public static function load(App $app): ?Response
     {
         $file = self::file($app);
@@ -62,7 +89,7 @@ final class PageCache
     public static function save(App $app, string $html, ?int $idc): void
     {
         $file = self::file($app);
-        if ($file === null) {
+        if ($file === null || self::isIncomplete()) {
             return;
         }
         if (!is_dir(self::FOLDER)) {
@@ -103,6 +130,9 @@ final class PageCache
             return $content;
         }
         $content = $produce();
+        if (self::isIncomplete()) {
+            return $content; // 4.1.4: a failed read, the next one asks again
+        }
         if (!is_dir(self::FOLDER)) {
             @mkdir(self::FOLDER, 0775, true);
         }

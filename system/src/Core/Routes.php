@@ -110,8 +110,9 @@ final class Routes
             $slug = (string) ($stored['news_slug'] ?? '');
             self::$news = self::storedSlugValid($slug) ? $slug : '';
             self::$previous = self::parsePrevious((string) ($stored['news_slug_previous'] ?? ''), self::$news);
-        } catch (\Throwable) {
-            self::$news = ''; // site before installation
+        } catch (\Throwable $e) {
+            PageCache::incomplete($e, beforeInstall: true); // 4.1.4: a page with the default news address in its links is not kept
+            self::$news = '';
             self::$previous = [];
         }
     }
@@ -332,8 +333,10 @@ final class Routes
         try {
             return $db->value('SELECT 1 FROM {stranky} WHERE seo_link = ? AND smazano IS NULL', [$slug]) !== null
                 || $db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$slug]) !== null;
-        } catch (\Throwable) {
-            return false;
+        } catch (\Throwable $e) {
+            PageCache::incomplete($e, beforeInstall: true);
+
+            return true; // 4.1.4: unknown – no permanent redirect, which browsers would keep, is sent from what may be a page
         }
     }
 
@@ -397,8 +400,8 @@ final class Routes
                 foreach ($db->all('SELECT seo_link FROM {stranky} WHERE seo_link IN (' . implode(',', array_fill(0, count($words), '?')) . ') AND smazano IS NULL', $words) as $r) {
                     self::$taken[$r['seo_link']] = true;
                 }
-            } catch (\Throwable) {
-                // site before installation or without the table – no own page
+            } catch (\Throwable $e) {
+                PageCache::incomplete($e, beforeInstall: true); // no own page as far as this request knows
             }
         }
         return isset(self::$taken[$word]);

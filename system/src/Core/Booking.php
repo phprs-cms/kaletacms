@@ -61,16 +61,15 @@ final class Booking
     /* ---------- set-up: services and people ---------- */
 
     /**
+     * 4.1.4: a database error is thrown here and in staff() – the booking element is then left out of the page (Build), an
+     * appointment is never answered with "no such service" and the administration never shows an empty set-up.
+     *
      * @return list<array{id: int, name: string, duration_min: int, buffer_min: int, price_text: string, description: string, active: bool, requires_confirmation: bool, sort_order: int, staff: list<int>}>
      */
     public static function services(Db $db, bool $activeOnly = true): array
     {
-        try {
-            $rows = $db->all('SELECT * FROM {booking_services}' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, ' . $db->sortText('name') . ', id');
-            $links = $db->all('SELECT staff_id, service_id FROM {booking_staff_services}');
-        } catch (\Throwable) {
-            return []; // before the 3.0 migration
-        }
+        $rows = $db->all('SELECT * FROM {booking_services}' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, ' . $db->sortText('name') . ', id');
+        $links = $db->all('SELECT staff_id, service_id FROM {booking_staff_services}');
         $out = [];
         foreach ($rows as $r) {
             $id = (int) $r['id'];
@@ -99,12 +98,8 @@ final class Booking
      */
     public static function staff(Db $db, bool $activeOnly = true): array
     {
-        try {
-            $rows = $db->all('SELECT * FROM {booking_staff}' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, ' . $db->sortText('name') . ', id');
-            $links = $db->all('SELECT staff_id, service_id FROM {booking_staff_services}');
-        } catch (\Throwable) {
-            return [];
-        }
+        $rows = $db->all('SELECT * FROM {booking_staff}' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, ' . $db->sortText('name') . ', id');
+        $links = $db->all('SELECT staff_id, service_id FROM {booking_staff_services}');
         $out = [];
         foreach ($rows as $r) {
             $id = (int) $r['id'];
