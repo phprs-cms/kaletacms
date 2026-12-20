@@ -2161,6 +2161,7 @@ table.pohovory-kalendar li a.pohovor-zmenit { justify-self: start; font-size: 12
 .stav-skupina[open] > summary { margin-bottom: 8px; }
 table.vypis-stav tr.stav-chyba td:first-child { box-shadow: inset 3px 0 0 var(--chyba); }
 table.vypis-stav tr.stav-varovani td:first-child { box-shadow: inset 3px 0 0 var(--varovani); }
+table.vypis tr[id^="order-"]:target, /* 4.1.7: the pre-order whose status was just changed */
 table.vypis-stav tr:target { background: var(--akcent-svetly); }
 
 /* 3.34 B: a job application – two columns on a wide screen (the record and its conversation; status, responsibility,

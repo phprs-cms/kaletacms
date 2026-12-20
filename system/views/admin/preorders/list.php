@@ -61,7 +61,7 @@ $today = Kaleta\Core\Clock::today();
 <thead><tr><th scope="col"><?= e(t('Pre-order')) ?></th><th scope="col"><?= e(t('Dishes')) ?></th><th scope="col"><?= e(t('To pay')) ?></th><th scope="col"><?= e(t('Status')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($rows as $o): ?>
-<tr<?= in_array($o['status'], Preorders::KITCHEN_STATUSES, true) ? ' class="nevydany"' : '' /* the stripe: still to hand out */ ?>>
+<tr id="order-<?= (int) $o['id'] ?>"<?= in_array($o['status'], Preorders::KITCHEN_STATUSES, true) ? ' class="nevydany"' : '' /* the stripe: still to hand out */ ?>>
 	<td><a href="<?= e($module->url('detail', ['id' => (int) $o['id']])) ?>"><strong>#<?= e(Preorders::number($o)) ?></strong></a><br><span class="smltxt"><?= e((string) $o['name']) ?></span></td>
 	<td><?= implode('<br>', array_map(fn (array $i): string => (int) $i['quantity'] . '× ' . e((string) $i['name']), $o['items'])) ?><?= (string) $o['note'] !== '' ? '<br><span class="stitek stitek-koncept">' . e((string) $o['note']) . '</span>' : '' ?></td>
 	<td><?= e($money($o['status'] === 'cancelled' ? $o['food_total'] : Preorders::toPay($o))) /* to pay: the food and the saved packaging; handed out = what was paid; cancelled = the food it was */ ?><br><span class="smltxt"><?= e(t(Preorders::PAYMENTS[($o['status'] === 'handed' ? $o['paid_by'] : $o['payment'])] ?? '')) ?><?= $o['status'] !== 'cancelled' && $o['packaging'] !== null && (float) $o['packaging'] > 0 ? ' · ' . e(t('with packaging %s', $money($o['packaging']))) : '' ?></span></td>

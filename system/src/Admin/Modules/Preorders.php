@@ -95,8 +95,16 @@ final class Preorders extends Module
             ChangeLog::write($this->app, 'preorders', 'status', '#' . Core::number($o) . ' ' . $this->request->post('status'));
         }
 
-        return $this->back($done ? '' : 'The order changed in the meantime. Open it again.', $this->request->post('zpet') === 'detail' ? 'detail' : '',
-            $this->request->post('zpet') === 'detail' ? ['id' => (int) $o['id']] : ['day' => (string) $o['pickup_day']], $done ? 'ok' : 'chyba');
+        $error = $done ? '' : 'The order changed in the meantime. Open it again.';
+        if ($this->request->post('zpet') === 'detail') {
+            return $this->back($error, 'detail', ['id' => (int) $o['id']], 'chyba');
+        }
+        if (!$done) {
+            return $this->back($error, '', ['day' => (string) $o['pickup_day']], 'chyba'); // the message is at the top of the page
+        }
+
+        // 4.1.7: back to the order itself – highlighted with its new status; the next tap is where the last one was
+        return Response::redirect($this->url('', ['day' => (string) $o['pickup_day']]) . '#order-' . (int) $o['id']);
     }
 
     /** Hand out: the packaging counted at the counter, how the customer paid; obaly_puvodni = the saved packaging the form showed. */
