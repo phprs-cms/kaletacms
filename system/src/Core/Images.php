@@ -141,7 +141,6 @@ final class Images
         if ($image === false) {
             throw new \RuntimeException('The image is damaged and cannot be processed.');
         }
-        self::delete($old, $m[1] . '-nahled.' . $m[2]);
 
         return self::writeInPlace($image, $m[1], $m[2]);
     }
@@ -161,35 +160,75 @@ final class Images
         if ($image === false) {
             throw new \RuntimeException('The image is damaged and cannot be processed.');
         }
-        imagepalettetotruecolor($image);
-        imagesavealpha($image, true);
-        self::delete($path, $m[1] . '-nahled.' . $m[2]);
 
         return self::writeInPlace(self::shrink($image, self::MAX_SIDE), $m[1], $m[2]);
     }
 
     /**
      * Writes an image as <base>.<extension> with its medium variant, thumbnail and WebP/AVIF siblings – the second half of
-     * replace() and shrinkFile(), which only differ in where the image comes from.
+     * replace() and shrinkFile(), which only differ in where the image comes from. 4.1.6: everything is written under
+     * a temporary name first and takes the place of the old files only when it is complete – Media has no trash, so a write
+     * that fails must leave the old image as it was.
      *
      * @return array{obr_width:int, obr_height:int, obr_vel:int, nahl_width:int, nahl_height:int}
      */
     private static function writeInPlace(\GdImage $image, string $base, string $extension): array
     {
-        $path = $base . '.' . $extension;
-        self::write($image, KALETA_ROOT . '/' . $path, $extension);
-        self::webp($image, KALETA_ROOT . '/' . $path, $extension);
+        $image = self::forFormat($image, $extension);
+        $sizes = ['' => $image];
         if (self::ratio(imagesx($image), imagesy($image), self::MEDIUM_SIDE) < 1.0) {
-            $medium = self::shrink($image, self::MEDIUM_SIDE);
-            self::write($medium, KALETA_ROOT . '/' . $base . '-1200.' . $extension, $extension);
-            self::webp($medium, KALETA_ROOT . '/' . $base . '-1200.' . $extension, $extension);
+            $sizes['-1200'] = self::shrink($image, self::MEDIUM_SIDE);
         }
-        $preview = self::shrink($image, self::THUMBNAIL_SIDE);
-        self::write($preview, KALETA_ROOT . '/' . $base . '-nahled.' . $extension, $extension);
-        self::webp($preview, KALETA_ROOT . '/' . $base . '-nahled.' . $extension, $extension);
+        $sizes['-nahled'] = self::shrink($image, self::THUMBNAIL_SIDE);
+        $target = KALETA_ROOT . '/' . $base;
+        $temporary = $target . '-tmp' . bin2hex(random_bytes(4));
+        $names = [];
+        foreach (['', '-1200', '-nahled'] as $suffix) {
+            array_push($names, $suffix . '.' . $extension, $suffix . '.' . $extension . '.webp', $suffix . '.' . $extension . '.avif');
+        }
+        try {
+            foreach ($sizes as $suffix => $variant) {
+                self::write($variant, $temporary . $suffix . '.' . $extension, $extension);
+                self::webp($variant, $temporary . $suffix . '.' . $extension, $extension);
+            }
+            foreach ($names as $name) {
+                if (!is_file($temporary . $name)) {
+                    Files::removeFromMedia($base . $name); // a variant of the old image the new one does not have
+                } elseif (!@rename($temporary . $name, $target . $name)) {
+                    throw new \RuntimeException('The image could not be saved - check the permissions of the media/ folder.');
+                }
+            }
+        } finally {
+            foreach ($names as $name) {
+                if (is_file($temporary . $name)) {
+                    @unlink($temporary . $name);
+                }
+            }
+        }
 
-        return ['obr_width' => imagesx($image), 'obr_height' => imagesy($image), 'obr_vel' => (int) filesize(KALETA_ROOT . '/' . $path),
-            'nahl_width' => imagesx($preview), 'nahl_height' => imagesy($preview)];
+        return ['obr_width' => imagesx($image), 'obr_height' => imagesy($image), 'obr_vel' => (int) filesize($target . '.' . $extension),
+            'nahl_width' => imagesx($sizes['-nahled']), 'nahl_height' => imagesy($sizes['-nahled'])];
+    }
+
+    /**
+     * 4.1.6: the decoded image as the format of the file it goes into can hold it. JPG has no transparency and GD would write
+     * the hidden colour (mostly black) – it gets a white background, the same one color() counts with; WebP takes no palette.
+     */
+    private static function forFormat(\GdImage $image, string $extension): \GdImage
+    {
+        if ($extension === 'png') {
+            return $image;
+        }
+        imagepalettetotruecolor($image);
+        imagesavealpha($image, true);
+        if ($extension !== 'jpg') {
+            return $image;
+        }
+        $white = imagecreatetruecolor(imagesx($image), imagesy($image));
+        imagefill($white, 0, 0, imagecolorallocate($white, 255, 255, 255));
+        imagecopy($white, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
+
+        return $white;
     }
 
     /**
@@ -261,15 +300,15 @@ final class Images
     private static function write(\GdImage $image, string $file, string $extension): void
     {
         $ok = match ($extension) {
-            'jpg' => imagejpeg($image, $file, 85),
-            'webp' => imagewebp($image, $file, 85),
+            'jpg' => @imagejpeg($image, $file, 85),
+            'webp' => @imagewebp($image, $file, 85),
             default => (function () use ($image, $file): bool {
                 imagesavealpha($image, true);
 
-                return imagepng($image, $file, 7);
+                return @imagepng($image, $file, 7);
             })(),
         };
-        if (!$ok) {
+        if (!$ok || (int) @filesize($file) === 0) { // GD reports a failed write (a full disk, an unsupported size) also only by an empty file
             throw new \RuntimeException('The image could not be saved - check the permissions of the media/ folder.');
         }
     }
@@ -286,6 +325,11 @@ final class Images
         }
         if (function_exists('imageavif')) {
             @imageavif($image, $file . '.avif', 55, 8); // speed 8: encoding does not slow down the upload
+        }
+        foreach (['.webp', '.avif'] as $sibling) {
+            if (is_file($file . $sibling) && (int) filesize($file . $sibling) === 0) {
+                @unlink($file . $sibling); // 4.1.6: the server would send the empty file instead of the image
+            }
         }
     }
 
