@@ -145,8 +145,9 @@ final class Media extends Module
     }
 
     /**
-     * Media used outside the news usage table: builds of pages, site parts, collection item templates and components (drafts
-     * too), text pages, collection items, classes (background image) and settings (logo, icon, sharing image).
+     * Media used by the content itself: news (4.1.6 – their usage table is empty after a site move), builds of
+     * pages, site parts, collection item templates and components (drafts too), text pages, collection items, classes (background
+     * image), settings (logo, icon, sharing image) and the rest of usageSources().
      * Computed when shown – so the overview is always up to date without tracking on every save.
      *
      * @return array<int, list<string>> ido => descriptions of the places
@@ -166,26 +167,9 @@ final class Media extends Module
      */
     public static function findUsagesWithLinks(\Kaleta\Core\Db $db, ?array $modules = null): array
     {
-        // kind, SQL (kde = name, id = key for the screen, obsah = where paths are looked for), admin query with %d for the id
-        $sources = [
-            [t('page'), 'SELECT ids AS id, titulek AS kde, CONCAT_WS(\' \', text, stavba, stavba_koncept, obrazek) AS obsah FROM {stranky}', 'module=pages&action=edit&id=%d'],
-            [t('tag'), 'SELECT ids AS id, nazev AS kde, CONCAT_WS(\' \', popis, obrazek) AS obsah FROM {stitky}', 'module=tags&action=edit&id=%d'],
-            [t('category'), 'SELECT idt AS id, nazev AS kde, popis AS obsah FROM {kategorie}', 'module=categories&action=edit&id=%d'],
-            [t('my section'), 'SELECT idx AS id, nazev AS kde, prvek AS obsah FROM {sekce}', ''],
-            [t('user'), 'SELECT idu AS id, user AS kde, foto AS obsah FROM {uzivatele}', 'module=users&action=edit&id=%d'],
-            [t('site part'), 'SELECT 0 AS id, CONCAT(typ, IF(nazev = \'\', \'\', CONCAT(\' – \', nazev))) AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {casti}', 'module=parts'],
-            [t('collection'), 'SELECT idk AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {kolekce}', 'module=collections&action=edit&id=%d'],
-            [t('collection item'), "SELECT idk AS id, nazev AS kde, CONCAT(data, ' ', obrazek) AS obsah FROM {kolekce_polozky}", 'module=collections&action=items&id=%d'],
-            [t('component'), 'SELECT idm AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {komponenty}', 'module=components&action=edit&id=%d'],
-            [t('class'), 'SELECT 0 AS id, nazev AS kde, CONCAT_WS(\' \', styl, css) AS obsah FROM {tridy}', ''],
-            [t('settings'), 'SELECT 0 AS id, promenna AS kde, hodnota AS obsah FROM {nastaveni} WHERE hodnota LIKE \'%media%\'', 'module=settings'],
-            // 2.14: pop-up builds and newsletters (the rendered e-mail is kept from the start of sending) point at media too
-            [t('pop-up'), 'SELECT idpp AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {popupy}', 'module=popups&action=edit&id=%d'],
-            [t('newsletter'), 'SELECT id, subject AS kde, CONCAT_WS(\' \', intro, button_url, html) AS obsah FROM {newsletters}', 'module=newsletters&action=edit&id=%d'],
-        ];
         $usages = [];
-        foreach ($sources as [$kind, $sql, $query]) {
-            foreach ($db->all($sql) as $r) {
+        foreach (self::usageSources() as [$kind, $sql, $query]) {
+            foreach (self::sourceRows($db, $sql) as $r) {
                 // paths also in JSON (media\/2026\/…), with and without the site URL; a variant (-1200, .webp) counts as the original
                 foreach (\Kaleta\Core\MediaHygiene::paths((string) $r['obsah']) as $path) {
                     // a setting links to the Settings tab that has it (N323-3: the agency logo left General in 3.23)
@@ -207,6 +191,76 @@ final class Media extends Module
         }
 
         return array_map(static fn (array $places): array => array_map(static fn (string $text, string $url): array => ['text' => $text, 'url' => $url], array_keys($places), $places), $used);
+    }
+
+    /**
+     * Where findUsagesWithLinks() looks: kind, SQL (kde = name, id = key for the screen, obsah = where paths are looked for), admin
+     * query with %d for the id. What is missing here Clean-up offers for deletion, so every table of MediaStaging::PUBLISHED
+     * is here too (4.1.6, unit test 6952).
+     *
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    public static function usageSources(): array
+    {
+        return [
+            // in steps by number (sourceRows) – a site may have thousands of long texts
+            [t('news item'), 'SELECT idc AS id, titulek AS kde, CONCAT_WS(\' \', obrazek, uvod, text, faq) AS obsah FROM {novinky} WHERE idc > ? ORDER BY idc LIMIT 200', 'module=news&action=edit&id=%d'],
+            [t('page'), 'SELECT ids AS id, titulek AS kde, CONCAT_WS(\' \', text, stavba, stavba_koncept, obrazek, kod_hlavicky) AS obsah FROM {stranky}', 'module=pages&action=edit&id=%d'],
+            [t('tag'), 'SELECT ids AS id, nazev AS kde, CONCAT_WS(\' \', popis, obrazek) AS obsah FROM {stitky}', 'module=tags&action=edit&id=%d'],
+            [t('category'), 'SELECT idt AS id, nazev AS kde, popis AS obsah FROM {kategorie}', 'module=categories&action=edit&id=%d'],
+            [t('my section'), 'SELECT idx AS id, nazev AS kde, prvek AS obsah FROM {sekce}', ''],
+            [t('user'), 'SELECT idu AS id, user AS kde, CONCAT_WS(\' \', foto, bio) AS obsah FROM {uzivatele}', 'module=users&action=edit&id=%d'],
+            [t('site part'), 'SELECT 0 AS id, CONCAT(typ, IF(nazev = \'\', \'\', CONCAT(\' – \', nazev))) AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {casti}', 'module=parts'],
+            [t('collection'), 'SELECT idk AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {kolekce}', 'module=collections&action=edit&id=%d'],
+            [t('collection item'), "SELECT idk AS id, nazev AS kde, CONCAT_WS(' ', data, obrazek, popis) AS obsah FROM {kolekce_polozky}", 'module=collections&action=items&id=%d'],
+            [t('component'), 'SELECT idm AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {komponenty}', 'module=components&action=edit&id=%d'],
+            [t('class'), 'SELECT 0 AS id, nazev AS kde, CONCAT_WS(\' \', styl, css) AS obsah FROM {tridy}', ''],
+            [t('settings'), 'SELECT 0 AS id, promenna AS kde, hodnota AS obsah FROM {nastaveni} WHERE hodnota LIKE \'%media%\'', 'module=settings'],
+            // 2.14: pop-up builds and newsletters (the rendered e-mail is kept from the start of sending) point at media too
+            [t('pop-up'), 'SELECT idpp AS id, nazev AS kde, CONCAT_WS(\' \', stavba, stavba_koncept) AS obsah FROM {popupy}', 'module=popups&action=edit&id=%d'],
+            [t('newsletter'), 'SELECT id, subject AS kde, CONCAT_WS(\' \', intro, button_url, html) AS obsah FROM {newsletters}', 'module=newsletters&action=edit&id=%d'],
+            // 4.1.6: the rest of what the site shows
+            [t('news item'), 'SELECT n.idc AS id, n.titulek AS kde, d.image AS obsah FROM {social_drafts} d JOIN {novinky} n ON n.idc = d.idc', 'module=news&action=edit&id=%d'],
+            [t('collection item'), 'SELECT p.idk AS id, p.nazev AS kde, v.file AS obsah FROM {document_versions} v JOIN {kolekce_polozky} p ON p.idp = v.idp', 'module=collections&action=items&id=%d'],
+            [t('category'), 'SELECT c.idk AS id, COALESCE((SELECT MIN(x.name) FROM {collection_category_texts} x WHERE x.category_id = c.id), c.id) AS kde, c.image AS obsah FROM {collection_categories} c', 'module=collections&action=items&id=%d'],
+            [t('category'), 'SELECT idk AS id, name AS kde, description AS obsah FROM {collection_category_texts}', 'module=collections&action=items&id=%d'],
+            [t('collection'), 'SELECT k.idk AS id, k.nazev AS kde, CONCAT_WS(\' \', s.stavba, s.stavba_koncept) AS obsah FROM {kolekce_sablony} s JOIN {kolekce} k ON k.idk = s.idk', 'module=collections&action=edit&id=%d'],
+            [t('collection'), 'SELECT k.idk AS id, k.nazev AS kde, CONCAT_WS(\' \', s.stavba, s.stavba_koncept) AS obsah FROM {collection_category_templates} s JOIN {kolekce} k ON k.idk = s.idk', 'module=collections&action=edit&id=%d'],
+            [t('menu'), 'SELECT 0 AS id, umisteni AS kde, polozky AS obsah FROM {menu}', 'module=menu'],
+            [t('Fact'), 'SELECT 0 AS id, fact_key AS kde, value AS obsah FROM {facts}', 'module=facts'],
+            [t('Service'), 'SELECT 0 AS id, name AS kde, description AS obsah FROM {booking_services}', 'module=bookings'],
+        ];
+    }
+
+    /** @return iterable<array<string, mixed>> the rows of one source; a source with a "?" is read in steps by its id */
+    private static function sourceRows(\Kaleta\Core\Db $db, string $sql): iterable
+    {
+        if (!str_contains($sql, '> ?')) {
+            yield from $db->all($sql);
+
+            return;
+        }
+        $last = 0;
+        do {
+            $rows = $db->all($sql, [$last]);
+            foreach ($rows as $r) {
+                $last = (int) $r['id'];
+                yield $r;
+            }
+        } while (count($rows) === 200); // the LIMIT of the source
+    }
+
+    /**
+     * How many places use a file: the places of findUsagesWithLinks() and the news of the usage table (ka_media_pouziti, which
+     * also knows images by number), every news item once (4.1.6).
+     *
+     * @param list<string> $places texts of the places
+     */
+    public static function usedCount(array $places, int $newsInTable): int
+    {
+        $news = count(array_filter($places, static fn (string $text): bool => str_starts_with($text, t('news item') . ' ')));
+
+        return count($places) - $news + max($news, $newsInTable);
     }
 
     /**
@@ -603,11 +657,12 @@ final class Media extends Module
         }
 
         return array_map(function (array $o) use ($elsewhere, $news): array {
-            // where: news by the usage table + places outside news
+            // where: news by the usage table + the places found in the content, a news item found both ways once
             $places = $elsewhere[(int) $o['ido']] ?? [];
             $o['kde'] = array_column($places, 'text');
-            $o['kde_odkazy'] = [...$news[(int) $o['ido']] ?? [], ...$places];
-            $o['pouzito'] = (int) $o['pouzito'] + count($o['kde']);
+            $named = array_column($news[(int) $o['ido']] ?? [], 'text');
+            $o['kde_odkazy'] = [...$news[(int) $o['ido']] ?? [], ...array_values(array_filter($places, static fn (array $place): bool => !in_array($place['text'], $named, true)))];
+            $o['pouzito'] = self::usedCount($o['kde'], (int) $o['pouzito']);
 
             return $o;
         }, $rows);

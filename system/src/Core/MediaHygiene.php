@@ -102,7 +102,7 @@ final class MediaHygiene
         $elsewhere = Media::findUsagesElsewhere($db);
         foreach ($rows as &$o) {
             $o['kde'] = $elsewhere[(int) $o['ido']] ?? [];
-            $o['pouzito'] = (int) $o['v_novinkach'] + count($o['kde']);
+            $o['pouzito'] = Media::usedCount($o['kde'], (int) $o['v_novinkach']);
         }
         unset($o);
         $unused = array_values(array_filter($rows, fn (array $o): bool => $o['pouzito'] === 0));
