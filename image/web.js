@@ -684,6 +684,13 @@
 			if (first) { first.focus(); }
 		});
 		back.addEventListener('click', function () { show(current - 1); });
+		// 4.1.7: Enter (Go on a phone keyboard) in a field of an earlier step means Next – the hidden Send button is still the
+		// form's default one, so it would send an unfinished enquiry, or do nothing when a later step has a required field
+		form.addEventListener('keydown', function (e) {
+			if (e.key !== 'Enter' || e.isComposing || current === steps.length - 1 || !e.target.matches('input:not([type="file"], [type="button"], [type="submit"])')) { return; }
+			e.preventDefault();
+			next.click();
+		});
 		show(current);
 	});
 

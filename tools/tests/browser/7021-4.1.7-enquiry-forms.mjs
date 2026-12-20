@@ -45,5 +45,32 @@ export default async (t) => {
         if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7021-form-error.png` }); }
       });
     });
+
+    await step('4.1.7 Form in steps: Enter in the first step goes to the next one – it neither sends an unfinished enquiry nor does nothing', async () => {
+      for (const [path, count] of [['b7021-steps-optional', 2], ['b7021-steps-required', 3]]) {
+        await visitor(path, async (p) => {
+          const at = () => p.evaluate(() => `${document.querySelector('.ka-kroky-navigace span').textContent}, ${document.activeElement.name || document.activeElement.tagName}`);
+          await p.locator('[name="p0"]').press('Enter'); // a required field left empty: stays here
+          must(await at() === `Step 1 / ${count}, p0`, `${path}: Enter in an empty required field led to ${await at()}`);
+          await p.locator('[name="p0"]').fill('Visitor 7021');
+          await p.locator('[name="p0"]').press('Enter');
+          await p.waitForTimeout(400);
+          must(new URL(p.url()).search === '' && await at() === `Step 2 / ${count}, p2`, `${path}: Enter in the first step led to ${p.url()}, ${await at()}`);
+          await p.locator('[name="p2"]').fill('One');
+          await p.locator('[name="p2"]').press('Enter'); // a line break in a longer text
+          must(await p.locator('[name="p2"]').inputValue() === 'One\n' && await at() === `Step 2 / ${count}, p2`, `${path}: Enter in the message does not break the line`);
+          must(enquiries() === 0, `${path}: an unfinished enquiry was sent`);
+          if (count === 3) { // Enter in the last step sends, as in any form
+            await p.locator('.ka-kroky-navigace button', { hasText: 'Next' }).click();
+            await p.locator('[name="p4"]').fill('visitor-7021@example.com');
+            await p.waitForTimeout(4500);
+            await p.locator('[name="p4"]').press('Enter');
+            await p.locator('.ka-formular-hotovo').waitFor({ timeout: 10000 });
+            must(enquiries() === 1, `${enquiries()} enquiries were saved`);
+            sql("DELETE FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'");
+          }
+        });
+      }
+    });
   } finally { cleanUp(); }
 };
