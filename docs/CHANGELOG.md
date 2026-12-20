@@ -4,6 +4,40 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.6 – nothing overwritten, nothing deleted by mistake
+
+The result of an audit of accounts, media, the builder and the operation of a site. Five findings could lose content, the rest are
+medium or low; all are fixed here. No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and
+descriptions are unchanged; `dropped` can name a text that was cut to its limit.
+
+**Media**
+
+1. **Clean-up deletes only what is really unused.** It offered images of news after a site move, icons of the menu, earlier versions
+   of documents, images and texts of collection categories, and images of templates in other languages.
+2. **Replacing an image never loses the old one.** A WebP image replaced by a GIF or a PNG with a palette ended as an empty file. The
+   new files now take their place only when all of them are written. A transparent image in a JPG gets a white background, not black.
+3. After Replace, Media shows the new image at once and says that a browser may keep the old one for up to a month.
+
+**The builder**
+
+4. **Renaming a shared class keeps every header and footer as it is.** With more languages or variants, all of them were overwritten
+   by one. Pop-ups and templates of collections are renamed too.
+5. **"Overwrite with mine" after a conflict on Publish saves your version.** It saved nothing, and the next Publish put the other
+   person's draft on the site.
+6. **The first build published on a text page keeps the text it replaces** in the versions of the page, and a draft nobody has
+   touched follows the newer text.
+7. The builder asks before it overwrites a shared class that somebody else has changed, says when a text was cut to its limit, and a
+   copy of a scheduled page no longer publishes itself.
+
+**Accounts and operation**
+
+8. **A whistleblowing reader in an own role keeps access** when the role or the account is saved again. Who lost it has it back.
+9. **A security release that was only announced installs itself** once automatic updates are switched on or the fleet console allows
+   it. One failed try on a pilot site no longer holds back the other sites for 14 days.
+10. A failed daily clean-up of personal data stays reported until it works and runs again after an hour.
+11. A form sent after the sign-in expired says so and does not count as a failed sign-in. A long translation of a news item is
+    shortened instead of ending in an error.
+
 ## 4.1.5 – content, moves and newsletters under audit (20 December 2026)
 
 The result of an audit of four areas that earlier ones left out: versions and the trash, moving a site and backups, newsletters,

@@ -9803,4 +9803,8 @@ return [
     'The newsletter has already started – pause or cancel it.' => 'El envío del boletín ya ha empezado: ponlo en pausa o cancélalo.',
     'The newsletter “%s” was scheduled but did not go out: the news items it should carry are not published. It is a draft again – publish a news item or choose No news, and send it again.' => 'El boletín «%s» estaba programado, pero no se ha enviado: las noticias que debía llevar no están publicadas. Vuelve a ser un borrador: publica una noticia o elige «Sin noticias» y envíalo de nuevo.',
     'The newsletter “%s” was scheduled but did not go out: the Newsletter feature is switched off. It is a draft again – switch the feature on and send it again.' => 'El boletín «%s» estaba programado, pero no se ha enviado: la función Boletín está desactivada. Vuelve a ser un borrador: activa la función y envíalo de nuevo.',
+    'A browser that has already loaded the old image may keep showing the old one for up to a month; reloading the page without the cache (Ctrl+Shift+R) shows the new one.' => 'Un navegador que ya haya cargado la imagen antigua puede seguir mostrándola hasta un mes; al recargar la página sin caché (Ctrl+Shift+R) aparece la nueva.',
+    'Longer than this field allows – the end was left out.' => 'Más largo de lo que permite el campo: se ha omitido el final.',
+    'Somebody else has changed this class since you opened the builder.' => 'Otra persona ha cambiado esta clase desde que abriste el constructor.',
+    'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Tu sesión ha caducado y no se ha guardado nada. Inicia sesión e inténtalo de nuevo.',
 ];

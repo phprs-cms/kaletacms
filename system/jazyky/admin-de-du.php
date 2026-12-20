@@ -1629,4 +1629,6 @@ return [
     'The newsletter has already started – pause or cancel it.' => 'Der Versand des Newsletters hat bereits begonnen – pausiere ihn oder brich ihn ab.',
     'The newsletter “%s” was scheduled but did not go out: the news items it should carry are not published. It is a draft again – publish a news item or choose No news, and send it again.' => 'Der Newsletter „%s“ war geplant, wurde aber nicht versendet: Die News-Beiträge, die er enthalten sollte, sind nicht veröffentlicht. Er ist wieder ein Entwurf – veröffentliche einen News-Beitrag oder wähle „Keine News“ und sende ihn erneut.',
     'The newsletter “%s” was scheduled but did not go out: the Newsletter feature is switched off. It is a draft again – switch the feature on and send it again.' => 'Der Newsletter „%s“ war geplant, wurde aber nicht versendet: Die Funktion Newsletter ist ausgeschaltet. Er ist wieder ein Entwurf – schalte die Funktion ein und sende ihn erneut.',
+    'Somebody else has changed this class since you opened the builder.' => 'Seit du den Builder geöffnet hast, hat jemand anderes diese Klasse geändert.',
+    'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Deine Anmeldung ist abgelaufen, es wurde nichts gespeichert. Melde dich an und versuche es erneut.',
 ];
