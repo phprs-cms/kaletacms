@@ -1449,7 +1449,7 @@ final class Booking
         return "\n\n—\n" . $s->get('site_name') . "\n" . rtrim($s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin(), '/');
     }
 
-    /** The confirmation to the customer, in their language: the details, the .ics link and the cancel link with its deadline. */
+    /** The confirmation to the customer, in their language: the details, the .ics link and the cancel link while it works. */
     public static function sendConfirmation(App $app, array $booking): bool
     {
         if (($booking['email'] ?? '') === '' || ($booking['token'] ?? '') === '') {
@@ -1458,9 +1458,14 @@ final class Booking
 
         return self::inLanguage($app, $booking, function () use ($app, $booking): bool {
             $s = $app->settings();
+            $deadline = self::cancelDeadline($s, $booking);
+            // 4.1.8: booked (or accepted) later than it can be cancelled online – the link would only say so, with a deadline in the past
+            $cannotCome = $deadline > new \DateTimeImmutable(Clock::now())
+                ? t('If you cannot come, cancel the appointment by %s with this link: %s', format_date($deadline, true), self::absolute($app, '_booking/cancel/' . $booking['token']))
+                : rtrim(t('If you cannot come, please contact us.') . "\n" . implode(', ', array_filter([$s->get('company_phone'), $s->get('company_email')])));
             $text = t('Thank you, your appointment is booked.') . "\n\n" . implode("\n", self::details($app, $booking))
                 . "\n\n" . t('Add it to your calendar: %s', self::absolute($app, '_booking/ics/' . $booking['token']))
-                . "\n\n" . t('If you cannot come, cancel the appointment by %s with this link: %s', format_date(self::cancelDeadline($s, $booking), true), self::absolute($app, '_booking/cancel/' . $booking['token']))
+                . "\n\n" . $cannotCome
                 . self::signature($app);
 
             return Mail::send($s, (string) $booking['email'], t('Your appointment on %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, expires: (int) strtotime((string) $booking['starts_at']), ref: 'booking:' . (int) $booking['id']);
