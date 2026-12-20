@@ -33,6 +33,9 @@ use Kaleta\Builder\Style;
  */
 final class SiteImport
 {
+    /** The longest line of obsah.json read as one row (bytes, 4.1.7); a file with a longer one is read whole, up to 64 MB. */
+    private const int MAX_LINE = 16 * 1024 * 1024;
+
     /**
      * What an export never carries, shown on the result of the import (4.0.2): text => the settings it stands for. The same for
      * every export – the archive does not say what the old site had set. Measuring stays out on purpose: a copy of a site must
@@ -252,13 +255,12 @@ final class SiteImport
                 throw new \RuntimeException('The PHP zip extension is missing on the server – upload obsah.json from the archive instead.');
             }
             $zip = new \ZipArchive();
-            if ($zip->open($path, \ZipArchive::RDONLY) !== true || ($in = $zip->getStream('obsah.json')) === false) {
+            if ($zip->open($path, \ZipArchive::RDONLY) !== true || $zip->locateName('obsah.json') === false) {
                 throw new \RuntimeException('The file is not a Kaleta export (obsah.json is missing in the archive).');
             }
-            $out = fopen($json, 'wb');
-            stream_copy_to_stream($in, $out);
-            fclose($in);
-            fclose($out);
+            if (($refusal = self::extract($zip, 'obsah.json', $json)) !== null) {
+                throw new \RuntimeException($refusal !== '' ? $refusal : 'The file is not a Kaleta export.');
+            }
             $renamed = [];
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = (string) $zip->getNameIndex($i);
@@ -330,12 +332,12 @@ final class SiteImport
             $counts[$table] = ($counts[$table] ?? 0) + 1;
         };
         $f = fopen($json, 'rb');
-        $first = (string) fgets($f);
+        $first = (string) fgets($f, self::MAX_LINE);
         $header = json_decode(rtrim(rtrim($first), ',') . '}', true);
         $table = null;
         $streamed = is_array($header);
         $format = is_array($header) ? ExportFormat::version($header) : 1;
-        while ($streamed && ($line = fgets($f)) !== false) {
+        while ($streamed && ($line = fgets($f, self::MAX_LINE)) !== false) { // a longer line is cut, is no JSON and ends below
             $line = rtrim($line);
             if (preg_match('/^"([a-z_]+)":\[$/D', $line, $m)) {
                 $table = ExportFormat::tableFromKey($m[1], $format);
@@ -1271,7 +1273,7 @@ final class SiteImport
             $reason = '';
             if ($ok && str_ends_with(strtolower($target), '.svg')) {
                 try {
-                    $content = Svg::sanitize((string) $zip->getFromName($name)); // an SVG is cleaned like an uploaded one
+                    $content = Svg::sanitize((string) $zip->getFromName($name, Svg::MAX_BYTES + 1)); // an SVG is cleaned like an uploaded one; a larger one is refused unread
                 } catch (HtmlTooLarge $e) {
                     $content = null; // over a limit of HtmlLimits: skipped with the reason
                     $reason = ' – ' . $e->localized();
@@ -1281,14 +1283,9 @@ final class SiteImport
                 // streamed into the working folder first: a video or a large PDF does not have to fit in memory, and the file
                 // reaches media/ only once its content is checked like an upload (3.15, N72)
                 $temporary = self::workFolder((string) $state['soubor']) . '/media-' . bin2hex(random_bytes(6)) . '.tmp';
-                $in = $zip->getStream($name);
-                $out = $in === false ? false : @fopen($temporary, 'wb');
-                $ok = $in !== false && $out !== false && stream_copy_to_stream($in, $out) !== false;
-                foreach ([$in, $out] as $handle) {
-                    if (is_resource($handle)) {
-                        fclose($handle);
-                    }
-                }
+                $refusal = self::extract($zip, $name, $temporary);
+                $ok = $refusal === null;
+                $reason = (string) $refusal !== '' ? ' – ' . t((string) $refusal) : '';
                 if ($ok && !self::contentMatches($temporary, $target)) {
                     $ok = false;
                     $reason = ' – ' . t('The file content does not match its extension.');
@@ -1310,6 +1307,39 @@ final class SiteImport
             $state['faze'] = 'hotovo';
             $this->finish();
         }
+    }
+
+    /**
+     * Copies one entry of the archive to a file, at most $limit bytes (4.1.7). The size the archive declares decides before
+     * anything is written – by the limit and by the free space – and the copy must arrive exactly that large: an entry that
+     * unpacks into more than it says is cut off and deleted.
+     *
+     * @return string|null null = copied; otherwise why not (English, for t()), '' = the entry cannot be read or is too large
+     */
+    private static function extract(\ZipArchive $zip, string $name, string $target, int $limit = SiteExport::MAX_MEDIA): ?string
+    {
+        $size = (int) ($zip->statName($name)['size'] ?? -1);
+        if ($size < 0 || $size > $limit) {
+            return '';
+        }
+        if (!OffsiteRestore::roomFor($size, false, @disk_free_space(dirname($target)))) {
+            return 'There is not enough free space on this server for it.';
+        }
+        $in = $zip->getStream($name);
+        $out = $in === false ? false : @fopen($target, 'wb');
+        $copied = $in !== false && $out !== false ? stream_copy_to_stream($in, $out, $size + 1) : false;
+        foreach ([$in, $out] as $handle) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+        }
+        if ($copied !== $size) {
+            @unlink($target);
+
+            return '';
+        }
+
+        return null;
     }
 
     /**

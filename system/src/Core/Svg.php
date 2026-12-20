@@ -11,6 +11,8 @@ namespace Kaleta\Core;
  */
 final class Svg
 {
+    public const int MAX_BYTES = 2_000_000;
+
     private const array HTML_TAGS = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'lineargradient',
         'radialgradient', 'stop', 'clippath', 'mask', 'title', 'desc', 'use', 'symbol', 'pattern'];
 
@@ -27,7 +29,7 @@ final class Svg
      */
     public static function sanitize(string $svg): ?string
     {
-        if (strlen($svg) > 2_000_000 || !str_contains($svg, '<svg')) {
+        if (strlen($svg) > self::MAX_BYTES || !str_contains($svg, '<svg')) {
             return null;
         }
         $dom = new \DOMDocument();
