@@ -934,7 +934,7 @@ final class Booking
         $booking = self::find($db, (int) $result[0]['id']) ?? $result[0];
         $booking['token'] = $token;
         Contacts::later('booking', (int) $booking['id']); // 3.28: linked to its customer after the response
-        Events::record($db, 'booking.created', 'info', t('An appointment was booked: %s, %s', $service['name'], self::when($booking['starts_at'], $booking['ends_at'])),
+        Events::record($db, 'booking.created', 'info', Language::runWith(Language::defaults($app->settings()), fn (): string => t('An appointment was booked: %s, %s', $service['name'], self::when($booking['starts_at'], $booking['ends_at']))),
             ['booking' => (int) $booking['id'], 'service' => $service['id'], 'staff' => (int) $booking['staff_id'], 'by' => $by]); // never the customer
         if ($by !== 'customer') {
             ChangeLog::write($app, 'bookings', 'create', '#' . $booking['id'] . ' ' . $service['name'] . ' ' . $booking['starts_at']);
@@ -1064,7 +1064,7 @@ final class Booking
         }
         $booking = self::find($db, (int) $booking['id']) ?? $booking;
         self::dropWaiting($db, (int) $booking['id'], true);
-        Events::record($db, 'booking.cancelled', 'info', t('An appointment was cancelled: %s, %s', (string) ($booking['service'] ?? ''), self::when($booking['starts_at'], $booking['ends_at'])),
+        Events::record($db, 'booking.cancelled', 'info', Language::runWith(Language::defaults($app->settings()), fn (): string => t('An appointment was cancelled: %s, %s', (string) ($booking['service'] ?? ''), self::when($booking['starts_at'], $booking['ends_at']))),
             ['booking' => (int) $booking['id'], 'by' => $by]);
         if ($by !== 'customer') {
             ChangeLog::write($app, 'bookings', 'cancel', '#' . $booking['id']);
@@ -1219,7 +1219,7 @@ final class Booking
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
         self::dropWaiting($db, (int) $booking['id'], false);
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'confirm', '#' . $booking['id']);
-        Events::record($db, 'booking.confirmed', 'info', t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => $by]);
+        Events::record($db, 'booking.confirmed', 'info', Language::runWith(Language::defaults($app->settings()), fn (): string => t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at']))), ['booking' => (int) $booking['id'], 'by' => $by]);
         self::sendConfirmation($app, $booking);
 
         return null;
@@ -1255,7 +1255,7 @@ final class Booking
         $booking = self::find($db, (int) $booking['id']) ?? $booking;
         self::dropWaiting($db, (int) $booking['id'], true);
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'decline', '#' . $booking['id']);
-        Events::record($db, 'booking.declined', 'info', t('An appointment request was declined: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => $by]);
+        Events::record($db, 'booking.declined', 'info', Language::runWith(Language::defaults($app->settings()), fn (): string => t('An appointment request was declined: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at']))), ['booking' => (int) $booking['id'], 'by' => $by]);
         self::sendDeclined($app, $booking, mb_substr(trim(strip_tags($message)), 0, 1000));
 
         return true;
@@ -1370,7 +1370,7 @@ final class Booking
         $token = self::rotateToken($db, (int) $booking['id']);
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
         self::dropWaiting($db, (int) $booking['id'], true);
-        Events::record($db, 'booking.confirmed', 'info', t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => 'customer']);
+        Events::record($db, 'booking.confirmed', 'info', Language::runWith(Language::defaults($app->settings()), fn (): string => t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at']))), ['booking' => (int) $booking['id'], 'by' => 'customer']);
         self::sendConfirmation($app, $booking);
         self::notifyStaff($app, $booking, 'accepted');
 

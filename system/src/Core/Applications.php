@@ -251,7 +251,7 @@ final class Applications
         }
         ApplicationCounts::bump($db, 'received', $position['item'], $position['title'], $now); // 3.40: the statistics keep the count after the retention
         // the position and the form, never the sender (as enquiry.received)
-        Events::record($db, 'application.received', 'info', t('Application #%d for “%s” from the form “%s”', $id, $position['title'] !== '' ? $position['title'] : t('no position'), mb_substr((string) ($content['nazev'] ?? ''), 0, 80)),
+        Events::record($db, 'application.received', 'info', Language::runWith(Language::defaults($s), fn (): string => t('Application #%d for “%s” from the form “%s”', $id, $position['title'] !== '' ? $position['title'] : t('no position'), mb_substr((string) ($content['nazev'] ?? ''), 0, 80))),
             ['application' => $id, 'job' => $position['item'], 'form' => (string) ($element['id'] ?? ''), 'source' => $source]);
         self::notifyRecipients($app, $id, $content, $position['title'], $data, $email, $attachments);
         ApplicationReplies::confirmReceipt($app, $content, $id, $email); // 3.34 B: when the form sends no confirmation of its own
@@ -287,11 +287,12 @@ final class Applications
         }
         $full = $s->bool('applications_notify_full');
         $record = rtrim($s->get('site_url') !== '' ? $s->get('site_url') : $app->request->origin(), '/') . $app->url(self::adminPath($id));
-        [$subject, $text] = self::notification($s, $id, $position, $full ? $data : [], $record, FileLink::text($files));
+        // 4.1.8: in the company's language, whatever language version the applicant used
+        [[$subject, $text], [, $copy]] = Language::runWith(Language::defaults($s), fn (): array => [
+            self::notification($s, $id, $position, $full ? $data : [], $record, FileLink::text($files)), self::notification($s, $id, $position, $full ? $data : [], $record)]);
         $replyTo = $full && $email !== '' ? ['Reply-To' => $email] : [];
         $expires = time() + FileLink::DAYS * 86400; // 3.50 L8: a queued copy expires with its links and stays out of backups
         $ok = Mail::send($s, implode(', ', $to), $subject, $text, '', $replyTo, true, $subject, [], $expires);
-        [, $copy] = self::notification($s, $id, $position, $full ? $data : [], $record);
         foreach ($bcc as $address) {
             // each hidden recipient alone – nobody sees the others; 3.50 L2: queued without a try once a delivery failed
             $ok = Mail::send($s, $address, $subject, $copy, '', $replyTo, true, $subject, [], $expires, $ok);

@@ -428,7 +428,7 @@ final class Forms
             'stranka' => mb_substr($back, 0, 255), 'tema' => $about, 'vstup' => $landing, 'odkud' => $referrer, 'kampan' => $campaign, 'email' => $email, 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE), 'stav' => 0,
         ]);
         $stored();
-        \Kaleta\Core\Events::record($db, 'enquiry.received', 'info', t('Form “%s” sent from %s', mb_substr((string) $element['obsah']['nazev'], 0, 80), mb_substr($back, 0, 120)),
+        \Kaleta\Core\Events::record($db, 'enquiry.received', 'info', self::forCompany($this->app, fn (): string => t('Form “%s” sent from %s', mb_substr((string) $element['obsah']['nazev'], 0, 80), mb_substr($back, 0, 120)), 'admin-'),
             ['enquiry' => $idp, 'form' => (string) $element['id'], 'source' => $source]); // the form and the page, never the sender
         \Kaleta\Core\Triage::afterSubmit($this->app, $idp); // what is certain is sorted at once (a job application, 2.12)
         \Kaleta\Core\Departments::assignEnquiry($this->app, $idp); // 3.42: a department that names the form – its head, or the stand-in while away
@@ -479,7 +479,7 @@ final class Forms
     {
         \Kaleta\Core\ErrorLog::write($files . ' file(s) sent with form ' . mb_substr($formId, 0, 40) . ' could not be stored – check that storage/prilohy is writable');
         \Kaleta\Core\Events::record($app->db(), 'form.file_store_failed', 'error', // never throws
-            t('A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.'),
+            self::forCompany($app, fn (): string => t('A file sent with a form could not be stored; the enquiry was saved without it. Check that the folder storage/prilohy is writable.')),
             ['form' => $formId, 'files' => $files]);
     }
 
@@ -492,7 +492,7 @@ final class Forms
         \Kaleta\Core\ErrorLog::write('The file check of form ' . mb_substr($formId, 0, 40) . ' failed – ' . \Kaleta\Core\ErrorLog::exception($e));
         try {
             \Kaleta\Core\Events::record($app->db(), 'form.file_check_failed', 'error',
-                t('A file sent with a form could not be checked, so the submission was not stored (%s).', $e::class),
+                self::forCompany($app, fn (): string => t('A file sent with a form could not be checked, so the submission was not stored (%s).', $e::class)),
                 ['form' => $formId, 'error' => $e::class]);
         } catch (\Throwable) {
             // the visitor still gets the message; the error log has the line
@@ -690,6 +690,19 @@ final class Forms
         return \Kaleta\Core\Campaign::text($campaign); // 3.50.1: lives in Core (Report reads it there)
     }
 
+    /**
+     * 4.1.8: a text for the company (a notification, an event) in the default language of the site – the request that writes it
+     * belongs to a visitor of any language version. 'admin-' = a text only the dictionaries of the administration have.
+     *
+     * @template T
+     * @param \Closure(): T $text
+     * @return T
+     */
+    private static function forCompany(\Kaleta\Core\App $app, \Closure $text, string $dictionarySet = ''): mixed
+    {
+        return \Kaleta\Core\Language::runWith(\Kaleta\Core\Language::defaults($app->settings()), $text, $dictionarySet);
+    }
+
     private function notify(int $idp, array $element, array $data, string $email, string $campaign, string $about = ''): void
     {
         $siteSettings = $this->app->settings();
@@ -713,13 +726,15 @@ final class Forms
             . ($campaign !== '' ? "\n\n" . t('Campaign') . ":\n" . self::campaignText($campaign) : '')
             . "\n\n—\n" . t('Enquiry in the administration: %s', $url . $this->app->url('admin.php?module=enquiries&action=detail&id=' . $idp));
         $headers = $email !== '' ? ['Reply-To' => $email] : [];
-        [$subject, $base] = self::notificationSubject((string) $element['obsah']['nazev'], $siteSettings->get('site_name'), $email, $data);
+        // 4.1.8: the labels in the company's language; the fields and what was typed stay as the visitor saw them
+        [$subject, $base, $text, $copy] = self::forCompany($this->app, fn (): array => [...self::notificationSubject((string) $element['obsah']['nazev'], $siteSettings->get('site_name'), $email, $data),
+            $body(\Kaleta\Core\FileLink::text($files)), $body('')]);
         // 3.50 L8: a queued copy carries the fields and the links – it expires with the links and never goes into a backup;
         // L2: after the first failed delivery the other copies are queued without a try
         $expires = time() + \Kaleta\Core\FileLink::DAYS * 86400;
-        $ok = Mail::send($siteSettings, implode(', ', $to), $subject, $body(\Kaleta\Core\FileLink::text($files)), '', $headers, true, $base, [], $expires); // the log keeps the base only
+        $ok = Mail::send($siteSettings, implode(', ', $to), $subject, $text, '', $headers, true, $base, [], $expires); // the log keeps the base only
         foreach ($bcc as $address) {
-            $ok = Mail::send($siteSettings, $address, $subject, $body(''), '', $headers, true, $base, [], $expires, $ok); // each hidden recipient alone – nobody sees the others
+            $ok = Mail::send($siteSettings, $address, $subject, $copy, '', $headers, true, $base, [], $expires, $ok); // each hidden recipient alone – nobody sees the others
         }
     }
 

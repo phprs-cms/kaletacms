@@ -327,7 +327,7 @@ final class Whistleblowing
         });
         self::remember($app, self::SENT, date('Y-m-d 00:00:00')); // the day only – the row cannot be matched to the case by time
         // the event and the e-mail name the case, never what it says
-        Events::record($db, 'whistleblowing.received', 'info', t('A new report arrived in the whistleblowing channel, case %s.', $number), ['number' => $number] + ($flood ? ['flood' => true] : []));
+        Events::record($db, 'whistleblowing.received', 'info', Language::runWith(Language::defaults($s), fn (): string => t('A new report arrived in the whistleblowing channel, case %s.', $number)), ['number' => $number] + ($flood ? ['flood' => true] : []));
         // during a flood the readers get one e-mail, for the first marked case of the hour – not one for every scripted report
         if (!$flood || (int) $db->value('SELECT COUNT(*) FROM {whistleblowing_cases} WHERE flood = 1 AND created_at > ?', [date('Y-m-d H:i:s', time() - 3600)]) === 1) {
             self::notifyReaders($app, $number, $flood);
@@ -347,14 +347,15 @@ final class Whistleblowing
     {
         $s = $app->settings();
         $url = rtrim($s->get('site_url') ?: $app->request->origin(), '/') . $app->url('admin.php?module=whistleblowing');
+        // 4.1.8: in the company's language, not in the one the reporter read the page in
+        [$subject, $text] = Language::runWith(Language::defaults($s), fn (): array => [t('New report in the whistleblowing channel – case %s', $number),
+            t('A new report arrived in the whistleblowing channel, case %s.', $number) . "\n\n"
+            . ($flood ? t('Many reports are arriving at once. This case and the ones after it this hour are marked as received during a flood – no further e-mail is sent for them.') . "\n\n" : '')
+            . t('Acknowledge it within %d days and give feedback within %d months.', self::ACKNOWLEDGE_DAYS, self::FEEDBACK_MONTHS) . "\n" . $url . "\n"]);
         foreach (self::readers($app->db(), $s) as $reader) {
-            if ($reader['email'] === '') {
-                continue;
+            if ($reader['email'] !== '') {
+                Mail::send($s, $reader['email'], $subject, $text);
             }
-            Mail::send($s, $reader['email'], t('New report in the whistleblowing channel – case %s', $number),
-                t('A new report arrived in the whistleblowing channel, case %s.', $number) . "\n\n"
-                . ($flood ? t('Many reports are arriving at once. This case and the ones after it this hour are marked as received during a flood – no further e-mail is sent for them.') . "\n\n" : '')
-                . t('Acknowledge it within %d days and give feedback within %d months.', self::ACKNOWLEDGE_DAYS, self::FEEDBACK_MONTHS) . "\n" . $url . "\n");
         }
     }
 
