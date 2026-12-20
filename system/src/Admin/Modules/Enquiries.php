@@ -60,6 +60,23 @@ final class Enquiries extends Module
         return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM, [$userId]) : 0;
     }
 
+    /**
+     * 4.1.7: the number for a tel: link when the whole value of a form field reads as a phone number, '' otherwise. An enquiry
+     * stores only labels and values, so dates, bank accounts and short numbers (a company number, a postcode) are told apart here.
+     */
+    public static function phoneLink(string $value): string
+    {
+        $value = trim($value);
+        $number = preg_replace('/[^+\d]/', '', $value) ?? '';
+        $digits = strlen(ltrim($number, '+'));
+        if (preg_match('/^\+?[\d\s().\/-]{6,25}$/D', $value) !== 1 || $digits > 15 || $digits < (str_starts_with($value, '+') ? 6 : 9)
+            || preg_match('~(?<!\d)\d{1,2}[./-]\s?\d{1,2}[./-]\s?\d{4}(?!\d)|(?<!\d)\d{4}-\d{1,2}-\d{1,2}(?!\d)|/\d{4}$~', $value) === 1) {
+            return '';
+        }
+
+        return $number;
+    }
+
     protected function actionList(): Response
     {
         // T1 (Q5): the retention of enquiries and applications runs in the daily clean-up job (Notifications::purgePersonalData), never on this GET

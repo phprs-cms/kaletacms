@@ -50,6 +50,10 @@ $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers t
 <?php if ($p['email'] !== '' && ($p['anonymizovano'] ?? null) === null && (int) $p['stav'] !== 2): /* the reply starts below the conversation – one tap there, also on a phone */ ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
 <?php endif ?>
+<?php $callLink = ($p['anonymizovano'] ?? null) === null ? preg_replace('/[^+\d]/', '', (string) ($contactBox['contact']['phone'] ?? '')) ?? '' : '';
+if ($callLink !== ''): /* 4.1.7: the phone of the linked customer, as in Customers */ ?>
+	<a class="navigace" href="tel:<?= e($callLink) ?>" data-record-call><?= e(t('Call')) ?></a>
+<?php endif ?>
 <?php if ($bookUrl !== null): ?>
 	<a class="navigace" href="<?= e($bookUrl) ?>" data-record-book><?= e(t('Book an appointment')) ?></a>
 <?php endif ?>
@@ -80,8 +84,10 @@ $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers t
 <p class="napoveda"><?= e(t('The form sent no fields.')) ?></p>
 <?php else: ?>
 <dl class="poptavka" data-enquiry-fields>
-<?php foreach ($data as $i => $d): [$labelText, $value] = $d; ?>
-	<dt><?= e($labelText) ?></dt><dd><?= $value === '' ? '<span class="napoveda">—</span>' : (isset($d[2]) ? '<a href="' . e($module->url('attachment', ['id' => (int) $p['idp'], 'field' => $i])) . '">' . e($value) . '</a>' : nl2br(e($value))) ?></dd>
+<?php foreach ($data as $i => $d): [$labelText, $value] = $d;
+    // 4.1.7: the customer's e-mail and a phone number are one tap away, as on a booking
+    $link = isset($d[2]) ? '' : ($value !== '' && $value === $p['email'] ? 'mailto:' . $value : (($tel = Enquiries::phoneLink((string) $value)) !== '' ? 'tel:' . $tel : '')); ?>
+	<dt><?= e($labelText) ?></dt><dd><?= $value === '' ? '<span class="napoveda">—</span>' : (isset($d[2]) ? '<a href="' . e($module->url('attachment', ['id' => (int) $p['idp'], 'field' => $i])) . '">' . e($value) . '</a>' : ($link !== '' ? '<a href="' . e($link) . '">' . e($value) . '</a>' : nl2br(e($value)))) ?></dd>
 <?php endforeach ?>
 </dl>
 <?php endif ?>
