@@ -56,13 +56,29 @@ final class WpWooCommerce
     public static function price(array $woo): string
     {
         foreach (['_price', '_sale_price', '_regular_price'] as $key) {
-            $value = str_replace(',', '.', trim((string) ($woo[$key] ?? '')));
-            if (preg_match('/^\d{1,12}(\.\d{1,6})?$/D', $value) === 1) {
+            $value = self::number((string) ($woo[$key] ?? ''));
+            if ($value !== '') {
                 return $value;
             }
         }
 
         return '';
+    }
+
+    /** The lower of two _price values (a product with variants has one for each price); one that is not a number never wins. */
+    public static function lowerPrice(string $a, string $b): string
+    {
+        [$first, $second] = [self::number($a), self::number($b)];
+
+        return $second !== '' && ($first === '' || (float) $second < (float) $first) ? $b : $a;
+    }
+
+    /** A price as a number with a dot; '' = not a number. */
+    private static function number(string $price): string
+    {
+        $value = str_replace(',', '.', trim($price));
+
+        return preg_match('/^\d{1,12}(\.\d{1,6})?$/D', $value) === 1 ? $value : '';
     }
 
     /**

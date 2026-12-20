@@ -362,6 +362,8 @@ final class WpFile
                         $p['meta'][$key] = mb_substr((string) ($meta['wp:meta_value'] ?? ''), 0, 2000); // SEO plugin data (Core\WpSeo)
                     } elseif ($p['typ'] === 'nav_menu_item' && str_starts_with($key, '_menu_item_')) {
                         $p['meta'][$key] = mb_substr((string) ($meta['wp:meta_value'] ?? ''), 0, 600); // where a menu item leads (3.6)
+                    } elseif ($key === '_price' && $p['typ'] === WpWooCommerce::TYPE) {
+                        $p['woo'][$key] = WpWooCommerce::lowerPrice($p['woo'][$key] ?? '', mb_substr($value, 0, 100)); // 4.1.8: a row per price of the variants
                     } elseif (in_array($key, WpWooCommerce::META, true) && $p['typ'] === WpWooCommerce::TYPE) {
                         $p['woo'][$key] = mb_substr($value, 0, 20000); // 3.12: SKU, prices, stock and the product's own attributes
                     } elseif (isset(self::BUILDERS[$key])) {
