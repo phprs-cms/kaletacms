@@ -139,10 +139,11 @@ $check('the server computes the totals and refuses to send while a line has no p
 $lines = $q['lines'];
 $lines[2]['unit_price'] = '250';
 $lines[0]['discount_percent'] = '5';
-$r = Quotes::save($app, $q['id'], ['lines' => $lines, 'discount_percent' => '10', 'expected_updated_at' => '2000-01-01 00:00:00'], $admin);
+$stale = $try(fn () => Quotes::save($app, $q['id'], ['lines' => [], 'expected_updated_at' => '2000-01-01 00:00:00'], $admin)); // 4.1.8: refused, not only warned about
+Quotes::save($app, $q['id'], ['lines' => $lines, 'discount_percent' => '10', 'expected_updated_at' => $q['updated_at']], $admin);
 $q = Quotes::get($db, $q['id']);
-$check('a person fills the price, a line discount and a whole-quote discount; a stale form is warned about; manual prices marked',
-    [$q['totals']['net'], $q['totals']['unpriced'], $q['manual_prices'], $q['lines'][2]['manual'], $q['lines'][0]['manual'], count($r['warnings']) >= 1], ['258706.29', 0, true, true, false, true]);
+$check('a person fills the price, a line discount and a whole-quote discount; a stale form is refused; manual prices marked',
+    [$q['totals']['net'], $q['totals']['unpriced'], $q['manual_prices'], $q['lines'][2]['manual'], $q['lines'][0]['manual'], $stale], ['258706.29', 0, true, true, false, 'refused']);
 // 3.44 (N143): Claude's price of 1 for a listed variant is a discount over the cap – refused (it was kept as a manual price before);
 // 3.44 review M2: Claude prices from the customer's list – the EUR list comes with the contact, not as Claude's choice
 $db->run('UPDATE {contacts} SET price_list_id = ? WHERE id = ?', [$eur, $contact]);

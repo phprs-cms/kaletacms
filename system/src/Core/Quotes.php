@@ -266,8 +266,8 @@ final class Quotes
      * terms (new: the defaults of the settings), valid_until (YYYY-MM-DD) or valid_days (new: quote_valid_days),
      * discount_percent, vat_mode (new: standard, or none when the firm is no VAT payer), lines (replaces all: each
      * {id (an existing line keeps its list price), item_id or code, variant_code, name, description, quantity, unit,
-     * unit_price (absent = the list price), discount_percent, vat_rate}), expected_updated_at (a warning when someone saved
-     * in between – last save wins).
+     * unit_price (absent = the list price), discount_percent, vat_rate}), expected_updated_at (4.1.8: refused when someone
+     * saved in between – a quote has no versions, their lines and prices would be gone).
      *
      * With $byUserId > 0 the rules of save_deal apply: an enquiry needs Enquiries, a contact or company Customers, a deal the
      * Pipeline. $fromClaude: a discount above quote_max_discount is refused, and a product without a list price keeps a
@@ -297,8 +297,14 @@ final class Quotes
             throw new \DomainException(t('A sent quote is frozen – revise it to make a new draft.'));
         }
         $warnings = [];
-        if ($quote !== null && is_string($fields['expected_updated_at'] ?? null) && $fields['expected_updated_at'] !== '' && $fields['expected_updated_at'] !== $quote['updated_at']) {
-            $warnings[] = t('Someone else saved this quote in the meantime – your version replaced theirs.');
+        $expected = is_string($fields['expected_updated_at'] ?? null) ? $fields['expected_updated_at'] : '';
+        $unchanged = function (string $updatedAt) use ($expected): void { // asked now, and again under the row lock
+            if ($expected !== '' && $expected !== $updatedAt) {
+                throw new \DomainException(t('Someone else has saved this quote in the meantime. Nothing was saved: what you typed is still in the form. Open the quote in a new window to see their version – saving this form now replaces it.'));
+            }
+        };
+        if ($quote !== null) {
+            $unchanged($quote['updated_at']);
         }
         $has = fn (string $key): bool => array_key_exists($key, $fields);
         $int = fn (string $key): int => (int) (is_scalar($fields[$key] ?? null) ? $fields[$key] : 0);
@@ -459,10 +465,14 @@ final class Quotes
         }
 
         $now = Clock::now();
-        $id = $db->transaction(function (Db $db) use ($quote, $data, $lines, $byUserId, $now, $history): int {
+        $id = $db->transaction(function (Db $db) use ($quote, $data, $lines, $byUserId, $now, $history, $unchanged): int {
             // 3.38 review M2: the status is checked again under the row lock – a save that overlaps Send never changes a numbered quote
-            if ($quote !== null && $db->value('SELECT status FROM {quotes} WHERE id = ? FOR UPDATE', [$quote['id']]) !== 'draft') {
-                throw new \DomainException(t('A sent quote is frozen – revise it to make a new draft.'));
+            if ($quote !== null) {
+                $locked = $db->one('SELECT status, updated_at FROM {quotes} WHERE id = ? FOR UPDATE', [$quote['id']]);
+                if (($locked['status'] ?? null) !== 'draft') {
+                    throw new \DomainException(t('A sent quote is frozen – revise it to make a new draft.'));
+                }
+                $unchanged((string) $locked['updated_at']);
             }
             if ($quote === null) {
                 $id = $db->insert('quotes', $data + ['status' => 'draft', 'number' => null, 'revision_of' => null, 'created_by' => $byUserId > 0 ? $byUserId : null, 'created_at' => $now, 'updated_at' => $now,
