@@ -218,9 +218,12 @@ final class Users extends Module
         $unblocking = $id > 0 && !$data['blokovat'] && (int) $this->db->value('SELECT blokovat FROM {uzivatele} WHERE idu = ?', [$id]) === 1;
         $revokeOnUnblock = $unblocking && !\Kaleta\Admin\Account::keepsTokens($r->post('zrusit_pripojeni'));
         $revoked = 0;
-        $this->db->transaction(function () use (&$id, &$revoked, $data, $modules, $revokeTokens, $totpReset, $revokeOnUnblock): void {
+        $this->db->transaction(function () use (&$id, &$revoked, $data, $modules, $revokeTokens, $totpReset, $unblocking, $revokeOnUnblock): void {
             if ($id > 0) {
                 $this->db->update('uzivatele', $data, ['idu' => $id]);
+                if ($unblocking) {
+                    $this->app->auth()->newEpoch($id); // 4.1.8: a sign-in from before the block never comes back to life
+                }
                 if ($revokeOnUnblock) {
                     $revoked = self::revokeAllConnections($this->db, $id);
                 }
@@ -467,6 +470,7 @@ final class Users extends Module
         // 3.39 (N112): the tokens it had before the block are revoked – one click never revives a forgotten connection
         $revoked = (int) $this->db->transaction(function () use ($id): int {
             $this->db->update('uzivatele', ['blokovat' => 0, 'blokovano_automaticky' => null, 'pocet_chyb' => 0, 'zamceno_do' => null, 'potvrzeno' => date('Y-m-d H:i:s')], ['idu' => $id]);
+            $this->app->auth()->newEpoch($id); // 4.1.8: nor a browser's sign-in
 
             return self::revokeAllConnections($this->db, $id);
         });
