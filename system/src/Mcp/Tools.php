@@ -255,7 +255,10 @@ final class Tools
             \Kaleta\Core\Slug::fromId($db, 'novinky', $id); // a title with nothing to transliterate: news-<id>, not n-a
         } else {
             $id = (int) $previous['idc'];
-            \Kaleta\Admin\Modules\News::version($db, $previous, $auth->id()); // history is pruned the same way as in the administration
+            // 4.1.7: the same condition as in the administration – an SEO-only call would push the older texts out of the 20 kept versions
+            if ([$previous['titulek'], $previous['uvod'], $previous['text']] !== [$data['titulek'] ?? $previous['titulek'], $data['uvod'] ?? $previous['uvod'], $data['text'] ?? $previous['text']]) {
+                \Kaleta\Admin\Modules\News::version($db, $previous, $auth->id());
+            }
             $db->update('novinky', $data, ['idc' => $id]);
         }
         \Kaleta\Core\Search::index($db, $id);
