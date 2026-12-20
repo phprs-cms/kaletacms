@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.1.6 – nothing overwritten, nothing deleted by mistake
+## 4.1.6 – nothing overwritten, nothing deleted by mistake (20 December 2026)
 
 The result of an audit of accounts, media, the builder and the operation of a site. Five findings could lose content, the rest are
 medium or low; all are fixed here. No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and
