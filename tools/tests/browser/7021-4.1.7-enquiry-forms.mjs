@@ -72,5 +72,24 @@ export default async (t) => {
         });
       }
     });
+
+    await step('4.1.7 Back after a form sent within seconds of loading: the page comes from the browser\'s memory and its Send button works again', async () => {
+      // Playwright switches the back/forward cache off; a browser of its own keeps it, as every visitor's browser does
+      const cached = await require('playwright-core').chromium.launch({ executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+      try {
+        await visitor('b7021-options', async (p) => {
+          await p.reload({ waitUntil: 'load' }); // the wait for the bot protection counts from here
+          await p.evaluate(() => { window.kept7021 = true; document.querySelector('[name="p0"]').value = 'Visitor 7021'; document.querySelector('[name="p1"]').value = 'visitor-7021@example.com';
+            document.querySelector('[name="p2[]"]').checked = true; document.querySelector('form[data-formular] button[type="submit"]').click(); });
+          must(await p.locator('form[data-formular] button[type="submit"]').isDisabled(), 'the button is not waiting – the step tests nothing');
+          await p.locator('.ka-formular-hotovo').waitFor({ timeout: 15000 });
+          await p.goBack({ waitUntil: 'commit' });
+          await p.locator('form[data-formular]').waitFor();
+          must(await p.evaluate(() => window.kept7021 === true), 'the page did not come from the back/forward cache – the step tests nothing');
+          const button = await p.evaluate(() => { const b = document.querySelector('form[data-formular] button[type="submit"]'); return `${b.disabled} ${b.getAttribute('aria-busy')}`; });
+          must(button === 'false null', `the Send button is disabled / busy: ${button}`);
+        }, cached);
+      } finally { await cached.close(); }
+    });
   } finally { cleanUp(); }
 };

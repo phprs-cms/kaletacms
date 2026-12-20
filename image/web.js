@@ -598,6 +598,11 @@
 	document.querySelectorAll('form[data-rezervace]').forEach(function (f) {
 		keepValues(f, 'ka-formular-rezervace-' + f.getAttribute('data-rezervace'), /^(service|staff|jmeno|telefon|email|poznamka)$/);
 	});
+	// 4.1.7: Back after sending brings the page from the browser's memory as it was left – with the button keepValues() switched off
+	window.addEventListener('pageshow', function (e) {
+		if (!e.persisted) { return; }
+		document.querySelectorAll('form [type=submit][aria-busy]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
+	});
 	// 4.1.7: after an error the visitor continues at the wrong field, or at the message when no field is marked. The address of
 	// the answer has the anchor of the form and browsers ignore autofocus then, so the script moves there once the page has
 	// loaded – unless the visitor already is in a field (a pop-up moves the focus into itself when it opens, that does not count)
