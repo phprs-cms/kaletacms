@@ -179,6 +179,7 @@ final class Scheduler
                     },
                     fn () => Events::prune($app->db()),
                     fn () => Firewall::cleanUp($app->db()),
+                    fn () => NotFound::prune($app->db()),
                     fn () => ImportLayout::prune($app->db()), // 3.33 review L4: a rebuilt page is never hashed again
                     fn () => InterruptedUpdate::cleanUp(), // 4.0.4: folders and packages a killed update left more than a day ago
                 ]);

@@ -42,6 +42,32 @@ final class NotFound
         return preg_match(self::BOTS, $path) === 1;
     }
 
+    /** The log holds at most this many addresses besides the ignored ones. */
+    public const int LIMIT = 2000;
+
+    /** Days an address stays in the log after its last visit – the longest period a screen or a tool reads (ignore()). */
+    public const int DAYS = 60;
+
+    /** Adds one visit of an address without a page; the SPIKE-th one records an event. */
+    public static function record(Db $db, string $path): void
+    {
+        if ($db->value('SELECT 1 FROM {nenalezeno} WHERE cesta = ?', [$path]) === null
+            && (int) $db->value('SELECT COUNT(*) FROM {nenalezeno} WHERE ignorovano IS NULL') >= self::LIMIT) {
+            // 4.1.7: a full log makes room, it never stops – the least visited addresses go first, then the oldest
+            $db->run('DELETE FROM {nenalezeno} WHERE ignorovano IS NULL ORDER BY pocet, naposledy LIMIT 50');
+        }
+        $db->run('INSERT INTO {nenalezeno} (cesta, pocet, naposledy) VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE pocet = pocet + 1, naposledy = VALUES(naposledy)', [$path, Clock::now()]);
+        if ((int) $db->value('SELECT pocet FROM {nenalezeno} WHERE cesta = ?', [$path]) === self::SPIKE) {
+            Events::record($db, 'notfound.spike', 'warning', t('/%s was requested %d times and there is no page or redirect.', mb_substr($path, 0, 150), self::SPIKE), ['path' => $path]);
+        }
+    }
+
+    /** 4.1.7: the clean-up job removes addresses nobody asked for in DAYS; an ignored one stays, otherwise it would come back as new. */
+    public static function prune(Db $db): void
+    {
+        $db->run('DELETE FROM {nenalezeno} WHERE ignorovano IS NULL AND naposledy < ?', [Clock::at('-' . self::DAYS . ' days')]);
+    }
+
     /**
      * Addresses that still end in 404, were hit repeatedly in the last $days days and were not ignored. On the way, rows
      * that work again, have a redirect or are bot probes recorded by an older version are removed.
@@ -73,7 +99,7 @@ final class NotFound
     {
         $db = $app->db();
         if ($paths === null) {
-            $paths = array_column(self::pending($app, 60, 500), 'cesta');
+            $paths = array_column(self::pending($app, self::DAYS, 500), 'cesta');
         }
         $count = 0;
         foreach ($paths as $path) {

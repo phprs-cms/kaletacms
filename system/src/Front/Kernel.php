@@ -1706,12 +1706,7 @@ final class Kernel
         if ($path !== '' && $this->app->request->get('part') === '' && !\Kaleta\Core\NotFound::isBot($path) && mb_check_encoding($path, 'UTF-8')
             && !\Kaleta\Core\NotFound::isPrivate($path) && !\Kaleta\Core\NotFound::isPrivate($this->app->request->path())) { // 3.38 review L2: a mangled customer's link carries its token
             try {
-                if ((int) $this->app->db()->value('SELECT COUNT(*) FROM {nenalezeno}') < 2000 || $this->app->db()->value('SELECT 1 FROM {nenalezeno} WHERE cesta = ?', [$path]) !== null) {
-                    $this->app->db()->run('INSERT INTO {nenalezeno} (cesta, pocet, naposledy) VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE pocet = pocet + 1, naposledy = VALUES(naposledy)', [$path, \Kaleta\Core\Clock::now()]);
-                    if ((int) $this->app->db()->value('SELECT pocet FROM {nenalezeno} WHERE cesta = ?', [$path]) === \Kaleta\Core\NotFound::SPIKE) {
-                        \Kaleta\Core\Events::record($this->app->db(), 'notfound.spike', 'warning', t('/%s was requested %d times and there is no page or redirect.', mb_substr($path, 0, 150), \Kaleta\Core\NotFound::SPIKE), ['path' => $path]);
-                    }
-                }
+                \Kaleta\Core\NotFound::record($this->app->db(), $path);
             } catch (\Throwable) {
                 // the overview is only an aid - a write error must not change the response
             }
