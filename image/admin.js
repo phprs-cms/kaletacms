@@ -86,6 +86,58 @@
 		confirmDialog.querySelector('[data-ne]').focus();
 	});
 
+	// 4.1.7: the sign-in may have ended while a form was being filled in (a computer asleep over lunch, a sign-out in another
+	// tab). After a while without a word from the server the page asks for the form token before it sends the form: signed in,
+	// the form goes with the valid token; signed out, it stays as it is with what was typed, and the person signs in in a new tab.
+	// Registered after the confirmation and before the unsaved-changes guard: a form that waits here keeps its changes marked.
+	var tokenChecked = Date.now(), tokenTrusted = 15 * 60 * 1000, signedOutDialog = null;
+	var refreshToken = function () { // → 'valid', 'signed-out', or 'unknown' (offline, a server error)
+		return fetch('admin.php?action=token', { credentials: 'same-origin' }).then(function (r) {
+			return r.text().then(function (body) {
+				var j = null;
+				try { j = JSON.parse(body); } catch (e) { /* the sign-in page */ }
+				if (j && typeof j.csrf === 'string') {
+					tokenChecked = Date.now();
+					document.querySelectorAll('input[name="_csrf"]').forEach(function (field) { field.value = j.csrf; });
+					document.querySelectorAll('[data-csrf]').forEach(function (el) { el.setAttribute('data-csrf', j.csrf); });
+					return 'valid';
+				}
+				if (r.status < 500 && /<form/i.test(body)) { tokenChecked = 0; return 'signed-out'; }
+				return 'unknown';
+			});
+		}).catch(function () { return 'unknown'; });
+	};
+	document.addEventListener('submit', function (e) {
+		var form = e.target, button = e.submitter;
+		if (e.defaultPrevented || form.kaletaTokenValid || !form.requestSubmit || (form.getAttribute('method') || '').toLowerCase() !== 'post'
+			|| !form.querySelector('input[name="_csrf"]') || Date.now() - tokenChecked < tokenTrusted) { return; }
+		e.preventDefault();
+		if (form.kaletaTokenAsked) { return; } // a second press while the server is being asked
+		form.kaletaTokenAsked = true;
+		refreshToken().then(function (state) {
+			form.kaletaTokenAsked = false;
+			if (state === 'signed-out') {
+				if (!signedOutDialog) {
+					signedOutDialog = document.createElement('dialog');
+					signedOutDialog.className = 'potvrzeni';
+					signedOutDialog.setAttribute('data-signed-out-dialog', '');
+					signedOutDialog.innerHTML = '<p></p><div><a class="tl" href="admin.php" target="_blank" rel="noopener"></a> <button type="button" class="navigace"></button></div>';
+					signedOutDialog.querySelector('p').textContent = T('You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.');
+					signedOutDialog.querySelector('a').textContent = T('Sign in in a new tab');
+					signedOutDialog.querySelector('button').textContent = T('Back to the form');
+					signedOutDialog.querySelector('button').addEventListener('click', function () { signedOutDialog.close(); });
+					document.body.appendChild(signedOutDialog);
+				}
+				signedOutDialog.showModal();
+				return;
+			}
+			// the form passes the listeners once more, its confirmation already given
+			form.kaletaTokenValid = form.potvrzeno = true;
+			form.requestSubmit(button && button.form === form ? button : undefined);
+			form.kaletaTokenValid = form.potvrzeno = false;
+		});
+	});
+
 	// Light / dark mode (the default follows the system, the choice is remembered in the browser; tema.js sets it before rendering)
 	var schemeButton = document.querySelector('[data-tema-prepinac]');
 	if (schemeButton) {
@@ -877,7 +929,7 @@
 	// the sign-in is kept alive while the admin is open (otherwise after inactivity a form submit would fail and unsaved text would be lost)
 	if (document.querySelector('form[method="post"]')) {
 		setInterval(function () {
-			if (document.visibilityState === 'visible') { fetch('admin.php?action=token', { credentials: 'same-origin' }).catch(function () { /* offline: nothing */ }); }
+			if (document.visibilityState === 'visible') { refreshToken(); }
 		}, 10 * 60 * 1000);
 	}
 	// a success message confirmed the save: unsaved copies of submitted forms (image/editor.js) are no longer needed

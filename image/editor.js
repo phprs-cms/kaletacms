@@ -18,7 +18,7 @@
 	var MAX_FILE = parseInt(SCRIPT.getAttribute('data-max-soubor') || '0', 10); // the server's per-file limit in bytes (0 = no limit)
 	var MAX_SIDE = parseInt(SCRIPT.getAttribute('data-max-strana') || '2000', 10);
 	var MAX_POST = parseInt(SCRIPT.getAttribute('data-max-davka') || '0', 10); // the server's limit of one request (post_max_size, 3.22)
-	var CSRF = (document.querySelector('input[name="_csrf"]') || {}).value || '';
+	var csrf = function () { return (document.querySelector('input[name="_csrf"]') || {}).value || ''; }; // 4.1.7: read when used – image/admin.js renews it after a new sign-in
 	var GALLERY = ADMIN + '?module=media';
 	var NEWS_ID = parseInt((document.querySelector('form[data-koncept] input[name="idc"]') || {}).value || '0', 10);
 	var LANGUAGE = document.documentElement.lang || 'cs'; // date and time format by the page language
@@ -385,7 +385,7 @@
 	function send(files) {
 		var data = new FormData();
 		var folder = document.querySelector('.galerie-okno[open] select');
-		data.append('_csrf', CSRF);
+		data.append('_csrf', csrf());
 		data.append('sekce', folder && /^\d+$/.test(folder.value) ? folder.value : '0');
 		files.forEach(function (s) { data.append('soubory[]', s); });
 		return fetch(GALLERY + '&action=upload&format=json', { method: 'POST', body: data, credentials: 'same-origin' })
@@ -995,7 +995,7 @@
 			serverTimer = null;
 			if (!draftUrl || !lastData) { return; }
 			var fd = new FormData();
-			fd.append('_csrf', CSRF);
+			fd.append('_csrf', csrf());
 			fd.append('idc', String(NEWS_ID || 0));
 			fd.append('pole', JSON.stringify(lastData.pole));
 			fetch(draftUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -1005,7 +1005,7 @@
 		function discardOnServer() {
 			if (!draftUrl) { return; }
 			var fd = new FormData();
-			fd.append('_csrf', CSRF);
+			fd.append('_csrf', csrf());
 			fd.append('idc', String(NEWS_ID || 0));
 			fetch(draftUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function () { /* nothing */ });
 		}

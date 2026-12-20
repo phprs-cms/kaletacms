@@ -226,7 +226,7 @@ final class Kernel
         }
         if ($request->isPost() && !$app->session->csrfValid($request)) {
             return $this->page('Invalid request', $app->view->render('admin/error', [
-                'text' => 'The form has expired. Go back, reload the page and submit it again.',
+                'text' => 'The form has expired and nothing was saved. Copy what you typed before you reload the page.',
             ]), 400);
         }
 
