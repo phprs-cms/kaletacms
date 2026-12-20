@@ -844,7 +844,15 @@ final class HtmlConverter
                 if (preg_match('/^\.([a-z][a-z0-9_-]*)$/D', $selector, $t) && preg_match(Build::CLASS_PATTERN, $t[1])) {
                     $discarded = [];
                     $this->classes[$t[1]] ??= '';
+                    $parts = [];
                     foreach (preg_split('/;(?![^(]*\))/', $declarations) ?: [] as $d) {
+                        if (($longhands = BackgroundShorthand::longhands($d)) !== null) { // 4.1.7: the shorthand also resets what was set before it
+                            $parts = array_filter($parts, fn (string $p): bool => preg_match('/^\s*background(-|\s*:)/i', $p) !== 1);
+                            $this->classes[$t[1]] = trim((string) preg_replace('/(?<=^|; )background(?:-[a-z-]+)?: [^;]*;(?: |$)/i', '', $this->classes[$t[1]]));
+                        }
+                        array_push($parts, ...($longhands ?? [$d]));
+                    }
+                    foreach ($parts as $d) {
                         if (($image = Style::ownBackgroundImage($d)) !== null && ($css = Style::underBackgroundImage($this->classes[$t[1]])) !== null) {
                             $this->classes[$t[1]] = $css;
                             $this->classStyles[$t[1]]['zaklad'] = ['obrazek_pozadi' => $image];

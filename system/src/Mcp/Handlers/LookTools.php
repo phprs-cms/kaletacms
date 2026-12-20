@@ -67,7 +67,7 @@ trait LookTools
         };
 
         $adminOnly();
-        $conversion = HtmlConverter::convert('<style>' . str_ireplace('</style', '', (string) ($a['css'] ?? '')) . '</style>', true);
+        $conversion = HtmlConverter::convert('<style>' . \Kaleta\Builder\BackgroundShorthand::ownMediaAddresses(str_ireplace('</style', '', (string) ($a['css'] ?? '')), $this->app->request->origin() . $this->app->request->basePath()) . '</style>', true);
         $stored = [];
         $inDraft = [];
         foreach (array_unique(array_merge(array_keys($conversion['tridy']), array_keys($conversion['tridy_styl']))) as $className) {

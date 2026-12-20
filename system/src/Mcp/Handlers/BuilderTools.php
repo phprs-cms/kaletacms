@@ -147,7 +147,7 @@ trait BuilderTools
 
         $this->mayPublish($a);
         $target = $this->loadBuildTarget($a, true);
-        ['stavba' => $build, 'hlaseni' => $messages] = HtmlConverter::saveToSite($db, (string) ($a['html'] ?? ''), $auth->canWriteCode(), $auth->isAdmin() && !empty($a['prepsat_tridy']), $siteSettings); // only the administrator changes shared classes
+        ['stavba' => $build, 'hlaseni' => $messages] = HtmlConverter::saveToSite($db, \Kaleta\Builder\BackgroundShorthand::ownMediaAddresses((string) ($a['html'] ?? ''), $this->app->request->origin() . $this->app->request->basePath()), $auth->canWriteCode(), $auth->isAdmin() && !empty($a['prepsat_tridy']), $siteSettings); // only the administrator changes shared classes
         if (empty($a['prepsat_tridy'])) {
             $messages = array_map(fn (string $h): string => str_ends_with($h, 'ponechána beze změny.') ? substr($h, 0, -1) . ' (prepsat_tridy: true ji přepíše).' : $h, $messages);
         }
