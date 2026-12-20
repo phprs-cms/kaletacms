@@ -556,6 +556,7 @@
 	function keepValues(f, key, kept) {
 		var wait = f.querySelector('input[data-cekat]');
 		f.addEventListener('submit', function (e) {
+			if (e.defaultPrevented) { return; } // a booking without a chosen time is not sent
 			var values = {};
 			Array.prototype.forEach.call(f.elements, function (p) {
 				if (!kept.test(p.name)) { return; }
@@ -590,6 +591,11 @@
 	});
 	document.querySelectorAll('form[data-predobjednavka]').forEach(function (f) {
 		keepValues(f, 'ka-formular-predobjednavka-' + f.getAttribute('data-predobjednavka'), /^(items\[\d+\]|slot|jmeno|telefon|email|poznamka|platba)$/);
+	});
+	// 4.1.7: the booking too – not the time (it is the one just refused) and not the consent; the block of the booking form below
+	// runs later, so it draws the calendar of the kept service
+	document.querySelectorAll('form[data-rezervace]').forEach(function (f) {
+		keepValues(f, 'ka-formular-rezervace-' + f.getAttribute('data-rezervace'), /^(service|staff|jmeno|telefon|email|poznamka)$/);
 	});
 	var sent = param('sent', 'odeslano');
 	Array.prototype.map.call(document.querySelectorAll('[data-odeslano]'), function (h) { return h.getAttribute('data-odeslano'); }).concat(sent ? [sent] : []).forEach(function (name) {
@@ -1226,7 +1232,8 @@
 		});
 		form.addEventListener('submit', function (e) {
 			if (!slot.value) { e.preventDefault(); calendar.scrollIntoView({ block: 'center' }); var first = times.querySelector('button') || calendar.querySelector('button:not(:disabled)'); if (first) { first.focus(); } }
-		});
+		}, true); // before keepValues() above, which neither keeps nor delays a form that is not sent
+		syncButton(); // a service kept from a refused booking may need a confirmation
 		filterStaff();
 		setSlot('', '');
 		renderMonth();

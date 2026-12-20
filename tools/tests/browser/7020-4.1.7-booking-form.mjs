@@ -74,5 +74,31 @@ export default async (t) => {
         must(await p.locator('input[name="jmeno"]').isEnabled(), 'the details stay closed although the free times are shown');
       });
     });
+
+    await step('4.1.7 Booking refused because the time was just taken: the service and the details are back, the consent is not, and the calendar is drawn at once', async () => {
+      await visitor({}, async (p) => {
+        const kept = () => p.evaluate(() => sessionStorage.getItem('ka-formular-rezervace-b7020r'));
+        await p.locator('input[name="service"][value="7020"]').check();
+        await fillContact(p);
+        await p.locator('input[name="email"]').press('Enter'); // no time chosen yet: nothing is sent and nothing kept
+        must(await kept() === null && new URL(p.url()).search === '', 'the form without a time was kept or sent');
+        await pickTime(p);
+        const slot = await p.locator('select[name="slot"]').inputValue();
+        sql(`INSERT INTO ka_bookings (service_id, staff_id, starts_at, ends_at, name, email, token_hash, status, created_at)
+          VALUES (7020, 7020, '${slot}:00', DATE_ADD('${slot}:00', INTERVAL 1 HOUR), 'Faster', 'faster@example.com', 'b7020-faster', 'confirmed', NOW())`);
+        await Promise.all([p.waitForURL(/result=obsazeno/, { timeout: 15000 }), p.locator('form[data-rezervace] button[type="submit"]').click()]);
+        await p.locator('.ka-rezervace-mesic').waitFor({ timeout: 5000 }).catch(() => { throw new Error('the calendar of the kept service is not drawn'); });
+        const values = await p.evaluate(() => ['jmeno', 'email', 'telefon', 'poznamka'].map((n) => document.querySelector(`form[data-rezervace] [name="${n}"]`).value)
+          .concat([(document.querySelector('[name="service"]:checked') || {}).value, document.querySelector('[name="souhlas"]').checked]));
+        must(JSON.stringify(values) === JSON.stringify(['Jan Novak', 'jan@example.com', '+420777123456', 'A private note', '7020', false]), `after the refusal the form has ${JSON.stringify(values)}`);
+        must(!/slot|souhlas/.test(await kept()), `the kept values have the time or the consent: ${await kept()}`);
+        if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7020-booking-taken.png`, fullPage: true }); }
+        await pickTime(p);
+        await p.locator('input[name="souhlas"]').check();
+        await p.locator('form[data-rezervace] button[type="submit"]').click();
+        await p.locator('.ka-rezervace-hotovo').waitFor({ timeout: 15000 });
+        must(await kept() === null, 'the details stay in the browser after the booking');
+      });
+    });
   } finally { cleanUp(); }
 };
