@@ -73,15 +73,26 @@ final class Notifications
      * Once a day: enquiries past the configured retention period and unconfirmed subscription sign-ups older than 30 days
      * (GDPR – without consent the address is not kept). Runs regardless of whether the extension is enabled: data from the
      * time when it was enabled is deleted too.
+     *
+     * 4.1.6: a clean-up that failed is marked so ("<time> failed") and runs again in an hour, not in a day.
+     *
+     * @return bool false when it was not its time yet and the last clean-up failed – the caller must not report it as working
      */
-    public static function purgePersonalData(App $app, bool $immediately = false): void
+    public static function purgePersonalData(App $app, bool $immediately = false): bool
     {
         $s = $app->settings();
         if (!$immediately && time() - $s->int('data_cleanup') < 86400) {
-            return;
+            return !str_ends_with($s->get('data_cleanup'), ' failed');
         }
-        $s->set('data_cleanup', (string) time());
-        self::runEach(self::cleanups($app));
+        $s->set('data_cleanup', (string) time()); // before the work: a run the server kills is not repeated by every visit
+        try {
+            self::runEach(self::cleanups($app));
+        } catch (\Throwable $e) {
+            $s->set('data_cleanup', (time() - 86400 + 3600) . ' failed');
+            throw $e;
+        }
+
+        return true;
     }
 
     /**

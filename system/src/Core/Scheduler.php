@@ -85,6 +85,9 @@ final class Scheduler
 
     public const int FAILURES_TO_ALERT = 3;
 
+    /** 4.1.6: what a job returns when its work failed last time and is not due yet – its recorded failure stays (runOne). */
+    private const string SKIPPED = 'failed last time, not due yet';
+
     /** The end of the running run's budget (microtime), null outside run(). */
     private static ?float $end = null;
 
@@ -169,15 +172,18 @@ final class Scheduler
             },
             'cleanup' => function (App $app, string $source): string {
                 // 4.0.11: each step runs even when one before it fails (a failing retention no longer skips the rest); the job still fails
+                $works = true;
                 Notifications::runEach([
-                    fn () => Notifications::purgePersonalData($app, $source === 'cron'), // from cron on every run, on visits once a day
+                    function () use ($app, $source, &$works): void {
+                        $works = Notifications::purgePersonalData($app, $source === 'cron'); // from cron on every run, on visits once a day
+                    },
                     fn () => Events::prune($app->db()),
                     fn () => Firewall::cleanUp($app->db()),
                     fn () => ImportLayout::prune($app->db()), // 3.33 review L4: a rebuilt page is never hashed again
                     fn () => InterruptedUpdate::cleanUp(), // 4.0.4: folders and packages a killed update left more than a day ago
                 ]);
 
-                return 'ok';
+                return $works ? 'ok' : self::SKIPPED;
             },
             'trash' => function (App $app): string {
                 $news = \Kaleta\Admin\Modules\News::emptyTrash($app->db());
@@ -334,6 +340,11 @@ final class Scheduler
         $now = date('Y-m-d H:i:s');
         try {
             $result = mb_substr((string) $job($app, $source), 0, 120);
+            if ($result === self::SKIPPED) {
+                $db->run('UPDATE {jobs} SET last_run = ?, runs = runs + 1 WHERE name = ?', [$now, $name]);
+
+                return $result;
+            }
             $db->run('INSERT INTO {jobs} (name, last_run, last_ok, last_error, failures, runs, duration_ms) VALUES (?, ?, ?, \'\', 0, 1, ?)
                 ON DUPLICATE KEY UPDATE last_run = VALUES(last_run), last_ok = VALUES(last_ok), last_error = \'\', failures = 0, runs = runs + 1, duration_ms = VALUES(duration_ms)',
                 [$name, $now, $now, (int) ((microtime(true) - $start) * 1000)]);

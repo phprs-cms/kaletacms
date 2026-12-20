@@ -287,7 +287,7 @@ final class Settings
         'mail_identity' => 'Sent by {{company}}, {{address}}. {{registration}}', // the sender of a newsletter and a testimonial request (Core\SenderIdentity); {{registration}} = company ID and register entry
         'newsletter_reason' => 'You receive this e-mail because you signed up for news from {{site}} and confirmed it.', // why a newsletter arrived
         'mail_refuse_text' => 'If you do not want e-mails like this from us, tell us here: {{link}}', // the refuse line of a testimonial request
-        'data_cleanup' => '0',         // when the daily cleanup of personal data last ran (Core\Notifications)
+        'data_cleanup' => '0',         // when the daily cleanup of personal data last ran, "… failed" = again in an hour (Core\Notifications)
         'contacts_backfill' => '',     // 3.28 (Core\Contacts::backfill): how far the linking of older enquiries, bookings and subscribers got (JSON of the last ids)
         'default_currency' => '',      // 3.32 (U29, Core\Deals::defaultCurrency): the currency of new deal values; '' = automatic (company country, the deals' most used currency, site language)
         'pipeline_stages' => '',       // 3.31 (Core\Deals::stages): the stages of the pipeline as JSON [{key, label, kind open|won|lost}]; '' = New, Qualified, Proposal, Won, Lost
