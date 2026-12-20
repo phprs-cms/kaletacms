@@ -943,7 +943,7 @@ final class Prices
         $counts = [';' => substr_count($header, ';'), ',' => substr_count($header, ','), "\t" => substr_count($header, "\t")];
         arsort($counts);
         $separator = (string) array_key_first($counts);
-        $names = array_map(fn (string $h): string => strtolower(trim($h, " \t\"'")), str_getcsv($header, $separator, '"', ''));
+        $names = array_map(fn (?string $h): string => strtolower(trim((string) $h, " \t\"'")), str_getcsv($header, $separator, '"', '')); // an empty file: [null]
         if (!in_array('code', $names, true) || !in_array('price', $names, true)) {
             throw new \DomainException(t('The file needs a header with at least the columns code and price (%s).', implode(';', self::CSV_COLUMNS)));
         }

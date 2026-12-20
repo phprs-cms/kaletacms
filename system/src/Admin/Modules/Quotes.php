@@ -580,7 +580,7 @@ final class Quotes extends Module
             return $this->back('Choose a CSV file (at most 5 MB).', 'prices', ['list' => $listId], 'chyba');
         }
         try {
-            $rows = Prices::parseCsv((string) file_get_contents((string) $file['tmp_name']));
+            $rows = Prices::parseCsv(Redirects::toUtf8((string) file_get_contents((string) $file['tmp_name']))); // 4.1.8: Excel saves a Czech CSV in Windows-1250
         } catch (\DomainException $e) {
             return $this->back($e->getMessage(), 'prices', ['list' => $listId], 'chyba');
         }
