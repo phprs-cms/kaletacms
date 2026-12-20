@@ -45,6 +45,15 @@ final class Mail
     /** @var resource|null open SMTP connection */
     private static $connection = null;
 
+    /**
+     * 4.1.8: the error of an attempt in this request that waited for the mail server in vain (SLOW_SECONDS or longer); '' = none.
+     * From then on messages are only queued and the queue is left to the next run of the background jobs – each of them would
+     * wait out the same time limit again, and the visitor with it. A server that refuses at once costs no time and changes nothing.
+     */
+    private static string $silent = '';
+
+    private const int SLOW_SECONDS = 5;
+
     /** 3.40: the most bytes all attachments of one message may have together (a quote's PDF is a few kilobytes). */
     public const int MAX_ATTACHMENTS = 5_000_000;
 
@@ -75,13 +84,18 @@ final class Mail
     {
         // 3.50 L2: $tryNow false (another copy of the same notification already failed in this request) queues the message
         // without trying – it goes after the response (afterResponse) or with the background jobs, never on the visitor's time
-        $tryNow = $tryNow || !$queueOnFailure;
+        // 4.1.8: nor after another message of this request waited for a server that does not answer ($silent)
+        $tryNow = ($tryNow && self::$silent === '') || !$queueOnFailure;
         if ($html === '' && Language::isRtl(Language::code())) {
             $html = self::rightToLeft($text, Language::code()); // a plain message in Arabic reads from the right in every mail client
         }
         $attachments = self::attachments($attachments);
         $ok = $tryNow && self::deliver($siteSettings, $recipient, $subject, $text, $html, $headers, $attachments);
-        $error = $tryNow && !$ok ? self::$error : '';
+        $error = match (true) {
+            $ok => '',
+            $tryNow => self::$error,
+            default => self::$silent,
+        };
         self::$lastId = null;
         try {
             self::$lastId = $siteSettings->db()->insert('posta', [
@@ -314,6 +328,9 @@ final class Mail
         $sent = 0;
         $which = $only === [] ? '' : ' AND idp IN (' . implode(',', array_map('intval', $only)) . ')';
         foreach ($db->all('SELECT * FROM {posta} WHERE odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus <= ?' . $which . ' ORDER BY idp LIMIT ' . max(1, $maxCount), [Clock::now()]) as $z) {
+            if (self::$silent !== '') {
+                break; // 4.1.8: the server does not answer – the others keep their attempts for the next run
+            }
             $body = json_decode((string) $z['telo'], true) ?: [];
             if ((int) ($body['expires'] ?? 0) > 0 && (int) $body['expires'] <= time()) {
                 // 3.41 (N114): the password or invitation link in it no longer works – the body goes, nothing is sent
@@ -452,6 +469,7 @@ final class Mail
         }
 
         if ($siteSettings->get('mail_mode') === 'smtp' && $siteSettings->get('smtp_host') !== '') {
+            $started = hrtime(true);
             try {
                 // hidden recipients are only in the envelope (RCPT TO), never in the message
                 self::smtp($siteSettings, $from, [...$to, ...$bcc], array_merge(['Date: ' . date('r'), 'To: ' . implode(', ', $to), 'Subject: ' . $encodedSubject,
@@ -465,6 +483,9 @@ final class Mail
                 self::$error = $e->getMessage();
                 self::$result['stage'] = self::$stage;
                 self::close();
+                if (hrtime(true) - $started >= self::SLOW_SECONDS * 1_000_000_000) {
+                    self::$silent = self::$error;
+                }
 
                 return false;
             }
