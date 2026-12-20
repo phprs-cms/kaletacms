@@ -81,6 +81,21 @@ final class Heartbeat
     /** 3.29: how many enquiries with a reply the median time to the first reply reads at most. */
     private const int REPLY_SAMPLE = 2000;
 
+    /**
+     * The last failed update of the past 14 days, or null – also when a later try installed it (4.1.6; a pilot whose retry
+     * worked must not hold back the fleet) or the site runs that version by now (uploaded over FTP, which records nothing).
+     */
+    private static function updateProblem(Db $db): ?string
+    {
+        $last = $db->one("SELECT type, created_at, message, data FROM {events} WHERE type IN ('update.rolled_back', 'update.failed', 'update.applied') ORDER BY id DESC LIMIT 1");
+        if ($last === null || $last['type'] === 'update.applied' || strtotime((string) $last['created_at']) <= time() - 14 * 86400) {
+            return null;
+        }
+        $version = (string) (((array) json_decode((string) $last['data'], true))['version'] ?? '');
+
+        return $version !== '' && version_compare($version, KALETA_VERSION, '<=') ? null : mb_substr((string) $last['message'], 0, 200);
+    }
+
     /** @return array<string, mixed> */
     public static function build(App $app): array
     {
@@ -92,7 +107,6 @@ final class Heartbeat
             'detail' => mb_substr(trim(strip_tags((string) $c['info'])), 0, 200)], array_filter($checks, fn (array $c): bool => $c['stav'] !== 'ok')));
         $backup = Backup::listLocal()[0] ?? null; // 3.31.1: the last backup made here, never an uploaded copy (….enc)
         $update = (new Updater($s))->state();
-        $rolledBack = $db->one("SELECT created_at, message FROM {events} WHERE type IN ('update.rolled_back', 'update.failed') ORDER BY id DESC LIMIT 1");
         $pending = self::part(fn (): array => PendingReview::counts($app));
         $audit = [];
         try {
@@ -117,7 +131,7 @@ final class Heartbeat
             'last_backup' => $backup !== null ? (int) $backup['cas'] : null,
             'offsite_backup' => $s->get('remote_backup') !== 'vypnuto',
             'update_available' => $update['nova']['verze'] ?? null,
-            'update_problem' => $rolledBack !== null && strtotime((string) $rolledBack['created_at']) > time() - 14 * 86400 ? mb_substr((string) $rolledBack['message'], 0, 200) : null,
+            'update_problem' => self::updateProblem($db),
             'auto_updates' => $s->bool('auto_updates'),
             'update_channel' => $update['channel'], // 3.8 (D3): latest | stable | custom
             'enquiries_unanswered' => Extensions::isEnabled($s, 'poptavky') ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0') : null,
