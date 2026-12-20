@@ -39,7 +39,7 @@ grep -q 'dlazdice-polozka"><strong>4</strong><span>Skipped\|<strong>4</strong><s
 # the token never lands anywhere: settings, the change log, files under storage/ (the fetched file and the state), the pages shown
 curl -s -o "$WORK/response" -b "$JAR" "$B/admin.php?module=transfer&action=source_progress&file=$JOOMLA_FILE"
 expect "Joomla: the token is in neither ka_nastaveni nor ka_protokol" "$(sq "SELECT CONCAT((SELECT COUNT(*) FROM ka_nastaveni WHERE hodnota LIKE '%jm-secret-token%'), '|', (SELECT COUNT(*) FROM ka_protokol WHERE popis LIKE '%jm-secret-token%' OR akce LIKE '%jm-secret-token%' OR duvod LIKE '%jm-secret-token%'))")" "0|0"
-grep -rq 'jm-secret-token' "$WORK/web/storage" "$WORK/response" && { echo "  CHYBA  Joomla: the token is in a file under storage/ or on a page"; grep -rl 'jm-secret-token' "$WORK/web/storage" "$WORK/response"; ERRORS=$((ERRORS+1)); } || echo "  ok     Joomla: the token is in no file under storage/ and on no page"
+grep -rq 'jm-secret-token' "$WORK/web/storage" "$WORK/response" && { echo "  CHYBA  Joomla: the token is in a file under storage/ or on a page"; grep -rl 'jm-secret-token' "$WORK/web/storage" "$WORK/response" || true; ERRORS=$((ERRORS+1)); } || echo "  ok     Joomla: the token is in no file under storage/ and on no page"
 # Drupal: wrong credentials → 401; signed in, the unpublished node comes too; the tags endpoint is missing and skipped
 DRUPAL_FILE=drupal-127-0-0-1.json
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=transfer&action=source_fetch" -d "_csrf=$TOKEN" -d system=drupal -d "adresa=$FAKE/" -d token=drupal:wrong-pass -d 'kroky[]=pages' -d 'kroky[]=tags'

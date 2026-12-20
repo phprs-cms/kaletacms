@@ -245,7 +245,7 @@ sq "INSERT INTO ka_nastaveni VALUES ('auto_updates', '1') ON DUPLICATE KEY UPDAT
   UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_cache', 'update_attempt');
   UPDATE ka_jobs SET last_run = NULL WHERE name = 'updates'" > /dev/null
 curl -s -o "$WORK/tasks.txt" "$B/ulohy?token=testtoken123"
-[ ! -f "$WORK/web/image/test-aktualizace.txt" ] && grep -q "updates: failed ${UPD_V9}" "$WORK/tasks.txt" && echo "  ok     3.3.2: a security flag the signed package does not carry stops the automatic installation" || { echo "  CHYBA  automatic installation on an unverified security flag"; grep updates "$WORK/tasks.txt"; ERRORS=$((ERRORS+1)); }
+[ ! -f "$WORK/web/image/test-aktualizace.txt" ] && grep -q "updates: failed ${UPD_V9}" "$WORK/tasks.txt" && echo "  ok     3.3.2: a security flag the signed package does not carry stops the automatic installation" || { echo "  CHYBA  automatic installation on an unverified security flag"; grep updates "$WORK/tasks.txt" || true; ERRORS=$((ERRORS+1)); }
 expect "3.31.2 N103: a failed automatic installation says which try it was and waits an hour for the next" "$(grep -o 'updates: [^,]*' "$WORK/tasks.txt" | head -1)|$(s3312_shape)" "updates: failed ${UPD_V9} (try 1 of 3)|${UPD_V9}|1|1h"
 # 3.31.2 (pre-release review): the next try is due, but another installation holds the update lock – no pre-update backup,
 # and the try is postponed by 10 minutes (the tries so far stay), so the requests in between neither back up nor try again

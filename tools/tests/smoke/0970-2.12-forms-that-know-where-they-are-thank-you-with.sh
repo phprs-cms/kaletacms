@@ -19,4 +19,4 @@ expect "MCP: list_enquiries has about" "$(mcp_value 0 about)" "Koupelny F7"
 # the thank-you in place of the form: the steps as a list, by when the reply comes (counted in working hours) and who replies
 check "next steps: the thank-you lists the steps" 200 "/koupelny-f7?form=$FORM_ELEMENT&result=ok" '<ol class="ka-kroky"><li>Zavoláme vám</li><li>Přijedeme na zaměření</li></ol>'
 grep -q 'class="ka-kroky-termin">Odpovíme .* do [0-9]*:[0-9][0-9]\.</p>' "$WORK/response" && grep -q '<p class="ka-kroky-kdo">Jana z kanceláře vám odpoví.</p>' "$WORK/response" \
-  && echo "  ok     next steps: the thank-you says by when and who replies" || { echo "  CHYBA  thank-you deadline or who replies"; grep -o 'ka-formular-hotovo.\{0,400\}' "$WORK/response" | head -c 500; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     next steps: the thank-you says by when and who replies" || { echo "  CHYBA  thank-you deadline or who replies"; grep -o 'ka-formular-hotovo.\{0,255\}' "$WORK/response" | head -c 500 || true; ERRORS=$((ERRORS+1)); }

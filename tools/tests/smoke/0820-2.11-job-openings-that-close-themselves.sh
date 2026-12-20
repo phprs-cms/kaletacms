@@ -10,7 +10,7 @@ mcp save_collection_item "{\"collection\":\"volna-mista\",\"name\":\"Truhlář\"
 curl -s -o "$WORK/job.html" "$B/volna-mista/truhlar"
 grep -qF '"@type":"JobPosting"' "$WORK/job.html" && grep -qF "\"validThrough\":\"$JOB_TOMORROW\"" "$WORK/job.html" && grep -qF '"employmentType":"FULL_TIME"' "$WORK/job.html" && grep -qF '"addressLocality":"Brno","addressCountry":"CZ"' "$WORK/job.html" \
   && grep -qF '"baseSalary":{"@type":"MonetaryAmount","currency":"CZK","value":{"@type":"QuantitativeValue","minValue":35000,"maxValue":45000,"unitText":"MONTH"}}' "$WORK/job.html" && grep -qF '"hiringOrganization":{"@type":"Organization","name":"' "$WORK/job.html" \
-  && echo "  ok     jobs: the item page carries a JobPosting with validThrough, the company, the place and the salary" || { echo "  CHYBA  JobPosting on the item page"; grep -o '"@type":"JobPosting".*' "$WORK/job.html" | head -c 700; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     jobs: the item page carries a JobPosting with validThrough, the company, the place and the salary" || { echo "  CHYBA  JobPosting on the item page"; grep -o '"@type":"JobPosting".*' "$WORK/job.html" | head -c 700 || true; ERRORS=$((ERRORS+1)); }
 grep -q 'name="p3" type="file"' "$WORK/job.html" && grep -qF 'type="hidden" name="p6" value="Truhlář"' "$WORK/job.html" && grep -q 'enctype="multipart/form-data"' "$WORK/job.html" \
   && echo "  ok     jobs: the application form has a CV field and carries the job name in a hidden field" || { echo "  CHYBA  application form on the item page"; ERRORS=$((ERRORS+1)); }
 JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis)

@@ -20,7 +20,7 @@ curl -s -o "$WORK/tasks.txt" "$B/ulohy?token=testtoken123"
 sq "UPDATE ka_jobs SET last_run = NULL WHERE name = 'report_archive'" > /dev/null
 curl -s -o "$WORK/tasks2.txt" "$B/ulohy?token=testtoken123"
 grep -q "report_archive: stored $LAST_MONTH, removed 1" "$WORK/tasks.txt" && grep -q "report_archive: stored already" "$WORK/tasks2.txt" \
-  && echo "  ok     the job stores the previous month once with the e-mail off, and removes months older than 24" || { echo "  CHYBA  3.16 report_archive job"; grep report_archive "$WORK/tasks.txt" "$WORK/tasks2.txt"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     the job stores the previous month once with the e-mail off, and removes months older than 24" || { echo "  CHYBA  3.16 report_archive job"; grep report_archive "$WORK/tasks.txt" "$WORK/tasks2.txt" || true; ERRORS=$((ERRORS+1)); }
 expect "the archive: one row for last month, none for 2001" "$(sq "SELECT CONCAT(SUM(month = '$LAST_MONTH'), '|', SUM(month = '2001-01'), '|', MAX(schema_version)) FROM ka_monthly_reports")" "1|0|1"
 expect "the stored JSON: the request, the update, the firewall and the sign-in counts, the areas – and no \"@\" anywhere" \
   "$(sq "SELECT CONCAT(data LIKE '%Opening hours 316%', data LIKE '%\"from\":\"3.15.4\"%', data LIKE '%\"probe\":2%', data LIKE '%\"failed_sign_ins\":1%', data LIKE '%\"collections\":{\"people\":0,\"claude\":1}%', LOCATE('@', data) = 0) FROM ka_monthly_reports WHERE month = '$LAST_MONTH'")" "111111"
@@ -35,7 +35,7 @@ grep -q 'size: A4' "$WORK/response" && grep -q 'counter(pages)' "$WORK/response"
   && grep -qi "content-security-policy: default-src 'none'" "$WORK/headers" && echo "  ok     the printable page: A4, page numbers, the Print button, its own CSP, nothing personal" || { echo "  CHYBA  3.16 report_view"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR" -D "$WORK/headers" -o "$WORK/response" "$B/admin.php?module=settings&action=report_download&month=$LAST_MONTH"
 grep -qi "content-disposition: attachment; filename=\"website-report-[a-z0-9.-]*-$LAST_MONTH.html\"" "$WORK/headers" && grep -q '<h1>' "$WORK/response" && ! grep -q '<script' "$WORK/response" \
-  && echo "  ok     download: the same page as an HTML file, without the script" || { echo "  CHYBA  3.16 report_download"; grep -i disposition "$WORK/headers"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     download: the same page as an HTML file, without the script" || { echo "  CHYBA  3.16 report_download"; grep -i disposition "$WORK/headers" || true; ERRORS=$((ERRORS+1)); }
 check "a month that is not archived: 404" 404 "/admin.php?module=settings&action=report_view&month=1999-01"
 # N3261-3: the counters of the daily checks move on after the month – a rebuild keeps the runs counted when it was archived
 RUNS3261=$(sq "SELECT JSON_EXTRACT(data, '\$.care.job_runs') FROM ka_monthly_reports WHERE month = '$LAST_MONTH'")

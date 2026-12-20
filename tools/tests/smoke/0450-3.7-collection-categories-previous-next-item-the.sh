@@ -172,7 +172,7 @@ sq "DELETE FROM ka_poptavky WHERE prvek IN ('f37item', 'f37cat')" > /dev/null; m
 mcp save_build '{"collection":"produkty","publish":true,"build":{"v":1,"children":[{"type":"section","children":[{"type":"heading","tag":"h1","content":{"text":"{{nazev}}"}},{"type":"previous_next","content":{"previous_label":"Předchozí produkt","thumbnails":true}}]}]}}' > /dev/null
 check "3.7: Previous / next item on an item page" 200 /produkty/pas-02 'aria-label="Předchozí a další položka"'
 grep -q '<a class="ka-pd-predchozi" href="/produkty/pas-01" rel="prev">' "$WORK/response" && grep -q '<a class="ka-pd-dalsi" href="/produkty/pas-03" rel="next">' "$WORK/response" && grep -q 'Předchozí produkt' "$WORK/response" \
-  && echo "  ok     3.7: the neighbours in the collection order, the own label" || { echo "  CHYBA  3.7 previous / next"; grep -o '<nav class="ka-predchozi-dalsi.\{0,400\}' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.7: the neighbours in the collection order, the own label" || { echo "  CHYBA  3.7 previous / next"; grep -o '<nav class="ka-predchozi-dalsi.\{0,255\}' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 check "3.7: previous / next stays within the item's category (not the next item of the collection)" 200 /produkty/pas-13 '<a class="ka-pd-dalsi" href="/produkty/madla" rel="next">'
 check "3.7: the first item of a category has no previous one" 200 /produkty/pas-01 'rel="next"'
 grep -q 'rel="prev"' "$WORK/response" && { echo "  CHYBA  3.7 a previous item outside the category"; ERRORS=$((ERRORS+1)); } || echo "  ok     3.7: no previous link before the first item of the category"

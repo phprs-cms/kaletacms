@@ -11,7 +11,7 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=pages&acti
 L311=$(sq "SELECT ids FROM ka_stranky WHERE titulek = 'Prodejní stránka 311'")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages&action=builder&id=$L311"
 contains -q '"vzory":\[{"id":"[a-z0-9]*","zprava":"Na stránce je pořád ukázkový obsah z úvodního webu (ukázkové reference: 2, zástupná čísla: 2, ukázkové texty: ' "$WORK/response" \
-  && echo "  ok     3.11 UX310-1: the builder of a template page lists its sample content for the pre-publish check" || { echo "  CHYBA  3.11: sample content in the builder data"; grep -o '"vzory":[^]]*' "$WORK/response" | head -c 400; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.11 UX310-1: the builder of a template page lists its sample content for the pre-publish check" || { echo "  CHYBA  3.11: sample content in the builder data"; grep -o '"vzory":[^]]*' "$WORK/response" | head -c 400 || true; ERRORS=$((ERRORS+1)); }
 mcp publish_build "{\"id\":$L311}" > "$WORK/response"; mcp_text
 contains -q 'This page still has sample content from the starter site' "$WORK/text" \
   && echo "  ok     3.11 UX310-1: MCP publish_build reports the sample content first in its check" || { echo "  CHYBA  3.11: publish_build check"; head -c 500 "$WORK/text"; ERRORS=$((ERRORS+1)); }
@@ -50,11 +50,11 @@ PLANS311=$(cd "$WORK/web" && php -r 'require "system/bootstrap.php"; Kaleta\Core
 mcp create_page "{\"title\":\"Plány 311\",\"slug\":\"$PLANS311\",\"content\":\"<p>Naše plány</p>\"}" > /dev/null
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=collections&action=preset" -d "_csrf=$TOKEN" -d preset=plans
 contains -q "Vytvořeno. Stránka „Plány 311“ už používá adresu /$PLANS311, takže stránka s výpisem nevznikla" "$WORK/response" && ! contains -q 'se skrytou stránkou, která ji vypisuje' "$WORK/response" \
-  && echo "  ok     3.11 UX310-5: a preset whose address is a page says no list page was added, and which page has it" || { echo "  CHYBA  3.11: preset message with a taken address"; grep -o 'class="hlaska[^>]*>[^<]*' "$WORK/response" | head -3; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.11 UX310-5: a preset whose address is a page says no list page was added, and which page has it" || { echo "  CHYBA  3.11: preset message with a taken address"; grep -o 'class="hlaska[^>]*>[^<]*' "$WORK/response" | head -3 || true || true; ERRORS=$((ERRORS+1)); }
 N_C3_LOG=$(sq "SELECT COALESCE(MAX(idp), 0) FROM ka_protokol")
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" -X POST "$B/admin.php?module=collections&action=preset" -d "_csrf=$TOKEN" -d preset=plans
 expect "3.23.1 (N-C3): a ready-made collection is one change-log row in Collections (its list page has its own in Pages)" "$(sq "SELECT GROUP_CONCAT(CONCAT(akce, ' ', popis)) FROM ka_protokol WHERE idp > $N_C3_LOG AND modul = 'collections'")" "preset plans: $PLANS311-2"
 contains -q "Vytvořeno, i se skrytou stránkou /$PLANS311-2, která ji vypisuje" "$WORK/response" && expect "3.11 UX310-5: the second one gets a free address and its hidden list page" "$(sq "SELECT zobrazit FROM ka_stranky WHERE seo_link = '$PLANS311-2'")" "0" \
-  || { echo "  CHYBA  3.11: preset message with its list page"; grep -o 'class="hlaska[^>]*>[^<]*' "$WORK/response" | head -3; ERRORS=$((ERRORS+1)); }
+  || { echo "  CHYBA  3.11: preset message with its list page"; grep -o 'class="hlaska[^>]*>[^<]*' "$WORK/response" | head -3 || true || true; ERRORS=$((ERRORS+1)); }
 # UX310-30: a mistyped section is "does not exist", not "no access"
 check "3.11 UX310-30: an unknown admin section is a 404" 404 "/admin.php?module=claude" "Tato stránka neexistuje."

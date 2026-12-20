@@ -20,11 +20,11 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=addons&act
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=addons&action=toggle" -d "_csrf=$TOKEN" -d slug=broken -d on=1 -d trust=1
 mcp vytvor_stranku '{"titulek":"Addon page","adresa":"addon-page","text":"<p>{{ext.hello.greeting name=\"Jana\"}}</p>","zobrazit":true}' > /dev/null
 curl -s -o "$WORK/response" "$B/addon-page"
-contains -q 'Hello, Jana!' "$WORK/response" && contains -q '<!-- hello add-on -->' "$WORK/response" && echo "  ok     add-ons: a token in a page and a footer filter" || { echo "  CHYBA  add-on token/filter"; grep -o '{{ext[^}]*}}' "$WORK/response" | head -3; ERRORS=$((ERRORS+1)); }
+contains -q 'Hello, Jana!' "$WORK/response" && contains -q '<!-- hello add-on -->' "$WORK/response" && echo "  ok     add-ons: a token in a page and a footer filter" || { echo "  CHYBA  add-on token/filter"; grep -o '{{ext[^}]*}}' "$WORK/response" | head -3 || true; ERRORS=$((ERRORS+1)); }
 # 3.3.2 (N38): a token in what a visitor sent (the search query) is never run – with or without attributes
 curl -s -G -o "$WORK/response" "$B/hledani" --data-urlencode 'q={{ext.hello.greeting name="Mallory"}}'
 curl -s -G -o "$WORK/response2" "$B/hledani" --data-urlencode 'q={{ext.hello.greeting}}'
-! contains -q 'hello-greeting' "$WORK/response" && ! contains -q 'hello-greeting' "$WORK/response2" && contains -q 'ext.hello.greeting name=&quot;Mallory&quot;' "$WORK/response" && echo "  ok     add-ons: a token in the search query is not run" || { echo "  CHYBA  add-on token ve vyhledávání"; grep -o '<input type="search"[^>]*>' "$WORK/response" "$WORK/response2" | head -2; ERRORS=$((ERRORS+1)); }
+! contains -q 'hello-greeting' "$WORK/response" && ! contains -q 'hello-greeting' "$WORK/response2" && contains -q 'ext.hello.greeting name=&quot;Mallory&quot;' "$WORK/response" && echo "  ok     add-ons: a token in the search query is not run" || { echo "  CHYBA  add-on token ve vyhledávání"; grep -o '<input type="search"[^>]*>' "$WORK/response" "$WORK/response2" | head -2 || true; ERRORS=$((ERRORS+1)); }
 expect "add-ons: a broken add-on is switched off at once and its error kept" "$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'addons_enabled'")|$(sq "SELECT hodnota LIKE '%deliberately broken%' FROM ka_nastaveni WHERE promenna = 'addons_error.broken'")" "hello|1"
 check "add-ons: the error shows in Add-ons" 200 "/admin.php?module=addons" "deliberately broken"
 # 3.19.1 (N87): the change log says which add-on went on, and which way

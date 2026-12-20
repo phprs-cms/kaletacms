@@ -471,11 +471,11 @@ if [ "${FAIL_MIGRATION:-0}" = 1 ]; then
   echo "== 3.59 (NEW-3): a migration that fails rolls the update back"
   grep -qF 'Na webu se nic nezměnilo.' "$WORK/response" && grep -qF 'kaleta_deliberate_failure' "$WORK/response" \
     && echo "  ok     the admin names the failure and says nothing has changed on the site" \
-    || { echo "  CHYBA  the message after the failed update:"; sed 's/<[^>]*>//g' "$WORK/response" | grep -i -m3 'aktualiz'; ERRORS=$((ERRORS+1)); }
+    || { echo "  CHYBA  the message after the failed update:"; sed 's/<[^>]*>//g' "$WORK/response" | grep -i -m3 'aktualiz' || true; ERRORS=$((ERRORS+1)); }
   expect "the site stays on $FROM_VERSION" "$(site_version)" "$FROM_VERSION"
   site_files > "$WORK/files-after.txt"
   if cmp -s "$WORK/files-before.txt" "$WORK/files-after.txt"; then echo "  ok     every file outside storage/ and media/ is byte-equal to before the update ($(wc -l < "$WORK/files-after.txt" | tr -d ' ') files)"
-  else echo "  CHYBA  files changed by the rolled-back update:"; diff "$WORK/files-before.txt" "$WORK/files-after.txt" | head -10; ERRORS=$((ERRORS+1)); fi
+  else echo "  CHYBA  files changed by the rolled-back update:"; diff "$WORK/files-before.txt" "$WORK/files-after.txt" | head -10 || true; ERRORS=$((ERRORS+1)); fi
   TREE_DB=$(sed -n "s/.*KALETA_DB_VERSION = \([0-9]*\).*/\1/p" "$ROOT/system/bootstrap.php")
   if [ "${FROM_DB:-0}" = "$TREE_DB" ]; then
     expect "the database: the same structure, migration state and content as before the update" "$(db_shape)|$(db_state)|$(db_content)" "$SHAPE_BEFORE|$STATE_BEFORE|$CONTENT_BEFORE"
@@ -552,7 +552,7 @@ if [ "$MAJOR" = 1 ]; then
   expect "NEW-5: cron with its code runs" "$(curl -s -o /dev/null -w '%{http_code}' "$B/ulohy?token=$TASKS_TOKEN")|$(curl -s -o /dev/null -w '%{http_code}' "$B/tasks?token=$TASKS_TOKEN")" "200|200"
   sitemap_urls > "$WORK/sitemap-after.txt"
   if [ -s "$WORK/sitemap-before.txt" ] && cmp -s "$WORK/sitemap-before.txt" "$WORK/sitemap-after.txt"; then echo "  ok     NEW-5: the sitemap lists the same $(wc -l < "$WORK/sitemap-after.txt" | tr -d ' ') addresses"
-  else echo "  CHYBA  NEW-5: the sitemap changed:"; diff "$WORK/sitemap-before.txt" "$WORK/sitemap-after.txt" | head -10; ERRORS=$((ERRORS+1)); fi
+  else echo "  CHYBA  NEW-5: the sitemap changed:"; diff "$WORK/sitemap-before.txt" "$WORK/sitemap-after.txt" | head -10 || true; ERRORS=$((ERRORS+1)); fi
   curl -s -o /dev/null -X POST "$B$NL_PATH" -d 'List-Unsubscribe=One-Click'
   expect "NEW-5: the one-click unsubscribe of the frozen link removes the subscriber and counts it for its newsletter" \
     "$(sql "SELECT CONCAT((SELECT COUNT(*) FROM ka_odberatele WHERE email = 'nl-upd@example.com'), '|', (SELECT unsubscribed_count FROM ka_newsletters WHERE id = $NL_ID))")" "0|1"
@@ -716,7 +716,7 @@ if [ -z "${PACKAGE:-}" ] && [ "$MAJOR" != 1 ]; then
     UPDATE ka_nastaveni SET hodnota = '' WHERE promenna IN ('update_cache', 'update_major_cache', 'update_attempt'); UPDATE ka_jobs SET last_run = NULL WHERE name = 'updates'"
   curl -s -o "$WORK/tasks.txt" "$B/ulohy?token=update-test-token"
   grep -qF "KALETA_VERSION = '$NEW_VERSION'" "$WORK/web/system/bootstrap.php" && [ "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'update_attempt'")" = "" ] \
-    && echo "  ok     the background job does not install Kaleta $NEXT_MAJOR (marked security, automatic updates on)" || { echo "  CHYBA  the background job touched Kaleta $NEXT_MAJOR"; grep updates "$WORK/tasks.txt"; ERRORS=$((ERRORS+1)); }
+    && echo "  ok     the background job does not install Kaleta $NEXT_MAJOR (marked security, automatic updates on)" || { echo "  CHYBA  the background job touched Kaleta $NEXT_MAJOR"; grep updates "$WORK/tasks.txt" || true; ERRORS=$((ERRORS+1)); }
   check "Backups and updates after the update" "/admin.php?module=settings&tab=backups"
   grep -q 'id="major-update"' "$WORK/response" && grep -qF "Kaleta $NEXT_MAJOR" "$WORK/response" && echo "  ok     the updated site shows Kaleta $NEXT_MAJOR on its own, to install by hand" || { echo "  CHYBA  the updated site does not show Kaleta $NEXT_MAJOR"; "${MYSQL[@]}" "$DB_NAME" -N -e "SELECT promenna, LEFT(hodnota, 300) FROM ka_nastaveni WHERE promenna IN ('update_major_cache', 'update_url', 'update_channel')"; ERRORS=$((ERRORS+1)); }
 fi

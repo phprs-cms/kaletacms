@@ -10,7 +10,7 @@ mkdir -p "$WORK/web333/media" "$WORK/web333/storage/log" "$WORK/web333/storage/c
 # the installer offers the empty site for a move, and says what it holds
 s3_install move
 grep -q 'Web je připravený na stěhování' "$WORK/install333.html" && grep -q 'Pokračovat importem' "$WORK/install333.html" \
-  && echo "  ok     3.33 M2: the installer's empty site for a move ends with the next step – the import" || { echo "  CHYBA  3.33 M2: install with web=move"; sed 's/<[^>]*>//g' "$WORK/install333.html" | grep -v '^\s*$' | head -10; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.33 M2: the installer's empty site for a move ends with the next step – the import" || { echo "  CHYBA  3.33 M2: install with web=move"; sed 's/<[^>]*>//g' "$WORK/install333.html" | grep -v '^\s*$' | head -10 || true; ERRORS=$((ERRORS+1)); }
 expect "3.33 M2: an empty install holds only the Home placeholder (shown, the home page) and the hidden privacy policy – no news, no category" \
   "$(s3q "SELECT CONCAT((SELECT GROUP_CONCAT(CONCAT(seo_link, ':', zobrazit) ORDER BY ids) FROM ka_stranky), '|', (SELECT COUNT(*) FROM ka_novinky), '|', (SELECT COUNT(*) FROM ka_kategorie), '|', (SELECT hodnota FROM ka_nastaveni WHERE promenna = 'home_page') = (SELECT MIN(ids) FROM ka_stranky))")" \
   "uvod:1,zasady-ochrany-osobnich-udaju:0|0|0|1"

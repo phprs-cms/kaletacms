@@ -5,11 +5,11 @@ mcp create_page '{"title":"Sklad S5220","slug":"sklad-s5220","content":"<p>Úvod
 mcp save_build "{\"id\":${S5220_PAGE:-0},\"build\":$s5220_build}" > /dev/null
 mcp get_build "{\"id\":${S5220_PAGE:-0}}" > "$WORK/response"; mcp_text
 contains -q 'Sklad v&nbsp;<mark>Praze</mark>' "$WORK/text" && contains -q '<p>Balíky do 10&nbsp;kg.  Další </p>' "$WORK/text" \
-  && echo "  ok     3.56 B: get_build returns v&nbsp;Praze and 10&nbsp;kg, the debris became spaces" || { echo "  CHYBA  3.56 B: get_build after save_build"; grep -o 'Sklad v[^"]*\|Balíky[^"]*' "$WORK/text" | head -3; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.56 B: get_build returns v&nbsp;Praze and 10&nbsp;kg, the debris became spaces" || { echo "  CHYBA  3.56 B: get_build after save_build"; grep -o 'Sklad v[^"]*\|Balíky[^"]*' "$WORK/text" | head -3 || true; ERRORS=$((ERRORS+1)); }
 mcp publish_build "{\"id\":${S5220_PAGE:-0}}" > /dev/null
 curl -s -o "$WORK/page.html" "$B/sklad-s5220"
 contains -q 'Sklad v&nbsp;<mark>Praze</mark>' "$WORK/page.html" && contains -q 'Balíky do 10&nbsp;kg.' "$WORK/page.html" \
-  && echo "  ok     3.56 B: the published page carries v&nbsp;Praze and 10&nbsp;kg" || { echo "  CHYBA  3.56 B: the page lost a no-break space"; grep -o 'Sklad v[^<]*<mark>\|Balíky[^<]*' "$WORK/page.html" | head -3; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.56 B: the published page carries v&nbsp;Praze and 10&nbsp;kg" || { echo "  CHYBA  3.56 B: the page lost a no-break space"; grep -o 'Sklad v[^<]*<mark>\|Balíky[^<]*' "$WORK/page.html" | head -3 || true; ERRORS=$((ERRORS+1)); }
 # a second save of what get_build returned (the published build) gives the same draft
 S5220_FIRST=$(sq "SELECT stavba FROM ka_stranky WHERE ids = ${S5220_PAGE:-0}")
 mcp get_build "{\"id\":${S5220_PAGE:-0}}" > "$WORK/response"

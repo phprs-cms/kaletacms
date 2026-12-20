@@ -15,7 +15,7 @@ grep -q 'Claude není k tomuto webu připojený. Požadavek uložený teď počk
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=save" -d "_csrf=$(csrf)" -d quick=1 -d from=dashboard -d "text=Zkouška 318 bez připojení."
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 grep -q 'class="hlaska hlaska-varovani" role="status">Uloženo jako požadavek č. [0-9]* – počká, dokud někdo Clauda k webu nepřipojí.' "$WORK/response" \
-  && echo "  ok     3.18: saving a request flashes that it waits" || { echo "  CHYBA  3.18: flash without a connection"; grep -o 'hlaska-[a-z]*" role="status">[^<]*' "$WORK/response" | head -3; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.18: saving a request flashes that it waits" || { echo "  CHYBA  3.18: flash without a connection"; grep -o 'hlaska-[a-z]*" role="status">[^<]*' "$WORK/response" | head -3 || true; ERRORS=$((ERRORS+1)); }
 check "3.18: the Requests list has the status line" 200 "/admin.php?module=requests" 'class="hlaska hlaska-varovani claude-upozorneni requests-stav"'
 tr -d '\n\t' < "$WORK/response" | grep -q '<tr class="ceka-dlouho"><td><a href="[^"]*"><strong>Čeká 318</strong></a> <span class="stitek stitek-chyba">čeká déle než 48 hodin</span>' \
   && echo "  ok     3.18: a new request waiting over 48 hours is highlighted while Claude is not connected" || { echo "  CHYBA  3.18: the overdue request is not highlighted"; ERRORS=$((ERRORS+1)); }

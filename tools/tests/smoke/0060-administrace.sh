@@ -14,7 +14,7 @@ check "3.11 UX310-1: the site audit names the sample content of the starter page
 # 3.23 (C17): the client questions are rows of the one hand-over checklist, marked "for a client" (five of them), with its progress
 grep -q 'ukázkové reference: ' "$WORK/response" && grep -q '<h2 id="predani-nadpis">Předání klientovi <span class="stitek">hotovo [0-9]* z [0-9]*</span></h2>' "$WORK/response" \
   && [ "$(grep -c '<span class="stitek">pro klienta</span>' "$WORK/response")" = 5 ] && grep -q 'data-predani-radek="client_account"><span aria-hidden="true">!</span>' "$WORK/response" \
-  && echo "  ok     3.11 UX310-1/20, 3.23 C17: the home page has sample testimonials; the client questions are marked rows of the hand-over checklist" || { echo "  CHYBA  3.11: the audit of a fresh starter site"; sed 's/<[^>]*>/ /g' "$WORK/response" | grep -i 'ukázk\|klient' | head -5; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.11 UX310-1/20, 3.23 C17: the home page has sample testimonials; the client questions are marked rows of the hand-over checklist" || { echo "  CHYBA  3.11: the audit of a fresh starter site"; sed 's/<[^>]*>/ /g' "$WORK/response" | grep -i 'ukázk\|klient' | head -5 || true; ERRORS=$((ERRORS+1)); }
 # 3.5 (UXA-07, UXA-20): until a Claude connection has ever called the site, the dashboard leads with "Connect Claude" (the
 # address with Copy, the HTTPS warning), then First steps, and Ask Claude below
 dash_order() { php -r '$h = (string) file_get_contents($argv[1]); $p = array_map(fn (string $n) => strpos($h, $n), [$argv[2], $argv[3], $argv[4]]); echo in_array(false, $p, true) ? "missing" : ($p[0] < $p[1] && $p[1] < $p[2] ? "ok" : "order");' -- "$WORK/response" "$@"; }
@@ -160,7 +160,7 @@ sq "UPDATE ka_nastaveni SET hodnota = '' WHERE promenna = 'agency_name'" > /dev/
 # an old link to a field that moved goes on to its tab (image/admin.js reads the map the General tab carries)
 check "3.23: General carries where the moved fields went" 200 "/admin.php?module=settings&tab=general" 'data-pole-jinde="'
 grep -q '&quot;additional_languages&quot;:&quot;/admin.php?module=settings&amp;tab=languages&quot;' "$WORK/response" && grep -q '&quot;require_2fa&quot;:&quot;/admin.php?module=settings&amp;tab=security&quot;' "$WORK/response" \
-  && echo "  ok     3.23: … additional_languages to Languages, require_2fa to Security" || { echo "  CHYBA  3.23: the map of moved fields"; grep -o 'data-pole-jinde="[^"]*"' "$WORK/response" | head -c 400; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.23: … additional_languages to Languages, require_2fa to Security" || { echo "  CHYBA  3.23: the map of moved fields"; grep -o 'data-pole-jinde="[^"]*"' "$WORK/response" | head -c 400 || true; ERRORS=$((ERRORS+1)); }
 code=$(curl -s -o /dev/null -w '%{http_code}' "$B/en/novinky/vitejte-v-kalete"); expect "novinka jiné jazykové verze přesměruje" "$code" 301
 
 # a failed news item validation must return the form with a message, not error 500

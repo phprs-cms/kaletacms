@@ -29,7 +29,7 @@ ID35=$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT ids FROM ka_stranky WHERE seo_link
 mcp publikuj_stavbu "{\"id\":$ID35}" > /dev/null; "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $ID35"; rm -f "$WORK"/web/storage/cache/stranky/*.html
 curl -s -o "$WORK/response" "$B/obrazky-35"
 grep -q 'alt="Hero35" fetchpriority="high"' "$WORK/response" && grep -q 'alt="Druhy35" loading="lazy"' "$WORK/response" && grep -q 'alt="Treti35" loading="lazy"' "$WORK/response" \
-  && echo "  ok     3.5: the first image of the first section loads at once, the others lazily" || { echo "  CHYBA  3.5: automatic priority of the first image"; grep -o '<img[^>]*>' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.5: the first image of the first section loads at once, the others lazily" || { echo "  CHYBA  3.5: automatic priority of the first image"; grep -o '<img[^>]*>' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_stranky SET stavba = REPLACE(stavba, '\"priorita\":\"\"', '\"priorita\":false') WHERE ids = $ID35"; rm -f "$WORK"/web/storage/cache/stranky/*.html
 curl -s -o "$WORK/response" "$B/obrazky-35"
 grep -q 'alt="Hero35" fetchpriority="high"' "$WORK/response" && echo "  ok     3.5: a build saved before 3.5 (priority false) gets the automatic priority too" || { echo "  CHYBA  3.5: an older build's first image"; ERRORS=$((ERRORS+1)); }
@@ -39,7 +39,7 @@ mcp save_build "{\"id\":$ID35,\"publish\":true,\"build\":$BUILD35}" > /dev/null;
 curl -s -o "$WORK/response" "$B/obrazky-35"
 grep -q 'alt="Hero35" loading="lazy"' "$WORK/response" && grep -q 'alt="Druhy35" fetchpriority="high"' "$WORK/response" && grep -q 'alt="Treti35" loading="lazy"' "$WORK/response" \
   && expect "3.5: Claude chooses the loading in English (lazy, or true from before), stored as '0' and '1'" "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT CONCAT(stavba LIKE '%\"priorita\":\"0\"%', stavba LIKE '%\"priorita\":\"1\"%') FROM ka_stranky WHERE ids = $ID35")" "11" \
-  || { echo "  CHYBA  3.5: an explicit loading setting wins over the automatic one"; grep -o '<img[^>]*>' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+  || { echo "  CHYBA  3.5: an explicit loading setting wins over the automatic one"; grep -o '<img[^>]*>' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 curl -s -o "$WORK/response" "$B/z-html"
 NEWSLETTER_FORM=$(tr '\n' ' ' < "$WORK/response" | grep -o 'class="ka-newsletter".*' | sed 's#</form>.*##')
 NL_SIGNATURE=$(echo "$NEWSLETTER_FORM" | grep -o 'name="as_podpis" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//'); NL_TIME=$(echo "$NEWSLETTER_FORM" | grep -o 'name="as_cas" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')

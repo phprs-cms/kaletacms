@@ -25,7 +25,7 @@ grep -qF "$COLL_LINK><svg" "$WORK/response" && grep -qF '<span>Tým</span>' "$WO
   && echo "  ok     3.18.3: … it leads to the collection's items and the quick search lists it" || { echo "  CHYBA  3.18.3: the collection's menu item or palette entry"; ERRORS=$((ERRORS+1)); }
 check "3.18.3: the menu link opens the items list" 200 "/admin.php?module=collections&action=items&id=$IDK" 'Jana Nováková'
 grep -qF "<li class=\"menu-kolekce aktivni\"><a href=\"/$COLL_LINK aria-current=\"page\">" "$WORK/response" && ! grep -qF 'admin.php?module=collections" aria-current' "$WORK/response" \
-  && echo "  ok     3.18.3: on the items list the collection's item is current, not Collections" || { echo "  CHYBA  3.18.3: aria-current on the items list"; grep -o '<li[^>]*><a href="[^"]*collections[^>]*>' "$WORK/response" | head -5; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.18.3: on the items list the collection's item is current, not Collections" || { echo "  CHYBA  3.18.3: aria-current on the items list"; grep -o '<li[^>]*><a href="[^"]*collections[^>]*>' "$WORK/response" | head -5 || true; ERRORS=$((ERRORS+1)); }
 IDP_JANA=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = $IDK AND nazev = 'Jana Nováková'")
 check "3.18.3: an item of the collection keeps its menu item current" 200 "/admin.php?module=collections&action=item&id=$IDK&item=$IDP_JANA" "class=\"menu-kolekce aktivni\""
 check "3.18.3: the list of collections keeps Collections current" 200 "/admin.php?module=collections" 'admin.php?module=collections" aria-current="page"'
@@ -80,7 +80,7 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=collection
   $(sq "SELECT pole FROM ka_kolekce WHERE idk = $IDK" | php -r '$i = 0; foreach (json_decode(stream_get_contents(STDIN), true) as $f) { foreach (["klic", "popisek", "typ"] as $k) { echo " --data-urlencode pole[$i][$k]=" . escapeshellarg((string) $f[$k]); } $i++; }' | xargs -n2 printf '%s %s ' 2>/dev/null)
 expect "3.19: the settings form saves the chosen icon (and keeps the fields)" "$(sq "SELECT CONCAT(COALESCE(icon, '-'), '|', JSON_LENGTH(pole) > 0) FROM ka_kolekce WHERE idk = $IDK")" "dum|1"
 check "3.19: the menu item of the collection shows its icon" 200 "/admin.php" 'class="menu-kolekce"'
-grep -F "$COLL_LINK" "$WORK/response" | grep -qF "$HOUSE" && echo "  ok     3.19: … the house, not the list icon" || { echo "  CHYBA  3.19: the collection's icon in the menu"; grep -F "$COLL_LINK" "$WORK/response" | head -2; ERRORS=$((ERRORS+1)); }
+grep -F "$COLL_LINK" "$WORK/response" | grep -qF "$HOUSE" && echo "  ok     3.19: … the house, not the list icon" || { echo "  CHYBA  3.19: the collection's icon in the menu"; grep -F "$COLL_LINK" "$WORK/response" | head -2 || true; ERRORS=$((ERRORS+1)); }
 check "3.19: the list of collections shows the icon" 200 "/admin.php?module=collections" 'class="kolekce-nazev"'
 grep -A0 -F "action=items&amp;id=$IDK\"><svg" "$WORK/response" | grep -qF "$HOUSE" && echo "  ok     3.19: … next to the name of the collection" || { echo "  CHYBA  3.19: the icon in the list of collections"; ERRORS=$((ERRORS+1)); }
 check "3.19: the settings show the saved icon checked" 200 "/admin.php?module=collections&action=edit&id=$IDK" 'name="icon" value="dum" checked'
@@ -152,7 +152,7 @@ rm -f "$WORK"/web/storage/cache/stranky/*.html
 curl -s -o "$WORK/response" "$B/en/tym/zdenek"
 grep -q '<h1>Profile: Zdenek Zeman EN</h1>' "$WORK/response" && grep -q 'href="/en/team">Our team</a>' "$WORK/response" && grep -q 'hreflang="cs" href="[^"]*/tym/zdenek"' "$WORK/response" \
   && curl -s "$B/tym/zdenek" | contains 'Profil: Zdenek Zeman<' && curl -s "$B/tym/zdenek" | contains 'hreflang="en" href="[^"]*/en/tym/zdenek"' \
-  && echo "  ok     šablona detailu v jazyce, drobečky přes překlad rozcestníku, hreflang mezi překlady položky" || { echo "  CHYBA  kolekce ve více jazycích"; grep -o '<nav class="ka-drobecky.\{0,300\}' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     šablona detailu v jazyce, drobečky přes překlad rozcestníku, hreflang mezi překlady položky" || { echo "  CHYBA  kolekce ve více jazycích"; grep -o '<nav class="ka-drobecky.\{0,255\}' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 grep -q 'class="logo"[^>]*><img src="/image/kaleta-logo.svg"' "$WORK/response" && ! grep -q 'src="/en/image/' "$WORK/response" && echo "  ok     logo a obrázky šablony na jazykové verzi bez předpony jazyka" || { echo "  CHYBA  adresa loga s předponou jazyka"; ERRORS=$((ERRORS+1)); }
 expect "verze šablony jazyka zvlášť" "$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT COUNT(*) FROM ka_stavba_revize WHERE cast = 'kolekce:$IDK:en'")" 1
 mcp seznam_stranek '{}' | contains 'en\\/team' && echo "  ok     MCP: seznam stránek ukazuje adresu s předponou jazyka" || { echo "  CHYBA  MCP adresa stránky jazykové verze"; ERRORS=$((ERRORS+1)); }

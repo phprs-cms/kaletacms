@@ -9,7 +9,7 @@ contains -q 'screen\\":{\\"on\\":true,\\"seconds\\":7,\\"collections\\":\[\\"pre
   && echo "  ok     MCP: update_settings switches the screen on and reports it without the secret" || { echo "  CHYBA  update_settings screen"; head -c 600 "$WORK/response"; ERRORS=$((ERRORS+1)); }
 check "screen: on with the right secret → 200 with noindex" 200 "/screen/$SCREEN_SECRET" '<meta name="robots" content="noindex, nofollow">'
 grep -q 'obrazovka-slide obrazovka-news' "$WORK/response" && grep -q 'Kurz svařování' "$WORK/response" && ! grep -q 'Kurz loňský' "$WORK/response" && grep -q 'obrazovka-hours' "$WORK/response" && grep -q 'id="obrazovka-hodiny"' "$WORK/response" \
-  && echo "  ok     screen: slides of the news, the upcoming course only, today's opening hours and the clock" || { echo "  CHYBA  screen slides"; grep -o 'obrazovka-[a-z]*' "$WORK/response" | sort | uniq -c; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     screen: slides of the news, the upcoming course only, today's opening hours and the clock" || { echo "  CHYBA  screen slides"; grep -o 'obrazovka-[a-z]*' "$WORK/response" | sort | uniq -c || true; ERRORS=$((ERRORS+1)); }
 grep -q '<noscript><meta http-equiv="refresh" content="7; url=/screen/'"$SCREEN_SECRET"'?s=1">' "$WORK/response" && grep -q 'setInterval(function(){i=(i+1)%n;show(i)},7000)' "$WORK/response" && grep -q -e '--ka-barva-primarni:' "$WORK/response" \
   && echo "  ok     screen: rotates every 7 seconds with the script and by a meta refresh without it, in the site's design tokens" || { echo "  CHYBA  screen rotation"; ERRORS=$((ERRORS+1)); }
 curl -s -D "$WORK/headers" -o /dev/null "$B/screen/$SCREEN_SECRET?s=1"

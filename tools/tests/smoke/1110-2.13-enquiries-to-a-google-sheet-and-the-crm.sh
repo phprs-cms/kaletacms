@@ -37,24 +37,24 @@ grep -q "connectors: delivered 4" "$WORK/tasks.txt" && echo "  ok     enquiries:
 expect "enquiries: delivered rows lose their payload (personal data), no error stays" "$(sq "SELECT CONCAT(SUM(delivered_at IS NOT NULL), '|', SUM(payload IS NULL), '|', SUM(last_error = '')) FROM ka_connector_queue WHERE id > $QID0")" "4|4|4"
 grep -q '"call":"append","sheet":"sheet-test-1","range":"A1","query":{"valueInputOption":"RAW","insertDataOption":"INSERT_ROWS"},"authorization":"Bearer access-1"' "$FAKE_LOGS-sheets.log" \
   && grep -q '"values":\[\["[0-9-]* [0-9:]*","'"$FORM_NAME"'","[^"]*","karel@example.cz","'"$B"'/poptavka-crm","Karel Novák","+420 777 123 456","[^"]*: Chci novou kuchyň."\]\]' "$FAKE_LOGS-sheets.log" \
-  && echo "  ok     enquiries: the sheet got one row – date, form, topic, e-mail, page, name, phone, then the message" || { echo "  CHYBA  sheet row"; grep append "$FAKE_LOGS-sheets.log"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: the sheet got one row – date, form, topic, e-mail, page, name, phone, then the message" || { echo "  CHYBA  sheet row"; grep append "$FAKE_LOGS-sheets.log" || true; ERRORS=$((ERRORS+1)); }
 grep -q '"crm":"hubspot","method":"POST","path":"/crm/v3/objects/contacts/search","authorization":"Bearer hs-token".*"value":"karel@example.cz"' "$FAKE_LOGS-crm.log" \
   && grep -q '"method":"POST","path":"/crm/v3/objects/contacts",.*"properties":{"email":"karel@example.cz","firstname":"Karel","lastname":"Novák","phone":"+420 777 123 456"}' "$FAKE_LOGS-crm.log" \
   && grep -q '"path":"/crm/v3/objects/notes",.*"hs_note_body":"[^"]*Chci novou kuchyň.*"to":{"id":"777"}.*"associationTypeId":202' "$FAKE_LOGS-crm.log" \
-  && echo "  ok     enquiries: HubSpot – the contact searched by e-mail, created with name and phone, the note with the message associated to it" || { echo "  CHYBA  HubSpot calls"; grep hubspot "$FAKE_LOGS-crm.log"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: HubSpot – the contact searched by e-mail, created with name and phone, the note with the message associated to it" || { echo "  CHYBA  HubSpot calls"; grep hubspot "$FAKE_LOGS-crm.log" || true; ERRORS=$((ERRORS+1)); }
 grep -q '"crm":"pipedrive","method":"GET","path":"/api/v1/persons/search","api_token":"pd-token","query":{"term":"karel@example.cz","fields":"email","exact_match":"true","limit":"1"}' "$FAKE_LOGS-crm.log" \
   && grep -q '"path":"/api/v1/persons","api_token":"pd-token".*"name":"Karel Novák","email":\[{"value":"karel@example.cz","primary":true}\],"phone":\[{"value":"+420 777 123 456","primary":true}\]' "$FAKE_LOGS-crm.log" \
   && grep -q '"path":"/api/v1/leads".*"title":"'"$FORM_NAME"'[^"]*","person_id":42' "$FAKE_LOGS-crm.log" && grep -q '"path":"/api/v1/notes".*"lead_id":"lead-uuid-1","person_id":42' "$FAKE_LOGS-crm.log" \
-  && echo "  ok     enquiries: Pipedrive – the token as api_token, the person found or created, the lead titled after the form, the note" || { echo "  CHYBA  Pipedrive calls"; grep pipedrive "$FAKE_LOGS-crm.log"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: Pipedrive – the token as api_token, the person found or created, the lead titled after the form, the note" || { echo "  CHYBA  Pipedrive calls"; grep pipedrive "$FAKE_LOGS-crm.log" || true; ERRORS=$((ERRORS+1)); }
 grep -q '"crm":"raynet","method":"PUT","path":"/api/v2/lead/","user":"user@example.cz","key_ok":true,"instance":"acme-crm".*"topic":"'"$FORM_NAME"'[^"]*","firstName":"Karel","lastName":"Novák","contactInfo":{"email":"karel@example.cz","tel1":"+420 777 123 456"},"notice":"[^"]*Chci novou kuchyň' "$FAKE_LOGS-crm.log" \
-  && echo "  ok     enquiries: Raynet – HTTP Basic with the instance header, the lead with the contact and the message" || { echo "  CHYBA  Raynet call"; grep raynet "$FAKE_LOGS-crm.log"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: Raynet – HTTP Basic with the instance header, the lead with the contact and the message" || { echo "  CHYBA  Raynet call"; grep raynet "$FAKE_LOGS-crm.log" || true; ERRORS=$((ERRORS+1)); }
 expect "enquiries: every CRM call is in the log by its action, never with the content" "$(sq "SELECT CONCAT(COUNT(*), '|', SUM(ok), '|', SUM(action LIKE 'crm.%'), '|', SUM(error LIKE '%karel%' OR error LIKE '%token%')) FROM ka_connector_log WHERE service IN ('hubspot', 'pipedrive', 'raynet')")" "8|8|8|0"
 # a sender the CRM already knows: HubSpot updates the contact, Pipedrive reuses the person
 QID1=$(sq "SELECT MAX(id) FROM ka_connector_queue")
 crm_submit --data-urlencode "p0=Known Person" --data-urlencode p1=known@example.cz -d p2= -d p3=again -d p4=1 > /dev/null; curl -s -o /dev/null "$B/ulohy?token=testtoken123"
 grep -q '"method":"PATCH","path":"/crm/v3/objects/contacts/501"' "$FAKE_LOGS-crm.log" && grep -q '"path":"/crm/v3/objects/notes".*"to":{"id":"501"}' "$FAKE_LOGS-crm.log" \
   && [ "$(grep -c '"path":"/api/v1/persons",' "$FAKE_LOGS-crm.log")" = 1 ] && grep -q '"path":"/api/v1/leads".*"person_id":31' "$FAKE_LOGS-crm.log" \
-  && echo "  ok     enquiries: a known sender – HubSpot updates the contact and notes it, Pipedrive adds the lead to the existing person" || { echo "  CHYBA  known contact"; grep 'known\|501\|person_id' "$FAKE_LOGS-crm.log" | tail -6; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: a known sender – HubSpot updates the contact and notes it, Pipedrive adds the lead to the existing person" || { echo "  CHYBA  known contact"; grep 'known\|501\|person_id' "$FAKE_LOGS-crm.log" | tail -6 || true; ERRORS=$((ERRORS+1)); }
 expect "enquiries: the known sender's deliveries went through" "$(sq "SELECT CONCAT(COUNT(*), '|', SUM(delivered_at IS NOT NULL)) FROM ka_connector_queue WHERE id > $QID1")" "4|4"
 # a job application (an enquiry from a jobs collection, 2.11) is not sent unless the administrator ticks it – and then without the CV
 [ -n "${JOB_ELEMENT:-}" ] || { curl -s -o "$WORK/job.html" "$B/volna-mista/truhlar"; JOB_SOURCE=$(job_field zdroj); JOB_ELEMENT=$(job_field prvek); JOB_TIME=$(job_field as_cas); JOB_SIGNATURE=$(job_field as_podpis); as_backdate "formular|$JOB_SOURCE|$JOB_ELEMENT" JOB_TIME JOB_SIGNATURE; }
@@ -69,7 +69,7 @@ curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=connectors
 submit_application petra@example.cz > /dev/null; curl -s -o /dev/null "$B/ulohy?token=testtoken123"
 expect "enquiries: with the tick only that destination gets the application; the key saved before stays" "$(sq "SELECT CONCAT(COUNT(*), '|', GROUP_CONCAT(action), '|', SUM(delivered_at IS NOT NULL), '|', (SELECT connected_at IS NOT NULL FROM ka_connectors WHERE service = 'raynet')) FROM ka_connector_queue WHERE id > $QID2")" "1|crm.lead|1|1"
 grep -q '"crm":"raynet".*petra@example.cz.*cv.pdf' "$FAKE_LOGS-crm.log" && ! grep -q 'storage/prilohy\|[0-9]\{4\}/[0-9]\{2\}/[a-f0-9]\{24\}\.pdf' "$FAKE_LOGS-crm.log" \
-  && echo "  ok     enquiries: the application reached Raynet with the CV's name only, never the file or its path" || { echo "  CHYBA  application in the CRM"; grep petra "$FAKE_LOGS-crm.log"; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     enquiries: the application reached Raynet with the CV's name only, never the file or its path" || { echo "  CHYBA  application in the CRM"; grep petra "$FAKE_LOGS-crm.log" || true; ERRORS=$((ERRORS+1)); }
 # a CRM that fails: the deliveries wait for a retry with the error, the screen shows it, the retry clears it
 touch "$FAKE_LOGS-crm.fail"; QID3=$(sq "SELECT MAX(id) FROM ka_connector_queue")
 crm_submit -d p0=Failing --data-urlencode p1=fail@example.cz -d p2= -d p3=x -d p4=1 > /dev/null; curl -s -o /dev/null "$B/ulohy?token=testtoken123"

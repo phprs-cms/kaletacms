@@ -20,7 +20,7 @@ expect "3.30: the customer's screen – its sites and the panel of its tasks" \
 expect "3.30: an unknown customer's screen goes back to the customers" "$(curl -s -b "$JAR_CON" -o /dev/null -w '%{http_code}' "$B3/admin.php?module=fleet&action=customer_detail&id=999999")" "302"
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" "$B3/admin.php?module=fleet&action=sites&show=all"
 grep -qF "<td data-popisek=\"Úkoly\" class=\"stred\" data-fleet-tasks><a href=\"/admin.php?module=fleet&amp;action=detail&amp;id=$HOST329#tasks\">1</a></td>" "$WORK/response" \
-  && echo "  ok     3.30: Sites count the open console tasks of each site" || { echo "  CHYBA  3.30: the Tasks column of Sites"; grep -o '<td[^>]*data-fleet-tasks>[^/]*' "$WORK/response" | head -3; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     3.30: Sites count the open console tasks of each site" || { echo "  CHYBA  3.30: the Tasks column of Sites"; grep -o '<td[^>]*data-fleet-tasks>[^/]*' "$WORK/response" | head -3 || true; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" "$B3/admin.php?module=fleet&action=customers"
 grep -qF "action=customer_detail&amp;id=$ACME317#tasks\">1</a>" "$WORK/response" && grep -qF "action=customer_detail&amp;id=$ACME317\"><strong>" "$WORK/response" \
   && echo "  ok     3.30: Customers count the open tasks of each customer and open the customer's screen" || { echo "  CHYBA  3.30: the Tasks column of Customers"; ERRORS=$((ERRORS+1)); }

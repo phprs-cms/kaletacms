@@ -12,7 +12,7 @@ mcp save_collection_item "{\"collection\":\"$DOCS\",\"id\":$DOC,\"values\":{\"su
 expect "documents: a changed file keeps the previous file and its version for good, a save without a file change keeps nothing" "$(sq "SELECT CONCAT(COUNT(*), '|', MAX(file), '|', MAX(version), '|', MAX(replaced_by) LIKE 'Tester%') FROM ka_document_versions WHERE idp = $DOC")" "1|/media/cenik-v1.pdf|1.0|1"
 curl -s -o "$WORK/response" "$B/$DOCS/cenik"
 grep -q "href=\"/$DOCS/cenik/latest\"" "$WORK/response" && grep -q 'cenik-v2.pdf)' "$WORK/response" && grep -q 'href="/media/cenik-v1.pdf">cenik-v1.pdf · Verze 1.0</a>' "$WORK/response" && grep -q 'Předchozí verze' "$WORK/response" \
-  && echo "  ok     documents: the item page downloads through the stable address and lists the previous version with its number" || { echo "  CHYBA  stránka dokumentu"; grep -o 'ka-dokument-verze.*</ul>' "$WORK/response" | head -c 400; ERRORS=$((ERRORS+1)); }
+  && echo "  ok     documents: the item page downloads through the stable address and lists the previous version with its number" || { echo "  CHYBA  stránka dokumentu"; grep -o 'ka-dokument-verze.*</ul>' "$WORK/response" | head -c 400 || true; ERRORS=$((ERRORS+1)); }
 expect "documents: /…/latest answers 302 to the current file" "$(curl -s -A 'Mozilla/5.0 test' -o /dev/null -w '%{http_code} %{redirect_url}' "$B/$DOCS/cenik/latest")" "302 $B/media/cenik-v2.pdf"
 curl -s -A 'Mozilla/5.0 test' -o /dev/null -D "$WORK/headers" "$B/$DOCS/cenik/latest"
 grep -qi '^Cache-Control: no-store' "$WORK/headers" && echo "  ok     documents: the redirect to the file is never cached" || { echo "  CHYBA  latest Cache-Control"; cat "$WORK/headers"; ERRORS=$((ERRORS+1)); }

@@ -11,7 +11,7 @@ grep -q 'class="ka-oznameni-hodiny"' "$WORK/response" && grep -q 'Inventura' "$W
 grep -q '"specialOpeningHoursSpecification"' "$WORK/response" && echo "  ok     hours: the exception in the structured data" || { echo "  CHYBA  výjimka ve strukturovaných datech"; ERRORS=$((ERRORS+1)); }
 mcp create_page '{"title":"Hodiny test","slug":"hodiny-test","visible":true,"text":"<p>Dnes: {{hours.today}}. {{hours.status}}</p>"}' > /dev/null
 curl -s -o "$WORK/response" "$B/hodiny-test"
-! grep -q '{{hours' "$WORK/response" && grep -qE 'Dnes: ([0-9]|zavřeno)' "$WORK/response" && echo "  ok     hours: {{hours.today}} and {{hours.status}} filled in" || { echo "  CHYBA  značky hodin"; grep -o 'Dnes:[^<]*' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+! grep -q '{{hours' "$WORK/response" && grep -qE 'Dnes: ([0-9]|zavřeno)' "$WORK/response" && echo "  ok     hours: {{hours.today}} and {{hours.status}} filled in" || { echo "  CHYBA  značky hodin"; grep -o 'Dnes:[^<]*' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 mcp list_hours '{}' > "$WORK/response"
 contains -q 'Monday' "$WORK/response" && contains -q 'Inventura' "$WORK/response" && echo "  ok     MCP list_hours: the week, the exceptions and now" || { echo "  CHYBA  list_hours"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=business"

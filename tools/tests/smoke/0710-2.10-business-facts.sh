@@ -6,7 +6,7 @@ mcp save_fact '{"key":"founded","value":"long ago"}' > "$WORK/response"
 contains -q 'does not fit the type' "$WORK/response" && echo "  ok     facts: a value that does not fit the type is refused" || { echo "  CHYBA  fakt nesprávného typu"; head -c 400 "$WORK/response"; ERRORS=$((ERRORS+1)); }
 mcp create_page '{"title":"Fakta test","slug":"fakta-test","visible":true,"text":"<p>Máme za sebou {{fact.projects}} zakázek od roku {{ fact.founded }}.</p><p>Loni jsme dokončili 1500 zakázek.</p><p>{{fact.neexistuje}}</p>"}' > /dev/null
 curl -s -o "$WORK/response" "$B/fakta-test"
-grep -qE '1(.|..)500 zakázek od roku 2004' "$WORK/response" && ! grep -q '{{' "$WORK/response" && echo "  ok     facts: tokens filled in on the page (number with the thousands separator)" || { echo "  CHYBA  fakta se na stránce nedoplnila"; grep -o 'Máme za sebou[^<]*' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+grep -qE '1(.|..)500 zakázek od roku 2004' "$WORK/response" && ! grep -q '{{' "$WORK/response" && echo "  ok     facts: tokens filled in on the page (number with the thousands separator)" || { echo "  CHYBA  fakta se na stránce nedoplnila"; grep -o 'Máme za sebou[^<]*' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 grep -q '"foundingDate":"2004"' "$WORK/response" && echo "  ok     facts: a fact with a schema property is in the structured data" || { echo "  CHYBA  foundingDate ve strukturovaných datech"; ERRORS=$((ERRORS+1)); }
 mcp create_page '{"title":"Fakta dokumentace","slug":"fakta-dokumentace","visible":true,"text":"<p>Napište <code>{{fact.projects}}</code> do textu.</p>"}' > /dev/null
 curl -s -o "$WORK/response" "$B/fakta-dokumentace"
@@ -18,10 +18,10 @@ grep -q 'cannot begin with an address scheme' "$WORK/response" && echo "  ok    
 sq "INSERT INTO ka_facts (fact_key, language, label, type, value, updated_at) VALUES ('promo_link', '', 'Promo', 'text', 'javascript:alert(document.domain)', '$(site_time)')" > /dev/null
 mcp create_page '{"title":"Fact link","slug":"fact-link","visible":true,"text":"<p><a href=\"{{fact.promo_link}}\">Promo</a></p>"}' > /dev/null
 curl -s -o "$WORK/response" "$B/fact-link"
-! grep -qi 'href="javascript:' "$WORK/response" && grep -q 'href="#">Promo</a>' "$WORK/response" && echo "  ok     facts: a text fact \"javascript:…\" in a link becomes a link to #" || { echo "  CHYBA  fakt javascript: v odkazu"; grep -o '<a href="[^"]*">Promo' "$WORK/response"; ERRORS=$((ERRORS+1)); }
+! grep -qi 'href="javascript:' "$WORK/response" && grep -q 'href="#">Promo</a>' "$WORK/response" && echo "  ok     facts: a text fact \"javascript:…\" in a link becomes a link to #" || { echo "  CHYBA  fakt javascript: v odkazu"; grep -o '<a href="[^"]*">Promo' "$WORK/response" || true; ERRORS=$((ERRORS+1)); }
 mcp trash_page "{\"id\":$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'fact-link'")}" > /dev/null; sq "DELETE FROM ka_facts WHERE fact_key = 'promo_link'" > /dev/null
 curl -s -o "$WORK/response" "$B/llms.txt"
-grep -qE '^- Projects: 1(.|..)500$' "$WORK/response" && echo "  ok     facts: llms.txt lists the facts" || { echo "  CHYBA  fakta v llms.txt"; grep -A3 -i 'fakt' "$WORK/response" | head -5; ERRORS=$((ERRORS+1)); }
+grep -qE '^- Projects: 1(.|..)500$' "$WORK/response" && echo "  ok     facts: llms.txt lists the facts" || { echo "  CHYBA  fakta v llms.txt"; grep -A3 -i 'fakt' "$WORK/response" | head -5 || true; ERRORS=$((ERRORS+1)); }
 mcp save_fact '{"key":"projects","value":"1600"}' > "$WORK/response"
 contains -q 'Loni jsme dokon' "$WORK/response" && echo "  ok     facts: a change lists the sentences that still state the old value" || { echo "  CHYBA  stará hodnota se nenašla"; head -c 600 "$WORK/response"; ERRORS=$((ERRORS+1)); }
 curl -s -o "$WORK/response" "$B/fakta-test"
