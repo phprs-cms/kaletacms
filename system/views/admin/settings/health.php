@@ -25,7 +25,7 @@ uasort($problems, fn (array $a, array $b): int => ($b['stav'] === 'chyba') <=> (
 <details class="stav-skupina" data-status-group<?= $bad > 0 ? ' open' : '' ?>>
 	<summary><h2><?= e((string) $group) ?></h2> <span class="stitek stitek-<?= $bad > 0 ? 'koncept' : 'vydano' ?>"><?= e($bad > 0 ? t('%d of %d need attention', $bad, count($rows)) : t('%d checks, all fine', count($rows))) ?></span></summary>
 <div class="tab-obal">
-<table class="vypis vypis-stav">
+<table class="vypis vypis-stav vypis-kontroly">
 <tbody>
 <?php foreach ($rows as $i => $k): ?>
 <tr id="stav-<?= (int) $i ?>"<?= $k['stav'] !== 'ok' ? ' class="stav-' . e($k['stav']) . '"' : '' ?>>

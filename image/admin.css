@@ -1730,6 +1730,11 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 @media (max-width: 640px) {
 	table.vypis-stav th, table.vypis-stav td { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; }
 	table.vypis-stav td.stred { padding-inline: 8px; }
+	/* 4.1.7: the checks – the name above its explanation, not in a column of a few letters; the mark spans both rows */
+	table.vypis-kontroly tr { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
+	table.vypis-kontroly td:first-child { grid-row: 1 / span 2; }
+	table.vypis-kontroly td:nth-child(2) { padding-bottom: 0; border-bottom: 0; }
+	table.vypis-kontroly td:nth-child(3) { grid-column: 2; padding-top: 4px; }
 }
 /* 3.23.1 (N-C12): below 600 px the Settings tabs are one select (all of them, the current one chosen) instead of a row of
    pills that hides Security, Agency and the console off-screen; the row stays on wider screens */
