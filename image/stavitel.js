@@ -247,12 +247,13 @@
 			state.prihlaseni = false;
 			state.ulozeno = sent;
 			state.verze = j.verze || state.verze;
+			const noted = Object.keys(state.chyby).length > 0; // the notes at the fields go with the redraw
 			state.chyby = { ...j.zkraceno, ...j.chyby }; // 4.1.6: zkraceno = what was cut to the limit of its field
 			state.vzory = Array.isArray(j.vzory) ? j.vzory : [];
 			state.prijemci = Array.isArray(j.prijemci) ? j.prijemci : [];
 			// the server cleaned the tree (dropped invalid values) – it is taken over only when nothing changed meanwhile and the user is not typing;
 			// a refused value (with its warning) stays in the field to be corrected
-			state.vycistena = JSON.stringify(j.stavba) !== sent && !Object.keys(j.chyby || {}).length ? { sent, stavba: j.stavba } : null;
+			state.vycistena = (noted || plain(JSON.stringify(j.stavba)) !== plain(sent)) && !Object.keys(j.chyby || {}).length ? { sent, stavba: j.stavba } : null;
 			adoptSanitized();
 			state.zmeny = j.zmeny;
 			if (j.koncept && draftBy) { draftBy.textContent = j.koncept; draftBy.title = j.koncept; } // in place: rebuilding the bar under the cursor would swallow a click
@@ -276,6 +277,8 @@
 		state.casovac = setTimeout(() => (state.prihlaseni ? refreshToken() : Promise.resolve()).then(save), after * 1000);
 		return false;
 	}
+	/** A build without what is no difference: an empty style (the Style tab adds it), an empty object read back from PHP as a list. */
+	const plain = (json) => json.replaceAll('{}', '[]').replaceAll(',"styl":[]', '');
 	function adoptSanitized() {
 		const v = state.vycistena;
 		if (!v || state.upravaNaPlatne || state.stisk) { return; } // a redraw between pressing and releasing a button would swallow the click
@@ -283,11 +286,10 @@
 		const a = document.activeElement;
 		if (a && root.contains(a) && a.matches('input, textarea, select, [contenteditable]')) { return; } // only after leaving the field (focusout)
 		state.vycistena = null;
-		const plain = (json) => json.replaceAll(',"styl":{}', ''); // opening the Style tab adds an empty style – that is no change
 		if (plain(JSON.stringify(state.stavba)) !== plain(v.sent)) { return; }
 		state.stavba = v.stavba;
-		state.ulozeno = JSON.stringify(v.stavba);
 		redrawPanels();
+		state.ulozeno = JSON.stringify(state.stavba); // after the redraw: the Style tab adds an empty style, which would be a change to save again and again
 	}
 	function conflictDialog(j) {
 		setState(j.chyba, true);

@@ -54,6 +54,18 @@ export default async (t) => {
       await page.locator('.st-pravy .st-chyba-pole', { hasText: 'the end was left out' }).waitFor({ timeout: 3000 });
       const status = await page.locator('.st-stav').first().textContent();
       if (!/warnings/.test(status)) { throw new Error(`the bar says “${status}”`); }
+      // with the Style tab open (it adds an empty style to the element) the save settles too, it does not repeat for ever
+      await field.fill(long);
+      await tab.click();
+      await builderSaved();
+      let saves = 0;
+      const count = (q) => { if (q.url().includes('action=build_save')) { saves++; } };
+      page.on('request', count);
+      await page.waitForTimeout(2000);
+      page.off('request', count);
+      if (saves > 1) { throw new Error(`${saves} saves in two seconds without a change`); }
+      await builderSaved();
+      await page.locator('.st-pravy [role="tab"]').first().click();
       await field.fill('Short 6962');
       await field.blur();
       await builderSaved();
