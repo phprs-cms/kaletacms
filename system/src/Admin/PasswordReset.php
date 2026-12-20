@@ -55,13 +55,16 @@ final class PasswordReset
             } else {
                 $app->db()->insert('kontrola_ip', ['ip_adresa' => $ip, 'typ' => 'obnova', 'cas' => date('Y-m-d H:i:s')]);
                 $who = trim($app->request->post('kdo'));
-                $user = $who === '' ? null : $app->db()->one("SELECT * FROM {uzivatele} WHERE (user = ? OR email = ?) AND blokovat = 0 AND email <> '' LIMIT 1", [$who, $who]);
-                if ($user !== null && self::linkPending($user, time())) {
-                    // 3.41 (N113): an anonymous request never replaces a valid invitation (3 days) with a one-hour link, and one
-                    // mailbox gets at most one link per REQUEST_GAP – the answer is the same, so nothing tells the difference
-                    ChangeLog::write($app, 'prihlaseni', 'obnova-hesla', t('request ignored – a valid link is pending, account: %s', (string) $user['user']));
-                } elseif ($user !== null) {
-                    $this->sendLink($user);
+                // 4.1.8: accounts may share an e-mail – each gets its own link (the message names the account), not only the first one
+                $users = $who === '' ? [] : $app->db()->all("SELECT * FROM {uzivatele} WHERE (user = ? OR email = ?) AND blokovat = 0 AND email <> '' ORDER BY idu LIMIT 10", [$who, $who]);
+                foreach ($users as $user) {
+                    if (self::linkPending($user, time())) {
+                        // 3.41 (N113): an anonymous request never replaces a valid invitation (3 days) with a one-hour link, and one
+                        // account gets at most one link per REQUEST_GAP – the answer is the same, so nothing tells the difference
+                        ChangeLog::write($app, 'prihlaseni', 'obnova-hesla', t('request ignored – a valid link is pending, account: %s', (string) $user['user']));
+                    } else {
+                        $this->sendLink($user);
+                    }
                 }
                 $sent = true;
             }
