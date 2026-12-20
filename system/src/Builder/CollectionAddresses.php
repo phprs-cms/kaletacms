@@ -143,13 +143,14 @@ final class CollectionAddresses
      */
     private static function redirectAll(Db $db, string $old, string $new): void
     {
-        $back = $db->value('SELECT 1 FROM {presmerovani} WHERE z_adresy = ? AND na_adresu = ?', [$new . '/*', $old . '/*']) !== null; // at an earlier address again
+        // the collection's earlier addresses, $new among them when it is back at one
+        $earlier = array_map(fn (array $r): string => substr((string) $r['z_adresy'], 0, -2), $db->all("SELECT z_adresy FROM {presmerovani} WHERE na_adresu = ? AND z_adresy LIKE '%/*' AND z_adresy NOT LIKE '%*%*'", [$old . '/*']));
         foreach (['', ...array_map(fn (string $l): string => $l . '/', Language::additional(new Settings($db)))] as $prefix) {
             [$from, $to] = [$prefix . $old . '/', $prefix . $new . '/'];
             $db->run('UPDATE {presmerovani} SET na_adresu = CONCAT(?, SUBSTRING(na_adresu, ?)) WHERE na_adresu LIKE ?', [$to, strlen($from) + 1, $from . '%']);
             $db->run('DELETE FROM {presmerovani} WHERE na_adresu = z_adresy AND z_adresy LIKE ?', [$to . '%']);
-            if ($back) {
-                self::redirectRenamed($db, $from, $to, $new);
+            foreach ($earlier as $address) {
+                self::redirectRenamed($db, $from, $to, $prefix . $address . '/', $address);
             }
         }
         foreach ($db->all("SELECT idp, z_adresy, na_adresu FROM {presmerovani} WHERE z_adresy = ? OR (na_adresu = ? AND z_adresy LIKE '%*%') ORDER BY z_adresy = ? DESC, idp", array_fill(0, 3, $new . '/*')) as $r) {
@@ -165,15 +166,15 @@ final class CollectionAddresses
     }
 
     /**
-     * The collection is back at an earlier address, whose pattern rule went: what was renamed meanwhile (reference/x → ref/y) had
-     * its first address (ref/x) only through that rule – it gets a redirect of its own, unless an item or a rule has it.
+     * An item renamed at the address the collection just left (reference/x → works/y) had its earlier one (ref/x) only through
+     * the pattern rule, which now skips the rename – it gets a redirect of its own, unless an item or a rule has that address.
      */
-    private static function redirectRenamed(Db $db, string $from, string $to, string $collection): void
+    private static function redirectRenamed(Db $db, string $from, string $to, string $earlier, string $collection): void
     {
         foreach ($db->all("SELECT z_adresy, na_adresu FROM {presmerovani} WHERE z_adresy LIKE ? AND na_adresu LIKE ? AND z_adresy NOT LIKE '%*%'", [$from . '%', $to . '%']) as $r) {
-            $first = $to . substr((string) $r['z_adresy'], strlen($from));
+            $first = $earlier . substr((string) $r['z_adresy'], strlen($from));
             if ($db->value('SELECT 1 FROM {presmerovani} WHERE z_adresy = ?', [$first]) === null
-                && $db->value('SELECT 1 FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND p.seo_link = ? LIMIT 1', [$collection, explode('/', substr($first, strlen($to)))[0]]) === null) {
+                && $db->value('SELECT 1 FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND p.seo_link = ? LIMIT 1', [$collection, explode('/', substr($first, strlen($earlier)))[0]]) === null) {
                 RedirectStore::add($db, $first, (string) $r['na_adresu'], false);
             }
         }

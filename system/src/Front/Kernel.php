@@ -1594,6 +1594,9 @@ final class Kernel
                 $this->app->db()->run('UPDATE {presmerovani} SET source_norm = ? WHERE idp = ? AND source_norm IS NULL AND z_adresy = ?', [$rows[$i]['source_norm'], (int) $r['idp'], (string) $r['z_adresy']]);
             }
         }
+        if (($language = $this->app->languagePrefix) !== '') { // 4.1.7: a rule without the prefix may lead to a page this version does not have
+            $rows = array_values(array_filter($rows, fn (array $r): bool => str_starts_with((string) $r['source_norm'], $language . '/') || \Kaleta\Core\Audit::ruleAnswersIn($this->app->db(), $this->app->settings(), $language, (string) $r['na_adresu'])));
+        }
         foreach ($forms as $form) { // in the order of preference; the address exactly as stored first, then the oldest row
             $matching = array_values(array_filter($rows, fn (array $r): bool => $r['source_norm'] === \Kaleta\Core\RedirectSources::normalize($form)));
             foreach ($matching as $row) {

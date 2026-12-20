@@ -709,7 +709,7 @@ final class Audit
      * The same answer without an Audit: also used by the WordPress import (3.6, N36-1), which must not take over an address
      * the site already routes (a page in a language version, the news list, a news item, a category or tag).
      */
-    public static function pathResolves(Db $db, Settings $settings, string $path): bool
+    public static function pathResolves(Db $db, Settings $settings, string $path, bool $followRules = true): bool
     {
         $path = '/' . trim(rawurldecode($path), '/');
         $segments = $path === '/' ? [] : explode('/', ltrim($path, '/'));
@@ -739,9 +739,23 @@ final class Audit
             // 3.12: a category page of a collection (/<collection>/<category>[/<subcategory>])
             ($category = \Kaleta\Builder\CollectionCategories::atPath($db, $s, Language::column($settings, $language))) !== null && \Kaleta\Builder\CollectionCategories::isPublic($category) => true,
             // 3.19: a redirect by the exact normal form of its old address, as Front\Kernel looks it up
-            $db->value('SELECT 1 FROM {presmerovani} WHERE source_norm IN (' . implode(',', array_fill(0, count($redirects), '?')) . ')', array_map(RedirectSources::normalize(...), $redirects)) !== null => true,
-            default => false,
+            default => array_filter($db->all('SELECT source_norm, na_adresu FROM {presmerovani} WHERE source_norm IN (' . implode(',', array_fill(0, count($redirects), '?')) . ')', array_map(RedirectSources::normalize(...), $redirects)),
+                fn (array $r): bool => !$followRules || $r['source_norm'] === RedirectSources::normalize($path) || self::ruleAnswersIn($db, $settings, $language, (string) $r['na_adresu'])) !== [],
         };
+    }
+
+    /**
+     * 4.1.7: does a redirect stored without a language prefix answer in this language version too? A rule somebody typed is for
+     * every version; one to a page only the default language has (its changed address) is not – it led /en/old to a missing /en/new.
+     */
+    public static function ruleAnswersIn(Db $db, Settings $settings, string $language, string $target): bool
+    {
+        $path = '/' . ltrim((string) preg_replace('/[?#].*$/s', '', $target), '/');
+        if (preg_match('#^https?://#i', $target) || Language::splitPrefix($path) !== null || preg_match('#^/(image|media)/|\.#', $path) === 1) {
+            return true; // another site, a target naming its version, a file shared by all of them (App::url)
+        }
+
+        return self::pathResolves($db, $settings, '/' . $language . $path, false) || !self::pathResolves($db, $settings, $path, false);
     }
 
     /**
