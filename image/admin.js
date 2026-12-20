@@ -13,6 +13,16 @@
 		return Array.from(q).length >= 2 || /^[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(q);
 	};
 
+	// 4.1.7: an address from data (the quick search, the moved fields) as the script may go to it: only http(s) of this same
+	// origin, and only its path, query and fragment – never javascript:, another site or a protocol-relative "//host"
+	// (leading slashes are folded into one); '' for anything else
+	var sameOriginUrl = function (address) {
+		var url = null;
+		if (typeof address !== 'string' || address === '') { return ''; }
+		try { url = new URL(address, location.href); } catch (e) { return ''; }
+		return url.origin === location.origin && (url.protocol === 'https:' || url.protocol === 'http:') ? url.pathname.replace(/^\/+/, '/') + url.search + url.hash : '';
+	};
+
 	// date and time like date() in PHP, in the site's time zone (<html data-pasmo>): Czech 25. 9. 2026 09:31, English 25 Sep 2026 09:31, Spanish 25/09/2026 09:31
 	window.kaletaCas = function (time, timeOnly) {
 		var c = {};
@@ -678,7 +688,7 @@
 					return [];
 				}
 				var list = stored.list;
-				return Array.isArray(list) ? list.filter(function (p) { return p && typeof p.n === 'string' && typeof p.u === 'string' && p.u.charAt(0) === '/' && new URL(p.u, location.origin).origin === location.origin; }).slice(0, 8) : [];
+				return Array.isArray(list) ? list.filter(function (p) { return p && typeof p.n === 'string' && typeof p.u === 'string' && p.u.charAt(0) === '/' && sameOriginUrl(p.u) !== ''; }).slice(0, 8) : [];
 			} catch (e) { return []; }
 		};
 		var popupRemember = function (p) {
@@ -741,7 +751,8 @@
 					popupList.appendChild(head);
 				}
 				section.items.forEach(function (p) {
-					var i = popupShown.length;
+					var i = popupShown.length, address = sameOriginUrl(p.u);
+					if (address === '') { return; } // 4.1.7: never a link out of the site or a script
 					popupShown.push(p);
 					// 3.52: the link itself is the option (axe nested-interactive: an option holds no link); the row is only layout
 					var li = document.createElement('li');
@@ -749,7 +760,7 @@
 					var a = document.createElement('a');
 					a.id = 'paleta-moznost-' + i;
 					a.setAttribute('role', 'option');
-					a.href = p.u;
+					a.href = address;
 					a.tabIndex = -1;
 					a.textContent = p.n;
 					a.addEventListener('click', function (e) {
@@ -780,7 +791,7 @@
 		var popupPost = function (url) {
 			var form = document.createElement('form');
 			form.method = 'post';
-			form.action = url;
+			form.action = sameOriginUrl(url);
 			var token = document.createElement('input');
 			token.type = 'hidden';
 			token.name = '_csrf';
@@ -851,7 +862,7 @@
 				if (!chosen) { return; }
 				if (chosen.p) { popupPost(chosen.u); return; }
 				popupRemember(chosen);
-				window.location.href = chosen.u;
+				window.location.href = sameOriginUrl(chosen.u);
 			}
 		});
 		// show ⌘K on a Mac
@@ -968,31 +979,20 @@
 
 	// 3.23 (C12): Settings → General was split into tabs; a link to a field that moved (tab=general#additional_languages,
 	// a bookmark or a note from before) goes on to the field's tab – data-pole-jinde is {element id: address of its tab}.
-	// 3.31 (code scanning #44): only to an http(s) address of this same origin, and only its path and query – never a
-	// protocol-relative "//host" (leading slashes are folded into one)
+	// 3.31 (code scanning #44): only to an address of this same origin (sameOriginUrl)
 	var movedFields = document.querySelector('[data-pole-jinde]');
 	if (movedFields && location.hash.length > 1) {
-		var movedId = '', movedTo = null, movedUrl = null;
-		try { movedId = decodeURIComponent(location.hash.slice(1)); movedTo = JSON.parse(movedFields.getAttribute('data-pole-jinde'))[movedId]; } catch (e) { movedTo = null; }
-		if (typeof movedTo === 'string' && movedTo !== '' && !document.getElementById(movedId)) {
-			try { movedUrl = new URL(movedTo, location.href); } catch (e) { movedUrl = null; }
-			if (movedUrl && movedUrl.origin === location.origin && (movedUrl.protocol === 'https:' || movedUrl.protocol === 'http:')) {
-				location.replace(movedUrl.pathname.replace(/^\/+/, '/') + movedUrl.search + '#' + encodeURIComponent(movedId));
-			}
-		}
+		var movedId = '', movedTo = '';
+		try { movedId = decodeURIComponent(location.hash.slice(1)); movedTo = sameOriginUrl(JSON.parse(movedFields.getAttribute('data-pole-jinde'))[movedId]); } catch (e) { movedTo = ''; }
+		if (movedTo !== '' && !document.getElementById(movedId)) { location.replace(movedTo.split('#')[0] + '#' + encodeURIComponent(movedId)); }
 	}
 	// 3.47 (U68): My account in tabs – an old link with a fragment (#claude, #two-factor, #passkeys…) arrives on my details
-	// without a tab; data-account-tabs is {fragment: address of its tab}. Same origin, path and query only, as above.
+	// without a tab; data-account-tabs is {fragment: address of its tab}. Same origin only, as above.
 	var accountTabs = document.querySelector('[data-account-tabs]');
 	if (accountTabs && location.hash.length > 1 && !/[?&]tab=/.test(location.search)) {
-		var accountId = '', accountTo = null, accountUrl = null;
-		try { accountId = decodeURIComponent(location.hash.slice(1)); accountTo = JSON.parse(accountTabs.getAttribute('data-account-tabs'))[accountId]; } catch (e) { accountTo = null; }
-		if (typeof accountTo === 'string' && accountTo !== '' && !document.getElementById(accountId)) {
-			try { accountUrl = new URL(accountTo, location.href); } catch (e) { accountUrl = null; }
-			if (accountUrl && accountUrl.origin === location.origin && (accountUrl.protocol === 'https:' || accountUrl.protocol === 'http:')) {
-				location.replace(accountUrl.pathname.replace(/^\/+/, '/') + accountUrl.search + '#' + encodeURIComponent(accountId));
-			}
-		}
+		var accountId = '', accountTo = '';
+		try { accountId = decodeURIComponent(location.hash.slice(1)); accountTo = sameOriginUrl(JSON.parse(accountTabs.getAttribute('data-account-tabs'))[accountId]); } catch (e) { accountTo = ''; }
+		if (accountTo !== '' && !document.getElementById(accountId)) { location.replace(accountTo.split('#')[0] + '#' + encodeURIComponent(accountId)); }
 	}
 	// 3.54: a link to a folded section (Features#newsletter from Integrations and Subscribers, the card links #newsletter and
 	// #asistent) opens the <details> the fragment names – a closed one would only scroll to its one-line summary
