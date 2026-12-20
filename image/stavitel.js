@@ -108,15 +108,20 @@
 	/**
 	 * A request to the admin. Never ends with an exception: returns the response JSON, or {ok: false, chyba, …} –
 	 * sit (the connection failed), prihlaseni (a sign-in page came instead of JSON, or the form token expired).
+	 * 4.1.7: after a new sign-in in another tab the refused request (nothing of it was done) is sent once more with the new token.
 	 */
 	function query(address, data) {
+		return request(address, data).then((j) => (j.prihlaseni && data ? refreshToken().then((ok) => (ok ? request(address, data) : j)) : j));
+	}
+	function request(address, data) {
 		const f = new FormData();
 		f.append('_csrf', csrf);
 		for (const [k, v] of Object.entries(data || {})) { f.append(k, v); }
 		return fetch(address, { method: data ? 'POST' : 'GET', body: data ? f : undefined, credentials: 'same-origin' })
 			.then((r) => r.text().then((body) => {
 				try { const j = JSON.parse(body); if (j && typeof j === 'object') { j.status = r.status; return j; } } catch (e) { /* not JSON */ }
-				if (r.status < 500 && /<form/i.test(body)) {
+				// the sign-in page, or the refused form token (400, an HTML page); another HTML error (403, 404, 413) is not about the sign-in
+				if (r.status === 400 || r.status === 401 || (r.status < 400 && /<form/i.test(body))) {
 					return { ok: false, prihlaseni: true, status: r.status, chyba: T('Your session has expired. Sign in again in a new tab – your unsaved changes stay here and will save automatically.') };
 				}
 				return { ok: false, status: r.status, chyba: T('The server returned an unexpected response.') + ' (' + r.status + ')' };
@@ -267,7 +272,7 @@
 	}
 	function saveError(j) {
 		if (j.konflikt) { state.konflikt = true; conflictDialog(j); return false; }
-		if (j.status === 400 || j.status === 403 || j.status === 404) { setState(j.chyba || T('Saving failed.'), true); return false; }
+		if (!j.prihlaseni && (j.status === 400 || j.status === 403 || j.status === 404)) { setState(j.chyba || T('Saving failed.'), true); return false; }
 		// network, expired sign-in, server error: the changes stay in the editor and the save is retried
 		state.pokusy++;
 		state.prihlaseni = !!j.prihlaseni;
