@@ -413,7 +413,7 @@ trait CollectionTools
         $row = ['nazev' => $itemName, 'seo_link' => $seo, 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE), 'zmeneno' => date('Y-m-d H:i:s')]
             + (array_key_exists('jazyk', $a) ? ['jazyk' => $itemLanguage] : [])
             + (array_key_exists('poradi', $a) ? ['poradi' => max(-9999, min(9999, (int) $a['poradi']))] : [])
-            + (array_key_exists('zobrazit', $a) ? ['zobrazit' => (int) (bool) $a['zobrazit']] : []);
+            + (array_key_exists('zobrazit', $a) ? ['zobrazit' => (int) (bool) $a['zobrazit']] + ($a['zobrazit'] ? ['zverejnit_od' => null] : []) : []); // 4.1.7: published early – hidden again later, it does not come back on the old date
         // SEO and scheduled publishing (1.9): only what was sent changes, the rest stays
         $pageKeys = ['seo_titulek', 'popis', 'obrazek', 'noindex', 'zverejnit_od'];
         if (array_intersect($pageKeys, array_keys($a)) !== []) {

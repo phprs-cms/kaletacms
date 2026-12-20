@@ -242,6 +242,9 @@ final class ItemBatch
                 $page = Collections::pageFields(array_intersect_key($row['page'], array_flip(self::PAGE_COLUMNS)) + ($previous ?? []), $visible);
                 $columns = array_intersect_key($page, $row['page']) + $columns;
             }
+            if (($columns['zobrazit'] ?? 0) === 1) {
+                $columns['zverejnit_od'] = null; // 4.1.7: published early – hidden again later, it does not come back on the old date
+            }
             if (Notices::refusesHiding($collection, $data, $visible)) {
                 $refuse(Notices::REFUSAL_HIDE);
                 continue;
