@@ -122,7 +122,7 @@ $interviews ??= null;
 	</select>
 	<button class="navigace" type="submit"><?= e(t('Use the template')) ?></button>
 </form>
-<form method="post" action="<?= e($module->url('reply')) ?>" data-reply-form data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $a['email'])) ?>">
+<form method="post" action="<?= e($module->url('reply')) ?>" data-reply-form data-unsaved="subject text" data-keep-text="application-<?= $id ?>-reply"<?= $reply['template'] !== '' ? ' data-keep-chosen' : '' /* a template just chosen wins over the kept text */ ?> data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $a['email'])) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="template" value="<?= e($reply['template']) ?>">
 	<div class="radek"><span class="popisek"><?= e(t('Recipient')) ?></span><div><strong><?= bdi((string) $a['email']) ?></strong></div></div>
 	<div class="radek"><label for="uchazec-predmet"><?= e(t('Subject')) ?></label><div><input class="textpole siroke" type="text" id="uchazec-predmet" name="subject" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_SUBJECT ?>" value="<?= e($reply['subject']) ?>" required></div></div>

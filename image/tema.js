@@ -6,6 +6,9 @@ try { var t = localStorage.getItem('kaleta-tema'); if (t) { document.documentEle
  * the copy 4.1.1 and older kept in localStorage goes on every page. */
 try {
 	var recentKey = 'kaleta-paleta-posledni';
-	if (document.currentScript.hasAttribute('data-signed-out')) { sessionStorage.removeItem(recentKey); localStorage.setItem(recentKey, ''); }
+	var typedKey = 'kaleta-rozepsane'; // 4.1.7: the replies and notes being written (image/admin.js, data-keep-text) go the same way
+	if (document.currentScript.hasAttribute('data-signed-out')) {
+		[recentKey, typedKey].forEach(function (key) { sessionStorage.removeItem(key); localStorage.setItem(key, ''); localStorage.removeItem(key); });
+	}
 	localStorage.removeItem(recentKey);
 } catch (e) {}

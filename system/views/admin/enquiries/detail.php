@@ -128,7 +128,7 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 <?php endif ?>
 <?php endforeach ?>
 </ol>
-<form method="post" action="<?= e($module->url('note')) ?>" class="vlakno-poznamka-form" data-note-form>
+<form method="post" action="<?= e($module->url('note')) ?>" class="vlakno-poznamka-form" data-note-form data-unsaved="add_note" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-note">
 	<?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>">
 	<div class="radek"><label for="nova-poznamka"><?= e(t('Internal note')) ?></label><div><textarea class="textbox nizky" id="nova-poznamka" name="add_note" rows="3" maxlength="<?= Kaleta\Core\Comments::MAX_TEXT ?>" required data-mentions="<?= e($mentionsJson) ?>"><?= e($thread['draft'] !== null && $thread['draft']['comment'] === 0 ? $thread['draft']['text'] : '') ?></textarea>
 		<span class="napoveda"><?= e(t('Only administration users see it – it is added to the conversation with your name and the time. Type @ to mention a colleague – they are notified.')) ?></span></div></div>
@@ -146,7 +146,7 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 	<input type="hidden" name="module" value="<?= e(Enquiries::IDENT) ?>"><input type="hidden" name="action" value="detail"><input type="hidden" name="id" value="<?= (int) $p['idp'] ?>">
 	<input type="hidden" name="attach" value="<?= e(implode(',', array_column($attachments['chosen'], 'id'))) ?>">
 </form>
-<form method="post" action="<?= e($module->url('reply')) ?>" enctype="multipart/form-data" data-reply-form data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $p['email'])) ?>">
+<form method="post" action="<?= e($module->url('reply')) ?>" enctype="multipart/form-data" data-reply-form data-unsaved="subject text" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-reply" data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $p['email'])) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $p['idp'] ?>">
 	<div class="radek"><span class="popisek"><?= e(t('Recipient')) ?></span><div><strong><?= e($p['email']) ?></strong></div></div>
 <?php if ($savedReplies !== [] || $canEditSavedReplies): ?>

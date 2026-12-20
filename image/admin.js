@@ -358,15 +358,55 @@
 	// 3.44 (U63) form[data-unsaved] (the quote editor, the price grid, the pipeline stages) also asks in the admin's dialog when a
 	// link on the page is followed – Stay, Leave without saving, and Save and go on where the link says how (data-unsaved-page
 	// in the price grid: saves and opens that page). A submit that goes through (not stopped by a confirmation or a check) ends it.
+	// 4.1.7: data-unsaved="name name" guards only the fields named (a reply, not what happens after it); data-keep-text="<record>"
+	// also keeps their text in this tab (sessionStorage, of this account and sign-in) – another form of the page reloads it (the
+	// owner, a reminder) and the text comes back. iOS never asks before leaving, so there it is the only protection. The text goes
+	// when its form is sent, when the person leaves without saving, and with the sign-out (image/tema.js).
+	var typedKey = 'kaleta-rozepsane';
+	var typedWho = (document.getElementById('paleta') || document.body).getAttribute('data-paleta-prihlaseni') || '';
+	var typedTexts = function () {
+		try {
+			var stored = JSON.parse(sessionStorage.getItem(typedKey) || '{}') || {};
+			return typedWho !== '' && stored.who === typedWho && stored.texts ? stored.texts : {};
+		} catch (e) { return {}; }
+	};
+	var keepTyped = function (form, texts) { // null = forget; form.kaletaKept: the text is safe, another form may reload the page
+		var all = typedTexts();
+		form.kaletaKept = false;
+		if (typedWho === '') { return; }
+		if (texts) { all[form.getAttribute('data-keep-text')] = texts; } else { delete all[form.getAttribute('data-keep-text')]; }
+		try { sessionStorage.setItem(typedKey, JSON.stringify({ who: typedWho, texts: all })); form.kaletaKept = !!texts; } catch (e) { /* private mode, full */ }
+	};
+	window.addEventListener('storage', function (e) {
+		if (e.key === typedKey && e.newValue !== null) { try { sessionStorage.removeItem(typedKey); } catch (error) { /* private mode */ } }
+	});
 	var guardedForms = Array.prototype.slice.call(document.querySelectorAll('form.formular, form[data-unsaved]'));
 	var unsavedDialog = null;
 	guardedForms.forEach(function (form) {
-		var mark = function () {
+		var guarded = (form.getAttribute('data-unsaved') || '').split(' ').filter(Boolean);
+		var mark = function (e) {
+			if (e && guarded.length && guarded.indexOf(e.target.name) === -1) { return; }
 			form.kaletaChanged = true;
 			if (form.hasAttribute('data-unsaved')) { form.setAttribute('data-unsaved-changed', ''); }
 		};
 		form.addEventListener('input', mark);
 		form.addEventListener('change', mark);
+		if (form.hasAttribute('data-keep-text')) {
+			var kept = form.hasAttribute('data-keep-chosen') ? {} : typedTexts()[form.getAttribute('data-keep-text')] || {}; // chosen: the server filled in what the person just picked
+			guarded.forEach(function (name) {
+				var field = form.elements[name];
+				if (field && typeof kept[name] === 'string' && kept[name] !== '' && kept[name] !== field.value) { field.value = kept[name]; form.kaletaKept = true; mark(); }
+			});
+			form.addEventListener('input', function (e) {
+				if (guarded.indexOf(e.target.name) === -1) { return; }
+				var texts = {}, typed = false;
+				guarded.forEach(function (name) {
+					texts[name] = form.elements[name].value;
+					typed = typed || texts[name] !== form.elements[name].defaultValue;
+				});
+				keepTyped(form, typed ? texts : null);
+			});
+		}
 		if (form.hasAttribute('data-unsaved-changed')) { mark(); } // the server sent the form back with what was typed (4.0.7, the texts of a page)
 		// 4.0.1: fields that belong to the form by form="…" from outside it (the Order column of collection items)
 		Array.prototype.forEach.call(form.elements, function (field) {
@@ -376,7 +416,10 @@
 	if (guardedForms.length) {
 		// registered after the confirmation dialog's listener: a submit it (or another check) stopped keeps the changes marked
 		document.addEventListener('submit', function (e) {
-			if (!e.defaultPrevented && e.target.kaletaChanged) { e.target.kaletaChanged = false; e.target.removeAttribute('data-unsaved-changed'); }
+			if (e.defaultPrevented) { return; }
+			if (e.target.kaletaChanged) { e.target.kaletaChanged = false; e.target.removeAttribute('data-unsaved-changed'); }
+			if (e.target.hasAttribute('data-keep-text')) { keepTyped(e.target, null); }
+			guardedForms.forEach(function (f) { if (f.kaletaKept) { f.kaletaChanged = false; } }); // it comes back with the page
 		});
 		window.addEventListener('beforeunload', function (e) {
 			if (guardedForms.some(function (f) { return f.kaletaChanged; })) { e.preventDefault(); e.returnValue = ''; }
@@ -412,7 +455,7 @@
 			};
 			unsavedDialog.querySelector('[data-unsaved-leave]').onclick = function () {
 				unsavedDialog.close();
-				guardedForms.forEach(function (f) { f.kaletaChanged = false; });
+				guardedForms.forEach(function (f) { f.kaletaChanged = false; if (f.kaletaKept) { keepTyped(f, null); } });
 				window.location.href = link.href;
 			};
 			unsavedDialog.showModal();

@@ -35,7 +35,7 @@ $live = count(array_filter($comments, fn (array $c): bool => !$c['deleted']));
 <?php endforeach ?>
 </ol>
 <?php endif ?>
-<form method="post" action="<?= e($action) ?>" class="vlakno-poznamka-form" data-comment-form>
+<form method="post" action="<?= e($action) ?>" class="vlakno-poznamka-form" data-comment-form data-unsaved="text" data-keep-text="comment-<?= e($target) ?>">
 	<?= $csrf ?><?php foreach ($fields as $name => $value): ?><input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>"><?php endforeach ?><input type="hidden" name="op" value="add">
 	<div class="radek"><label for="novy-komentar"><?= e(t('New comment')) ?></label><div><textarea class="textbox nizky" id="novy-komentar" name="text" rows="3" maxlength="<?= Kaleta\Core\Comments::MAX_TEXT ?>" required data-mentions="<?= e($mentionsJson) ?>"><?= e($draft !== null && $draft['comment'] === 0 ? $draft['text'] : '') ?></textarea>
 		<span class="napoveda"><?= e(t('Only administration users see it. Type @ to mention a colleague – they are notified.')) ?></span></div></div>

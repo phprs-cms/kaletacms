@@ -37,7 +37,7 @@ use Kaleta\Core\Whistleblowing;
 <p><strong><?= e(t($m['from'] === 'handler' ? 'Handler' : 'Reporter')) ?></strong> · <span class="smltxt"><?= e(format_date($m['created_at'], true)) ?></span><br><?= nl2br(e($m['text'])) ?></p>
 <?php endforeach ?>
 <?php endif ?>
-<form method="post" action="<?= e($module->url('reply')) ?>">
+<form method="post" action="<?= e($module->url('reply')) ?>" data-unsaved><?php /* 4.1.7: the question only – the text of a report is never kept in the browser */ ?>
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $case['id'] ?>">
 	<div class="radek"><label for="wb-reply"><?= e(t('Reply to the reporter')) ?></label><div><textarea class="textbox nizky" id="wb-reply" name="text" rows="5" maxlength="<?= Whistleblowing::MAX_MESSAGE ?>" required></textarea>
 		<span class="napoveda"><?= e(t('The reporter reads it after opening the case with the case number and the access code. Nothing is e-mailed.')) ?></span></div></div>

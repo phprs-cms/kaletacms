@@ -71,7 +71,7 @@ $sources = ['enquiry' => 'from an enquiry', 'booking' => 'from a booking', 'subs
 <section class="zakaznik-osa" id="timeline" data-timeline>
 <h2><?= e(t('Timeline')) ?></h2>
 <?php if (!$anonymised): ?>
-<form class="zakaznik-zapis" method="post" action="<?= e($module->url('activity')) ?>" data-activity-form>
+<form class="zakaznik-zapis" method="post" action="<?= e($module->url('activity')) ?>" data-activity-form data-unsaved="text" data-keep-text="contact-<?= (int) $c['id'] ?>-activity">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="op" value="add">
 	<fieldset class="zakaznik-druh"><legend><?= e(t('Log')) ?></legend>
 <?php foreach (Customers::ACTIVITY_KINDS as $kind => $label): ?>
