@@ -556,14 +556,14 @@ trait BuilderActions
             return Response::json(['ok' => false, 'chyba' => t('Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.')], 403);
         }
         if (($new = $this->request->post('novy_nazev')) !== '') {
-            // renaming: the class row and all builds that use it (pages, site parts, collection item templates, components, my sections)
+            // renaming: the class row and all builds that use it (pages, site parts, collection and category templates, pop-ups, components, my sections)
             if (!preg_match(Build::CLASS_PATTERN, $new) || $this->db->value('SELECT 1 FROM {tridy} WHERE nazev = ?', [$new]) !== null) {
                 return Response::json(['ok' => false, 'chyba' => t('The new name must be unused and written in lowercase without accents (e.g. card-large).')], 400);
             }
             \Kaleta\Core\Look::renameClass($this->app->settings(), $name, $new); // first: a full draft refuses before anything is renamed
             $this->db->update('tridy', ['nazev' => $new, 'zmeneno' => date('Y-m-d H:i:s')], ['nazev' => $name]);
-            foreach (self::BUILD_SOURCES as $table => [$key, $columns]) {
-                foreach ($this->db->all('SELECT ' . $key . ', ' . implode(', ', $columns) . ' FROM {' . $table . '} WHERE ' . implode(' OR ', array_map(fn (string $s): string => $s . ' LIKE ?', $columns)), array_fill(0, count($columns), '%' . addcslashes($name, '%_\\') . '%')) as $r) {
+            foreach (self::BUILD_SOURCES as $table => [$keys, $columns]) {
+                foreach ($this->db->all('SELECT ' . implode(', ', [...$keys, ...$columns]) . ' FROM {' . $table . '} WHERE ' . implode(' OR ', array_map(fn (string $s): string => $s . ' LIKE ?', $columns)), array_fill(0, count($columns), '%' . addcslashes($name, '%_\\') . '%')) as $r) {
                     // not only "name": a Collection list's group class field holds up to three names in one text (4.0.13)
                     $change = [];
                     foreach ($columns as $s) {
@@ -572,7 +572,7 @@ trait BuilderActions
                         }
                     }
                     if ($change !== []) {
-                        $this->db->update($table, $change, [$key => $r[$key]]);
+                        $this->db->update($table, $change, array_intersect_key($r, array_flip($keys)));
                     }
                 }
             }
@@ -597,10 +597,12 @@ trait BuilderActions
         return Response::json(['ok' => true, 'koncept' => true, 'tridy' => $this->loadBuilderClasses()]);
     }
 
-    /** Tables with builds: table => [key, columns with the build JSON]. */
+    /** Tables with builds: table => [all columns of the primary key (4.1.6: a site part is type + language + variant), columns with the build JSON]. */
     private const array BUILD_SOURCES = [
-        'stranky' => ['ids', ['stavba', 'stavba_koncept']], 'casti' => ['typ', ['stavba', 'stavba_koncept']], 'kolekce' => ['idk', ['stavba', 'stavba_koncept']],
-        'komponenty' => ['idm', ['stavba', 'stavba_koncept']], 'sekce' => ['idx', ['prvek']],
+        'stranky' => [['ids'], ['stavba', 'stavba_koncept']], 'casti' => [['typ', 'jazyk', 'varianta'], ['stavba', 'stavba_koncept']], 'popupy' => [['idpp'], ['stavba', 'stavba_koncept']],
+        'kolekce' => [['idk'], ['stavba', 'stavba_koncept']], 'kolekce_sablony' => [['idk', 'jazyk'], ['stavba', 'stavba_koncept']],
+        'collection_category_templates' => [['idk', 'jazyk'], ['stavba', 'stavba_koncept']],
+        'komponenty' => [['idm'], ['stavba', 'stavba_koncept']], 'sekce' => [['idx'], ['prvek']],
     ];
 
     /** Renames the class in the "tridy" array of all build elements (JSON) and in the classes a Collection list names in its content – other occurrences of the text stay. */
@@ -627,7 +629,7 @@ trait BuilderActions
         return (string) json_encode($walk($data), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    /** @return list<string> where the class is used (names of pages, site parts, collections, components, my sections) */
+    /** @return list<string> where the class is used (names of pages, site parts, collections, pop-ups, components) */
     private function findClassUsages(string $name): array
     {
         // the text as a coarse filter, then the builds' own class lists – a Collection list names classes in its content too (4.0.13)
@@ -640,15 +642,23 @@ trait BuilderActions
                 $whereParts[] = t('page') . ' ' . $r['titulek'];
             }
         }
-        foreach ($this->db->all('SELECT typ, nazev, stavba, stavba_koncept FROM {casti} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
+        foreach ($this->db->all('SELECT typ, jazyk, nazev, stavba, stavba_koncept FROM {casti} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
             if ($uses($r)) {
-                $whereParts[] = t('site part') . ' ' . ($r['nazev'] !== '' ? $r['nazev'] : $r['typ']);
+                $whereParts[] = t('site part') . ' ' . ($r['nazev'] !== '' ? $r['nazev'] : $r['typ']) . ($r['jazyk'] !== '' ? ' (' . $r['jazyk'] . ')' : '');
             }
         }
-        foreach ([['kolekce', 'nazev', 'kolekce'], ['komponenty', 'nazev', 'komponenta']] as [$table, $column, $kind]) {
+        foreach ([['kolekce', 'nazev', 'kolekce'], ['popupy', 'nazev', 'Pop-up'], ['komponenty', 'nazev', 'komponenta']] as [$table, $column, $kind]) {
             foreach ($this->db->all('SELECT ' . $column . ' AS n, stavba, stavba_koncept FROM {' . $table . '} WHERE stavba LIKE ? OR stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
                 if ($uses($r)) {
                     $whereParts[] = t($kind) . ' ' . $r['n'];
+                }
+            }
+        }
+
+        foreach (['kolekce_sablony', 'collection_category_templates'] as $table) { // the templates of other languages and of categories (4.1.6)
+            foreach ($this->db->all('SELECT k.nazev AS n, s.jazyk, s.stavba, s.stavba_koncept FROM {' . $table . '} s JOIN {kolekce} k ON k.idk = s.idk WHERE s.stavba LIKE ? OR s.stavba_koncept LIKE ?', [$pattern, $pattern]) as $r) {
+                if ($uses($r)) {
+                    $whereParts[] = t('kolekce') . ' ' . $r['n'] . ($r['jazyk'] !== '' ? ' (' . $r['jazyk'] . ')' : '');
                 }
             }
         }
