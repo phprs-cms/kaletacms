@@ -306,6 +306,9 @@ final class Tools
                 $data[$field] = (int) (bool) $a[$field];
             }
         }
+        if ($previous !== null && ($data['zobrazit'] ?? 1) === 0 && (int) $previous['ids'] === $this->app->settings()->int('home_page')) { // 4.1.7: as in the administration
+            throw new \DomainException('The home page cannot be hidden. First choose another home page (update_settings → home_page).');
+        }
         if ($previous !== null && $previous['zobrazit'] && ($data['zobrazit'] ?? 1) === 0) { // 3.50.1 review: hiding a page with an application form
             \Kaleta\Builder\Publisher::guardRemoval($db->value('SELECT stavba FROM {stranky} WHERE ids = ?', [(int) $previous['ids']]), $this->app, \Kaleta\Builder\Publisher::APPLICATION_FORM_OFF_SITE_REFUSED);
         }
