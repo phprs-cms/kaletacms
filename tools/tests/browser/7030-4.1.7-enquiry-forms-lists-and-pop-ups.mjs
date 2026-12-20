@@ -139,5 +139,39 @@ export default async (t) => {
         must(JSON.stringify(found) === JSON.stringify({ zlin: 'Zlín', 'ZLÍN': 'Zlín', lodz: 'Łódź', nabrezni: 'Zlín,Brno,Łódź', praha: '' }), `found ${JSON.stringify(found)}`);
       });
     });
+
+    await step('4.1.7 Collection list: Back to the first address brings the first items back, in both lists of a page, and the focus stays in the pager or the filter that was used', async () => {
+      php(`$idk = $db->insert("kolekce", ["nazev" => "Stores 7030", "seo_link" => "stores-7030", "detail" => 0, "pole" => json_encode([["klic" => "district", "popisek" => "District", "typ" => "text"]])]);
+        foreach (["Alpha" => "North", "Beta" => "North", "Gamma" => "South", "Delta" => "North"] as $name => $district) { $db->insert("kolekce_polozky", ["idk" => $idk, "nazev" => $name, "seo_link" => strtolower($name) . "-7030", "data" => json_encode(["district" => $district]), "poradi" => array_search($name, ["Alpha", "Beta", "Gamma", "Delta"]), "zobrazit" => 1, "jazyk" => "", "datum" => date("Y-m-d H:i:s")]); }
+        $list = fn (string $id, array $more): array => ["id" => $id] + Kaleta\\Builder\\Build::fresh("kolekce", $more + ["kolekce" => "stores-7030", "razeni" => "poradi", "pocet" => 1, "strankovani" => true], [Kaleta\\Builder\\Build::fresh("text", ["html" => "<p>{{nazev}}</p>"])]);
+        $build = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [$list("k7030a", ["filtry" => true, "filtr_pole" => "district"]), $list("k7030b", [])])]])[0];
+        $db->insert("stranky", ["seo_link" => "b7021-lists", "titulek" => "Lists", "text" => "", "v_menu" => 0, "zobrazit" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($build)]);`);
+      await visitor('b7021-lists', async (p) => {
+        const shown = () => p.evaluate(() => [...document.querySelectorAll('[data-kolekce]')].map((el) => el.textContent.match(/Alpha|Beta|Gamma|Delta/)?.[0]).join());
+        const until = async (items, query, what) => {
+          await p.waitForFunction(([i, q]) => [...document.querySelectorAll('[data-kolekce]')].map((el) => el.textContent.match(/Alpha|Beta|Gamma|Delta/)?.[0]).join() === i && location.search === q && !document.querySelector('[data-kolekce][aria-busy]'), [items, query], { timeout: 5000 })
+            .catch(async () => { throw new Error(`${what}: shows ${await shown()} at ${new URL(p.url()).search || 'the first address'}, expected ${items}`); });
+        };
+        const focus = () => p.evaluate(() => `${document.activeElement.closest('ul')?.className} ${document.activeElement.closest('[data-kolekce]')?.getAttribute('data-kolekce')} ${document.activeElement.textContent.trim().slice(0, 9)}`);
+        await p.evaluate(() => { window.same7030 = true; });
+        await p.locator('[data-kolekce="k7030a"] .ka-kolekce-strany a', { hasText: '2' }).click();
+        await p.waitForFunction(() => location.search !== '');
+        const second = new URL(p.url()).search;
+        await until('Beta,Alpha', second, 'page 2 of the first list');
+        must(await focus() === 'ka-kolekce-strany k7030a 2', `after the pager the focus is at ${await focus()}`);
+        await p.locator('[data-kolekce="k7030b"] .ka-kolekce-strany a', { hasText: '3' }).click();
+        await p.waitForFunction((q) => location.search !== q, second);
+        const both = new URL(p.url()).search;
+        await until(await shown(), both, 'page 3 of the second list');
+        await p.goBack(); await until('Beta,Alpha', second, 'the first Back');
+        await p.goBack(); await until('Alpha,Alpha', '', 'the second Back');
+        await p.goForward(); await until('Beta,Alpha', second, 'Forward');
+        await p.locator('[data-kolekce="k7030a"] .ka-kolekce-filtry a', { hasText: 'South' }).click();
+        await p.waitForFunction(() => /South/.test(location.search));
+        await p.waitForFunction(() => document.querySelector('[data-kolekce="k7030a"]').textContent.includes('Gamma'));
+        must(await focus() === 'ka-kolekce-filtry k7030a South', `after the filter the focus is at ${await focus()}`);
+        must(await p.evaluate(() => window.same7030 === true), 'the page was loaded again – the step tests nothing');
+      });
+    });
   } finally { cleanUp(); }
 };

@@ -781,7 +781,7 @@
 		} catch (e) { return false; }
 	}
 
-	function swapList(wrapper, url, push) {
+	function swapList(wrapper, url, link) {
 		if (!ownPage(url)) { location.href = url; return; }
 		var id = wrapper.getAttribute('data-kolekce');
 		wrapper.setAttribute('aria-busy', 'true');
@@ -792,10 +792,17 @@
 		}).then(function (html) {
 			var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-kolekce="' + id + '"]');
 			if (!fresh) { throw new Error('no list'); }
+			// 4.1.7: the focus stays in the pager or the filter that was used; a visitor who is elsewhere meanwhile is left there
+			var at = document.activeElement, used = wrapper.contains(at) ? at : (link && (!at || at === document.body) ? link : null);
+			var group = used && used.closest('.ka-kolekce-filtry, .ka-kolekce-strany');
 			wrapper.replaceWith(fresh);
 			document.dispatchEvent(new CustomEvent('kaleta:seznam')); // new cards: the comparison marks its boxes again
-			if (push) { history.pushState({ kolekce: id }, '', url); }
-			var current = fresh.querySelector('.ka-kolekce-filtry [aria-current], .ka-kolekce-strany [aria-current]');
+			if (link) {
+				// the first address is marked too, so Back to it brings its items back (4.1.7)
+				if (!(history.state && history.state.kolekce)) { history.replaceState({ kolekce: id }, ''); }
+				history.pushState({ kolekce: id }, '', url);
+			}
+			var current = group && fresh.querySelector('.' + group.className + ' [aria-current]');
 			if (current) { current.focus({ preventScroll: true }); }
 		}).catch(function () { location.href = url; }); // anything unexpected: the ordinary page load
 	}
@@ -805,12 +812,11 @@
 		if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0 || !window.fetch || !window.DOMParser) { return; }
 		if (!ownPage(link.href)) { return; } // not a link of this list: left to the browser
 		e.preventDefault();
-		swapList(link.closest('[data-kolekce]'), link.href, true);
+		swapList(link.closest('[data-kolekce]'), link.href, link);
 	});
 	window.addEventListener('popstate', function (e) {
-		var id = e.state && e.state.kolekce;
-		var wrapper = id ? document.querySelector('[data-kolekce="' + id + '"]') : null;
-		if (wrapper) { swapList(wrapper, location.href, false); }
+		// every list of the page: the state says which one the visitor used to get here, not which one differs from what is shown (4.1.7)
+		if (e.state && e.state.kolekce) { document.querySelectorAll('[data-kolekce]').forEach(function (wrapper) { swapList(wrapper, location.href, null); }); }
 	});
 
 	/* ---------- store locator (2.11, Builder\Elements\StoreLocator): the list is complete without the script; here a search box filters it as

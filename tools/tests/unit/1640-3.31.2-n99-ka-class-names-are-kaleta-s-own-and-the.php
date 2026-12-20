@@ -37,7 +37,7 @@ $n99Js = $frontScripts['image/web.js'];
 $n99Swap = substr($n99Js, (int) strpos($n99Js, 'function swapList('), 1400);
 check('3.31.2 N99: web.js fetches a list only from its own page (same origin and path), checks where the answer came from and that it is HTML, and leaves any other link to the browser', [
     str_contains($n99Js, "return u.origin === location.origin && u.pathname.replace(/\\/+$/, '') === location.pathname.replace(/\\/+$/, '');"),
-    (bool) preg_match('/^function swapList\(wrapper, url, push\) \{\s+if \(!ownPage\(url\)\) \{ location\.href = url; return; \}/', $n99Swap),
+    (bool) preg_match('/^function swapList\(wrapper, url, link\) \{\s+if \(!ownPage\(url\)\) \{ location\.href = url; return; \}/', $n99Swap),
     str_contains($n99Swap, "!ownPage(r.url) || !/^text\\/html\\b/i.test(r.headers.get('Content-Type') || '')"),
     str_contains($n99Js, "if (!ownPage(link.href)) { return; }"), substr_count($n99Js, 'swapList(')],
     [true, true, true, true, 3]);
