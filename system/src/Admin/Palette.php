@@ -54,10 +54,11 @@ final class Palette
      * whose name says it (the list in tools/tests/unit/5910).
      */
     public const array KEYWORDS = [
-        'module=settings&tab=mail' => 'SMTP, e-mail, mail server, sender',
+        'module=settings&tab=general' => 'site name, site address, domain, time zone, timezone, site e-mail, email',
+        'module=settings&tab=mail' => 'SMTP, e-mail, email, mail server, sender',
         'module=settings&tab=cookies' => 'GDPR, cookies, consent, privacy',
         'module=settings&tab=backups' => 'backups, restore, updates',
-        'module=settings&tab=security' => 'two-factor sign-in, 2FA, passwords',
+        'module=settings&tab=security' => 'two-factor sign-in, two-step sign-in, 2FA, passwords',
         'module=settings&tab=seo' => 'Google, search engines, sitemap, robots.txt',
         'module=settings&tab=analytics' => 'Google Analytics, measuring, tracking code',
         'module=settings&tab=company' => 'company details, address, opening hours, registration number',
@@ -65,14 +66,14 @@ final class Palette
         'module=news' => 'blog, articles, posts, trash',
         'module=collections' => 'items, references, team, products, events, trash',
         'module=media' => 'photos, pictures, images, files, documents, gallery, upload',
-        'module=newsletters' => 'mailing, e-mail campaign, bulk e-mail',
-        'module=business' => 'phone, e-mail, address, opening hours, holidays, branches',
+        'module=newsletters' => 'mailing, e-mail campaign, bulk e-mail, email',
+        'module=business' => 'phone, e-mail, email, address, opening hours, holidays, branches',
         'module=enquiries' => 'forms, messages, inbox, contact form, leads',
         'module=contacts' => 'customers, clients, companies, CRM',
         'module=bookings' => 'reservations, appointments, calendar, time slots',
         'module=preorders' => 'orders, pickup, takeaway, kitchen, counter, menu',
         'module=internal_files' => 'documents, staff, intranet, download',
-        'module=appearance' => 'logo, colours, fonts, styles, look, favicon, site icon',
+        'module=appearance' => 'logo, colours, colors, fonts, styles, look, favicon, site icon',
         'module=parts' => 'header, footer, 404 page, news template',
         'module=menu' => 'navigation, links, submenu, footer menu',
         'module=components' => 'reusable blocks, shared sections, cards',
@@ -90,7 +91,7 @@ final class Palette
         'module=settings&tab=languages' => 'translations, language versions, English, multilingual',
         'module=redirects' => '301, 404, old addresses',
         'module=users' => 'accounts, permissions, roles',
-        'action=account' => 'password, two-factor sign-in, 2FA, passkey, profile',
+        'action=account' => 'password, two-factor sign-in, two-step sign-in, 2FA, passkey, profile',
     ];
 
     /**
