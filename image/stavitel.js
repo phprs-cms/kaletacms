@@ -301,6 +301,7 @@
 				el('button', { type: 'button', class: 'st-tl st-tl-hlavni', onclick: () => {
 					d.close();
 					state.konflikt = false; state.verze = j.verze; // the next save is based on the version on the server, so it overwrites it
+					state.ulozeno = ''; // 4.1.6: mine is not what the server has, even when it was saved before the other change (a conflict found by Publish)
 					save();
 				} }, T('Overwrite with mine'))));
 		d.addEventListener('cancel', (e) => e.preventDefault());
