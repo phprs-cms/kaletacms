@@ -86,8 +86,9 @@ final class NotFound
 
                 continue;
             }
-            if (count($out) < $limit) {
-                $out[] = ['cesta' => $path, 'pocet' => (int) $r['pocet'], 'naposledy' => (string) $r['naposledy']];
+            $out[] = ['cesta' => $path, 'pocet' => (int) $r['pocet'], 'naposledy' => (string) $r['naposledy']];
+            if (count($out) >= $limit) {
+                break; // 4.1.7: checking an address takes several queries – the rest waits for whoever asks for more
             }
         }
 

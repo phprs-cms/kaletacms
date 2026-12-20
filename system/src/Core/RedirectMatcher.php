@@ -69,8 +69,17 @@ final class RedirectMatcher
      */
     public static function score(string $missing, string $candidate, array $languages = []): int
     {
-        $a = self::normalize($missing, $languages);
-        $b = self::normalize($candidate, $languages);
+        return self::compare(self::normalize($missing, $languages), self::normalize($candidate, $languages));
+    }
+
+    /**
+     * score() of two addresses already normalized.
+     *
+     * @param array{path: string, slug: string, language: string, legacy: bool} $a the missing address
+     * @param array{path: string, slug: string, language: string, legacy: bool} $b the candidate
+     */
+    private static function compare(array $a, array $b): int
+    {
         if ($a['slug'] === '' || $b['slug'] === '' || mb_strlen($a['slug']) < 3) {
             return 0;
         }
@@ -90,21 +99,20 @@ final class RedirectMatcher
     /**
      * The best candidate for a missing address, or null when nothing comes close.
      *
-     * @param list<string>|null $targets targets() – pass them when scoring many addresses
+     * @param array{path: string, slug: string, language: string, legacy: bool} $missing
+     * @param array<string, array{path: string, slug: string, language: string, legacy: bool}> $targets normalizeAll()
      * @return array{to: string, score: int}|null
      */
-    public static function suggest(App $app, string $path, ?array $targets = null): ?array
+    private static function best(array $missing, array $targets): ?array
     {
-        $targets ??= self::targets($app);
-        $languages = [Language::defaults($app->settings()), ...Language::additional($app->settings())];
         $best = null;
         $bestScore = 0;
         $tie = false;
-        foreach ($targets as $target) {
-            $score = self::score($path, $target, $languages);
+        foreach ($targets as $target => $normalized) {
+            $score = self::compare($missing, $normalized);
             if ($score > $bestScore) {
-                [$best, $bestScore, $tie] = [$target, $score, false];
-            } elseif ($score === $bestScore && $score > 0 && $target !== $best) {
+                [$best, $bestScore, $tie] = [(string) $target, $score, false]; // an address of digits is an integer key
+            } elseif ($score === $bestScore && $score > 0) {
                 $tie = true;
             }
         }
@@ -126,10 +134,11 @@ final class RedirectMatcher
         if ($pending === []) {
             return [];
         }
-        $targets = self::targets($app);
+        $languages = self::languages($app);
+        $targets = self::normalizeAll(self::targets($app), $languages); // once for all the missing addresses (4.1.7)
         $out = [];
         foreach ($pending as $n) {
-            $found = self::suggest($app, (string) $n['cesta'], $targets);
+            $found = self::best(self::normalize((string) $n['cesta'], $languages), $targets);
             if ($found !== null) {
                 $out[(string) $n['cesta']] = $found;
             }
@@ -174,6 +183,27 @@ final class RedirectMatcher
         }
 
         return 'created ' . $created;
+    }
+
+    /** @return list<string> the codes that may prefix an address of this site */
+    private static function languages(App $app): array
+    {
+        return [Language::defaults($app->settings()), ...Language::additional($app->settings())];
+    }
+
+    /**
+     * @param list<string> $targets
+     * @param list<string> $languages
+     * @return array<string, array{path: string, slug: string, language: string, legacy: bool}>
+     */
+    private static function normalizeAll(array $targets, array $languages): array
+    {
+        $out = [];
+        foreach ($targets as $target) {
+            $out[$target] = self::normalize($target, $languages);
+        }
+
+        return $out;
     }
 
     /**
