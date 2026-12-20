@@ -435,6 +435,8 @@ final class Kernel
                 continue;
             }
             $allowed = $class::ADMIN_ONLY ? $auth->isAdmin() : $auth->hasModule($class::SHARES_PERMISSION_OF !== '' ? $class::SHARES_PERMISSION_OF : $class::IDENT, $class::FOR_ALL_USERS);
+            // 4.1.6: an appointed reader reads the reports whatever sections the account's role has (a role saved again writes only its own)
+            $allowed = $allowed || ($class === Modules\Whistleblowing::class && \Kaleta\Core\Whistleblowing::isReader($this->app));
             if ($allowed && $class::availableTo($this->app)) {
                 $modules[$class::IDENT] = $class;
             }
