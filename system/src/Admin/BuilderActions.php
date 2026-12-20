@@ -599,6 +599,12 @@ trait BuilderActions
 
             return Response::json(['ok' => true, 'tridy' => $this->loadBuilderClasses(), 'nazev' => $new]);
         }
+        // 4.1.6: the editor sends which form of the class it started from; somebody else's later change is not overwritten unasked
+        $classes = $this->loadBuilderClasses();
+        if (($seen = $this->request->post('verze')) !== '' && $seen !== ($classes[$name]['verze'] ?? null)) {
+            return Response::json(['ok' => false, 'konflikt' => true, 'verze' => $classes[$name]['verze'] ?? '', 'tridy' => $classes,
+                'chyba' => t('Somebody else has changed this class since you opened the builder.')], 409);
+        }
         // the class goes to the draft look (Core\Look): the builder shows it, visitors see it once the look is published
         if ($this->request->post('smazat') === '1') {
             \Kaleta\Core\Look::setClass($this->app->settings(), $name, null);
@@ -853,11 +859,12 @@ trait BuilderActions
         return Response::json(['ok' => true, 'text' => $text]);
     }
 
-    /** @return array<string, array{styl: array<string, mixed>|\stdClass, css: string}> */
+    /** @return array<string, array{styl: array<string, mixed>|\stdClass, css: string, verze: string}> verze = the hash actionBuildClass() compares */
     protected function loadBuilderClasses(): array
     {
         // with the draft look: the builder works on what will be published
-        return array_map(fn (array $c): array => ['styl' => $c['styl'] ?: new \stdClass(), 'css' => $c['css']], \Kaleta\Core\Look::classes($this->db, $this->app->settings(), true));
+        return array_map(fn (array $c): array => ['styl' => $c['styl'] ?: new \stdClass(), 'css' => $c['css'],
+            'verze' => self::computeBuildVersion(json_encode([$c['styl'], $c['css']]) ?: '')], \Kaleta\Core\Look::classes($this->db, $this->app->settings(), true));
     }
 
     protected function contentLanguage(string $column): string

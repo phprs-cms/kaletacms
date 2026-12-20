@@ -128,13 +128,13 @@
 		return fetch(D.adresy.admin + '?action=token', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.csrf) { csrf = j.csrf; return true; } return false; }).catch(() => false);
 	}
 
-	function confirmAction(message, button) {
+	function confirmAction(message, button, cancel) {
 		return new Promise((done) => {
 			const d = el('dialog', { class: 'st-dialog' },
 				el('div', {}, el('p', {}, message)),
-				el('footer', {}, el('button', { type: 'button', class: 'st-tl', onclick: () => { d.close(); done(false); } }, T('Cancel')),
+				el('footer', {}, el('button', { type: 'button', class: 'st-tl', onclick: () => { d.close(); done(false); } }, cancel || T('Cancel')),
 					el('button', { type: 'button', class: 'st-tl st-tl-hlavni', onclick: () => { d.close(); done(true); } }, button || T('Continue'))));
-			d.addEventListener('close', () => d.remove());
+			d.addEventListener('close', () => { d.remove(); done(false); }); // Esc is Cancel; after a button the promise is settled already
 			document.body.append(d);
 			d.showModal();
 		});
@@ -3022,6 +3022,7 @@
 	/* ---------- editing a shared class ---------- */
 
 	const classTimer = {};
+	const classQueue = {}; // saves of one class go one after another: each starts from the form the one before stored
 	function classesPanel() {
 		const name = state.trida;
 		const record = D.tridy[name] || (D.tridy[name] = { styl: {}, css: '' });
@@ -3029,13 +3030,26 @@
 		const saveClass = () => {
 			setState(T('Unsaved…'));
 			clearTimeout(classTimer[name]); // a timer for each class separately – switching to another class does not cancel saving the previous one
-			classTimer[name] = setTimeout(() => query(D.adresy.trida, { name, styl: JSON.stringify(record.styl), css: record.css }).then((j) => {
-				if (!j.ok) { setState(j.chyba, true); return; }
-				D.tridy = j.tridy;
-				setState(j.chyby ? T('Class saved with a warning') : T('Class saved – it applies on all pages'), !!j.chyby);
-				refreshPreview();
-			}), 500);
+			classTimer[name] = setTimeout(() => { classQueue[name] = (classQueue[name] || Promise.resolve()).then(send); }, 500);
 		};
+		const send = () => query(D.adresy.trida, { name, styl: JSON.stringify(record.styl), css: record.css, verze: record.verze || '' }).then((j) => {
+			if (j.konflikt) { // 4.1.6: changed by somebody else (or by Claude) since this builder loaded it
+				setState(j.chyba, true);
+				return confirmAction(j.chyba, T('Overwrite with mine'), T('Load newer')).then((mine) => {
+					if (mine) { record.verze = j.verze; return send(); }
+					clearTimeout(classTimer[name]);
+					D.tridy = j.tridy;
+					setState(T('Newer version loaded'));
+					if (state.trida === name) { redrawRight(); }
+					refreshPreview();
+				});
+			}
+			if (!j.ok) { setState(j.chyba, true); return; }
+			D.tridy = j.tridy;
+			record.verze = (j.tridy[name] || {}).verze;
+			setState(j.chyby ? T('Class saved with a warning') : T('Class saved – it applies on all pages'), !!j.chyby);
+			refreshPreview();
+		});
 		const panel = el('div', { class: 'st-panel' });
 		right.replaceChildren(el('div', { class: 'st-hlava-prvku' }, el('strong', {}, T('Class') + ' .' + name),
 			el('div', { class: 'st-akce' }, el('button', { type: 'button', title: T('Back to element'), onclick: () => { state.trida = null; redrawRight(); } }, icon('zavrit')))), panel);
@@ -3075,7 +3089,7 @@
 		if (!D.adresy.smazSekci) { return; }
 		panel.append(el('button', { type: 'button', class: 'st-tl', onclick: () => confirmAction(T('Delete class .') + name + T('? Elements keep it in the structure, but it will lose its look.'), T('Smazat')).then((yes) => {
 				if (!yes) { return; }
-				query(D.adresy.trida, { name, smazat: '1' }).then((j) => { if (!j.ok) { setState(j.chyba, true); return; } D.tridy = j.tridy; state.trida = null; redrawRight(); refreshPreview(); });
+				query(D.adresy.trida, { name, smazat: '1', verze: record.verze || '' }).then((j) => { if (!j.ok) { setState(j.chyba, true); if (j.konflikt) { D.tridy = j.tridy; redrawRight(); } return; } D.tridy = j.tridy; state.trida = null; redrawRight(); refreshPreview(); });
 			}) }, T('Delete class')));
 	}
 

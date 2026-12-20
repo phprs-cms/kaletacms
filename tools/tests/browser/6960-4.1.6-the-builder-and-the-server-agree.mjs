@@ -75,4 +75,49 @@ export default async (t) => {
       sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6962'`);
     }
   });
+
+  // 4.1.6: a shared class somebody else changed after this builder had loaded it – the editor asks instead of overwriting it
+  await step('4.1.6 builder: a class changed by somebody else meanwhile – load the newer one, or overwrite it on purpose', async () => {
+    const classBuild = JSON.stringify({ v: 1, deti: [{ id: 's6965', typ: 'sekce', znacka: 'section', deti: [{ id: 'n6965', typ: 'nadpis', znacka: 'h1', obsah: { text: 'Class' }, tridy: ['b6965'] }] }] });
+    const id = sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6965'; DELETE FROM ka_tridy WHERE nazev = 'b6965'; INSERT INTO ka_tridy (nazev, styl, css) VALUES ('b6965', '{}', '');
+      INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, zobrazit, stavba) VALUES ('b6965', 'Class 6965', '', 0, 1, '${classBuild}'); SELECT LAST_INSERT_ID()`).trim();
+    // a save of the class from elsewhere: the request of another editor, without the version this page knows
+    const save = (css) => page.evaluate(async (css) => {
+      const D = JSON.parse(document.getElementById('stavitel-data').textContent);
+      const f = new FormData();
+      f.append('_csrf', document.querySelector('input[name="_csrf"]').value);
+      f.append('name', 'b6965'); f.append('styl', '{}'); f.append('css', css);
+      return (await (await fetch(D.adresy.trida, { method: 'POST', body: f, credentials: 'same-origin' })).json()).tridy.b6965.css;
+    }, css);
+    const stored = () => JSON.parse(sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'look_draft'").trim().replaceAll('\\\\', '\\')).classes.b6965.css;
+    const status = (text) => page.waitForFunction((text) => ((document.querySelector('.st-stav') || {}).textContent || '').includes(text), text, { timeout: 10000 });
+    try {
+      await visit(`/admin.php?module=pages&action=builder&id=${id}#element=n6965`);
+      await builderReady();
+      await page.locator('.st-pravy [role="tab"]', { hasText: 'Advanced' }).click();
+      await page.locator('.st-pravy a', { hasText: '.b6965' }).click();
+      const css = page.locator('.st-pravy textarea[placeholder^="transition"]');
+      await css.waitFor({ timeout: 5000 });
+      // own saves one after another never conflict
+      await css.pressSequentially('opacity: .9;'); await status('Class saved');
+      await css.fill('opacity: .8;'); await page.waitForTimeout(900); await status('Class saved');
+      if (await page.locator('dialog.st-dialog[open]').count()) { throw new Error('the editor conflicts with itself'); }
+      await save('letter-spacing: 1px;');
+      await css.fill('opacity: .7;');
+      const dialog = page.locator('dialog.st-dialog[open]', { hasText: 'Somebody else has changed this class' });
+      await dialog.waitFor({ timeout: 5000 });
+      if (!stored().includes('letter-spacing')) { throw new Error('the other change is gone before the answer'); }
+      await dialog.locator('button', { hasText: 'Load newer' }).click();
+      await page.waitForFunction(() => /letter-spacing/.test((document.querySelector('.st-pravy textarea[placeholder^="transition"]') || {}).value || ''), null, { timeout: 5000 });
+      await save('letter-spacing: 2px;');
+      await css.fill('opacity: .6;');
+      await dialog.waitFor({ timeout: 5000 });
+      await dialog.locator('button', { hasText: 'Overwrite with mine' }).click();
+      await status('Class saved');
+      if (!/^opacity/.test(stored())) { throw new Error(`the class holds “${stored()}”`); }
+    } finally {
+      await visit('/admin.php');
+      sql("DELETE FROM ka_stranky WHERE seo_link = 'b6965'; DELETE FROM ka_tridy WHERE nazev = 'b6965'; DELETE FROM ka_nastaveni WHERE promenna = 'look_draft'");
+    }
+  });
 };
