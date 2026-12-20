@@ -636,7 +636,7 @@ final class Kernel
         }
         [$heading, $content] = $subscription->link();
 
-        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true]);
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true]);
     }
 
     /**
@@ -677,13 +677,13 @@ final class Kernel
         return \Kaleta\Core\Booking::isOn($this->app->settings()) ? (new Booking($this->app))->availability(substr($m[0], 10)) : null;
     }
 
-    /** @param array<int|string, string> $m the customer's cancel page of a booking: [1] its token */
+    /** @param array<int|string, string> $m the customer's cancel page of a booking: [1] its token – private (4.1.7), as every page whose address is the customer's key */
     private function routeBookingCancel(array $m): Response
     {
         [$heading, $content, $status] = (new Booking($this->app))->cancelPage($m[1]);
         $this->context()->types['tlacitko'] = true;
 
-        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true], $status);
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true], $status);
     }
 
     /** @param array<int|string, string> $m the customer's page to choose one of the proposed times: [1] its token */
@@ -692,7 +692,7 @@ final class Kernel
         [$heading, $content, $status] = (new Booking($this->app))->choosePage($m[1]);
         $this->context()->types['tlacitko'] = true;
 
-        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true], $status);
+        return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true], $status);
     }
 
     /** @param array<int|string, string> $m the booking's .ics file: [1] its token */
@@ -951,7 +951,7 @@ final class Kernel
         if ($refuse !== '') { // 3.51: the refuse link (its code, review) works for used and expired requests too
             [$heading, $content] = (new TestimonialRefusal($this->app))->page($token, $refuse);
 
-            return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true]);
+            return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true]);
         }
         $db = $this->app->db();
         $request = \Kaleta\Core\Testimonials::find($db, $token);
@@ -974,7 +974,7 @@ final class Kernel
                 \Kaleta\Core\Testimonials::save($this->app, $request, $answer, is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : null);
                 $html = '<div class="ka-porovnani-stranka"><h1>' . e(t('Thank you!')) . '</h1><p>' . e(t('We have received your words. We will publish them after a short check.')) . '</p></div>';
 
-                return $this->systemPage(t('Thank you!'), $html, ['stavba' => true, 'noindex' => true]);
+                return $this->systemPage(t('Thank you!'), $html, ['stavba' => true, 'noindex' => true, 'soukroma' => true]);
             }
         }
         $field = fn (string $name): string => e(is_scalar($_POST[$name] ?? null) ? (string) $_POST[$name] : '');
@@ -994,7 +994,7 @@ final class Kernel
         $k->types['formular'] = true; // the form styles
         $k->withoutCache = true;
 
-        return $this->systemPage($title, $html, ['stavba' => true, 'noindex' => true]);
+        return $this->systemPage($title, $html, ['stavba' => true, 'noindex' => true, 'soukroma' => true]);
     }
 
     /**
@@ -1723,7 +1723,9 @@ final class Kernel
     /** The page-not-found page; 410 = an address the administrator marked as gone for good (3.6) – search engines drop it. */
     private function notFoundPage(int $status): Response
     {
-        return $this->page(t('Page not found'), $this->view->render('nenalezeno', ['url' => $this->app->url(...), 'stranky' => $this->menuPages(), 'novinky' => Extensions::isEnabled($this->app->settings(), 'novinky'), 'newsTitle' => $this->app->settings()->newsTitle()]), ['noindex' => true, 'cast' => 'nenalezeno'], $status);
+        return $this->page(t('Page not found'), $this->view->render('nenalezeno', ['url' => $this->app->url(...), 'stranky' => $this->menuPages(), 'novinky' => Extensions::isEnabled($this->app->settings(), 'novinky'), 'newsTitle' => $this->app->settings()->newsTitle()]),
+            // 4.1.7: a mangled customer's link still holds its token – this page takes it to no third party either
+            ['noindex' => true, 'cast' => 'nenalezeno', 'soukroma' => \Kaleta\Core\NotFound::isPrivate($this->requestedPath) || \Kaleta\Core\NotFound::isPrivate($this->app->request->path())], $status);
     }
 
     /** Where a stored rule sends the visitor: its target, or for code 410 the not-found page with 410 Gone (3.6). */
