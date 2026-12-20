@@ -6,6 +6,7 @@ namespace Kaleta\Front;
 
 use Kaleta\Core\App;
 use Kaleta\Core\Html;
+use Kaleta\Core\VideoUrl;
 
 /**
  * Additions to the news item text: video embedded by URL, outline from subheadings, author bio and share links.
@@ -35,7 +36,7 @@ final class NewsText
      */
     public function embedVideoUrls(string $html): string
     {
-        if (!preg_match('#youtu|vimeo\.com#i', $html)) {
+        if (!VideoUrl::mayBeIn($html)) {
             return $html;
         }
         // on the DOM, not with a regular expression over the stored markup (an attribute's text must never become a tag);
@@ -44,7 +45,7 @@ final class NewsText
         $key = 'ka-player-' . bin2hex(random_bytes(8)) . '-';
         $output = Html::transform($html, function (\Dom\HTMLElement $body, \Dom\HTMLDocument $doc) use (&$players, $key): void {
             foreach (iterator_to_array($body->querySelectorAll('p')) as $p) {
-                $url = self::paragraphUrl($p);
+                $url = VideoUrl::ofParagraph($p);
                 $player = $url !== null ? self::player($url, '', '', true) : '';
                 if ($player !== '' && !str_contains($player, '<audio') && !str_contains($player, '<video')) {
                     $players['<!--' . $key . count($players) . '-->'] = $player;
@@ -54,32 +55,6 @@ final class NewsText
         });
 
         return $players === [] ? $html : strtr($output, $players);
-    }
-
-    /** The URL of a paragraph that holds only a URL – as text or as one link – and at most a line break after it. */
-    private static function paragraphUrl(\Dom\Element $p): ?string
-    {
-        if ($p->attributes->length > 0) {
-            return null;
-        }
-        $nodes = array_values(array_filter(iterator_to_array($p->childNodes), fn (\Dom\Node $n): bool => !($n instanceof \Dom\Text && trim($n->data) === '')));
-        if (count($nodes) === 2 && $nodes[1] instanceof \Dom\Element && strtolower($nodes[1]->localName) === 'br') {
-            array_pop($nodes);
-        }
-        if (count($nodes) !== 1) {
-            return null;
-        }
-        $node = $nodes[0];
-        if ($node instanceof \Dom\Text) {
-            return preg_match('#^https?://\S+$#iD', trim($node->data)) ? trim($node->data) : null;
-        }
-        if ($node instanceof \Dom\Element && strtolower($node->localName) === 'a' && $node->firstElementChild === null) {
-            $href = (string) $node->getAttribute('href');
-
-            return preg_match('#^https?://\S+$#iD', $href) ? $href : null;
-        }
-
-        return null;
     }
 
     /**
@@ -180,11 +155,7 @@ final class NewsText
         if (in_array($extension, ['mp4', 'webm', 'm4v'], true)) {
             return '<figure class="ka-medium"><video controls preload="metadata" playsinline src="' . e($mediaUrl) . '"></video></figure>';
         }
-        $embedUrl = match (true) {
-            (bool) preg_match('#(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})#', $url, $m) => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?autoplay=1',
-            (bool) preg_match('#vimeo\.com/(?:video/)?(\d+)#', $url, $m) => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1&dnt=1',
-            default => '',
-        };
+        $embedUrl = VideoUrl::embed($url);
         if ($embedUrl === '' && $onlyKnown) {
             return '';
         }

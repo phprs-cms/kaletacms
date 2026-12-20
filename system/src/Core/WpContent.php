@@ -67,7 +67,7 @@ final class WpContent
     /**
      * Intro and text of an article. The intro is the manual excerpt from WordPress; when it is missing, the part before the
      * "Read more" tag (<!--more-->) is taken, and when that is missing too, the first paragraph of the text – which is then not
-     * repeated in the text.
+     * repeated in the text. A paragraph with only a video address never becomes the intro (4.1.8).
      *
      * @param array<int|string, string> $attachments
      * @return array{0:string, 1:string} [perex, text]
@@ -80,13 +80,17 @@ final class WpContent
         }
         $parts = preg_split('/<!--\s*more\b.*?-->/s', $content, 2) ?: [$content];
         if (count($parts) === 2 && trim(strip_tags($parts[0])) !== '') {
-            return [self::sanitize($parts[0], $attachments), self::sanitize($parts[1], $attachments)];
+            // 4.1.8: a video address is a player only in the text, so it moves there; an intro of nothing else is none
+            [$before, $videos] = VideoUrl::split(self::sanitize($parts[0], $attachments));
+            if ($videos === '' || trim(strip_tags($before)) !== '') {
+                return [$before, $videos . self::sanitize($parts[1], $attachments)];
+            }
         }
         $text = self::sanitize($content, $attachments);
         // the first paragraph that contains real text – letters of a tag do not count (4.1.4: a linked photo alone stays in the text)
         preg_match_all('#<p>((?:(?!</?p>).)*+)</p>\s*#su', $text, $paragraphs, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         foreach ($paragraphs as [[$whole, $at], [$inside]]) {
-            if (preg_match('/\p{L}/u', strip_tags($inside)) === 1) {
+            if (preg_match('/\p{L}/u', strip_tags($inside)) === 1 && VideoUrl::split('<p>' . $inside . '</p>')[1] === '') {
                 return ['<p>' . $inside . '</p>', trim(substr($text, 0, $at) . substr($text, $at + strlen($whole)))];
             }
         }
