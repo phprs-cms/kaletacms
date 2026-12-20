@@ -891,7 +891,12 @@ final class Kernel
 
             return Response::json($error === null ? ['ok' => true, 'kam' => $this->resolveAfterSignIn()] : ['chyba' => $error], $error === null ? 200 : 401);
         }
-        if ($app->request->isPost()) {
+        // 4.1.6: the sign-in form posts to plain admin.php; any other form came after its sign-in had expired – its fields (a
+        // user name and a new password in Users) are no attempt to sign in
+        $expired = $app->request->isPost() && ($app->request->get('module') !== '' || $app->request->get('action') !== '');
+        if ($expired) {
+            $error = t('Your sign-in has expired and nothing was saved. Sign in and try again.');
+        } elseif ($app->request->isPost()) {
             $secondStep = $app->request->post('kod') !== '' || $app->request->post('krok') === 'kod';
             $error = $secondStep
                 ? $app->auth()->verifyCode($app->request->post('kod'), $address)
@@ -917,7 +922,7 @@ final class Kernel
         return Response::html($app->view->render('admin/login', [
             'app' => $app,
             'error' => $error,
-            'login' => $app->request->post('user'),
+            'login' => $expired ? '' : $app->request->post('user'),
             'code' => $app->auth()->isAwaitingCode(),
             'keys' => $steps['passkey'],
             'steps' => $steps,
