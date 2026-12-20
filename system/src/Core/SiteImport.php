@@ -477,6 +477,7 @@ final class SiteImport
         $this->keepNotes($state);
         if ($state['tabulka'] >= count(self::TABLES)) {
             $this->applySettings((string) $state['soubor'], (array) ($state['media_nazvy'] ?? []));
+            MediaHygiene::recordAllUsage($this->db); // 4.1.7: the filter "images of this news item"
             $note = self::bookingsNote((string) ($state['hlavicka']['kaleta'] ?? ''), $this->db->value('SELECT 1 FROM {booking_services} LIMIT 1') !== null,
                 Extensions::isEnabled($this->settings, 'bookings'));
             $state['zmeny'] = $note === null ? $state['zmeny'] : array_slice([...(array) $state['zmeny'], $note], 0, 200);

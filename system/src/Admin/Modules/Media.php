@@ -128,11 +128,8 @@ final class Media extends Module
      */
     public static function recordUsage(\Kaleta\Core\Db $db, int $idc, string ...$html): void
     {
-        $all = implode(' ', $html);
-        preg_match_all('/data-id="(\d+)"/', $all, $m);
-        $ids = array_map(intval(...), $m[1]);
-        preg_match_all('#media/\d{4}/\d{2}/[A-Za-z0-9._-]+\.[a-z0-9]{2,5}#', $all, $paths); // images and attachments (PDF, documents…)
-        foreach (array_unique($paths[0]) as $path) {
+        [$ids, $paths] = \Kaleta\Core\MediaHygiene::mediaIn(implode(' ', $html));
+        foreach ($paths as $path) {
             $ido = $db->value('SELECT ido FROM {media} WHERE obr_poloha = ? OR nahl_poloha = ?', [$path, $path]);
             if ($ido !== null) {
                 $ids[] = (int) $ido;

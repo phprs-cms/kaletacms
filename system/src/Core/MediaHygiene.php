@@ -131,4 +131,39 @@ final class MediaHygiene
             'total' => count($rows),
         ];
     }
+
+    /**
+     * The usage table filled anew for all news (4.1.7: a site move brings the news before the media, and saves none of them).
+     * One pass over the news with the media addresses in memory – a query per image would take minutes on a large site.
+     */
+    public static function recordAllUsage(Db $db): void
+    {
+        [$known, $byPath, $last] = [[], [], 0];
+        foreach ($db->all('SELECT ido, obr_poloha, nahl_poloha FROM {media}') as $m) {
+            $known[(int) $m['ido']] = true;
+            $byPath += array_fill_keys(array_filter([(string) $m['obr_poloha'], (string) $m['nahl_poloha']]), (int) $m['ido']);
+        }
+        while ($known !== [] && ($news = $db->all('SELECT idc, obrazek, uvod, text FROM {novinky} WHERE idc > ? ORDER BY idc LIMIT 200', [$last])) !== []) {
+            $rows = [];
+            foreach ($news as $n) {
+                $last = (int) $n['idc'];
+                [$ids, $paths] = self::mediaIn($n['obrazek'] . ' ' . $n['uvod'] . ' ' . $n['text']);
+                foreach (array_unique([...$ids, ...array_map(fn (string $path): int => $byPath[$path] ?? 0, $paths)]) as $ido) {
+                    isset($known[$ido]) && array_push($rows, $ido, $last);
+                }
+            }
+            foreach (array_chunk($rows, 1000) as $part) {
+                $db->run('INSERT IGNORE INTO {media_pouziti} (ido, idc) VALUES ' . implode(',', array_fill(0, intdiv(count($part), 2), '(?, ?)')), $part);
+            }
+        }
+    }
+
+    /** The media a news text names: their ids and their addresses. @return array{0: list<int>, 1: list<string>} */
+    public static function mediaIn(string $html): array
+    {
+        preg_match_all('/data-id="(\d+)"/', $html, $m);
+        preg_match_all('#media/\d{4}/\d{2}/[A-Za-z0-9._-]+\.[a-z0-9]{2,5}#', $html, $paths); // images and attachments (PDF, documents…)
+
+        return [array_map(intval(...), $m[1]), array_values(array_unique($paths[0]))];
+    }
 }
