@@ -9,5 +9,5 @@ expect "4.1.8: two long summaries – the kept one stays, the other goes whole i
 T7124_K=$(app_db_php 'echo Kaleta\Core\Contacts::create($app, ["name" => "T7124", "summary" => str_repeat("a", 3000)], (int) $a[0]), " ", Kaleta\Core\Contacts::create($app, ["name" => "T7124", "summary" => str_repeat("b", 3000)], (int) $a[0]);' "$T7124_ADMIN")
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=contacts&action=merge&id=${T7124_K% *}&with=${T7124_K#* }"
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=contacts&action=merge" -d "_csrf=$(csrf)" -d "id=${T7124_K% *}" -d "with=${T7124_K#* }" -d confirmed=1
-expect "4.1.8: … and the page says so" "$(grep -c 'data-summary-note\|The summary of the merged contact was too long\|Shrnutí sloučeného kontaktu' "$WORK/response" || true)" "1"
+expect "4.1.8: … and the page says so" "$(grep '<p class="hlaska hlaska-ok"' "$WORK/response" | grep -c 'The summary of the merged contact was too long\|Shrnutí sloučeného kontaktu bylo' || true)" "1"
 sq "DELETE FROM ka_contact_activities WHERE contact_id IN (SELECT id FROM ka_contacts WHERE name = 'T7124'); DELETE FROM ka_contacts WHERE name = 'T7124'" > /dev/null
