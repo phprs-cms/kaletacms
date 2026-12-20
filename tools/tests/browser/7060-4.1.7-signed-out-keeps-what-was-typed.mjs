@@ -1,4 +1,4 @@
-// Kaleta browser steps 7064 (tools/test-browser.mjs; tools/tests/README.md). 4.1.7: a form sent after the sign-in expired keeps
+// Kaleta browser steps 7060 (tools/test-browser.mjs; tools/tests/README.md). 4.1.7: a form sent after the sign-in expired keeps
 // what was typed – the page says so, the person signs in in a new tab and presses Save again.
 export default async (t) => {
   const { BASE, PASSWORD, SHOTS, page, context, watch, sql, step, visit } = t;

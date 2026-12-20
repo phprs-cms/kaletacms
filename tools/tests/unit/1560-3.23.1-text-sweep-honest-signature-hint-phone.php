@@ -44,7 +44,7 @@ check('[source-pin] 3.23.1 (N-C5, N-C10, N-C15): the reply form promises a signa
 ], [true, true, 1, true, true, 'Zkuste jinou záložku.|Požadavky ze Zeptejte se Clauda']);
 $css3231 = (string) file_get_contents(KALETA_ROOT . '/image/admin.css');
 check('3.23.1 (N-C4, N-C12): status cells wrap on a phone; below 600 px the Settings tabs are a select of the same tabs that opens the chosen one', [
-    substr_count($v3231('settings/health.php'), '<table class="vypis vypis-stav">'),
+    substr_count($v3231('settings/health.php'), '<table class="vypis vypis-stav'), // 4.1.7: the checks have one more class
     str_contains($css3231, 'table.vypis-stav th, table.vypis-stav td { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; }'),
     (bool) preg_match('/<form class="zalozky-vyber" method="get".*?><input type="hidden" name="module" value="settings">.*<select id="zalozka-vyber" name="tab" data-odeslat-pri-zmene>.*foreach \(\$navigation as \$key => \$name\)/s', $v3231('settings/list.php')),
     str_contains($css3231, '.zalozky:has(+ .zalozky-vyber) { display: none; }') && str_contains($css3231, "@media (max-width: 600px) {\n\t.zalozky-vyber { display: flex;"),

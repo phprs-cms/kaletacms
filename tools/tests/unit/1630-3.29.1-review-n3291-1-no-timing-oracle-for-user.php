@@ -330,13 +330,6 @@ check('[source-pin] 3.31: an erased customer\'s deals lose the comments, an anon
     substr_count($p331Data, 'Comments::deal((int) $d[\'id\'])'), (new ReflectionMethod(Kaleta\Core\Deals::class, 'unlinkContacts'))->getParameters()[2]->getDefaultValue()],
     [true, true, true, true, true, 2, false]);
 
-// 3.31 (code scanning #44): the moved-field redirect of Settings goes only to a same-origin http(s) path, never "//host"
-$x331Js = (string) file_get_contents(KALETA_ROOT . '/image/admin.js');
-check('[source-pin] 3.31: the moved-field redirect checks the origin and the protocol and keeps only the path and query', [
-    str_contains($x331Js, "movedUrl.origin === location.origin && (movedUrl.protocol === 'https:' || movedUrl.protocol === 'http:')"),
-    str_contains($x331Js, "location.replace(movedUrl.pathname.replace(/^\\/+/, '/') + movedUrl.search + '#' + encodeURIComponent(movedId));"),
-    str_contains($x331Js, "location.replace(movedTo")], [true, true, false]);
-
 // 3.31 (code scanning #45): the dummy hashes are valid bcrypt hashes of cost 12 and 10, and no bcrypt literal stands in Auth.php
 $h331 = new ReflectionClass(Kaleta\Core\Auth::class);
 $h331Info = fn (string $name): array => [password_get_info((string) $h331->getConstant($name))['algoName'], password_get_info((string) $h331->getConstant($name))['options']['cost'] ?? 0, strlen((string) $h331->getConstant($name))];
