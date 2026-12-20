@@ -1453,4 +1453,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => '這是草稿預覽：表單尚未發布，因此沒有儲存任何訂單。',
     'When' => '時間',
     'If you cannot come, please contact us.' => '若您無法前來，請與我們聯絡。',
+    '(required)' => '（必填）',
+    'Free times: %s' => '可預約時間：%s',
 ];

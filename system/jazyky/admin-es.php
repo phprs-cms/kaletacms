@@ -5261,7 +5261,6 @@ return [
     'Primary colour on its soft shade (current menu item, secondary button)' => 'Color principal sobre su tono suave (elemento de menú actual, botón secundario)',
     'Focus ring (secondary colour) on background' => 'Anillo de foco (color secundario) sobre fondo',
     'Focus ring (secondary colour) on surface' => 'Anillo de foco (color secundario) sobre superficie',
-    '%s has a contrast of %s : 1 – a focus ring needs at least 3 : 1.' => '%s tiene un contraste de %s : 1; un anillo de foco necesita al menos 3 : 1.',
     'Text should have a contrast of at least 4.5 : 1 (WCAG AA), a focus ring at least 3 : 1. Pairs marked in red will be hard to read for some visitors.' => 'El texto debería tener un contraste de al menos 4.5 : 1 (WCAG AA) y un anillo de foco, al menos 3 : 1. Las parejas marcadas en rojo serán difíciles de leer para algunos visitantes.',
     'Automatic primary and secondary colours keep the hue of the light ones, made lighter until links, buttons and focus rings are readable on the dark background. Pick a colour to set your own.' => 'Los colores principal y secundario automáticos mantienen el tono de los claros, aclarados hasta que los enlaces, los botones y los anillos de foco se lean bien sobre el fondo oscuro. Elige un color para fijar el tuyo.',
     'Readability in dark mode' => 'Legibilidad en modo oscuro',
@@ -9823,4 +9822,8 @@ return [
     'The summary of the merged contact was too long to join – it is whole in a note.' => 'El resumen del contacto combinado era demasiado largo para unirlo: está completo en una nota.',
     '%d message(s) could not be sent yet and wait for another attempt, see Settings → Mail' => '%d mensaje(s) aún no se han podido enviar y esperan otro intento, consulta Ajustes → Correo',
     'If you cannot come, please contact us.' => 'Si no puede venir, póngase en contacto con nosotros.',
+    '(required)' => '(obligatorio)',
+    'Free times: %s' => 'Horas libres: %s',
+    'Form field border on background' => 'Borde de un campo de formulario sobre fondo',
+    '%s has a contrast of %s : 1 – it needs at least 3 : 1.' => '%s tiene un contraste de %s : 1; necesita al menos 3 : 1.',
 ];

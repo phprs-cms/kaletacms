@@ -4,6 +4,63 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.1.7 – nothing typed is lost (20 December 2026)
+
+Two audits of the whole system – security, the administration, the builder, the public site, e-mails, quotes and customers, moves of
+sites and the Claude connection – found 74 faults. None was critical; all but a few rare cases are fixed here, with the leftovers of
+4.1.4–4.1.6. No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and descriptions are unchanged;
+results gain `left`, `rows_left`, `older_versions`, `note` and `summary_in_note` where they apply.
+
+**Security and privacy**
+
+1. **Booking form: Enter books.** With two or more services it reloaded the page and put the name, e-mail and phone of the visitor in
+   its address.
+2. **Private links stay private.** Pages opened from an e-mail link (cancel or choose an appointment, newsletter, testimonial) no
+   longer load analytics, custom head code or chat widgets, and never appear among the addresses not found.
+3. Made-up page numbers (`?page=999`) no longer fill the page cache. A damaged or crafted export is refused before it fills the disk.
+4. **One e-mail belongs to one account:** Users and My account refuse an address another account has. Unblocking an account ends its
+   old sign-ins. A refused action leaves no row in the change log.
+
+**The administration**
+
+5. **Products keep their parameters and variants** when they are saved in the administration; they are edited line by line.
+6. **A form sent after the sign-in ended keeps what you typed** and offers the sign-in in a new tab. A half-written reply or note
+   comes back when something else on the page is saved.
+7. Saving says whether visitors see the result: a draft, hidden, scheduled, or on the site. A link from a notification e-mail opens its
+   screen after the sign-in. Lists of enquiries and bookings keep their filter.
+8. Enquiries and System status read well on a phone; phone numbers and e-mails are links; the quick search knows more words.
+
+**Quotes, customers, bookings and e-mail**
+
+9. **Nobody's lines or fields are overwritten by an older form:** quotes, deals, customers and companies say that somebody else has
+   saved them meanwhile and keep what you typed.
+10. Sending a revision of a quote ends the other sent ones, so two cannot both be accepted. A price list saved by Excel keeps its notes.
+    Merging two customers keeps both summaries whole.
+11. **A mail server that does not answer no longer holds up the visitor,** System status warns as soon as messages wait for another
+    attempt, and after an outage customers do not get outdated messages about a booking.
+12. A refused booking keeps the service and the details. A confirmation after the cancellation deadline no longer offers it. Notices to
+    the company come in the language of the site, booking messages in that of the customer.
+
+**The public site**
+
+13. **Form fields have a clearly visible outline** (contrast at least 3 : 1) – a small change of look on existing sites. Custom CSS can
+    use the token `--ka-color-field`.
+14. Forms in steps go on with Enter, ticked options survive an error, Back works after a form and in lists of collections, the store
+    locator finds names without accents, and Tab stays inside an open pop-up.
+15. **A replaced image shows at once** to visitors who have seen the old one.
+16. Opening hours understand day names in Spanish, French, Italian, Portuguese, Chinese and Arabic.
+
+**The builder, moves of sites and Claude**
+
+17. The builder saves again after a new sign-in in another tab, and says when the canvas shows the unpublished look.
+18. **Moves from WordPress** redirect old category and tag archives, keep tags in Chinese and other scripts apart, and take the lowest
+    price of a product with variants. A moved site knows which images its news use.
+19. Old addresses survive two moves of a collection with a rename in between; a redirect from an address with a query is refused with an
+    explanation.
+20. Over the Claude connection, `update_page` changes an assembled menu and refuses to hide the home page, `save_redirect` refuses
+    loops, small edits of news no longer push older texts out of the history, and shared classes keep a background image.
+21. An undone Claude session can be undone again to take the rows the first undo left.
+
 ## 4.1.6 – nothing overwritten, nothing deleted by mistake (20 December 2026)
 
 The result of an audit of accounts, media, the builder and the operation of a site. Five findings could lose content, the rest are

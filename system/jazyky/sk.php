@@ -1419,4 +1419,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Toto je náhľad konceptu: formulár ešte nie je publikovaný, takže sa žiadna objednávka neuložila.',
     'When' => 'Kedy',
     'If you cannot come, please contact us.' => 'Ak nemôžete prísť, kontaktujte nás, prosím.',
+    '(required)' => '(povinné)',
+    'Free times: %s' => 'Voľné časy: %s',
 ];

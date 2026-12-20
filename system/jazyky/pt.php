@@ -1453,4 +1453,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Esta é uma pré-visualização do rascunho: o formulário ainda não está publicado, por isso nenhuma encomenda foi guardada.',
     'When' => 'Quando',
     'If you cannot come, please contact us.' => 'Se você não puder comparecer, entre em contato conosco.',
+    '(required)' => '(obrigatório)',
+    'Free times: %s' => 'Horários livres: %s',
 ];

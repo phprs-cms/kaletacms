@@ -5024,7 +5024,6 @@ return [
     'Primary colour on its soft shade (current menu item, secondary button)' => 'Hlavní barva na svém jemném odstínu (aktuální položka menu, doplňkové tlačítko)',
     'Focus ring (secondary colour) on background' => 'Rámeček zaměření (doplňková barva) na pozadí',
     'Focus ring (secondary colour) on surface' => 'Rámeček zaměření (doplňková barva) na ploše',
-    '%s has a contrast of %s : 1 – a focus ring needs at least 3 : 1.' => '%s má kontrast %s : 1 – rámeček zaměření potřebuje aspoň 3 : 1.',
     'Text should have a contrast of at least 4.5 : 1 (WCAG AA), a focus ring at least 3 : 1. Pairs marked in red will be hard to read for some visitors.' => 'Text by měl mít kontrast aspoň 4,5 : 1 (WCAG AA), rámeček zaměření aspoň 3 : 1. Červeně označené dvojice budou pro část návštěvníků špatně čitelné.',
     'Automatic primary and secondary colours keep the hue of the light ones, made lighter until links, buttons and focus rings are readable on the dark background. Pick a colour to set your own.' => 'Automatická hlavní a doplňková barva mají odstín světlých barev, jen zesvětlený tak, aby odkazy, tlačítka a rámečky zaměření byly na tmavém pozadí čitelné. Výběrem barvy nastavíte vlastní.',
     'Readability in dark mode' => 'Čitelnost v tmavém režimu',
@@ -9565,4 +9564,8 @@ return [
     'The summary of the merged contact was too long to join – it is whole in a note.' => 'Shrnutí sloučeného kontaktu bylo na spojení příliš dlouhé – celé je v poznámce.',
     '%d message(s) could not be sent yet and wait for another attempt, see Settings → Mail' => 'Zprávy, které se zatím nepodařilo odeslat a čekají na další pokus: %d, viz Nastavení → Pošta',
     'If you cannot come, please contact us.' => 'Pokud nemůžete přijít, kontaktujte nás prosím.',
+    '(required)' => '(povinné)',
+    'Free times: %s' => 'Volné časy: %s',
+    'Form field border on background' => 'Okraj pole formuláře na pozadí',
+    '%s has a contrast of %s : 1 – it needs at least 3 : 1.' => '%s má kontrast %s : 1 – potřebuje aspoň 3 : 1.',
 ];

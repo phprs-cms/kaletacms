@@ -1453,4 +1453,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'هذه معاينة للمسودة: لم يُنشر النموذج بعد، لذلك لم يُحفظ أي طلب.',
     'When' => 'متى',
     'If you cannot come, please contact us.' => 'إذا لم تتمكن من الحضور، فيرجى التواصل معنا.',
+    '(required)' => '(مطلوب)',
+    'Free times: %s' => 'الأوقات المتاحة: %s',
 ];

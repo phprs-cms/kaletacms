@@ -1453,4 +1453,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Ez a vázlat előnézete: az űrlap még nincs közzétéve, ezért nem mentettünk rendelést.',
     'When' => 'Mikor',
     'If you cannot come, please contact us.' => 'Ha nem tud eljönni, kérjük, vegye fel velünk a kapcsolatot.',
+    '(required)' => '(kötelező)',
+    'Free times: %s' => 'Szabad időpontok: %s',
 ];

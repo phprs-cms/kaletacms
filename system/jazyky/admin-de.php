@@ -5263,7 +5263,6 @@ return [
     'Primary colour on its soft shade (current menu item, secondary button)' => 'Primärfarbe auf ihrem hellen Farbton (aktueller Menüpunkt, sekundärer Button)',
     'Focus ring (secondary colour) on background' => 'Fokusrahmen (Sekundärfarbe) auf Hintergrund',
     'Focus ring (secondary colour) on surface' => 'Fokusrahmen (Sekundärfarbe) auf Fläche',
-    '%s has a contrast of %s : 1 – a focus ring needs at least 3 : 1.' => '%s hat ein Kontrastverhältnis von %s : 1 – ein Fokusrahmen benötigt mindestens 3 : 1.',
     'Text should have a contrast of at least 4.5 : 1 (WCAG AA), a focus ring at least 3 : 1. Pairs marked in red will be hard to read for some visitors.' => 'Text sollte einen Kontrast von mindestens 4,5 : 1 haben (WCAG AA), ein Fokusrahmen mindestens 3 : 1. Rot markierte Paare sind für einen Teil der Besucher schwer lesbar.',
     'Automatic primary and secondary colours keep the hue of the light ones, made lighter until links, buttons and focus rings are readable on the dark background. Pick a colour to set your own.' => 'Automatische Primär- und Sekundärfarben behalten den Farbton der hellen Farben und werden so weit aufgehellt, dass Links, Buttons und Fokusrahmen auf dem dunklen Hintergrund lesbar sind. Wählen Sie eine Farbe, um eine eigene festzulegen.',
     'Readability in dark mode' => 'Lesbarkeit im Dunkelmodus',
@@ -9806,4 +9805,8 @@ return [
     'The summary of the merged contact was too long to join – it is whole in a note.' => 'Die Zusammenfassung des zusammengeführten Kontakts war zu lang zum Anhängen – sie steht vollständig in einer Notiz.',
     '%d message(s) could not be sent yet and wait for another attempt, see Settings → Mail' => '%d Nachricht(en) konnten noch nicht gesendet werden und warten auf einen weiteren Versuch, siehe Einstellungen → E-Mail',
     'If you cannot come, please contact us.' => 'Falls Sie nicht kommen können, kontaktieren Sie uns bitte.',
+    '(required)' => '(Pflichtfeld)',
+    'Free times: %s' => 'Freie Zeiten: %s',
+    'Form field border on background' => 'Rahmen eines Formularfelds auf Hintergrund',
+    '%s has a contrast of %s : 1 – it needs at least 3 : 1.' => '%s hat ein Kontrastverhältnis von %s : 1 – nötig sind mindestens 3 : 1.',
 ];

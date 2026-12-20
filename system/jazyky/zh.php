@@ -1453,4 +1453,6 @@ return [
     'This is a draft preview: the form is not published yet, so no order was saved.' => '这是草稿预览：表单尚未发布，因此没有保存任何订单。',
     'When' => '时间',
     'If you cannot come, please contact us.' => '如果您无法前来，请联系我们。',
+    '(required)' => '（必填）',
+    'Free times: %s' => '可预约时间：%s',
 ];

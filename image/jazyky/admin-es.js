@@ -2900,4 +2900,5 @@ window.KALETA_PREKLAD = {
 	"You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.": "Se ha cerrado tu sesión. Inicia sesión en una pestaña nueva, vuelve aquí y guarda otra vez: lo que has escrito sigue en esta página.",
 	"Sign in in a new tab": "Iniciar sesión en una pestaña nueva",
 	"Back to the form": "Volver al formulario",
+	"Free times: %s": "Horas libres: %s",
 };

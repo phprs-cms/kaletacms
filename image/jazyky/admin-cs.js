@@ -2833,4 +2833,5 @@ window.KALETA_PREKLAD = {
 	"You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.": "Byli jste odhlášeni. Přihlaste se v nové záložce, pak se vraťte sem a uložte znovu – co jste napsali, na této stránce zůstane.",
 	"Sign in in a new tab": "Přihlásit se v nové záložce",
 	"Back to the form": "Zpět na formulář",
+	"Free times: %s": "Volné časy: %s",
 };
