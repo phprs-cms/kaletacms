@@ -521,7 +521,8 @@ final class Quotes
     /**
      * Marks a draft as sent (the send dialog after the e-mail is queued, or Finalise without an e-mail): assigns the number
      * (assignNumber, in the same transaction that locks the quote), freezes the snapshot, sets sent_at/sent_by/sent_mail and
-     * the status, appends the history ("sent" or "finalised"). A revision's original expires with the note "replaced".
+     * the status, appends the history ("sent" or "finalised"). A revision ends the other sent quotes
+     * of its series (4.1.8: series(), not only its original) with the note "replaced" – the customer has one live offer.
      * A quote that is no longer a draft is refused (two people sending at once: one wins).
      *
      * @return array<string, mixed> the quote as get() returns it
@@ -536,7 +537,9 @@ final class Quotes
             throw new \DomainException($refusal);
         }
         $now = Clock::now();
-        $number = $db->transaction(function (Db $db) use ($app, $id, $byUserId, $mailId, $action, $now): string {
+        $root = self::series($db, $id)[0];
+        $number = $db->transaction(function (Db $db) use ($app, $id, $byUserId, $mailId, $action, $now, $root): string {
+            $db->value('SELECT id FROM {quotes} WHERE id = ? FOR UPDATE', [$root]); // two revisions sent at once wait here for each other, in one order
             $locked = $db->one('SELECT status, number FROM {quotes} WHERE id = ? FOR UPDATE', [$id]);
             if ($locked === null || $locked['status'] !== 'draft') {
                 throw new \DomainException(t('The quote was already sent.'));
@@ -558,11 +561,11 @@ final class Quotes
             $db->update('quotes', ['number' => $number, 'status' => 'sent', 'snapshot' => (string) json_encode($snapshot, JSON_UNESCAPED_UNICODE), 'sent_at' => $now,
                 'sent_by' => $byUserId > 0 ? $byUserId : null, 'sent_mail' => $mailId, 'decided_at' => null, 'decided_by' => null, 'decline_reason' => null,
                 'history' => self::appended($quote['history'], ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'action' => $action, 'from' => 'draft', 'to' => 'sent']), 'updated_at' => $now], ['id' => $quote['id']]);
-            if ($quote['revision_of'] !== null) {
-                $original = $db->one('SELECT status, history FROM {quotes} WHERE id = ? FOR UPDATE', [$quote['revision_of']]);
-                if ($original !== null && $original['status'] === 'sent') {
-                    $db->update('quotes', ['status' => 'expired', 'updated_at' => $now, 'history' => self::appended(json_decode((string) $original['history'], true) ?: [],
-                        ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'action' => 'replaced', 'from' => 'sent', 'to' => 'expired', 'note' => $number])], ['id' => $quote['revision_of']]);
+            foreach ($quote['revision_of'] !== null ? array_diff(self::series($db, $id), [$id]) : [] as $other) {
+                $replaced = $db->one('SELECT status, history FROM {quotes} WHERE id = ? FOR UPDATE', [$other]);
+                if ($replaced !== null && $replaced['status'] === 'sent') {
+                    $db->update('quotes', ['status' => 'expired', 'updated_at' => $now, 'history' => self::appended(json_decode((string) $replaced['history'], true) ?: [],
+                        ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'action' => 'replaced', 'from' => 'sent', 'to' => 'expired', 'note' => $number])], ['id' => $other]);
                 }
             }
 
@@ -571,6 +574,29 @@ final class Quotes
         \Kaleta\Core\ChangeLog::write($app, self::SECTION, $action === 'sent' ? 'send' : 'finalise', ($action === 'sent' ? t('Quote %s sent', $number) : t('Quote %s finalised', $number)));
 
         return self::get($db, $id); // PHPStan remembers the get() above as not null; the row is never deleted in between
+    }
+
+    /**
+     * The quotes of one series (4.1.8): the original, its revisions and theirs – the oldest one still here first. A quote
+     * without revisions is a series of one.
+     *
+     * @return non-empty-list<int>
+     */
+    public static function series(Db $db, int $id): array
+    {
+        $root = $id;
+        $up = [$id];
+        while (($parent = (int) $db->value('SELECT revision_of FROM {quotes} WHERE id = ?', [$root])) > 0 && !in_array($parent, $up, true)
+            && $db->value('SELECT 1 FROM {quotes} WHERE id = ?', [$parent]) !== null) {
+            $up[] = $root = $parent;
+        }
+        $all = $level = [$root];
+        while ($level !== []) {
+            $level = array_values(array_diff(array_map('intval', array_column($db->all('SELECT id FROM {quotes} WHERE revision_of IN (' . implode(',', $level) . ') ORDER BY id'), 'id')), $all));
+            $all = [...$all, ...$level];
+        }
+
+        return $all;
     }
 
     /**

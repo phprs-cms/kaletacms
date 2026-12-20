@@ -1088,9 +1088,9 @@ final class Quotes extends Module
      */
     private function revisions(array $quote): array
     {
-        $root = $quote['revision_of'] ?? $quote['id'];
+        $others = array_diff(\Kaleta\Core\Quotes::series($this->db, (int) $quote['id']), [(int) $quote['id']]); // 4.1.8: a revision of a revision too
         $out = [];
-        foreach ($this->db->all('SELECT id, number, status FROM {quotes} WHERE (id = ? OR revision_of = ?) AND id <> ? ORDER BY id', [$root, $root, $quote['id']]) as $r) {
+        foreach ($others !== [] ? $this->db->all('SELECT id, number, status FROM {quotes} WHERE id IN (' . implode(',', $others) . ') ORDER BY id') : [] as $r) {
             $out[] = ['id' => (int) $r['id'], 'label' => \Kaleta\Core\Quotes::label($r['number'], (int) $r['id']), 'status' => (string) $r['status']];
         }
 
