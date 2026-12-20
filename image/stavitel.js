@@ -1907,13 +1907,13 @@
 				const selected = elements.filter((p) => (byName ? matches(p.nazev) : matches(p.nazev, p.popis, T(name))));
 				if (!selected.length) { continue; }
 				content.append(el('h3', {}, T(name)), el('div', { class: 'st-prvky' }, selected.map((p) =>
-					el('button', { type: 'button', title: p.popis, draggable: 'true', onclick: () => insert(newElement(p.typ)),
+					el('button', { type: 'button', 'data-dlazdice': 'prvek:' + p.typ, title: p.popis, draggable: 'true', onclick: () => insert(newElement(p.typ)),
 						ondragstart: (e) => startDrag(e, { novy: p.typ }), ondragend: endDrag }, icon(p.ikona), p.nazev))));
 			}
 			const mine = (D.mojeSekce || []).filter((m) => matches(m.nazev));
 			if (mine.length) {
 				content.append(el('h3', {}, T('My sections')), el('div', { class: 'st-knihovna' }, mine.map((m) => el('span', { class: 'st-moje-sekce' },
-					el('button', { type: 'button', draggable: 'true', onclick: () => insert(withNewIds(m.prvek)), ondragstart: (e) => startDrag(e, { vlastni: m.prvek }), ondragend: endDrag }, el('strong', {}, m.nazev)),
+					el('button', { type: 'button', 'data-dlazdice': 'moje:' + m.id, draggable: 'true', onclick: () => insert(withNewIds(m.prvek)), ondragstart: (e) => startDrag(e, { vlastni: m.prvek }), ondragend: endDrag }, el('strong', {}, m.nazev)),
 					D.adresy.smazSekci ? el('button', { type: 'button', class: 'st-odebrat', title: T('Remove from my sections'), 'aria-label': T('Remove from my sections') + ': ' + m.nazev, onclick: () => confirmAction(T('Remove the section “%s” from my sections? It stays on pages where it is already used.').replace('%s', m.nazev), T('Odebrat')).then((yes) => {
 						if (yes) { query(D.adresy.smazSekci, { idx: m.id }).then((j) => { if (j.ok) { D.mojeSekce = j.sekce; redrawLeft(); } else { setState(j.chyba, true); } }); }
 					}) }, '×') : null))));
@@ -1981,7 +1981,7 @@
 	function sectionButton(s) {
 		const already = s.klic === TITLE_SECTION && titleBand() !== null;
 		return (
-			el('button', { onmouseenter: (e) => showSectionPreview(e.currentTarget, s.klic), onmouseleave: hideSectionPreview, onfocus: (e) => showSectionPreview(e.currentTarget, s.klic), onblur: hideSectionPreview, type: 'button', draggable: 'true', ondragstart: (e) => startDrag(e, { sekce: s.klic }), ondragend: endDrag, onclick: () => {
+			el('button', { onmouseenter: (e) => showSectionPreview(e.currentTarget, s.klic), onmouseleave: hideSectionPreview, onfocus: (e) => showSectionPreview(e.currentTarget, s.klic), onblur: hideSectionPreview, type: 'button', 'data-dlazdice': 'sekce:' + s.klic, draggable: 'true', ondragstart: (e) => startDrag(e, { sekce: s.klic }), ondragend: endDrag, onclick: () => {
 				if (s.klic === TITLE_SECTION && titleBand()) { showTitleBand(); return; }
 				query(D.adresy.sekce + '&key=' + encodeURIComponent(s.klic), { ok: 1 }).then((j) => {
 					if (!j.ok) { setState(j.chyba, true); return; }
@@ -2062,7 +2062,15 @@
 	/* ---------- right panel: properties of the selected element, or class editing ---------- */
 
 	function redrawPanels() { redrawTree(); redrawRight(); updateDeviceDots(); }
-	function redraw() { redrawBar(); redrawLeft(); redrawRight(); }
+	function redraw() {
+		redrawBar();
+		// 4.1.7: the tile of the palette that added something keeps the focus (the keyboard goes on from it), like redrawRight() below
+		const tile = left.contains(document.activeElement) ? document.activeElement.dataset.dlazdice : '';
+		redrawLeft();
+		const again = tile && left.querySelector('[data-dlazdice="' + CSS.escape(tile) + '"]');
+		if (again && !left.contains(document.activeElement)) { again.focus(); }
+		redrawRight();
+	}
 
 	/**
 	 * The panel is rebuilt on every change (and when a check comes back from the server): the field that had the focus gets
