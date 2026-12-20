@@ -8,7 +8,7 @@ What each released version brought, newest first. Owner decisions that set the d
 
 The result of an audit of accounts, media, the builder and the operation of a site. Five findings could lose content, the rest are
 medium or low; all are fixed here. No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** tools, parameters and
-descriptions are unchanged; `dropped` can name a text that was cut to its limit.
+descriptions are unchanged; `dropped` also names a heading or a text inside a list that was cut to its limit, and code.
 
 **Media**
 
@@ -27,8 +27,8 @@ descriptions are unchanged; `dropped` can name a text that was cut to its limit.
    person's draft on the site.
 6. **The first build published on a text page keeps the text it replaces** in the versions of the page, and a draft nobody has
    touched follows the newer text when the builder opens or Claude works on the page.
-7. The builder asks before it overwrites a shared class that somebody else has changed, says when a text was cut to its limit, and a
-   copy of a scheduled page no longer publishes itself.
+7. The builder asks before it overwrites a shared class that somebody else has changed, says when a text was cut to its limit
+   (in a list such as questions or form fields once for the whole list), and a copy of a scheduled page no longer publishes itself.
 
 **Accounts and operation**
 

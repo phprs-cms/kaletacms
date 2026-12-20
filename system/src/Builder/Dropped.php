@@ -14,8 +14,10 @@ namespace Kaleta\Builder;
  * value "sent→kept"), replaced (an invalid tag or option replaced by the default, value = what was sent), html_tags (C1b: the
  * names of the tags an HTML field lost, expected renames such as h1 → h2 or div → p are not listed).
  *
+ * For a text cut inside the items of a list field the value is "item 2: sent→kept" (4.1.6).
+ *
  * Not reported: anything already in "errors", regenerated ids, clamped numbers, classes, anchors and attributes over their
- * limits, the items of a list field. field is "tag", "css", "content.<key>" (obsah.<key> as stored), "conditions.<key>"
+ * limits, other losses inside the items of a list field. field is "tag", "css", "content.<key>" (obsah.<key> as stored), "conditions.<key>"
  * (podminky.<key>) or an unknown key of the element as sent; Mcp\Vocabulary::droppedToEnglish() turns the stored names into
  * the English vocabulary. Pure.
  */
@@ -69,16 +71,16 @@ final class Dropped
                 continue;
             }
             $kept = $clean['obsah'][$key] ?? null;
-            $sent = match ($def['typ']) {
-                'text' => is_scalar($value) ? mb_strlen(trim(strip_tags((string) $value))) : 0,
-                'radky' => is_scalar($value) ? mb_strlen(strip_tags((string) $value)) : 0,
-                'polozky' => is_array($value) ? count($value) : 0,
-                // Build::inline() cuts the source at twice the limit (4.1.6)
-                'inline' => is_string($value) && mb_strlen($value) > 2 * (int) ($def['max'] ?? 5000) ? self::plainLength($value) : null,
-                default => null,
-            };
-            if ($sent !== null && $sent > ($keptLength = is_array($kept) ? count($kept) : ($def['typ'] === 'inline' ? self::plainLength((string) $kept) : mb_strlen((string) $kept)))) {
-                $add('obsah.' . $key, 'cut', $sent . '→' . $keptLength);
+            if ($def['typ'] === 'polozky' && is_array($value)) {
+                if (count($value) > count((array) $kept)) {
+                    $add('obsah.' . $key, 'cut', count($value) . '→' . count((array) $kept));
+                }
+                $cut = self::cutItems($def['pole'], array_values($value), (array) $kept, $errors, $place . '.obsah.' . $key . '.');
+                if ($cut !== []) { // one note for the list, at its field (4.1.6)
+                    $add('obsah.' . $key, 'cut', implode(', ', $cut));
+                }
+            } elseif (($cut = self::cutText($def, $value, $kept)) !== null) {
+                $add('obsah.' . $key, 'cut', $cut);
             }
             if ($def['typ'] === 'vyber' && is_scalar($value) && (string) $value !== '' && (string) $value !== (string) $kept) {
                 $add('obsah.' . $key, 'replaced', (string) $value);
@@ -95,6 +97,55 @@ final class Dropped
                 $add('podminky.' . self::name($key), 'unknown_key');
             }
         }
+    }
+
+    /**
+     * A text shortened to the limit of its field (Build::sanitizeContent) as "sent→kept"; null = all of it was kept.
+     *
+     * @param array<string, mixed> $def
+     */
+    private static function cutText(array $def, mixed $value, mixed $kept): ?string
+    {
+        if (!is_scalar($value) || !is_scalar($kept)) {
+            return null;
+        }
+        $value = (string) $value;
+        $max = (int) ($def['max'] ?? 5000);
+        [$sent, $keptLength] = match ($def['typ']) {
+            'text' => [mb_strlen(trim(strip_tags($value))), mb_strlen((string) $kept)],
+            'radky' => [mb_strlen(strip_tags($value)), mb_strlen((string) $kept)],
+            // Build::inline() cuts the source at twice the limit (4.1.6)
+            'inline' => mb_strlen($value) > 2 * $max ? [self::plainLength($value), self::plainLength((string) $kept)] : [0, 0],
+            'kod' => [mb_strlen($value), $max], // the code is cut as sent, before it is cleaned
+            default => [0, 0],
+        };
+
+        return $sent > $keptLength ? $sent . '→' . $keptLength : null;
+    }
+
+    /**
+     * The items of a list field with a shortened text: "item 2: 400→300" (the first such text of each item).
+     *
+     * @param array<string, array<string, mixed>> $fields
+     * @param list<mixed> $items as sent
+     * @param array<int, mixed> $kept
+     * @param array<string, string> $errors
+     * @return list<string>
+     */
+    private static function cutItems(array $fields, array $items, array $kept, array $errors, string $place): array
+    {
+        $notes = [];
+        foreach ($kept as $i => $item) {
+            foreach ($fields as $key => $def) {
+                $cut = isset($errors[$place . $key]) ? null : self::cutText($def, $items[$i][$key] ?? null, $item[$key] ?? null);
+                if ($cut !== null) {
+                    $notes[] = 'item ' . ($i + 1) . ': ' . $cut;
+                    break;
+                }
+            }
+        }
+
+        return $notes;
     }
 
     /** Characters a reader sees: without tags and entities, runs of white space as one. */
