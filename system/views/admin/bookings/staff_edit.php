@@ -23,7 +23,7 @@ $isNew = $m === [];
 <form class="formular" method="post" action="<?= e($module->url('staff_save')) ?>">
 <?= $csrf ?><input type="hidden" name="id" value="<?= (int) ($m['id'] ?? 0) ?>">
 <fieldset><legend><?= e($isNew ? t('New person') : t('Person')) ?></legend>
-<div class="radek"><label for="name"><?= e(t('Name')) ?></label><div><input class="textpole siroke" id="name" name="name" required maxlength="150" value="<?= e((string) ($m['name'] ?? '')) ?>"></div></div>
+<div class="radek"><label for="name"><?= e(t('Full name')) ?></label><div><input class="textpole siroke" id="name" name="name" required maxlength="150" value="<?= e((string) ($m['name'] ?? '')) ?>"></div></div>
 <div class="radek"><label for="email"><?= e(t('E-mail for notifications')) ?></label><div><input class="textpole siroke" type="email" id="email" name="email" maxlength="190" value="<?= e((string) ($m['email'] ?? '')) ?>"><span class="napoveda"><?= e(t('New and cancelled bookings arrive here; empty = the site e-mail from Settings.')) ?></span></div></div>
 <div class="radek"><label for="user_id"><?= e(t('Account')) ?></label><div><select id="user_id" name="user_id"><option value="0">—</option>
 <?php foreach ($users as $idu => $displayName): ?><option value="<?= (int) $idu ?>"<?= (int) ($m['user_id'] ?? 0) === (int) $idu ? ' selected' : '' ?>><?= e($displayName) ?></option><?php endforeach ?>

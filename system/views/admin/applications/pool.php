@@ -25,13 +25,13 @@ use Kaleta\Core\TalentPool;
 <p class="napoveda" data-applications-pool-total><?= e(t('Kept for future openings: %s', format_count($result['total']))) ?></p>
 <div class="tab-obal">
 <table class="vypis vypis-karty" data-applications-pool>
-<thead><tr><th scope="col"><?= e(t('Number')) ?></th><th scope="col"><?= e(t('Name')) ?></th><th scope="col"><?= e(t('Position')) ?></th><th scope="col"><?= e(t('Status')) ?></th>
+<thead><tr><th scope="col"><?= e(t('Number')) ?></th><th scope="col"><?= e(t('Full name')) ?></th><th scope="col"><?= e(t('Position')) ?></th><th scope="col"><?= e(t('Status')) ?></th>
 	<th scope="col"><?= e(t('Consent given')) ?></th><th scope="col"><?= e(t('Kept until')) ?></th><th scope="col"><?= e(t('Renewal e-mail')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($result['rows'] as $r): ?>
 <tr data-pool-application="<?= (int) $r['id'] ?>">
 	<td><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>">#<?= (int) $r['id'] ?></a></td>
-	<td data-popisek="<?= e(t('Name')) ?>"><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : (string) $r['email']) ?></a></td>
+	<td data-popisek="<?= e(t('Full name')) ?>"><a href="<?= e($module->url('detail', ['id' => $r['id']])) ?>"><?= bdi((string) $r['name'] !== '' ? (string) $r['name'] : (string) $r['email']) ?></a></td>
 	<td data-popisek="<?= e(t('Position')) ?>"><?= (string) $r['job_title'] !== '' ? bdi((string) $r['job_title']) : '<span class="napoveda">' . e(t('No position')) . '</span>' ?></td>
 	<td data-popisek="<?= e(t('Status')) ?>"><?= e(t(Applications::STATUS_LABELS[(string) $r['status']] ?? (string) $r['status'])) ?></td>
 	<td data-popisek="<?= e(t('Consent given')) ?>"><?= $r['pool_consent_at'] !== null ? e(format_date((string) $r['pool_consent_at'])) : '' ?></td>

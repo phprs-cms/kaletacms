@@ -80,7 +80,7 @@ foreach ($lines as $line) {
 <div class="zaznam-obal"><div class="zaznam">
 <div class="zaznam-hlavni">
 <section class="zaznam-panel" aria-labelledby="nabidka-nazev">
-<h2 id="nabidka-nazev"><?= e(t('Quote')) ?></h2>
+<h2 id="nabidka-nazev"><?= e(t('Price quote')) ?></h2>
 <div class="zaznam-formular">
 	<div class="zaznam-pole"><label for="nabidka-titulek"><?= e(t('Title')) ?></label><input class="textpole" type="text" id="nabidka-titulek" name="title" maxlength="<?= Quotes::TITLE_MAX ?>" value="<?= e($v('title', $q['title'])) ?>"></div>
 </div>

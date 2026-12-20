@@ -63,7 +63,7 @@ $today = Clock::today();
 <p class="napoveda" data-quotes-total><?= e(t('Quotes: %s', format_count($result['total']))) ?></p>
 <div class="tab-obal">
 <table class="vypis vypis-karty" data-quotes-list>
-<thead><tr><th scope="col"><?= e(t('Quote')) ?></th><th scope="col"><?= e(t('Customer')) ?></th><th scope="col"><?= e(t('Status')) ?></th>
+<thead><tr><th scope="col"><?= e(t('Price quote')) ?></th><th scope="col"><?= e(t('Customer')) ?></th><th scope="col"><?= e(t('Status')) ?></th>
 	<th scope="col" class="cislo"><?= e(t('Total without VAT')) ?></th><th scope="col"><?= e(t('Valid until')) ?></th><th scope="col"><?= e(t('Responsible person')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($result['rows'] as $q): $customer = $q['customer_company'] !== '' ? $q['customer_company'] : ($q['customer_name'] !== '' ? $q['customer_name'] : $q['customer_email']);

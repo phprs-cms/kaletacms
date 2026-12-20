@@ -22,7 +22,7 @@ $total = Money::format(Money::fromDecimal((string) $q['totals']['net']), (string
 ?>
 <p><a href="<?= e($module->url('detail', ['id' => $id])) ?>"><?= e(t('Back to the quote')) ?></a></p>
 <dl class="poptavka nabidka-shrnuti" data-quote-duplicate-source>
-	<dt><?= e(t('Quote')) ?></dt><dd><?= bdi($heading) ?> <span class="<?= e($module::statusClass((string) $q['status'])) ?>"><?= e(t(Quotes::STATUS_LABELS[$q['status']] ?? (string) $q['status'])) ?></span></dd>
+	<dt><?= e(t('Price quote')) ?></dt><dd><?= bdi($heading) ?> <span class="<?= e($module::statusClass((string) $q['status'])) ?>"><?= e(t(Quotes::STATUS_LABELS[$q['status']] ?? (string) $q['status'])) ?></span></dd>
 	<dt><?= e(t('Customer')) ?></dt><dd><?= $who !== '' ? bdi($who) : e(t('not set')) ?></dd>
 	<dt><?= e(t('Total')) ?></dt><dd><?= e($total) ?></dd>
 </dl>
