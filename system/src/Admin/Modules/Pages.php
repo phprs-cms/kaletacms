@@ -601,11 +601,36 @@ final class Pages extends Module
     protected function actionBuilder(): Response
     {
         $page = $this->loadPage($this->request->getInt('id'));
-        if ($page !== null && $page['stavba'] === null && $page['stavba_koncept'] === null) {
+        if ($page !== null && $page['stavba'] === null && ($page['stavba_koncept'] === null || $this->isStaleTextDraft($page))) {
             $this->db->update('stranky', ['stavba_koncept' => Build::toJson(Build::fromText($page['titulek'], (string) $page['text']))], ['ids' => $page['ids']]);
         }
 
         return $this->openBuilder();
+    }
+
+    /**
+     * 4.1.6: a draft an earlier opening made of a text the page has had since – nobody has saved it (no entry in the draft
+     * history) and it still is exactly the build of an older text version. The page's text went on without it, so the builder
+     * starts from the present one; any other draft (a person's, a template's, an imported one) stays.
+     */
+    private function isStaleTextDraft(array $page): bool
+    {
+        if (trim((string) $page['text']) === '' || \Kaleta\Builder\DraftHistory::listAll($this->db, ['ids' => (int) $page['ids']]) !== []) {
+            return false;
+        }
+        $plain = function (?array $build): string { // without the element ids, which are new in every build
+            $json = Build::toJson(Build::sanitize($build ?? [])[0]);
+
+            return (string) preg_replace('/"id":"[a-z0-9]{3,16}",/', '', $json);
+        };
+        $draft = $plain(Build::fromJson($page['stavba_koncept']));
+        foreach ($this->db->all('SELECT titulek, text FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC', [$page['ids']]) as $r) {
+            if ($r['text'] !== $page['text'] && $plain(Build::fromText($r['titulek'], (string) $r['text'])) === $draft) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function loadBuildTarget(): ?array
@@ -695,7 +720,7 @@ final class Pages extends Module
     /** The same for MCP and other inputs outside the module. */
     public static function version(\Kaleta\Core\Db $db, int $ids, int $who, string $title, string $text): void
     {
-        $db->insert('stranky_revize', ['ids' => $ids, 'datum' => date('Y-m-d H:i:s'), 'kdo' => $who, 'titulek' => $title, 'text' => $text]);
+        $db->insert('stranky_revize', ['ids' => $ids, 'datum' => date('Y-m-d H:i:s'), 'kdo' => $who ?: null, 'titulek' => $title, 'text' => $text]);
         $db->run('DELETE FROM {stranky_revize} WHERE ids = ? AND idr NOT IN (SELECT idr FROM (SELECT idr FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC LIMIT 30) t)', [$ids, $ids]);
     }
 

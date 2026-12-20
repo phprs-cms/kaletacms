@@ -381,6 +381,10 @@ final class Publisher
         // an empty text keeps the text of before (a text page's content) – unless the build has text that its display
         // conditions hide (3.57.1): then the text is empty, never the hidden words of an earlier publish
         $keep = $text === '' && Build::asText($build, true) === '';
+        if ($page['stavba'] === null && !$keep && trim((string) ($page['text'] ?? '')) !== '' && $page['text'] !== $text) {
+            // 4.1.6: the first build replaces a text somebody wrote – it goes to the page's text versions like any other edit
+            \Kaleta\Admin\Modules\Pages::version($app->db(), (int) $page['ids'], $app->auth()->id(), (string) $page['titulek'], (string) $page['text']);
+        }
         $app->db()->update('stranky', ['stavba' => $new, 'stavba_koncept' => null] + \Kaleta\Core\Clock::edited($app->auth()->id()) + ($keep ? [] : ['text' => $text]), ['ids' => $page['ids']]); // when and who (3.20, C11)
         // a page that waited hidden for its first build (3.5, Modules\Pages::visibility) goes on the site with it – unless a
         // publisher set a publish date: then the schedule shows it, not this publish (N35-1)
