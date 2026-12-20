@@ -46,7 +46,7 @@ jobs:
         options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with: { php-version: '${{ matrix.php }}', extensions: 'pdo_mysql, pdo_sqlite, mbstring, gd, zip, sodium, intl, exif', coverage: none, ini-values: "date.timezone=Europe/Prague${{ matrix.jit && format(', opcache.jit={0}', matrix.jit) || '' }}" }
       - name: ${{ matrix.suite }}
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, CHROME: /usr/bin/google-chrome, SUITE: '${{ matrix.suite }}', KALETA_CI_PHP: '${{ matrix.php }}' }
@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, gd, intl, zip, sodium', coverage: none, ini-values: date.timezone=Europe/Prague }
       # 4.0 (TESTS-6, TESTS-7): every 4.x site comes from the final 3.x release – the floor of the migrations (Migration::BASELINE)
       - name: Aktualizace databáze z 3.61.0 (dno 4.x) na současnou verzi, databáze 3.60.0 odmítnutá
@@ -121,7 +121,7 @@ jobs:
         options: --health-cmd="${{ matrix.db.health }}" --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, pdo_sqlite, mbstring, gd, zip, sodium, intl, exif', coverage: none, ini-values: date.timezone=Europe/Prague }
       - name: Applications and interviews on ${{ matrix.db.image }}
         env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: root, ONLY: '0120,applica,interview,2180', DB_IMAGE: '${{ matrix.db.image }}' }
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, gd, zip, sodium, intl, exif', coverage: none }
       - name: Download PHPStan
         # T1 (Q12): the download is checked against the digest of the release asset (GitHub's sha256 of 2.1.30) – to update,
@@ -167,7 +167,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with: { php-version: '8.4', extensions: 'sodium, zip', coverage: none }
       - name: JavaScript syntax (node --check)
         run: git ls-files -z '*.js' '*.mjs' | xargs -0 -n1 node --check
