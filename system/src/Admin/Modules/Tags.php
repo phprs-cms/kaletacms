@@ -39,20 +39,34 @@ final class Tags extends Module
      * version when slugs are per language, otherwise in any – the one of that version first), or a new one in that version.
      * Admin, MCP and the importers. Returns [ids, created].
      *
+     * 4.1.8: slugify() drops the letters of scripts it has no transliteration for (Chinese, Greek, Cyrillic…), so two such names
+     * may share a slug (n-a) – these tags are told apart by their name and a new one gets a free slug (tag-<id>).
+     *
      * @return array{0: int, 1: bool}
      */
     public static function findOrCreate(Db $db, string $name, string $language): array
     {
         $seo = slugify($name, 90);
+        $byName = $seo === 'n-a' || preg_match('/[^\P{L}\p{Latin}\p{Arabic}]/u', $name) === 1;
         [$sameLanguage, $languageParams] = Slug::scope($db, $language);
         // N314-4: per language, a tag from before 3.14 ('' = shared) that already tags a news item of this language stays
         // that item's tag – re-saving the item must not split it into a second tag with the same slug
         $legacy = $sameLanguage !== '' && $language !== '' ? " OR (jazyk = '' AND EXISTS (SELECT 1 FROM {novinky_stitky} ns JOIN {novinky} n ON n.idc = ns.idc WHERE ns.ids = {stitky}.ids AND n.jazyk = ?))" : '';
-        $ids = $legacy === ''
-            ? $db->value('SELECT ids FROM {stitky} WHERE seo_link = ?' . $sameLanguage . ' ORDER BY jazyk = ? DESC LIMIT 1', [$seo, ...$languageParams, $language])
-            : $db->value('SELECT ids FROM {stitky} WHERE seo_link = ? AND (jazyk = ?' . $legacy . ') ORDER BY jazyk = ? DESC LIMIT 1', [$seo, $language, $language, $language]);
+        $key = $byName ? 'nazev = ?' : 'seo_link = ?';
+        $found = $legacy === ''
+            ? $db->all('SELECT ids, nazev FROM {stitky} WHERE ' . $key . $sameLanguage . ' ORDER BY jazyk = ? DESC, ids', [$byName ? $name : $seo, ...$languageParams, $language])
+            : $db->all('SELECT ids, nazev FROM {stitky} WHERE ' . $key . ' AND (jazyk = ?' . $legacy . ') ORDER BY jazyk = ? DESC, ids', [$byName ? $name : $seo, $language, $language, $language]);
+        foreach ($found as $tag) {
+            // the database compares names loosely (two emoji may be equal to it), so the name is compared here again
+            if (!$byName || mb_strtolower((string) $tag['nazev']) === mb_strtolower($name)) {
+                return [(int) $tag['ids'], false];
+            }
+        }
+        $slug = $byName ? Slug::makeUnique($seo, fn (string $s): bool => Slug::taken($db, 'stitky', $s, $language), 90) : $seo;
+        $ids = $db->insert('stitky', ['nazev' => $name, 'seo_link' => $slug, 'jazyk' => $language]);
+        Slug::fromId($db, 'stitky', $ids); // nothing to transliterate: tag-<id>
 
-        return $ids !== null ? [(int) $ids, false] : [$db->insert('stitky', ['nazev' => $name, 'seo_link' => $seo, 'jazyk' => $language]), true];
+        return [$ids, true];
     }
 
     protected function actionList(): Response

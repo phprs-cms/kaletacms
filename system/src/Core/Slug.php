@@ -360,11 +360,12 @@ final class Slug
     }
 
     /** The type word of a slug made from a number (fromId): table => [id column, word]. */
-    public const array FALLBACK = ['stranky' => ['ids', 'page'], 'novinky' => ['idc', 'news'], 'kategorie' => ['idt', 'category'], 'kolekce_polozky' => ['idp', 'item']];
+    public const array FALLBACK = ['stranky' => ['ids', 'page'], 'novinky' => ['idc', 'news'], 'kategorie' => ['idt', 'category'], 'kolekce_polozky' => ['idp', 'item'],
+        'stitky' => ['ids', 'tag']];
 
     /**
      * A row just created with slugify's "n-a" (a title with nothing to transliterate – Hebrew, Chinese, emoji) gets its type
-     * and number instead: page-12, news-40, category-3, item-7 (unique in its scope like any slug). Only right after an
+     * and number instead: page-12, news-40, category-3, item-7, tag-5 (unique in its scope like any slug). Only right after an
      * insert – an existing slug never changes. Returns the slug the row has now.
      */
     public static function fromId(Db $db, string $table, int $id): string

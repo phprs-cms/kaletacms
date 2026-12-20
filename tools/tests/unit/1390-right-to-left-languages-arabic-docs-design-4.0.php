@@ -98,7 +98,7 @@ check('RTL slugify: Arabic titles get a stable lowercase ASCII transliteration (
     array_map(fn (string $t): string => slugify($t), ['شريط لاصق', 'شريط كينيزيو 5 cm', 'تثبيت الركبة المؤلمة بالشريط', 'الأَمْنُ ٢٠٢٦', 'مدونة FXM', 'עברית', 'Příliš žluťoučký']),
     ['shryt-lasq', 'shryt-kynyzyw-5-cm', 'tthbyt-alrkba-almulma-balshryt', 'alamn-2026', 'mdwna-fxm', 'n-a', 'prilis-zlutoucky']);
 check('RTL bdi(): a typed value isolated and escaped for the administration lists', [bdi('سارة <x>'), bdi(null)], ['<bdi>سارة &lt;x&gt;</bdi>', '<bdi></bdi>']);
-check('RTL Slug::FALLBACK names the four tables a new slug can come from', array_keys(Kaleta\Core\Slug::FALLBACK), ['stranky', 'novinky', 'kategorie', 'kolekce_polozky']);
+check('RTL Slug::FALLBACK names the five tables a new slug can come from', array_keys(Kaleta\Core\Slug::FALLBACK), ['stranky', 'novinky', 'kategorie', 'kolekce_polozky', 'stitky']);
 check('RTL Search::normalize: Arabic stays searchable without vowel marks and with one alef; Latin tokens as before',
     [Kaleta\Core\Search::normalize('<p>الأَمْنُ والسلامة – Kinesio Tape (5 cm)</p>'), Kaleta\Core\Search::normalize('Příliš žluťoučký kůň, 5 cm!'), array_column(Kaleta\Core\SiteSearch::words('شريط لاصق', 'ar'), 'word')],
     ['الامن والسلامه kinesio tape 5 cm', 'prilis zlutoucky kun 5 cm', ['شريط', 'لاصق']]);
