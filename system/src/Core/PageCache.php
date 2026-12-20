@@ -166,6 +166,6 @@ final class PageCache
             }
         }
 
-        return self::FOLDER . '/' . md5(KALETA_VERSION . '|' . $r->origin() . '|' . Language::code() . '|' . $r->path() . '|' . $r->getInt('page', 1)) . '.html';
+        return self::FOLDER . '/' . md5(KALETA_VERSION . '|' . $r->origin() . '|' . Language::code() . '|' . $r->path() . '|' . max(1, $r->getInt('page', 1))) . '.html';
     }
 }

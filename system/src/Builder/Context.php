@@ -59,6 +59,9 @@ final class Context
     /** The item list of the category page shown asked for a page past its last one (3.7) – the site answers 404. */
     public bool $pastEnd = false;
 
+    /** 4.1.7: the item list of the category page shown has pages and reads ?page=. */
+    public bool $paged = false;
+
     /** Collection list depth: the elements inside repeat, so they get their style through a class, not through the id. */
     public int $inLoop = 0;
 

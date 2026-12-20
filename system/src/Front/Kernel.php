@@ -67,6 +67,9 @@ final class Kernel
     /** The requested listing page is past its end - the response is 404. */
     private bool $pastEnd = false;
 
+    /** 4.1.7: the content is a list that reads ?page= – only then is the number a page of its own (canonical address, page cache). */
+    private bool $paged = false;
+
     /** The „Upravit zde“ (Edit here) link for the shown page or news item; page() prints it for a signed-in user allowed to. */
     private string $editHereUrl = '';
 
@@ -1231,11 +1234,12 @@ final class Kernel
         if ($k->pastEnd) {
             $this->pastEnd = true; // ?page= past the last page of the category's items
         }
+        $this->paged = $k->paged;
 
         $description = $category === null ? '' : ($category['seo_description'] !== '' ? $category['seo_description']
             : plain_text($category['description'], 300));
         $title = $category === null ? t('Category name') : ($category['seo_title'] !== '' ? $category['seo_title'] : $category['name']);
-        $pageNumber = $this->app->request->getInt('page', 1);
+        $pageNumber = $k->paged ? $this->app->request->getInt('page', 1) : 1;
 
         return $this->systemPage($pageNumber > 1 ? t('%s – page %d', $title, $pageNumber) : $title, $html, [
             'popis' => $description, 'obrazek' => (string) ($category['image'] ?? ''), 'stavba' => true,
@@ -1740,6 +1744,7 @@ final class Kernel
     private function listVariables(array $news, int $total, int $pageNumber, string $path, array $params = [], ?int $pages = null): array
     {
         $this->pastEnd = $pageNumber > 1 && $news === [] && $pages === null;
+        $this->paged = true;
 
         return [
             'novinky' => array_map(fn (array $n): array => ['uvod' => self::authored((string) $n['uvod'])] + $n, $news),
@@ -2210,8 +2215,9 @@ final class Kernel
         // switcher builds from this list
         $this->context()->languageList = $languages;
         $this->context()->colorScheme = $colorScheme;
-        // canonical URL: the path without parameters, with the page number for pagination (page 2 is not a copy of page 1)
-        $listPageNumber = $this->app->request->getInt('page', 1);
+        // canonical URL: the path without parameters, with the page number for pagination (page 2 is not a copy of page 1);
+        // 4.1.7: only where a list reads the number – /contact?page=7 is the page /contact
+        $listPageNumber = $this->paged ? $this->app->request->getInt('page', 1) : 1;
         $canonicalUrl = $this->app->request->origin() . $this->app->url(ltrim($this->app->request->path(), '/')) . ($listPageNumber > 1 ? '?page=' . $listPageNumber : '');
         // 3.22 (C13): a page, a news item or a collection item may name another address as canonical (a copy of the original,
         // an article first published elsewhere) – it replaces the own one, so the page still has exactly one canonical link
@@ -2277,7 +2283,8 @@ final class Kernel
         }
         // elements with a display condition (date, sign-in) are assembled anew every time – the cache would show them as they
         // were at the moment of saving
-        if ($status === 200 && empty($meta['noindex']) && $this->app->request->get('preview') === '' && !($this->context?->withoutCache ?? false) && !Csp::active()) { // a preview's nonce never goes into the cache
+        if ($status === 200 && empty($meta['noindex']) && $this->app->request->get('preview') === '' && !($this->context?->withoutCache ?? false) && !Csp::active() // a preview's nonce never goes into the cache
+            && ($this->paged || $this->app->request->getInt('page', 1) <= 1)) { // 4.1.7: a number nothing reads would be one more file with the same page
             PageCache::save($this->app, $html, $newsItem === null ? null : (int) $newsItem['idc']);
         }
 

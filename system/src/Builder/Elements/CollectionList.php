@@ -287,6 +287,7 @@ final class CollectionList extends Element
         $filter = $filterField === '' ? null : [$filterField, $selected !== '' ? $selected : $filterValue];
         // clamped (4.0.13): an 18-digit page number times the page size is a float, which neither the offset nor array_slice takes
         $pageNumber = $o['strankovani'] ? min(max(1, $r->getInt($pageParam, 1)), 1000000) : 1;
+        $k->paged = $k->paged || ($current && $o['strankovani']);
         $except = !empty($o['bez_aktualni']) ? self::shownItem($collection, $k) : 0;
         // by date (2.11): what is upcoming, current or past changes with time, not with an edit – such a page is not cached
         $period = ($o['obdobi'] ?? '') !== '' ? [(string) $o['obdobi'], (string) ($o['obdobi_od'] ?? ''), (string) ($o['obdobi_do'] ?? '')] : null;
