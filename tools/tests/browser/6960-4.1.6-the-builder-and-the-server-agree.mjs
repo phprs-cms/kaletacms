@@ -1,0 +1,66 @@
+// Kaleta browser steps 6960 (tools/test-browser.mjs; tools/tests/README.md). 4.1.6: a conflict that Publish finds – "Overwrite
+// with mine" sends this editor's build although it was saved before the other change, so the next Publish puts it on the site.
+export default async (t) => {
+  const { page, sql, step, visit, builderReady, builderSaved } = t;
+  const build = (text) => JSON.stringify({ v: 1, deti: [{ id: 's6961', typ: 'sekce', znacka: 'section', deti: [{ id: 'n6961', typ: 'nadpis', znacka: 'h1', obsah: { text } }] }] });
+  await step('4.1.6 builder: "Overwrite with mine" after a conflict on Publish saves and publishes this version', async () => {
+    const id = sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6961'; INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, zobrazit, stavba) VALUES ('b6961', 'Conflict 6961', '', 0, 1, '${build('Start')}'); SELECT LAST_INSERT_ID()`).trim();
+    const heading = (column) => sql(`SELECT JSON_UNQUOTE(JSON_EXTRACT(${column}, '$.deti[0].deti[0].obsah.text')) FROM ka_stranky WHERE ids = ${id}`).trim();
+    try {
+      await visit(`/admin.php?module=pages&action=builder&id=${id}#element=n6961`);
+      await builderReady();
+      const field = page.locator('.st-pravy .st-pole', { hasText: 'Text' }).locator('textarea, [contenteditable], input[type="text"]').first();
+      await field.fill('Mine 6961');
+      await field.blur();
+      await builderSaved();
+      if (heading('stavba_koncept') !== 'Mine 6961') { throw new Error(`the draft holds “${heading('stavba_koncept')}”`); }
+      sql(`UPDATE ka_stranky SET stavba_koncept = REPLACE(stavba_koncept, 'Mine 6961', 'Theirs 6961') WHERE ids = ${id}`); // somebody else's later save
+      const publish = page.locator('.st-lista button', { hasText: /^Publish/ }).first();
+      await publish.click();
+      await page.locator('dialog.st-dialog button', { hasText: 'Overwrite with mine' }).click();
+      await builderSaved();
+      if (heading('stavba_koncept') !== 'Mine 6961') { throw new Error(`“Draft saved”, but the draft holds “${heading('stavba_koncept')}”`); }
+      await publish.click();
+      await page.waitForFunction(() => /^Published/.test((document.querySelector('.st-stav') || {}).textContent || ''), null, { timeout: 10000 });
+      if (heading('stavba') !== 'Mine 6961') { throw new Error(`the site shows “${heading('stavba')}”`); }
+    } finally {
+      await visit('/admin.php');
+      sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6961'`);
+    }
+  });
+
+  // 4.1.6: a text over the limit of its field – once the field is left the builder shows what the server stored and says why;
+  // leaving the field by a click does not swallow the click
+  const cutBuild = JSON.stringify({ v: 1, deti: [{ id: 's6962', typ: 'sekce', znacka: 'section', deti: [{ id: 'n6962', typ: 'nadpis', znacka: 'h1', obsah: { text: 'Start' } }] }] });
+  await step('4.1.6 builder: a heading cut to the limit is shown as stored, with a note, and the click that left the field works', async () => {
+    const id = sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6962'; INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, zobrazit, stavba) VALUES ('b6962', 'Cut 6962', '', 0, 1, '${cutBuild}'); SELECT LAST_INSERT_ID()`).trim();
+    const stored = () => sql(`SELECT JSON_UNQUOTE(JSON_EXTRACT(stavba_koncept, '$.deti[0].deti[0].obsah.text')) FROM ka_stranky WHERE ids = ${id}`).trim();
+    const read = (field) => field.evaluate((n) => ('value' in n ? n.value : n.textContent).trim());
+    try {
+      await visit(`/admin.php?module=pages&action=builder&id=${id}#element=n6962`);
+      await builderReady();
+      const field = page.locator('.st-pravy .st-pole', { hasText: 'Text' }).locator('textarea, [contenteditable], input[type="text"]').first();
+      const long = 'word '.repeat(240) + 'END';
+      await field.fill(long);
+      await builderSaved(); // the focus is still in the field: nothing is taken from under the cursor
+      if ((await read(field)) !== long) { throw new Error('the text changed while the cursor was in the field'); }
+      const tab = page.locator('.st-pravy [role="tab"]').nth(1);
+      await tab.click();
+      if ((await tab.getAttribute('aria-selected')) !== 'true') { throw new Error('the click that left the field did not open the tab'); }
+      await page.locator('.st-pravy [role="tab"]').first().click();
+      await builderSaved();
+      const [shown, kept] = [await read(field), stored()];
+      if (shown !== kept || shown.endsWith('END')) { throw new Error(`the editor shows ${shown.length} characters, the draft has ${kept.length}`); }
+      await page.locator('.st-pravy .st-chyba-pole', { hasText: 'the end was left out' }).waitFor({ timeout: 3000 });
+      const status = await page.locator('.st-stav').first().textContent();
+      if (!/warnings/.test(status)) { throw new Error(`the bar says “${status}”`); }
+      await field.fill('Short 6962');
+      await field.blur();
+      await builderSaved();
+      if (stored() !== 'Short 6962' || await page.locator('.st-pravy .st-chyba-pole').count()) { throw new Error('the next save does not settle'); }
+    } finally {
+      await visit('/admin.php');
+      sql(`DELETE FROM ka_stranky WHERE seo_link = 'b6962'`);
+    }
+  });
+};

@@ -247,11 +247,12 @@
 			state.prihlaseni = false;
 			state.ulozeno = sent;
 			state.verze = j.verze || state.verze;
-			state.chyby = j.chyby || {};
+			state.chyby = { ...j.zkraceno, ...j.chyby }; // 4.1.6: zkraceno = what was cut to the limit of its field
 			state.vzory = Array.isArray(j.vzory) ? j.vzory : [];
 			state.prijemci = Array.isArray(j.prijemci) ? j.prijemci : [];
-			// the server cleaned the tree (dropped invalid values) – it is taken over only when nothing changed meanwhile and the user is not typing
-			state.vycistena = JSON.stringify(j.stavba) !== sent ? { sent, stavba: j.stavba } : null;
+			// the server cleaned the tree (dropped invalid values) – it is taken over only when nothing changed meanwhile and the user is not typing;
+			// a refused value (with its warning) stays in the field to be corrected
+			state.vycistena = JSON.stringify(j.stavba) !== sent && !Object.keys(j.chyby || {}).length ? { sent, stavba: j.stavba } : null;
 			adoptSanitized();
 			state.zmeny = j.zmeny;
 			if (j.koncept && draftBy) { draftBy.textContent = j.koncept; draftBy.title = j.koncept; } // in place: rebuilding the bar under the cursor would swallow a click
@@ -277,11 +278,13 @@
 	}
 	function adoptSanitized() {
 		const v = state.vycistena;
-		if (!v || state.upravaNaPlatne) { return; }
+		if (!v || state.upravaNaPlatne || state.stisk) { return; } // a redraw between pressing and releasing a button would swallow the click
+		if (document.querySelector('dialog[open]')) { return; } // an open dialog holds an element of the present tree
 		const a = document.activeElement;
 		if (a && root.contains(a) && a.matches('input, textarea, select, [contenteditable]')) { return; } // only after leaving the field (focusout)
 		state.vycistena = null;
-		if (JSON.stringify(state.stavba) !== v.odeslano) { return; }
+		const plain = (json) => json.replaceAll(',"styl":{}', ''); // opening the Style tab adds an empty style – that is no change
+		if (plain(JSON.stringify(state.stavba)) !== plain(v.sent)) { return; }
 		state.stavba = v.stavba;
 		state.ulozeno = JSON.stringify(v.stavba);
 		redrawPanels();
@@ -3144,6 +3147,8 @@
 	try { if (!narrow && !localStorage.getItem('ka-st-prohlidka')) { setTimeout(() => tour(0), 800); } } catch (e) { /* private mode */ }
 	state.ulozeno = JSON.stringify(state.stavba);
 	root.addEventListener('focusout', () => setTimeout(adoptSanitized, 0));
+	window.addEventListener('pointerdown', () => { state.stisk = true; }, true);
+	['pointerup', 'pointercancel', 'dragend'].forEach((e) => window.addEventListener(e, () => { state.stisk = false; setTimeout(adoptSanitized, 0); }, true));
 	window.addEventListener('focus', () => { if (state.pokusy && rejectInvalid()) { (state.prihlaseni ? refreshToken() : Promise.resolve()).then(save); } });
 	// 3.23 (U10): back in the window, the choices of dynamic elements are asked again (a category or a service added in another tab)
 	let choicesAsked = Date.now();

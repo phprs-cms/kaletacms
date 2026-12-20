@@ -73,9 +73,11 @@ final class Dropped
                 'text' => is_scalar($value) ? mb_strlen(trim(strip_tags((string) $value))) : 0,
                 'radky' => is_scalar($value) ? mb_strlen(strip_tags((string) $value)) : 0,
                 'polozky' => is_array($value) ? count($value) : 0,
+                // Build::inline() cuts the source at twice the limit (4.1.6)
+                'inline' => is_string($value) && mb_strlen($value) > 2 * (int) ($def['max'] ?? 5000) ? self::plainLength($value) : null,
                 default => null,
             };
-            if ($sent !== null && $sent > ($keptLength = is_array($kept) ? count($kept) : mb_strlen((string) $kept))) {
+            if ($sent !== null && $sent > ($keptLength = is_array($kept) ? count($kept) : ($def['typ'] === 'inline' ? self::plainLength((string) $kept) : mb_strlen((string) $kept)))) {
                 $add('obsah.' . $key, 'cut', $sent . '→' . $keptLength);
             }
             if ($def['typ'] === 'vyber' && is_scalar($value) && (string) $value !== '' && (string) $value !== (string) $kept) {
@@ -93,6 +95,12 @@ final class Dropped
                 $add('podminky.' . self::name($key), 'unknown_key');
             }
         }
+    }
+
+    /** Characters a reader sees: without tags and entities, runs of white space as one. */
+    private static function plainLength(string $html): int
+    {
+        return mb_strlen(trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
     }
 
     /**

@@ -280,13 +280,32 @@ trait BuilderActions
         if (($conflict = $this->checkVersionConflict($target)) !== null) {
             return $conflict;
         }
-        [$build, $errors] = Build::sanitize($input, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']), Publisher::everyFormIsApplication($this->app, $target['radek']));
+        [$build, $errors, $dropped] = Build::sanitize($input, $this->app->auth()->isAdmin(), Build::fromJson($target['koncept'] ?? $target['stavba']), Publisher::everyFormIsApplication($this->app, $target['radek']));
         $json = Build::toJson($build);
         $this->saveDraft($target, $json);
         \Kaleta\Builder\DraftHistory::record($this->app, $target['revize'], $json); // 3.25 (U17): draft history
 
-        return Response::json(['ok' => true, 'stavba' => $build, 'chyby' => self::builderNotes($errors), 'zmeny' => $json !== $target['stavba'], 'verze' => self::computeBuildVersion($json),
+        return Response::json(['ok' => true, 'stavba' => $build, 'chyby' => self::builderNotes($errors), 'zkraceno' => self::cutNotes($dropped), 'zmeny' => $json !== $target['stavba'], 'verze' => self::computeBuildVersion($json),
             'vzory' => \Kaleta\Builder\SampleContent::findings($build), 'prijemci' => $this->serverFindings($target, $build), 'koncept' => $this->draftAuthor($target, $json)]);
+    }
+
+    /**
+     * What the save cut to the limit of its field (Builder\Dropped), under the same keys as the errors: the editor takes over
+     * the shortened value, so it says why (4.1.6).
+     *
+     * @param list<array<string, string>> $dropped
+     * @return array<string, string>
+     */
+    private static function cutNotes(array $dropped): array
+    {
+        $notes = [];
+        foreach ($dropped as $d) {
+            if ($d['why'] === 'cut') {
+                $notes[$d['path'] . '.' . $d['field']] = t('Longer than this field allows – the end was left out.');
+            }
+        }
+
+        return $notes;
     }
 
     /** Publishing: the draft becomes the build; the previous published version goes to the history. */
