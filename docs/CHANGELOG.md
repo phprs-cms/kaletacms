@@ -16,7 +16,8 @@ results gain `left`, `rows_left`, `older_versions`, `note` and `summary_in_note`
 1. **Booking form: Enter books.** With two or more services it reloaded the page and put the name, e-mail and phone of the visitor in
    its address.
 2. **Private links stay private.** Pages opened from an e-mail link (cancel or choose an appointment, newsletter, testimonial) no
-   longer load analytics, custom head code or chat widgets, and never appear among the addresses not found.
+   longer load analytics, custom head code or chat widgets, never appear among the addresses not found, and a browser
+   or proxy never stores them (`Cache-Control: private, no-store`).
 3. Made-up page numbers (`?page=999`) no longer fill the page cache. A damaged or crafted export is refused before it fills the disk.
 4. **One e-mail belongs to one account:** Users and My account refuse an address another account has. Unblocking an account ends its
    old sign-ins. A refused action leaves no row in the change log.
@@ -34,7 +35,7 @@ results gain `left`, `rows_left`, `older_versions`, `note` and `summary_in_note`
 
 9. **Nobody's lines or fields are overwritten by an older form:** quotes, deals, customers and companies say that somebody else has
    saved them meanwhile and keep what you typed.
-10. Sending a revision of a quote ends the other sent ones, so two cannot both be accepted. A price list saved by Excel keeps its notes.
+10. Sending a revision of a quote ends the other sent ones, so the customer is not offered two at once. A price list saved by Excel keeps its notes.
     Merging two customers keeps both summaries whole.
 11. **A mail server that does not answer no longer holds up the visitor,** System status warns as soon as messages wait for another
     attempt, and after an outage customers do not get outdated messages about a booking.

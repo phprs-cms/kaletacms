@@ -134,6 +134,7 @@ trait BuilderActions
             'tym' => $this->teamForEditor((string) ($e['podpis'] ?? '')), // 3.26: the team's thread on a page (the Team tab next to the comments above); null elsewhere
             'textNastaveni' => $e['textNastaveni'] ?? null, // label of the link to the target's settings (otherwise "Nastavení stránky" – Page settings)
             'zpet' => $e['zpet'],
+            'uzivatel' => (int) $this->app->auth()->id(), // 4.1.7 review: a token of another account signed in later is never taken
             'adresy' => array_map(fn (string $action): string => $this->url($action, $target['parametry']), [
                 'uloz' => 'build_save', 'publikuj' => 'build_publish', 'zahod' => 'build_discard', 'sekce' => 'build_section', 'trida' => 'build_class',
                 'revize' => 'build_versions', 'obnov' => 'build_restore', 'aiSekce' => 'build_ai_section', 'aiText' => 'build_ai_text', 'ulozSekci' => 'build_save_section',

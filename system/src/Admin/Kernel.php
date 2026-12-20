@@ -319,7 +319,8 @@ final class Kernel
         }
         if ($action === 'token') {
             // after a new sign-in in another tab, the editor takes the valid form token here and continues saving
-            return Response::json(['csrf' => $app->session->csrfToken()]);
+            // 4.1.7 review: with the account, so that a page opened by somebody else never takes a token of the person signed in now
+            return Response::json(['csrf' => $app->session->csrfToken(), 'user' => (int) $app->auth()->id()]);
         }
         if ($action === 'link_targets' && $ident === '') {
             // 3.22 (U6): the link dialog of the text editor – pages, news, collection items, files and language versions

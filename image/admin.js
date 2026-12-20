@@ -106,6 +106,10 @@
 			return r.text().then(function (body) {
 				var j = null;
 				try { j = JSON.parse(body); } catch (e) { /* the sign-in page */ }
+				// 4.1.7 review: a page opened by another account (it signed out, somebody else signed in in this browser) never
+				// takes the token of the account signed in now – what it would send would be saved under that person's name
+				var pageUser = ((document.getElementById('paleta') || document.body).getAttribute('data-paleta-prihlaseni') || '').split(':')[0];
+				if (j && typeof j.csrf === 'string' && pageUser !== '' && String(j.user) !== pageUser) { tokenChecked = 0; return 'signed-out'; }
 				if (j && typeof j.csrf === 'string') {
 					tokenChecked = Date.now();
 					document.querySelectorAll('input[name="_csrf"]').forEach(function (field) { field.value = j.csrf; });
@@ -445,6 +449,16 @@
 	window.addEventListener('storage', function (e) {
 		if (e.key === typedKey && e.newValue !== null) { try { sessionStorage.removeItem(typedKey); } catch (error) { /* private mode */ } }
 	});
+	// 4.1.7 review: the text counts as kept only while this tab really holds it – the sign-in page of another tab wipes it, and a
+	// new sign-in reads it as another person's; then the page asks before it reloads, as without the keeping
+	var stillKept = function (form) {
+		if (!form.kaletaKept) { return false; }
+		var stored = typedTexts()[form.getAttribute('data-keep-text')] || {};
+		return (form.getAttribute('data-unsaved') || '').split(' ').filter(Boolean).every(function (name) {
+			var field = form.elements[name];
+			return !field || field.value === '' || stored[name] === field.value;
+		});
+	};
 	var guardedForms = Array.prototype.slice.call(document.querySelectorAll('form.formular, form[data-unsaved]'));
 	var unsavedDialog = null;
 	guardedForms.forEach(function (form) {
@@ -484,7 +498,7 @@
 			if (e.defaultPrevented) { return; }
 			if (e.target.kaletaChanged) { e.target.kaletaChanged = false; e.target.removeAttribute('data-unsaved-changed'); }
 			if (e.target.hasAttribute('data-keep-text')) { keepTyped(e.target, null); }
-			guardedForms.forEach(function (f) { if (f.kaletaKept) { f.kaletaChanged = false; } }); // it comes back with the page
+			guardedForms.forEach(function (f) { if (stillKept(f)) { f.kaletaChanged = false; } }); // it comes back with the page
 		});
 		window.addEventListener('beforeunload', function (e) {
 			if (guardedForms.some(function (f) { return f.kaletaChanged; })) { e.preventDefault(); e.returnValue = ''; }

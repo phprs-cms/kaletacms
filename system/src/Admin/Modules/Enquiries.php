@@ -559,6 +559,7 @@ final class Enquiries extends Module
         // N6: only the enquiries this person may see
         $ids = $ids === [] ? [] : array_map('intval', array_column($this->db->all('SELECT idp FROM {poptavky} WHERE idp IN (' . implode(',', $ids) . ') AND ' . $this->visibleHere()), 'idp'));
         if (!$this->request->isPost() || $ids === []) {
+            \Kaleta\Core\ChangeLog::nothingChanged(); // 4.1.7 review: refused, also with a filter kept in the address
             return $this->back('', '', $this->rememberedFilter());
         }
         $v = implode(',', $ids);

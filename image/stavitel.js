@@ -130,7 +130,7 @@
 	}
 	/** After a new sign-in (another tab) the session has a new form token – the editor fetches it. */
 	function refreshToken() {
-		return fetch(D.adresy.admin + '?action=token', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.csrf) { csrf = j.csrf; return true; } return false; }).catch(() => false);
+		return fetch(D.adresy.admin + '?action=token', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.csrf && (!D.uzivatel || j.user === D.uzivatel)) { csrf = j.csrf; return true; } return false; }).catch(() => false);
 	}
 
 	function confirmAction(message, button, cancel) {
