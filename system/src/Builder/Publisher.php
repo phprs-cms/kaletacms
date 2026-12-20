@@ -383,7 +383,7 @@ final class Publisher
         $keep = $text === '' && Build::asText($build, true) === '';
         if ($page['stavba'] === null && !$keep && trim((string) ($page['text'] ?? '')) !== '' && $page['text'] !== $text) {
             // 4.1.6: the first build replaces a text somebody wrote – it goes to the page's text versions like any other edit
-            \Kaleta\Admin\Modules\Pages::version($app->db(), (int) $page['ids'], $app->auth()->id(), (string) $page['titulek'], (string) $page['text']);
+            self::textVersion($app->db(), (int) $page['ids'], $app->auth()->id(), (string) $page['titulek'], (string) $page['text']);
         }
         $app->db()->update('stranky', ['stavba' => $new, 'stavba_koncept' => null] + \Kaleta\Core\Clock::edited($app->auth()->id()) + ($keep ? [] : ['text' => $text]), ['ids' => $page['ids']]); // when and who (3.20, C11)
         // a page that waited hidden for its first build (3.5, Modules\Pages::visibility) goes on the site with it – unless a
@@ -394,6 +394,13 @@ final class Publisher
         \Kaleta\Core\SearchIndex::page($app->db(), (int) $page['ids']); // 3.53 (A4): searchable with the next request
         \Kaleta\Core\MediaStaging::promoteBuild($app->db(), (string) $new); // 3.15: its waiting files and those of its classes (N315-1)
         \Kaleta\Core\PageCache::clear();
+    }
+
+    /** The previous title and text of a page to its text versions (the last 30) – the admin, MCP and the first build. */
+    public static function textVersion(Db $db, int $ids, int $who, string $title, string $text): void
+    {
+        $db->insert('stranky_revize', ['ids' => $ids, 'datum' => date('Y-m-d H:i:s'), 'kdo' => $who ?: null, 'titulek' => $title, 'text' => $text]);
+        $db->run('DELETE FROM {stranky_revize} WHERE ids = ? AND idr NOT IN (SELECT idr FROM (SELECT idr FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC LIMIT 30) t)', [$ids, $ids]);
     }
 
     public static function part(App $app, array $row): void

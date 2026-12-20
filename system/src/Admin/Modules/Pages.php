@@ -714,14 +714,7 @@ final class Pages extends Module
     /** The previous form of the page text to the history (the last 30 versions). */
     private function saveVersion(int $ids, string $title, string $text): void
     {
-        self::version($this->db, $ids, $this->app->auth()->id(), $title, $text);
-    }
-
-    /** The same for MCP and other inputs outside the module. */
-    public static function version(\Kaleta\Core\Db $db, int $ids, int $who, string $title, string $text): void
-    {
-        $db->insert('stranky_revize', ['ids' => $ids, 'datum' => date('Y-m-d H:i:s'), 'kdo' => $who ?: null, 'titulek' => $title, 'text' => $text]);
-        $db->run('DELETE FROM {stranky_revize} WHERE ids = ? AND idr NOT IN (SELECT idr FROM (SELECT idr FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC LIMIT 30) t)', [$ids, $ids]);
+        Publisher::textVersion($this->db, $ids, $this->app->auth()->id(), $title, $text);
     }
 
     /**

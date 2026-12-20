@@ -418,7 +418,7 @@ final class Tools
         } else {
             $id = (int) $previous['ids'];
             if (($data['titulek'] ?? $previous['titulek']) !== $previous['titulek'] || (string) ($data['text'] ?? $previous['text']) !== (string) $previous['text']) {
-                Pages::version($db, $id, $this->app->auth()->id(), $previous['titulek'], (string) $previous['text']); // the previous version into the history
+                \Kaleta\Builder\Publisher::textVersion($db, $id, $this->app->auth()->id(), $previous['titulek'], (string) $previous['text']); // the previous version into the history
             }
             $db->update('stranky', $data, ['ids' => $id]);
             \Kaleta\Core\SearchIndex::page($db, $id); // 3.53 (A4)
