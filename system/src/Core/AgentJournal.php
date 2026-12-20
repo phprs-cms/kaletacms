@@ -77,6 +77,12 @@ final class AgentJournal
     /** The untracked note of a deleted file of Media – its row alone never comes back (4.1.5). */
     public const string FILE_GONE = 'the file was removed from the disk';
 
+    /**
+     * How many rows the undo of session s left as they are (4.1.7). An undo sets call_no to 0 for what it is done with, so the
+     * rest can be taken later; a session undone by an older version has no such entry and stays closed.
+     */
+    private const string LEFT = '(SELECT IF(SUM(j.call_no = 0) > 0, COUNT(DISTINCT IF(j.call_no > 0, CONCAT(j.tbl, j.row_key), NULL)), 0) FROM {agent_journal} j WHERE j.session_id = s.id)';
+
     /** @var array<string, list<string>> primary key columns by table */
     private static array $keys = [];
 
@@ -257,24 +263,26 @@ final class AgentJournal
     {
         return $db->all('SELECT s.*, (SELECT COUNT(*) FROM {agent_journal} j WHERE j.session_id = s.id AND j.untracked IS NULL) AS rows_changed,
             (SELECT COUNT(*) FROM {agent_journal} j WHERE j.session_id = s.id AND j.untracked IS NOT NULL) AS rows_untracked,
+            IF(s.undone_at IS NULL, 0, ' . self::LEFT . ') AS rows_left,
             (SELECT GROUP_CONCAT(DISTINCT j.tool ORDER BY j.tool SEPARATOR \', \') FROM {agent_journal} j WHERE j.session_id = s.id) AS tools
             FROM {agent_sessions} s ORDER BY s.id DESC LIMIT ' . max(1, min(200, $limit)));
     }
 
     /**
      * Takes a session back. Returns what happened: rows restored, rows of the session deleted, conflicts left alone (with
-     * table and key) and writes it could not follow.
+     * table and key) and writes it could not follow. 4.1.7: an undone session can be undone again with $force – only the rows
+     * the undo before left; an undo that put nothing back leaves the session as it was.
      *
-     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>, reason: string}>, untracked: list<string>, undone: bool}
+     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>, reason: string}>, untracked: list<string>, undone: bool, left: int}
      */
     public static function undo(App $app, int $sessionId, bool $force = false): array
     {
         $db = $app->db();
-        $session = $db->one('SELECT * FROM {agent_sessions} WHERE id = ?', [$sessionId]) ?? throw new \InvalidArgumentException('The session does not exist.');
-        if ($session['undone_at'] !== null) {
+        $session = $db->one('SELECT s.*, ' . self::LEFT . ' AS rows_left FROM {agent_sessions} s WHERE s.id = ?', [$sessionId]) ?? throw new \InvalidArgumentException('The session does not exist.');
+        if ($session['undone_at'] !== null && (!$force || (int) $session['rows_left'] === 0)) {
             throw new \DomainException('This session was already undone.');
         }
-        $entries = $db->all('SELECT * FROM {agent_journal} WHERE session_id = ? ORDER BY id', [$sessionId]);
+        $entries = $db->all('SELECT * FROM {agent_journal} WHERE session_id = ?' . ($session['undone_at'] !== null ? ' AND call_no > 0' : '') . ' ORDER BY id', [$sessionId]);
         $untracked = array_values(array_unique(array_map(fn (array $e): string => $e['tbl'] . ': ' . $e['untracked'] . ' (' . $e['tool'] . ')',
             array_filter($entries, fn (array $e): bool => $e['untracked'] !== null))));
         // per row: the state before the session (the first entry) and after it (the last one), in the order they were first touched
@@ -288,7 +296,8 @@ final class AgentJournal
             $rows[$id]['after'] = $e['after_row'];
             $rows[$id]['tool'] = $e['tool'];
         }
-        $result = ['restored' => 0, 'removed' => 0, 'conflicts' => [], 'untracked' => $untracked, 'undone' => false];
+        $handled = array_column($entries, 'id', 'id'); // entry ids, without those of the rows left as they are
+        $result = ['restored' => 0, 'removed' => 0, 'conflicts' => [], 'untracked' => $untracked, 'undone' => false, 'left' => 0];
         // 3.53 (A4): a restored page, item or news item gets its search text emptied – the job makes it from the restored
         // content (the column of pages and items exists from migration 0141, that of news always did)
         $derived = SearchIndex::ready($app->settings()) ? self::DERIVED : ['novinky' => 'hledani'];
@@ -385,6 +394,20 @@ final class AgentJournal
         }
         foreach ($collections as [$idk, $now, $restored]) {
             SearchIndex::fieldsChanged($db, $idk, $now, $restored); // the raw restore bypassed Builder\Collections::update
+        }
+        $name = fn (string $table, array $key): string => $table . '|' . json_encode($key, JSON_UNESCAPED_UNICODE);
+        $left = array_flip(array_map(fn (array $c): string => $name($c['table'], $c['key']), $result['conflicts']));
+        foreach ($entries as $e) {
+            if ($e['untracked'] === null && isset($left[$name($e['tbl'], (array) json_decode((string) $e['row_key'], true))])) {
+                unset($handled[$e['id']]);
+            }
+        }
+        $result['left'] = count($left);
+        if ($handled === [] && $left !== []) {
+            return $result;
+        }
+        foreach (array_chunk(array_values($handled), 500) as $ids) {
+            $db->run('UPDATE {agent_journal} SET call_no = 0 WHERE id IN (' . implode(',', array_map(intval(...), $ids)) . ')');
         }
         $user = $app->auth()->user();
         $db->update('agent_sessions', ['undone_at' => Clock::now(), 'undone_by' => mb_substr((string) ($user['jmeno'] ?? '') ?: (string) ($user['user'] ?? ''), 0, 100)], ['id' => $sessionId]);

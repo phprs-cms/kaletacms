@@ -40,9 +40,10 @@ $blocked = array_values(array_filter($result['conflicts'], fn (array $c): bool =
 	<td class="akce">
 <?php if ($s['undone_at'] !== null): ?>
 		<span class="smltxt"><?= e(t('Undone %s by %s', format_date((string) $s['undone_at'], true), (string) $s['undone_by'])) ?></span>
-<?php elseif ((int) $s['rows_changed'] > 0): ?>
+<?php endif ?>
+<?php if ($s['undone_at'] === null ? (int) $s['rows_changed'] > 0 : (int) $s['rows_left'] > 0): // 4.1.7: what the undo left can be taken with the tick ?>
 		<form class="vradku" method="post" action="<?= e($module->url('undo')) ?>" data-potvrdit="<?= e(t('Undo everything this session changed?')) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-		<label class="smltxt"><input type="checkbox" name="force" value="1"> <?= e(t('Also overwrite later changes')) ?></label>
+		<label class="smltxt"><input type="checkbox" name="force" value="1"<?= $s['undone_at'] !== null ? ' required' : '' ?>> <?= e(t('Also overwrite later changes')) ?></label>
 		<button class="navigace nebezpecne" type="submit"><?= e(t('Undo the session')) ?></button></form>
 <?php endif ?>
 	</td>

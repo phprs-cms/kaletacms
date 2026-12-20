@@ -75,7 +75,7 @@ final class ChangeLog extends Module
         return $this->view('sessions', 'Claude sessions', ['sessions' => $sessions, 'result' => is_array($result) ? $result : null]);
     }
 
-    /** Undo one session (POST): rows changed since by someone else are left alone unless "force" is ticked. */
+    /** Undo one session (POST): rows changed since by someone else are left alone unless "force" is ticked, also in a second undo. */
     protected function actionUndo(): Response
     {
         if (!$this->request->isPost()) {
@@ -88,6 +88,6 @@ final class ChangeLog extends Module
         }
         $this->app->session->set('undo_result', $result + ['id' => $this->request->postInt('id')]);
 
-        return $this->back(t('The session is undone: %d rows restored, %d removed.', $result['restored'], $result['removed']), 'sessions');
+        return $this->back($result['undone'] ? t('The session is undone: %d rows restored, %d removed.', $result['restored'], $result['removed']) : '', 'sessions'); // else the list says what is in the way
     }
 }
