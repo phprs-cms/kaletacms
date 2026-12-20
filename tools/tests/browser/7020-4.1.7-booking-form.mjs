@@ -101,5 +101,33 @@ export default async (t) => {
         must(await kept() === null, 'the details stay in the browser after the booking');
       });
     });
+
+    await step('4.1.7 Booking calendar with a keyboard and a screen reader: the arrow keeps the focus, the number of free times and the chosen time are announced', async () => {
+      await visitor({}, async (p) => {
+        const focus = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.tagName);
+        const title = () => p.locator('.ka-rezervace-mesic span').textContent();
+        const said = () => p.evaluate(() => [...document.querySelectorAll('form[data-rezervace] [role="status"]')].map((el) => el.textContent).join('|'));
+        const press = async (arrow) => {
+          const before = await title();
+          await p.locator(`.ka-rezervace-mesic button[aria-label="${arrow}"]`).focus();
+          await p.keyboard.press('Enter');
+          await p.waitForFunction((b) => { const el = document.querySelector('.ka-rezervace-mesic span'); return el && el.textContent !== b; }, before, { timeout: 5000 });
+        };
+        await p.locator('input[name="service"][value="7020"]').check();
+        await p.locator('.ka-rezervace-mesic').waitFor();
+        must(await focus() === 'INPUT', `the calendar took the focus from the service: ${await focus()}`);
+        await press('Next month');
+        must(await focus() === 'Next month', `after the arrow the focus is at ${await focus()}`);
+        await press('Previous month');
+        must(await focus() === 'Next month', `the arrow back is switched off in this month, the focus is at ${await focus()}`);
+        await press('Next month');
+        await p.locator('.ka-rezervace-dny button:not(:disabled)').nth(3).press('Enter');
+        await p.locator('.ka-rezervace-casy button').first().waitFor();
+        const count = await p.locator('.ka-rezervace-casy button').count();
+        must(await said() === `Free times: ${count}`, `the number of times is not announced: "${await said()}", ${count} times`);
+        await p.locator('.ka-rezervace-casy button').first().press('Enter');
+        must(/^Chosen time: .+\d$/.test(await said()) && await said() === await p.locator('[data-vybrano]').textContent(), `the chosen time is not announced: "${await said()}"`);
+      });
+    });
   } finally { cleanUp(); }
 };

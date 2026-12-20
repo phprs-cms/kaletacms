@@ -491,7 +491,7 @@ final class Seo
      */
     public const array SCRIPT_TEXTS = ['Previous photo', 'Next photo', 'Close', 'Enlarge photo', 'Enlarge photo: %s',
         'Added to the enquiry.', 'Show the enquiry', 'Enquiry', 'Compare', 'Clear', 'Quantity', 'Remove', 'You can compare up to four products.', 'Back', 'Next', 'Step',
-        'Previous month', 'Next month', 'No free times on this day.', 'Choose a service first.', 'Loading…', 'Chosen time: %s',
+        'Previous month', 'Next month', 'No free times on this day.', 'Choose a service first.', 'Loading…', 'Chosen time: %s', 'Free times: %s',
         'Pause background video', 'Play background video'];
 
     /**

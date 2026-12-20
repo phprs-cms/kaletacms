@@ -176,7 +176,7 @@ final class Booking extends Element
         $html .= '<fieldset class="ka-rezervace-krok" data-krok="cas"><legend>' . e(t('Day and time')) . '</legend>'
             . '<div class="ka-rezervace-kalendar" data-kalendar hidden></div>'
             . '<div class="ka-rezervace-casy" data-casy hidden></div>'
-            . '<p class="ka-rezervace-vybrano" data-vybrano hidden></p>'
+            . '<p class="ka-rezervace-vybrano" data-vybrano hidden></p><p class="ka-jen-ctecka" role="status" data-zprava></p>'
             . '<div class="ka-pole" data-bez-skriptu>';
         if ($chosenService !== null) {
             $options = '';

@@ -1171,11 +1171,20 @@
 				if (!fits && input && input.checked) { var anyone = form.querySelector('input[name="staff"][value="0"], input[name="osoba"][value="0"]'); if (anyone) { anyone.checked = true; } }
 			});
 		}
+		// 4.1.7: for a screen reader – one line that is always in the page, so a change of its text is announced
+		var status = form.querySelector('[data-zprava]');
+		function announce(text) { if (status) { status.textContent = text; } }
+		var arrow = ''; // the month arrow just used: the calendar is drawn again without it, so the focus goes back to the new one
+		function move(by) {
+			arrow = by < 0 ? 'previous' : 'next';
+			jumped = false; month = new Date(month.getFullYear(), month.getMonth() + by, 1); renderMonth();
+		}
 		function setSlot(value, label) {
 			slot.innerHTML = '';
 			if (value) { var option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = true; slot.appendChild(option); }
 			chosen.hidden = !value;
 			chosen.textContent = value ? T('Chosen time: %s').replace('%s', label) : '';
+			announce(chosen.textContent);
 		}
 		function button(text, onClick, attributes) {
 			var b = document.createElement('button'); b.type = 'button'; b.textContent = text;
@@ -1203,9 +1212,9 @@
 				mayJump = false; jumpTicket = 0;
 				calendar.innerHTML = '';
 				var head = document.createElement('div'); head.className = 'ka-rezervace-mesic';
-				var previous = button('‹', function () { jumped = false; month = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderMonth(); }, { 'aria-label': T('Previous month') });
+				var previous = button('‹', function () { move(-1); }, { 'aria-label': T('Previous month') });
 				previous.disabled = month <= new Date(today.getFullYear(), today.getMonth(), 1);
-				var next = button('›', function () { jumped = false; month = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderMonth(); }, { 'aria-label': T('Next month') });
+				var next = button('›', function () { move(1); }, { 'aria-label': T('Next month') });
 				next.disabled = month >= new Date(today.getFullYear(), today.getMonth() + 12, 1);
 				var title = document.createElement('span'); title.textContent = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(month);
 				head.appendChild(previous); head.appendChild(title); head.appendChild(next);
@@ -1224,6 +1233,10 @@
 					grid.appendChild(cell);
 				}
 				calendar.appendChild(grid);
+				if (arrow && (!document.activeElement || document.activeElement === document.body)) { // not from a visitor who went on meanwhile
+					((arrow === 'next' ? next.disabled : !previous.disabled) ? previous : next).focus({ preventScroll: true });
+				}
+				arrow = '';
 			});
 		}
 		/* picking a day marks it in the month already shown (no reload of the month) and loads its free times */
@@ -1241,7 +1254,8 @@
 				if (ticket !== timesRequest) { return; } // another day was picked meanwhile
 				times.innerHTML = '';
 				var slots = data && data.slots ? data.slots : [];
-				if (!slots.length) { note(times, T('No free times on this day.')); return; }
+				if (!slots.length) { note(times, T('No free times on this day.')); announce(T('No free times on this day.')); return; }
+				announce(T('Free times: %s').replace('%s', slots.length));
 				var label = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(new Date(day + 'T12:00:00'));
 				slots.forEach(function (time) {
 					times.appendChild(button(time, function (e) {
