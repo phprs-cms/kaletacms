@@ -56,14 +56,14 @@ $link = static fn (string $text): string => preg_replace_callback('~https?://[^\
 	<a href="<?= e($siteUrl) ?>" style="font-family:<?= $headFont ?>;font-size:20px;font-weight:700;color:<?= $c['text'] ?>;text-decoration:none;"><?= e($siteName) ?></a>
 <?php endif ?>
 </td></tr>
-<tr><td class="ka-odsazeni" style="padding:16px 40px 0 40px;">
+<tr><td class="ka-odsazeni" style="padding:16px 40px 0 40px;overflow-wrap:anywhere;word-break:break-word;">
 	<h1 style="margin:0 0 16px 0;font-family:<?= $headFont ?>;font-size:26px;line-height:1.25;font-weight:700;color:<?= $c['text'] ?>;"><?= e($subject) ?></h1>
 <?php foreach ($paragraphs as $p): ?>
 	<p style="margin:0 0 16px 0;font-family:<?= $font ?>;font-size:16px;line-height:1.6;color:<?= $c['text'] ?>;"><?= nl2br($link(e($p)), false) ?></p>
 <?php endforeach ?>
 </td></tr>
 <?php foreach ($items as $item): ?>
-<tr><td class="ka-odsazeni" style="padding:16px 40px 8px 40px;">
+<tr><td class="ka-odsazeni" style="padding:16px 40px 8px 40px;overflow-wrap:anywhere;word-break:break-word;">
 <?php if ($item['image'] !== ''): ?>
 	<a href="<?= e($item['url']) ?>"><img src="<?= e($item['image']) ?>" alt="" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:<?= e($radius) ?>;margin:0 0 12px 0;"></a>
 <?php endif ?>
@@ -84,7 +84,7 @@ $link = static fn (string $text): string => preg_replace_callback('~https?://[^\
 <tr><td class="ka-odsazeni" style="padding:24px 40px 32px 40px;"></td></tr>
 </table>
 <table role="presentation" class="ka-obal"<?= $dir ?> width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
-<tr><td class="ka-odsazeni" style="padding:20px 40px;font-family:<?= $font ?>;font-size:13px;line-height:1.6;color:<?= $c['tlumeny'] ?>;">
+<tr><td class="ka-odsazeni" style="padding:20px 40px;font-family:<?= $font ?>;font-size:13px;line-height:1.6;color:<?= $c['tlumeny'] ?>;overflow-wrap:anywhere;word-break:break-word;">
 <?php if ($identity !== null): ?>
 	<?= e($identity) ?><br>
 <?php endif ?>
