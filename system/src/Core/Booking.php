@@ -1537,10 +1537,19 @@ final class Booking
         });
     }
 
+    /**
+     * 4.1.8: the own booking texts are one text each, in the default language of the site – a customer of another language version
+     * gets the built-in text in theirs.
+     */
+    private static function ownTextsFor(Settings $s, string $language): bool
+    {
+        return $language === '' || $language === Language::defaults($s);
+    }
+
     /** An own text of the settings (empty = none); {name} is the customer's name, so the form of address and the tone are the site's own. */
     private static function ownText(App $app, string $key, array $booking): string
     {
-        $text = trim($app->settings()->get($key));
+        $text = self::ownTextsFor($app->settings(), (string) ($booking['language'] ?? '')) ? trim($app->settings()->get($key)) : '';
 
         return $text === '' ? '' : str_replace('{name}', (string) $booking['name'], $text);
     }
@@ -1565,7 +1574,9 @@ final class Booking
     /** The thank-you after a request for a service that needs confirmation (the element shows it; empty setting = the built-in text). */
     public static function pendingThanks(Settings $s): string
     {
-        return trim($s->get('booking_pending_thanks')) !== '' ? trim($s->get('booking_pending_thanks')) : t('Thank you, we have received your request and will get back to you soon. A note is on its way to your e-mail.');
+        $own = self::ownTextsFor($s, Language::siteColumn()) ? trim($s->get('booking_pending_thanks')) : '';
+
+        return $own !== '' ? $own : t('Thank you, we have received your request and will get back to you soon. A note is on its way to your e-mail.');
     }
 
     /** The acknowledgement to the customer after a request: not a confirmation – the provider still has to say yes. */

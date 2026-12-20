@@ -16,6 +16,12 @@ t7143_mail sendConfirmation '+3 hours' en; T7143_R="$(t7143_has '_booking/cancel
 t7143_mail sendConfirmation '+30 hours' en; T7143_R="$T7143_R|$(t7143_has '_booking/cancel/') $(t7143_has 'please contact us')"
 expect "4.1.8: the deadline has passed – no cancel link, whom to contact instead; before it the link as ever" "$T7143_R" "0 1 1 1|1 0"
 
+sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('booking_pending_mail', 'Vlastní text T7143 pro {name}'), ('booking_declined_mail', 'Vlastní odmítnutí T7143'), ('booking_pending_thanks', 'Vlastní díky T7143')" > /dev/null
+T7143_R=""
+for l in '' cs en; do t7143_mail sendPending '+3 days' "$l"; T7143_R="$T7143_R$(t7143_has 'Vlastní text T7143 pro Anna')"; t7143_mail sendDeclined '+3 days' "$l" '[""]'; T7143_R="$T7143_R$(t7143_has 'Vlastní odmítnutí T7143') "; done
+T7143_R="$T7143_R$(app_db_php 'use Kaleta\Core\Booking; $s = $app->settings(); Kaleta\Core\Language::setSite($s, "cs"); echo (int) str_contains(Booking::pendingThanks($s), "T7143"); Kaleta\Core\Language::setSite($s, "en"); echo Booking::pendingThanks($s) === Kaleta\Core\Language::t("Thank you, we have received your request and will get back to you soon. A note is on its way to your e-mail.") ? 1 : 0;')"
+expect "4.1.8: the own texts go to customers of the site's default language, another version gets the built-in text in its language" "$T7143_R" "11 11 00 11"
+
 sq "DELETE FROM ka_bookings WHERE email LIKE '%-t7143@example.cz'; DELETE FROM ka_booking_services WHERE name LIKE '% T7143'; DELETE FROM ka_booking_staff WHERE name LIKE '% T7143'; DELETE FROM ka_posta WHERE komu LIKE '%-t7143@example.cz'" > /dev/null
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ($T7143_KEYS); INSERT INTO ka_nastaveni SELECT * FROM ka_t7143_set; DROP TABLE ka_t7143_set" > /dev/null
 background_jobs resume
