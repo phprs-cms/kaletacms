@@ -80,6 +80,7 @@ final class Contacts
 
     /** The retention clean-up anonymises at most this many contacts per run (the rest the next day). */
     public const int PURGE_BATCH = 500;
+    private const int PURGE_PAGES = 40; // of PURGE_BATCH contacts read in one run
 
     /** What list() can be sorted by => ORDER BY. */
     public const array SORTS = ['activity' => 'c.last_activity_at DESC, c.id DESC', 'name' => 'c.name = \'\', c.name, c.email, c.id',
@@ -735,8 +736,8 @@ final class Contacts
             if ($a['email_norm'] === null && $b['email_norm'] !== null) {
                 $fill += array_intersect_key($gone, array_flip(['email', 'email_norm', 'email_by_agent_at']));
             }
-            $otherList = null;
             $inNote = false;
+            $otherList = null;
             if (isset($gone['price_list_id'])) {
                 if (!isset($kept['price_list_id'])) {
                     $fill['price_list_id'] = (int) $gone['price_list_id'];
@@ -760,10 +761,10 @@ final class Contacts
                 // 3.35 review L5: the stable marker of a merge note – a personal-data request finds it in any language
                 $db->run('UPDATE {contact_activities} SET merged_email = ? WHERE id = ?', [$merged, $note]);
             }
-            if ($otherList !== null) {
             if ($inNote) {
                 self::insertActivity($db, $a['id'], 'note', t('The summary of the merged contact:') . "\n" . $b['summary'], $user, Clock::now());
             }
+            if ($otherList !== null) {
                 self::insertActivity($db, $a['id'], 'note', t('The merged contact had another price list (%s) – this contact keeps its own.', $otherList['name']), $user, Clock::now());
             }
 
@@ -1157,14 +1158,7 @@ final class Contacts
         }
         $db = $app->db();
         $before = Clock::monthsAgo($months);
-        try {
-            $ids = array_map('intval', array_column($db->all('SELECT id FROM {contacts} WHERE anonymised_at IS NULL AND COALESCE(last_activity_at, created_at) < ? ORDER BY id LIMIT ' . self::PURGE_BATCH,
-                [$before]), 'id'));
-        } catch (\PDOException $e) {
-            Db::rethrowUnlessMissing($e);
-            return 0; // before migration 0114
-        }
-        $ids = array_values(array_filter($ids, function (int $id) use ($db, $before): bool {
+        $free = function (int $id) use ($db, $before): bool {
             // N328-7: the team's comment or a task about the customer within the period is activity too – an open task due next
             // week is never blanked by the retention; the contact's last activity moves to it, so it leaves this batch for good
             $team = self::teamActivity($db, $id);
@@ -1175,9 +1169,25 @@ final class Contacts
             }
 
             return !self::hasOpenDeal($db, $id);
-        }));
+        };
+        // 4.1.8: page by page past the contacts held by a deal or a waiting quote – a full batch of those never ends the retention
+        [$last, $done] = [0, 0];
+        for ($page = 0; $page < self::PURGE_PAGES && $done < self::PURGE_BATCH; $page++) {
+            try {
+                $ids = array_map('intval', array_column($db->all('SELECT id FROM {contacts} WHERE id > ? AND anonymised_at IS NULL AND COALESCE(last_activity_at, created_at) < ? ORDER BY id LIMIT ' . self::PURGE_BATCH,
+                    [$last, $before]), 'id'));
+            } catch (\PDOException $e) {
+                Db::rethrowUnlessMissing($e);
+                return 0; // before migration 0114
+            }
+            if ($ids === []) {
+                break;
+            }
+            $last = max($ids);
+            $done += self::anonymise($db, array_slice(array_values(array_filter($ids, $free)), 0, self::PURGE_BATCH - $done));
+        }
 
-        return self::anonymise($db, $ids);
+        return $done;
     }
 
     /**
