@@ -245,6 +245,21 @@ final class Mail
         return ['count' => $count, 'error' => $count > 0 ? (string) $db->value('SELECT chyba ' . $where . ' ORDER BY idp DESC LIMIT 1', $params) : ''];
     }
 
+    /**
+     * 4.1.8: messages since $since that failed at least twice and wait for another attempt (the Mail delivery row of System
+     * status) – the last attempt is over fourteen hours after the first, too late to learn that the mail server refuses everything. One
+     * failed attempt is a short outage the queue deals with by itself.
+     *
+     * @return array{count: int, error: string}
+     */
+    public static function waiting(Db $db, string $since): array
+    {
+        $where = 'FROM {posta} WHERE odeslano IS NULL AND telo IS NOT NULL AND pokusu >= 2 AND vytvoreno > ?';
+        $count = (int) $db->value('SELECT COUNT(*) ' . $where, [$since]);
+
+        return ['count' => $count, 'error' => $count > 0 ? (string) $db->value('SELECT chyba ' . $where . ' ORDER BY idp DESC LIMIT 1', [$since]) : ''];
+    }
+
     /** 4.1.2: how many messages since $since went out but not to every recipient – the server refused an address for good (its answer is in the mail log). */
     public static function partlyRefused(Db $db, string $since): int
     {

@@ -498,8 +498,11 @@ final class Health
             : t('via SMTP server %s', $app->settings()->get('smtp_host'))) : (function_exists('mail') ? t('using the server\'s mail() function – SMTP is more reliable (Settings → Mail)') : t('the mail() function is disabled – set up SMTP (Settings → Mail)'));
         // 4.0.1: set up is not delivered – messages the queue gave up on; the mail server's own words only on the site itself, without addresses
         $unsent = Mail::givenUp($db, Clock::at('-7 days'));
-        $partly = $unsent['count'] === 0 ? Mail::partlyRefused($db, Clock::at('-7 days')) : 0; // 4.1.2: sent, but an address was refused for good
-        $add(t('Operation'), t('Mail delivery'), ($smtp || function_exists('mail')) && $unsent['count'] + $partly === 0 ? 'ok' : 'varovani', match (true) {
+        $waiting = $unsent['count'] === 0 ? Mail::waiting($db, Clock::at('-7 days')) : ['count' => 0, 'error' => '']; // 4.1.8: failing right now, not given up on yet
+        $partly = $unsent['count'] + $waiting['count'] === 0 ? Mail::partlyRefused($db, Clock::at('-7 days')) : 0; // 4.1.2: sent, but an address was refused for good
+        $add(t('Operation'), t('Mail delivery'), ($smtp || function_exists('mail')) && $unsent['count'] + $waiting['count'] + $partly === 0 ? 'ok' : 'varovani', match (true) {
+            $waiting['count'] > 0 => t('%d message(s) could not be sent yet and wait for another attempt, see Settings → Mail', $waiting['count'])
+                . ($details && $waiting['error'] !== '' ? ' – ' . ErrorLog::clean($waiting['error']) : '') . ' – ' . $transport,
             $partly > 0 => t('%d message(s) of the last 7 days did not reach every recipient, see Settings → Mail', $partly) . ' – ' . $transport,
             $unsent['count'] === 0 => $transport,
             $details && $unsent['error'] !== '' => t('%d message(s) of the last 7 days could not be sent, see Settings → Mail – last error: %s', $unsent['count'], ErrorLog::clean($unsent['error'])) . ' – ' . $transport,
