@@ -173,5 +173,31 @@ export default async (t) => {
         must(await p.evaluate(() => window.same7030 === true), 'the page was loaded again – the step tests nothing');
       });
     });
+
+    await step('4.1.7 Pop-up window: Tab and Shift+Tab stay inside it, Escape closes it and returns the focus; a panel lets Tab go on', async () => {
+      php(`$content = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [Kaleta\\Builder\\Build::fresh("nadpis", ["text" => "Window 7030"]), Kaleta\\Builder\\Build::fresh("text", ["html" => "<p><a href=\\"/contact\\">First link</a> <a href=\\"/news\\">Last link</a></p>"])])]])[0];
+        $db->insert("popupy", ["nazev" => "Window 7030", "adresa" => "b7030", "typ" => "okno", "spoustec" => "odkaz", "pravidla" => json_encode(Kaleta\\Builder\\Popups::defaultRules()), "cetnost" => "vzdy", "aktivni" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($content)]);
+        $build = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [Kaleta\\Builder\\Build::fresh("text", ["html" => "<p><a href=\\"#popup-b7030\\">Open the window</a> <a href=\\"/news\\">Behind it</a></p>"])])]])[0];
+        $db->insert("stranky", ["seo_link" => "b7021-window", "titulek" => "Window", "text" => "", "v_menu" => 0, "zobrazit" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($build)]);`);
+      const at = (p) => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim().slice(0, 20));
+      const walk = async (p, key, times) => { const path = []; for (let i = 0; i < times; i++) { await p.keyboard.press(key); path.push(await at(p)); } return path.join(', '); };
+      await visitor('b7021-window', async (p) => {
+        await p.getByRole('link', { name: 'Open the window' }).press('Enter');
+        must(await at(p) === 'Window 7030', `the opened window has the focus at ${await at(p)}`);
+        const forward = await walk(p, 'Tab', 5);
+        must(forward === 'First link, Last link, Close, First link, Last link', `Tab goes ${forward}`);
+        const back = await walk(p, 'Shift+Tab', 4);
+        must(back === 'First link, Close, Last link, First link', `Shift+Tab goes ${back}`);
+        await p.keyboard.press('Escape');
+        must(await p.locator('#popup-b7030').isHidden() && await at(p) === 'Open the window', `after Escape the focus is at ${await at(p)}`);
+        must(await walk(p, 'Tab', 1) === 'Behind it', 'Tab does not go on after the window was closed');
+      });
+      php('$db->update("popupy", ["typ" => "panel"], ["adresa" => "b7030"]);');
+      await visitor('b7021-window', async (p) => {
+        await p.getByRole('link', { name: 'Open the window' }).press('Enter');
+        await p.getByRole('link', { name: 'Last link' }).focus();
+        must(await walk(p, 'Tab', 1) !== 'Close', 'a panel, which does not cover the page, keeps the focus inside');
+      });
+    });
   } finally { cleanUp(); }
 };

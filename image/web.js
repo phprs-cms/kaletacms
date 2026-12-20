@@ -278,15 +278,31 @@
 	/* ---------- pop-ups: a #popup-<address> link opens one ---------- */
 
 	// an opened popup gets focus (a screen reader announces it, the keyboard continues inside); on close, focus returns where it came from
+	// 4.1.7: Tab stays in a window that covers the page (a popover has no such rule of its own, unlike <dialog>); a bar or a panel
+	// leaves the page usable, so Tab goes on from it
+	var keepTab = function (e) {
+		if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) { return; }
+		var stops = Array.prototype.filter.call(e.currentTarget.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, video[controls], audio[controls], [tabindex]'), function (el) {
+			return el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility({ visibilityProperty: true });
+		});
+		if (!stops.length) { return; }
+		var edge = e.shiftKey ? stops[0] : stops[stops.length - 1], at = document.activeElement;
+		// a group of radio buttons is one stop
+		if (at !== edge && !(at.type === 'radio' && edge.type === 'radio' && at.name === edge.name && at.form === edge.form)) { return; }
+		e.preventDefault();
+		(e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+	};
 	var openModal = function (modal) {
 		if (!modal.showPopover || modal.matches(':popover-open')) { return; }
 		var fromUrl = document.activeElement;
 		modal.showPopover();
 		var target = modal.querySelector('h1, h2, h3, input, select, textarea, a[href], button:not(.ka-popup-zavrit)') || modal.querySelector('button');
 		if (target) { if (!target.matches('a, button, input, select, textarea')) { target.setAttribute('tabindex', '-1'); } target.focus(); }
+		if (modal.matches('.ka-popup--okno, .ka-popup--cela')) { modal.addEventListener('keydown', keepTab); }
 		modal.addEventListener('toggle', function revert(e) {
 			if (e.newState !== 'closed') { return; }
 			modal.removeEventListener('toggle', revert);
+			modal.removeEventListener('keydown', keepTab);
 			if (fromUrl && fromUrl.focus && document.contains(fromUrl)) { fromUrl.focus(); }
 		});
 	};
