@@ -423,10 +423,27 @@ final class Publisher
         return ['stavba_koncept' => $db->value('SELECT stavba_koncept FROM {stranky} WHERE ids = ?', [$page['ids']])] + $page;
     }
 
-    /** Nobody has saved the draft (no entry in the draft history) and it is exactly the build of an older text version. */
+    /**
+     * Somebody saved the draft of a page without a build: the draft history has exactly this draft, or an entry newer than the
+     * last published version. Older entries belong to a build the page had before it was returned to its text. Both are asked,
+     * because a save within a burst rewrites the older entry in place (DraftHistory::record).
+     */
+    private static function isSavedDraft(Db $db, array $page): bool
+    {
+        $published = (int) $db->value('SELECT MAX(idr) FROM {stavba_revize} WHERE ids = ? AND cast IS NULL', [$page['ids']]);
+        foreach (DraftHistory::listAll($db, ['ids' => (int) $page['ids']]) as $entry) {
+            if ($entry['idr'] > $published || DraftHistory::load($db, ['ids' => (int) $page['ids']], $entry['idr']) === $page['stavba_koncept']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Nobody has saved the draft and it is exactly the build of an older title and text of the page. */
     private static function isStaleTextDraft(Db $db, array $page): bool
     {
-        if (trim((string) $page['text']) === '' || DraftHistory::listAll($db, ['ids' => (int) $page['ids']]) !== []) {
+        if (trim((string) $page['text']) === '' || self::isSavedDraft($db, $page)) {
             return false;
         }
         $plain = function (?array $build): string { // without the element ids, which are new in every build
@@ -436,7 +453,7 @@ final class Publisher
         };
         $draft = $plain(Build::fromJson($page['stavba_koncept']));
         foreach ($db->all('SELECT titulek, text FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC', [$page['ids']]) as $r) {
-            if ($r['text'] !== $page['text'] && $plain(Build::fromText($r['titulek'], (string) $r['text'])) === $draft) {
+            if (($r['text'] !== $page['text'] || $r['titulek'] !== $page['titulek']) && $plain(Build::fromText($r['titulek'], (string) $r['text'])) === $draft) {
                 return true;
             }
         }
