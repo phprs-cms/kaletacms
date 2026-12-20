@@ -91,6 +91,7 @@ export default async (t) => {
         const values = await p.evaluate(() => ['jmeno', 'email', 'telefon', 'poznamka'].map((n) => document.querySelector(`form[data-rezervace] [name="${n}"]`).value)
           .concat([(document.querySelector('[name="service"]:checked') || {}).value, document.querySelector('[name="souhlas"]').checked]));
         must(JSON.stringify(values) === JSON.stringify(['Jan Novak', 'jan@example.com', '+420777123456', 'A private note', '7020', false]), `after the refusal the form has ${JSON.stringify(values)}`);
+        await p.waitForFunction(() => document.activeElement.matches('.ka-rezervace-chyba'), null, { timeout: 5000 }).catch(() => { throw new Error('the focus is not at the message about the taken time'); });
         must(!/slot|souhlas/.test(await kept()), `the kept values have the time or the consent: ${await kept()}`);
         if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7020-booking-taken.png`, fullPage: true }); }
         await pickTime(p);

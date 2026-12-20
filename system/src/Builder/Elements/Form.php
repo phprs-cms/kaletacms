@@ -420,7 +420,7 @@ final class Form extends Element
         $star = $field['povinne'] ? ' <span class="ka-povinne" aria-hidden="true">*</span>' : '';
         $labelText = e($field['popisek']);
         // a field the server rejected: marked and with a message that aria-describedby points to
-        $marking = $error ? ' aria-invalid="true" aria-describedby="' . $id . '-chyba" autofocus' : '';
+        $marking = $error ? ' aria-invalid="true" aria-describedby="' . $id . '-chyba"' : ''; // image/web.js moves the focus there
         $message = $error ? '<span class="ka-pole-chyba" id="' . $id . '-chyba">' . e(match ($field['typ']) {
             'email' => t('Enter a valid e-mail address.'),
             // 3.47: only a file that was sent and refused; a required file left out gets the common message
@@ -441,7 +441,8 @@ final class Form extends Element
                 $options .= '<label><input type="checkbox" name="' . $displayName . '[]" value="' . e((string) $m) . '"' . self::priceAttribute($price) . $marking . '> ' . e((string) $m) . '</label>';
             }
             // required = at least one ticked; the browser cannot say that about a group, the server does (Front\Forms)
-            return '<div class="ka-pole ka-pole-zaskrtnuti"><fieldset' . ($field['povinne'] ? ' aria-required="true"' : '') . '><legend>' . $labelText . $star . '</legend>' . $options . '</fieldset>' . $message . '</div>';
+            // 4.1.7: nor can aria-required, which a fieldset does not allow, so the legend says it in words for a screen reader
+            return '<div class="ka-pole ka-pole-zaskrtnuti"><fieldset><legend>' . $labelText . $star . ($field['povinne'] ? ' <span class="ka-jen-ctecka">' . e(t('(required)')) . '</span>' : '') . '</legend>' . $options . '</fieldset>' . $message . '</div>';
         }
         if ($field['typ'] === 'volba') {
             $options = '';

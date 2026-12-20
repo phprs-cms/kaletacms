@@ -560,7 +560,8 @@
 			var values = {};
 			Array.prototype.forEach.call(f.elements, function (p) {
 				if (!kept.test(p.name)) { return; }
-				if (p.type === 'checkbox' || p.type === 'radio') { if (p.checked) { values[p.name] = p.value; } } else { values[p.name] = p.value; }
+				if (/\[\]$/.test(p.name)) { if (p.checked) { values[p.name] = (values[p.name] || []).concat(p.value); } } // a group of options to tick: all the ticked ones (4.1.7)
+				else if (p.type === 'checkbox' || p.type === 'radio') { if (p.checked) { values[p.name] = p.value; } } else { values[p.name] = p.value; }
 			});
 			try { sessionStorage.setItem(key, JSON.stringify(values)); } catch (error) { /* private mode */ }
 			// the bot protection rejects a form submitted a few seconds after the page loads (with autofill even a person
@@ -581,13 +582,13 @@
 		if (!storedForm) { return; }
 		Array.prototype.forEach.call(f.elements, function (p) {
 			if (!(p.name in storedForm) || p.disabled) { return; } // a pickup time that has filled up in the meantime is not chosen again
-			if (p.type === 'checkbox' || p.type === 'radio') { p.checked = p.value === storedForm[p.name]; } else { p.value = storedForm[p.name]; }
+			if (p.type === 'checkbox' || p.type === 'radio') { p.checked = [].concat(storedForm[p.name]).indexOf(p.value) !== -1; } else { p.value = storedForm[p.name]; }
 			var day = p.checked ? p.closest('details') : null;
 			if (day) { day.open = true; }
 		});
 	}
 	document.querySelectorAll('form[data-formular]').forEach(function (f) {
-		keepValues(f, 'ka-formular-' + f.getAttribute('data-formular'), /^p\d+$/);
+		keepValues(f, 'ka-formular-' + f.getAttribute('data-formular'), /^(p\d+(\[\])?|ka_news|ka_pool)$/);
 	});
 	document.querySelectorAll('form[data-predobjednavka]').forEach(function (f) {
 		keepValues(f, 'ka-formular-predobjednavka-' + f.getAttribute('data-predobjednavka'), /^(items\[\d+\]|slot|jmeno|telefon|email|poznamka|platba)$/);
@@ -597,6 +598,19 @@
 	document.querySelectorAll('form[data-rezervace]').forEach(function (f) {
 		keepValues(f, 'ka-formular-rezervace-' + f.getAttribute('data-rezervace'), /^(service|staff|jmeno|telefon|email|poznamka)$/);
 	});
+	// 4.1.7: after an error the visitor continues at the wrong field, or at the message when no field is marked. The address of
+	// the answer has the anchor of the form and browsers ignore autofocus then, so the script moves there once the page has
+	// loaded – unless the visitor already is in a field (a pop-up moves the focus into itself when it opens, that does not count)
+	var continueAtError = function () {
+		var refused = document.querySelector('form[data-obnovit]'), at = document.activeElement;
+		if (!refused || (at && at !== document.body && !at.closest('[popover]'))) { return; }
+		var target = refused.querySelector('[aria-invalid="true"]') || refused.querySelector('[role="alert"]');
+		if (!target) { return; }
+		if (target.matches('[role="alert"]')) { target.setAttribute('tabindex', '-1'); target.style.outline = 'none'; } // a text, not a control
+		target.focus();
+	};
+	// two frames later: going to the anchor, the browser takes the focus off again in the first frame after the load
+	window.addEventListener('load', function () { requestAnimationFrame(function () { requestAnimationFrame(continueAtError); }); });
 	var sent = param('sent', 'odeslano');
 	Array.prototype.map.call(document.querySelectorAll('[data-odeslano]'), function (h) { return h.getAttribute('data-odeslano'); }).concat(sent ? [sent] : []).forEach(function (name) {
 		try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('ka-formular-') === 0) { sessionStorage.removeItem(k); } }); } catch (error) { /* nothing */ }

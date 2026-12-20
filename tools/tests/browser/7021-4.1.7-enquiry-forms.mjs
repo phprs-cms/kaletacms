@@ -1,0 +1,49 @@
+// Kaleta browser steps 7021 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
+// the contract; tools/tests/README.md). 4.1.7: the enquiry form with a keyboard, after an error and after Back.
+export default async (t) => {
+  const { BASE, browser, sql, watch, step, SHOTS, WEB_DIR, CHROME, require, execFileSync } = t;
+  const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $db = $app->db(); ${code} Kaleta\\Core\\PageCache::clear();`], { cwd: WEB_DIR, encoding: 'utf8' });
+  const must = (ok, what) => { if (!ok) { throw new Error(what); } };
+  const enquiries = () => parseInt(sql("SELECT COUNT(*) FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'"), 10);
+  const cleanUp = () => { sql("DELETE FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'; DELETE FROM ka_kontrola_ip WHERE typ = 'formular'; DELETE FROM ka_stranky WHERE seo_link LIKE 'b7021-%'"); php(''); };
+  cleanUp();
+  const field = (type, label, required = false, more = '') => `["typ" => "${type}", "popisek" => "${label}", "povinne" => ${required}${more}]`;
+  const pages = {
+    'b7021-options': [field('text', 'Name', true), field('email', 'Email', true), field('zaskrtnuti', 'Rooms', true, ', "moznosti_zaskrtnuti" => "Kitchen\\nStairs\\nBathroom"')],
+    'b7021-steps-required': [field('text', 'Name', true), field('krok', 'Details'), field('textarea', 'Message', true), field('krok', 'Contact'), field('email', 'Email', true)],
+    'b7021-steps-optional': [field('text', 'Name', true), field('krok', 'Details'), field('textarea', 'Message')],
+  };
+  for (const [slug, fields] of Object.entries(pages)) {
+    php(`$build = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [["id" => "b7021f"] + Kaleta\\Builder\\Build::fresh("formular", ["nazev" => "Form 7021", "tlacitko" => "Send", "pole" => [${fields.join(', ')}]])])]])[0];
+      $db->insert("stranky", ["seo_link" => "${slug}", "titulek" => "Form", "text" => "", "v_menu" => 0, "zobrazit" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($build)]);`);
+  }
+  const visitor = async (path, fn, from = browser, options = {}) => {
+    const ctx = await from.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB', ...options });
+    const p = await ctx.newPage(); watch(p);
+    try {
+      await p.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });
+      if (await p.locator('#cookies-lista:not([hidden]) [data-cookies="nic"]').count()) { await p.locator('#cookies-lista [data-cookies="nic"]').click(); }
+      await fn(p);
+      await p.waitForTimeout(500);
+    } finally { await ctx.close(); }
+  };
+
+  try {
+    await step('4.1.7 Enquiry form refused for a wrong e-mail: the ticked options stay ticked and the focus is in the e-mail field; a required group says so in its name', async () => {
+      await visitor('b7021-options', async (p) => {
+        must(await p.locator('fieldset[aria-required]').count() === 0, 'a fieldset has aria-required, which its role does not allow');
+        must(/^Rooms \*\s*\((.+)\)$/.test((await p.locator('.ka-pole-zaskrtnuti legend').textContent()).trim()), `the legend is "${await p.locator('.ka-pole-zaskrtnuti legend').textContent()}"`);
+        await p.locator('[name="p0"]').fill('Visitor 7021');
+        await p.locator('[name="p1"]').fill('jan@example');
+        await p.locator('[name="p2[]"][value="Kitchen"]').check();
+        await p.locator('[name="p2[]"][value="Stairs"]').check();
+        await Promise.all([p.waitForURL(/result=pole/, { timeout: 15000 }), p.locator('form[data-formular] button[type="submit"]').click()]);
+        await p.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 5000 }).catch(() => { throw new Error('the focus stayed at the top of the page'); });
+        const after = await p.evaluate(() => ({ focus: document.activeElement.name, ticked: [...document.querySelectorAll('[name="p2[]"]:checked')].map((el) => el.value), name: document.querySelector('[name="p0"]').value,
+          inView: document.activeElement.getBoundingClientRect().top >= 0 && document.activeElement.getBoundingClientRect().bottom <= innerHeight }));
+        must(JSON.stringify(after) === JSON.stringify({ focus: 'p1', ticked: ['Kitchen', 'Stairs'], name: 'Visitor 7021', inView: true }), `after the error: ${JSON.stringify(after)}`);
+        if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7021-form-error.png` }); }
+      });
+    });
+  } finally { cleanUp(); }
+};
