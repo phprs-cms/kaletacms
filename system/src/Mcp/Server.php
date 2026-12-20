@@ -80,7 +80,7 @@ final class Server
     private function process(array $z): ?array
     {
         $id = $z['id'] ?? null;
-        $method = (string) ($z['method'] ?? '');
+        $method = self::text($z['method'] ?? '');
         if ($id === null) {
             return null;
         }
@@ -224,7 +224,13 @@ final class Server
             // 3.39 (N105): the code of the two-step confirmation is the server's, never the tool's
             $confirmation = is_string($arguments[Confirmation::PARAMETER] ?? null) ? trim($arguments[Confirmation::PARAMETER]) : '';
             unset($arguments['reason'], $arguments[Confirmation::PARAMETER]);
+            $arguments = self::joinTags($name, $arguments);
             $unknownParams = self::unknownParams($items, $name, $arguments);
+            // a list or an object where the tool takes a text or a number (4.2.0): refused by name, before anything is counted or saved
+            $badType = self::badType($items, $name, $arguments);
+            if ($badType !== null) {
+                return ['content' => [['type' => 'text', 'text' => $badType]], 'isError' => true];
+            }
             // a huge number would be cast to a wrong one by the tool (or stop it with an error page): a clear error instead (3.7, N37-27)
             $badNumber = self::badNumber($items, $name, $arguments);
             if ($badNumber !== null) {
@@ -297,6 +303,14 @@ final class Server
             return ['content' => [['type' => 'text', 'text' => is_string($result) ? $result : json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]]];
         } catch (\InvalidArgumentException | \DomainException $e) {
             return ['content' => [['type' => 'text', 'text' => $isEnglish ? Translator::message($e->getMessage()) : $e->getMessage()]], 'isError' => true];
+        } catch (\Throwable $e) {
+            // 4.2.0: an unexpected error is a tool error too – an HTML error page reads as a lost connection and the caller
+            // sends the same change again; the change-log row stays, because a part of the change may be saved
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+            \Kaleta\Core\PageCache::clear();
+
+            return ['content' => [['type' => 'text', 'text' => 'The site could not finish this call (the error is in the site\'s error log). A part of the change may already be saved: '
+                . 'read the content back with a get or list tool before you try again.']], 'isError' => true];
         }
     }
 
@@ -428,6 +442,57 @@ final class Server
         }
 
         return $arguments;
+    }
+
+    /**
+     * Tags of create_news and update_news sent as a list (4.2.0, like the categories of a collection item) become the text
+     * with commas the tool takes. A list with anything but plain values stays as it is – badType() refuses it.
+     *
+     * @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    public static function joinTags(string $name, array $arguments): array
+    {
+        if (in_array($name, ['create_news', 'update_news', 'vytvor_novinku', 'uprav_novinku'], true)) {
+            foreach (['tags', 'stitky'] as $key) {
+                $tags = $arguments[$key] ?? null;
+                if (is_array($tags) && array_is_list($tags) && array_filter($tags, is_scalar(...)) === $tags) {
+                    $arguments[$key] = implode(', ', $tags);
+                }
+            }
+        }
+
+        return $arguments;
+    }
+
+    /**
+     * A list or an object in a parameter that takes only a text, a number or yes/no (4.2.0): cast to a string it would stop
+     * the tool in the middle of its work. The hidden Czech name of a parameter is checked like the English one; null and any
+     * plain value pass as before (tools take "12" for 12).
+     *
+     * @param list<array<string, mixed>> $items tool definitions (tools/list)
+     * @param array<string, mixed> $arguments
+     */
+    public static function badType(array $items, string $name, array $arguments): ?string
+    {
+        foreach ($items as $tool) {
+            if (($tool['name'] ?? '') !== $name) {
+                continue;
+            }
+            $properties = (array) ($tool['inputSchema']['properties'] ?? []);
+            $czech = Translator::parameterAliases($name);
+            foreach ($arguments as $key => $value) {
+                $types = (array) ($properties[$key]['type'] ?? $properties[$czech[$key] ?? '']['type'] ?? []);
+                if (is_array($value) && $types !== [] && array_intersect($types, ['array', 'object']) === []) {
+                    $expected = implode(' or ', array_map(fn (string $type): string => ($type === 'integer' ? 'an ' : 'a ') . $type, array_diff($types, ['null'])));
+
+                    return 'The ' . $key . ' parameter must be ' . $expected . ', not ' . (array_is_list($value) ? 'a list' : 'an object') . '. Nothing was changed.';
+                }
+            }
+            break;
+        }
+
+        return null;
     }
 
     /** The largest number a tool takes (2^53 - 1: every whole number up to it is exact in JSON and in PHP's float and int). */

@@ -543,6 +543,12 @@ final class Translator
         return $result;
     }
 
+    /** @return array<string, string> the hidden Czech parameter names of an English tool => the English ones (4.2.0) */
+    public static function parameterAliases(string $name): array
+    {
+        return array_flip(array_map(fn (array $p): string => $p[0], self::parameters($name)));
+    }
+
     /**
      * English arguments to Czech (unknown keys stay as they are – so Czech parameters also work with the English name).
      * @param array<string, mixed> $a
