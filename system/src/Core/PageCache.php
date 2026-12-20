@@ -16,6 +16,9 @@ final class PageCache
     private const string FOLDER = KALETA_ROOT . '/storage/cache/stranky';
     private const int LINK_LIFETIME = 300;
 
+    /** 4.1.7: when clear() last ran (Unix time with microseconds); not *.html, so the clean-ups leave it. */
+    private const string CLEARED = self::FOLDER . '/vycisteno';
+
     /** Ad and campaign tracking parameters: they do not change the page, so the cache should not be bypassed for them. */
     private const string TRACKING_PARAMS = '/^(utm_[a-z]+|fbclid|gclid|gbraid|wbraid|msclkid|dclid|ka_[a-z]+|_ga|_gl|yclid|igshid|ref)$/';
 
@@ -47,6 +50,17 @@ final class PageCache
     public static function isIncomplete(): bool
     {
         return self::$incomplete !== [];
+    }
+
+    /**
+     * 4.1.7: was the cache cleared after this request started, i.e. maybe while it was reading its data? Its page may hold
+     * what was there before the change, so it goes to this visitor only and is not kept.
+     */
+    private static function isOutdated(): bool
+    {
+        $cleared = is_file(self::CLEARED) ? (string) @file_get_contents(self::CLEARED) : '0'; // '' = it is being written right now
+
+        return $cleared === '' || (float) $cleared >= (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
     }
 
     public static function load(App $app): ?Response
@@ -89,7 +103,7 @@ final class PageCache
     public static function save(App $app, string $html, ?int $idc): void
     {
         $file = self::file($app);
-        if ($file === null || self::isIncomplete()) {
+        if ($file === null || self::isIncomplete() || self::isOutdated()) {
             return;
         }
         if (!is_dir(self::FOLDER)) {
@@ -130,8 +144,8 @@ final class PageCache
             return $content;
         }
         $content = $produce();
-        if (self::isIncomplete()) {
-            return $content; // 4.1.4: a failed read, the next one asks again
+        if (self::isIncomplete() || self::isOutdated()) {
+            return $content; // 4.1.4: a failed read, the next one asks again; 4.1.7: so it does after a change made meanwhile
         }
         if (!is_dir(self::FOLDER)) {
             @mkdir(self::FOLDER, 0775, true);
@@ -143,6 +157,10 @@ final class PageCache
 
     public static function clear(): void
     {
+        if (!is_dir(self::FOLDER)) {
+            @mkdir(self::FOLDER, 0775, true);
+        }
+        @file_put_contents(self::CLEARED, sprintf('%.6F', microtime(true))); // before the files go: a page being made right now is not kept (isOutdated)
         foreach (array_merge(glob(self::FOLDER . '/*.html') ?: [], glob(self::FOLDER . '/*.zamek') ?: []) as $file) {
             @unlink($file);
         }

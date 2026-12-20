@@ -233,7 +233,8 @@ final class Kernel
         // a change in the admin that can reach the site invalidates the page cache; the editors' ongoing requests (unsaved state,
         // assistant, build draft) and the team's work that never reaches the site (enquiries, notes, requests…, 3.24) do not –
         // otherwise the cache would be cold all the time during work. Signing in changes nothing either.
-        if ($request->isPost() && $app->auth()->user() !== null && self::clearsPageCache($request)) {
+        $clears = $request->isPost() && $app->auth()->user() !== null && self::clearsPageCache($request);
+        if ($clears) {
             \Kaleta\Core\PageCache::clear();
         }
         $action = $request->get('action');
@@ -332,7 +333,12 @@ final class Kernel
             return Response::json(['groups' => \Kaleta\Core\RecordSearch::search($app, $request->get('q'), array_keys($this->modules()))], 200, Response::NO_STORE);
         }
         if ($action === 'account') {
-            return (new Account($this))->handle();
+            $response = (new Account($this))->handle();
+            if ($clears) {
+                \Kaleta\Core\PageCache::clear();
+            }
+
+            return $response;
         }
         if ($action === 'inbox' && $ident === '') {
             return (new InboxPage($this))->handle(); // 3.26: the notifications behind the bell – every signed-in user, no menu item
@@ -395,6 +401,9 @@ final class Kernel
         ChangeLog::forget();
         $flashes = $request->isPost() ? count($app->session->flashTypes()) : 0;
         $response = (new $class($this))->handle($action === '' ? 'list' : $action);
+        if ($clears) {
+            \Kaleta\Core\PageCache::clear(); // 4.1.7: once more after the change – a visitor who came meanwhile still read the old data
+        }
         if ($request->isPost() && $response->status === 302 && $action !== 'poradi' && !ChangeLog::isNothingChanged() && !ChangeLog::wrote($ident, ...self::LOGS_AS[$ident] ?? [])
             && (ChangeLog::isChangedAnyway() || !in_array('chyba', array_slice($app->session->flashTypes(), $flashes), true))) {
             // every change made in the admin goes to the change log – once: a module that wrote its own row (with what it did,
