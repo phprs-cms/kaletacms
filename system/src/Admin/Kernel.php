@@ -812,6 +812,12 @@ final class Kernel
             if ($again !== null) {
                 return $this->app->url($again);
             }
+            // 4.1.7: a screen of a section the person may open – otherwise their home screen, not "no access"
+            $again = self::screenLink($query);
+            $module = $query['module'] ?? '';
+            if ($again !== null && ($module === '' || (is_string($module) && isset($this->modules()[$module])))) {
+                return $this->app->url($again);
+            }
         }
 
         return $this->app->url(self::landsOnMyWork($this->app->auth()->isAdmin(), $this->modules()) ? 'admin.php?module=my_work' : 'admin.php');
@@ -838,25 +844,54 @@ final class Kernel
         return true;
     }
 
-    /** The session key of the download link a signed-out user opened (3.46.2): the sign-in goes on to it. */
+    /** The session key of the link a signed-out user opened (3.46.2 a download, 4.1.7 a screen): the sign-in goes on to it. */
     private const string LINK_AFTER_SIGN_IN = 'link_after_sign_in';
 
     /**
-     * A signed-out user opened the download link of a notification e-mail (Core\FileLink): it is kept – rebuilt from its own
-     * parameters, so only that link of the administration – and the sign-in goes on to it (resolveAfterSignIn).
+     * A signed-out user opened the download link of a notification e-mail (Core\FileLink) or a link to a screen: it is kept –
+     * rebuilt from its own parameters, so only a link of the administration – and the sign-in goes on to it (resolveAfterSignIn).
      */
     private function rememberLink(): void
     {
         $query = [];
-        foreach (['module', 'action', 'id', 'index', 'field', 'expires', 'sig'] as $name) {
+        foreach (['module', 'action', 'id', 'open', 'index', 'field', 'expires', 'sig'] as $name) {
             if ($this->app->request->has($name)) {
                 $query[$name] = $this->app->request->get($name);
             }
         }
-        $link = \Kaleta\Core\FileLink::rememberable(\Kaleta\Core\FileLink::key($this->app), $query, time()); // 3.50 L9: only a live, true link
+        $link = \Kaleta\Core\FileLink::rememberable(\Kaleta\Core\FileLink::key($this->app), $query, time()) // 3.50 L9: only a live, true link
+            ?? self::screenLink($query);
         if ($link !== null) {
             $this->app->session->set(self::LINK_AFTER_SIGN_IN, $link);
         }
+    }
+
+    /**
+     * 4.1.7: the address of a plain screen of the administration (pure) – a section, the detail or the editing of its record,
+     * the notifications – rebuilt from checked parts, so always relative and never an action; null for anything else.
+     *
+     * @param array<array-key, mixed> $query the query of the request
+     */
+    public static function screenLink(array $query): ?string
+    {
+        $part = [];
+        foreach (['module', 'action', 'id', 'open'] as $name) {
+            $value = $query[$name] ?? '';
+            if (!is_string($value)) {
+                return null;
+            }
+            $part[$name] = $value;
+        }
+        ['module' => $module, 'action' => $action, 'id' => $id, 'open' => $open] = $part;
+        if ($module === '' && $action === 'inbox' && preg_match('/^\d{0,10}$/D', $open) === 1) {
+            return 'admin.php?action=inbox' . ($open !== '' ? '&open=' . $open : '');
+        }
+        $known = array_map(fn (string $class): string => $class::IDENT, self::MODULES);
+        if (!in_array($module, $known, true) || !in_array($action, ['', 'detail', 'edit'], true) || preg_match('/^\d{0,10}$/D', $id) !== 1) {
+            return null;
+        }
+
+        return 'admin.php?module=' . $module . ($action !== '' ? '&action=' . $action : '') . ($id !== '' ? '&id=' . $id : '');
     }
 
     private function login(): Response
