@@ -6,10 +6,8 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
 use Kaleta\Core\Db;
-use Kaleta\Core\Language;
 use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
-use Kaleta\Core\Settings;
 
 /**
  * News categories (table ka_kategorie). A flat list – a company blog does not need a category tree.
@@ -39,20 +37,6 @@ final class Categories extends Module
              FROM {kategorie} t' . $whereParts . ' ORDER BY t.hodnost DESC, ' . $db->sortText('t.nazev', $filter && $language !== '' ? $language : null),
             $filter ? [(string) $language] : [],
         );
-    }
-
-    /**
-     * News needs at least one category. When there is none (news enabled only after installation), it creates the default
-     * "Aktuality" in the site language, as the installation does. Returns the id of the new category, or null when one exists.
-     */
-    public static function createDefault(Db $db, Settings $s): ?int
-    {
-        if ($db->value('SELECT 1 FROM {kategorie} LIMIT 1') !== null) {
-            return null;
-        }
-        $name = Language::runWith(Language::defaults($s), fn (): string => t('Aktuality'));
-
-        return $db->insert('kategorie', ['nazev' => $name, 'seo_link' => slugify($name), 'popis' => '']);
     }
 
     protected function actionList(): Response

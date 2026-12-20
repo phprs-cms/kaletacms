@@ -207,14 +207,26 @@ final class Seo
             return;
         }
         $s = $this->app->settings();
+        if (!$s->bool('indexnow') || !$s->bool('indexing')) {
+            return;
+        }
+        self::ensureIndexNowKey($s); // 4.1.7: switched on over MCP or by an import, the key is made by the first announcement
         $host = (string) parse_url($this->siteSettings, PHP_URL_HOST);
-        if (!$s->bool('indexnow') || $s->get('indexnow_key') === '' || !$s->bool('indexing') || in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test')) {
+        if (in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test')) {
             return;
         }
         $data = json_encode(['host' => $host, 'key' => $s->get('indexnow_key'), 'keyLocation' => $this->app->request->origin() . $this->app->request->basePath() . '/' . $s->get('indexnow_key') . '.txt', 'urlList' => [$this->app->request->origin() . $url]]);
         @file_get_contents('https://api.indexnow.org/indexnow', false, stream_context_create(['http' => [
             'method' => 'POST', 'header' => "Content-Type: application/json; charset=utf-8\r\n", 'content' => $data, 'timeout' => 3, 'ignore_errors' => true,
         ]]));
+    }
+
+    /** The key search engines verify the announcements with (/<key>.txt): made once, when IndexNow is on and there is none yet. */
+    public static function ensureIndexNowKey(\Kaleta\Core\Settings $s): void
+    {
+        if ($s->bool('indexnow') && $s->get('indexnow_key') === '') {
+            $s->set('indexnow_key', bin2hex(random_bytes(16)));
+        }
     }
 
     /** llms.txt - a guide to the site for language models (https://llmstxt.org). */

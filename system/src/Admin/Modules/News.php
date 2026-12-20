@@ -113,7 +113,7 @@ final class News extends Module
     protected function actionNew(): Response
     {
         // without a category the news item could not be saved: the default one is created and the editor opens right away (no dead end)
-        if (Categories::createDefault($this->db, $this->app->settings()) !== null) {
+        if (\Kaleta\Core\NewsCategories::createDefault($this->db, $this->app->settings()) !== null) {
             $this->app->session->flash('ok', t('News items need a category, so the category “%s” has been created. You can rename it or add more under News → Categories.', (string) (Categories::listAll($this->db)[0]['nazev'] ?? '')));
         }
 

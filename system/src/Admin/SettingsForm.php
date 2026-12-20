@@ -314,8 +314,8 @@ abstract class SettingsForm extends Module
         if ($tab === 'mail' && array_key_exists('smtp_provider', $_POST) && array_intersect(['smtp_host', 'smtp_provider'], $errors) === [] && !\Kaleta\Core\Demo::active()) {
             \Kaleta\Core\MailServices::settle($settings, $this->request->post('smtp_ses_region'));
         }
-        if ($tab === 'seo' && $settings->bool('indexnow') && $settings->get('indexnow_key') === '') {
-            $settings->set('indexnow_key', bin2hex(random_bytes(16)));
+        if ($tab === 'seo') {
+            \Kaleta\Front\Seo::ensureIndexNowKey($settings);
         }
         if ($tab === 'extensions') {
             Extensions::save($settings, $this->request->postList('rozsireni'));
@@ -325,7 +325,7 @@ abstract class SettingsForm extends Module
                 $this->app->session->flash('info', t('“%s” stays switched on – “%s” needs it.', t(Extensions::CATALOG[$kept][0]), implode(', ', array_map(fn (string $k): string => t(Extensions::CATALOG[$k][0]), $by))));
             }
             if (Extensions::isEnabled($settings, 'novinky')) {
-                Modules\Categories::createDefault($this->db, $settings); // news enabled after installation: right away with a category, as from the installation
+                \Kaleta\Core\NewsCategories::createDefault($this->db, $settings); // news enabled after installation: right away with a category, as from the installation
             }
             if (($this->request->post('ai_key') !== '' || $this->request->post('ai_provider') !== $this->request->post('ai_poskytovatel_puvodni')) && $settings->get('ai_key') !== '' && ($keyError = (new \Kaleta\Core\Assistant($settings))->verifyKey()) !== null) {
                 \Kaleta\Core\ChangeLog::changedAnyway(); // saved, only the key does not work: the save is logged (3.23.1)

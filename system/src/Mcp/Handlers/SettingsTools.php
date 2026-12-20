@@ -84,6 +84,9 @@ trait SettingsTools
                     }
                     \Kaleta\Core\Extensions::save($siteSettings, $list);
                     $stored[$key] = \Kaleta\Core\Extensions::enabled($siteSettings);
+                    if (in_array('novinky', $stored[$key], true)) {
+                        \Kaleta\Core\NewsCategories::createDefault($db, $siteSettings); // 4.1.7: news gets its first category, as in the administration
+                    }
                 } else {
                     $codes = explode('|', \Kaleta\Core\Language::CODES);
                     $unknown = array_diff($list, $codes);
