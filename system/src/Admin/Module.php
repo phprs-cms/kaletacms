@@ -338,6 +338,10 @@ abstract class Module
     {
         if ($message !== '') {
             $this->app->session->flash($type, $message);
+        } elseif ($action === '' && $params === []) {
+            // 4.1.7: the bare answer of an action that refused the record (not theirs, gone) – no row in the change log. An
+            // answer without a message that goes on to a screen (a started import) is a finished change and keeps its row
+            \Kaleta\Core\ChangeLog::nothingChanged();
         }
 
         return Response::redirect($this->url($action, $params));
