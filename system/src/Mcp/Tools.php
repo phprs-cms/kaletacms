@@ -422,6 +422,9 @@ final class Tools
             }
             $db->update('stranky', $data, ['ids' => $id]);
             \Kaleta\Core\SearchIndex::page($db, $id); // 3.53 (A4)
+            if (array_key_exists('v_menu', $data)) {
+                \Kaleta\Core\Menu::setPage($db, $id, $language, (bool) $data['v_menu']); // 4.1.7: a menu put together in the menu editor too
+            }
             if (isset($data['seo_link']) && $data['seo_link'] !== $previous['seo_link']) {
                 Pages::move($db, $previous['seo_link'], $data['seo_link'], (bool) $previous['zobrazit'], $language);
             }
