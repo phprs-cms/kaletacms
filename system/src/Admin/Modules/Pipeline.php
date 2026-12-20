@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\StaleForm;
 use Kaleta\Core\App;
 use Kaleta\Core\Assignment;
 use Kaleta\Core\ChangeLog;
@@ -416,9 +417,16 @@ final class Pipeline extends Module
         if ($idp > 0 && !isset($this->kernel->modules()['enquiries'])) {
             return $this->error('You do not have access to this module.', 403);
         }
+        $deal = $id > 0 ? Deals::get($this->db, $id) : null;
+        if ($id > 0 && $deal === null) {
+            return $this->error('The deal does not exist.', 404);
+        }
         try {
-            if ($id > 0 && Deals::get($this->db, $id) === null) {
-                return $this->error('The deal does not exist.', 404);
+            if ($deal !== null) { // 4.1.8: only what was changed in the form, never over what a colleague saved meanwhile
+                $was = $this->request->postMap(StaleForm::FIELD);
+                $fields = StaleForm::changed($fields, $was, ['value', 'currency']);
+                StaleForm::refuse(($newContact !== null ? ['contact_id' => -1] : []) + $fields, $was, $deal, ['title' => 'Name of the deal', 'value' => 'Value', 'currency' => 'Currency',
+                    'expected_close' => 'Expected close', 'contact_id' => 'Customer', 'company_id' => 'Company']);
             }
             if ($newContact !== null) {
                 // 3.49 C (U32): "New customer…" – one contact per e-mail address: an existing one is used, otherwise it is made

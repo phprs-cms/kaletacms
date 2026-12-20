@@ -13,7 +13,7 @@ $value = fn (string $key): string => (string) ($draft[$key] ?? $co[$key] ?? '');
 $ownerId = (int) ($draft['owner_id'] ?? $co['owner_id'] ?? 0);
 ?>
 <form class="formular" method="post" action="<?= e($module->url('company_save')) ?>" data-company-form>
-	<?= $csrf ?><?php if ((int) $co['id'] > 0): ?><input type="hidden" name="company" value="<?= (int) $co['id'] ?>"><?php endif ?>
+	<?= $csrf ?><?php if ((int) $co['id'] > 0): ?><input type="hidden" name="company" value="<?= (int) $co['id'] ?>"><?php endif ?><?= Kaleta\Admin\StaleForm::inputs($co, ['name', 'domain', 'registration_no', 'vat_id', 'note', 'owner_id']) ?>
 	<div class="radek"><label for="firma-nazev"><?= e(t('Company name')) ?></label><div><input class="textpole siroke" type="text" id="firma-nazev" name="name" maxlength="150" value="<?= e($value('name')) ?>" required></div></div>
 	<div class="radek"><label for="firma-domena"><?= e(t('Domain')) ?></label><div><input class="textpole" type="text" id="firma-domena" name="domain" maxlength="190" value="<?= e($value('domain')) ?>" placeholder="example.com">
 		<span class="napoveda"><?= e(t('New contacts with an e-mail address at this domain join the company by themselves. Never a free-mail domain such as gmail.com.')) ?></span></div></div>

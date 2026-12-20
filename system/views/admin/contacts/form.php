@@ -23,7 +23,7 @@ if ($companyId > 0 && !isset($companyOptions[$companyId]) && $companyId === (int
 }
 ?>
 <form class="formular" method="post" action="<?= e($module->url('save')) ?>" data-contact-form>
-	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
+	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><?= Kaleta\Admin\StaleForm::inputs($c, ['email', 'name', 'phone', 'language', 'summary', 'company_id', 'owner_id']) ?>
 	<div class="radek"><label for="kontakt-jmeno"><?= e(t('Full name')) ?></label><div><input class="textpole siroke" type="text" id="kontakt-jmeno" name="name" maxlength="150" value="<?= e($value('name')) ?>" autocomplete="off"></div></div>
 	<div class="radek"><label for="kontakt-email"><?= e(t('Email')) ?></label><div><input class="textpole siroke" type="email" id="kontakt-email" name="email" maxlength="190" value="<?= e($value('email')) ?>" autocomplete="off">
 		<span class="napoveda"><?= e(t('One contact per e-mail address – new enquiries, bookings and subscriptions from it join this contact.')) ?></span></div></div>

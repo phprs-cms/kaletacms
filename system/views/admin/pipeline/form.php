@@ -32,7 +32,7 @@ $currency = $value('currency');
 $prefix = $new ? 'obchod-novy' : 'obchod-' . (int) $d['id'];
 ?>
 <form class="formular" method="post" action="<?= e($module->url('save')) ?>" data-deal-form>
-	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $d['id'] ?>"><?php if ($new && (int) ($enquiry ?? 0) > 0): ?><input type="hidden" name="enquiry" value="<?= (int) $enquiry ?>"><?php endif ?>
+	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $d['id'] ?>"><?php if ($new && (int) ($enquiry ?? 0) > 0): ?><input type="hidden" name="enquiry" value="<?= (int) $enquiry ?>"><?php endif ?><?= Kaleta\Admin\StaleForm::inputs($d, ['title', 'value', 'currency', 'expected_close', 'contact_id', 'company_id']) ?>
 	<div class="radek"><label for="<?= $prefix ?>-titulek"><?= e(t('Name of the deal')) ?></label><div><input class="textpole siroke" type="text" id="<?= $prefix ?>-titulek" name="title" maxlength="<?= Deals::TITLE_MAX ?>" required value="<?= e($value('title')) ?>" autocomplete="off">
 		<span class="napoveda"><?= e(t('What the customer may buy – e.g. Website redesign, Yearly service.')) ?></span></div></div>
 <?php if ($canContacts): /* 3.49 C: chosen by search (views/admin/pick.php); without JavaScript the selects as before */

@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Core\ChangeLog;
 use Kaleta\Admin\Module;
+use Kaleta\Admin\StaleForm;
 use Kaleta\Admin\TaskPanel;
 use Kaleta\Core\App;
 use Kaleta\Core\Assignment;
@@ -285,11 +286,18 @@ final class Contacts extends Module
                 $fields[$key] = $this->request->postInt($key);
             }
         }
+        $newCompany = trim($this->request->post('company_new'));
+        $contact = $id > 0 ? Customers::find($this->db, $id) : null;
+        if ($id > 0 && $contact === null) {
+            return $this->error('The contact does not exist.', 404);
+        }
         try {
-            if ($id > 0 && Customers::find($this->db, $id) === null) {
-                return $this->error('The contact does not exist.', 404);
+            if ($contact !== null) { // 4.1.8: only what was changed in the form, never over what a colleague saved meanwhile
+                $was = $this->request->postMap(StaleForm::FIELD);
+                $fields = StaleForm::changed($fields, $was);
+                StaleForm::refuse(($newCompany !== '' ? ['company_id' => -1] : []) + $fields, $was, $contact, ['email' => 'Email', 'name' => 'Full name', 'phone' => 'Phone', 'language' => 'Language',
+                    'summary' => 'Summary', 'company_id' => 'Company', 'owner_id' => 'Responsible person']);
             }
-            $newCompany = trim($this->request->post('company_new'));
             if ($newCompany !== '') {
                 $existing = Customers::companyByName($this->db, $newCompany);
                 $fields['company_id'] = $existing !== null ? $existing['id']
@@ -301,7 +309,7 @@ final class Contacts extends Module
                 $id = Customers::create($this->app, $fields + ['source' => 'manual'], $me);
             }
         } catch (\DomainException $e) {
-            $this->app->session->set('contact_draft', ['id' => $id] + array_map(fn (mixed $v): string => mb_substr((string) $v, 0, Customers::MAX_TEXT), $fields));
+            $this->app->session->set('contact_draft', ['id' => $id] + array_map(fn (mixed $v): string => mb_substr((string) $v, 0, Customers::MAX_TEXT), $fields + ($newCompany !== '' ? ['company_new' => $newCompany] : [])));
 
             return $this->back($e->getMessage(), $id > 0 ? 'detail' : 'new', $id > 0 ? ['id' => $id] : [], 'chyba');
         }
@@ -536,14 +544,21 @@ final class Contacts extends Module
         if ($this->request->hasPost('owner_id')) {
             $fields['owner_id'] = $this->request->postInt('owner_id');
         }
+        $company = $id > 0 ? Customers::findCompany($this->db, $id) : null;
         try {
+            if ($company !== null) { // 4.1.8: only what was changed in the form, never over what a colleague saved meanwhile
+                $was = $this->request->postMap(StaleForm::FIELD);
+                $fields = StaleForm::changed($fields, $was);
+                StaleForm::refuse($fields, $was, $company, ['name' => 'Company name', 'domain' => 'Domain', 'registration_no' => 'Registration number', 'vat_id' => 'VAT number', 'note' => 'Note',
+                    'owner_id' => 'Responsible person']);
+            }
             $saved = Customers::saveCompany($this->app, $id > 0 ? $id : null, $fields, $this->app->auth()->id());
         } catch (\DomainException $e) {
             $this->app->session->set('company_draft', ['id' => $id] + array_map(fn (mixed $v): string => mb_substr((string) $v, 0, Customers::MAX_TEXT), $fields));
 
             return $this->back($e->getMessage(), $id > 0 ? 'company' : 'company_new', $id > 0 ? ['id' => $id] : [], 'chyba');
         }
-        ChangeLog::write($this->app, self::IDENT, $id > 0 ? 'company saved' : 'company created', mb_substr('#' . $saved . ' ' . ($fields['name'] ?? ''), 0, 255));
+        ChangeLog::write($this->app, self::IDENT, $id > 0 ? 'company saved' : 'company created', mb_substr('#' . $saved . ' ' . $this->request->post('name'), 0, 255));
 
         return $this->back($id > 0 ? 'The company was saved.' : 'The company was created.', 'company', ['id' => $saved]);
     }
