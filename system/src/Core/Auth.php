@@ -100,6 +100,12 @@ final class Auth
         return $this->settings ?? new Settings($this->db);
     }
 
+    /** 4.1.7: one e-mail belongs to one account – sign-in by e-mail and the password reset rely on it (blocked accounts count too). */
+    public static function emailTaken(Db $db, string $email, int $except): bool
+    {
+        return $email !== '' && $db->value('SELECT idu FROM {uzivatele} WHERE email = ? AND idu <> ? LIMIT 1', [$email, $except]) !== null;
+    }
+
     /**
      * The password step of the sign-in. $address is what the per-address limit counts by – Firewall::visitorKey(): the
      * visitor's address behind the proxy, an IPv6 address by its /64 (3.3.3, N54). $password is taken as typed (N61).

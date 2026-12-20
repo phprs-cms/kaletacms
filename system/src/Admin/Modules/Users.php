@@ -120,6 +120,8 @@ final class Users extends Module
         }
         if ($data['email'] !== '' && filter_var($data['email'], FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'The e-mail address is not valid.';
+        } elseif (!$isSelf && $data['email'] !== (string) $this->db->value('SELECT email FROM {uzivatele} WHERE idu = ?', [$id]) && Auth::emailTaken($this->db, $data['email'], $id)) {
+            $errors['email'] = 'Another account already uses this e-mail address.'; // accounts that share one from before still save
         }
         // 3.42: the department and whom the user reports to (Core\Departments) – only when the form sent them
         if (array_key_exists('department_id', $_POST)) {

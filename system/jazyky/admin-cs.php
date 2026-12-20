@@ -9550,4 +9550,6 @@ return [
     'Somebody else has changed this class since you opened the builder.' => 'Od chvíle, kdy jste otevřeli builder, tuto třídu změnil někdo jiný.',
     'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Přihlášení vypršelo a nic se neuložilo. Přihlaste se a zkuste to znovu.',
     'An older version still uses it – without the file, restoring that version leaves an empty place.' => 'Používá ho ještě starší verze – když soubor smažete, zůstane po jejím obnovení prázdné místo.',
+    'Another account already uses this e-mail address.' => 'Tuto e-mailovou adresu už používá jiný účet.',
+    'Another account already uses this e-mail address. Nothing was saved.' => 'Tuto e-mailovou adresu už používá jiný účet. Nic se neuložilo.',
 ];

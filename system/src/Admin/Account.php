@@ -110,6 +110,10 @@ final class Account
                     if ($emailChanged && ($message = $this->passwordRefused('Enter your current password to change the e-mail address. Nothing was saved.')) !== null) {
                         break;
                     }
+                    if ($emailChanged && \Kaleta\Core\Auth::emailTaken($db, $email, (int) $user['idu'])) {
+                        $message = ['chyba', 'Another account already uses this e-mail address. Nothing was saved.'];
+                        break;
+                    }
                     $db->update('uzivatele', ['jmeno' => mb_substr($r->post('jmeno'), 0, 100), 'email' => $email, 'url' => mb_substr($r->post('url'), 0, 255), 'pozice' => mb_substr($r->post('pozice'), 0, 100), 'phone' => $phone, 'foto' => mb_substr($r->post('foto'), 0, 255), 'bio' => mb_substr($r->post('bio'), 0, 1200),
                         // admin language, Czech explicitly too – an empty value would mean the site language
                         'jazyk' => isset(\Kaleta\Core\Language::ADMIN_LANGUAGES[$r->post('jazyk')]) ? $r->post('jazyk') : '',

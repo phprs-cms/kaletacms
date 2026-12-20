@@ -9808,4 +9808,6 @@ return [
     'Somebody else has changed this class since you opened the builder.' => 'Otra persona ha cambiado esta clase desde que abriste el constructor.',
     'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Tu sesión ha caducado y no se ha guardado nada. Inicia sesión e inténtalo de nuevo.',
     'An older version still uses it – without the file, restoring that version leaves an empty place.' => 'Una versión anterior aún lo usa: sin el archivo, al restaurar esa versión queda un hueco.',
+    'Another account already uses this e-mail address.' => 'Otra cuenta ya usa esta dirección de correo.',
+    'Another account already uses this e-mail address. Nothing was saved.' => 'Otra cuenta ya usa esta dirección de correo. No se ha guardado nada.',
 ];

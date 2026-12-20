@@ -9791,4 +9791,6 @@ return [
     'Somebody else has changed this class since you opened the builder.' => 'Seit Sie den Builder geöffnet haben, hat jemand anderes diese Klasse geändert.',
     'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Ihre Anmeldung ist abgelaufen, es wurde nichts gespeichert. Melden Sie sich an und versuchen Sie es erneut.',
     'An older version still uses it – without the file, restoring that version leaves an empty place.' => 'Eine ältere Version verwendet sie noch – ohne die Datei bleibt beim Wiederherstellen dieser Version eine leere Stelle.',
+    'Another account already uses this e-mail address.' => 'Diese E-Mail-Adresse verwendet bereits ein anderes Konto.',
+    'Another account already uses this e-mail address. Nothing was saved.' => 'Diese E-Mail-Adresse verwendet bereits ein anderes Konto. Es wurde nichts gespeichert.',
 ];
