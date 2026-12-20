@@ -389,7 +389,8 @@ final class Contacts extends Module
             $moved = $result['moved'];
 
             return $this->back(t('Merged. Moved here: %d enquiries, %d bookings, %d subscriptions, %d log entries, %d comments, %d tasks.', $moved['enquiries'], $moved['bookings'],
-                $moved['subscriptions'], $moved['activities'], $moved['comments'], $moved['tasks']), 'detail', ['id' => $into]);
+                $moved['subscriptions'], $moved['activities'], $moved['comments'], $moved['tasks'])
+                . ($result['summary_in_note'] ? ' ' . t('The summary of the merged contact was too long to join – it is whole in a note.') : ''), 'detail', ['id' => $into]);
         }
         $keep = Customers::find($this->db, $this->request->getInt('id'));
         if ($keep === null) {

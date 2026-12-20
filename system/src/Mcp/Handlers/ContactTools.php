@@ -204,7 +204,7 @@ trait ContactTools
         }
         $contact = Contacts::find($this->app->db(), $into);
 
-        return ['merged' => true, 'into' => $into, 'from' => $from, 'moved' => $result['moved']] + ($contact !== null ? ['contact' => $this->contactOut($contact)] : [])
+        return ['merged' => true, 'into' => $into, 'from' => $from, 'moved' => $result['moved']] + ($result['summary_in_note'] ? ['summary_in_note' => true] : []) + ($contact !== null ? ['contact' => $this->contactOut($contact)] : [])
             + ['admin_url' => $this->app->request->origin() . $this->app->url(Contacts::adminPath($into))];
     }
 

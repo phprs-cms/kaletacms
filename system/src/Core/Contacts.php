@@ -667,11 +667,12 @@ final class Contacts
      * Merges contact $from into $into – a person's decision, never Kaleta's (two different addresses are merged only here):
      * the enquiries, bookings, subscription, activities, the team's comments and tasks, the notifications and (3.31) the deals of $from move to
      * $into; $into keeps its address and fills its empty name, phone, company, responsible person and language from $from,
-     * and (4.1.2) an address and a price list it has none of; the summaries are joined, the first and last activity span both. $from is deleted; a note on $into keeps the history
+     * and (4.1.2) an address and a price list it has none of; the summaries are joined (4.1.8: when both do not fit, the one of $from goes whole into a
+     * note), the first and last activity span both. $from is deleted; a note on $into keeps the history
      * (which contact and address were merged, by whom). Returns what moved.
      *
      * @param int $byUserId who merges (the author of the note; 0 = Kaleta itself)
-     * @return array{into: int, from: int, moved: array{enquiries: int, bookings: int, subscriptions: int, activities: int, comments: int, tasks: int, deals: int, quotes: int}}
+     * @return array{into: int, from: int, moved: array{enquiries: int, bookings: int, subscriptions: int, activities: int, comments: int, tasks: int, deals: int, quotes: int}, summary_in_note: bool}
      * @throws \DomainException with a translated reason; nothing changes
      */
     public static function merge(App $app, int $into, int $from, int $byUserId): array
@@ -686,7 +687,7 @@ final class Contacts
         if ($a['anonymised_at'] !== null || $b['anonymised_at'] !== null) {
             throw new \DomainException(t('An anonymised contact cannot be merged.'));
         }
-        $moved = $db->transaction(function (Db $db) use ($a, $b, $user): array {
+        [$moved, $inNote] = $db->transaction(function (Db $db) use ($a, $b, $user): array {
             $moved = [];
             foreach (['enquiries' => 'poptavky', 'bookings' => 'bookings', 'subscriptions' => 'odberatele'] as $label => $table) {
                 try {
@@ -735,6 +736,7 @@ final class Contacts
                 $fill += array_intersect_key($gone, array_flip(['email', 'email_norm', 'email_by_agent_at']));
             }
             $otherList = null;
+            $inNote = false;
             if (isset($gone['price_list_id'])) {
                 if (!isset($kept['price_list_id'])) {
                     $fill['price_list_id'] = (int) $gone['price_list_id'];
@@ -743,7 +745,11 @@ final class Contacts
                 }
             }
             if ($b['summary'] !== '') {
-                $fill['summary'] = mb_substr(trim($a['summary'] !== '' ? $a['summary'] . "\n\n" . $b['summary'] : $b['summary']), 0, self::MAX_TEXT);
+                $joined = trim($a['summary'] . "\n\n" . $b['summary']);
+                $inNote = mb_strlen($joined) > self::MAX_TEXT;
+                if (!$inNote) {
+                    $fill['summary'] = $joined;
+                }
             }
             $db->delete('contacts', ['id' => $b['id']]);
             $db->update('contacts', $fill + ['updated_at' => Clock::now()], ['id' => $a['id']]);
@@ -755,15 +761,18 @@ final class Contacts
                 $db->run('UPDATE {contact_activities} SET merged_email = ? WHERE id = ?', [$merged, $note]);
             }
             if ($otherList !== null) {
+            if ($inNote) {
+                self::insertActivity($db, $a['id'], 'note', t('The summary of the merged contact:') . "\n" . $b['summary'], $user, Clock::now());
+            }
                 self::insertActivity($db, $a['id'], 'note', t('The merged contact had another price list (%s) – this contact keeps its own.', $otherList['name']), $user, Clock::now());
             }
 
-            return $moved;
+            return [$moved, $inNote];
         });
         self::markMerged($app->settings());
         \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'merge', '#' . $from . ' → #' . $into);
 
-        return ['into' => $into, 'from' => $from, 'moved' => $moved];
+        return ['into' => $into, 'from' => $from, 'moved' => $moved, 'summary_in_note' => $inNote];
     }
 
     /* ---------- activities ---------- */
