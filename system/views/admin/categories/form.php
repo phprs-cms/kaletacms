@@ -14,7 +14,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <input type="hidden" name="idt" value="<?= (int) $category['idt'] ?>">
 <div class="radek">
 	<label for="nazev"><?= e(t('Category name')) ?></label>
-	<div><input class="textpole siroke" type="text" id="nazev" name="nazev" value="<?= e($category['nazev']) ?>" maxlength="100" required><?= $error('nazev') ?></div>
+	<div><input class="textpole siroke" type="text" id="nazev" name="nazev" value="<?= e($category['nazev']) ?>" maxlength="<?= \Kaleta\Admin\Modules\Categories::NAME_LENGTH ?>" required><?= $error('nazev') ?></div>
 </div>
 <div class="radek">
 	<label for="seo_link"><?= e(t('URL')) ?></label>

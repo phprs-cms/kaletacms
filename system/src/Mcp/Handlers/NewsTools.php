@@ -200,7 +200,7 @@ trait NewsTools
         if (!$auth->canPublish() || !$auth->hasModule('categories')) {
             throw new \DomainException('Kategorie smí zakládat editor nebo správce.');
         }
-        $displayName = mb_substr(trim((string) ($a['nazev'] ?? '')), 0, 100);
+        $displayName = mb_substr(trim((string) ($a['nazev'] ?? '')), 0, Categories::NAME_LENGTH);
         if ($displayName === '') {
             throw new \InvalidArgumentException('Chybí název kategorie.');
         }
@@ -229,7 +229,7 @@ trait NewsTools
         $c = $db->one('SELECT * FROM {kategorie} WHERE idt = ?', [$id]) ?? throw new \InvalidArgumentException('The category does not exist. Use list_categories.');
         $changes = [];
         if (trim((string) ($a['name'] ?? '')) !== '') {
-            $changes['nazev'] = mb_substr(trim((string) $a['name']), 0, 255);
+            $changes['nazev'] = mb_substr(trim((string) $a['name']), 0, Categories::NAME_LENGTH);
         }
         if (isset($a['description'])) {
             $changes['popis'] = \Kaleta\Core\Html::forUserOrFail((string) $a['description'], $auth, 'description');

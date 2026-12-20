@@ -22,6 +22,9 @@ final class Categories extends Module
     public const string ICON = 'rubriky';
     public const string PARENT = 'news';
 
+    /** ka_kategorie.nazev (the form's maxlength, MCP create_category and update_category). */
+    public const int NAME_LENGTH = 100;
+
     /**
      * Categories sorted by order and name, with the number of news items.
      *
