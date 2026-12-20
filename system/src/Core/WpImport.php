@@ -656,6 +656,7 @@ final class WpImport
         } else {
             $idc = $this->createArticle($p, self::hidden($articleStatus, $state), $state, $language);
         }
+        $this->archiveRedirects($p, $state, $language);
         // for now we only note the featured image – it is downloaded in a separate step (also for a previously converted news item that does not have it yet)
         $preview = (string) ($state['prilohy'][$p['nahled']] ?? '');
         if ($preview !== '' && (string) $this->db->value('SELECT obrazek FROM {novinky} WHERE idc = ?', [$idc]) === '') {
@@ -1225,6 +1226,57 @@ final class WpImport
         return $this->redirectPaths([self::oldPath($p['odkaz']), $p['id'] > 0 ? '?p=' . (int) $p['id'] : ''], $newVersion, $state);
     }
 
+    /** @var array<string, true> archives whose redirects this request already looked after */
+    private array $archives = [];
+
+    /**
+     * Redirects from the old archives of a post's category and tags to the imported ones (4.1.8): WordPress's default bases
+     * /category/<parents>/<slug>, /category/<slug> and /tag/<slug>, behind the language prefix of a translation. Also for a
+     * post imported earlier, so the same export run again adds the ones a version before 4.1.8 did not.
+     *
+     * @param array<string, mixed> $p
+     * @param array<string, mixed> $state
+     */
+    private function archiveRedirects(array $p, array &$state, string $language): void
+    {
+        if (!$state['volby']['presmerovani']) {
+            return;
+        }
+        $archives = array_map(fn (int|string $slug): array => ['stitek', (string) $slug], array_keys(array_slice($p['stitky'], 0, 20, true)));
+        if ($p['rubriky'] !== []) {
+            $archives[] = ['rubrika', (string) array_key_first($p['rubriky'])];
+        }
+        $prefix = $language !== '' ? $language . '/' : '';
+        foreach ($archives as [$type, $slug]) {
+            $key = $type . ':' . self::categoryKey($slug, $language);
+            if ($slug === '' || isset($this->archives[$key])) {
+                continue;
+            }
+            $this->archives[$key] = true;
+            [$table, $id, $path] = $type === 'rubrika' ? ['kategorie', 'idt', 'novinky/kategorie/'] : ['stitky', 'ids', 'novinky/stitek/'];
+            $ourId = $this->convertedId($type, $type === 'rubrika' ? self::categoryKey($slug, $language) : $slug, $table, $id);
+            $row = $ourId === null ? null : $this->db->one('SELECT seo_link, jazyk FROM {' . $table . '} WHERE ' . $id . ' = ?', [$ourId]);
+            // the map keeps one tag per WordPress slug: a tag of another version with the same slug is not this one's
+            if ($row === null || ((string) $row['jazyk'] !== $language && Slug::perLanguage($this->db))) {
+                continue;
+            }
+            $old = $type === 'rubrika' ? [$this->oldCategoryPath($slug), $slug] : [$slug];
+            $state['vysledek']['presmerovani'] += $this->redirectPaths(array_map(fn (string $s): string => $prefix . ($type === 'rubrika' ? 'category/' : 'tag/') . rawurldecode($s), $old),
+                $prefix . Routes::publicPath($path . $row['seo_link'], Language::ofContent($this->settings, $language), $this->db), $state);
+        }
+    }
+
+    /** The slug of a news category behind the slugs of its parents, as in its old address; a cycle in the export ends it. */
+    private function oldCategoryPath(string $slug): string
+    {
+        $path = [$slug];
+        while (($parent = (string) ($this->header['rubriky'][$path[0]]['predek'] ?? '')) !== '' && !in_array($parent, $path, true)) {
+            array_unshift($path, $parent);
+        }
+
+        return implode('/', $path);
+    }
+
     /**
      * Redirects from old paths to one new address (redirect(); 3.12 also the old addresses of product categories).
      *
@@ -1327,7 +1379,7 @@ final class WpImport
      */
     private static function listRedirect(array &$state, string $list, array $row): void
     {
-        if (count($state['presmerovani'][$list]) < self::MAX_LISTED) {
+        if (count($state['presmerovani'][$list]) < self::MAX_LISTED && !in_array($row, $state['presmerovani'][$list], true)) { // an archive is looked at once per batch
             $state['presmerovani'][$list][] = $row;
         }
     }
