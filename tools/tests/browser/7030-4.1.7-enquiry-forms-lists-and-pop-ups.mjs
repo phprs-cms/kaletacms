@@ -6,7 +6,8 @@ export default async (t) => {
   const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $db = $app->db(); ${code} Kaleta\\Core\\PageCache::clear();`], { cwd: WEB_DIR, encoding: 'utf8' });
   const must = (ok, what) => { if (!ok) { throw new Error(what); } };
   const enquiries = () => parseInt(sql("SELECT COUNT(*) FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'"), 10);
-  const cleanUp = () => { sql("DELETE FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'; DELETE FROM ka_kontrola_ip WHERE typ = 'formular'; DELETE FROM ka_stranky WHERE seo_link LIKE 'b7021-%'"); php(''); };
+  const cleanUp = () => { sql("DELETE FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'; DELETE FROM ka_kontrola_ip WHERE typ = 'formular'; DELETE FROM ka_stranky WHERE seo_link LIKE 'b7021-%'; DELETE FROM ka_popupy WHERE adresa = 'b7030'");
+    php(`foreach ($db->all("SELECT idk FROM {kolekce} WHERE nazev IN ('Branches 7030', 'Stores 7030')") as $r) { Kaleta\\Builder\\Collections::delete($db, (int) $r["idk"]); }`); };
   cleanUp();
   const field = (type, label, required = false, more = '') => `["typ" => "${type}", "popisek" => "${label}", "povinne" => ${required}${more}]`;
   const pages = {
@@ -121,6 +122,22 @@ export default async (t) => {
       }
       if (measured < 24) { throw new Error(`only ${measured} fields were measured`); }
       if (weak.length) { throw new Error(`weak borders: ${weak.join('; ')}`); }
+    });
+
+    await step('4.1.7 Store locator: "zlin" typed without accents finds Zlín and "lodz" Łódź; accents and capitals still work', async () => {
+      php(`$idk = Kaleta\\Builder\\Presets::createWithPage($app, "branches", "Branches 7030", false)[0];
+        $db->run("DELETE FROM {kolekce_polozky} WHERE idk = ?", [$idk]);
+        foreach (["Zlín", "Brno", "Łódź"] as $i => $name) { $db->insert("kolekce_polozky", ["idk" => $idk, "nazev" => $name, "seo_link" => "b7030-" . $i, "data" => json_encode(["address" => "Nábřežní " . $i]), "poradi" => $i, "zobrazit" => 1, "jazyk" => "", "datum" => date("Y-m-d H:i:s")]); }
+        $build = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [Kaleta\\Builder\\Build::fresh("pobocky", ["kolekce" => (string) $db->value("SELECT seo_link FROM {kolekce} WHERE idk = ?", [$idk])])])]])[0];
+        $db->insert("stranky", ["seo_link" => "b7021-branches", "titulek" => "Branches", "text" => "", "v_menu" => 0, "zobrazit" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($build)]);`);
+      await visitor('b7021-branches', async (p) => {
+        const found = {};
+        for (const typed of ['zlin', 'ZLÍN', 'lodz', 'nabrezni', 'praha']) {
+          await p.locator('[data-hledat]').fill(typed);
+          found[typed] = await p.evaluate(() => [...document.querySelectorAll('.ka-pobocky-seznam > li:not([hidden])')].map((li) => li.textContent.match(/Zlín|Brno|Łódź/)[0]).join());
+        }
+        must(JSON.stringify(found) === JSON.stringify({ zlin: 'Zlín', 'ZLÍN': 'Zlín', lodz: 'Łódź', nabrezni: 'Zlín,Brno,Łódź', praha: '' }), `found ${JSON.stringify(found)}`);
+      });
     });
   } finally { cleanUp(); }
 };

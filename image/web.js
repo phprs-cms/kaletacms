@@ -833,10 +833,13 @@
 		var search = locator.querySelector('[data-hledat]');
 		var empty = locator.querySelector('[data-prazdne]');
 		if (search) {
+			// 4.1.7: accents do not matter, like in the site search – "zlin" finds Zlín
+			var fold = function (text) { return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'); };
+			var texts = new Map(items.map(function (li) { return [li, fold(li.getAttribute('data-text') || '')]; }));
 			search.addEventListener('input', function () {
-				var needle = search.value.trim().toLowerCase(), shown = 0;
+				var needle = fold(search.value.trim()), shown = 0;
 				items.forEach(function (li) {
-					var hit = needle === '' || (li.getAttribute('data-text') || '').indexOf(needle) !== -1;
+					var hit = needle === '' || texts.get(li).indexOf(needle) !== -1;
 					li.hidden = !hit;
 					if (hit) { shown++; }
 				});
