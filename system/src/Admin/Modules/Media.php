@@ -203,6 +203,10 @@ final class Media extends Module
     public static function usageSources(): array
     {
         return [
+            // 4.1.6: work in progress first, so that a published news item of the same name keeps its own link: the autosaved state
+            // of a news form (a new item has no title here, so the person is named) and the files of requests still open
+            [t('news item'), 'SELECT d.idc AS id, COALESCE(n.titulek, CONCAT(\'(\', u.user, \')\'), \'\') AS kde, d.data AS obsah FROM {novinky_koncepty} d LEFT JOIN {novinky} n ON n.idc = d.idc LEFT JOIN {uzivatele} u ON u.idu = d.kdo', 'module=news'],
+            [t('Request'), "SELECT r.id, r.title AS kde, CONCAT_WS(' ', m.obr_poloha, m.nahl_poloha) AS obsah FROM {requests} r JOIN {media} m ON FIND_IN_SET(m.ido, REPLACE(REPLACE(REPLACE(r.attachments, '[', ''), ']', ''), ' ', '')) WHERE r.status IN ('new', 'in_progress')", 'module=requests&action=detail&id=%d'],
             // in steps by number (sourceRows) – a site may have thousands of long texts
             [t('news item'), 'SELECT idc AS id, titulek AS kde, CONCAT_WS(\' \', obrazek, uvod, text, faq) AS obsah FROM {novinky} WHERE idc > ? ORDER BY idc LIMIT 200', 'module=news&action=edit&id=%d'],
             [t('page'), 'SELECT ids AS id, titulek AS kde, CONCAT_WS(\' \', text, stavba, stavba_koncept, obrazek, kod_hlavicky) AS obsah FROM {stranky}', 'module=pages&action=edit&id=%d'],

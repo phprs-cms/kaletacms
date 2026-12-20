@@ -13,9 +13,10 @@ descriptions are unchanged; `dropped` can name a text that was cut to its limit.
 **Media**
 
 1. **Clean-up deletes only what is really unused.** It offered images of news after a site move, icons of the menu, earlier versions
-   of documents, images and texts of collection categories, and images of templates in other languages.
+   of documents, images and texts of collection categories, images of templates in other languages, and files of an autosaved
+   news draft or of an open request to Claude.
 2. **Replacing an image never loses the old one.** A WebP image replaced by a GIF or a PNG with a palette ended as an empty file. The
-   new files now take their place only when all of them are written. A transparent image in a JPG gets a white background, not black.
+   new files now take their place only when all of them are written whole, also on a disk that is running full. A transparent image in a JPG gets a white background, not black.
 3. After Replace, Media shows the new image at once and says that a browser may keep the old one for up to a month.
 
 **The builder**
