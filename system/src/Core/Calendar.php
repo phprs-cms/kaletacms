@@ -132,8 +132,10 @@ final class Calendar
     /**
      * Registrations of one occurrence: enquiries sent from the item's page (any language version) since the previous
      * occurrence of a series ended – a weekly class counts its own week. One sorted as spam takes no place (4.0.1).
+     *
+     * @param array<string, list<string>>|null $registrations registrations() read beforehand – a list counts without a query per event
      */
-    public static function registered(Db $db, array $collection, array $item, array $fields): int
+    public static function registered(Db $db, array $collection, array $item, array $fields, ?array $registrations = null): int
     {
         $data = (array) ($item['data'] ?? []);
         $start = (string) ($data[$fields['start']] ?? '');
@@ -143,9 +145,34 @@ final class Calendar
             $previous = (new \DateTimeImmutable($start))->sub(new \DateInterval(self::REPEATS[$repeat][0]));
             $since = $previous->format(strlen($start) === 10 ? 'Y-m-d 23:59:59' : 'Y-m-d H:i:s');
         }
+        if ($registrations !== null) {
+            return count(array_filter($registrations[strtolower((string) $item['seo_link'])] ?? [], fn (string $sent): bool => $sent > $since));
+        }
 
         return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE zdroj = ? AND (stranka LIKE ? OR stranka LIKE ?) AND datum > ? AND ' . EnquiryVisibility::NOT_SPAM,
             ['kolekce:' . (int) $collection['idk'], '%/' . $collection['seo_link'] . '/' . $item['seo_link'], '%/' . $collection['seo_link'] . '/' . $item['seo_link'] . '?%', $since]);
+    }
+
+    /**
+     * 4.1.7: the registrations of a whole collection in one query, for a list of its events: address of the item (lower
+     * case) => when each was sent. Read the same way as registered() reads one event. Null without events with a capacity.
+     *
+     * @return array<string, list<string>>|null
+     */
+    public static function registrations(Db $db, array $collection): ?array
+    {
+        if ((self::fields($collection)['capacity'] ?? '') === '') {
+            return null;
+        }
+        $sent = [];
+        foreach ($db->all('SELECT stranka, datum FROM {poptavky} WHERE zdroj = ? AND ' . EnquiryVisibility::NOT_SPAM, ['kolekce:' . (int) $collection['idk']]) as $r) {
+            preg_match_all('#/' . preg_quote((string) $collection['seo_link'], '#') . '/([^/?]+)(?=\?|$)#Di', (string) $r['stranka'], $m);
+            foreach (array_unique(array_map(strtolower(...), $m[1])) as $address) {
+                $sent[$address][] = (string) $r['datum'];
+            }
+        }
+
+        return $sent;
     }
 
     /**
@@ -154,9 +181,10 @@ final class Calendar
      * element reads (a key outside the placeholder pattern, so no text can use it).
      *
      * @param callable(string): string $url
+     * @param array<string, list<string>>|null $registrations registrations() of the collection, when a whole list is read
      * @return array<string, array{0: string, 1: string}>
      */
-    public static function values(Db $db, array $collection, array $item, callable $url, string $now): array
+    public static function values(Db $db, array $collection, array $item, callable $url, string $now, ?array $registrations = null): array
     {
         $fields = self::fields($collection);
         if ($fields === null) {
@@ -167,7 +195,7 @@ final class Calendar
         $start = $get('start');
         $endsAt = $start !== '' ? self::endsAt($start, $get('end')) : '9999-12-31 23:59';
         $capacity = (int) $get('capacity');
-        $registered = $capacity > 0 && isset($item['idp']) ? self::registered($db, $collection, $item, $fields) : 0;
+        $registered = $capacity > 0 && isset($item['idp']) ? self::registered($db, $collection, $item, $fields, $registrations) : 0;
         $state = self::registrationState($capacity, $registered, $get('registration_until'), $endsAt, $now);
 
         $place = implode(', ', array_filter([$get('place'), $get('address')]));

@@ -313,8 +313,11 @@ final class CollectionList extends Element
             $k->pastEnd = true; // a page of the category past its last one is a 404, as with the news list
         }
         $k->surroundings[$p['id']] = ['pred' => self::filters($filterValues, $selected, $filterParam, $k, $labels), 'za' => $o['strankovani'] ? self::pagination($total, (int) $o['pocet'], $pageNumber, $pageParam, $selected !== '' ? [$filterParam => $selected] : [], $k) : ''];
+        // the registrations of events once per page and collection, not once per card (4.1.7)
+        $idk = (int) $collection['idk'];
+        $registrations = count($items) > 1 ? $k->registrations[$idk] ??= \Kaleta\Core\Calendar::registrations($db, $collection) : null;
         // a document library (2.11) adds {{latest}} – the stable address of the current file – to every card
-        $values = array_map(fn (array $item): array => Collections::values($collection, $item, $k->url(...), $db) + \Kaleta\Core\Documents::values($k->app, $collection, $item, false), $items);
+        $values = array_map(fn (array $item): array => Collections::values($collection, $item, $k->url(...), $db, $registrations) + \Kaleta\Core\Documents::values($k->app, $collection, $item, false), $items);
         $sample = false;
         if ($values === []) {
             if (!$k->editor) {

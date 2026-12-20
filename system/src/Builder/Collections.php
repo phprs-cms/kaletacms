@@ -612,9 +612,10 @@ final class Collections
      * Values for the placeholders: key => [value, type].
      *
      * @param callable(string): string $url url within the site
+     * @param array<string, list<string>>|null $registrations Calendar::registrations() of the collection, when a whole list is read
      * @return array<string, array{0: string, 1: string}>
      */
-    public static function values(array $collection, array $item, callable $url, ?Db $db = null): array
+    public static function values(array $collection, array $item, callable $url, ?Db $db = null, ?array $registrations = null): array
     {
         $h = [
             'nazev' => [(string) $item['nazev'], 'text'],
@@ -672,7 +673,7 @@ final class Collections
             $h['obrazek'] = [$image, 'obrazek'];
         }
         if ($db !== null && ($collection['preset'] ?? '') !== '') {
-            $h += \Kaleta\Core\Calendar::values($db, $collection, $item, $url, date('Y-m-d H:i')); // an event's when, where, status, iCal (2.11)
+            $h += \Kaleta\Core\Calendar::values($db, $collection, $item, $url, date('Y-m-d H:i'), $registrations); // an event's when, where, status, iCal (2.11)
         }
         if ($db !== null) {
             // a product for the enquiry basket and comparison (2.11); 3.44: also an item of a collection mapped to the price list

@@ -62,6 +62,13 @@ final class Context
     /** 4.1.7: the item list of the category page shown has pages and reads ?page=. */
     public bool $paged = false;
 
+    /**
+     * 4.1.7: registrations of events by collection (Core\Calendar::registrations), read once for all cards of the page.
+     *
+     * @var array<int, array<string, list<string>>|null>
+     */
+    public array $registrations = [];
+
     /** Collection list depth: the elements inside repeat, so they get their style through a class, not through the id. */
     public int $inLoop = 0;
 
