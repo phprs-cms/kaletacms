@@ -756,6 +756,7 @@ final class Quotes extends Module
         if ($refusal !== null) {
             return $this->back($refusal, 'settings', [], 'chyba');
         }
+        $percents = []; // 4.1.8: written only once everything below is checked – a refused form changes nothing
         foreach (['quote_vat_rate', 'quote_max_discount'] as $key) {
             try {
                 $value = $this->request->post($key);
@@ -765,7 +766,7 @@ final class Quotes extends Module
             } catch (\DomainException $e) {
                 return $this->back($e->getMessage(), 'settings', [], 'chyba');
             }
-            $s->set($key, $value);
+            $percents[$key] = $value;
         }
         $rates = [];
         foreach (preg_split('/[\s,;]+/', $this->request->post('quote_vat_rates')) ?: [] as $rate) {
@@ -776,6 +777,9 @@ final class Quotes extends Module
             } catch (\DomainException $e) {
                 return $this->back($e->getMessage(), 'settings', [], 'chyba');
             }
+        }
+        foreach ($percents as $key => $value) {
+            $s->set($key, $value);
         }
         $s->set('quote_number_format', $format !== '' ? $format : QuoteNumbers::NUMBER_FORMAT);
         $s->set('quote_vat_rates', implode(',', array_unique($rates)));
