@@ -648,6 +648,7 @@ trait BuilderTools
             $a['id'] = $this->savePage(null, ['titulek' => (string) ($a['titulek'] ?? '')])['id'];
         }
         $row = $db->one('SELECT * FROM {stranky} WHERE ids = ? AND smazano IS NULL', [(int) ($a['id'] ?? 0)]) ?? throw new \InvalidArgumentException('Stránka neexistuje. Použij nástroj seznam_stranek.');
+        $row = Publisher::followText($db, $row); // 4.1.6: an untouched draft of an older text is not what Claude edits or publishes
 
         return ['druh' => 'stranka', 'radek' => $row, 'stavba' => $row['stavba'], 'koncept' => $row['stavba_koncept'], 'jazyk' => Language::ofContent($siteSettings, $row['jazyk']),
             'revize' => ['ids' => (int) $row['ids']]];

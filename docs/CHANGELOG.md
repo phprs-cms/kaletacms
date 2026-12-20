@@ -26,7 +26,7 @@ descriptions are unchanged; `dropped` can name a text that was cut to its limit.
 5. **"Overwrite with mine" after a conflict on Publish saves your version.** It saved nothing, and the next Publish put the other
    person's draft on the site.
 6. **The first build published on a text page keeps the text it replaces** in the versions of the page, and a draft nobody has
-   touched follows the newer text.
+   touched follows the newer text when the builder opens or Claude works on the page.
 7. The builder asks before it overwrites a shared class that somebody else has changed, says when a text was cut to its limit, and a
    copy of a scheduled page no longer publishes itself.
 

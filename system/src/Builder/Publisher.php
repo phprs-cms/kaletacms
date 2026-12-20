@@ -403,6 +403,47 @@ final class Publisher
         $db->run('DELETE FROM {stranky_revize} WHERE ids = ? AND idr NOT IN (SELECT idr FROM (SELECT idr FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC LIMIT 30) t)', [$ids, $ids]);
     }
 
+    /**
+     * 4.1.6: a text page whose draft was only made by opening the builder and whose text has changed since: the draft is made
+     * again from the present text. Called wherever the draft is taken up – the builder opens, Claude works on the page. Any
+     * other draft (a person's, a template's, an imported one) stays.
+     *
+     * @param array<string, mixed> $page row of ka_stranky
+     * @return array<string, mixed> the row with the draft that is in the database now
+     */
+    public static function followText(Db $db, array $page): array
+    {
+        if ($page['stavba'] !== null || $page['stavba_koncept'] === null || !self::isStaleTextDraft($db, $page)) {
+            return $page;
+        }
+        $draft = Build::toJson(Build::fromText($page['titulek'], (string) $page['text']));
+        // only over the draft that was judged – somebody may be saving right now
+        $db->run('UPDATE {stranky} SET stavba_koncept = ? WHERE ids = ? AND stavba_koncept = ?', [$draft, $page['ids'], $page['stavba_koncept']]);
+
+        return ['stavba_koncept' => $db->value('SELECT stavba_koncept FROM {stranky} WHERE ids = ?', [$page['ids']])] + $page;
+    }
+
+    /** Nobody has saved the draft (no entry in the draft history) and it is exactly the build of an older text version. */
+    private static function isStaleTextDraft(Db $db, array $page): bool
+    {
+        if (trim((string) $page['text']) === '' || DraftHistory::listAll($db, ['ids' => (int) $page['ids']]) !== []) {
+            return false;
+        }
+        $plain = function (?array $build): string { // without the element ids, which are new in every build
+            $json = Build::toJson(Build::sanitize($build ?? [])[0]);
+
+            return (string) preg_replace('/"id":"[a-z0-9]{3,16}",/', '', $json);
+        };
+        $draft = $plain(Build::fromJson($page['stavba_koncept']));
+        foreach ($db->all('SELECT titulek, text FROM {stranky_revize} WHERE ids = ? ORDER BY idr DESC', [$page['ids']]) as $r) {
+            if ($r['text'] !== $page['text'] && $plain(Build::fromText($r['titulek'], (string) $r['text'])) === $draft) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function part(App $app, array $row): void
     {
         self::guard($row, $app);
