@@ -924,6 +924,7 @@ final class Pages extends Module
         $copy['seo_link'] = self::freeSlug($this->db, mb_substr($page['seo_link'] . '-kopie', 0, 110), language: (string) $page['jazyk']);
         $copy['zobrazit'] = 0;
         $copy['show_on_publish'] = 0;
+        $copy['zverejnit_od'] = null; // 4.1.6: the copy never goes on the site by itself with the original
         $copy['v_menu'] = 0; // the copy does not get into the navigation until someone adds it there
         $copy['preklad_z'] = null;
         // 3.24: a copy of a page somebody is responsible for belongs to the person who made it (no e-mail – it is their own);
