@@ -168,7 +168,7 @@ trait MediaTools
 
             return ['id' => $id, 'path' => $file['obr_poloha'], 'changed' => array_map(fn (string $k): string => $k === 'ohnisko' ? 'focal_point' : $k, array_keys($changes))];
         }
-        $usedAt = array_keys(\Kaleta\Admin\Modules\Media::findUsagesElsewhere($db)[$id] ?? []);
+        $usedAt = \Kaleta\Core\Language::runWith('en', fn (): array => \Kaleta\Admin\Modules\Media::findUsagesElsewhere($db)[$id] ?? [], 'admin-');
         if ($usedAt !== [] || $db->value('SELECT 1 FROM {media_pouziti} WHERE ido = ? LIMIT 1', [$id]) !== null) {
             throw new \DomainException('The file is still used on the site' . ($usedAt !== [] ? ': ' . implode(', ', array_slice($usedAt, 0, 5)) : ' (in a news item)') . ' – remove it from there first.');
         }
