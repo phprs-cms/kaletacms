@@ -46,6 +46,8 @@
 	--sirka-formulare: 860px;
 	color-scheme: light dark;
 }
+/* 4.1.7: a field the browser jumps to (missing, the next one with Tab) and an anchor stay below the sticky header, with room for the label */
+html { scroll-padding-top: 90px; }
 /* dark mode: by the system, or manually with the switcher in the top bar (data-tema on <html>) */
 /* the manual choice also sets the browser's own colours (buttons, fields, scrollbars): with the system in dark mode and the
    admin switched to light, a button without its own colour was white text on a white surface (3.18.1) */
@@ -1360,6 +1362,7 @@ label.galerie-vyfotit { display: none; }
 @media (pointer: coarse) { label.galerie-vyfotit { display: inline-block; } }
 @media (max-width: 860px) {
 	.formular-clanek { padding-bottom: 76px; }
+	html:has(.formular-clanek .ulozit-lista) { scroll-padding-bottom: 90px; } /* 4.1.7: nor under the fixed Save */
 	.formular-clanek .ulozit-lista {
 		position: fixed;
 		left: 0;
@@ -2224,7 +2227,7 @@ table.vypis-stav tr:target { background: var(--akcent-svetly); }
 	.zaznam-bok, .zaznam-fakta-prvni > .zaznam-bok { order: 0; margin: 0; }
 }
 .zaznam-hlavni > :first-child, .zaznam-hlavni > :first-child > h2:first-child, .zaznam-panel > h2:first-child, .zaznam-bok > .ukoly > h2:first-child { margin-top: 0; }
-.zaznam :is(#thread, #reply, #timeline, #history, #lines, #line-sets, #tasks, #quotes, #move), table.nabidka-radky tr[id] { scroll-margin-top: 140px; }
+.zaznam :is(#thread, #reply, #timeline, #history, #lines, #line-sets, #tasks, #quotes, #move), table.nabidka-radky tr[id] { scroll-margin-top: 50px; } /* the sticky bar of the record, on top of html's scroll-padding */
 .zaznam-panel { min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
 .zaznam-panel > h2 { margin: 0 0 10px; font-size: 15px; }
 .zaznam-panel > :last-child { margin-bottom: 0; }
