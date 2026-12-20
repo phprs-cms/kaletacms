@@ -35,7 +35,7 @@ final class Newsletter extends Element
     {
         return '.ka-newsletter { display: grid; gap: var(--ka-mezera-xs); max-width: 32rem; }
 .ka-newsletter-radek { display: flex; flex-wrap: wrap; gap: var(--ka-mezera-xs); }
-.ka-newsletter input[type="email"] { flex: 1 1 14rem; min-width: 0; padding: 0.65em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
+.ka-newsletter input[type="email"] { flex: 1 1 14rem; min-width: 0; padding: 0.65em 0.9em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
 .ka-newsletter button { padding: 0.65em 1.2em; border: 0; border-radius: var(--ka-zaobleni); background: var(--ka-barva-primarni); color: var(--ka-barva-na-primarni); font: inherit; font-weight: 600; cursor: pointer; }
 .ka-newsletter small { color: var(--ka-barva-tlumeny); }
 .ka-newsletter-hlaska { margin: 0; font-weight: 600; }';

@@ -31,7 +31,7 @@ final class Search extends Element
     public static function baseCss(): string
     {
         return '.ka-hledani { display: flex; gap: var(--ka-mezera-xs); max-width: 32rem; }
-.ka-hledani input { flex: 1; min-width: 0; padding: 0.6em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
+.ka-hledani input { flex: 1; min-width: 0; padding: 0.6em 0.9em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
 .ka-hledani button { padding: 0.6em 1.1em; border: 0; border-radius: var(--ka-zaobleni); background: var(--ka-barva-primarni); color: var(--ka-barva-na-primarni); font: inherit; font-weight: 600; cursor: pointer; }
 /* the icon appearance: a round magnifier button, the field hangs below it (anchor positioning; without it at the top right of the page);
    when it would leave the screen, it hangs from the other edge of the icon, and failing that from the edge of the screen */

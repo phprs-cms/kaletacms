@@ -180,7 +180,7 @@ final class Form extends Element
 .ka-formular, .ka-formular-hotovo { scroll-margin-top: 6rem; }
 .ka-pole { display: grid; gap: var(--ka-mezera-2xs); margin: 0; }
 .ka-pole > label { font-weight: 600; }
-.ka-pole input:not([type="checkbox"]):not([type="radio"]), .ka-pole select, .ka-pole textarea { box-sizing: border-box; width: 100%; padding: 0.7em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; }
+.ka-pole input:not([type="checkbox"]):not([type="radio"]), .ka-pole select, .ka-pole textarea { box-sizing: border-box; width: 100%; padding: 0.7em 0.9em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; }
 .ka-pole textarea { min-height: 8em; resize: vertical; }
 .ka-pole :focus-visible { outline: 2px solid var(--ka-barva-primarni); outline-offset: 1px; }
 .ka-pole-souhlas label { display: flex; gap: var(--ka-mezera-xs); align-items: flex-start; }

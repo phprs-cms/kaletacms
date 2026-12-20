@@ -57,7 +57,7 @@ final class StoreLocator extends Element
 .ka-pobocky [hidden] { display: none; } /* the display of the controls and the cards below would otherwise beat the hidden attribute */
 .ka-pobocky-ovladani { display: flex; flex-wrap: wrap; gap: var(--ka-mezera-xs); align-items: center; }
 .ka-pobocky-ovladani label { flex: 1 1 12rem; display: grid; gap: 0.25em; min-width: 0; }
-.ka-pobocky-ovladani input { width: 100%; min-width: 0; padding: 0.55em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni-s); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
+.ka-pobocky-ovladani input { width: 100%; min-width: 0; padding: 0.55em 0.9em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni-s); background: var(--ka-barva-pozadi); color: inherit; font: inherit; }
 .ka-pobocky-ovladani button { padding: 0.55em 1em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni-plne); background: var(--ka-barva-plocha); color: inherit; font: inherit; cursor: pointer; }
 .ka-pobocky-ovladani button:hover { border-color: var(--ka-barva-primarni); }
 .ka-pobocky-ovladani button[disabled] { opacity: 0.6; cursor: wait; }

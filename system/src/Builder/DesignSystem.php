@@ -163,8 +163,11 @@ final class DesignSystem
     /** Contrast the automatic dark primary and secondary colours aim for – a little above 4.5 : 1, so rounding and the browser's own colour mixing never drop below it. */
     private const float DARK_TARGET = 4.6;
 
+    /** Share of the text colour in the border of a form field, in per cent (--ka-barva-pole): over 3 : 1 in every preset, on the background and on the surface. */
+    public const int FIELD_BORDER = 50;
+
     /**
-     * Legibility of color pairs by WCAG 2.2 AA: text 4.5 : 1, the focus ring (non-text, SC 1.4.11) 3 : 1. General pairs that
+     * Legibility of color pairs by WCAG 2.2 AA: text 4.5 : 1, the focus ring and the border of a form field (non-text, SC 1.4.11) 3 : 1. General pairs that
      * really meet on the site, in the light colours or – $dark – in the dark mode colours (darkColors).
      *
      * @param array<string, mixed> $ds
@@ -183,6 +186,7 @@ final class DesignSystem
             ['Secondary colour on background', $b['sekundarni'], $b['pozadi'], 4.5],
             ['Focus ring (secondary colour) on background', $b['sekundarni'], $b['pozadi'], 3.0],
             ['Focus ring (secondary colour) on surface', $b['sekundarni'], $b['plocha'], 3.0],
+            ['Form field border on background', self::mixOklch($b['text'], $b['pozadi'], self::FIELD_BORDER / 100), $b['pozadi'], 3.0],
         ];
 
         return array_map(fn (array $d): array => ['popis' => $d[0], 'pomer' => $p = self::contrast($d[1], $d[2]), 'ok' => $p >= $d[3], 'min' => $d[3]], $pairs);
@@ -551,6 +555,8 @@ final class DesignSystem
             '--ka-barva-text-svetle' => $b['text'], '--ka-barva-text-tmave' => $ds['barvy_tmave']['text'],
             '--ka-barva-tlumeny' => 'color-mix(in oklch, var(--ka-barva-text) 64%, var(--ka-barva-pozadi))',
             '--ka-barva-linka' => 'color-mix(in oklch, var(--ka-barva-text) 14%, var(--ka-barva-pozadi))',
+            // the border of a form field: the only thing that marks it, so 3 : 1 at least (4.1.7, contrasts()); cards and dividers keep the line
+            '--ka-barva-pole' => 'color-mix(in oklch, var(--ka-barva-text) ' . self::FIELD_BORDER . '%, var(--ka-barva-pozadi))',
             '--ka-barva-primarni-jemna' => 'color-mix(in oklch, var(--ka-barva-primarni) 12%, var(--ka-barva-pozadi))',
             '--ka-akcent' => 'var(--ka-barva-primarni)', // older name from the site Identity
             '--ka-pismo-text' => self::fontFamily($ds, $ds['pismo_text'], false),
@@ -602,7 +608,7 @@ final class DesignSystem
         $map = [];
         foreach (['primarni' => 'primary', 'sekundarni' => 'secondary', 'text' => 'text', 'pozadi' => 'background', 'plocha' => 'surface',
             'na-primarni' => 'on-primary', 'bila' => 'white', 'cerna' => 'black', 'text-svetle' => 'text-light', 'text-tmave' => 'text-dark',
-            'tlumeny' => 'muted', 'linka' => 'line', 'primarni-jemna' => 'primary-soft'] as $cs => $en) {
+            'tlumeny' => 'muted', 'linka' => 'line', 'pole' => 'field', 'primarni-jemna' => 'primary-soft'] as $cs => $en) {
             $map['--ka-color-' . $en] = '--ka-barva-' . $cs;
         }
         $map += ['--ka-font-body' => '--ka-pismo-text', '--ka-font-heading' => '--ka-pismo-titulky',

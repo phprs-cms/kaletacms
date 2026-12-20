@@ -54,7 +54,7 @@ final class Preorder extends Element
 .ka-predobjednavka-skupina h3 { margin: var(--ka-mezera-s) 0 0; font-size: var(--ka-krok-0); }
 .ka-predobjednavka-jidlo { display: grid; grid-template-columns: 1fr auto 5.5em; gap: var(--ka-mezera-xs); align-items: center; padding-block: var(--ka-mezera-2xs); border-block-end: 1px solid var(--ka-barva-linka); }
 .ka-predobjednavka-jidlo small { display: block; color: var(--ka-barva-tlumeny); }
-.ka-predobjednavka-jidlo input { box-sizing: border-box; width: 100%; padding: 0.5em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; text-align: center; }
+.ka-predobjednavka-jidlo input { box-sizing: border-box; width: 100%; padding: 0.5em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; text-align: center; }
 .ka-predobjednavka-cena { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ka-predobjednavka-den { border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); }
 .ka-predobjednavka-den summary { padding: 0.6em 0.9em; font-weight: 600; cursor: pointer; }
@@ -71,7 +71,7 @@ final class Preorder extends Element
 .ka-predobjednavka-volby input { accent-color: var(--ka-barva-primarni); }
 .ka-predobjednavka .ka-pole { display: grid; gap: var(--ka-mezera-2xs); margin: 0; }
 .ka-predobjednavka .ka-pole > label { font-weight: 600; }
-.ka-predobjednavka .ka-pole input:not([type="checkbox"]), .ka-predobjednavka .ka-pole textarea { box-sizing: border-box; width: 100%; padding: 0.7em 0.9em; border: 1px solid var(--ka-barva-linka); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; }
+.ka-predobjednavka .ka-pole input:not([type="checkbox"]), .ka-predobjednavka .ka-pole textarea { box-sizing: border-box; width: 100%; padding: 0.7em 0.9em; border: 1px solid var(--ka-barva-pole); border-radius: var(--ka-zaobleni); background: var(--ka-barva-pozadi); color: var(--ka-barva-text); font: inherit; }
 .ka-predobjednavka .ka-pole-souhlas label { display: flex; gap: var(--ka-mezera-xs); align-items: flex-start; font-weight: 400; }
 .ka-predobjednavka .ka-pole-souhlas input { margin-block-start: 0.3em; accent-color: var(--ka-barva-primarni); }
 .ka-predobjednavka .ka-povinne { color: var(--ka-barva-primarni); }

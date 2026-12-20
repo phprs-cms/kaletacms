@@ -24,9 +24,9 @@
 		// 3.23.1 (N-U16): the administration ("Edit here" leads to the builder) never takes part in page transitions – Chrome
 		// would start one here and abort it on the admin page with an unhandled "ViewTransition opt-in disabled"
 		var next = e.activation && e.activation.entry && e.activation.entry.url;
+		if (transition && next && /\/admin\.php$/.test(new URL(next, location.href).pathname)) { transition.skipTransition(); }
 		// 4.1.7: nor does the answer of a form, a booking or a pre-order – aborted there, the error came before pagereveal could catch it
-		next = transition && next ? new URL(next, location.href) : null;
-		if (next && (/\/admin\.php$/.test(next.pathname) || (next.searchParams.has('result') && /[?&](?:form|booking|preorder)=/.test(next.search)))) { transition.skipTransition(); }
+		else if (transition && next && /[?&](?:form|booking|preorder)=[^#]*&result=/.test(next)) { transition.skipTransition(); }
 	});
 	window.addEventListener('pagereveal', function (e) {
 		var transition = settle(e);

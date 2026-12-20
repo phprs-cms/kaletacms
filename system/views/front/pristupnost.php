@@ -13,7 +13,7 @@ $options = ['text' => t('Larger text'), 'kontrast' => t('High contrast'), 'podtr
 <style>
 :root.ka-text-1 { font-size: 112.5%; }
 :root.ka-text-2 { font-size: 125%; }
-:root.ka-kontrast { --ka-barva-text: #000000; --ka-barva-pozadi: #ffffff; --ka-barva-plocha: #ffffff; --ka-barva-primarni: #0000c8; --ka-barva-sekundarni: #005a00; --ka-barva-na-primarni: #ffffff; --ka-barva-tlumeny: #000000; --ka-barva-linka: #000000; --text: #000000; --podklad: #ffffff; --text-tlumeny: #000000; --linka: #000000; color-scheme: light; }
+:root.ka-kontrast { --ka-barva-text: #000000; --ka-barva-pozadi: #ffffff; --ka-barva-plocha: #ffffff; --ka-barva-primarni: #0000c8; --ka-barva-sekundarni: #005a00; --ka-barva-na-primarni: #ffffff; --ka-barva-tlumeny: #000000; --ka-barva-linka: #000000; --ka-barva-pole: #000000; --text: #000000; --podklad: #ffffff; --text-tlumeny: #000000; --linka: #000000; color-scheme: light; }
 :root.ka-kontrast body { background: #ffffff; color: #000000; }
 :root.ka-kontrast a { color: #0000c8; }
 :root.ka-kontrast img, :root.ka-kontrast video { filter: contrast(1.15); }

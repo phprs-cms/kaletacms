@@ -1,7 +1,8 @@
-// Kaleta browser steps 7021 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
-// the contract; tools/tests/README.md). 4.1.7: the enquiry form with a keyboard, after an error and after Back.
+// Kaleta browser steps 7030 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
+// the contract; tools/tests/README.md). 4.1.7: the enquiry form with a keyboard, after an error and after Back; the
+// borders of form fields on the three starters (WCAG 1.4.11, unit 7022 checks the style presets).
 export default async (t) => {
-  const { BASE, browser, sql, watch, step, SHOTS, WEB_DIR, CHROME, require, execFileSync } = t;
+  const { BASE, browser, sql, watch, step, SHOTS, WEB_DIR, CHROME, require, execFileSync, STARTER_SITES } = t;
   const php = (code) => execFileSync('php', ['-r', `require "system/bootstrap.php"; $app = Kaleta\\Core\\App::boot(); $db = $app->db(); ${code} Kaleta\\Core\\PageCache::clear();`], { cwd: WEB_DIR, encoding: 'utf8' });
   const must = (ok, what) => { if (!ok) { throw new Error(what); } };
   const enquiries = () => parseInt(sql("SELECT COUNT(*) FROM ka_poptavky WHERE data LIKE '%Visitor 7021%'"), 10);
@@ -90,6 +91,36 @@ export default async (t) => {
           must(button === 'false null', `the Send button is disabled / busy: ${button}`);
         }, cached);
       } finally { await cached.close(); }
+    });
+
+    await step('4.1.7 Contact form and search on the three starters, light and dark, 1440 and 390 px: every field has a border of at least 3 : 1', async () => {
+      const weak = []; let measured = 0;
+      for (const [starter, base] of Object.entries(STARTER_SITES)) {
+        for (const [width, scheme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) {
+          const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-GB', colorScheme: scheme });
+          const p = await ctx.newPage(); watch(p);
+          try {
+            for (const path of ['/contact', '/search?q=x']) {
+              await p.goto(base + path, { waitUntil: 'networkidle' });
+              const fields = await p.evaluate(() => {
+                const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+                const rgb = (colour, under) => { canvas.fillStyle = under || '#fff'; canvas.fillRect(0, 0, 1, 1); canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+                const light = (c) => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+                const ground = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/(?:, 0\)|\/ 0\)|^transparent)$/.test(c)) { return rgb(c); } } return [255, 255, 255]; };
+                return [...document.querySelectorAll('main input, main textarea, main select')].filter((el) => el.checkVisibility() && !['checkbox', 'radio', 'file', 'hidden', 'submit'].includes(el.type) && el.tabIndex >= 0).map((el) => {
+                  const [a, b] = [light(rgb(getComputedStyle(el).borderTopColor)), light(ground(el))].sort((x, y) => y - x);
+                  return [el.name || el.id, Math.round((a + 0.05) / (b + 0.05) * 100) / 100];
+                });
+              });
+              measured += fields.length;
+              for (const [name, ratio] of fields) { if (ratio < 3) { weak.push(`${starter} ${path} ${scheme} ${width} ${name} ${ratio}`); } }
+              if (SHOTS && path === '/contact') { await p.screenshot({ path: `${SHOTS}/7022-${starter}-${scheme}-${width}.png` }); }
+            }
+          } finally { await ctx.close(); }
+        }
+      }
+      if (measured < 24) { throw new Error(`only ${measured} fields were measured`); }
+      if (weak.length) { throw new Error(`weak borders: ${weak.join('; ')}`); }
     });
   } finally { cleanUp(); }
 };

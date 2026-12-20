@@ -38,7 +38,7 @@ $weakRing = array_column(Kaleta\Builder\DesignSystem::contrasts(Kaleta\Builder\D
 check('3.6 (UXP-11): the readability check has the focus ring on background and surface (3 : 1) and the link on surface (4.5 : 1); a pale secondary fails the ring', [
     $readability['Focus ring (secondary colour) on background']['min'] ?? null, $readability['Focus ring (secondary colour) on surface']['min'] ?? null,
     $readability['Link (primary colour) on surface']['min'] ?? null, $weakRing['Focus ring (secondary colour) on background'] ?? null,
-    count(Kaleta\Builder\DesignSystem::contrasts(Kaleta\Builder\DesignSystem::DEFAULTS, true))], [3.0, 3.0, 4.5, false, 9]);
+    count(Kaleta\Builder\DesignSystem::contrasts(Kaleta\Builder\DesignSystem::DEFAULTS, true))], [3.0, 3.0, 4.5, false, 10]);
 check('3.6: OKLCH round trip, color-mix in OKLCH like the browser (white and black have no hue)', [array_map(fn (string $hex): string => Kaleta\Builder\DesignSystem::fromOklch(...Kaleta\Builder\DesignSystem::toOklch($hex)),
     ['#2b5be3', '#9a3412', '#1e293b', '#ffffff', '#000000', '#7c3aed']), Kaleta\Builder\DesignSystem::mixOklch('#000000', '#ffffff', 0.5)],
     [['#2b5be3', '#9a3412', '#1e293b', '#ffffff', '#000000', '#7c3aed'], '#636363']);

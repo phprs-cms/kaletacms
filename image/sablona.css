@@ -160,7 +160,7 @@
 	.vypis-stranky mark { background: none; color: var(--ka-barva-sekundarni, var(--ka-barva-primarni, #2b5be3)); font-weight: 600; }
 
 	.hledani { display: flex; gap: 0.5rem; max-width: 30rem; margin: 1em 0; }
-	.hledani input { flex: 1; min-width: 0; padding: 0.65rem 0.9rem; border: 1px solid var(--ka-barva-linka, #dfe1e5); border-radius: 999px; background: var(--ka-barva-pozadi, #ffffff); color: inherit; font: inherit; }
+	.hledani input { flex: 1; min-width: 0; padding: 0.65rem 0.9rem; border: 1px solid var(--ka-barva-pole, #7e8087); border-radius: 999px; background: var(--ka-barva-pozadi, #ffffff); color: inherit; font: inherit; }
 	.hledani button { padding: 0.65rem 1.2rem; border: 0; border-radius: 999px; background: var(--ka-barva-primarni, #2b5be3); color: var(--ka-barva-na-primarni, #fff); font: 600 1em var(--pismo); cursor: pointer; }
 	.strankovani { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: var(--mezera-velka); }
 }

@@ -676,7 +676,8 @@ final class Style
                     $text = $value === 'bila' ? 'var(--ka-barva-text-svetle)' : 'var(--ka-barva-text-tmave)';
                     $surface = $value === 'bila' ? '#ffffff' : '#000000';
                     array_push($rows, '--ka-barva-text: ' . $text, 'color: ' . $text,
-                        '--ka-barva-tlumeny: color-mix(in oklch, ' . $text . ' 64%, ' . $surface . ')', '--ka-barva-linka: color-mix(in oklch, ' . $text . ' 14%, ' . $surface . ')');
+                        '--ka-barva-tlumeny: color-mix(in oklch, ' . $text . ' 64%, ' . $surface . ')', '--ka-barva-linka: color-mix(in oklch, ' . $text . ' 14%, ' . $surface . ')',
+                        '--ka-barva-pole: color-mix(in oklch, ' . $text . ' ' . DesignSystem::FIELD_BORDER . '%, ' . $surface . ')');
                 }
             }
             if ($image !== null) {
