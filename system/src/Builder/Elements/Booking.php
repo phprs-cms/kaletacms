@@ -192,8 +192,9 @@ final class Booking extends Element
         }
         $html .= '</div></fieldset>';
 
-        // 4. the contact
-        $html .= '<fieldset class="ka-rezervace-krok" data-krok="kontakt"><legend>' . e(t('Your details')) . '</legend>'
+        // 4. the contact; 4.1.7: closed until a service is chosen – without the script "Show free times" is a GET, which would
+        // put the visitor's details in the address (and ask for them before showing a time); the script opens it at once
+        $html .= '<fieldset class="ka-rezervace-krok" data-krok="kontakt"' . ($chosenService === null && !$k->editor ? ' disabled' : '') . '><legend>' . e(t('Your details')) . '</legend>'
             . '<p class="ka-pole"><label for="' . $name . '-jmeno">' . e(t('Your name')) . ' <span class="ka-povinne" aria-hidden="true">*</span></label><input id="' . $name . '-jmeno" name="jmeno" type="text" autocomplete="name" maxlength="150" required></p>'
             . '<p class="ka-pole"><label for="' . $name . '-email">' . e(t('Your e-mail')) . ' <span class="ka-povinne" aria-hidden="true">*</span></label><input id="' . $name . '-email" name="email" type="email" autocomplete="email" maxlength="190" required></p>'
             . '<p class="ka-pole"><label for="' . $name . '-telefon">' . e(t('Phone')) . '</label><input id="' . $name . '-telefon" name="telefon" type="tel" autocomplete="tel" maxlength="30" pattern="' . Form::PHONE_PATTERN . '" title="' . e(t('Phone number, for example +44 20 7946 0958.')) . '"></p>'
