@@ -255,7 +255,7 @@ final class Testimonials
             try {
                 $saved = Images::save($photo);
                 $saved['nazev'] = $answer['name'];
-                $db->insert('media', $saved + ['vlastnik' => 0, 'datum' => date('Y-m-d H:i:s')]);
+                $db->insert('media', $saved + ['vlastnik' => null, 'datum' => date('Y-m-d H:i:s')]);
                 $image = $saved['obr_poloha'];
             } catch (\RuntimeException) {
                 $image = ''; // a photo that cannot be read is left out; the words still arrive
