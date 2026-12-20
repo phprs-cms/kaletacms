@@ -62,7 +62,7 @@ final class AgentJournal
      * A tag is not here: it only labels news, and news lose nothing but the label.
      */
     private const array DEPENDENTS = [
-        'kolekce' => ['idk', ['kolekce_polozky', 'idk'], ['collection_categories', 'idk']],
+        'kolekce' => ['idk', ['kolekce_polozky', 'idk'], ['collection_categories', 'idk'], ['kolekce_sablony', 'idk'], ['collection_category_templates', 'idk']],
         'collection_categories' => ['id', ['collection_categories', 'parent_id'], ['collection_item_categories', 'category_id']],
         'collection_category_texts' => ['category_id', ['collection_categories', 'parent_id'], ['collection_item_categories', 'category_id']],
     ];

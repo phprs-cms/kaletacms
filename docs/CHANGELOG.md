@@ -47,8 +47,8 @@ and what visitors and search engines get. Two findings were high, the rest mediu
 **Trash, versions and undo**
 
 13. **Undoing a Claude session leaves newer content alone.** It could overwrite a category created meanwhile at the same address, or
-    end in an error. A collection or a collection category Claude created was deleted with the items and subcategories people had
-    added to it; it now stays when something of theirs is in it. Undo puts back the rest and lists what it could not put back and
+    end in an error. A collection or a collection category Claude created was deleted with the items, subcategories and page templates
+    people had added to it; it now stays when something of theirs is in it. Undo puts back the rest and lists what it could not put back and
     why, including what was deleted for good. A tag Claude created is still removed, also from the news people gave it to.
 14. **A scheduled page or item restored from the trash stays hidden.** It could publish itself by its old schedule.
 15. The address of a language version shows its live home page, also when an older translation of it is in the trash.

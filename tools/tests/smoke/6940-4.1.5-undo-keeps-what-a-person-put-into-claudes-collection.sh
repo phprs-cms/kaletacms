@@ -21,6 +21,15 @@ claude_undo
 expect "4.1.5: an item of the session that a person edited stays, and so does its collection" "$(t6940_names)|$(t6940_conflicts)" "one|kolekce+ kolekce_polozky-"
 t6940_drop
 
+# a page a person designed for the collection: the category page, the item page of another language
+for T6940_TABLE in collection_category_templates kolekce_sablony; do
+  t6940_collection t6940-e
+  sq "INSERT INTO ka_$T6940_TABLE (idk, jazyk, stavba_koncept) VALUES ($T6940, 'en', '{\"v\":1,\"deti\":[]}')"
+  claude_undo
+  expect "4.1.5: a collection with a template of a person stays ($T6940_TABLE)" "$(sq "SELECT COUNT(*) FROM ka_$T6940_TABLE WHERE idk = $T6940")|$(t6940_conflicts)" "1|kolekce+"
+  t6940_drop
+done
+
 # categories: the collection is older, the category is of the session
 t6940_collection t6940-c; T6940_ITEM=$(t6940_person person)
 t6940_category() { claude_session_new; mcp save_collection_category '{"collection":"t6940-c","name":"T6940","slug":"t6940","visible":true}' > /dev/null
