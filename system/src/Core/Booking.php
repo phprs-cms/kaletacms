@@ -1063,6 +1063,7 @@ final class Booking
             return false;
         }
         $booking = self::find($db, (int) $booking['id']) ?? $booking;
+        self::dropWaiting($db, (int) $booking['id'], true);
         Events::record($db, 'booking.cancelled', 'info', t('An appointment was cancelled: %s, %s', (string) ($booking['service'] ?? ''), self::when($booking['starts_at'], $booking['ends_at'])),
             ['booking' => (int) $booking['id'], 'by' => $by]);
         if ($by !== 'customer') {
@@ -1216,6 +1217,7 @@ final class Booking
         }
         $token = self::rotateToken($db, (int) $booking['id']);
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
+        self::dropWaiting($db, (int) $booking['id'], false);
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'confirm', '#' . $booking['id']);
         Events::record($db, 'booking.confirmed', 'info', t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => $by]);
         self::sendConfirmation($app, $booking);
@@ -1251,6 +1253,7 @@ final class Booking
         }
         $db->delete('booking_proposals', ['booking_id' => (int) $booking['id']]);
         $booking = self::find($db, (int) $booking['id']) ?? $booking;
+        self::dropWaiting($db, (int) $booking['id'], true);
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'decline', '#' . $booking['id']);
         Events::record($db, 'booking.declined', 'info', t('An appointment request was declined: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => $by]);
         self::sendDeclined($app, $booking, mb_substr(trim(strip_tags($message)), 0, 1000));
@@ -1315,6 +1318,7 @@ final class Booking
             return 'This request has been answered or closed meanwhile – the times were not proposed and the customer got no e-mail.';
         }
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
+        self::dropWaiting($db, (int) $booking['id'], false);
         ChangeLog::write($app, $by === 'claude' ? 'claude' : 'bookings', 'propose', '#' . $booking['id']);
         self::sendProposal($app, $booking, self::proposals($db, (int) $booking['id']), mb_substr(trim(strip_tags($message)), 0, 1000));
 
@@ -1365,6 +1369,7 @@ final class Booking
         }
         $token = self::rotateToken($db, (int) $booking['id']);
         $booking = (self::find($db, (int) $booking['id']) ?? $booking) + ['token' => $token];
+        self::dropWaiting($db, (int) $booking['id'], true);
         Events::record($db, 'booking.confirmed', 'info', t('An appointment was accepted: %s, %s', (string) ($booking['service'] ?? ''), self::when((string) $booking['starts_at'], (string) $booking['ends_at'])), ['booking' => (int) $booking['id'], 'by' => 'customer']);
         self::sendConfirmation($app, $booking);
         self::notifyStaff($app, $booking, 'accepted');
@@ -1385,6 +1390,19 @@ final class Booking
     }
 
     /* ---------- e-mails ---------- */
+
+    /**
+     * 4.1.8: takes back what still waits for the mail server about a booking that just changed – the customer would get "your
+     * appointment is booked" after "it was cancelled". The notices to the staff only when the request is closed or a newer notice
+     * follows: an accepted request sends them none, and the waiting one is all they learn of it.
+     */
+    private static function dropWaiting(Db $db, int $id, bool $staffToo): void
+    {
+        Mail::withdrawAbout($db, 'booking:' . $id);
+        if ($staffToo) {
+            Mail::withdrawAbout($db, 'booking-staff:' . $id);
+        }
+    }
 
     /** Runs a callback with the site texts in the customer's language version. @template T @param callable(): T $fn @return T */
     private static function inLanguage(App $app, array $booking, callable $fn): mixed
@@ -1445,7 +1463,7 @@ final class Booking
                 . "\n\n" . t('If you cannot come, cancel the appointment by %s with this link: %s', format_date(self::cancelDeadline($s, $booking), true), self::absolute($app, '_booking/cancel/' . $booking['token']))
                 . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('Your appointment on %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('Your appointment on %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, expires: (int) strtotime((string) $booking['starts_at']), ref: 'booking:' . (int) $booking['id']);
         });
     }
 
@@ -1460,7 +1478,7 @@ final class Booking
             $s = $app->settings();
             $text = t('We are sorry – we had to cancel your appointment. Please book another time on our site, or contact us.') . "\n\n" . implode("\n", self::details($app, $booking)) . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('Your appointment on %s was cancelled – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('Your appointment on %s was cancelled – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, ref: 'booking:' . (int) $booking['id']);
         });
     }
 
@@ -1471,7 +1489,7 @@ final class Booking
             $s = $app->settings();
             $text = t('A reminder of your appointment with us.') . "\n\n" . implode("\n", self::details($app, $booking)) . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('Reminder: your appointment on %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('Reminder: your appointment on %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, expires: (int) strtotime((string) $booking['starts_at']), ref: 'booking:' . (int) $booking['id']);
         });
     }
 
@@ -1506,7 +1524,11 @@ final class Booking
                 $text .= "\n" . (self::timePassed($booking) ? t('Its time has passed – propose other times or decline it there.') : t('Accept it, decline it or propose other times there.'));
             }
 
-            return Mail::send($s, $recipient, $subject, $text, '', (string) $booking['email'] !== '' ? ['Reply-To' => (string) $booking['email']] : []);
+            // a notice of an appointment is of no use once it started; a request can be answered until closeExpired() closes it
+            $expires = (int) ($what === 'pending' || $what === 'hold_expired' ? strtotime((string) $booking['ends_at'] . ' +1 day') : strtotime((string) $booking['starts_at']));
+
+            return Mail::send($s, $recipient, $subject, $text, '', (string) $booking['email'] !== '' ? ['Reply-To' => (string) $booking['email']] : [],
+                expires: $expires, ref: 'booking-staff:' . (int) $booking['id']);
         });
     }
 
@@ -1553,7 +1575,7 @@ final class Booking
             $intro = self::ownText($app, 'booking_pending_mail', $booking) ?: t('Thank you, we have received your request for an appointment. We will check it and get back to you – it is not confirmed yet.');
             $text = $intro . "\n\n" . implode("\n", self::details($app, $booking)) . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('We received your request for %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('We received your request for %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, expires: (int) strtotime((string) $booking['starts_at']), ref: 'booking:' . (int) $booking['id']);
         });
     }
 
@@ -1569,7 +1591,7 @@ final class Booking
             $intro = self::ownText($app, 'booking_declined_mail', $booking) ?: t('Unfortunately we cannot offer you the requested time. We are sorry.');
             $text = $intro . ($message !== '' ? "\n\n" . $message : '') . "\n\n" . implode("\n", self::details($app, $booking)) . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('Your request for %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('Your request for %s – %s', format_date((string) $booking['starts_at'], true), $s->get('site_name')), $text, ref: 'booking:' . (int) $booking['id']);
         });
     }
 
@@ -1591,7 +1613,7 @@ final class Booking
                 . "\n\n" . t('Pick one with this link: %s', self::absolute($app, '_booking/choose/' . $booking['token']))
                 . "\n\n" . t('Your original request:') . "\n" . implode("\n", self::details($app, $booking)) . self::signature($app);
 
-            return Mail::send($s, (string) $booking['email'], t('Other times for your request – %s', $s->get('site_name')), $text);
+            return Mail::send($s, (string) $booking['email'], t('Other times for your request – %s', $s->get('site_name')), $text, expires: (int) strtotime(max(array_column($proposals, 'starts_at'))), ref: 'booking:' . (int) $booking['id']);
         });
     }
 

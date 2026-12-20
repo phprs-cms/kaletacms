@@ -769,6 +769,7 @@ final class Preorders
             return false;
         }
         self::log($app, (int) $order['id'], 'cancelled', $by);
+        Mail::withdrawAbout($app->db(), 'preorder:' . (int) $order['id']); // 4.1.8: a confirmation still waiting for the mail server never follows the cancellation
         if ($by !== 'customer') {
             self::sendCancelled($app, $order, $reason);
         }
@@ -970,7 +971,8 @@ final class Preorders
                 . "\n\n" . t('If you cannot come, cancel the order by %s with this link: %s', format_date(self::deadline((string) $order['pickup_day'], $s->get('preorder_cutoff_time')), true), self::absolute($app, '_preorder/cancel/' . $order['token']))
                 . self::signature($app);
 
-            return Mail::send($s, (string) $order['email'], t('Your pre-order no. %s – %s', self::number($order), $s->get('site_name')), $text);
+            return Mail::send($s, (string) $order['email'], t('Your pre-order no. %s – %s', self::number($order), $s->get('site_name')), $text,
+                expires: (int) strtotime($order['pickup_day'] . ' ' . $order['pickup_time']), ref: 'preorder:' . (int) $order['id']);
         });
     }
 

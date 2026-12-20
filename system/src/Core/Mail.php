@@ -78,9 +78,11 @@ final class Mail
      *        is an invitation (RFC 6047) – deliver() puts it into the message itself and adds it as a file
      * @param int $expires 3.41 (N114): when a link in the message stops working (a password or invitation link, Unix time; 0 = none):
      *        a queued copy is dropped after it instead of being sent, and a backup never carries its body
+     * @param string $ref 4.1.8: what the message is about ('booking:12'; letters, digits, dash and colon) – kept with a queued copy, so that a
+     *        later change takes it back (withdrawAbout) before a newer message goes out
      * @throws \InvalidArgumentException when the attachments are too large or not files
      */
-    public static function send(Settings $siteSettings, string $recipient, string $subject, string $text, string $html = '', array $headers = [], bool $queueOnFailure = true, string $logSubject = '', array $attachments = [], int $expires = 0, bool $tryNow = true): bool
+    public static function send(Settings $siteSettings, string $recipient, string $subject, string $text, string $html = '', array $headers = [], bool $queueOnFailure = true, string $logSubject = '', array $attachments = [], int $expires = 0, bool $tryNow = true, string $ref = ''): bool
     {
         // 3.50 L2: $tryNow false (another copy of the same notification already failed in this request) queues the message
         // without trying – it goes after the response (afterResponse) or with the background jobs, never on the visitor's time
@@ -105,7 +107,7 @@ final class Mail
                     + (mb_strlen($recipient) > 190 ? ['komu' => $recipient] : []) // 4.1.2: the column keeps the start of a long list for the log, the queue sends to all of it
                     + (($queued = array_values(array_filter($attachments, fn (array $a): bool => ($a['queue'] ?? true) !== false))) !== []
                         ? ['prilohy' => array_map(fn (array $a): array => ['name' => $a['name'], 'type' => $a['type'], 'data' => base64_encode($a['data'])] + (isset($a['method']) ? ['method' => $a['method']] : []), $queued)] : [])
-                    + ($expires > 0 ? ['expires' => $expires] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+                    + ($expires > 0 ? ['expires' => $expires] : []) + ($ref !== '' ? ['ref' => $ref] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                 'dalsi_pokus' => $ok || !$queueOnFailure ? null : date('Y-m-d H:i:s', time() + ($tryNow ? self::RETRY_DELAYS[0] * 60 : 0)),
             ]);
             if (!$tryNow) {
@@ -293,6 +295,18 @@ final class Mail
         }
 
         return $db->run('UPDATE {posta} SET telo = NULL, dalsi_pokus = NULL, chyba = ? WHERE odeslano IS NULL AND telo IS NOT NULL AND idp IN (' . implode(',', $ids) . ')', [self::WITHDRAWN])->rowCount();
+    }
+
+    /**
+     * 4.1.8: withdraw() of every waiting message about one thing (send()'s $ref) – an appointment cancelled while its confirmation
+     * waits for the mail server must not be confirmed after the cancellation. Returns how many.
+     */
+    public static function withdrawAbout(Db $db, string $ref): int
+    {
+        // the quotes are part of the JSON: a quote typed into a text is stored as \", so no text of a customer can match
+        $rows = $db->all('SELECT idp FROM {posta} WHERE odeslano IS NULL AND telo IS NOT NULL AND dalsi_pokus IS NOT NULL AND telo LIKE ?', ['%"ref":"' . $ref . '"%']);
+
+        return self::withdraw($db, array_map(fn (array $row): int => (int) $row['idp'], $rows));
     }
 
     /**
