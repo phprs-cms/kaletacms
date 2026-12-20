@@ -482,6 +482,7 @@ final class Media extends Module
         }
 
         return $this->view('cleanup', 'Media clean-up', $report + [
+            'olderVersions' => \Kaleta\Core\MediaHygiene::inOlderVersions($this->db, [...$report['unused'], ...array_filter(array_merge(...$report['duplicates']), fn (array $o): bool => $o['pouzito'] === 0)]),
             'withoutAlt' => array_slice(array_values(array_filter($report['without_alt'], $canEdit)), 0, self::ALT_BATCH),
             'withoutAltTotal' => count($report['without_alt']),
             'canShrink' => extension_loaded('gd'),

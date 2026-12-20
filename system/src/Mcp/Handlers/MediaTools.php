@@ -172,6 +172,7 @@ trait MediaTools
         if ($usedAt !== [] || $db->value('SELECT 1 FROM {media_pouziti} WHERE ido = ? LIMIT 1', [$id]) !== null) {
             throw new \DomainException('The file is still used on the site' . ($usedAt !== [] ? ': ' . implode(', ', array_slice($usedAt, 0, 5)) : ' (in a news item)') . ' – remove it from there first.');
         }
+        $older = \Kaleta\Core\MediaHygiene::inOlderVersions($db, [$file]) !== [];
         \Kaleta\Core\Images::delete($file['obr_poloha'], $file['nahl_poloha']);
         \Kaleta\Core\Files::delete($file['obr_poloha']);
         if (\Kaleta\Core\Files::stillOnDisk($file['obr_poloha'])) { // 3.50 (N154): the row stays while its file does
@@ -180,7 +181,8 @@ trait MediaTools
         $db->journal?->untracked('media', \Kaleta\Core\AgentJournal::FILE_GONE); // 4.1.5: undo cannot bring the file back
         $db->delete('media', ['ido' => $id]);
 
-        return ['deleted' => $id, 'path' => $file['obr_poloha']];
+        return ['deleted' => $id, 'path' => $file['obr_poloha']]
+            + ($older ? ['older_versions' => true, 'note' => 'An older version of a page, news item or the look still names this file – restoring that version leaves an empty place.'] : []);
     }
 
     /** delete_media: the same as update_media */

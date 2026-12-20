@@ -9790,4 +9790,5 @@ return [
     'Longer than this field allows – the end was left out.' => 'Länger, als das Feld erlaubt – das Ende wurde weggelassen.',
     'Somebody else has changed this class since you opened the builder.' => 'Seit Sie den Builder geöffnet haben, hat jemand anderes diese Klasse geändert.',
     'Your sign-in has expired and nothing was saved. Sign in and try again.' => 'Ihre Anmeldung ist abgelaufen, es wurde nichts gespeichert. Melden Sie sich an und versuchen Sie es erneut.',
+    'An older version still uses it – without the file, restoring that version leaves an empty place.' => 'Eine ältere Version verwendet sie noch – ohne die Datei bleibt beim Wiederherstellen dieser Version eine leere Stelle.',
 ];

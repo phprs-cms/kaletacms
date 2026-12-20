@@ -133,6 +133,42 @@ final class MediaHygiene
     }
 
     /**
+     * Which of these files an older version names – of a page, a site part, a news item or the look (4.1.7). They still count as unused:
+     * versions come and go on their own, but the person who deletes the file learns that restoring one leaves an empty place.
+     *
+     * @param list<array<string, mixed>> $rows media rows with ido, obr_poloha, nahl_poloha
+     * @return array<int, true> ido => true
+     */
+    public static function inOlderVersions(Db $db, array $rows): array
+    {
+        $wanted = [];
+        foreach ($rows as $o) {
+            $wanted += array_fill_keys(array_filter([(string) $o['obr_poloha'], (string) $o['nahl_poloha']]), (int) $o['ido']);
+        }
+        $found = [];
+        foreach ([
+            'SELECT idr AS id, stavba AS obsah FROM {stavba_revize} WHERE idr > ? AND stavba LIKE \'%media%\' ORDER BY idr LIMIT 50',
+            'SELECT idr AS id, text AS obsah FROM {stranky_revize} WHERE idr > ? AND text LIKE \'%media%\' ORDER BY idr LIMIT 50',
+            'SELECT idr AS id, CONCAT(uvod, \' \', text) AS obsah FROM {novinky_revize} WHERE idr > ? AND (uvod LIKE \'%media%\' OR text LIKE \'%media%\') ORDER BY idr LIMIT 50',
+            'SELECT id, data AS obsah FROM {look_versions} WHERE id > ? AND data LIKE \'%media%\' ORDER BY id LIMIT 50',
+        ] as $sql) {
+            $last = 0;
+            while (count($found) < count($rows) && ($versions = $db->all($sql, [$last])) !== []) {
+                foreach ($versions as $version) {
+                    $last = (int) $version['id'];
+                    foreach (self::paths((string) $version['obsah']) as $path) {
+                        if (isset($wanted[$path])) {
+                            $found[$wanted[$path]] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * The usage table filled anew for all news (4.1.7: a site move brings the news before the media, and saves none of them).
      * One pass over the news with the media addresses in memory – a query per image would take minutes on a large site.
      */

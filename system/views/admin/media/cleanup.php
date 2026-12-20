@@ -13,6 +13,7 @@
  * @var list<array<string, mixed>> $withoutAlt      images without alt the signed-in user may describe (at most Media::ALT_BATCH)
  * @var int $withoutAltTotal
  * @var int $total
+ * @var array<int, true> $olderVersions  unused files an older version still names (4.1.7)
  * @var bool $canShrink
  * @var callable $canEdit  fn (array $row): bool
  */
@@ -24,6 +25,8 @@ $thumbnail = fn (array $o): string => $o['nahl_poloha'] === ''
     : '<img src="' . e(Kaleta\Admin\Modules\Media::freshUrl($app, (string) $o['nahl_poloha'])) . '" alt="" loading="lazy" width="80">';
 $file = fn (array $o): string => '<a href="' . e($app->url($o['obr_poloha'])) . '" target="_blank" rel="noopener">' . e(basename($o['obr_poloha'])) . '</a>'
     . '<br><small>' . ($o['nahl_poloha'] === '' ? '' : (int) $o['obr_width'] . '&times;' . (int) $o['obr_height'] . ' &middot; ') . e(Files::size((int) $o['obr_vel'])) . ' &middot; ' . e(format_date($o['datum'])) . '</small>';
+$older = fn (array $o): string => isset($olderVersions[(int) $o['ido']])
+    ? '<br><small data-older-version>' . e(t('An older version still uses it – without the file, restoring that version leaves an empty place.')) . '</small>' : '';
 $deletable = 0;
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to media')) ?></a></p>
@@ -42,7 +45,7 @@ $deletable = 0;
 <tr>
 	<td><?php if ($editable): ?><input type="checkbox" name="oznacene[]" value="<?= (int) $o['ido'] ?>" form="smazani" aria-label="<?= e(t('Delete %s', basename($o['obr_poloha']))) ?>"><?php endif ?></td>
 	<td><?= $thumbnail($o) ?></td>
-	<td><?= $file($o) ?></td>
+	<td><?= $file($o) . $older($o) ?></td>
 	<td><?= e($o['nazev'] !== '' ? $o['nazev'] : t('untitled')) ?></td>
 </tr>
 <?php endforeach ?>
@@ -65,7 +68,7 @@ $deletable = 0;
 	<td><?php if ($editable): ?><input type="checkbox" name="oznacene[]" value="<?= (int) $o['ido'] ?>" form="smazani" aria-label="<?= e(t('Delete %s', basename($o['obr_poloha']))) ?>"><?php endif ?></td>
 	<td><?= $thumbnail($o) ?></td>
 	<td><?= $file($o) ?></td>
-	<td><?= $o['pouzito'] > 0 ? e(t('used %s×', (int) $o['pouzito'])) . ($o['kde'] !== [] ? '<br><small>' . e(implode(', ', $o['kde'])) . '</small>' : '') : e(t('unused')) ?></td>
+	<td><?= $o['pouzito'] > 0 ? e(t('used %s×', (int) $o['pouzito'])) . ($o['kde'] !== [] ? '<br><small>' . e(implode(', ', $o['kde'])) . '</small>' : '') : e(t('unused')) . $older($o) ?></td>
 </tr>
 <?php endforeach; endforeach ?>
 </tbody>
