@@ -15,7 +15,7 @@
 use Kaleta\Core\Booking;
 
 ?>
-<p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All bookings')) ?></a></p>
+<p class="navigace-radek"><a class="navigace" href="<?= e($module->url('', $filter = $module->rememberedFilter())) ?>">← <?= e($filter === [] ? t('All bookings') : t('Back to the list')) ?></a></p>
 <div class="formular">
 <dl class="poptavka">
 	<dt><?= e(t('When')) ?></dt><dd><strong><?= e(Booking::when((string) $b['starts_at'], (string) $b['ends_at'])) ?></strong><?= $away[0] ?? false ? ' <span class="stitek stitek-koncept" data-booking-away>' . e(t('the person is away')) . '</span>' : '' ?></dd>

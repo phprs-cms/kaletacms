@@ -96,6 +96,7 @@ final class Enquiries extends Module
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
         $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . ($filter === 'waiting' ? 'waiting_since, idp' : 'idp DESC') . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
+        $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
         $deals = isset($this->kernel->modules()[Pipeline::IDENT]) ? \Kaleta\Core\Deals::forEnquiries($this->db, array_map('intval', array_column($rows, 'idp'))) : [];
 
@@ -538,19 +539,19 @@ final class Enquiries extends Module
         // N6: only the enquiries this person may see
         $ids = $ids === [] ? [] : array_map('intval', array_column($this->db->all('SELECT idp FROM {poptavky} WHERE idp IN (' . implode(',', $ids) . ') AND ' . $this->visibleHere()), 'idp'));
         if (!$this->request->isPost() || $ids === []) {
-            return $this->back();
+            return $this->back('', '', $this->rememberedFilter());
         }
         $v = implode(',', $ids);
         if ($this->request->post('provest') === 'smazat') {
             EnquiryFiles::deleteEnquiries($this->db, $ids);
             $this->logEach('delete', $ids);
 
-            return $this->back(t('Enquiries deleted: %d.', count($ids)));
+            return $this->back(t('Enquiries deleted: %d.', count($ids)), '', $this->rememberedFilter());
         }
         $this->db->run('UPDATE {poptavky} SET stav = 2, waiting_since = NULL WHERE idp IN (' . $v . ')'); // 3.55: a resolved enquiry does not wait
         $this->logEach('bulk', $ids);
 
-        return $this->back(t('Enquiries resolved: %d.', count($ids)));
+        return $this->back(t('Enquiries resolved: %d.', count($ids)), '', $this->rememberedFilter());
     }
 
     /**
@@ -587,7 +588,7 @@ final class Enquiries extends Module
             self::setStatus($this->db, $row, isset(self::STATUSES[$state]) ? $state : 1);
         }
 
-        return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.');
+        return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.', '', $this->rememberedFilter());
     }
 
     /**
@@ -646,7 +647,7 @@ final class Enquiries extends Module
             EnquiryFiles::deleteEnquiries($this->db, [$this->request->postInt('idp')]);
         }
 
-        return $this->back('The enquiry was deleted.');
+        return $this->back('The enquiry was deleted.', '', $this->rememberedFilter());
     }
 
     /**

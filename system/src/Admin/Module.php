@@ -315,6 +315,25 @@ abstract class Module
         return Response::redirect(($isLocal ? strtok($target, '?#') : $root) . ($isLocal ? $suffix : ''), 303);
     }
 
+    /**
+     * 4.1.7: the list remembers its filter for this sign-in, so a record opened from it leads back to the same list. Only the
+     * values the list itself checked are kept, never an address from the request; the list opened without a filter forgets it.
+     *
+     * @param array<string, int|string> $filter parameter => checked value; an empty value is left out
+     */
+    protected function rememberFilter(array $filter): void
+    {
+        $this->app->session->set('list_filter_' . static::IDENT, array_filter($filter));
+    }
+
+    /** @return array<string, int|string> the filter of the list as it was last shown */
+    public function rememberedFilter(): array
+    {
+        $filter = $this->app->session->get('list_filter_' . static::IDENT);
+
+        return is_array($filter) ? array_filter($filter, fn (mixed $value): bool => is_int($value) || is_string($value)) : [];
+    }
+
     protected function back(string $message = '', string $action = '', array $params = [], string $type = 'ok'): Response
     {
         if ($message !== '') {

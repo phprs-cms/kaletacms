@@ -51,6 +51,8 @@ final class Bookings extends Module
         if (isset(Booking::STATUSES[$this->request->get('status')])) {
             $filter['status'] = $this->request->get('status');
         }
+        $this->rememberFilter(['view' => $view === 'nadchazejici' ? '' : $view, 'staff' => $filter['staff'], 'service' => $filter['service'],
+            'status' => $filter['status'] === 'active' ? '' : $filter['status']]);
         $byDay = [];
         foreach (Booking::list($this->db, $filter + ['limit' => 500, 'shown' => true]) as $b) {
             $byDay[substr((string) $b['starts_at'], 0, 10)][] = $b;

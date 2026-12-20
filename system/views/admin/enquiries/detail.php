@@ -40,7 +40,7 @@ $waitingIdp = '<input type="hidden" name="idp" value="' . (int) $p['idp'] . '">'
 $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers there, come back and click “Customer answered”. A new enquiry from the same address ends the waiting by itself.');
 ?>
 <div class="zaznam-lista" data-record-bar>
-<a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All enquiries')) ?></a>
+<a class="navigace" href="<?= e($module->url('', $filter = $module->rememberedFilter())) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
 <div class="zaznam-akce">
 	<span class="stitek<?= (int) $p['stav'] === 2 ? ' stitek-vydano' : '' ?>" data-record-state><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span>
 <?php if ($waits): ?>
