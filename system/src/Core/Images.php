@@ -299,18 +299,41 @@ final class Images
 
     private static function write(\GdImage $image, string $file, string $extension): void
     {
-        $ok = match ($extension) {
-            'jpg' => @imagejpeg($image, $file, 85),
-            'webp' => @imagewebp($image, $file, 85),
-            default => (function () use ($image, $file): bool {
-                imagesavealpha($image, true);
-
-                return @imagepng($image, $file, 7);
-            })(),
+        if ($extension === 'png') {
+            imagesavealpha($image, true);
+        }
+        $encode = match ($extension) {
+            'jpg' => static fn (): bool => @imagejpeg($image, null, 85),
+            'webp' => static fn (): bool => @imagewebp($image, null, 85),
+            default => static fn (): bool => @imagepng($image, null, 7),
         };
-        if (!$ok || (int) @filesize($file) === 0) { // GD reports a failed write (a full disk, an unsupported size) also only by an empty file
+        if (!self::encodeTo($file, $encode)) {
             throw new \RuntimeException('The image could not be saved - check the permissions of the media/ folder.');
         }
+    }
+
+    /**
+     * 4.1.6: the encoded image goes through memory into the file – GD writing a file itself reports success also when the disk
+     * took only a part of it. A file that is not whole is removed, false = nothing was written.
+     *
+     * @param \Closure(): bool $encode prints the encoded image
+     */
+    private static function encodeTo(string $file, \Closure $encode): bool
+    {
+        ob_start();
+        try {
+            $ok = $encode();
+        } finally {
+            $data = (string) ob_get_clean();
+        }
+        if ($ok && $data !== '' && @file_put_contents($file, $data) === strlen($data)) {
+            return true;
+        }
+        if (is_file($file)) {
+            @unlink($file);
+        }
+
+        return false;
     }
 
     /**
@@ -321,15 +344,10 @@ final class Images
     {
         imagepalettetotruecolor($image);
         if ($extension !== 'webp' && function_exists('imagewebp')) {
-            @imagewebp($image, $file . '.webp', 82);
+            self::encodeTo($file . '.webp', static fn (): bool => @imagewebp($image, null, 82)); // one that fails is left out: the server sends the image itself
         }
         if (function_exists('imageavif')) {
-            @imageavif($image, $file . '.avif', 55, 8); // speed 8: encoding does not slow down the upload
-        }
-        foreach (['.webp', '.avif'] as $sibling) {
-            if (is_file($file . $sibling) && (int) filesize($file . $sibling) === 0) {
-                @unlink($file . $sibling); // 4.1.6: the server would send the empty file instead of the image
-            }
+            self::encodeTo($file . '.avif', static fn (): bool => @imageavif($image, null, 55, 8)); // speed 8: encoding does not slow down the upload
         }
     }
 
