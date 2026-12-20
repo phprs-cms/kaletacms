@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'megerősítésre vár',
     'Remove the address from the subscriber list?' => 'Eltávolítja a címet a feliratkozók listájáról?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Közzétenni csak szerkesztő vagy adminisztrátor tud. A módosításai piszkozatként mentve maradnak.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Közös osztályt csak adminisztrátor szerkeszthet – a módosítás azonnal az egész weboldalra érvényes. Egyetlen elem megjelenését annak stílusában állítsa be.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Közzétett oldalakat csak szerkesztő vagy adminisztrátor szerkeszthet, tehet közzé és törölhet. Ön előkészíthet egy új, rejtett oldalt.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Ez a hír már közzé van téve – módosításait csak szerkesztő vagy adminisztrátor mentheti. Kérje meg őket a szerkesztésre.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'A weboldal kétlépcsős bejelentkezést követel meg – tokent akkor hozhat létre, ha bekapcsolta.',
@@ -1452,4 +1451,6 @@ return [
     'Location accuracy' => 'Helymeghatározás pontossága',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Az előrendelés szünetel, rendelést nem fogadunk. Ezt az űrlapot csak a webhely kezelői és a vázlat előnézetei mutatják. A látogatók ezt látják: „%s”',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Ez a vázlat előnézete: az űrlap még nincs közzétéve, ezért nem mentettünk rendelést.',
+    'When' => 'Mikor',
+    'If you cannot come, please contact us.' => 'Ha nem tud eljönni, kérjük, vegye fel velünk a kapcsolatot.',
 ];

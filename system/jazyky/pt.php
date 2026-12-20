@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'aguardando confirmação',
     'Remove the address from the subscriber list?' => 'Remover o endereço da lista de assinantes?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Somente um editor ou administrador pode publicar. Suas alterações ficam salvas como rascunho.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Somente um administrador edita uma classe compartilhada – a alteração vale imediatamente para todo o site. Defina a aparência de um único elemento no estilo dele.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Somente um editor ou administrador edita, publica e exclui páginas publicadas. Você pode preparar uma nova página oculta.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Esta notícia está publicada – somente um editor ou administrador pode salvar alterações nela. Peça a eles que a editem.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'O site exige login em duas etapas – você poderá criar um token depois de ativá-lo.',
@@ -1452,4 +1451,6 @@ return [
     'Location accuracy' => 'Precisão da localização',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'As encomendas antecipadas estão em pausa e nenhuma é aceite. Só quem gere o site e as pré-visualizações do rascunho mostram este formulário. Os visitantes veem: «%s»',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Esta é uma pré-visualização do rascunho: o formulário ainda não está publicado, por isso nenhuma encomenda foi guardada.',
+    'When' => 'Quando',
+    'If you cannot come, please contact us.' => 'Se você não puder comparecer, entre em contato conosco.',
 ];

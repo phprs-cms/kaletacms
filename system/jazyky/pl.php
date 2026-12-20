@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'oczekuje na potwierdzenie',
     'Remove the address from the subscriber list?' => 'Usunąć adres z listy subskrybentów?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Publikować może tylko redaktor lub administrator. Zmiany pozostają zapisane jako wersja robocza.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Współdzieloną klasę edytuje tylko administrator – zmiana od razu obejmuje całą stronę. Wygląd pojedynczego elementu ustawisz w jego stylu.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Opublikowane strony edytuje, publikuje i usuwa tylko redaktor lub administrator. Możesz przygotować nową ukrytą stronę.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Ta aktualność jest opublikowana – zmiany może zapisać tylko redaktor lub administrator. Poproś ich o edycję.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Witryna wymaga logowania dwuetapowego – token utworzysz po jego włączeniu.',
@@ -1440,4 +1439,6 @@ return [
     'Location accuracy' => 'Dokładność lokalizacji',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Zamówienia wstępne są wstrzymane i żadne nie zostanie przyjęte. Ten formularz widzą tylko osoby zarządzające witryną oraz podglądy wersji roboczej. Odwiedzający widzą: „%s”',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'To jest podgląd wersji roboczej: formularz nie jest jeszcze opublikowany, więc żadne zamówienie nie zostało zapisane.',
+    'When' => 'Kiedy',
+    'If you cannot come, please contact us.' => 'Jeśli nie możesz przyjść, skontaktuj się z nami.',
 ];

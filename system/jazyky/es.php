@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'pendiente de confirmación',
     'Remove the address from the subscriber list?' => '¿Eliminar la dirección de la lista de suscriptores?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Solo un editor o administrador puede publicar. Sus cambios quedan guardados como borrador.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Solo un administrador edita una clase compartida – el cambio se aplica a todo el sitio al instante. El aspecto de un único elemento se define en su estilo.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Solo un editor o administrador edita, publica y elimina páginas publicadas. Puede preparar una nueva página oculta.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Esta noticia está publicada – solo un editor o administrador puede guardar cambios en ella. Pídales que la editen.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'El sitio exige el inicio de sesión en dos pasos – podrá crear un token cuando lo active.',
@@ -1441,4 +1440,6 @@ return [
     'Location accuracy' => 'Precisión de la ubicación',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Los pedidos anticipados están en pausa y no se acepta ninguno. Solo ven este formulario quienes administran el sitio y las vistas previas del borrador. Los visitantes ven: «%s»',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Esta es una vista previa del borrador: el formulario aún no está publicado, por lo que no se ha guardado ningún pedido.',
+    'When' => 'Cuándo',
+    'If you cannot come, please contact us.' => 'Si no puede venir, póngase en contacto con nosotros.',
 ];

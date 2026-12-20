@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => '等待確認',
     'Remove the address from the subscriber list?' => '要將此地址從訂閱者名單中移除嗎？',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => '只有編輯或管理員可以發布。您的變更會保留為草稿。',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => '只有管理員可以編輯共用類別 – 變更會立即套用到整個網站。單一元素的外觀請在其樣式中設定。',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => '只有編輯或管理員可以編輯、發布及刪除已發布的頁面。您可以準備一個新的隱藏頁面。',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => '這則消息已發布 – 只有編輯或管理員可以儲存其變更。請向他們提出修改要求。',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => '本網站要求兩步驟登入 – 啟用後即可建立權杖。',
@@ -1452,4 +1451,6 @@ return [
     'Location accuracy' => '位置精確度',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => '預訂單已暫停，不接受任何訂單。只有網站管理人員和草稿預覽能看到此表單。訪客看到的是：「%s」',
     'This is a draft preview: the form is not published yet, so no order was saved.' => '這是草稿預覽：表單尚未發布，因此沒有儲存任何訂單。',
+    'When' => '時間',
+    'If you cannot come, please contact us.' => '若您無法前來，請與我們聯絡。',
 ];

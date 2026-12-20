@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'wartet auf Bestätigung',
     'Remove the address from the subscriber list?' => 'Adresse aus der Abonnentenliste entfernen?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Veröffentlichen dürfen nur Redakteure oder Administratoren. Ihre Änderungen bleiben als Entwurf gespeichert.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Eine gemeinsame Klasse bearbeitet nur ein Administrator – eine Änderung wirkt sofort auf der ganzen Website. Das Aussehen eines einzelnen Elements legen Sie in dessen Stil fest.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Veröffentlichte Seiten bearbeiten, veröffentlichen und löschen nur Redakteure oder Administratoren. Sie können eine neue ausgeblendete Seite vorbereiten.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Dieser Beitrag ist veröffentlicht – Änderungen daran speichern nur Redakteure oder Administratoren. Bitten Sie sie um die Bearbeitung.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Die Website erfordert die Zwei-Faktor-Anmeldung – ein Token können Sie erstellen, sobald Sie sie aktiviert haben.',
@@ -1445,4 +1444,6 @@ return [
     'Location accuracy' => 'Genauigkeit der Position',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Vorbestellungen sind pausiert, es wird keine Bestellung angenommen. Dieses Formular sehen nur Personen, die die Website verwalten, und Entwurfsvorschauen. Besucher sehen: „%s“',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Dies ist eine Entwurfsvorschau: Das Formular ist noch nicht veröffentlicht, daher wurde keine Bestellung gespeichert.',
+    'When' => 'Wann',
+    'If you cannot come, please contact us.' => 'Falls Sie nicht kommen können, kontaktieren Sie uns bitte.',
 ];

@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'en attente de confirmation',
     'Remove the address from the subscriber list?' => 'Retirer l’adresse de la liste des abonnés ?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Seul un éditeur ou un administrateur peut publier. Vos modifications restent enregistrées comme brouillon.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Seul un administrateur modifie une classe partagée – le changement s’applique immédiatement à tout le site. Réglez l’apparence d’un seul élément dans son style.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Seul un éditeur ou un administrateur modifie, publie et supprime les pages publiées. Vous pouvez préparer une nouvelle page masquée.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Cette actualité est publiée – seul un éditeur ou un administrateur peut y enregistrer des modifications. Demandez-leur de la modifier.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Le site exige la connexion en deux étapes – vous pourrez créer un jeton une fois celle-ci activée.',
@@ -1433,4 +1432,6 @@ return [
     'Location accuracy' => 'Précision de la position',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Les précommandes sont en pause et aucune n’est acceptée. Seuls les gestionnaires du site et les aperçus de brouillon affichent ce formulaire. Les visiteurs voient : « %s »',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Ceci est un aperçu du brouillon : le formulaire n’est pas encore publié, aucune commande n’a donc été enregistrée.',
+    'When' => 'Quand',
+    'If you cannot come, please contact us.' => 'Si vous ne pouvez pas venir, veuillez nous contacter.',
 ];

@@ -687,7 +687,6 @@ return [
     'awaiting confirmation' => 'čaká na potvrdenie',
     'Remove the address from the subscriber list?' => 'Zmazať adresu zo zoznamu odberateľov?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Publikovať môže len editor alebo správca. Zmeny zostávajú uložené ako koncept.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Zdieľanú triedu upravuje len správca – zmena sa hneď prejaví na celom webe. Vzhľad jedného prvku nastavíte v jeho štýle.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Zverejnené stránky upravuje, zverejňuje a maže len editor alebo správca. Môžete pripraviť novú skrytú stránku.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Novinka je publikovaná – zmeny v nej uloží len editor alebo správca. Požiadajte ich o úpravu.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Web vyžaduje dvojfázové prihlásenie – token vytvoríte, keď si ho zapnete.',
@@ -1418,4 +1417,6 @@ return [
     'Location accuracy' => 'Presnosť polohy',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'Predobjednávky sú pozastavené a žiadna objednávka sa neprijme. Tento formulár vidia len správcovia webu a náhľady konceptu. Návštevníci vidia: „%s“',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Toto je náhľad konceptu: formulár ešte nie je publikovaný, takže sa žiadna objednávka neuložila.',
+    'When' => 'Kedy',
+    'If you cannot come, please contact us.' => 'Ak nemôžete prísť, kontaktujte nás, prosím.',
 ];

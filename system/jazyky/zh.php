@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => '等待确认',
     'Remove the address from the subscriber list?' => '从订阅者列表中删除该地址？',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => '只有编辑或管理员可以发布。您的更改仍保存为草稿。',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => '共享类只能由管理员修改——更改会立即作用于整个网站。单个元素的外观请在其样式中设置。',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => '已发布的页面只能由编辑或管理员修改、发布和删除。您可以准备一个新的隐藏页面。',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => '这条新闻已发布——只有编辑或管理员可以保存修改。请联系他们进行修改。',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => '本网站要求两步验证登录——开启后即可创建令牌。',
@@ -1452,4 +1451,6 @@ return [
     'Location accuracy' => '位置精度',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => '预订单已暂停，不接受任何订单。只有网站管理人员和草稿预览能看到此表单。访客看到的是：“%s”',
     'This is a draft preview: the form is not published yet, so no order was saved.' => '这是草稿预览：表单尚未发布，因此没有保存任何订单。',
+    'When' => '时间',
+    'If you cannot come, please contact us.' => '如果您无法前来，请联系我们。',
 ];

@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'بانتظار التأكيد',
     'Remove the address from the subscriber list?' => 'هل تريد إزالة العنوان من قائمة المشتركين؟',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'لا يمكن النشر إلا للمحرر أو المسؤول. تبقى تغييراتك محفوظة كمسودة.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'لا يعدّل الفئة المشتركة إلا المسؤول – فالتغيير يسري على الموقع بأكمله دفعة واحدة. اضبط مظهر عنصر واحد في نمطه.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'لا يعدّل الصفحات المنشورة أو ينشرها أو يحذفها إلا المحرر أو المسؤول. يمكنك إعداد صفحة جديدة مخفية.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'هذا الخبر منشور – لا يمكن حفظ التغييرات عليه إلا للمحرر أو المسؤول. اطلب منهما تعديله.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'يتطلب الموقع تسجيل الدخول بخطوتين – يمكنك إنشاء رمز بعد تفعيله.',
@@ -1452,4 +1451,6 @@ return [
     'Location accuracy' => 'دقة الموقع',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'الطلبات المسبقة متوقفة مؤقتًا ولا يُقبل أي طلب. لا يظهر هذا النموذج إلا لمن يديرون الموقع وفي معاينات المسودة. يرى الزوار: «%s»',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'هذه معاينة للمسودة: لم يُنشر النموذج بعد، لذلك لم يُحفظ أي طلب.',
+    'When' => 'متى',
+    'If you cannot come, please contact us.' => 'إذا لم تتمكن من الحضور، فيرجى التواصل معنا.',
 ];

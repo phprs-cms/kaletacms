@@ -707,7 +707,6 @@ return [
     'awaiting confirmation' => 'in attesa di conferma',
     'Remove the address from the subscriber list?' => 'Rimuovere l’indirizzo dall’elenco degli iscritti?',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Solo un editor o un amministratore può pubblicare. Le modifiche restano salvate come bozza.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Solo un amministratore può modificare una classe condivisa – la modifica si applica subito a tutto il sito. L’aspetto di un singolo elemento si imposta nel suo stile.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Solo un editor o un amministratore può modificare, pubblicare ed eliminare le pagine pubblicate. Può preparare una nuova pagina nascosta.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Questa notizia è pubblicata – solo un editor o un amministratore può salvarne le modifiche. Chieda a loro di modificarla.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Il sito richiede l’autenticazione a due fattori – potrà creare un token dopo averla attivata.',
@@ -1441,4 +1440,6 @@ return [
     'Location accuracy' => 'Precisione della posizione',
     'Pre-orders are paused and no order is accepted. Only people who manage the site and draft previews see this form. Visitors see: “%s”' => 'I preordini sono in pausa e non ne viene accettato nessuno. Questo modulo è visibile solo a chi gestisce il sito e nelle anteprime della bozza. I visitatori vedono: «%s»',
     'This is a draft preview: the form is not published yet, so no order was saved.' => 'Questa è un’anteprima della bozza: il modulo non è ancora pubblicato, quindi nessun ordine è stato salvato.',
+    'When' => 'Quando',
+    'If you cannot come, please contact us.' => 'Se non può venire, ci contatti.',
 ];

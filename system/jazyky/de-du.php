@@ -96,7 +96,6 @@ return [
     'A floating arrow back to the top of the page – put it in the footer.' => 'Ein schwebender Pfeil zurück zum Seitenanfang – füge ihn in den Footer ein.',
     'Put the Newsletter sign-up element on the website – for example in the footer.' => 'Füge das Element Newsletter-Anmeldung auf der Website ein – zum Beispiel im Footer.',
     'Only an editor or administrator can publish. Your changes stay saved as a draft.' => 'Veröffentlichen dürfen nur Redakteure oder Administratoren. Deine Änderungen bleiben als Entwurf gespeichert.',
-    'Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.' => 'Eine gemeinsame Klasse bearbeitet nur ein Administrator – eine Änderung wirkt sofort auf der ganzen Website. Das Aussehen eines einzelnen Elements legst du in dessen Stil fest.',
     'Only an editor or administrator edits, publishes and deletes published pages. You can prepare a new hidden page.' => 'Veröffentlichte Seiten bearbeiten, veröffentlichen und löschen nur Redakteure oder Administratoren. Du kannst eine neue ausgeblendete Seite vorbereiten.',
     'This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.' => 'Dieser Beitrag ist veröffentlicht – Änderungen daran speichern nur Redakteure oder Administratoren. Bitte sie um die Bearbeitung.',
     'The website requires two-step sign-in – you can create a token once you turn it on.' => 'Die Website erfordert die Zwei-Faktor-Anmeldung – ein Token kannst du erstellen, sobald du sie aktiviert hast.',
@@ -295,4 +294,5 @@ return [
     'Your pre-order no. %s is cancelled – %s' => 'Deine Vorbestellung Nr. %s ist storniert – %s',
     'This is more than we can take in a pre-order online. Please call us.' => 'So viel können wir per Online-Vorbestellung nicht annehmen. Bitte ruf uns an.',
     'We are busy right now. Please send the order again.' => 'Gerade ist viel los. Bitte schick die Bestellung noch einmal.',
+    'If you cannot come, please contact us.' => 'Falls du nicht kommen kannst, kontaktiere uns bitte.',
 ];
