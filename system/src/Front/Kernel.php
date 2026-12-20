@@ -2258,6 +2258,9 @@ final class Kernel
             $html = (string) preg_replace('/<body[^>]*>/', '$0' . $this->previewBar(), $html, 1);
         }
         $html = $this->localizeSystemLinks($html);
+        if ($this->app->request->get('editor') !== '1' && $this->app->request->get('edit') !== 'text') { // 4.1.7: what a person edits here goes back into the content
+            $html = \Kaleta\Core\ReplacedImages::mark($siteSettings, $html);
+        }
         // image/web.js only on pages that need it (gallery and photos in text, video, a section's background video – its pause button, sharing, tabs, carousel, before and after, modal, form,
         // counter, countdown, submenu – Esc closes it, popups, language versions – browser language on the first visit,
         // collection lists with filters or pages – swapped without a reload, the store locator – search, nearest, map, the

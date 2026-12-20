@@ -427,11 +427,12 @@ final class Media extends Module
             return $this->back(t($e->getMessage()), 'list', ['edit' => $ido], 'chyba');
         }
         $this->db->update('media', $new + ['barva' => ''], ['ido' => $ido]);
+        \Kaleta\Core\ReplacedImages::record($this->app->settings(), (string) $image['obr_poloha']);
         \Kaleta\Core\PageCache::clear();
 
-        // 4.1.6: the address stays, so a browser that has the old image does not ask for the new one (a month in .htaccess)
+        // 4.1.6: the address stays, so a browser that has the old image does not ask for the new one (a month in .htaccess). 4.1.7: the pages print a new one
         return $this->back(t('The file has been replaced – the new version is shown everywhere it is used.') . ' '
-            . t('A browser that has already loaded the old image may keep showing the old one for up to a month; reloading the page without the cache (Ctrl+Shift+R) shows the new one.'), 'list', ['edit' => $ido]);
+            . t('Only a link straight to the file, or an e-mail already sent, may show the old one for up to a month in a browser that has loaded it before.'), 'list', ['edit' => $ido]);
     }
 
     protected function actionSave(): Response

@@ -328,6 +328,7 @@ final class Settings
         'backup_test_url' => '',       // test copies only (Core\TestSeams::ADDRESSES): a local fake S3 server – never set on a real site
         'newsletter_test_url' => '',   // test copies only: a local fake mailing service
         'webhook_test_url' => '',      // test copies only: a local fake webhook receiver
+        'media_replaced' => '',        // images replaced in Media lately and when (JSON, Core\ReplacedImages) – the site prints them with ?v=
         'cleaned_version' => '',       // the version after whose deployment the one-time cleanup of removed files has already run
         'db_version' => '1',            // number of the last applied migration (system/sql/migrace)
     ];
