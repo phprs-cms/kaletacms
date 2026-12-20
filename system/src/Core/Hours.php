@@ -40,10 +40,18 @@ final class Hours
         'de' => ['montag mon mo', 'dienstag die di', 'mittwoch mit mi', 'donnerstag don do', 'freitag fre fr', 'samstag sonnabend sam sa', 'sonntag son so'],
         'pl' => ['poniedziałek poniedziałki pon pn po', 'wtorek wtorki wto wt', 'środa środy śro śr', 'czwartek czwartki czw cz', 'piątek piątki pią pt', 'sobota soboty sob sb so', 'niedziela niedziele niedz nie ndz nd'],
         'hu' => ['hétfő hét hé h', 'kedd ked ke k', 'szerda szer sze', 'csütörtök csüt csü cs', 'péntek pént pén pé p', 'szombat szomb szo', 'vasárnap vas va v'], // not a text for people (find-czech: Czech on purpose)
+        // 4.1.7: the other languages with a site dictionary. Portuguese „-feira“ is taken off first (parseRows), „se“ and „qu“ stand for two days
+        'es' => ['lunes lun lu l', 'martes mar ma m', 'miércoles mié mi x', 'jueves jue ju j', 'viernes vie vi v', 'sábado sábados sáb sá s', 'domingo domingos dom do d'], // Spanish (find-czech: Czech on purpose)
+        'fr' => ['lundi lun lu', 'mardi mar ma', 'mercredi mer me', 'jeudi jeu je', 'vendredi ven ve', 'samedi sam sa', 'dimanche dim di'],
+        'it' => ['lunedì lun lu', 'martedì mar ma', 'mercoledì mer me', 'giovedì gio gi', 'venerdì ven ve', 'sabato sab sa', 'domenica dom do'],
+        'pt' => ['segunda seg', 'terça ter te', 'quarta qua', 'quinta qui', 'sexta sex', 'sábado sáb sá', 'domingo dom do'], // Portuguese (find-czech: Czech on purpose)
+        'zh' => ['周一 週一 星期一', '周二 週二 星期二', '周三 週三 星期三', '周四 週四 星期四', '周五 週五 星期五', '周六 週六 星期六', '周日 週日 星期日 星期天'],
+        'ar' => ['الاثنين الإثنين', 'الثلاثاء', 'الأربعاء الاربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد الاحد'],
     ];
 
     /** „Closed“ after a day name in the same languages, without diacritics; zavreno, closed and a dash work in every language. */
-    private const array CLOSED_WORDS = ['sk' => 'zatvorene|zavrete', 'de' => 'geschlossen|ruhetag', 'pl' => 'zamkniete|nieczynne', 'hu' => 'zarva'];
+    private const array CLOSED_WORDS = ['sk' => 'zatvorene|zavrete', 'de' => 'geschlossen|ruhetag', 'pl' => 'zamkniete|nieczynne', 'hu' => 'zarva',
+        'es' => 'cerrado', 'fr' => 'ferme', 'it' => 'chiuso', 'pt' => 'fechado|encerrado', 'zh' => '休息|公休|关闭|關閉', 'ar' => 'مغلق'];
 
     /** A range of hours: 9:00-12:00 (also 9-12, 9.00–12.00). */
     private const string RANGE = '/^(\d{1,2})(?:[:.](\d{2}))?\s*[-–—]\s*(\d{1,2})(?:[:.](\d{2}))?$/u';
@@ -418,7 +426,7 @@ final class Hours
         $result = [];
         foreach ($rows as $row) {
             $r = mb_strtolower(str_replace(['–', '—', '−'], '-', $row));
-            $r = $language === '' ? remove_diacritics($r) : $r;
+            $r = $language === '' ? remove_diacritics($r) : ($language === 'pt' ? (string) preg_replace('/(?<=\p{L})-feiras?\b/u', '', $r) : $r);
             $pattern = $language === '' ? '/^([a-z]{2})[a-z.]*\s*(?:-\s*([a-z]{2})[a-z.]*)?\s*:?\s+(.+)$/' : '/^(\p{L}++)\.?\s*(?:-\s*(\p{L}++)\.?)?\s*:?\s+(.+)$/u';
             if (!preg_match($pattern, $r, $m)) {
                 return null;
@@ -429,7 +437,7 @@ final class Hours
                 return null;
             }
             $hours = trim(Search::fold($m[3]));
-            if (preg_match('/^(zavreno|closed|-' . ($language === '' ? '' : '|' . self::CLOSED_WORDS[$language]) . ')$/', $hours)) {
+            if (preg_match('/^(zavreno|closed|-' . ($language === '' ? '' : '|' . self::CLOSED_WORDS[$language]) . ')$/u', $hours)) {
                 continue;
             }
             foreach (preg_split('/\s*[,;]\s*/', $hours) ?: [] as $segment) {

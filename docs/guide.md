@@ -666,8 +666,8 @@ order sent again within 10 minutes (the same e-mail, name, note, time and dishes
 ## 8. Company details
 
 **Business details:** registered name, business type, company ID, VAT ID, address, phone, **opening hours** (one per
-line, e.g. “Mo–Fr 8:00–17:00”, “Sa 9–12”, “Su closed”; on a site whose default language is Slovak, German, Polish or
-Hungarian also its own day names: “Po–Pi”, “Št”, “So geschlossen”, “Pn–Pt”, “H–P”), map link and coordinates. The **Company details** element shows
+line, e.g. “Mo–Fr 8:00–17:00”, “Sa 9–12”, “Su closed”; the day names of the site's default language work
+too: “Po–Pi”, “Št”, “So geschlossen”, “Lunes–Viernes”, “lun.–ven.”, “周一–周五”), map link and coordinates. The **Company details** element shows
 them anywhere on the site and search engines receive them as structured data – so Google shows your hours and address.
 For an **imprint** (legal notice, Impressum) fill in the commercial register entry and who represents the company, then
 create a page from the **Imprint** template (Pages → New page) – the Company details element in *Imprint* mode lists all

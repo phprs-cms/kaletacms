@@ -72,7 +72,7 @@ foreach ($m402Names as $m402Language => $m402Week) {
         }
     }
 }
-check('4.0.2 hours: seven days in every language, no name for two of them', [array_map('count', $m402Names), $m402Clash], [['sk' => 7, 'de' => 7, 'pl' => 7, 'hu' => 7], ['sk:st (plain)']]);
+check('4.0.2 hours: seven days in every language, no name for two of them', [array_map('count', $m402Names), $m402Clash], [array_fill_keys(['sk', 'de', 'pl', 'hu', 'es', 'fr', 'it', 'pt', 'zh', 'ar'], 7), ['sk:st (plain)']]);
 
 check('4.0.2 hours: the setting takes the day names of the site\'s language, without it only the ones from before', [SettingsRules::verifyValue('company_hours', "Po–Pi 8–17\n", 'sk'), SettingsRules::verifyValue('company_hours', 'Po–Pi 8–17'), SettingsRules::verifyValue('company_hours', 'Po–Pi 8–17', 'cs')], ['Po–Pi 8–17', null, null]);
 $m402Settings = unit_settings(['site_language' => 'de', 'company_hours' => "Mo–Fr 8–17\nSo 10–12", 'company_type' => 'Store', 'site_name' => 'Laden']);
