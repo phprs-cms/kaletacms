@@ -240,7 +240,7 @@ trait SettingsTools
             if ($parameter === null && strpbrk((string) ($a['z'] ?? ''), '?#') !== false) {
                 throw new \InvalidArgumentException(\Kaleta\Core\RedirectRules::NOT_A_PATH); // 4.1.7: /index.php?id=5 is not /index.php
             }
-            if ($parameter === null && preg_match('#^[A-Za-z0-9/._~%-]{1,250}$#D', $z) !== 1) {
+            if ($parameter === null && preg_match('#^[\p{L}\p{M}\p{N}/._~%-]{1,250}$#uD', $z) !== 1) { // 4.1.7: letters with accents like in save_redirects
                 throw new \InvalidArgumentException('Stará cesta musí být cesta na tomto webu, např. /stara-stranka.');
             }
             if (!empty($a['smazat'])) {
@@ -250,11 +250,18 @@ trait SettingsTools
                     throw new \InvalidArgumentException('Nová adresa musí být cesta (/nova) nebo https://… adresa.');
                 }
                 $commandName = preg_match('#^https?://#i', $commandName) ? $commandName : trim($commandName, '/');
+                $code = \Kaleta\Core\RedirectRules::code(is_scalar($a['typ'] ?? '') ? (string) ($a['typ'] ?? '') : 'x');
+                if ($code === null || $code === \Kaleta\Core\RedirectRules::GONE) { // 4.1.7: never saved as another code
+                    throw new \InvalidArgumentException('The code must be 301 or 302. For 410 (the address is gone) use save_redirects.');
+                }
                 if (($twin = \Kaleta\Core\RedirectStore::twin($db, $z)) !== null) { // N319-2: never retargets the other row
                     throw new \InvalidArgumentException(sprintf(\Kaleta\Admin\Modules\Redirects::TWIN, '/' . $twin['z_adresy']) . ' Call save_redirect with "from": "/' . $twin['z_adresy'] . '".');
                 }
+                if (($refusal = \Kaleta\Core\RedirectRules::refusal($db, $z, $commandName, 0, $code)) !== null) { // 4.1.7: the same loops as the administration and save_redirects
+                    throw new \InvalidArgumentException($refusal);
+                }
                 \Kaleta\Core\RedirectStore::add($db, $z, $commandName);
-                $db->run('UPDATE {presmerovani} SET typ = ? WHERE z_adresy = ?', [(int) ($a['typ'] ?? 301) === 302 ? 302 : 301, $z]);
+                $db->run('UPDATE {presmerovani} SET typ = ? WHERE z_adresy = ?', [$code, $z]);
                 $db->delete('nenalezeno', ['cesta' => $z]);
             }
             \Kaleta\Core\PageCache::clear();
