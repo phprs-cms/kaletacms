@@ -237,6 +237,9 @@ trait SettingsTools
             $parameter = \Kaleta\Core\RedirectRules::parameterAddress((string) ($a['z'] ?? '')); // 4.1.4: ?p=12, ?page_id=12, ?lang=en
             $z = $parameter ?? trim((string) parse_url((string) ($a['z'] ?? ''), PHP_URL_PATH), '/ ');
             $commandName = trim((string) ($a['na'] ?? ''));
+            if ($parameter === null && strpbrk((string) ($a['z'] ?? ''), '?#') !== false) {
+                throw new \InvalidArgumentException(\Kaleta\Core\RedirectRules::NOT_A_PATH); // 4.1.7: /index.php?id=5 is not /index.php
+            }
             if ($parameter === null && preg_match('#^[A-Za-z0-9/._~%-]{1,250}$#D', $z) !== 1) {
                 throw new \InvalidArgumentException('Stará cesta musí být cesta na tomto webu, např. /stara-stranka.');
             }

@@ -82,7 +82,8 @@ final class Redirects extends Module
             return $this->back();
         }
         $posted = $this->request->post('z_adresy');
-        $z = RedirectRules::parameterAddress($posted) ?? (string) parse_url($posted, PHP_URL_PATH); // 4.1.4: ?page_id=12 and ?lang=en too
+        $parameter = RedirectRules::parameterAddress($posted); // 4.1.4: ?page_id=12 and ?lang=en too
+        $z = $parameter ?? (string) parse_url($posted, PHP_URL_PATH);
         $commandName = $this->request->post('na_adresu');
         $code = match ($this->request->postInt('typ')) {
             302 => 302,
@@ -92,7 +93,7 @@ final class Redirects extends Module
         if ($code === RedirectRules::GONE) {
             $commandName = '/'; // 3.6: a 410 rule has no target – the address answers "gone" with the not-found page
         }
-        if (trim($z, '/') === '' && str_contains($posted, '?')) {
+        if ($parameter === null && strpbrk($posted, '?#') !== false) { // 4.1.7: /index.php?id=5 is not /index.php
             return $this->back(RedirectRules::NOT_A_PATH, type: 'chyba');
         }
         if (trim($z, '/') === '' || $commandName === '' || (!preg_match('#^https?://#i', $commandName) && !preg_match('#^/?[^\s:]*$#D', $commandName))) {
