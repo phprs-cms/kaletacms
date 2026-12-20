@@ -109,6 +109,9 @@ final class Seo
         return $this->siteSettings . $path . $suffix . $after;
     }
 
+    /** A sitemap file may hold at most this many addresses (sitemaps.org). */
+    private const int SITEMAP_LIMIT = 50000;
+
     public function sitemapXml(): string
     {
         $db = $this->app->db();
@@ -137,9 +140,6 @@ final class Seo
         foreach ($db->all('SELECT seo_link, zmeneno, jazyk, canonical_url FROM {stranky} WHERE zobrazit = 1 AND noindex = 0 AND heslo_hash IS NULL AND smazano IS NULL AND ids <> ? AND (preklad_z IS NULL OR preklad_z <> ?)' . $inLanguages, [$home, $home, ...$languages]) as $r) {
             $xml[] = $entry($url($r['seo_link'], $r['zmeneno'], '0.8', $r['jazyk']), (string) $r['canonical_url']);
         }
-        foreach ($db->all('SELECT k.seo_link AS kolekce, p.seo_link, p.jazyk, p.canonical_url, COALESCE(p.zmeneno, p.datum) AS zmena FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.detail = 1 AND p.zobrazit = 1 AND p.noindex = 0 AND p.smazano IS NULL AND p.jazyk IN (' . implode(',', array_fill(0, count($languages), '?')) . ') LIMIT 5000', $languages) as $r) {
-            $xml[] = $entry($url($r['kolekce'] . '/' . $r['seo_link'], $r['zmena'], '0.5', $r['jazyk']), (string) $r['canonical_url']);
-        }
         // category pages of collections (3.7): visible ones, a subcategory under a visible parent with an address in the language
         foreach ($db->all('SELECT k.seo_link AS kolekce, t.slug, t.language, pt.slug AS parent_slug, c.updated_at FROM {collection_category_texts} t
                 JOIN {collection_categories} c ON c.id = t.category_id JOIN {kolekce} k ON k.idk = c.idk
@@ -148,24 +148,27 @@ final class Seo
                 ORDER BY k.seo_link, c.parent_id IS NOT NULL, c.sort_order LIMIT 5000', $languages) as $r) {
             $xml[] = $url($r['kolekce'] . '/' . ($r['parent_slug'] !== null ? $r['parent_slug'] . '/' : '') . $r['slug'], $r['updated_at'], '0.6', (string) $r['language']);
         }
-        $xml = array_values(array_filter($xml, fn (?string $line): bool => $line !== null));
-        if (!\Kaleta\Core\Extensions::isEnabled($this->app->settings(), 'novinky')) {
-            return '<?xml version="1.0" encoding="utf-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n" . implode("\n", $xml) . "\n</urlset>\n";
-        }
-        // news listing, categories and tags only where there is some published news item
-        $published = 'visible = 1 AND datum <= ? AND smazano IS NULL'; // the first parameter of the three queries below
-        $now = \Kaleta\Core\Clock::now();
-        foreach ($db->all("SELECT jazyk, MAX(COALESCE(zmeneno, datum)) AS zmena FROM {novinky} WHERE {$published}{$inLanguages} GROUP BY jazyk", [$now, ...$languages]) as $r) {
-            $xml[] = $url('novinky', $r['zmena'], '0.6', $r['jazyk']);
-        }
-        foreach ($db->all("SELECT k.seo_link, k.jazyk FROM {kategorie} k WHERE EXISTS (SELECT 1 FROM {novinky} n WHERE n.tema = k.idt AND n.{$published}) AND k.jazyk IN (" . implode(',', array_fill(0, count($languages), '?')) . ')', [$now, ...$languages]) as $r) {
-            $xml[] = $url('novinky/kategorie/' . $r['seo_link'], null, '0.4', $r['jazyk']);
-        }
-        foreach ($db->all("SELECT seo_link, jazyk, canonical_url, COALESCE(zmeneno, datum) AS zmena FROM {novinky} WHERE {$published} AND noindex = 0{$inLanguages} ORDER BY datum DESC LIMIT 45000", [$now, ...$languages]) as $r) {
-            if (($line = $entry($url('novinky/' . $r['seo_link'], $r['zmena'], '0.5', $r['jazyk']), (string) $r['canonical_url'])) !== null) {
-                $xml[] = $line;
+        if (\Kaleta\Core\Extensions::isEnabled($this->app->settings(), 'novinky')) {
+            // news listing, categories and tags only where there is some published news item
+            $published = 'visible = 1 AND datum <= ? AND smazano IS NULL'; // the first parameter of the three queries below
+            $now = \Kaleta\Core\Clock::now();
+            foreach ($db->all("SELECT jazyk, MAX(COALESCE(zmeneno, datum)) AS zmena FROM {novinky} WHERE {$published}{$inLanguages} GROUP BY jazyk", [$now, ...$languages]) as $r) {
+                $xml[] = $url('novinky', $r['zmena'], '0.6', $r['jazyk']);
+            }
+            foreach ($db->all("SELECT k.seo_link, k.jazyk FROM {kategorie} k WHERE EXISTS (SELECT 1 FROM {novinky} n WHERE n.tema = k.idt AND n.{$published}) AND k.jazyk IN (" . implode(',', array_fill(0, count($languages), '?')) . ')', [$now, ...$languages]) as $r) {
+                $xml[] = $url('novinky/kategorie/' . $r['seo_link'], null, '0.4', $r['jazyk']);
+            }
+            foreach ($db->all("SELECT seo_link, jazyk, canonical_url, COALESCE(zmeneno, datum) AS zmena FROM {novinky} WHERE {$published} AND noindex = 0{$inLanguages} ORDER BY datum DESC LIMIT 45000", [$now, ...$languages]) as $r) {
+                $xml[] = $entry($url('novinky/' . $r['seo_link'], $r['zmena'], '0.5', $r['jazyk']), (string) $r['canonical_url']);
             }
         }
+        // 4.1.7: the pages of collection items take what is left of the file, the newest first – there used to be 5,000 of them, the oldest
+        $xml = array_filter($xml, fn (?string $line): bool => $line !== null);
+        $room = max(0, self::SITEMAP_LIMIT - count($xml));
+        foreach ($db->all('SELECT k.seo_link AS kolekce, p.seo_link, p.jazyk, p.canonical_url, COALESCE(p.zmeneno, p.datum) AS zmena FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.detail = 1 AND p.zobrazit = 1 AND p.noindex = 0 AND p.smazano IS NULL AND p.jazyk IN (' . implode(',', array_fill(0, count($languages), '?')) . ') ORDER BY p.idp DESC LIMIT ' . $room, $languages) as $r) {
+            $xml[] = $entry($url($r['kolekce'] . '/' . $r['seo_link'], $r['zmena'], '0.5', $r['jazyk']), (string) $r['canonical_url']);
+        }
+        $xml = array_slice(array_filter($xml, fn (?string $line): bool => $line !== null), 0, self::SITEMAP_LIMIT);
 
         return '<?xml version="1.0" encoding="utf-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n" . implode("\n", $xml) . "\n</urlset>\n";
     }
