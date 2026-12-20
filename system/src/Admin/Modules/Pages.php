@@ -544,7 +544,12 @@ final class Pages extends Module
             return \Kaleta\Core\Response::redirect($this->url('builder', ['id' => $id]));
         }
 
-        return $this->back($data['show_on_publish'] ? 'Page saved. It stays hidden until it has content – add text or publish it in the builder, and it goes on the site.' : 'Page saved.');
+        return $this->back(match (true) { // 4.1.7: what was saved – a hidden page is not taken for a published one
+            (bool) $data['show_on_publish'] => 'Page saved. It stays hidden until it has content – add text or publish it in the builder, and it goes on the site.',
+            $data['zverejnit_od'] !== null => t('Saved. It will appear on the site on %s.', format_date($data['zverejnit_od'], true)),
+            !$data['zobrazit'] => 'Page saved as hidden – visitors do not see it yet.',
+            default => 'Page saved.',
+        });
     }
 
     /**

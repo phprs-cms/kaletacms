@@ -327,7 +327,12 @@ final class News extends Module
             (new \Kaleta\Front\Seo($this->app))->indexNow($this->app->newsItemUrl($data['seo_link'], $data['jazyk']));
         }
 
-        $message = $auth->canPublish() ? 'News item saved.' : 'News item saved. It will appear on the site once an editor publishes it.';
+        $message = match (true) { // 4.1.7: what was saved – a draft is not taken for a published news item
+            !$auth->canPublish() => 'News item saved. It will appear on the site once an editor publishes it.',
+            !$data['visible'] => 'Saved as a draft – visitors do not see it yet.',
+            strtotime($data['datum']) > time() => t('Saved. It will appear on the site on %s.', format_date($data['datum'], true)),
+            default => 'News item saved.',
+        };
 
         return $r->post('po_ulozeni') === 'zustat' ? $this->back($message, 'edit', ['id' => $id]) : $this->back($message);
     }
