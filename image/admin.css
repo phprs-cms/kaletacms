@@ -677,6 +677,16 @@ table.vypis td a {
 	table.vypis-karty td.akce-radek:nth-child(2)::before { display: none; }
 	table.vypis-karty tr.nevydany td:first-child { box-shadow: none; }
 	table.vypis-karty tr.nevydany { box-shadow: inset 3px 0 0 var(--varovani); }
+	/* 4.1.7: the enquiries – no column of labels, so that more of them fit on one screen; the text in two lines, the tick in the corner */
+	table.vypis-karty.vypis-husty td { min-height: 0; padding: 1px 14px; }
+	table.vypis-karty.vypis-husty td::before { display: none; }
+	table.vypis-karty.vypis-husty tr { position: relative; padding: 8px 0; }
+	table.vypis-karty.vypis-husty tr > :first-child { padding-right: 48px; font-size: 13px; font-weight: 400; }
+	table.vypis-karty.vypis-husty td[data-enquiry-name] { font-size: 15px; font-weight: 600; }
+	table.vypis-karty.vypis-husty td[data-enquiry-name] :is(br, small) { display: none; } /* the beginning of the text or the topic – both are in the next lines */
+	table.vypis-karty.vypis-husty td[data-enquiry-text] > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+	table.vypis-karty.vypis-husty td.stred { position: absolute; top: 0; right: 0; padding: 0; }
+	table.vypis-karty.vypis-husty td.stred input { margin: 14px; }
 	/* 4.1.0: the totals of a pre-order (a footer with one label and one amount per row) have no column labels – one line per row, the label left and the amount right */
 	table.vypis-karty.vypis-soucty tfoot { display: block; }
 	table.vypis-karty.vypis-soucty tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }

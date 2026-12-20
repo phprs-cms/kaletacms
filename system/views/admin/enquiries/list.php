@@ -30,11 +30,12 @@ $stageKinds = array_column($stages, 'kind', 'key');
 $pageCount = (int) ceil($total / $perPage);
 // a ticked consent is stored as "yes" in the site language – the preview says what it is (3.11, UX310-25)
 $yes = Kaleta\Core\Language::runWith(Kaleta\Core\Language::defaults($app->settings()), fn (): string => t('yes'));
-$preview = function (string $data) use ($yes): string {
+// 4.1.7: $shown = the name and the e-mail, which the row shows in its other columns
+$preview = function (string $data, array $shown) use ($yes): string {
     $items = json_decode($data, true) ?: [];
 
     // the whole text: the list shows 140 characters of it around the searched word (mark_snippet, 3.52 A8)
-    return implode(' · ', array_filter(array_map(fn (array $d): string => (string) $d[1] === $yes ? t('Consent: yes') : (string) $d[1], $items), fn (string $v): bool => $v !== '' && mb_strlen($v) > 1));
+    return implode(' · ', array_filter(array_map(fn (array $d): string => (string) $d[1] === $yes ? t('Consent: yes') : (string) $d[1], $items), fn (string $v): bool => mb_strlen($v) > 1 && !in_array(trim($v), $shown, true)));
 };
 ?>
 <nav class="zalozky" aria-label="<?= e(t('Enquiry status')) ?>">
@@ -64,7 +65,7 @@ $preview = function (string $data) use ($yes): string {
 <form method="post" action="<?= e($module->url('bulk')) ?>">
 <?= $csrf ?>
 <div class="tab-obal">
-<table class="vypis">
+<table class="vypis vypis-husty">
 <thead><tr><th scope="col"><?= e(t('Date')) ?></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Form')) ?></th><th scope="col"><?= e(t('Content')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="stred"><?= e(t('Select')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($enquiries as $p): ?>
@@ -73,8 +74,8 @@ $preview = function (string $data) use ($yes): string {
 	<?php /* 3.32 (U27): who wrote it and what about – the form's topic stays in the next column */ $who = Kaleta\Core\RecordTitle::enquiryWho($p); $what = Kaleta\Core\RecordTitle::enquiryWhat($p); ?>
 	<td data-enquiry-name><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= $who !== '' ? '<bdi>' . mark_words($who, $search) . '</bdi>' : '<span class="napoveda">' . e(t('(no name)')) . '</span>' ?></a><?= $what !== '' ? '<br><small>' . bdi($what) . '</small>' : '' ?></td>
 	<td><?= bdi($p['formular']) ?><?= ($p['tema'] ?? '') !== '' ? '<br><small>' . e(t('Topic')) . ': ' . (Kaleta\Front\Forms::isSafePage((string) $p['stranka']) ? '<a href="' . e($p['stranka']) . '" target="_blank" rel="noopener">' . bdi($p['tema']) . '</a>' : bdi($p['tema'])) . '</small>' : '' ?><?= $p['email'] !== '' ? '<br><small><bdi>' . mark_words((string) $p['email'], $search) . '</bdi></small>' : '' ?><?= $p['kategorie'] !== '' ? '<br><span class="stitek">' . e(t(Kaleta\Core\Triage::CATEGORIES[$p['kategorie']] ?? $p['kategorie'])) . '</span>' : '' ?><?= (int) $p['priorita'] === 3 ? ' <span class="stitek stitek-koncept">' . e(t('urgent')) . '</span>' : '' ?></td>
-	<?php $text = $preview((string) $p['data']); /* 3.32: no empty link when the form carried no text (axe link-name) */ ?>
-	<td><?= $text !== '' ? '<a href="' . e($module->url('detail', ['id' => $p['idp']])) . '"><bdi>' . mark_snippet($text, $search) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>
+	<?php $text = $preview((string) $p['data'], [$who, trim((string) $p['email'])]); /* 3.32: no empty link when the form carried no text (axe link-name) */ ?>
+	<td data-enquiry-text><?= $text !== '' ? '<a href="' . e($module->url('detail', ['id' => $p['idp']])) . '"><bdi>' . mark_snippet($text, $search) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>
 	<td><span class="stitek<?= (int) $p['stav'] === 0 ? ' stitek-koncept' : ((int) $p['stav'] === 2 ? ' stitek-vydano' : '') ?>"><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span><?= Kaleta\Core\EnquiryWaiting::waits($p) ? ' <span class="stitek" data-enquiry-waiting>' . e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) . '</span>' : '' /* 3.55 */ ?><?= $p['prirazeno'] && isset($users[(int) $p['prirazeno']]) ? '<br><small>' . e($users[(int) $p['prirazeno']]) . '</small>' : '' ?><?php if (isset($deals[(int) $p['idp']])): $deal = $deals[(int) $p['idp']]; $dealKind = $stageKinds[$deal['stage']] ?? 'open'; /* 3.31 */ ?><br><a class="stitek obchod-odznak<?= $dealKind === 'won' ? ' stitek-vydano' : ($dealKind === 'lost' ? ' stitek-chyba' : '') ?>" href="<?= e($app->url(Kaleta\Core\Deals::adminPath($deal['id']))) ?>" data-enquiry-deal="<?= (int) $deal['id'] ?>"><?= e(t('Deal: %s', $stageLabels[$deal['stage']] ?? $deal['stage'])) ?></a><?php endif ?></td>
 	<td class="stred"><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" aria-label="<?= e(t('Select')) ?>: #<?= (int) $p['idp'] ?>"></td>
 </tr>
