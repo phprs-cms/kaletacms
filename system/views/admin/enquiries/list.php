@@ -85,7 +85,7 @@ $preview = function (string $data, array $shown) use ($yes): string {
 </div>
 <p class="media-hromadne"><?= e(t('With selected:')) ?>
 	<button class="tl" type="submit" name="provest" value="vyridit"><?= e(t('Mark as resolved')) ?></button>
-	<button class="navigace nebezpecne" type="submit" name="provest" value="smazat" data-potvrdit="<?= e(t('Delete the selected enquiries including attachments? This cannot be undone.')) ?>"><?= e(t('Delete')) ?></button></p>
+	<button class="navigace nebezpecne" type="submit" name="provest" value="smazat" data-potvrdit="<?= e(t('Delete the selected enquiries including attachments? This cannot be undone.')) ?>" data-needs-selection><?= e(t('Delete')) ?></button></p>
 </form>
 <?= $app->view->render('admin/paging', ['module' => $module, 'query' => ['status' => $filter, 'category' => $kind, 'search' => $search], 'page' => $pageNumber, 'pages' => $pageCount]) ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url('csv')) ?>"><?= e(t('Download all enquiries (CSV)')) ?></a></p>

@@ -543,6 +543,9 @@ final class Media extends Module
             return $this->back();
         }
         $backTo = $this->request->post('zpet') === 'cleanup' ? 'cleanup' : '';
+        if ($this->request->postList('oznacene') === []) {
+            return $this->nothingSelected($backTo);
+        }
         $move = $this->request->post('provest') === 'presun';
         $target = $this->request->postInt('do_sekce') ?: null;
         $count = 0;

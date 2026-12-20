@@ -60,6 +60,9 @@
 		var form = e.target, button = e.submitter;
 		var text = (button && button.getAttribute('data-potvrdit')) || form.getAttribute('data-potvrdit');
 		if (!text || form.potvrzeno) { return; }
+		// 4.1.7: an action on the selected rows with nothing ticked needs no confirmation – the server says that nothing is selected
+		if (((button && button.hasAttribute('data-needs-selection')) || form.hasAttribute('data-needs-selection'))
+			&& !Array.prototype.some.call(form.elements, function (p) { return p.type === 'checkbox' && p.checked && (p.name === 'oznacene[]' || p.name === 'smaz[]'); })) { return; }
 		e.preventDefault();
 		if (!confirmDialog) {
 			confirmDialog = document.createElement('dialog');

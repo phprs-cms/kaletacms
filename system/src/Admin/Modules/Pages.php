@@ -245,6 +245,10 @@ final class Pages extends Module
         if (!in_array($action, ['zobrazit', 'skryt', 'jazyk', 'kos', self::REBUILT], true)) {
             return $this->back('Unknown action.', '', [], 'chyba');
         }
+        $ids = array_unique(array_map(intval(...), $this->request->postList('oznacene')));
+        if ($ids === []) {
+            return $this->nothingSelected();
+        }
         $auth = $this->app->auth();
         $home = $this->app->settings()->int('home_page');
         $language = \Kaleta\Core\Language::column($this->app->settings(), $this->request->post('jazyk'));
@@ -252,7 +256,7 @@ final class Pages extends Module
         $skipped = 0;
         $locked = 0; // 3.50.1 review: pages with a job application form, taken off the site only by someone with Applications
         $clashes = 0; // 3.9: with slugs per language a page cannot move where another page of that version has its slug
-        foreach (array_unique(array_map(intval(...), $this->request->postList('oznacene'))) as $id) {
+        foreach ($ids as $id) {
             $page = $this->loadPage($id);
             // authors may only touch hidden pages and never publish; the home page stays visible and out of the trash
             if ($page === null || (!$auth->canPublish() && ($page['zobrazit'] || $action === 'zobrazit')) || ($id === $home && in_array($action, ['skryt', 'kos'], true))) {

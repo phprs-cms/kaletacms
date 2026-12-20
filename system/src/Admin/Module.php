@@ -346,4 +346,14 @@ abstract class Module
 
         return Response::redirect($this->url($action, $params));
     }
+
+    /**
+     * 4.1.7: the answer to an action on the selected rows when nothing is ticked – instead of "…: 0.".
+     *
+     * @param array<string, mixed> $params
+     */
+    protected function nothingSelected(string $action = '', array $params = []): Response
+    {
+        return $this->back('Nothing is selected. Tick the box of at least one item first.', $action, $params, 'chyba');
+    }
 }

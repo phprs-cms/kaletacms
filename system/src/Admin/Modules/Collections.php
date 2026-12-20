@@ -497,6 +497,10 @@ final class Collections extends Module
         if (Notices::isNotices($k) && $action !== 'zobrazit') {
             return $this->back(t($action === 'kos' ? Notices::REFUSAL_DELETE : Notices::REFUSAL_HIDE), 'items', ['id' => $idk], 'chyba');
         }
+        $ids = array_unique(array_map(intval(...), $this->request->postList('oznacene')));
+        if ($ids === []) {
+            return $this->nothingSelected('items', ['id' => $idk]);
+        }
         $language = Language::column($this->app->settings(), $this->request->post('jazyk'));
         $done = 0;
         $skipped = 0;
@@ -505,7 +509,7 @@ final class Collections extends Module
         if (!$mayPublish && $action === 'zobrazit') {
             return $this->back(self::LIVE_ITEM_REFUSAL, 'items', ['id' => $idk], 'chyba'); // 3.35 (N107)
         }
-        foreach (array_unique(array_map(intval(...), $this->request->postList('oznacene'))) as $idp) {
+        foreach ($ids as $idp) {
             $p = $this->db->one('SELECT idp, nazev, seo_link, jazyk, zobrazit, zverejnit_od FROM {kolekce_polozky} WHERE idp = ? AND idk = ? AND smazano IS NULL', [$idp, $idk]);
             // the address is unique within a language: an item whose address the target language already has stays where it is;
             // 3.35 (N107): without the permission to publish only hidden items are touched

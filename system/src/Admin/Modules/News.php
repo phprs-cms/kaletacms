@@ -148,6 +148,11 @@ final class News extends Module
         if (!in_array($action, ['vydat', 'koncept', 'kategorie', 'kos'], true)) {
             return $this->back('Unknown action.', '', [], 'chyba');
         }
+        // the list's checkboxes are the ones of "Delete selected" (smaz[]); oznacene[] is what the other lists send
+        $ids = array_unique(array_map(intval(...), [...$this->request->postList('smaz'), ...$this->request->postList('oznacene')]));
+        if ($ids === []) {
+            return $this->nothingSelected();
+        }
         $auth = $this->app->auth();
         $category = $action === 'kategorie' ? $this->db->one('SELECT idt, jazyk FROM {kategorie} WHERE idt = ?', [$this->request->postInt('kategorie')]) : null;
         if ($action === 'kategorie' && $category === null) {
@@ -156,8 +161,7 @@ final class News extends Module
         $done = 0;
         $skipped = 0;
         $clashes = 0; // 3.9: with slugs per language a news item cannot move where another one of that version has its slug
-        // the list's checkboxes are the ones of "Delete selected" (smaz[]); oznacene[] is what the other lists send
-        foreach (array_unique(array_map(intval(...), [...$this->request->postList('smaz'), ...$this->request->postList('oznacene')])) as $id) {
+        foreach ($ids as $id) {
             $newsItem = $this->load($id);
             if ($newsItem === null || (!$auth->canPublish() && ($newsItem['visible'] || $action === 'vydat'))) {
                 $skipped++;
@@ -657,6 +661,9 @@ final class News extends Module
         if (!$this->request->isPost()) {
             return $this->back();
         }
+        if ($this->request->postList('smaz') === []) {
+            return $this->nothingSelected();
+        }
         $moved = 0;
         foreach ($this->request->postList('smaz') as $id) {
             $newsItem = $this->load((int) $id);
@@ -677,6 +684,9 @@ final class News extends Module
         if (!$this->request->isPost()) {
             return $this->back();
         }
+        if ($this->request->postList('smaz') === []) {
+            return $this->nothingSelected('', ['status' => 'kos']);
+        }
         $restored = 0;
         foreach ($this->request->postList('smaz') as $id) {
             $newsItem = $this->load((int) $id, true);
@@ -695,6 +705,9 @@ final class News extends Module
     {
         if (!$this->request->isPost() || !$this->app->auth()->canPublish()) {
             return $this->back();
+        }
+        if ($this->request->postList('smaz') === []) {
+            return $this->nothingSelected('', ['status' => 'kos']);
         }
         $deleted = 0;
         foreach ($this->request->postList('smaz') as $id) {

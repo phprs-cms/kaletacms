@@ -77,7 +77,7 @@ $deletable = 0;
 <?php endif ?>
 
 <?php if ($deletable > 0): ?>
-<form id="smazani" class="media-hromadne" method="post" action="<?= e($module->url('bulk')) ?>" data-potvrdit="<?= e(t('Delete the selected files for good? Media has no trash. Files the site still uses are skipped.')) ?>">
+<form id="smazani" class="media-hromadne" method="post" action="<?= e($module->url('bulk')) ?>" data-potvrdit="<?= e(t('Delete the selected files for good? Media has no trash. Files the site still uses are skipped.')) ?>" data-needs-selection>
 	<?= $csrf ?>
 	<input type="hidden" name="provest" value="smaz">
 	<input type="hidden" name="zpet" value="cleanup">

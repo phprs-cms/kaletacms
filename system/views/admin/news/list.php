@@ -99,7 +99,7 @@ $trash = $filter['status'] === 'kos';
 	<?= e(t('With selected:')) ?>
 	<input class="tl" type="submit" value="<?= e(t('Restore')) ?>">
 <?php if ($app->auth()->canPublish()): ?>
-	<button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_permanently')) ?>" data-potvrdit="<?= e(t('Delete the selected news items permanently? This cannot be undone.')) ?>"><?= e(t('Delete permanently')) ?></button>
+	<button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('delete_permanently')) ?>" data-potvrdit="<?= e(t('Delete the selected news items permanently? This cannot be undone.')) ?>" data-needs-selection><?= e(t('Delete permanently')) ?></button>
 <?php endif ?>
 </p>
 </form>
@@ -149,7 +149,7 @@ $trash = $filter['status'] === 'kos';
 		<option value="<?= (int) $t['idt'] ?>"><?= e($t['nazev']) ?><?= $t['jazyk'] !== '' ? ' (' . e(strtoupper($t['jazyk'])) . ')' : '' ?></option>
 <?php endforeach ?>
 	</select>
-	<button class="navigace" type="submit" formaction="<?= e($module->url('bulk')) ?>" data-potvrdit="<?= e(t('Apply the action to the selected items?')) ?>"><?= e(t('Apply')) ?></button>
+	<button class="navigace" type="submit" formaction="<?= e($module->url('bulk')) ?>" data-potvrdit="<?= e(t('Apply the action to the selected items?')) ?>" data-needs-selection><?= e(t('Apply')) ?></button>
 	<button class="navigace nebezpecne" type="submit"><?= e(t('Delete selected')) ?></button>
 </p>
 </form>

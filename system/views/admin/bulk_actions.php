@@ -12,7 +12,7 @@
  */
 use Kaleta\Core\Language;
 ?>
-<form id="hromadne" class="hromadne" method="post" action="<?= e($action) ?>" data-potvrdit="<?= e(t('Apply the action to the selected items?')) ?>">
+<form id="hromadne" class="hromadne" method="post" action="<?= e($action) ?>" data-potvrdit="<?= e(t('Apply the action to the selected items?')) ?>" data-needs-selection>
 	<?= $csrf ?>
 <?php foreach ($hidden ?? [] as $name => $value): ?>
 	<input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>">
