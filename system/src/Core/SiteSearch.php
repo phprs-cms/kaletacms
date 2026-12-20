@@ -324,6 +324,7 @@ final class SiteSearch
      */
     public static function snippet(string $plain, array $words): array
     {
+        $plain = mb_strcut($plain, 0, SearchIndex::MAX_BYTES, 'UTF-8'); // 4.1.8: the index holds no more, and every word costs memory here
         // words of letters, digits and marks; a Chinese or Japanese character is a word of its own (no spaces there)
         $cjk = '\p{Han}\p{Hiragana}\p{Katakana}';
         if (preg_match_all('/[' . $cjk . ']|(?:(?![' . $cjk . '])[\p{L}\p{N}\p{M}])+/u', $plain, $tokens, PREG_OFFSET_CAPTURE) === 0 || $tokens[0] === []) {
