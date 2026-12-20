@@ -1396,7 +1396,7 @@
 	let draftBy = null;
 	function redrawBar() {
 		// the bar is rebuilt only when what it shows changes – re-rendering under the cursor would "swallow" a click in progress
-		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0, state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept].join();
+		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0, state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
 		updateDeviceDots();
 		if (look === barLook && tabList.childElementCount) { return; }
 		barLook = look;
@@ -1410,7 +1410,11 @@
 			el('div', { class: 'st-nazev' }, el('h1', {}, D.stranka.titulek), el('div', { class: 'st-cip-radek' }, D.stranka.poPublikovani && !D.stranka.zobrazena
 				? el('small', { class: 'st-cip st-skryta', title: T('Hidden until you publish – then it goes on the site') }, T('Hidden until published'))
 				: el('small', { class: 'st-cip' + (state.zmeny ? ' st-cip-koncept' : ''), title: state.zmeny ? T('draft in progress – visitors see the published version') + (D.stranka.koncept ? ' · ' + D.stranka.koncept : '') : T('no changes against the live site') },
-					state.zmeny ? T('Unpublished draft') : T('Live')), draftBy))),
+					state.zmeny ? T('Unpublished draft') : T('Live')),
+				// 4.1.7: the canvas is drawn with the draft look, visitors still have the published one
+				D.vzhled.koncept ? el('a', { class: 'st-cip st-cip-koncept', href: D.vzhled.adresa, target: '_blank', rel: 'noopener', 'data-draft-look': '',
+					title: T('The canvas shows the unpublished look (colours, fonts). Visitors see it after you publish the look in Site appearance.') }, T('Draft look')) : null,
+				draftBy))),
 			el('div', { class: 'st-skupina', role: 'group', 'aria-label': T('Zařízení') }, bpTl),
 			el('select', { class: 'st-lupa', 'aria-label': T('Preview size'), title: T('Preview size'), onchange: (e) => { state.lupa = e.target.value; previewSize(preview); } },
 				[['', T('Fit')], ['1920', T('Wide monitor (1920 px)')], ['100', '100 %'], ['75', '75 %'], ['50', '50 %']].map(([k, n]) => el('option', { value: k, selected: state.lupa === k }, n))),
@@ -1426,6 +1430,11 @@
 				title: D.stranka.smiPublikovat === false ? T('Only an editor or administrator can publish. Your changes stay saved as a draft.')
 					: (!state.zmeny && D.stranka.publikovana ? T('Nothing to publish – all changes are live') : null), onclick: publishAfterCheck }, T('Publish')),
 		].filter(Boolean));
+	}
+
+	/** Whether the canvas shows the draft look – the server says it with every answer that can change it (4.1.7). */
+	function noteLook(j) {
+		if (typeof j.vzhledKoncept === 'boolean') { D.vzhled.koncept = j.vzhledKoncept; redrawBar(); }
 	}
 
 	/** Versions, Share and Comments in the "⋯" menu of the top bar (3.6); the button shows the number of open comments. */
@@ -1606,7 +1615,9 @@
 			state.zmeny = rejectInvalid();
 			D.stranka.publikovana = true;
 			if (typeof j.zobrazena === 'boolean') { D.stranka.zobrazena = j.zobrazena; } // a page that waited for its first publish is on the site now (3.5)
-			setState(D.stranka.zobrazena ? T('Published – changes are live') : T('Published (the page is still hidden – make it public in the page settings)'));
+			noteLook(j);
+			setState(!D.stranka.zobrazena ? T('Published (the page is still hidden – make it public in the page settings)') : (!D.vzhled.koncept ? T('Published – changes are live')
+				: (D.vzhled.smiPublikovat ? T('Published. The look you see here is still a draft – publish it in Site appearance.') : T('Published. The look you see here is still a draft – an administrator publishes it.'))));
 			redrawBar();
 		});
 	}
@@ -3052,16 +3063,17 @@
 			if (!j.ok) { setState(j.chyba, true); return; }
 			D.tridy = j.tridy;
 			record.verze = (j.tridy[name] || {}).verze;
-			setState(j.chyby ? T('Class saved with a warning') : T('Class saved – it applies on all pages'), !!j.chyby);
+			noteLook(j);
+			setState(j.chyby ? T('Class saved with a warning') : (D.vzhled.koncept ? T('Class saved to the draft look') : T('Class saved – it applies on all pages')), !!j.chyby);
 			refreshPreview();
 		});
 		const panel = el('div', { class: 'st-panel' });
 		right.replaceChildren(el('div', { class: 'st-hlava-prvku' }, el('strong', {}, T('Class') + ' .' + name),
 			el('div', { class: 'st-akce' }, el('button', { type: 'button', title: T('Back to element'), onclick: () => { state.trida = null; redrawRight(); } }, icon('zavrit')))), panel);
-		panel.append(el('p', { style: 'margin:0 0 10px;font-size:12px;color:var(--text-slaby)' }, T('Class changes apply to all elements with this class across the site – immediately after saving, without publishing.')));
+		panel.append(el('p', { style: 'margin:0 0 10px;font-size:12px;color:var(--text-slaby)' }, T('Class changes apply to all elements with this class across the site. Visitors see them after you publish the look in Site appearance.')));
 		if (!D.adresy.smazSekci) {
 			// shared classes are edited only by an administrator (the server enforces it too)
-			panel.append(el('p', { class: 'st-prazdno', style: 'text-align:left;padding:0' }, T('Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.')));
+			panel.append(el('p', { class: 'st-prazdno', style: 'text-align:left;padding:0' }, T('Only an administrator edits a shared class – a change applies to the whole website. Set the look of a single element in its style.')));
 			return;
 		}
 		stylePanel(panel, record, 'trida:' + name, saveClass);
@@ -3094,7 +3106,7 @@
 		if (!D.adresy.smazSekci) { return; }
 		panel.append(el('button', { type: 'button', class: 'st-tl', onclick: () => confirmAction(T('Delete class .') + name + T('? Elements keep it in the structure, but it will lose its look.'), T('Smazat')).then((yes) => {
 				if (!yes) { return; }
-				query(D.adresy.trida, { name, smazat: '1', verze: record.verze || '' }).then((j) => { if (!j.ok) { setState(j.chyba, true); if (j.konflikt) { D.tridy = j.tridy; redrawRight(); } return; } D.tridy = j.tridy; state.trida = null; redrawRight(); refreshPreview(); });
+				query(D.adresy.trida, { name, smazat: '1', verze: record.verze || '' }).then((j) => { if (!j.ok) { setState(j.chyba, true); if (j.konflikt) { D.tridy = j.tridy; redrawRight(); } return; } D.tridy = j.tridy; noteLook(j); state.trida = null; redrawRight(); refreshPreview(); });
 			}) }, T('Delete class')));
 	}
 

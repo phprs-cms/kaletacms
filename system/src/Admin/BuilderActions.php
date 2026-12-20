@@ -101,6 +101,7 @@ trait BuilderActions
                 'poPublikovani' => (bool) ($e['poPublikovani'] ?? false), // a new page waits hidden for its first publish (3.5)
                 'koncept' => $e['koncept'] ?? null, // 3.24 (N-U6): "Draft by Jana, 21:05" – pages only, null = no draft or nobody known
                 'nadpisy' => (bool) ($e['nadpisy'] ?? false)], // check before publishing: the page should have one h1 and not skip levels
+            'vzhled' => ['koncept' => $this->showsDraftLook(), 'adresa' => $app->url('admin.php?module=appearance'), 'smiPublikovat' => $app->auth()->isAdmin()], // 4.1.7
             'stavba' => Build::fromJson($target['koncept'] ?? $target['stavba']),
             // sample content from a starter site or a template (3.11, UX310-1) – the pre-publish check lists it
             'vzory' => \Kaleta\Builder\SampleContent::findings(Build::fromJson($target['koncept'] ?? $target['stavba']) ?? ['deti' => []]),
@@ -148,6 +149,12 @@ trait BuilderActions
         ];
 
         return Response::html($app->view->render('admin/pages/builder', ['app' => $app, 'data' => $data, 'title' => $target['titulek']]));
+    }
+
+    /** 4.1.7: the canvas shows the unpublished look (Core\Look) – the bar says so; with every answer that can change it. */
+    private function showsDraftLook(): bool
+    {
+        return $this->app->auth()->hasAppearanceArea() && \Kaleta\Core\Look::hasDraft($this->app->settings());
     }
 
     /**
@@ -328,7 +335,7 @@ trait BuilderActions
         $published = $this->loadBuildTarget();
 
         // whether the target is on the site now: a page that waited for its first publish is shown by it (3.5)
-        return Response::json(['ok' => true, 'zobrazena' => $published !== null && (bool) $this->describeTarget($published)['zobrazena']]);
+        return Response::json(['ok' => true, 'zobrazena' => $published !== null && (bool) $this->describeTarget($published)['zobrazena'], 'vzhledKoncept' => $this->showsDraftLook()]);
     }
 
     /** Publishes the draft and writes the change log; returns why it was refused (Publisher::guard), null = published. */
@@ -572,7 +579,7 @@ trait BuilderActions
         if (!$this->app->auth()->isAdmin()) {
             // a shared class changes the look of all pages (through the draft look) – so only the administrator edits,
             // renames and deletes it
-            return Response::json(['ok' => false, 'chyba' => t('Only an administrator edits a shared class – a change applies to the whole website at once. Set the look of a single element in its style.')], 403);
+            return Response::json(['ok' => false, 'chyba' => t('Only an administrator edits a shared class – a change applies to the whole website. Set the look of a single element in its style.')], 403);
         }
         if (($new = $this->request->post('novy_nazev')) !== '') {
             // renaming: the class row and all builds that use it (pages, site parts, collection and category templates, pop-ups, components, my sections)
@@ -615,11 +622,11 @@ trait BuilderActions
             $css = Style::customCss($this->request->post('css'), $discarded);
             \Kaleta\Core\Look::setClass($this->app->settings(), $name, ['styl' => $style, 'css' => $css]);
             if ($errors !== [] || $discarded !== []) {
-                return Response::json(['ok' => true, 'koncept' => true, 'tridy' => $this->loadBuilderClasses(), 'chyby' => self::builderNotes($errors) + array_map(fn (string $d): string => t('Declaration not allowed: %s', $d), $discarded)]);
+                return Response::json(['ok' => true, 'koncept' => true, 'vzhledKoncept' => $this->showsDraftLook(), 'tridy' => $this->loadBuilderClasses(), 'chyby' => self::builderNotes($errors) + array_map(fn (string $d): string => t('Declaration not allowed: %s', $d), $discarded)]);
             }
         }
 
-        return Response::json(['ok' => true, 'koncept' => true, 'tridy' => $this->loadBuilderClasses()]);
+        return Response::json(['ok' => true, 'koncept' => true, 'vzhledKoncept' => $this->showsDraftLook(), 'tridy' => $this->loadBuilderClasses()]);
     }
 
     /** Tables with builds: table => [all columns of the primary key (4.1.6: a site part is type + language + variant), columns with the build JSON]. */
