@@ -259,7 +259,7 @@ final class News extends Module
             'autor' => $r->postInt('autor'),
             'datum' => self::parseFormDate($r->post('datum')) ?? date('Y-m-d H:i:s'),
             'visible' => (int) ($r->post('stav') === 'vydany' && $auth->canPublish()),
-            't_slova' => $r->post('t_slova'),
+            't_slova' => mb_substr($r->post('t_slova'), 0, 500),
             'seo_titulek' => mb_substr($r->post('seo_titulek'), 0, 255),
             'seo_popis' => mb_substr($r->post('seo_popis'), 0, 320),
             'noindex' => (int) $r->postBool('noindex'),
@@ -566,8 +566,9 @@ final class News extends Module
         $data = array_intersect_key($newsItem, array_flip(['obrazek', 'autor', 'noindex'])) + [
             'tema' => (int) $category, 'jazyk' => $language, 'preklad_z' => $newsItem['idc'], 'visible' => 0, 'datum' => date('Y-m-d H:i:s'),
         ];
+        $limits = ['titulek' => 255, 'seo_titulek' => 255, 'seo_popis' => 320, 't_slova' => 500]; // 4.1.6: what the columns hold – a translation is often longer
         foreach ($translation as $field => $value) {
-            $data[$field] = $field === 'titulek' ? mb_substr($value, 0, 255) : $value;
+            $data[$field] = isset($limits[$field]) ? mb_substr($value, 0, $limits[$field]) : $value;
         }
         $data['seo_link'] = $this->findFreeSlug(slugify($data['titulek'], 100), 0, $language);
         $id = $this->db->insert('novinky', $data);
