@@ -35,7 +35,13 @@ $readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::
 <div class="radek<?= $field['typ'] === 'html' ? ' pres-celou' : '' ?>">
 	<label for="<?= e($id) ?>"><?= e($field['popisek']) ?></label>
 	<div><?= match ($field['typ']) {
-        'radky' => '<textarea class="textbox nizky" id="' . e($id) . '" name="' . e($displayName) . '" rows="4"' . $contentDir . '>' . e($h) . '</textarea>',
+        // 4.1.7: parameters and variants are one per line – an <input> drops the line breaks, so a save merged them into one line
+        'radky', 'parametry', 'varianty' => '<textarea class="textbox nizky" id="' . e($id) . '" name="' . e($displayName) . '" rows="4"' . $contentDir . '>' . e($h) . '</textarea>'
+            . match ($field['typ']) {
+                'parametry' => ' <span class="napoveda">' . e(t('One per line – name: value, e.g. Height: 75 cm')) . '</span>',
+                'varianty' => ' <span class="napoveda">' . e(t('One per line – name | code | price; the code and the price may be left out')) . '</span>',
+                default => '',
+            },
         'html' => '<textarea class="textbox" id="' . e($id) . '" name="' . e($displayName) . '" rows="10" data-editor' . $contentDir . '>' . e($h) . '</textarea>',
         'obrazek' => '<input class="textpole siroke" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" maxlength="500" data-obrazek>',
         'odkaz' => '<input class="textpole siroke" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" maxlength="500" placeholder="' . e(t('https://… or /page')) . '">',
