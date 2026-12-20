@@ -100,7 +100,7 @@ $canPublish = $app->auth()->canPublish();
 <?php if ($o['nahl_poloha'] === ''): ?>
 		<a class="galerie-soubor" href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('Open file %s', $fileName)) ?>"><span><?= e(strtoupper(pathinfo($o['obr_poloha'], PATHINFO_EXTENSION))) ?></span></a>
 <?php else: ?>
-		<a href="<?= e($app->url($o['obr_poloha'])) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('Open file %s', $o['nazev'] !== '' ? $o['nazev'] : $fileName)) ?>"><img src="<?= e($app->url($o['nahl_poloha'])) ?>" alt="<?= e($o['nazev']) ?>" loading="lazy" width="<?= (int) $o['nahl_width'] ?>" height="<?= (int) $o['nahl_height'] ?>"></a>
+		<a href="<?= e(Kaleta\Admin\Modules\Media::freshUrl($app, (string) $o['obr_poloha'])) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('Open file %s', $o['nazev'] !== '' ? $o['nazev'] : $fileName)) ?>"><img src="<?= e(Kaleta\Admin\Modules\Media::freshUrl($app, (string) $o['nahl_poloha'])) ?>" alt="<?= e($o['nazev']) ?>" loading="lazy" width="<?= (int) $o['nahl_width'] ?>" height="<?= (int) $o['nahl_height'] ?>"></a>
 <?php endif ?>
 		<figcaption>
 			<strong<?= $o['nazev'] !== '' ? '' : ' class="galerie-nazev-souboru"' ?> title="<?= e($o['nazev'] !== '' ? $o['nazev'] : $fileName) ?>"><?= mark_words($o['nazev'] !== '' ? (string) $o['nazev'] : $fileName, $filter['search']) ?></strong>
@@ -152,7 +152,7 @@ $canPublish = $app->auth()->canPublish();
 	<div class="radek"><label for="autor"><?= e(t('Image credit')) ?></label><div><input class="textpole siroke" type="text" id="autor" name="autor" value="<?= e($o['autor'] ?? '') ?>" maxlength="120"><span class="napoveda"><?= e(t('Shown under a news item\'s main photo unless it has its own photo credit.')) ?></span></div></div>
 <?php if ($o['nahl_poloha'] !== '' && !str_ends_with($o['obr_poloha'], '.svg')): [$ox, $oy] = array_map('intval', explode(' ', str_replace('%', '', $o['ohnisko'] ?: '50% 50%'))) + [1 => 50]; ?>
 	<div class="radek"><span class="popisek"><?= e(t('Crop focal point')) ?></span><div>
-		<div class="ohnisko" data-ohnisko><img src="<?= e($app->url($o['nahl_poloha'])) ?>" alt=""><span class="ohnisko-bod" style="left:<?= $ox ?>%;top:<?= $oy ?>%"></span></div>
+		<div class="ohnisko" data-ohnisko><img src="<?= e(Kaleta\Admin\Modules\Media::freshUrl($app, (string) $o['nahl_poloha'])) ?>" alt=""><span class="ohnisko-bod" style="left:<?= $ox ?>%;top:<?= $oy ?>%"></span></div>
 		<label><?= e(t('Horizontal')) ?> <input class="textpole" type="number" name="ohnisko_x" min="0" max="100" value="<?= $ox ?>" size="3"> %</label>
 		<label><?= e(t('Vertical')) ?> <input class="textpole" type="number" name="ohnisko_y" min="0" max="100" value="<?= $oy ?>" size="3"> %</label>
 		<span class="napoveda"><?= e(t('Click in the preview on what must stay visible when the photo is cropped to another shape (card, section background).')) ?></span>

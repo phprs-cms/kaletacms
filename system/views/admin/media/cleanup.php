@@ -21,7 +21,7 @@ use Kaleta\Core\MediaHygiene;
 
 $thumbnail = fn (array $o): string => $o['nahl_poloha'] === ''
     ? '<span class="galerie-soubor cistka-soubor">' . e(strtoupper(pathinfo($o['obr_poloha'], PATHINFO_EXTENSION))) . '</span>'
-    : '<img src="' . e($app->url($o['nahl_poloha'])) . '" alt="" loading="lazy" width="80">';
+    : '<img src="' . e(Kaleta\Admin\Modules\Media::freshUrl($app, (string) $o['nahl_poloha'])) . '" alt="" loading="lazy" width="80">';
 $file = fn (array $o): string => '<a href="' . e($app->url($o['obr_poloha'])) . '" target="_blank" rel="noopener">' . e(basename($o['obr_poloha'])) . '</a>'
     . '<br><small>' . ($o['nahl_poloha'] === '' ? '' : (int) $o['obr_width'] . '&times;' . (int) $o['obr_height'] . ' &middot; ') . e(Files::size((int) $o['obr_vel'])) . ' &middot; ' . e(format_date($o['datum'])) . '</small>';
 $deletable = 0;

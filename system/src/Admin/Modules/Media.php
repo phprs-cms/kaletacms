@@ -402,6 +402,14 @@ final class Media extends Module
             'nahl_poloha' => $path, 'nahl_width' => min(65535, $w), 'nahl_height' => min(65535, $h), 'nazev' => mb_substr(str_replace(['_', '-'], ' ', $name), 0, 150)];
     }
 
+    /** The address of a media file for the Media screens, with the time of its last change – a replaced image is not taken from the cache (4.1.6). */
+    public static function freshUrl(\Kaleta\Core\App $app, string $path): string
+    {
+        $changed = \Kaleta\Core\Files::isFile(KALETA_ROOT . '/' . $path) ? (int) filemtime(KALETA_ROOT . '/' . $path) : 0;
+
+        return $app->url($path) . ($changed > 0 ? '?v=' . $changed : '');
+    }
+
     /** A new file in place of the old one with the same URL: links on the site stay and show the new version. */
     protected function actionReplace(): Response
     {
@@ -420,7 +428,9 @@ final class Media extends Module
         $this->db->update('media', $new + ['barva' => ''], ['ido' => $ido]);
         \Kaleta\Core\PageCache::clear();
 
-        return $this->back('The file has been replaced – the new version is shown everywhere it is used.', 'list', ['edit' => $ido]);
+        // 4.1.6: the address stays, so a browser that has the old image does not ask for the new one (a month in .htaccess)
+        return $this->back(t('The file has been replaced – the new version is shown everywhere it is used.') . ' '
+            . t('A browser that has already loaded the old image may keep showing the old one for up to a month; reloading the page without the cache (Ctrl+Shift+R) shows the new one.'), 'list', ['edit' => $ido]);
     }
 
     protected function actionSave(): Response
