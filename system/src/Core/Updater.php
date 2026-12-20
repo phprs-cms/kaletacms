@@ -146,13 +146,18 @@ final class Updater
 
     /**
      * What update_attempt holds once try number $try of $version has started: the version alone when it is the last one
-     * (or nothing is installed, only announced), otherwise the count and the time of the next try.
+     * (out of tries), otherwise the count and the time of the next try. A version only announced (nothing is installed) is
+     * "<version>|0|0" (4.1.6): no try was made, so it installs once automatic updates are on or the console allows it.
      */
     public static function attemptAfter(string $version, int $try, bool $install, int $now): string
     {
         $delay = self::RETRY_DELAYS[$try - 1] ?? null;
 
-        return !$install || $delay === null ? $version : $version . '|' . $try . '|' . ($now + $delay);
+        return match (true) {
+            !$install => $version . '|0|0',
+            $delay === null => $version,
+            default => $version . '|' . $try . '|' . ($now + $delay),
+        };
     }
 
     /**
@@ -804,7 +809,8 @@ final class Updater
         // 3.31.2 (N103): a version waiting for another try is looked at again when its time comes, from the remembered manifest
         // (or a try postponed while another installation ran – then possibly with no try made yet)
         $retryDue = !$attempt['final'] && $attempt['next'] > 0 && $attempt['next'] <= time();
-        if ($fresh && !$retryDue && ($byConsole === '' || !version_compare($byConsole, KALETA_VERSION, '>') || $attempt['version'] === $byConsole)) {
+        if ($fresh && !$retryDue && ($byConsole === '' || !version_compare($byConsole, KALETA_VERSION, '>')
+            || ($attempt['version'] === $byConsole && ($attempt['final'] || $attempt['tries'] > 0 || $attempt['next'] > 0)))) { // 4.1.6: one only announced is still to be tried
             return 'checked recently';
         }
         $newVersion = $a->state(!$fresh)['nova'];
@@ -817,6 +823,9 @@ final class Updater
             return 'version ' . $version . ' available';
         }
         $install = $allowedByConsole || $s->bool('auto_updates');
+        if (!$install && $attempt['version'] === $version) {
+            return 'version ' . $version . ' available'; // announced (or tried while that was allowed): one e-mail is enough
+        }
         $tries = $attempt['version'] === $version ? $attempt['tries'] : 0;
         if ($install && $attempt['version'] === $version && $attempt['next'] > time()) {
             return 'version ' . $version . ' waits for try ' . ($tries + 1);
@@ -831,7 +840,7 @@ final class Updater
         $try = $tries + 1;
         $total = count(self::RETRY_DELAYS) + 1;
         $stored = self::attemptAfter($version, $try, $install, time());
-        $last = $stored === $version; // nothing more is tried after this: the last try, or only an announcement
+        $last = $stored === $version; // nothing more is tried after this one
         try {
             $before = $s->get('update_attempt');
             if ((string) ($db->value('SELECT hodnota FROM {nastaveni} WHERE promenna = ?', ['update_attempt']) ?? '') !== $before) {

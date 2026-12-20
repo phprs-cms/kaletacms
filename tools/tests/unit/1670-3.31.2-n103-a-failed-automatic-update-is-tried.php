@@ -12,10 +12,10 @@ check('3.31.2 N103: update_attempt – a plain version is done with, "<version>|
     U3312::attempt(''), U3312::attempt('3.31.3'), U3312::attempt('3.31.3|1|1800000000'), U3312::attempt('3.31.3|x|y')['final'], U3312::attempt('3.31.3|1')['version']],
     [['version' => '', 'tries' => 0, 'next' => 0, 'final' => false], ['version' => '3.31.3', 'tries' => 0, 'next' => 0, 'final' => true],
         ['version' => '3.31.3', 'tries' => 1, 'next' => 1800000000, 'final' => false], true, '3.31.3|1']);
-check('3.31.2 N103: three tries – an hour after the first failure, twelve after the second, the third is final; an announcement (nothing installed) is final at once', [
+check('3.31.2 N103: three tries – an hour after the first failure, twelve after the second, the third is final; an announcement (nothing installed) is no try (4.1.6)', [
     U3312::RETRY_DELAYS, U3312::attemptAfter('3.31.3', 1, true, 1000), U3312::attemptAfter('3.31.3', 2, true, 1000), U3312::attemptAfter('3.31.3', 3, true, 1000), U3312::attemptAfter('3.31.3', 1, false, 1000),
     U3312::attempt(U3312::attemptAfter('3.31.3', 2, true, 1000))['tries']],
-    [[3600, 43200], '3.31.3|1|4600', '3.31.3|2|44200', '3.31.3', '3.31.3', 2]);
+    [[3600, 43200], '3.31.3|1|4600', '3.31.3|2|44200', '3.31.3', '3.31.3|0|0', 2]);
 $u3312 = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Updater.php');
 $u3312Run = substr($u3312, (int) strpos($u3312, 'public static function runInBackground('), 7000);
 check('[source-pin] 3.31.2 N103: the background update takes a database lock, re-reads the attempt under it, and install() no longer marks a version as done', [
