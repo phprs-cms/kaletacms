@@ -41,6 +41,8 @@ $n6Exempt = [
     'src/Admin/Modules/Users.php' => ['SELECT DISTINCT formular FROM {poptavky}' => 'the names of forms only – a hint in Users → Departments, never an enquiry'],
     // 3.46.2: where the notification e-mails of the enquiries an erasure or export found went
     'src/Front/Forms.php' => ['SELECT zdroj, prvek, formular FROM {poptavky} WHERE idp IN' => 'the forms of the enquiries PersonalData::find() found for an administrator – the source, element and name only'],
+    // 4.1.7: the list counts in PHP what registered() counts with COUNT(*) – a registration moved to Applications still takes its place
+    'src/Core/Calendar.php' => ['SELECT stranka, datum FROM {poptavky}' => 'the places taken in a list of events – the address and the time only, shown as a number'],
 ];
 $n6Missing = [];
 $n6Used = [];
