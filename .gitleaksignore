@@ -7,3 +7,6 @@ ca611c98295eee418c242dce3f0b122ef7d55117:tools/tests/smoke/3450-3.41-b-security-
 
 # 3.57: the fake S3 of the restore drill compares an object key with a test file name (liar-357.png) – never a secret
 f3476ee0d52a4a4704cb537057c93eaa60eb09ec:tools/tests/smoke/5300-3.57-a-the-restore-drill-from-the-off-site-copy.sh:generic-api-key:22
+
+# 4.1.7: the made-up password of a throwaway test account written as a literal, built at run time since (never a real secret)
+71e434511cd295370a5bb53bb33cbb3332c23381:tools/tests/smoke/7165-4.1.8-unblocking-ends-the-old-sign-in.sh:generic-api-key:4
