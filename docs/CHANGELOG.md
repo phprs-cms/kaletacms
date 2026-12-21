@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.1.7 – nothing typed is lost (20 December 2026)
+## 4.1.7 – nothing typed is lost (21 December 2026)
 
 Two audits of the whole system – security, the administration, the builder, the public site, e-mails, quotes and customers, moves of
 sites and the Claude connection – found 74 faults. None was critical; all but a few rare cases are fixed here, with the leftovers of
