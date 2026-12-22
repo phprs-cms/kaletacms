@@ -62,9 +62,11 @@ final class ApplicationConsent
             $position = (string) $row['job_title'] !== '' ? (string) $row['job_title'] : t('a position with us');
             $months = max(1, $app->settings()->int('applications_pool_months'));
             $action = e($app->url(TalentPool::PATH . '/' . $token));
-            $keep = '<button class="tlacitko" type="submit" name="choice" value="keep">' . e(t('Keep my application for another %d months', $months)) . '</button>';
-            $delete = '<button class="tlacitko" type="submit" name="choice" value="delete">' . e(t('Delete my application now')) . '</button>';
-            $buttons = $r->get('choice') === 'delete' ? $delete . ' ' . $keep : $keep . ' ' . $delete;
+            $look = fn (bool $first): string => 'ka-tlacitko ka-tlacitko--' . ($first ? 'primarni' : 'obrys'); // the choice of the e-mail leads (4.2.2)
+            $deleteFirst = $r->get('choice') === 'delete';
+            $keep = '<button class="' . $look(!$deleteFirst) . '" type="submit" name="choice" value="keep">' . e(t('Keep my application for another %d months', $months)) . '</button>';
+            $delete = '<button class="' . $look($deleteFirst) . '" type="submit" name="choice" value="delete">' . e(t('Delete my application now')) . '</button>';
+            $buttons = $deleteFirst ? $delete . ' ' . $keep : $keep . ' ' . $delete;
 
             return [t('Your application with %s', $company), '<p>' . e(t('You applied for %s and agreed that we keep your application until %s for future openings.', $position, format_date(substr((string) $row['pool_until'], 0, 10)))) . '</p>'
                 . '<form method="post" action="' . $action . '"><p>' . $buttons . '</p></form>'

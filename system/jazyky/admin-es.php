@@ -9814,7 +9814,7 @@ return [
     'Subject, attachments and what happens after sending' => 'Asunto, archivos adjuntos y qué pasa después de enviar',
     'Subject: %s · after sending: %s' => 'Asunto: %s · después de enviar: %s',
     'Needs your attention' => 'Necesita tu atención',
-    'New enquiries – the oldest has waited %d days' => 'Consultas nuevas – la más antigua lleva %d días esperando',
+    'the oldest has waited %d days' => 'la más antigua lleva %d días esperando',
     'Addresses that ended with “page not found” this week' => 'Direcciones que esta semana terminaron en “página no encontrada”',
     'Version %s has been available for %d days' => 'La versión %s está disponible desde hace %d días',
     'Everything is all right.' => 'Todo está en orden.',

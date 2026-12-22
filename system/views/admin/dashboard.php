@@ -47,7 +47,7 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 		<li class="pozornost-radek <?= $stateClass[$r['state']] ?>" data-kind="<?= e($r['kind']) ?>"<?= isset($r['title']) ? ' title="' . e($r['title']) . '"' : '' ?>>
 			<?php if ($r['state'] !== 'neutral'): ?><span class="pozornost-ikona"><?= $icon('stav-' . $r['state']) ?><span class="navod-skryte"><?= e($r['state'] === 'error' ? t('Problem') : t('Warning')) ?>:</span></span><?php endif ?>
 
-			<p class="pozornost-text"><a href="<?= e($app->url($r['url'])) ?>"><?php if (isset($r['count'])): ?><strong><?= format_count($r['count']) ?></strong> <?php endif ?><?= e($r['text']) ?></a><?php if (($r['details'] ?? '') !== ''): ?>
+			<p class="pozornost-text"><a href="<?= e($app->url($r['url'])) ?>"><?= e($r['text']) ?><?php if (isset($r['count'])): ?>: <strong><?= format_count($r['count']) ?></strong><?php endif ?></a><?php if (($r['details'] ?? '') !== ''): ?>
 
 				<span class="smltxt"><?= e($r['details']) ?></span><?php endif ?></p>
 <?php if (isset($r['action'])): ?>

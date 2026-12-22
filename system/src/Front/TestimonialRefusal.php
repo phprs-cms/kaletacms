@@ -42,7 +42,7 @@ final class TestimonialRefusal
         $heading = t('Stop e-mails from %s', $site);
         if (!$this->app->request->isPost()) {
             return [$heading, '<p>' . e(t('Should we stop sending you requests and news?')) . '</p><form method="post" action="'
-                . e($this->app->url('_testimonial/' . $token) . '?refuse=' . $code) . '"><p><button class="tlacitko" type="submit">' . e(t('Do not write to me')) . '</button></p></form>'];
+                . e($this->app->url('_testimonial/' . $token) . '?refuse=' . $code) . '"><p><button class="ka-tlacitko ka-tlacitko--primarni" type="submit">' . e(t('Do not write to me')) . '</button></p></form>'];
         }
         $email = (string) $request['email'];
         SendRegister::record($db, 'refused', $email);

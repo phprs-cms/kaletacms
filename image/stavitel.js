@@ -324,7 +324,8 @@
 
 	let frame2, preview, previewPending = false, scale;
 	// 3.20 (C2): opened with #element=<id> (from an enquiry: the form it came from) – the first drawn canvas scrolls to the selection
-	let scrollToSelected = false;
+	// 4.2.2: also an element just added or duplicated; its id waits here until a drawn canvas has it (one may be loading without it)
+	let scrollToId = null;
 	const WIDTHS = { zaklad: 1280, tablet: 820, mobil: 390 };
 
 	/** The iframe has the device width (desktop 1280 px) and is scaled down to fit – so the site's real breakpoints apply on the canvas. */
@@ -355,8 +356,8 @@
 			if (preview) { preview.remove(); }
 			fresh.classList.remove('st-nacita');
 			preview = fresh;
-			markInPreview(scrollToSelected);
-			scrollToSelected = false;
+			markInPreview(scrollToId !== null && scrollToId === state.vybrane);
+			if (scrollToId !== state.vybrane || (fresh.contentDocument && fresh.contentDocument.querySelector('[data-ka-id="' + scrollToId + '"]'))) { scrollToId = null; }
 			const retry = previewPending === 'znovu';
 			previewPending = false;
 			if (retry) { refreshPreview(); }
@@ -977,6 +978,7 @@
 			} else { state.stavba.deti.push(element); }
 			if (fromLibrary) { demoteLibraryH1(element); }
 			state.vybrane = element.id;
+			scrollToId = element.id;
 		});
 		state.pravo = 'obsah';
 		redrawPanels();
@@ -991,7 +993,7 @@
 		const n = find(id);
 		if (!n) { return; }
 		const copied = withNewIds(n.p);
-		applyChange(() => { n.pole.splice(n.i + 1, 0, copied); state.vybrane = copied.id; });
+		applyChange(() => { n.pole.splice(n.i + 1, 0, copied); state.vybrane = copied.id; scrollToId = copied.id; });
 	}
 	function offset(id, direction) {
 		const n = find(id);
@@ -1070,7 +1072,7 @@
 		elements.slice(1).forEach((p) => {
 			const previous = state.vybrane && find(state.vybrane);
 			if (!previous) { insert(p); return; }
-			applyChange(() => { previous.pole.splice(previous.i + 1, 0, p); state.vybrane = p.id; });
+			applyChange(() => { previous.pole.splice(previous.i + 1, 0, p); state.vybrane = p.id; scrollToId = p.id; });
 		});
 		redrawPanels();
 	}
@@ -3174,7 +3176,7 @@
 	if (wanted && find(wanted[1])) {
 		state.vybrane = wanted[1];
 		state.pravo = 'obsah';
-		scrollToSelected = true;
+		scrollToId = state.vybrane;
 	}
 	if (wanted) { history.replaceState(null, '', location.pathname + location.search); }
 	redraw();

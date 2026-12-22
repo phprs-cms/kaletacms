@@ -656,6 +656,7 @@ final class Kernel
     private function routeApplicationConsent(array $m): Response
     {
         [$heading, $content] = ApplicationConsent::page($this->app, $m[1]);
+        $this->context()->types['tlacitko'] = true; // the look of the site's buttons
 
         return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content, ['noindex' => true, 'soukroma' => true]);
     }
@@ -958,6 +959,7 @@ final class Kernel
         $refuse = $this->app->request->get('refuse');
         if ($refuse !== '') { // 3.51: the refuse link (its code, review) works for used and expired requests too
             [$heading, $content] = (new TestimonialRefusal($this->app))->page($token, $refuse);
+            $this->context()->types['tlacitko'] = true; // the look of the site's buttons
 
             return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true]);
         }

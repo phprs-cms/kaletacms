@@ -1336,9 +1336,6 @@ body.login {
 .pozornost-text > a:hover { text-decoration: underline; }
 .pozornost-text strong { font-variant-numeric: tabular-nums; }
 .pozornost-text > .smltxt { margin-left: 8px; }
-/* a neutral row has its number where the others have their icon */
-.pozornost-neutral .pozornost-text { padding-left: 32px; }
-.pozornost-neutral .pozornost-text strong { display: inline-block; min-width: 28px; margin-left: -32px; padding-right: 4px; }
 .pozornost-error .pozornost-ikona, .pozornost-error .pozornost-text > a { color: var(--chyba); }
 .pozornost-warning .pozornost-ikona, .pozornost-warning .pozornost-text > a { color: var(--varovani-text); }
 .pozornost-klid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 24px; font-size: 14px; color: var(--text-slaby); }

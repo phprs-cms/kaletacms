@@ -23,9 +23,9 @@ check('4.2: only Ignore all and Dismiss are buttons, each with its address; ever
     [null, null, null, null, 'admin.php?module=redirects&action=ignore_all', null, null, 'admin.php?module=claude_settings&action=instructions_seen']);
 check('4.2: the drafts keep their examples ("…" when there are more) and lead to the tab with exactly these pages', [$a42By['page_drafts']['count'], $a42By['page_drafts']['details'], $a42By['page_drafts']['url']],
     [7, 'Home · About …', 'admin.php?module=pages&status=draft']);
-$a42Wait = fn (string $oldest): string => Attention::of(['enquiries' => 1, 'oldest' => $oldest], $a42Now)['rows'][0]['text'];
+$a42Wait = fn (string $oldest): string => Attention::of(['enquiries' => 1, 'oldest' => $oldest], $a42Now)['rows'][0]['details'];
 check('4.2: how long the oldest new enquiry has waited is said from the second full day on', [$a42Wait('2026-12-18 11:00:00'), $a42Wait('2026-12-19 12:00:00'), $a42Wait('2026-12-19 12:00:01')],
-    [t('New enquiries – the oldest has waited %d days', 3), t('New enquiries – the oldest has waited %d days', 2), t('New enquiries')]);
+    [t('the oldest has waited %d days', 3), t('the oldest has waited %d days', 2), '']);
 
 // nothing waits: one calm line with what is known, and the warnings of System status as recommendations
 $a42Fine = ['health' => [$a42Row('HTTPS', 'varovani'), $a42Row('Database backup', 'varovani'), $a42Row('Updates', 'varovani'), $a42Row('Cron', 'ok')],

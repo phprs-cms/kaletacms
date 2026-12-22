@@ -9797,7 +9797,7 @@ return [
     'Subject, attachments and what happens after sending' => 'Betreff, Anhänge und was nach dem Senden passiert',
     'Subject: %s · after sending: %s' => 'Betreff: %s · nach dem Senden: %s',
     'Needs your attention' => 'Braucht Ihre Aufmerksamkeit',
-    'New enquiries – the oldest has waited %d days' => 'Neue Anfragen – die älteste wartet seit %d Tagen',
+    'the oldest has waited %d days' => 'die älteste wartet seit %d Tagen',
     'Addresses that ended with “page not found” this week' => 'Adressen, die diese Woche mit „Seite nicht gefunden“ endeten',
     'Version %s has been available for %d days' => 'Version %s ist seit %d Tagen verfügbar',
     'Everything is all right.' => 'Alles in Ordnung.',

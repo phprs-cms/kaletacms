@@ -9556,7 +9556,7 @@ return [
     'Subject, attachments and what happens after sending' => 'Předmět, přílohy a co se stane po odeslání',
     'Subject: %s · after sending: %s' => 'Předmět: %s · po odeslání: %s',
     'Needs your attention' => 'Vyžaduje vaši pozornost',
-    'New enquiries – the oldest has waited %d days' => 'Nové poptávky – nejstarší čeká už %d. den',
+    'the oldest has waited %d days' => 'nejstarší čeká už %d. den',
     'Addresses that ended with “page not found” this week' => 'Adresy, které tento týden skončily „stránka nenalezena“',
     'Version %s has been available for %d days' => 'Verze %s je k dispozici už %d dní',
     'Everything is all right.' => 'Všechno je v pořádku.',

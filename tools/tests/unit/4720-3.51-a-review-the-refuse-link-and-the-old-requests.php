@@ -9,13 +9,14 @@ $a720Db = new Kaleta\Core\Db('sqlite::memory:', '', '');
 $a720Pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 (new ReflectionProperty($a720Db, 'pdo'))->setValue($a720Db, $a720Pdo);
 $a720Pdo->exec('CREATE TABLE ka_testimonial_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, idp INTEGER, token_hash TEXT, email TEXT, created_at TEXT, expires_at TEXT, used_at TEXT NULL, item_id INTEGER NULL, consent TEXT NULL, sent_at TEXT NULL, refuse_hash TEXT NULL)');
+// (the requests expire in 2099: until 4.2.2 they expired on 22 December 2026 and the test with them)
 // tokens built at run time (never a 32-hex literal in a test): a link only handed out (staff, Claude with send=false) and an e-mailed one
 $a720Tokens = ['link' => bin2hex(random_bytes(16)), 'mailed' => bin2hex(random_bytes(16))];
 // the refuse code of the e-mail: random, its hash in the row (3.51 review, fourth round – no signature with the site's key)
 $a720Codes = ['link' => bin2hex(random_bytes(16)), 'mailed' => bin2hex(random_bytes(16))];
 $a720Insert = $a720Pdo->prepare('INSERT INTO ka_testimonial_requests (idp, token_hash, email, created_at, expires_at, sent_at, refuse_hash) VALUES (?, ?, ?, ?, ?, ?, ?)');
-$a720Insert->execute([7, hash('sha256', $a720Tokens['link']), 'jana@example.com', '2026-11-22 10:00:00', '2026-12-22 10:00:00', null, null]);
-$a720Insert->execute([8, hash('sha256', $a720Tokens['mailed']), 'petr@example.com', '2026-11-22 10:00:00', '2026-12-22 10:00:00', '2026-11-22 10:00:01', hash('sha256', $a720Codes['mailed'])]);
+$a720Insert->execute([7, hash('sha256', $a720Tokens['link']), 'jana@example.com', '2026-11-22 10:00:00', '2099-12-22 10:00:00', null, null]);
+$a720Insert->execute([8, hash('sha256', $a720Tokens['mailed']), 'petr@example.com', '2026-11-22 10:00:00', '2099-12-22 10:00:00', '2026-11-22 10:00:01', hash('sha256', $a720Codes['mailed'])]);
 $a720Email = fn (?array $row): ?string => $row === null ? null : (string) $row['email'];
 $a720Refuse = fn (string $token): ?array => A720Testimonials::forRefusal($a720Db, $token, $a720Codes[array_search($token, $a720Tokens, true)]);
 check('3.51 A review: the refuse link finds only a request that was e-mailed – a link handed out by hand cannot put its customer on the register or end the subscription; the form (find()) still opens both', [
@@ -38,7 +39,7 @@ $a720Pdo->prepare("INSERT INTO ka_posta (idp, odeslano, dalsi_pokus, chyba) VALU
 $a720Mail = $a720Pdo->prepare('INSERT INTO ka_testimonial_requests (idp, token_hash, email, created_at, expires_at, sent_at, refuse_hash, mail_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 // delivered later, given up, still trying, its log row gone, restored from a backup that left the body out, stopped by a restore, its link expired in the queue
 foreach ([31 => 21, 32 => 22, 33 => 23, 34 => 99, 35 => 24, 36 => 25, 37 => 26] as $a720Idp => $a720Row) {
-    $a720Mail->execute([$a720Idp, hash('sha256', bin2hex(random_bytes(16))), 'q@example.com', '2026-11-22 10:00:00', '2026-12-22 10:00:00', '2026-11-22 10:00:01', hash('sha256', bin2hex(random_bytes(16))), $a720Row]);
+    $a720Mail->execute([$a720Idp, hash('sha256', bin2hex(random_bytes(16))), 'q@example.com', '2026-11-22 10:00:00', '2099-12-22 10:00:00', '2026-11-22 10:00:01', hash('sha256', bin2hex(random_bytes(16))), $a720Row]);
 }
 A720Testimonials::settle($a720Db);
 check('3.51 review (third/fourth round): settle() – delivered later: still e-mailed, the queue row forgotten; given up or expired in the queue: no longer e-mailed and refuses nothing; still trying or the log row gone: unchanged; a row restored from a backup (body left out, or stopped by the restore) tells nothing – still e-mailed and refusable, only the queue row forgotten',

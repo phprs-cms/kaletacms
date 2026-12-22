@@ -4,6 +4,17 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.2.2 – small repairs after the weekly visit (in preparation)
+
+No migration (**database 149**); MCP is unchanged.
+
+1. **Counts on the dashboard read right for every number:** "New enquiries: 1" instead of "1 New enquiries", in every language of the
+   administration.
+2. **The page where an applicant keeps or deletes their application, and the one where a customer refuses requests for a testimonial, have
+   buttons in the look of the site.** Until now they were plain buttons of the browser. The choice the applicant opened from the e-mail leads.
+3. **In the builder, an element added or duplicated below the visible part of the page comes into view.**
+4. The button Use this template of a site part stands under its description, not behind its last word.
+
 ## 4.2.1 – requests to Claude first (22 December 2026)
 
 A small release on top of 4.2.0. No migration (**database 149**); MCP is unchanged.

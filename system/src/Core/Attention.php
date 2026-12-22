@@ -11,6 +11,8 @@ namespace Kaleta\Core;
  * Admin\Kernel::desktop gathers the facts, of() only orders and words them – no database, no settings. Addresses are
  * relative to the site.
  *
+ * 4.2.2: a count stands after its words ("New enquiries: 1") – right for every number in every language.
+ *
  * @phpstan-type Row array{state: 'error'|'warning'|'neutral', kind: string, text: string, url: string, count?: int, title?: string, details?: string, action?: string, action_label?: string}
  */
 final class Attention
@@ -58,7 +60,7 @@ final class Attention
             $oldest = strtotime((string) ($facts['oldest'] ?? '')) ?: $now;
             $days = intdiv(max(0, $now - $oldest), 86400);
             $rows[] = ['state' => 'neutral', 'kind' => 'enquiries', 'url' => 'admin.php?module=enquiries', 'count' => (int) $facts['enquiries'],
-                'text' => $days >= self::WAITING_DAYS ? t('New enquiries – the oldest has waited %d days', $days) : t('New enquiries')];
+                'text' => t('New enquiries'), 'details' => $days >= self::WAITING_DAYS ? t('the oldest has waited %d days', $days) : ''];
         }
         foreach ($facts['pending'] ?? [] as $p) {
             $rows[] = ['state' => 'neutral', 'kind' => $p['kind'], 'count' => $p['count'], 'text' => t($p['label']), 'details' => self::examples($p),
