@@ -272,8 +272,10 @@ trait PageTools
             \Kaleta\Core\Look::setMenu($siteSettings, $location, $menuLanguage, $a['polozky']); // to the draft look
         }
         [$inDraft, $saved] = \Kaleta\Core\Look::menuForEditing($db, $siteSettings, $location, $menuLanguage);
+        // 4.2.0: what site_audit would find in the saved items, at once and in English like there; the save itself stays permissive
+        $problems = $name !== 'uloz_menu' ? [] : \Kaleta\Core\Language::runWith('en', fn (): array => array_values(array_unique(array_column((new \Kaleta\Core\Audit($this->app))->menuProblems($saved ?? [], $menuLanguage), 1))), 'admin-');
 
-        return ['umisteni' => $location, 'jazyk' => $menuLanguage, 'automaticke' => $saved === null, 'polozky' => $saved ?? [],
+        return ($problems !== [] ? ['hlaseni' => $problems] : []) + ['umisteni' => $location, 'jazyk' => $menuLanguage, 'automaticke' => $saved === null, 'polozky' => $saved ?? [],
             'look_draft' => $inDraft ? 'the items are in the draft look – visitors see them after publish_look' : null,
             'na_webu' => \Kaleta\Core\Menu::items($this->app, $location, $menuLanguage, $siteSettings->int('home_page')),
             'stranky' => $db->all('SELECT ids, titulek, zobrazit FROM {stranky} WHERE jazyk = ? AND smazano IS NULL ORDER BY poradi, ' . $db->sortText('titulek', $menuLanguage === '' ? null : $menuLanguage), [$menuLanguage])];

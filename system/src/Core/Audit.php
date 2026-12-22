@@ -46,6 +46,9 @@ final class Audit
     /** @var array<string, bool> resolved internal paths */
     private array $resolved = [];
 
+    /** @var array<int|string, array<string, mixed>>|null pages by number (menuProblems) */
+    private ?array $menuPages = null;
+
     /** @var list<array<string, mixed>> */
     private array $findings = [];
 
@@ -198,36 +201,50 @@ final class Audit
 
     private function menus(): void
     {
-        $db = $this->app->db();
-        $pages = [];
-        foreach ($db->all('SELECT ids, titulek, zobrazit, smazano FROM {stranky}') as $p) {
-            $pages[(int) $p['ids']] = $p;
-        }
-        foreach ($db->all('SELECT umisteni, jazyk, polozky FROM {menu}') as $m) {
+        foreach ($this->app->db()->all('SELECT umisteni, jazyk, polozky FROM {menu}') as $m) {
             $where = t('Menu “%s”', t(Menu::LOCATIONS[$m['umisteni']] ?? $m['umisteni'])) . ($m['jazyk'] !== '' ? ' (' . $m['jazyk'] . ')' : '');
-            $walk = function (array $items) use (&$walk, $pages, $where): void {
-                foreach ($items as $i) {
-                    if (($i['typ'] ?? '') === 'stranka') {
-                        $p = $pages[(int) ($i['ids'] ?? 0)] ?? null;
-                        $message = match (true) {
-                            $p === null => t('An item points at a page that no longer exists.'),
-                            $p['smazano'] !== null => t('The item “%s” points at a page in the trash.', $p['titulek']),
-                            !$p['zobrazit'] => t('The item “%s” points at a hidden page – visitors do not see it in the menu.', $p['titulek']),
-                            default => null,
-                        };
-                        if ($message !== null) {
-                            $this->add('menu', $where, $message, 'admin.php?module=menu', null, ['menu' => 'menu']);
-                        }
-                    } elseif (($i['typ'] ?? '') === 'odkaz') {
-                        $this->checkUrl((string) ($i['url'] ?? ''), $where, 'admin.php?module=menu', null, ['menu' => 'menu']);
-                    }
-                    if (is_array($i['deti'] ?? null)) {
-                        $walk($i['deti']);
-                    }
-                }
-            };
-            $walk(json_decode((string) $m['polozky'], true) ?: []);
+            foreach ($this->menuProblems(json_decode((string) $m['polozky'], true) ?: [], (string) $m['jazyk']) as [$kind, $message]) {
+                $this->add($kind, $where, $message, 'admin.php?module=menu', null, ['menu' => 'menu']);
+            }
         }
+    }
+
+    /**
+     * Items of a menu that visitors do not see (a page that is gone, in the trash or hidden) or that lead nowhere – the audit
+     * reads them in the published menus, save_menu in the one it has just saved (4.2.0).
+     *
+     * @param list<array<string, mixed>> $items stored items, with their submenus
+     * @return list<array{0: string, 1: string}> the kind of the finding and its text
+     */
+    public function menuProblems(array $items, string $language): array
+    {
+        $this->menuPages ??= array_column($this->app->db()->all('SELECT ids, titulek, zobrazit, smazano FROM {stranky}'), null, 'ids');
+        $found = [];
+        foreach ($items as $i) {
+            if (($i['typ'] ?? '') === 'stranka') {
+                $p = $this->menuPages[(int) ($i['ids'] ?? 0)] ?? null;
+                $message = match (true) {
+                    $p === null => t('An item points at a page that no longer exists.'),
+                    $p['smazano'] !== null => t('The item “%s” points at a page in the trash.', $p['titulek']),
+                    !$p['zobrazit'] => t('The item “%s” points at a hidden page – visitors do not see it in the menu.', $p['titulek']),
+                    default => null,
+                };
+                if ($message !== null) {
+                    $found[] = ['menu', $message];
+                }
+            } elseif (($i['typ'] ?? '') === 'odkaz') {
+                $path = $this->internalPath((string) ($i['url'] ?? ''));
+                // the menu of a language version puts its prefix before a plain path (App::url): /about is /en/about there
+                if ($path !== null && !$this->resolves($path) && ($language === '' || !$this->resolves('/' . $language . $path))) {
+                    $found[] = ['link', t('The link %s leads to a page that does not exist.', $path)];
+                }
+            }
+            if (is_array($i['deti'] ?? null)) {
+                array_push($found, ...$this->menuProblems($i['deti'], $language));
+            }
+        }
+
+        return $found;
     }
 
     private function news(): void
@@ -678,23 +695,27 @@ final class Audit
 
     private function checkUrl(string $link, string $where, string $edit, ?string $url, array $target): void
     {
+        $path = $this->internalPath($link);
+        if ($path !== null && !$this->resolves($path)) {
+            $this->add('link', $where, t('The link %s leads to a page that does not exist.', $path), $edit, $url, $target);
+        }
+    }
+
+    /** The path of a link on this site; null = nothing to check (another site, an anchor, e-mail, a placeholder). */
+    private function internalPath(string $link): ?string
+    {
         if ($link === '' || str_contains($link, '{{') || preg_match('#^(\#|mailto:|tel:|javascript:)#i', $link)) {
-            return;
+            return null;
         }
         $origin = $this->app->request->origin() . $this->app->request->basePath();
         if (preg_match('#^https?://#i', $link)) {
             if (!str_starts_with(strtolower($link), strtolower($origin) . '/') && strtolower(rtrim($link, '/')) !== strtolower($origin)) {
-                return; // an external link – the background link check tests those
+                return null; // an external link – the background link check tests those
             }
             $link = substr($link, strlen($origin));
         }
-        if (!str_starts_with($link, '/')) {
-            return;
-        }
-        $path = (string) parse_url($link, PHP_URL_PATH);
-        if (!$this->resolves($path)) {
-            $this->add('link', $where, t('The link %s leads to a page that does not exist.', $path), $edit, $url, $target);
-        }
+
+        return str_starts_with($link, '/') && !str_starts_with($link, '//') ? (string) preg_replace('/[?#].*$/s', '', $link) : null; // no parse_url: it breaks accented letters on macOS and BSD
     }
 
     /** Does an internal path lead to something on the site (a page, news, an item, a file or a system address)? */
