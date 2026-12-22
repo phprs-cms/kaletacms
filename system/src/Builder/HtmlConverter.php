@@ -54,6 +54,9 @@ final class HtmlConverter
     /** @var list<array{html: string, kind: string}> widgets an import took out of the page, in place of <kaleta-widget title="N"> */
     private array $widgets = [];
 
+    /** @var list<string> classes the site already has that lay out their children (4.2.0) */
+    private array $siteLayouts = [];
+
     private function __construct(private readonly bool $admin)
     {
     }
@@ -62,13 +65,15 @@ final class HtmlConverter
      * @param bool $admin a Custom HTML element may be created (for SVG and embedded maps)
      * @param list<array{html: string, kind: string}> $widgets the widgets an import took out of the page before it was
      *        sanitized (Core\WebImport): <kaleta-widget title="N"> in $html stands for the N-th; kind unreadable_form = a placeholder
+     * @param list<string> $siteLayouts classes of the site that are a flex or grid (layoutClasses) – a page that reuses one is converted like the first
      * @return array{stavba: array<string, mixed>, tridy: array<string, string>, tridy_styl: array<string, array<string, array<string, string>>>, hlaseni: list<string>, vynechano: list<array<string, string>>}
      * @throws \Kaleta\Core\HtmlTooLarge when the HTML is over a limit of Core\HtmlLimits (nothing is converted)
      */
-    public static function convert(string $html, bool $admin = false, array $widgets = []): array
+    public static function convert(string $html, bool $admin = false, array $widgets = [], array $siteLayouts = []): array
     {
         $conversion = new self($admin);
         $conversion->widgets = $widgets;
+        $conversion->siteLayouts = $siteLayouts;
         $document = \Kaleta\Core\HtmlLimits::fragmentOrFail($html, null);
         foreach ($document->querySelectorAll('style') as $style) {
             $conversion->styles($style->textContent);
@@ -110,7 +115,7 @@ final class HtmlConverter
      */
     public static function saveToSite(\Kaleta\Core\Db $db, string $html, bool $admin, bool $overwrite = false, ?\Kaleta\Core\Settings $settings = null): array
     {
-        $conversion = self::convert($html, $admin);
+        $conversion = self::convert($html, $admin, [], self::layoutClasses(self::siteClasses($db, $settings)));
         $messages = $conversion['hlaseni'];
         $existing = array_column($db->all('SELECT nazev FROM {tridy}'), 'nazev');
         foreach (array_unique(array_merge(array_keys($conversion['tridy']), array_keys($conversion['tridy_styl']))) as $className) {
@@ -142,8 +147,7 @@ final class HtmlConverter
         // 3.58 (C4): a class the site already styles (also in the draft look) gives the layout – an element that carries one keeps no
         // untouched default style of its type (the elements layer would beat the class, as convert() avoids for <style> classes)
         $styled = [];
-        foreach ($settings !== null ? \Kaleta\Core\Look::classes($db, $settings, true) : array_map(fn (array $r): array => ['styl' => json_decode((string) $r['styl'], true) ?: [], 'css' => (string) $r['css']],
-            array_column($db->all('SELECT nazev, styl, css FROM {tridy}'), null, 'nazev')) as $name => $class) {
+        foreach (self::siteClasses($db, $settings) as $name => $class) {
             if ($class['styl'] !== [] || trim($class['css']) !== '') {
                 $styled[] = (string) $name;
             }
@@ -155,6 +159,24 @@ final class HtmlConverter
         }
 
         return ['stavba' => $build, 'hlaseni' => $messages];
+    }
+
+    /** @return array<string, array<string, mixed>> the site's classes (name => styl, css), with the settings also those of the draft look */
+    private static function siteClasses(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings): array
+    {
+        return $settings !== null ? \Kaleta\Core\Look::classes($db, $settings, true) : array_map(fn (array $r): array => ['styl' => json_decode((string) $r['styl'], true) ?: [], 'css' => (string) $r['css']],
+            array_column($db->all('SELECT nazev, styl, css FROM {tridy}'), null, 'nazev'));
+    }
+
+    /** @param array<string, array<string, mixed>> $classes name => styl, css @return list<string> the classes making children items of a flex or grid (4.2.0) */
+    public static function layoutClasses(array $classes): array
+    {
+        return array_map(strval(...), array_keys(array_filter($classes, fn (array $c): bool => in_array($c['styl']['zaklad']['zobrazeni'] ?? '', ['flex', 'grid'], true) || self::isLayout((string) $c['css']))));
+    }
+
+    private static function isLayout(string $css): bool
+    {
+        return preg_match('/\bdisplay\s*:\s*(?:inline-)?(?:flex|grid)\b/i', $css) === 1;
     }
 
     /**
@@ -245,6 +267,9 @@ final class HtmlConverter
             if ($node->nodeType === XML_TEXT_NODE) {
                 if (trim($node->textContent) !== '') {
                     $flow .= '<p>' . e(trim($node->textContent)) . '</p>';
+                    if (!$sentences) {
+                        $flushFlow();
+                    }
                 }
                 continue;
             }
@@ -269,6 +294,9 @@ final class HtmlConverter
                     $flushFlow();
                 }
                 $flow .= self::html($node);
+                if (!$sentences) {
+                    $flushFlow(); // 4.2.0: each paragraph or list is an item of the row or grid, never one merged text
+                }
                 continue;
             }
             $flushFlow();
@@ -409,22 +437,29 @@ final class HtmlConverter
     {
         $children = $this->children($el, $depth + 1, !$this->laysOutItems($el));
         if ($depth === 0 && in_array($htmlTag, ['section', 'header', 'footer', 'aside', 'article'], true)) {
+            // 4.2.0: a section that is a grid or flex itself: behind the section's inner wrapper it would have a single item, so it
+            // has none; one child (a centring wrapper) is one item either way and keeps the site width
+            $content = [];
+            if (count($children) > 1 && $this->laysOutItems($el)) {
+                $content = ['sirka' => 'plna'];
+                $this->messages[] = 'The section .' . implode('.', $this->classesOf($el)) . ' lays out its children itself (grid or flex), so it has no inner wrapper of the site width – give the class its width and side padding, e.g. padding-inline and max-width.';
+            }
             // the site's inner wrapper (.container, .wrapper) is needless in a section – the section has its own; it stays only when its class has a style
             if (count($children) === 1 && $children[0]['typ'] === 'kontejner' && array_intersect($children[0]['tridy'] ?? [], array_keys($this->classes)) === []) {
                 $children = $children[0]['deti'];
             }
 
-            return ['znacka' => $htmlTag] + Build::fresh('sekce', [], $children);
+            return ['znacka' => $htmlTag] + Build::fresh('sekce', $content, $children);
         }
         $htmlTag = in_array($htmlTag, Elements\Container::HTML_TAGS, true) ? $htmlTag : 'div';
 
         return ['znacka' => $htmlTag] + Build::fresh('kontejner', [], $children);
     }
 
-    /** Does a class of the element from <style> make its children items of a flex or grid (text beside a link is then an item, not a sentence)? */
+    /** Does a class of the element, from <style> or the site's own, make its children items of a flex or grid (text beside a link is then an item, not a sentence)? */
     private function laysOutItems(Element $el): bool
     {
-        return array_filter($this->classesOf($el), fn (string $c): bool => preg_match('/\bdisplay\s*:\s*(?:inline-)?(?:flex|grid)\b/i', $this->classes[$c] ?? '') === 1) !== [];
+        return array_filter($this->classesOf($el), fn (string $c): bool => self::isLayout($this->classes[$c] ?? '') || in_array($c, $this->siteLayouts, true)) !== [];
     }
 
     /** A list with a class or with complex items (cards in <ul>) is a container, a simple list with a class is a List element; with links, formatting or lists inside it is a Text with the whole list (4.1.3). */
