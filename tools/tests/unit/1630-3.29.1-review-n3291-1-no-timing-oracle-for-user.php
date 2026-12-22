@@ -277,12 +277,11 @@ check('[source-pin] 3.31.1: Deals::neutralTimeline – a deal entry keeps when, 
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/contacts/timeline.php'), "\$label = 'A deal';"),
     array_map(fn (string $code): bool => isset((require KALETA_SYSTEM . '/jazyky/admin-' . $code . '.php')['A deal']), ['cs', 'de', 'es'])],
     [[['at' => '2026-11-09 10:00:00', 'kind' => 'deal', 'ref' => 'deal:7', 'contact' => 'Olga', 'contact_id' => 3, 'title' => ''], $a3311Timeline[1]], [], 2, true, true, true, [true, true, true]]);
-$b331Layout = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/layout.php');
 $b331Script = (string) file_get_contents(KALETA_ROOT . '/image/admin.js');
 $b331Board = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/pipeline/board.php');
 check('[source-pin] 3.31 (B): the palette searches deals only for whoever has the Pipeline; the board script posts the move form as JSON, announces moves and lets a lost column ask for the reason; the boxes on an enquiry, a customer and a company', [
     // 3.52 (A4): one search on the server for every kind of record (Core\RecordSearch) – deals only with the section
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/RecordSearch.php'), "'deal' => [Deals::SECTION,"), str_contains($b331Layout, ' data-paleta-hledat="'), str_contains($b331Script, "palette.getAttribute('data-paleta-hledat')"),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/RecordSearch.php'), "'deal' => [Deals::SECTION,"), str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/palette.php'), ' data-paleta-hledat="'), str_contains($b331Script, "palette.getAttribute('data-paleta-hledat')"),
     str_contains($b331Script, "document.querySelector('[data-pipeline-board]')"), str_contains($b331Script, "data.set('format', 'json')"), str_contains($b331Board, 'aria-live="polite" data-pipeline-announce'),
     str_contains($b331Script, "col.getAttribute('data-kind') === 'lost'"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/enquiries/detail.php'), "render('admin/deal_box'"),

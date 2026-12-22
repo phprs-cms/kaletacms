@@ -149,7 +149,13 @@ trait BuilderActions
                 + self::dataLinks(array_keys($this->kernel->modules()), fn (string $query): string => $app->url('admin.php?' . $query)),
         ];
 
-        return Response::html($app->view->render('admin/pages/builder', ['app' => $app, 'data' => $data, 'title' => $target['titulek']]));
+        // 4.3: the command palette in the builder (Ctrl/⌘+K, the page title) – for whoever may open Pages
+        $modules = $this->kernel->modules();
+        $palette = !isset($modules['pages']) ? null : ['app' => $app, 'modules' => $modules, 'builder' => true,
+            'collections' => isset($modules['collections']) ? \Kaleta\Admin\Modules\Collections::menuCollections($app) : [],
+            'page' => static::IDENT === 'pages' ? ['n' => $target['titulek'], 'u' => $e['nastaveni'], 'b' => $this->url('builder', $target['parametry'])] : null];
+
+        return Response::html($app->view->render('admin/pages/builder', ['app' => $app, 'data' => $data, 'title' => $target['titulek'], 'palette' => $palette]));
     }
 
     /** 4.1.7: the canvas shows the unpublished look (Core\Look) – the bar says so; with every answer that can change it. */

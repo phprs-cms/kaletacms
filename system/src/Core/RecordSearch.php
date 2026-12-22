@@ -144,8 +144,9 @@ final class RecordSearch
         $several = Language::additional($settings) !== [];
         $rows = array_map(fn (array $s): array => ['id' => (int) $s['ids'], 'title' => (string) $s['titulek'],
             'note' => self::note($several ? (Language::AVAILABLE[Language::ofContent($settings, (string) $s['jazyk'])][0] ?? (string) $s['jazyk']) : '', $s['zobrazit'] ? '' : t('hidden'), '/' . $s['seo_link']),
-            'url' => $app->url('admin.php?module=pages&action=edit&id=' . (int) $s['ids'])],
-            $app->db()->all('SELECT ids, titulek, seo_link, jazyk, zobrazit ' . $from . ' ORDER BY ' . $order . 'poradi, ' . $app->db()->sortText('titulek') . ' LIMIT ' . self::FETCH, [...$params, ...$orderParams]));
+            'url' => $app->url('admin.php?module=pages&action=edit&id=' . (int) $s['ids']),
+            'builder' => $s['built'] ? $app->url('admin.php?module=pages&action=builder&id=' . (int) $s['ids']) : ''], // 4.3: the palette in the builder goes from builder to builder
+            $app->db()->all('SELECT ids, titulek, seo_link, jazyk, zobrazit, COALESCE(stavba, stavba_koncept) IS NOT NULL AS built ' . $from . ' ORDER BY ' . $order . 'poradi, ' . $app->db()->sortText('titulek') . ' LIMIT ' . self::FETCH, [...$params, ...$orderParams]));
 
         return [$rows, self::total($app, $rows, $from, $params), 'module=pages'];
     }

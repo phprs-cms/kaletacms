@@ -44,7 +44,7 @@ check('[source-pin] 3.23 (C8): "Reporting to a console" is the last tab, shown w
     isset(S323::visibleTabs($reportSettings(['agency_name' => 'Studio Kaleta']))['console']),
     isset(S323::visibleTabs($reportSettings(['fleet_console_url' => 'https://console.example', 'fleet_site_id' => '3']))['console']),
     array_keys(array_intersect_key(S323::visibleTabs($reportSettings([])), S323::MOVED_TABS)),
-    str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/layout.php'), 'Settings::visibleTabs($app->settings())'),
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/palette.php'), 'Settings::visibleTabs($app->settings())'),
 ], [['firewall', 'agency', 'console'], 'Reporting to a console', false, false, true, true, [], true]);
 check('3.23: the hints link the new tabs in the admin language', Kaleta\Core\Language::runWith('cs', fn (): array => [
     substr_count(Kaleta\Admin\MenuPaths::links('/admin.php', t('Blocking addresses, countries and probing of the public site is in Settings → Firewall.') . ' ' . t('Whether this site reports to the agency\'s console is set in Settings → Reporting to a console.')
