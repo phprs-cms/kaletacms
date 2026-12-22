@@ -186,7 +186,7 @@ final class Subscription
             // 3.54: the newsletter the link came from stays in the action, so the button counts like the one-click unsubscribe
             $from = $action === 'unsubscribe' ? self::newsletterId($r) : 0;
 
-            return [$heading, '<p>' . e($text) . '</p><form method="post" action="' . e($this->app->url('odber') . '?' . $action . '=' . $o['token'] . ($from > 0 ? '&newsletter=' . $from : '')) . '"><p><button class="tlacitko" type="submit">' . e($button) . '</button></p></form>'];
+            return [$heading, '<p>' . e($text) . '</p><form method="post" action="' . e($this->app->url('odber') . '?' . $action . '=' . $o['token'] . ($from > 0 ? '&newsletter=' . $from : '')) . '"><p><button class="ka-tlacitko ka-tlacitko--primarni" type="submit">' . e($button) . '</button></p></form>'];
         }
         if ($action === 'unsubscribe') {
             // 3.54 review: removed first, counted only by the request whose delete took the row – parallel posts of one

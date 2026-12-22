@@ -642,6 +642,7 @@ final class Kernel
             return Response::redirect($back . '?subscription=' . $subscription->subscribe() . $anchor, 303);
         }
         [$heading, $content] = $subscription->link();
+        $this->context()->types['tlacitko'] = true; // the look of the site's buttons
 
         return $this->page($heading, '<header class="vypis-hlavicka"><h1>' . e($heading) . '</h1></header>' . $content . '<p><a href="' . e($this->app->url('')) . '">' . e(t('Zpět na úvod')) . '</a></p>', ['noindex' => true, 'soukroma' => true]);
     }
