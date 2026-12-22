@@ -4,6 +4,10 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.3.0 – easier everyday work (in preparation)
+
+No migration (**database 149**).
+
 ## 4.2.2 – small repairs after the weekly visit (22 December 2026)
 
 No migration (**database 149**); MCP is unchanged.
