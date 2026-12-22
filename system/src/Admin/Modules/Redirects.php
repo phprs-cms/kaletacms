@@ -183,12 +183,16 @@ final class Redirects extends Module
     /**
      * A CSV saved by Excel in Czech Windows is Windows-1250. mbstring does not know that encoding (it threw a ValueError and
      * the import ended with an error 500 – 3.6, N36-3), so iconv converts it; without iconv ISO-8859-2, which has the same
-     * Czech and Slovak letters, is the fallback.
+     * Czech and Slovak letters, is the fallback. 4.2.0: a file from a Western European Windows (Windows-1252) keeps its
+     * letters too (Core\WindowsEncoding decides, in doubt for Windows-1250).
      */
     public static function toUtf8(string $text): string
     {
         if (mb_check_encoding($text, 'UTF-8')) {
             return $text;
+        }
+        if (\Kaleta\Core\WindowsEncoding::isWestern($text)) {
+            return (string) mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
         }
         $converted = function_exists('iconv') ? @iconv('Windows-1250', 'UTF-8//IGNORE', $text) : false;
 

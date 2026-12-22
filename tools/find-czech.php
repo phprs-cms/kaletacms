@@ -142,6 +142,7 @@ const PHP_SKIP = [
     'system/src/Builder/HtmlConverter.php' => 'conversion notes, translated by Mcp\Translator::NOTICES for Claude and the builder editor',
     'system/src/Builder/Style.php' => 'style notes, translated by Mcp\Translator::NOTICES for Claude and the builder editor',
     'system/src/Core/Assistant.php' => 'prompts for the language model (the messages for people are English source texts)',
+    'system/src/Core/WindowsEncoding.php' => 'the letters of Windows-1250 and Windows-1252 by language, no text for anyone',
 ];
 
 if (($argv[1] ?? '') === '--php') {
