@@ -962,6 +962,8 @@ final class Kernel
         }
         $k = $this->context();
         $k->menu = ['hlavni' => $this->menu('hlavni'), 'paticka' => $this->menu('paticka')];
+        $k->languageList = $this->languages(null); // the languages of the site, as on its home page
+        $k->languages = $k->languageList === [] ? '' : $this->view->render('jazyky', ['jazyky' => $k->languageList]);
         $k->newsItem = $template === 'novinka' ? \Kaleta\Builder\NewsWrapper::values(\Kaleta\Builder\NewsWrapper::sample(), $this->app->url(...)) : null;
         // the place of the system content in a wrapper: a heading and lines of text, drawn without words
         $k->content = implode('', array_map(fn (string $size): string => '<div style="' . $size . ';margin-block:0 1.5rem;border-radius:6px;background:currentColor;opacity:.16"></div>',

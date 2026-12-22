@@ -115,6 +115,39 @@ export default async (t) => {
       await page.unroute(/action=build_save(&|$)/);
     });
 
+    await step('4.3 builder: a shared class edited just before leaving is stored; the whole title shows; an exact name wins over a weaker match', async () => {
+      sql("INSERT INTO ka_tridy (nazev, styl, css) VALUES ('b7310c', '{}', '')");
+      sql("INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, zobrazit, stavba) VALUES ('b7310-news', 'News', '', 0, 1, '" + build('News') + "')");
+      try {
+        await open();
+        const cut = await page.locator('.st-titulek span').first().evaluate((n) => n.scrollWidth - n.clientWidth);
+        if (cut > 0) { throw new Error(`the title is cut by ${cut} px`); }
+        asked.length = 0;
+        await page.evaluate(() => document.querySelector('.st-titulek').click());
+        await palette.waitFor();
+        await page.locator('.paleta-pole').fill('news');
+        await page.locator('.paleta-seznam a', { hasText: '/b7310-news' }).waitFor();
+        const first = await page.locator('.paleta-seznam a[role="option"]').evaluateAll((l) => [l.findIndex((x) => x.getAttribute('aria-selected') === 'true'), l[0].firstChild.textContent]);
+        if (first[0] !== 0 || !/^News/.test(first[1])) { throw new Error(`selected row ${first[0]}, the first is “${first[1]}”`); }
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => { const d = document.querySelector('dialog#paleta'); if (d.open) { d.close(); } });
+        sql(`UPDATE ka_stranky SET stavba = JSON_SET(stavba, '$.deti[0].deti[0].tridy', JSON_ARRAY('b7310c')), stavba_koncept = NULL WHERE ids = ${one}`);
+        await open();
+        await page.locator('.st-pravy [role="tab"]', { hasText: 'Advanced' }).click();
+        await page.locator('.st-trida a', { hasText: '.b7310c' }).click();
+        asked.length = 0;
+        await page.locator('.st-pravy textarea[placeholder^="transition"]').fill('letter-spacing: 2px;');
+        await page.keyboard.press('ControlOrMeta+k');
+        await search('Two 7310');
+        await row('Two 7310').click();
+        await page.waitForURL(at(two));
+        const stored = sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'look_draft'") + sql("SELECT css FROM ka_tridy WHERE nazev = 'b7310c'");
+        if (!/letter-spacing: ?2px/.test(stored) || asked.length) { throw new Error(`the class edit was lost (asked ${asked.length}×): ${stored.slice(0, 200)}`); }
+      } finally {
+        sql("DELETE FROM ka_tridy WHERE nazev = 'b7310c'; DELETE FROM ka_nastaveni WHERE promenna = 'look_draft'; DELETE FROM ka_stranky WHERE seo_link = 'b7310-news'");
+      }
+    });
+
     await step('4.3 builder: the link back saves a fresh change without a question; the palette in light, dark and at 768 px, axe clean', async () => {
       await open();
       asked.length = 0;

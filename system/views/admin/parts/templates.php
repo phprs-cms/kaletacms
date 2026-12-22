@@ -25,7 +25,7 @@ $preview = $app->urlIn($language, '_sekce/');
 		<?= $csrf ?><input type="hidden" name="sablona" value="<?= e($template['klic']) ?>">
 		<?= $app->view->render('admin/miniature', ['src' => $preview . $template['klic'] . '?template=' . $type]) ?>
 		<strong id="sablona-<?= e($template['klic']) ?>"><?= e(t($template['nazev'])) ?></strong>
-		<span><?= e(t($template['popis'])) ?></span>
+		<span><?= e(t($template['popis'])) ?><?php if ($type === 'hlavicka' && $template['klic'] === 's-listou' && $app->settings()->get('company_phone') === '' && $app->settings()->get('company_email') === ''): ?> <?= e(t('The phone and e-mail come from Business details – nothing is filled in there yet.')) ?><?php endif ?></span>
 		<button class="navigace" type="submit" aria-describedby="sablona-<?= e($template['klic']) ?>"><?= e(t('Use this template')) ?></button>
 	</form>
 <?php endforeach ?>

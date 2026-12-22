@@ -2672,6 +2672,6 @@ return [
     'The sample texts will be in the language of your website.' => 'Ukázkové texty budou v jazyce vašeho webu.',
     'Or start without sample pages' => 'Nebo začněte bez ukázkových stránek',
     'For importing a site from WordPress or any other platform.' => 'Pro import webu z WordPressu nebo jiného systému.',
-    'You get a Home placeholder (the import of the old home page replaces it), a hidden privacy policy template and the default look. Then import the old site with Claude or in Import and export.' => 'Dostanete prozatímní úvodní stránku (import té původní ji nahradí), skrytou šablonu zásad ochrany osobních údajů a výchozí vzhled. Starý web pak naimportujete s Claude nebo v části Import a export.',
+    'You get a Home placeholder (the import of the old home page replaces it), a hidden privacy policy template and the default look. Then import the old site with Claude or in Import and export.' => 'Dostanete prozatímní úvodní stránku (import té původní ji nahradí), skrytou šablonu zásad ochrany osobních údajů a výchozí vzhled. Starý web pak naimportujete s Claudem nebo v části Import a export.',
     'For moving another Kaleta site here – you import its export right after installation.' => 'Pro přesun jiného webu na Kaletě – jeho export naimportujete hned po instalaci.',
 ];

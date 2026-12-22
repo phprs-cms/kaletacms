@@ -294,7 +294,7 @@
 		let over = false;
 		const stay = () => { over = stayed = true; stateText.prepend(T('You are still on this page.') + ' '); stateText.classList.add('chyba'); };
 		const slow = setTimeout(stay, 10000);
-		saved().then((ok) => {
+		saved().then((ok) => (ok ? saveClasses() : false)).then((ok) => {
 			clearTimeout(slow);
 			if (over) { return; } // it took too long: nobody is taken away in the middle of further work
 			if (!ok || (typed && Object.keys(state.chyby).length)) { stay(); return; }
@@ -3081,6 +3081,15 @@
 	/* ---------- editing a shared class ---------- */
 
 	const classTimer = {};
+	const classUnsaved = {}; // class => { send } of its last edit until the server has stored it (4.3)
+	/** Stores the edits of shared classes that still wait; false = one was refused or could not be sent (the bar says why). */
+	function saveClasses() {
+		return Promise.all(Object.keys(classUnsaved).map((name) => {
+			clearTimeout(classTimer[name]);
+			classQueue[name] = (classQueue[name] || Promise.resolve()).then(() => (classUnsaved[name] ? classUnsaved[name].send() : null));
+			return classQueue[name];
+		})).then(() => Object.keys(classUnsaved).length === 0);
+	}
 	const classQueue = {}; // saves of one class go one after another: each starts from the form the one before stored
 	function classesPanel() {
 		const name = state.trida;
@@ -3088,15 +3097,21 @@
 		if (Array.isArray(record.styl)) { record.styl = {}; }
 		const saveClass = () => {
 			setState(T('Unsaved…'));
+			classUnsaved[name] = { send };
 			clearTimeout(classTimer[name]); // a timer for each class separately – switching to another class does not cancel saving the previous one
 			classTimer[name] = setTimeout(() => { classQueue[name] = (classQueue[name] || Promise.resolve()).then(send); }, 500);
 		};
-		const send = () => query(D.adresy.trida, { name, styl: JSON.stringify(record.styl), css: record.css, verze: record.verze || '' }).then((j) => {
+		const send = () => {
+			const edit = classUnsaved[name]; // a later edit has its own – it stays unsaved
+			return query(D.adresy.trida, { name, styl: JSON.stringify(record.styl), css: record.css, verze: record.verze || '' }).then((j) => stored(j, edit));
+		};
+		const stored = (j, edit) => {
 			if (j.konflikt) { // 4.1.6: changed by somebody else (or by Claude) since this builder loaded it
 				setState(j.chyba, true);
 				return confirmAction(j.chyba, T('Overwrite with mine'), T('Load newer')).then((mine) => {
 					if (mine) { record.verze = j.verze; return send(); }
 					clearTimeout(classTimer[name]);
+					delete classUnsaved[name];
 					D.tridy = j.tridy;
 					setState(T('Newer version loaded'));
 					if (state.trida === name) { redrawRight(); }
@@ -3104,12 +3119,13 @@
 				});
 			}
 			if (!j.ok) { setState(j.chyba, true); return; }
+			if (classUnsaved[name] === edit) { delete classUnsaved[name]; }
 			D.tridy = j.tridy;
 			record.verze = (j.tridy[name] || {}).verze;
 			noteLook(j);
 			setState(j.chyby ? T('Class saved with a warning') : (D.vzhled.koncept ? T('Class saved to the draft look') : T('Class saved – it applies on all pages')), !!j.chyby);
 			refreshPreview();
-		});
+		};
 		const panel = el('div', { class: 'st-panel' });
 		right.replaceChildren(el('div', { class: 'st-hlava-prvku' }, el('strong', {}, T('Class') + ' .' + name),
 			el('div', { class: 'st-akce' }, el('button', { type: 'button', title: T('Back to element'), onclick: () => { state.trida = null; redrawRight(); } }, icon('zavrit')))), panel);
@@ -3139,7 +3155,7 @@
 				const fresh = newName.value.trim().toLowerCase();
 				if (!fresh || fresh === name) { return; }
 				// first save unsaved changes, then rename in all builds and reload the editor
-				save().then((ok) => (ok ? query(D.adresy.trida, { name, novy_nazev: fresh }) : null)).then((j) => {
+				save().then((ok) => (ok ? saveClasses() : false)).then((ok) => (ok ? query(D.adresy.trida, { name, novy_nazev: fresh }) : null)).then((j) => {
 					if (!j) { return; }
 					if (!j.ok) { setState(j.chyba, true); return; }
 					window.location.reload();
@@ -3149,7 +3165,7 @@
 		if (!D.adresy.smazSekci) { return; }
 		panel.append(el('button', { type: 'button', class: 'st-tl', onclick: () => confirmAction(T('Delete class .') + name + T('? Elements keep it in the structure, but it will lose its look.'), T('Smazat')).then((yes) => {
 				if (!yes) { return; }
-				query(D.adresy.trida, { name, smazat: '1', verze: record.verze || '' }).then((j) => { if (!j.ok) { setState(j.chyba, true); if (j.konflikt) { D.tridy = j.tridy; redrawRight(); } return; } D.tridy = j.tridy; noteLook(j); state.trida = null; redrawRight(); refreshPreview(); });
+				query(D.adresy.trida, { name, smazat: '1', verze: record.verze || '' }).then((j) => { if (!j.ok) { setState(j.chyba, true); if (j.konflikt) { D.tridy = j.tridy; redrawRight(); } return; } D.tridy = j.tridy; noteLook(j); clearTimeout(classTimer[name]); delete classUnsaved[name]; state.trida = null; redrawRight(); refreshPreview(); });
 			}) }, T('Delete class')));
 	}
 
@@ -3224,8 +3240,8 @@
 	try { if (!narrow && !localStorage.getItem('ka-st-prohlidka')) { setTimeout(() => tour(0), 800); } } catch (e) { /* private mode */ }
 	state.ulozeno = JSON.stringify(state.stavba);
 	root.addEventListener('focusout', () => setTimeout(adoptSanitized, 0));
-	window.addEventListener('pointerdown', () => { state.stisk = true; }, true);
-	['pointerup', 'pointercancel', 'dragend'].forEach((e) => window.addEventListener(e, () => { state.stisk = false; setTimeout(() => { adoptSanitized(); redrawBar(); }, 0); }, true));
+	window.addEventListener('pointerdown', (e) => { state.stisk = e.button === 0; }, true); // a native menu of the right button may swallow the release
+	['pointerup', 'pointercancel', 'dragend', 'blur'].forEach((e) => window.addEventListener(e, () => { state.stisk = false; setTimeout(() => { adoptSanitized(); redrawBar(); }, 0); }, true));
 	window.addEventListener('focus', () => { if (state.pokusy && rejectInvalid()) { (state.prihlaseni ? refreshToken() : Promise.resolve()).then(save); } });
 	// 3.23 (U10): back in the window, the choices of dynamic elements are asked again (a category or a service added in another tab)
 	let choicesAsked = Date.now();
@@ -3241,7 +3257,7 @@
 		});
 	});
 	// unsaved changes: the browser asks whether to really leave the page; if so, they are sent once more in the background (keepalive)
-	window.addEventListener('beforeunload', (e) => { if (rejectInvalid() || state.uklada) { save(); e.preventDefault(); e.returnValue = ''; } });
+	window.addEventListener('beforeunload', (e) => { if (rejectInvalid() || state.uklada || Object.keys(classUnsaved).length) { save(); saveClasses(); e.preventDefault(); e.returnValue = ''; } });
 	window.addEventListener('pagehide', () => {
 		if (!rejectInvalid() || state.konflikt) { return; }
 		const f = new FormData();

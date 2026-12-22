@@ -9595,4 +9595,5 @@ return [
     'Current' => 'Současná podoba',
     'What visitors see now.' => 'Co teď vidí návštěvníci.',
     'A text page with an outline to fill in.' => 'Textová stránka s osnovou k doplnění.',
+    'The phone and e-mail come from Business details – nothing is filled in there yet.' => 'Telefon a e-mail se berou z Údajů o firmě – zatím tam nejsou vyplněné.',
 ];

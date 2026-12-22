@@ -8,10 +8,10 @@ body.stavitel-telo { display: block; margin: 0; padding: 0; max-width: none; ove
 
 /* top bar */
 .st-lista { grid-area: lista; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 12px; border-bottom: 1px solid var(--linka); background: var(--plocha); }
-.st-lista .st-nazev { display: flex; flex-direction: column; min-width: 0; margin-right: auto; line-height: 1.2; }
-.st-lista .st-nazev h1 { margin: 0; overflow: hidden; font-size: inherit; font-weight: 700; letter-spacing: normal; white-space: nowrap; text-overflow: ellipsis; }
+.st-lista .st-nazev { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin-right: auto; line-height: 1.2; }
+.st-lista .st-nazev h1 { max-width: 100%; margin: 0; overflow: hidden; font-size: inherit; font-weight: 700; letter-spacing: normal; white-space: nowrap; text-overflow: ellipsis; }
 /* 4.3: the title opens the command palette */
-.st-lista .st-titulek { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 0 0 0 -6px; padding: 0 6px; border: 0; border-radius: 6px; background: none; font-weight: 700; line-height: inherit; cursor: pointer; }
+.st-lista .st-titulek { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 0; padding: 0 6px; border: 0; border-radius: 6px; background: none; font-weight: 700; line-height: inherit; cursor: pointer; }
 .st-lista .st-titulek:hover { background: var(--podklad); }
 .st-lista .st-titulek span { overflow: hidden; text-overflow: ellipsis; }
 .st-lista .st-titulek .st-ikona { flex: none; width: 14px; height: 14px; color: var(--text-slaby); }

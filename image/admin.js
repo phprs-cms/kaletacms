@@ -692,6 +692,7 @@
 		var popupShown = []; // the rows as listed, in order (the selectable ones)
 		var popupSelected = 0;
 		var popupSelectedUrl = ''; // 3.52 (A5): the selection stays on its row when the answer comes, Enter never opens another one
+		var popupMoved = false; // the person moved the selection (arrows, mouse) since the last letter
 		var popupTimer = null;
 		var popupAbort = null;
 		// 4.3: in the builder a page opens in its builder (b; Shift+Enter: its settings) and image/stavitel.js saves the draft before
@@ -821,7 +822,7 @@
 					a.appendChild(s);
 					li.appendChild(a);
 					// 3.52 (A5): pointing at a row only moves the selection – the list is not drawn again under the mouse
-					li.addEventListener('mousemove', function () { if (popupSelected !== i) { popupSelect(i, false); } });
+					li.addEventListener('mousemove', function () { if (popupSelected !== i) { popupMoved = true; popupSelect(i, false); } });
 					popupList.appendChild(li);
 				});
 			});
@@ -834,6 +835,11 @@
 			}
 			var index = -1;
 			popupShown.forEach(function (p, i) { if (index === -1 && popupSelectedUrl !== '' && p.u === popupSelectedUrl) { index = i; } });
+			// 4.3: a name that starts with the search beats a weaker match selected before the answer came: "contact" and Enter opens Contact
+			if (index > 0 && !popupMoved) {
+				var word = popupFields.value.trim(), rank = popupRank(popupShown[0].n, word);
+				if (word !== '' && rank < 2 && rank < popupRank(popupShown[index].n, word)) { index = 0; }
+			}
 			popupSelect(index === -1 ? 0 : index, true);
 		};
 		// 3.45 (U70): a command that creates something (p: 1 in the palette data) goes as a POST form with the form token
@@ -894,6 +900,7 @@
 			clearTimeout(popupTimer);
 			if (popupAbort) { popupAbort.abort(); popupAbort = null; }
 			popupSelectedUrl = '';
+			popupMoved = false;
 			var q = popupFields.value.trim();
 			popupState = longEnough(q) && popupSearchUrl !== '' ? 'searching' : ''; // 3.52 (A5): "Searching…", never an early "Nothing like that here."
 			popupRender();
@@ -905,6 +912,7 @@
 			var count = popupShown.length;
 			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();
+				popupMoved = true;
 				popupSelect(count === 0 ? 0 : (popupSelected + (e.key === 'ArrowDown' ? 1 : count - 1)) % count, true);
 			} else if (e.key === 'Enter') {
 				e.preventDefault();

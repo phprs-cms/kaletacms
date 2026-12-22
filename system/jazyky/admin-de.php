@@ -9836,4 +9836,5 @@ return [
     'Current' => 'Aktueller Stand',
     'What visitors see now.' => 'Was Besucher jetzt sehen.',
     'A text page with an outline to fill in.' => 'Eine Textseite mit einer Gliederung zum Ausfüllen.',
+    'The phone and e-mail come from Business details – nothing is filled in there yet.' => 'Telefon und E-Mail stammen aus den Unternehmensdaten – dort ist noch nichts eingetragen.',
 ];

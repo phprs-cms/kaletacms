@@ -122,6 +122,7 @@ form:has(input[name="web"][value="export"]:checked) .krok-funkce, form:has(input
 .cela:focus-visible, .nahled-stranka:focus-visible { outline: 2px solid #ff4f2e; outline-offset: -2px; border-radius: 6px; }
 .nahled { width: min(1000px, calc(100vw - 24px)); max-height: 90vh; max-height: 90dvh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--plocha); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
 .nahled:popover-open { display: flex; flex-direction: column; }
+@supports not selector(:popover-open) { .cela, .nahled { display: none; } } /* a browser without popovers: only the small picture */
 .nahled::backdrop { background: rgb(18 18 18 / 0.55); }
 .nahled-lista { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--linka); }
 .nahled-lista small { display: block; color: var(--text-slaby); }

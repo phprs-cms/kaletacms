@@ -9853,4 +9853,5 @@ return [
     'Current' => 'Actual',
     'What visitors see now.' => 'Lo que ven ahora los visitantes.',
     'A text page with an outline to fill in.' => 'Una página de texto con un esquema para completar.',
+    'The phone and e-mail come from Business details – nothing is filled in there yet.' => 'El teléfono y el correo vienen de Datos de la empresa: allí aún no hay nada.',
 ];
