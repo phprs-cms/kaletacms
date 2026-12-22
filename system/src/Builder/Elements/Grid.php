@@ -23,6 +23,25 @@ final class Grid extends Element
         return ['zaklad' => ['zobrazeni' => 'grid', 'sloupce' => 'auto:16rem', 'mezera' => 'l']];
     }
 
+    /**
+     * 4.2.0: whether a grid of several columns shows a single child although the build has more – the others are empty for
+     * visitors (business details not filled in, an item without a picture, a display condition). The child then spans the row
+     * at a reading width (.ka-mrizka-jedna, image/web.css) instead of standing in one column next to an empty one. A grid
+     * with one child in its build, one with columns that fit by themselves (auto:…) and one with named areas stay as they are;
+     * so does a grid left with a component, which may bring several cards.
+     *
+     * @param array<string, mixed> $p        the grid as the build has it
+     * @param list<string>         $rendered types of the children that rendered something
+     */
+    public static function leftWithOne(array $p, array $rendered): bool
+    {
+        $style = $p['styl']['zaklad'] ?? [];
+        $columns = trim((string) ($style['sloupce'] ?? ''));
+
+        return count($rendered) === 1 && $rendered[0] !== Component::TYPE && count($p['deti'] ?? []) > 1 && !isset($style['oblasti'])
+            && ((int) $columns > 1 && ctype_digit($columns) || str_contains($columns, ' '));
+    }
+
     public static function render(array $p, string $a, string $children, Context $k): string
     {
         return '<' . $p['znacka'] . $a . '>' . $children . '</' . $p['znacka'] . '>';

@@ -48,12 +48,35 @@ final class Container extends Element
         }
         $children = str_replace(CompanyDetails::EMPTY_HOURS, '', $children);
 
-        return trim(strip_tags((string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $children))) === '' ? null : $children;
+        return self::onlyHeadings($children) ? null : $children;
+    }
+
+    /**
+     * The inside of a container as visitors get it; null = the site leaves the container out: a card of opening hours not
+     * filled in (withoutEmptyHours), or – since 4.2.0 – headings above Business details none of which is filled in ("Contact
+     * details" with nothing below it). They come back by themselves once a detail is filled in.
+     *
+     * @param array<string, mixed> $p the container as the build has it
+     */
+    public static function inside(array $p, string $children): ?string
+    {
+        $children = self::withoutEmptyHours($children);
+        $types = array_unique(array_map(fn (mixed $child): string => is_array($child) ? (string) ($child['typ'] ?? '') : '', $p['deti'] ?? []));
+        if ($children === null || !in_array(CompanyDetails::TYPE, $types, true) || array_diff($types, [CompanyDetails::TYPE, Heading::TYPE]) !== []) {
+            return $children;
+        }
+
+        return self::onlyHeadings($children) ? null : $children;
+    }
+
+    private static function onlyHeadings(string $html): bool
+    {
+        return trim(strip_tags((string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $html))) === '';
     }
 
     public static function render(array $p, string $a, string $children, Context $k): string
     {
-        $children = self::withoutEmptyHours($children);
+        $children = $k->editor || $k->canvas ? self::withoutEmptyHours($children) : self::inside($p, $children); // the canvas keeps what can be edited
         if ($children === null) {
             return '';
         }

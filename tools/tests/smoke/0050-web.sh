@@ -7,9 +7,9 @@ check "úvodní stránka je ze sekcí builderu" 200 / 'class="stavba"'
 check "služby mají otázky a odpovědi i pro vyhledávače" 200 /sluzby '"FAQPage"'
 check "výpis novinek" 200 /novinky "Vítejte v Kaletě"
 check "novinka" 200 /novinky/vitejte-v-kalete "Vítejte"
-# 3.5 (UXP-06, UXP-16): a footer without links has no empty navigation landmark; the skip link's target takes focus
+# 3.5 (UXP-06, UXP-16): no empty navigation landmark (4.2.0: a new site has links in the footer, one without them is in 7260); the skip link's target takes focus
 curl -s -o "$WORK/response" "$B/"; tr -d '\n\t' < "$WORK/response" > "$WORK/flat"
-! grep -q '<ul></ul></nav>' "$WORK/flat" && ! grep -q 'aria-label="Odkazy v patičce"' "$WORK/response" && grep -q '<main id="obsah" class="stavba" tabindex="-1">' "$WORK/response" \
+! grep -q '<ul></ul></nav>' "$WORK/flat" && grep -q 'aria-label="Odkazy v patičce"' "$WORK/response" && grep -q '<main id="obsah" class="stavba" tabindex="-1">' "$WORK/response" \
   && echo "  ok     3.5: no empty footer navigation, the main content is the skip link's focus target" || { echo "  CHYBA  3.5: footer navigation or main"; ERRORS=$((ERRORS+1)); }
 check "kategorie" 200 /novinky/kategorie/aktuality
 check "hledání najde novinku i stránku" 200 "/hledani?q=Kontakt" 'href="/kontakt"'

@@ -365,7 +365,14 @@ final class Installer
             // the cookie bar and the consent in the form
             [$privacyPolicy, $privacyPolicyText] = \Kaleta\Core\Language::runWith($siteLanguage, fn (): array => [t('Privacy policy'), Library::privacyPolicyText()]);
             $privacyPolicyId = $db->insert('stranky', ['titulek' => $privacyPolicy, 'seo_link' => slugify($privacyPolicy), 'text' => $privacyPolicyText, 'zobrazit' => 0, 'v_menu' => 0, 'poradi' => 90, 'zmeneno' => $installed]);
-            \Kaleta\Core\Menu::save($db, 'paticka', '', [['typ' => 'stranka', 'ids' => $privacyPolicyId, 'text' => '']]);
+            // 4.2.0: the footer lists what the main menu does (the pages except the home page, then the news) before the policy – not an
+            // empty site for a move, its pages come with the import
+            $page = fn (int $id): array => ['typ' => 'stranka', 'ids' => $id, 'text' => ''];
+            $footer = $move ? [] : array_map($page, array_slice($starters, 1));
+            if (!$move && in_array('novinky', $extensions, true)) {
+                $footer[] = ['typ' => 'novinky', 'text' => ''];
+            }
+            \Kaleta\Core\Menu::save($db, 'paticka', '', [...$footer, $page($privacyPolicyId)]);
 
             $settings = ['site_name' => $d['nazev_webu'], 'site_url' => $this->request->origin(), 'site_email' => $d['email'], 'site_language' => $siteLanguage, 'german_register' => $this->register,
                 'design_system' => (string) json_encode(\Kaleta\Builder\DesignSystem::preset($siteSettings['predvolba']), JSON_UNESCAPED_SLASHES),

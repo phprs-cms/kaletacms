@@ -212,6 +212,12 @@ img[role="button"]:focus-visible { outline: 5px solid var(--ka-akcent, #1f4fe0);
 	.ka-lista-porovnani button { background: none; border: 0; text-decoration: underline; cursor: pointer; }
 }
 
+/* ---------- a grid of columns with a single child left for visitors (Builder\Elements\Grid::leftWithOne, 4.2.0): the child takes
+   the row at a reading width; zero weight, so its own placement and width win ---------- */
+@layer stavitel {
+	:where(.ka-mrizka-jedna > *) { grid-column: 1 / -1; max-inline-size: 44rem; }
+}
+
 /* ---------- popups (Builder\Popups, triggers in image/web.js): colors and shapes from the site's design system ---------- */
 @layer stavitel {
 	.ka-popup { box-sizing: border-box; max-height: calc(100dvh - 2rem); overflow: auto; margin: auto; padding: var(--ka-mezera-xl, 2.5rem) var(--ka-mezera-l, 2rem) var(--ka-mezera-l, 2rem); border: 0; border-radius: var(--ka-zaobleni, 12px); background: var(--ka-barva-pozadi, #fff); color: var(--ka-barva-text, #111); box-shadow: var(--ka-stin-l, 0 24px 60px rgb(0 0 0 / 0.25)); }

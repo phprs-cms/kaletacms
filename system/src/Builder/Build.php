@@ -696,12 +696,18 @@ final class Build
         return $content === '' ? $html : str_replace(self::CONTENT_MARK, $content, $html);
     }
 
-    private static function renderChildren(array $children, Context $k): string
+    /** @param list<string>|null $rendered gets the types of the children that rendered something (Elements\Grid::leftWithOne) */
+    private static function renderChildren(array $children, Context $k, ?array &$rendered = null): string
     {
         $html = '';
+        $rendered = [];
         foreach ($children as $p) {
             try {
-                $html .= self::renderElement($p, $k);
+                $element = self::renderElement($p, $k);
+                $html .= $element;
+                if ($element !== '' && $element !== Elements\CompanyDetails::EMPTY_HOURS) {
+                    $rendered[] = (string) $p['typ'];
+                }
             } catch (\Throwable $e) {
                 // "doctor": a broken element is left out on the site, the editor shows a message
                 \Kaleta\Core\ErrorLog::write('Builder: element ' . ($p['id'] ?? '?') . ' – ' . \Kaleta\Core\ErrorLog::exception($e));
@@ -814,11 +820,12 @@ final class Build
             }
         }
         $k->types[$className::TYPE] = true;
+        $rendered = [];
         $children = match (true) {
             $className === Elements\CollectionList::class => Elements\CollectionList::repeat($p, $k, fn (?string $rowClass = null): string => self::renderChildren($rowClass === null ? ($p['deti'] ?? [])
                 : array_map(fn (mixed $c): mixed => is_array($c) ? ['tridy' => [...(is_array($c['tridy'] ?? null) ? $c['tridy'] : []), $rowClass]] + $c : $c, $p['deti'] ?? []), $k), $filterTemplate),
             $className === Elements\Component::class => Elements\Component::inner($p, $k, fn (array $build): string => self::renderChildren($build['deti'] ?? [], $k)),
-            $className::CONTAINER => self::renderChildren($p['deti'] ?? [], $k),
+            $className::CONTAINER => self::renderChildren($p['deti'] ?? [], $k, $rendered),
             default => '',
         };
         $style = $p['styl'] ?? [];
@@ -841,6 +848,9 @@ final class Build
         }
         foreach ($own as $t) {
             $k->classes[$t] = true;
+        }
+        if ($className === Elements\Grid::class && !$k->editor && Elements\Grid::leftWithOne($p, $rendered)) {
+            $classes[] = 'ka-mrizka-jedna';
         }
         $custom = self::customAttributes($p['atributy'] ?? null);
         $a = ($id !== null ? ' id="' . e($id) . '"' : '')

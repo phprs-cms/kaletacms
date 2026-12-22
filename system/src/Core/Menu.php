@@ -257,9 +257,9 @@ final class Menu
      * Adding a page to the menu from its form (checkbox "v navigaci", in navigation): in automatic mode the v_menu column is
      * enough, in a saved menu the page is added at the end or removed (its submenu moves one level up).
      */
-    public static function setPage(Db $db, int $ids, string $language, bool $inMenu): void
+    public static function setPage(Db $db, int $ids, string $language, bool $inMenu, string $location = 'hlavni'): void
     {
-        $items = self::load($db, 'hlavni', $language);
+        $items = self::load($db, $location, $language);
         if ($items === null) {
             return;
         }
@@ -288,7 +288,7 @@ final class Menu
             $without[] = ['typ' => 'stranka', 'ids' => $ids, 'text' => ''];
         }
         if ($inMenu !== $isEnabled || !$inMenu) {
-            self::save($db, 'hlavni', $language, $without);
+            self::save($db, $location, $language, $without);
         }
     }
 

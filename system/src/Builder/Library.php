@@ -296,7 +296,7 @@ final class Library
 
             'cisla-svetla' => ['nazev' => t('Numbers on a light background'), 'popis' => t('Three big numbers with labels, without a coloured band.'), 'stavba' => fn (): array => $n('sekce', [], [
                 $s($n('mrizka', [], array_map(fn (array $d): array => $s($n('kontejner', [], [
-                    $s($z($n('nadpis', ['text' => $d[0]]), 'p'), ['zaklad' => ['velikost_pisma' => '5', 'tloustka_pisma' => '800', 'barva' => 'primarni']]),
+                    $s($z($n('nadpis', ['text' => $d[0]]), 'p'), ['zaklad' => ['velikost_pisma' => '4', 'tloustka_pisma' => '800', 'barva' => 'primarni'], 'tablet' => ['velikost_pisma' => '3'], 'mobil' => ['velikost_pisma' => '4']]), // 4.2.0: a column holds “1,200+” in every preset
                     $t($n('text', ['html' => '<p>' . $d[1] . '</p>']), 'podtitul'),
                 ]), ['zaklad' => ['zobrazeni' => 'flex', 'smer' => 'column', 'mezera' => '2xs']]), [
                     [t('[number]'), t('years of experience')], [t('[number]'), t('spokojených zákazníků')], [t('[number]'), t('guarantee on work')],
@@ -418,7 +418,8 @@ final class Library
      */
     public const array SITES = [
         'firemni' => ['nazev' => 'Business website', 'popis' => 'A versatile services website: benefits, numbers, testimonials, news.', 'predvolba' => 'firemni', 'stranky' => [
-            ['uvod', 'vyhody', 'cisla', 'reference', 'novinky', 'vyzva'], [], ['nadpis-stranky', 'sluzby', 'faq', 'vyzva'], ['nadpis-stranky', 'kontakt', 'poptavka'],
+            ['uvod', 'vyhody', 'cisla', 'reference', 'novinky', 'vyzva'], ['nadpis-stranky', 'pribeh', 'hodnoty', 'tym'],
+            ['nadpis-stranky', 'sluzby', 'faq', 'vyzva'], ['nadpis-stranky', 'kontakt-formular'],
         ]],
         'remeslo' => ['nazev' => 'Crafts and services', 'popis' => 'Warm colours, how you work, projects and guarantees.', 'predvolba' => 'remeslo', 'stranky' => [
             ['uvod-obrazek', 'zaruky', 'proces', 'portfolio', 'reference', 'vyzva'], ['nadpis-stranky', 'pribeh', 'hodnoty', 'tym'],
@@ -602,6 +603,12 @@ final class Library
             }
             if (array_filter($children, fn (array $d): bool => $d['typ'] !== 'nadpis') === []) {
                 return null;
+            }
+            // 4.2.0: a card centred under its photo (a person of the team) stands at the left without it, in line with the heading above
+            foreach (['zarovnani_textu', 'zarovnani'] as $align) {
+                if ($p['typ'] === 'kontejner' && ($p['styl']['zaklad'][$align] ?? '') === 'center') {
+                    unset($p['styl']['zaklad'][$align]);
+                }
             }
         }
         $p['deti'] = $children;

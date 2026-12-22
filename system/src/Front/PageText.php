@@ -146,7 +146,7 @@ final class PageText
         return match (true) {
             $group === 'text' => $this->element($type, $p) . "\n",
             $type === 'komponenta' => $this->component($p),
-            $type === 'kontejner' => self::linked((string) Elements\Container::withoutEmptyHours($this->walk($p['deti'] ?? [])), (string) $p['obsah']['odkaz']),
+            $type === 'kontejner' => self::linked((string) Elements\Container::inside($p, $this->walk($p['deti'] ?? [])), (string) $p['obsah']['odkaz']),
             default => $this->walk($p['deti'] ?? []),
         };
     }

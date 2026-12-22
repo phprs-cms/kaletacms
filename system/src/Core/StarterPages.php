@@ -429,6 +429,7 @@ final class StarterPages
         // 3.33 review M1: its subpages lose the parent in the trash – ImportPath::linkParents links them to the imported page
         // at the same address (their own addresses stay)
         $db->update('stranky', ['nadrazena' => null], ['nadrazena' => $ids]);
+        Menu::setPage($db, $ids, $language, false, 'paticka'); // 4.2.0: the installer lists the starter pages in the footer
         if ($settings->int('home_page') === $ids) {
             $settings->set('home_page', '0');
         }

@@ -142,6 +142,9 @@ echo "== Crafts starter without the Forms extension"
 install remeslo novinky statistika presmerovani
 login "$JAR" admin "$PASSWORD"
 public_site remeslo
+# 4.2.0: the section of contact details shows once a detail is filled in (without any, its heading would stand alone)
+curl -s -o "$WORK/page.html" "$B/contact"; ! grep -q 'Contact details' "$WORK/page.html" || fail "remeslo: the Contact page has a heading of contact details that are not filled in"
+sql "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('company_phone', '+44 20 0000 0000') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)"; rm -f "$WORK"/web/storage/cache/stranky/*.html
 curl -s -o "$WORK/page.html" "$B/contact"; grep -q 'Contact details' "$WORK/page.html" || fail "remeslo: the Contact page without Forms has no contact details"
 
 echo "== Consulting starter"
