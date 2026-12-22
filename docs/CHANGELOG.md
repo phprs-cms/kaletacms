@@ -26,7 +26,7 @@ names beside a few Czech ones: `usage`, `options`, `news`, `label`, `ratio`).
 5. **Long forms keep Save in reach:** the form of a page, the settings of a collection and Business details have a bar with Save at the
    bottom of the window. In a page and a collection, Save and Ctrl+S (⌘S on a Mac) stay in the form, and Save and close goes back.
 6. **Business details start with what changes most:** the opening hours, then closed days, then the address. A closed day that is filled in
-   but not added yet is saved with Save settings.
+   but not added yet is saved with Save settings; a refused one comes back as you typed it.
 7. The Edit form in the side panel of a deal or a customer has its fields in full width. A declined or accepted quote does not go back to
    sent while another version of it is sent or accepted.
 
@@ -42,8 +42,10 @@ names beside a few Czech ones: `usage`, `options`, `news`, `label`, `ratio`).
 
 10. **A new site starts finished:** the footer links to the pages of the site, the Business starter has a full About us page, and the contact
     page has no heading with nothing below it.
-11. A grid of columns in which visitors see only one item gives it the whole row at a reading width – **also on existing sites**, where such
-    an item stood in half of the row before. Numbers in the section Numbers on a light background fit their column at every width.
+11. **Also on existing sites:** in a grid of equal columns (or with a narrow first one) where visitors see only one item, the item takes the
+    row at a reading width instead of standing beside an empty column. A heading such as "Contact details" is left out when none of
+    the contact details below it is filled in; the builder still shows it. Numbers in the section Numbers on a light background fit
+    their column at every width.
 
 **Claude and imports**
 
