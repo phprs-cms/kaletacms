@@ -75,12 +75,23 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 			<span><?= e(t('Just text and pictures in the text editor, e.g. a privacy policy.')) ?></span>
 		</label>
 	</div>
-	<div class="nova-jen-rozlozeni"><label for="sablona"><?= e(t('Layout')) ?></label>
-	<select id="sablona" name="sablona">
-<?php foreach (Kaleta\Builder\Library::PAGE_TEMPLATES as $key => [$name]): ?>
-		<option value="<?= e($key) ?>"<?= ($page['sablona'] ?? '') === $key ? ' selected' : '' ?>><?= e(t($name)) ?></option>
+	<div class="nova-jen-rozlozeni" id="sablona" role="radiogroup" aria-labelledby="sablona-nadpis">
+	<strong id="sablona-nadpis"><?= e(t('Layout')) ?></strong>
+	<div class="karty-nahledu">
+<?php
+$layouts = Kaleta\Builder\Library::PAGE_TEMPLATES;
+$layout = isset($layouts[$page['sablona'] ?? '']) ? $page['sablona'] : array_key_first($layouts);
+foreach ($layouts as $key => [$name]):
+    $sections = Kaleta\Builder\Library::templateSections($key);
+?>
+		<label class="karta-volba karta-nahled">
+			<input type="radio" name="sablona" value="<?= e($key) ?>" aria-labelledby="sablona-<?= e($key) ?>" aria-describedby="sablona-<?= e($key) ?>-popis"<?= $layout === $key ? ' checked' : '' ?>>
+			<?= $app->view->render('admin/miniature', ['src' => $sections === [] ? '' : $app->urlIn((string) ($page['jazyk'] ?? ''), '_sekce/' . $key) . '?template=page']) ?>
+			<strong id="sablona-<?= e($key) ?>"><?= e(t($name)) ?></strong>
+			<span id="sablona-<?= e($key) ?>-popis"><?= e($sections === [] ? t('A text page with an outline to fill in.') : implode(', ', $sections)) ?></span>
+		</label>
 <?php endforeach ?>
-	</select></div>
+	</div></div>
 </fieldset>
 <?php endif ?>
 <?php if ($copyBuild): ?>

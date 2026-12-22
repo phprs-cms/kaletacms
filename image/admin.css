@@ -1668,8 +1668,19 @@ label.galerie-vyfotit { display: none; }
 .formular fieldset.role-skupina { margin: 0 0 14px; padding: 0; border: 0; }
 .formular fieldset.role-skupina > legend { margin: 0 0 6px; font-size: 13px; color: var(--text-slaby); text-transform: uppercase; letter-spacing: .04em; }
 .nova-stranka-start .karty-volby { margin-bottom: 8px; }
-.nova-jen-rozlozeni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.nova-jen-rozlozeni label { font-weight: 600; }
+/* 4.3: a choice shown as a miniature of the site (views/admin/miniature.php): the page drawn 1280 px wide and scaled to the card
+   (tan(atan2()) = the card's width as a plain number); the action of a card stands at its bottom edge */
+.karty-nahledu { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-block: 8px 12px; }
+.karty-nahledu-siroke { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+.karta-volba.karta-nahled { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; min-width: 0; }
+.karta-nahled > button { justify-self: start; margin-top: 10px; }
+.karta-nahled.karta-soucasna, .karta-nahled.karta-soucasna:hover { cursor: default; border: 2px dashed var(--linka-pole); }
+.nahled-okno { --vyska: 960px; display: block; container-type: inline-size; aspect-ratio: 1280 / 960; overflow: hidden; margin-bottom: 10px; border: 1px solid var(--linka); border-radius: 6px; background: var(--podklad); }
+.nahled-hlavicky .nahled-okno { --vyska: 240px; aspect-ratio: 1280 / 240; }
+.nahled-paticky .nahled-okno { --vyska: 512px; aspect-ratio: 1280 / 512; }
+.nahled-okno iframe { display: block; width: 1280px; height: var(--vyska); border: 0; transform: scale(tan(atan2(100cqw, 1280px))); transform-origin: 0 0; pointer-events: none; }
+.karta-nahled .nahled-okno svg { height: 100%; margin: 0; border: 0; background: none; color: var(--text-slaby); }
+@media (max-width: 600px) { .karty-nahledu:not(.karty-nahledu-siroke) { grid-template-columns: 1fr 1fr; } }
 .formular:has(input[name="start"][value="layout"]:not(:checked)) .nova-jen-rozlozeni,
 .formular:has(input[name="start"][value="text"]:not(:checked)) .nova-jen-text,
 .formular:has(input[name="start"][value="text"]:checked) .nova-jen-stavitel { display: none; }
