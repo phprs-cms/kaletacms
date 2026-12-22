@@ -70,8 +70,15 @@ final class Kernel
     /** 4.1.7: the content is a list that reads ?page= – only then is the number a page of its own (canonical address, page cache). */
     private bool $paged = false;
 
-    /** The „Upravit zde“ (Edit here) link for the shown page or news item; page() prints it for a signed-in user allowed to. */
-    private string $editHereUrl = '';
+    /**
+     * 4.2: where the shown page is edited, for the signed-in person allowed to – page() prints the links as the editor's pill.
+     *
+     * @var list<array{0: string, 1: string, 2?: string}> label, URL and a class (the builder or the texts, by the screen's width)
+     */
+    private array $editorLinks = [];
+
+    /** 4.2: the state the editor's pill shows when visitors do not see the page (Hidden, Draft, Scheduled …); '' = it is live. */
+    private string $editorState = '';
 
     /** Collection of the shown item page (popup rules „jen v kolekci“, only in collection). */
     private ?string $pageCollection = null;
@@ -1134,6 +1141,9 @@ final class Kernel
         $this->pageCollection = (string) $collection['seo_link'];
         $html = \Kaleta\Builder\Build::html($build, $k);
         [$k->item, $k->editor, $k->itemPage] = [null, false, null];
+        if ($item !== null && !$draft && $this->app->auth()->hasModule('collections')) {
+            $this->editorLinks = [[t('Edit item'), $this->app->url('admin.php?module=collections&action=item&id=' . (int) $collection['idk'] . '&item=' . (int) $item['idp'])]];
+        }
 
         // description and image for search engines and sharing: the item's first longer text and first image
         $description = \Kaleta\Core\ItemDescription::derived($collection['pole'], $item['data'] ?? []);
@@ -1332,8 +1342,15 @@ final class Kernel
             $html = \Kaleta\Builder\Build::html($build, $k);
             $k->editor = false;
             $k->markIds = false;
-            if (!$draft && $this->app->auth()->hasModule('pages')) {
-                $this->editHereUrl = $this->app->url('admin.php?module=pages&action=builder&id=' . (int) $page['ids']);
+            // a draft of a live page has the builder's own preview around it; a hidden page has no other address than its draft
+            if ((!$draft || !$page['zobrazit']) && $this->app->request->get('editor') !== '1' && !isset($meta['komentare']) && $this->app->auth()->hasModule('pages')) {
+                $admin = 'admin.php?module=pages&id=' . (int) $page['ids'] . '&action=';
+                $this->editorLinks = [
+                    [t('Open in builder'), $this->app->url($admin . 'builder'), 'ka-upravit-builder'],
+                    [t('Change the texts'), $this->app->url($admin . 'texts'), 'ka-upravit-texty'], // the builder needs a larger screen than a phone
+                    [t('Settings'), $this->app->url($admin . 'edit')],
+                ];
+                $this->editorState = $this->hiddenState($page);
             }
 
             if ($meta['popis'] === '') {
@@ -1389,6 +1406,7 @@ final class Kernel
     {
         $this->isNewsList = true;
         $this->isHome = $home;
+        $this->offerNewNews();
         $pageNumber = max(1, $this->app->request->getInt('page', 1));
         [$news, $total] = $this->news->listPublished($pageNumber);
         if (!$home) {
@@ -1411,6 +1429,7 @@ final class Kernel
             return $this->notFound();
         }
         $this->counterpart = ['kategorie', 'idt', $category, 'novinky/kategorie/'];
+        $this->offerNewNews();
         $this->breadcrumbs([$this->app->settings()->newsTitle(), $this->app->url('novinky')], [$category['nazev'], '']);
         $pageNumber = max(1, $this->app->request->getInt('page', 1));
         [$news, $total] = $this->news->inCategory((int) $category['idt'], $pageNumber);
@@ -1434,6 +1453,7 @@ final class Kernel
             return $this->notFound();
         }
         $pageNumber = max(1, $this->app->request->getInt('page', 1));
+        $this->offerNewNews();
         [$news, $total] = $this->news->withTag((int) $tag['ids'], $pageNumber);
         // a tag with a description is a topic page: intro and its own description for search engines
         $colorScheme = trim((string) $tag['popis']) !== '';
@@ -1847,7 +1867,7 @@ final class Kernel
 
     /**
      * Editing a page or news item directly on the site. Without the permission it does nothing; with it, it prepares the
-     * „Upravit zde“ (Edit here) link, and with ?edit=text it returns a form with the editor instead of the content.
+     * links of the editor's pill, and with ?edit=text it returns a form with the editor instead of the content.
      * The administration saves it (action save_text).
      *
      * @param array<string, mixed> $record row of ka_stranky or ka_novinky
@@ -1860,8 +1880,17 @@ final class Kernel
         }
         $url = $this->app->url($path);
         if ($this->app->request->get('edit') !== 'text') {
-            // the draft is visible only in the preview – without it „Upravit zde“ would end on the Not found page
-            $this->editHereUrl = $url . ($this->app->request->get('preview') === '1' ? '?preview=1&edit=text' : '?edit=text');
+            $settings = $this->app->url('admin.php?module=' . ($type === 'novinka' ? 'news' : 'pages') . '&action=edit&id=' . (int) ($record['idc'] ?? $record['ids']));
+            if ($type === 'novinka') {
+                // a draft is visible only in the preview – without it „Edit text“ would end on the Not found page
+                $this->editorLinks = [[t('Edit text'), $url . ($this->app->request->get('preview') === '1' ? '?preview=1&edit=text' : '?edit=text')], [t('All settings'), $settings]];
+                $this->editorState = !$record['visible'] ? t('Draft') : (strtotime((string) $record['datum']) > time() ? t('Scheduled %s', format_date($record['datum'], true)) : '');
+            } elseif (!$record['zobrazit']) {
+                $this->editorLinks = [[t('Edit text'), $settings]]; // a hidden page has no address to edit it on; its form holds the text
+                $this->editorState = $this->hiddenState($record);
+            } else {
+                $this->editorLinks = [...($auth->canPublish() ? [[t('Edit text'), $url . '?edit=text']] : []), [t('Settings'), $settings]]; // only whoever may publish changes a published page
+            }
 
             return null;
         }
@@ -1873,6 +1902,41 @@ final class Kernel
             'chyba' => $this->app->request->get('error') === '1',
             'limit' => $this->app->request->get('error') === 'limit', // 3.8: the text was over a limit of Core\HtmlLimits
         ]);
+    }
+
+    /**
+     * The state of a page visitors do not see, for the editor's pill; '' = it is on the site.
+     *
+     * @param array<string, mixed> $page row of ka_stranky
+     */
+    private function hiddenState(array $page): string
+    {
+        return $page['zobrazit'] ? '' : ($page['zverejnit_od'] !== null ? t('Scheduled %s', format_date($page['zverejnit_od'], true)) : t('Hidden'));
+    }
+
+    /** A list of news (all, a category, a tag): the editor's pill offers a new news item to whoever has the News section. */
+    private function offerNewNews(): void
+    {
+        if ($this->app->auth()->hasModule('news')) {
+            $this->editorLinks = [[t('New news item'), $this->app->url('admin.php?module=news&action=new')]];
+        }
+    }
+
+    /**
+     * The editor's pill (4.2): links to where the shown page is edited, and its state when visitors do not see it. '' = nothing
+     * to edit here, or nobody signed in who may. The class also keeps image/web.js on the page (page()).
+     */
+    private function editorPill(): string
+    {
+        if ($this->editorLinks === []) {
+            return '';
+        }
+        $html = $this->editorState !== '' ? '<span class="ka-upravit-stav">' . e($this->editorState) . '</span>' : '';
+        foreach ($this->editorLinks as $link) {
+            $html .= '<a' . (isset($link[2]) ? ' class="' . e($link[2]) . '"' : '') . ' href="' . e($link[1]) . '">' . e($link[0]) . '</a>';
+        }
+
+        return '<nav class="ka-upravit-zde" aria-label="' . e(t('Editing')) . '">' . $html . '</nav>';
     }
 
     /** @var list<array{titulek:string, seo_link:string, uvod:bool}>|null */
@@ -2174,6 +2238,7 @@ final class Kernel
     {
         if ($this->pastEnd) {
             $this->pastEnd = false;
+            $this->editorLinks = [];
 
             return $this->notFound();
         }
@@ -2241,7 +2306,7 @@ final class Kernel
             // a private page (meta soukroma, the whistleblowing channel) carries no marketing code, cookie bar or pop-up; the
             // accessibility toolbar for visitors (2.14) is off by default and tracks nothing
             'pata' => (empty($meta['soukroma']) ? $seo->foot() . $popups : '') . ($siteSettings->bool('accessibility_toolbar') ? $this->view->render('pristupnost') : '')
-                . ($this->editHereUrl !== '' ? '<a class="ka-upravit-zde" href="' . e($this->editHereUrl) . '">' . e(t('Edit here')) . '</a>' : '')
+                . $this->editorPill()
                 . $commentWidget . (empty($meta['soukroma']) ? \Kaleta\Extension\Registry::applyFilter('footer', '') : ''),
             'menu' => $this->menu('hlavni'),
             'menu_paticka' => $this->menu('paticka'),
@@ -2270,7 +2335,7 @@ final class Kernel
         // enquiry basket and comparing products). Contact clicks (2.12, Core\Conversions): a phone number, an e-mail address
         // or a WhatsApp link anywhere on the page – a footer with the phone number is enough – keeps the script too, but only
         // when a click would be counted (the statistics are on, a visitor, no preview: the same switch as the speed beacon).
-        // "Edit here" keeps it as well (3.23.1, N-U16): the script skips the page transition into the administration
+        // the editor's pill keeps it as well (3.23.1, N-U16): the script skips the page transition into the administration
         $countsClicks = !empty($meta['vitals']) && preg_match(\Kaleta\Core\Conversions::LINK_PATTERN, $html);
         if (!$countsClicks && !preg_match('/data-(vlozit|sdilet|kopirovat|zalozky|karusel|pred-po|formular|file-too-large|rezervace|predobjednavka|odeslano|pocitadlo|odpocet|tema-volba|kolekce|pobocky|produkt|kosik|recaptcha)|class="ka-video-pozadi"|popover role="dialog"|galerie|class="(?:text|perex)[" ][\s\S]*?<img|cookies-|<li class="podmenu|data-popup=|name="ka-versions"|rel="alternate" hreflang=|class="ka-upravit-zde"/', $html)) {
             $html = (string) preg_replace('#<script src="[^"]*/image/web\.js[^"]*"[^>]*></script>\n?#', '', $html);

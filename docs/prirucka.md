@@ -67,7 +67,7 @@ každé stránce, dokud řádek nezmizí – v **Mém účtu** si znovu zaregist
 
 ## 2. Builder stránek
 
-Builder otevřete v **Stránky → Builder** (nebo odkazem „Upravit zde“ na webu). Uprostřed je **plátno – skutečná stránka
+Builder otevřete v **Stránky → Builder** (nebo odkazem „Otevřít v builderu“ v rohu stránky na webu). Uprostřed je **plátno – skutečná stránka
 webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku. Builder potřebuje počítač nebo tablet;
 na telefonu nabídne **Změnit texty** – nadpisy, texty, popisky tlačítek, seznamy, citace a otázky stránky v jednom formuláři,
 uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozložení počkají na počítač.

@@ -71,7 +71,7 @@ admin warns on every page until the line is removed – register a passkey again
 
 ## 2. Page builder
 
-Open the builder from **Pages → Builder** (or the “Edit here” link on the site). The middle is the **canvas – the real
+Open the builder from **Pages → Builder** (or the “Open in builder” link in the corner of the page on the site). The middle is the **canvas – the real
 page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
 a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page in one
 form, saved as a draft or published; pictures, links, forms and the layout wait for a computer.

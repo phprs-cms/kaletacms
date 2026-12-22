@@ -166,12 +166,12 @@ export default async (t) => {
     await builderIdle();
   });
 
-  // 3.23.1 (N-U16): "Edit here" on the public site leads to the builder without a console error – the site page skips its page
+  // 3.23.1 (N-U16): "Open in builder" (4.2: the editor's pill) on the public site leads to the builder without a console error – the site page skips its page
   // transition into the administration (before, Chrome aborted it with "Transition was aborted because of invalid state")
-  await step('3.23.1 (N-U16) "Edit here" from the home page and from Contact: no console error', async () => {
+  await step('3.23.1 (N-U16) "Open in builder" from the home page and from Contact: no console error', async () => {
     for (const path of ['/', '/contact']) {
       await visit(path);
-      await Promise.all([page.waitForURL(/action=builder/), page.locator('a.ka-upravit-zde').first().click()]);
+      await Promise.all([page.waitForURL(/action=builder/), page.locator('.ka-upravit-zde a').first().click()]);
       await page.waitForLoadState('networkidle');
       await builderIdle();
     }

@@ -21,7 +21,7 @@
 	};
 	window.addEventListener('pageswap', function (e) {
 		var transition = settle(e);
-		// 3.23.1 (N-U16): the administration ("Edit here" leads to the builder) never takes part in page transitions – Chrome
+		// 3.23.1 (N-U16): the administration (the editor's pill leads to the builder) never takes part in page transitions – Chrome
 		// would start one here and abort it on the admin page with an unhandled "ViewTransition opt-in disabled"
 		var next = e.activation && e.activation.entry && e.activation.entry.url;
 		if (transition && next && /\/admin\.php$/.test(new URL(next, location.href).pathname)) { transition.skipTransition(); }

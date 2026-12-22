@@ -36,7 +36,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
 - **Adresa webu je nastavení `site_url`,** ne hlavička Host – absolutní adresy ber z `$app->request->origin()`.
 - **Obrázky:** varianty a WebP vznikají v `Core\Images::save()`, `srcset` doplňuje `Front\NewsRepository::prepare()`, v prvcích builderu `Context::lazySource()` (4.0.2), rozměry `Front\ImageHtml::complete()`.
 - **Výpisy novinek nenačítají dlouhé texty** (`Front\NewsRepository::LIST_COLUMNS`) – nový sloupec pro výpis doplň i tam.
-- **Úprava přímo na webu** (`Kernel::editInPlace()`, `views/front/upravit.php`): „Upravit zde“ pro přihlášené s právem; ukládají akce
+- **Úprava přímo na webu** (`Kernel::editInPlace()`, `views/front/upravit.php`): odkazy v rohu stránky („Upravit text“, „Otevřít v builderu“, „Nastavení“…, 4.2) pro přihlášené s právem; ukládají akce
   `uloz_text` v `Modules\News` a `Modules\Pages`.
 
 ## Builder stránek a design systém

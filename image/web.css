@@ -36,9 +36,7 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 .text a.ka-tl-vedlejsi, a.ka-tl-vedlejsi { color: inherit; }
 
 
-/* ---------- editing a page or news item right on the site (only for signed-in users) ---------- */
-.ka-upravit-zde { position: fixed; inset-inline-end: 18px; bottom: 18px; z-index: 60; padding: 10px 16px; border-radius: 999px; background: #14171F; color: #fff; font: 600 14px/1.2 system-ui, sans-serif; text-decoration: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
-.ka-upravit-zde:hover { background: var(--ka-akcent, #1f4fe0); color: #fff; }
+/* ---------- editing a page or news item right on the site (only for signed-in users; the pill that leads here is in the layer prvky below) ---------- */
 .ka-upravit-text { max-width: 860px; margin: 0 auto; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .ka-upravit-text label { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 600; opacity: 0.7; }
 .ka-upravit-text p { margin: 0 0 18px; }
@@ -254,4 +252,34 @@ img[role="button"]:focus-visible { outline: 5px solid var(--ka-akcent, #1f4fe0);
 	.ka-popup-platno { display: grid; place-items: center; min-height: 60vh; padding: var(--ka-mezera-xl, 2.5rem) var(--ka-mezera-m, 1rem); background: color-mix(in oklch, var(--ka-barva-text, #111) 6%, transparent); }
 	.ka-popup--editor { position: relative; inset: auto; margin: 0 auto; outline: 2px dashed var(--ka-barva-linka, #ccc); outline-offset: 4px; }
 	.ka-popup--editor.ka-popup--cela { width: 100%; height: auto; min-height: 60vh; }
+}
+
+/* ---------- the editor's pill (Front\Kernel::editorPill, only for signed-in users): the last layer, so neither the site's link colour
+   nor a shared class changes it. Colours come from currentColor – with the high contrast of the accessibility toolbar it turns over ---------- */
+@layer prvky {
+	.ka-upravit-zde { position: fixed; inset-inline-end: 18px; bottom: max(18px, env(safe-area-inset-bottom), var(--ka-cookies-vyska, 0px)); z-index: 60; display: flex; box-sizing: border-box; max-width: calc(100vw - 36px); overflow: hidden; border-radius: 22px; background: #14171F; color: #fff; font: 600 14px/1.2 system-ui, sans-serif; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+	.ka-upravit-zde > * { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 40px; padding: 4px 16px; }
+	.ka-upravit-zde > * + * { border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+	.ka-upravit-zde a, .ka-upravit-zde a:hover { color: #fff; text-decoration: none; }
+	.ka-upravit-zde a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+	.ka-upravit-zde a:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; border-radius: 22px; } /* inside: a white ring would be lost on a white page */
+	.ka-upravit-stav { color: rgb(246 244 238 / 0.7); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+	.ka-upravit-texty { display: none; }
+	/* the builder needs a larger screen: a phone gets the form with the page's texts */
+	@media (max-width: 767px) {
+		.ka-upravit-zde { display: grid; grid-template-columns: auto auto; }
+		.ka-upravit-zde > * { padding-inline: 12px; }
+		.ka-upravit-zde > a:only-of-type { grid-column: 1 / -1; }
+		.ka-upravit-builder { display: none; }
+		.ka-upravit-texty { display: flex; }
+		.ka-upravit-zde > .ka-upravit-stav { grid-column: 1 / -1; min-height: 28px; padding-bottom: 0; }
+		.ka-upravit-stav + a, .ka-upravit-builder + a { border-inline-start: 0; }
+	}
+	@media (pointer: coarse) { .ka-upravit-zde a { min-height: 44px; } }
+	/* clear of what a page keeps in the same corner, and on a narrow phone in the other one too (long languages reach it); :where() = the later rule wins */
+	@media (max-width: 480px) { :root:has(:where(.cookies-znovu:not([hidden]))) .ka-upravit-zde { margin-bottom: 28px; } }
+	:root:has(:where(.ka-lista-porovnani, .ka-nahoru)) .ka-upravit-zde { margin-bottom: 4rem; }
+	@media (max-width: 480px) { :root:has(:where(.ka-pristupnost-tl)) .ka-upravit-zde { margin-bottom: 80px; } }
+	:root.ka-kontrast .ka-upravit-zde { background: #fff; border: 2px solid #000; }
+	:root.ka-kontrast .ka-upravit-stav { color: #000; }
 }
