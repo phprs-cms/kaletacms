@@ -92,6 +92,12 @@
 			if (form.requestSubmit) { form.requestSubmit(button || undefined); } else { form.submit(); }
 			form.potvrzeno = false;
 		};
+		// 4.2: an action from a row menu (⋯) – the dialog closes the menu, so Cancel gives the focus back to its ⋯ button
+		var menu = button && button.closest('[popover][id]');
+		confirmDialog.onclose = menu ? function () {
+			var invoker = document.querySelector('[popovertarget="' + menu.id + '"]');
+			if (invoker) { invoker.focus(); }
+		} : null;
 		confirmDialog.showModal();
 		confirmDialog.querySelector('[data-ne]').focus();
 	});

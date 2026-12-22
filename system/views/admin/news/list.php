@@ -104,31 +104,36 @@ $trash = $filter['status'] === 'kos';
 </p>
 </form>
 <?php else: ?>
-<form method="post" action="<?= e($module->url('delete')) ?>">
+<form method="post" id="hromadne" action="<?= e($module->url('delete')) ?>">
 <?= $csrf ?>
 <div class="tab-obal">
-<table class="vypis">
+<table class="vypis vypis-strucny">
 <thead>
-<tr><th scope="col"><?= e(t('Headline')) ?></th><th scope="col"><?= e(t('Categories')) ?></th><th scope="col"><?= e(t('Author')) ?></th><th scope="col"><?= e(t('Publish date')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col"><?= e(t('Actions')) ?></th><th scope="col"><?= e(t('Select')) ?></th></tr>
+<tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Headline')) ?></th><th scope="col"><?= e(t('Categories')) ?></th><th scope="col" class="vypis-navic"><?= e(t('Author')) ?></th><th scope="col"><?= e(t('Publish date')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr>
 </thead>
 <tbody>
-<?php foreach ($news as $c): ?>
+<?php foreach ($news as $c):
+    $live = $c['visible'] && strtotime($c['datum']) <= time(); ?>
 <tr<?= $c['visible'] ? '' : ' class="nevydany"' ?>>
+	<td><input type="checkbox" name="smaz[]" value="<?= (int) $c['idc'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $c['titulek'])) ?>"></td>
 	<td class="vypis-nazev"><a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>"><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></a><?= $c['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($c['valid_until']))) . '</span>' : '' ?><?= $c['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($c['review_by']))) . '</span>' : '' ?></td>
-	<td><?= bdi($c['tema_jm']) ?></td>
-	<td><?= bdi($c['autor_jm'] ?: $c['autor_login']) ?></td>
-	<td class="cislo"><?= e(format_date($c['datum'], true)) ?></td>
+	<td class="vypis-tema"><?= bdi($c['tema_jm']) ?></td>
+	<td class="vypis-navic"><?= bdi($c['autor_jm'] ?: $c['autor_login']) ?></td>
+	<td class="cislo vypis-kdy"><?= e(format_date($c['datum'], true)) ?></td>
 <?php if (!$c['visible'] && (int) $c['autor_uroven'] === 0 && $app->auth()->canPublish()): // an author's draft: waiting for an editor to publish it ?>
-	<td><span class="stitek stitek-ceka" title="<?= e(t('News authors cannot publish – review this news item and publish it.')) ?>"><?= e(t('awaiting publication')) ?></span></td>
+	<td class="vypis-stav"><span class="stitek stitek-ceka" title="<?= e(t('News authors cannot publish – review this news item and publish it.')) ?>"><?= e(t('awaiting publication')) ?></span></td>
 <?php else: ?>
-	<td><span class="stitek stitek-<?= !$c['visible'] ? 'koncept' : (strtotime($c['datum']) > time() ? 'plan' : 'vydano') ?>"><?= e(t(!$c['visible'] ? 'koncept' : (strtotime($c['datum']) > time() ? 'naplánováno' : 'vydáno'))) ?></span></td>
+	<td class="vypis-stav"><span class="stitek stitek-<?= !$c['visible'] ? 'koncept' : ($live ? 'vydano' : 'plan') ?>"><?= e(t(!$c['visible'] ? 'koncept' : ($live ? 'vydáno' : 'naplánováno'))) ?></span></td>
 <?php endif ?>
-	<td class="akce"><a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>"><?= e(t('Edit')) ?></a> · <a href="<?= e($app->url('novinky/' . $c['seo_link'] . '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t('Preview')) ?></a> ·
+	<td class="akce"><?php // 4.2: the headline opens the editor, one visible action leads to the site, the rest is under ⋯ ?>
+		<a href="<?= e($app->url('novinky/' . $c['seo_link'] . ($live ? '' : '?preview=1'))) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View' : 'Preview')) ?></a>
+		<button class="radek-vice" type="button" popovertarget="vice-novinka-<?= (int) $c['idc'] ?>" aria-label="<?= e(t('More actions for %s', $c['titulek'])) ?>">⋯</button>
+		<div class="radek-vice-menu" id="vice-novinka-<?= (int) $c['idc'] ?>" popover>
 <?php if ((int) $c['social_open'] > 0): // social post drafts not posted yet (2.13) ?>
-		<a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>#social-posts" title="<?= e(t('Social post drafts waiting to be posted')) ?>"><?= e(t('Social posts')) ?> (<?= (int) $c['social_open'] ?>)</a> ·
+			<a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>#social-posts" title="<?= e(t('Social post drafts waiting to be posted')) ?>"><?= e(t('Social posts')) ?> (<?= (int) $c['social_open'] ?>)</a>
 <?php endif ?>
-		<button class="navigace" type="submit" formaction="<?= e($module->url('duplicate')) ?>" name="idc" value="<?= (int) $c['idc'] ?>" formnovalidate><?= e(t('Duplicate')) ?></button></td>
-	<td class="stred"><input type="checkbox" name="smaz[]" value="<?= (int) $c['idc'] ?>" aria-label="<?= e(t('Select')) ?>: <?= e($c['titulek']) ?>"></td>
+			<button type="submit" formaction="<?= e($module->url('duplicate')) ?>" name="idc" value="<?= (int) $c['idc'] ?>" formnovalidate><?= e(t('Duplicate')) ?></button>
+		</div></td>
 </tr>
 <?php endforeach ?>
 </tbody>

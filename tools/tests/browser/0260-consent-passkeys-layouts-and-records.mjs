@@ -138,6 +138,7 @@ export default async (t) => {
           const p2 = await other.newPage(); watch(p2);
           try {
             await p2.goto(`${BASE}/admin.php?module=pages&status=layout`, { waitUntil: 'networkidle' });
+            await p2.click(`[popovertarget="vice-stranka-${ids}"]`); // 4.2: in the menu of the row
             const button = p2.locator(`[data-layout-done="${ids}"]`);
             if ((await button.count()) !== 1 || (await button.innerText()).trim() !== 'Layout done' || !(await button.isVisible())) { throw new Error(`no visible "Layout done" button (${label}, ${scheme})`); }
             if (!(await p2.locator('select[name="provest"] option[value="rebuilt"]').count())) { throw new Error('the bulk action "Layout done" is missing'); }
@@ -163,6 +164,7 @@ export default async (t) => {
         await axeContext.close();
       }
       await visit('/admin.php?module=pages&status=layout');
+      await page.click(`[popovertarget="vice-stranka-${ids}"]`);
       await Promise.all([page.waitForNavigation(), page.click(`[data-layout-done="${ids}"]`)]);
       const left = sql(`SELECT CONCAT((SELECT COUNT(*) FROM ka_import_mapa WHERE zdroj = 'layout' AND nase_id = ${ids}), '|', (SELECT COUNT(*) FROM ka_stranky WHERE ids = ${ids} AND stavba = '${build}' AND smazano IS NULL))`).trim();
       if (left !== '0|1') { throw new Error(`after "Layout done": ${left} (the fingerprint must go, the page stay as it was)`); }

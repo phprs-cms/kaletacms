@@ -141,25 +141,38 @@
     $orderFields = 0;
     ?>
 <div class="tab-obal">
-<table class="vypis">
+<table class="vypis vypis-strucny">
 <thead><tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Název')) ?></th><th scope="col"><?= e(t('Order')) ?></th><?php if ($downloads !== null): ?><th scope="col" title="<?= e(t('Downloads of the stable address /…/latest: the last 30 days / total. Bots are not counted.')) ?>"><?= e(t('Downloads (30 days / total)')) ?></th><?php endif ?><?php if ($applicationCounts !== null): ?><th scope="col"><?= e(t('Applications (new / all)')) ?></th><?php endif ?><th scope="col"><?= e(t('Status')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
 <tbody>
-<?php foreach ($items as $p): ?>
+<?php foreach ($items as $p):
+    $itemUrl = $k['detail'] && $p['zobrazit'] ? $app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link']) : null; ?>
 <tr<?= $p['zobrazit'] ? '' : ' class="nevydany"' ?>>
 	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $p['nazev'])) ?>"></td>
 	<td class="vypis-nazev"><a href="<?= e($module->url('item', ['id' => $k['idk'], 'item' => $p['idp']])) ?>"><?= mark_words((string) $p['nazev'], $search) ?></a><?= $p['jazyk'] !== '' ? ' <span class="stitek">' . e(strtoupper($p['jazyk'])) . '</span>' : '' ?><?= $p['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($p['valid_until']))) . '</span>' : '' ?><?= $p['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($p['review_by']))) . '</span>' : '' ?></td>
-	<td><?php if ($mayPublish || Kaleta\Admin\Modules\Collections::isDraft($p)): $orderFields++; ?><input class="textpole cislo-poradi" type="number" name="poradi[<?= (int) $p['idp'] ?>]" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999" form="poradi-polozek" aria-label="<?= e(t('Order of %s', $p['nazev'])) ?>"><?php else: ?><?= (int) $p['poradi'] ?><?php endif ?></td>
+	<td class="vypis-poradi"><?php if ($mayPublish || Kaleta\Admin\Modules\Collections::isDraft($p)): $orderFields++; ?><input class="textpole cislo-poradi" type="number" name="poradi[<?= (int) $p['idp'] ?>]" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999" form="poradi-polozek" aria-label="<?= e(t('Order of %s', $p['nazev'])) ?>"><?php else: ?><?= (int) $p['poradi'] ?><?php endif ?></td>
 <?php if ($downloads !== null): ?>
 	<td class="cislo stazeni"><?= (int) ($downloads[(int) $p['idp']][0] ?? 0) ?> / <?= (int) ($downloads[(int) $p['idp']][1] ?? 0) ?></td>
 <?php endif ?>
 <?php if ($applicationCounts !== null): $jobCounts = $applicationCounts[(int) $p['idp']] ?? [0, 0]; ?>
 	<td class="cislo" data-job-applications="<?= (int) $p['idp'] ?>"><?= $jobCounts[1] > 0 ? '<a href="' . e($app->url('admin.php?module=applications&status=&job=' . (int) $p['idp'])) . '">' . format_count($jobCounts[0]) . ' / ' . format_count($jobCounts[1]) . '</a>' : '0' ?></td>
 <?php endif ?>
-	<td><span class="stitek stitek-<?= $p['zobrazit'] ? 'vydano' : 'koncept' ?>"><?= e(t($p['zobrazit'] ? 'zveřejněná' : 'skrytá')) ?></span></td>
-	<td class="akce"><?php if ($k['detail'] && $p['zobrazit']): ?><a href="<?= e($app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link'])) ?>" target="_blank" rel="noopener"><?= e(t('Show')) ?></a> · <?php endif ?><?php if ($downloads !== null && $k['detail'] && $p['zobrazit']): ?><a href="<?= e($app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link'] . '/latest')) ?>" title="<?= e(t('The stable address of the current file – it stays the same when a new version replaces the file.')) ?>"><?= e(t('Download')) ?></a> · <?php endif ?>
-		<form class="vradku" method="post" action="<?= e($module->url('duplicate_item')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><button class="navigace" type="submit"><?= e(t('Duplicate')) ?></button></form><?php if (!empty($noticeBoard)): ?>
-		<span class="napoveda" title="<?= e(t('Notices stay in the archive – change the takedown date instead.')) ?>">· <?= e(t('kept in the archive')) ?></span><?php else: ?> ·
-		<form class="vradku" method="post" action="<?= e($module->url('delete_item')) ?>" data-potvrdit="<?= e(t('Move the item to the trash? It disappears from the site; you can restore it for 30 days.')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete')) ?></button></form><?php endif ?></td>
+	<td class="vypis-stav"><span class="stitek stitek-<?= $p['zobrazit'] ? 'vydano' : 'koncept' ?>"><?= e(t($p['zobrazit'] ? 'zveřejněná' : 'skrytá')) ?></span></td>
+	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯
+    if ($itemUrl !== null): ?>
+		<a href="<?= e($itemUrl) ?>" target="_blank" rel="noopener"><?= e(t('Show')) ?></a>
+<?php endif ?>
+		<button class="radek-vice" type="button" popovertarget="vice-polozka-<?= (int) $p['idp'] ?>" aria-label="<?= e(t('More actions for %s', $p['nazev'])) ?>">⋯</button>
+		<div class="radek-vice-menu" id="vice-polozka-<?= (int) $p['idp'] ?>" popover>
+<?php if ($downloads !== null && $itemUrl !== null): ?>
+			<a href="<?= e($itemUrl . '/latest') ?>" title="<?= e(t('The stable address of the current file – it stays the same when a new version replaces the file.')) ?>"><?= e(t('Download')) ?></a>
+<?php endif ?>
+			<form method="post" action="<?= e($module->url('duplicate_item')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><button type="submit"><?= e(t('Duplicate')) ?></button></form>
+<?php if (!empty($noticeBoard)): ?>
+			<span class="napoveda" title="<?= e(t('Notices stay in the archive – change the takedown date instead.')) ?>"><?= e(t('kept in the archive')) ?></span>
+<?php else: ?>
+			<form method="post" action="<?= e($module->url('delete_item')) ?>" data-potvrdit="<?= e(t('Move the item to the trash? It disappears from the site; you can restore it for 30 days.')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+<?php endif ?>
+		</div></td>
 </tr>
 <?php endforeach ?>
 </tbody>

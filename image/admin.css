@@ -693,6 +693,73 @@ table.vypis td a {
 	table.vypis-karty.vypis-soucty tfoot :is(th, td) { display: block; padding: 4px 14px; border: 0; background: none; text-align: right; }
 	table.vypis-karty.vypis-soucty tfoot th { text-align: left; }
 }
+/* 4.2: content lists (Pages, News, collection items) – one line per record: one visible action, the rest in a menu under ⋯.
+   The menu is a popover (Esc and a click outside close it, no script) in the top layer, so the table wrapper never cuts it. */
+table.vypis.vypis-strucny :is(th, td) { vertical-align: middle; }
+table.vypis.vypis-strucny td { padding-block: 4px; line-height: 1.35; }
+table.vypis.vypis-strucny td > .stitek { white-space: nowrap; }
+table.vypis.vypis-strucny th:last-child { text-align: end; }
+@media (min-width: 641px) {
+	table.vypis.vypis-strucny:has(td.vypis-nazev) :is(.vypis-navic, td.vypis-kdy) { white-space: nowrap; }
+	@container vypis (min-width: 1040px) { /* who edited stands beside the date, on a narrower screen under it */
+		table.vypis.vypis-strucny td.vypis-kdy br { display: none; }
+		table.vypis.vypis-strucny td.vypis-kdy .smltxt::before { content: " · "; }
+	}
+	@container vypis (max-width: 880px) { table.vypis.vypis-strucny .vypis-navic { display: none; } } /* a tablet: the author and In navigation give their room to the name */
+}
+table.vypis.vypis-strucny td.vypis-nazev ~ td.akce { width: 1%; white-space: nowrap; text-align: end; anchor-scope: --radek-vice; }
+.radek-vice { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-inline-start: 6px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: 700 18px/1 var(--pismo); vertical-align: middle; cursor: pointer; anchor-name: --radek-vice; }
+table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
+@media (pointer: coarse) { .radek-vice { width: 44px; height: 40px; } }
+.radek-vice:is(:hover, :has(+ :popover-open)) { border-color: var(--linka-pole); background: var(--plocha); }
+.radek-vice-menu { position-anchor: --radek-vice; width: max-content; min-width: 12rem; max-width: min(20rem, calc(100vw - 32px)); padding: 6px; border: 1px solid var(--linka-pole); border-radius: var(--radius); background: var(--plocha); color: var(--text); box-shadow: 0 8px 30px rgb(16 24 40 / 0.18); text-align: start; white-space: normal; }
+.radek-vice-menu:popover-open { display: grid; }
+.radek-vice-menu form { display: block; margin: 0; }
+.radek-vice-menu :is(a, button, .napoveda) { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 500 14px/1.35 var(--pismo); text-align: start; text-decoration: none; }
+.radek-vice-menu button { cursor: pointer; }
+.radek-vice-menu .napoveda { color: var(--text-slaby); }
+.radek-vice-menu button.nebezpecne { color: var(--chyba); }
+.radek-vice-menu :is(a, button):hover { background: var(--akcent-svetly); }
+.radek-vice-menu button.nebezpecne:hover { background: var(--chyba-podklad); }
+@supports (position-area: block-end span-inline-start) { /* without it the browser's own place stays: the middle of the window */
+	.radek-vice-menu { inset: auto; margin: 4px 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-block; }
+}
+@media (max-width: 719.98px) { .jen-pocitac { display: none !important; } } /* the counterpart of .jen-telefon */
+/* on a phone: the name with its status, one muted line (the address or the category, the date), the actions */
+@media (max-width: 640px) {
+	table.vypis-karty.vypis-strucny tbody tr { display: grid; grid-template-columns: auto fit-content(60%) minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 10px 12px; }
+	table.vypis-karty.vypis-strucny tbody td { grid-row: 2; min-height: 0; padding: 0; }
+	table.vypis-karty.vypis-strucny tbody td::before { position: static; width: auto; font-size: inherit; font-weight: inherit; }
+	table.vypis-karty.vypis-strucny td:is(.vypis-navic, :empty) { display: none; }
+	table.vypis-karty.vypis-strucny td:is(:first-child, .vypis-nazev, .vypis-stav) { grid-row: 1; }
+	table.vypis-karty.vypis-strucny td:is(:first-child, .vypis-nazev, .vypis-stav, .vypis-adresa, .vypis-tema, .akce)::before { display: none; }
+	table.vypis-karty.vypis-strucny td > input[type="checkbox"] { display: block; width: 20px; height: 20px; margin: 2px; }
+	table.vypis-karty.vypis-strucny td.vypis-nazev { grid-column: 2 / 4; font-size: 15px; font-weight: 600; }
+	table.vypis-karty.vypis-strucny td.vypis-nazev > a { font-weight: 600; }
+	table.vypis-karty.vypis-strucny td.vypis-nazev :is(.stitek-vydano, .smltxt) { display: none; } /* the action says that the page is built */
+	table.vypis-karty.vypis-strucny td.vypis-stav { grid-column: 4; }
+	table.vypis-karty.vypis-strucny td:is(:first-child, .vypis-stav) { align-self: start; } /* a name on more lines: the tick and the status stay at the first */
+	table.vypis-karty.vypis-strucny td:is(.vypis-adresa, .vypis-tema, .cislo) { margin-top: 4px; font-size: 13px; color: var(--text-slaby); }
+	table.vypis-karty.vypis-strucny td.vypis-adresa > a { color: inherit; font-weight: 400; }
+	table.vypis-karty.vypis-strucny td:is(.vypis-adresa, .vypis-tema) { grid-column: 2; }
+	table.vypis-karty.vypis-strucny td.cislo { grid-column: 2 / -1; }
+	table.vypis-karty.vypis-strucny td.cislo::before { content: attr(data-popisek) ": "; }
+	table.vypis-karty.vypis-strucny td.vypis-kdy { grid-column: 3 / -1; }
+	table.vypis-karty.vypis-strucny td.vypis-kdy::before { content: "· " attr(data-popisek) " "; }
+	table.vypis-karty.vypis-strucny td.vypis-tema + td + td.vypis-kdy::before { content: "· "; }
+	table.vypis-karty.vypis-strucny td.vypis-kdy :is(br, .smltxt) { display: none; }
+	table.vypis-karty.vypis-strucny td:is(.akce, .vypis-poradi) { grid-row: 3; display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+	table.vypis-karty.vypis-strucny td.vypis-nazev ~ td.akce { grid-column: 2 / -1; width: auto; text-align: start; }
+	table.vypis-karty.vypis-strucny td.vypis-poradi { grid-column: 2; }
+	table.vypis-karty.vypis-strucny td.vypis-poradi::before { font-size: 13px; }
+	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce { grid-column: 3 / -1; justify-content: end; }
+	table.vypis-karty.vypis-strucny td.vypis-poradi .textpole { min-height: 40px; }
+	table.vypis-karty.vypis-strucny td.akce > :is(a, .radek-vice) { margin: 0; }
+	table.vypis-karty.vypis-strucny td.akce > a { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 6px 14px; border: 1px solid var(--linka-pole); border-radius: 6px; font-size: 14px; text-decoration: none; }
+	table.vypis-karty.vypis-strucny td.akce > .radek-vice { width: 44px; height: 40px; margin-inline-start: auto; border-color: var(--linka-pole); }
+	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin: 0; }
+	.radek-vice-menu :is(a, button, .napoveda) { min-height: 44px; font-size: 15px; }
+}
 .tab-obal + p.stred,
 form > p.stred {
 	text-align: left;
