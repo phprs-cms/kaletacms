@@ -349,7 +349,7 @@ final class Installer
             $starters = [];
             foreach ($pages as $i => [$title, $url, $inMenu, $text]) {
                 $row = ['titulek' => $title, 'seo_link' => $url, 'text' => $text, 'v_menu' => $inMenu, 'poradi' => ($i + 1) * 10, 'zmeneno' => $installed];
-                if (!$move && ($siteSettings['stranky'][$i] ?? []) !== []) {
+                if (!$move) {
                     // sections with elements of disabled extensions (news list, form) are not put on the initial pages, neither are empty images
                     $build = Library::page($db, $siteSettings['stranky'][$i], $title, $siteLanguage, Build::disabledTypes($extensions), true);
                     $row['stavba'] = Build::toJson($build);

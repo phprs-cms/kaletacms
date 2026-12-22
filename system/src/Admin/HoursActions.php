@@ -26,9 +26,15 @@ trait HoursActions
     /** Stores the closed day typed into the form; returns what is wrong with it, null = added. */
     private function addException(): ?string
     {
-        return \Kaleta\Core\Hours::save($this->app, ['from' => $this->request->post('exception_from'), 'to' => $this->request->post('exception_to'),
+        $typed = ['from' => $this->request->post('exception_from'), 'to' => $this->request->post('exception_to'),
             'closed' => $this->request->postBool('exception_closed'), 'hours' => $this->request->post('exception_hours'), 'note' => $this->request->post('exception_note'),
-            'notice_days' => $this->request->postInt('exception_notice', 7)]);
+            'notice_days' => $this->request->postInt('exception_notice', 7)];
+        $error = \Kaleta\Core\Hours::save($this->app, $typed);
+        if ($error !== null) { // the form shows it again once (settings/company.php)
+            $this->app->session->set('hours_exception_draft', ['hours' => mb_substr($typed['hours'], 0, 100), 'note' => mb_substr($typed['note'], 0, 150)] + $typed);
+        }
+
+        return $error;
     }
 
     protected function actionHoursDelete(): Response

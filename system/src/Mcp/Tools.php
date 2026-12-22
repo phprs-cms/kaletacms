@@ -282,8 +282,16 @@ final class Tools
     /** The stored language ('' = the default one) of a language code Claude sent; a language the site does not have on is an error. */
     private function languageColumn(string $code): string
     {
-        $language = Language::column($this->app->settings(), $code);
-        if ($language === '' && !in_array($code, ['', Language::defaults($this->app->settings())], true)) {
+        $settings = $this->app->settings();
+        $language = Language::column($settings, $code);
+        // 4.2.0: another spelling of a language the site has – EN, en-US
+        foreach ([strtolower(str_replace('_', '-', $code)), strtolower((string) strtok($code, '-_'))] as $spelling) {
+            if ($language !== '' || $code === Language::defaults($settings) || $spelling === Language::defaults($settings)) {
+                return $language;
+            }
+            $language = Language::column($settings, $spelling);
+        }
+        if ($language === '' && $code !== '') {
             throw new \InvalidArgumentException('Jazyková verze „' . $code . '“ není zapnutá (Rozšíření → Jazykové verze, jazyky v Nastavení).');
         }
 

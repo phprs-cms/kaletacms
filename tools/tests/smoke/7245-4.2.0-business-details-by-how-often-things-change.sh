@@ -31,4 +31,9 @@ expect "4.2.0 business: Save settings adds a filled-in closed day too (changed h
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=business&action=save" -d "_csrf=$(csrf)" -d "$S7245_POST" -d exception_from=2032-13-40
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=business"
 contains -q 'the last day must not be before the first one\|poslední den nesmí být před prvním' "$WORK/response" && echo "  ok     4.2.0 business: a wrong closed day with Save settings says why" || { echo "  CHYBA  4.2.0 a wrong closed day with Save settings"; ERRORS=$((ERRORS+1)); }
+# a closed day without its first day is not dropped in silence, and what was typed comes back once
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=business&action=save" -d "_csrf=$(csrf)" -d "$S7245_POST" --data-urlencode "exception_note=S7245 typed <b>" -d exception_hours=dopoledne -d exception_notice=4
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=business"; curl -s -b "$JAR" -c "$JAR" -o "$WORK/response7245" "$B/admin.php?module=business"
+expect "4.2.0 business: a closed day without its first day says why and comes back as typed, once" \
+  "$(grep -c 'the last day must not be before the first one\|poslední den nesmí být před prvním' "$WORK/response") $(grep -c 'value="S7245 typed &lt;b&gt;"' "$WORK/response") $(grep -c 'name="exception_hours" value="dopoledne"' "$WORK/response") $(grep -c 'S7245 typed' "$WORK/response7245")" "1 1 1 0"
 sq "DELETE FROM ka_hours_exceptions WHERE note LIKE 'S7245%'" > /dev/null

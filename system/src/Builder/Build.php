@@ -696,8 +696,8 @@ final class Build
         return $content === '' ? $html : str_replace(self::CONTENT_MARK, $content, $html);
     }
 
-    /** @param list<string>|null $rendered gets the types of the children that rendered something (Elements\Grid::leftWithOne) */
-    private static function renderChildren(array $children, Context $k, ?array &$rendered = null): string
+    /** @param list<string> $rendered gets the types of the children that rendered something (Elements\Grid::leftWithOne) */
+    private static function renderChildren(array $children, Context $k, array &$rendered = []): string
     {
         $html = '';
         $rendered = [];

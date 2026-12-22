@@ -213,7 +213,8 @@ img[role="button"]:focus-visible { outline: 5px solid var(--ka-akcent, #1f4fe0);
 /* ---------- a grid of columns with a single child left for visitors (Builder\Elements\Grid::leftWithOne, 4.2.0): the child takes
    the row at a reading width; zero weight, so its own placement and width win ---------- */
 @layer stavitel {
-	:where(.ka-mrizka-jedna > *) { grid-column: 1 / -1; max-inline-size: 44rem; }
+	:where(.ka-mrizka-jedna > *) { grid-column: 1 / -1; max-inline-size: max(44rem, 50%); }
+	@media (max-width: 1023px) { :where(.ka-mrizka-jedna > *) { max-inline-size: none; } } /* never narrower than its column was */
 }
 
 /* ---------- popups (Builder\Popups, triggers in image/web.js): colors and shapes from the site's design system ---------- */

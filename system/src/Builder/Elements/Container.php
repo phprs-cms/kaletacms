@@ -66,6 +66,13 @@ final class Container extends Element
             return $children;
         }
 
+        // 4.2.0 review: only a heading over contact details – a page's h1 or a name over an empty site description stands by itself
+        foreach ($p['deti'] as $child) {
+            if ($child['typ'] === CompanyDetails::TYPE ? !in_array($child['obsah']['udaj'] ?? '', CompanyDetails::CONTACT, true) : ($child['znacka'] ?? '') === 'h1') {
+                return $children;
+            }
+        }
+
         return self::onlyHeadings($children) ? null : $children;
     }
 

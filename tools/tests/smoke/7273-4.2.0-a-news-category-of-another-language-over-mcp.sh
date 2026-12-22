@@ -15,6 +15,10 @@ S7273_ONLY=$(s7273 create_category '{"name":"S7273 only"}' id)
 expect "4.2.0: a language the category does not have is refused and says what to do; nothing is saved" "$(s7273 create_news '{"title":"S7273 wrong","category":"s7273-only","language":"en","publish":true}' id | grep -c 'create_category with language')|$(sq "SELECT COUNT(*) FROM ka_novinky WHERE titulek = 'S7273 wrong'")" "1|0"
 S7273_B=$(s7273 create_news '{"title":"S7273 moves","category":"s7273-only"}' id)
 expect "4.2.0: without a language, or with the one it has, news are saved as before" "$(sq "SELECT CONCAT('[', jazyk, ']') FROM ka_novinky WHERE idc = ${S7273_B:-0}")|$(s7273 update_news "{\"id\":${S7273_B:-0},\"language\":\"$(sq "SELECT COALESCE(MAX(hodnota), 'cs') FROM ka_nastaveni WHERE promenna = 'site_language'")\"}" id)" "[]|$S7273_B"
+s7273 create_news '{"title":"S7273 spelled","category":"s7273-same","language":"EN-us"}' id > /dev/null
+S7273_UP=$(sq "SELECT UPPER(COALESCE(MAX(hodnota), 'cs')) FROM ka_nastaveni WHERE promenna = 'site_language'")
+S7273_ID=$(s7273 update_news "{\"id\":${S7273_B:-0},\"language\":\"$S7273_UP\"}" id)
+expect "4.2.0 review: another spelling of a language the site has is that language" "$(sq "SELECT jazyk FROM ka_novinky WHERE titulek = 'S7273 spelled'")|$S7273_ID" "en|$S7273_B"
 s7273 update_category "{\"id\":$S7273_ONLY,\"language\":\"en\",\"translation_of\":$S7273_CS}" id > /dev/null
 expect "4.2.0: update_category moves the category with its news to the language version" "$(response_value language)|$(response_value translation_of)|$(sq "SELECT jazyk FROM ka_novinky WHERE idc = ${S7273_B:-0}")" "en|$S7273_CS|en"
 s7273 update_category "{\"id\":$S7273_ONLY,\"name\":\"S7273 renamed\"}" id > /dev/null

@@ -19,6 +19,8 @@ final class CompanyDetails extends Element
     public const string ICON = 'udaje';
     public const string GROUP = 'Dynamic';
     public const array HTML_TAGS = ['p', 'div', 'span', 'address'];
+    /** 4.2.0: details a heading like "Contact details" belongs to (Container::inside leaves it out when they are all empty). */
+    public const array CONTACT = ['adresa', 'telefon', 'email', 'hodiny', 'otevreno', 'mapa', 'firma', 'tiraz', 'site'];
 
     /** Marker of opening hours not filled in on the site: a container in which only a heading remains besides it is left out (Container::render). */
     public const string EMPTY_HOURS = '<!--ka-prazdne-hodiny-->';

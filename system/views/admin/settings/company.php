@@ -35,14 +35,19 @@ $field('company_hours', 'Regular week', 'radky', 'One day or range of days per l
 <p class="smltxt"><?= e(t('No closed days planned.')) ?></p>
 <?php endif ?>
 <?= $app->view->render('admin/hours_proposed', ['proposed' => $hoursProposed, 'applyUrl' => $module->url('hours_apply'), 'discardUrl' => $module->url('hours_discard')]) ?>
-<div class="radek"><label for="exception_from"><?= e(t('First day')) ?></label><div><input class="textpole" type="date" id="exception_from" name="exception_from"></div></div>
-<div class="radek"><label for="exception_to"><?= e(t('Last day (optional)')) ?></label><div><input class="textpole" type="date" id="exception_to" name="exception_to"></div></div>
-<div class="radek"><span class="popisek"></span><div class="volby"><label><input type="checkbox" name="exception_closed" value="1" checked> <?= e(t('Closed all day')) ?></label>
+<?php
+$typedDay = $app->session->get('hours_exception_draft'); // 4.2.0: a refused closed day comes back as it was typed, once
+$typedDay = (is_array($typedDay) ? $typedDay : []) + ['from' => '', 'to' => '', 'closed' => true, 'hours' => '', 'note' => '', 'notice_days' => 7];
+$app->session->remove('hours_exception_draft');
+?>
+<div class="radek"><label for="exception_from"><?= e(t('First day')) ?></label><div><input class="textpole" type="date" id="exception_from" name="exception_from" value="<?= e($typedDay['from']) ?>"></div></div>
+<div class="radek"><label for="exception_to"><?= e(t('Last day (optional)')) ?></label><div><input class="textpole" type="date" id="exception_to" name="exception_to" value="<?= e($typedDay['to']) ?>"></div></div>
+<div class="radek"><span class="popisek"></span><div class="volby"><label><input type="checkbox" name="exception_closed" value="1"<?= $typedDay['closed'] ? ' checked' : '' ?>> <?= e(t('Closed all day')) ?></label>
 <span class="napoveda"><?= e(t('Untick it when you are open at different times.')) ?></span></div></div>
-<div class="radek" data-aktivni-kdyz="exception_closed="><label for="exception_hours"><?= e(t('Open instead')) ?></label><div><input class="textpole" id="exception_hours" name="exception_hours" maxlength="100" placeholder="9:00–12:00">
+<div class="radek" data-aktivni-kdyz="exception_closed="><label for="exception_hours"><?= e(t('Open instead')) ?></label><div><input class="textpole" id="exception_hours" name="exception_hours" value="<?= e($typedDay['hours']) ?>" maxlength="100" placeholder="9:00–12:00">
 <span class="napoveda"><?= e(t('More times with a comma: 9:00–12:00, 13:00–15:00.')) ?></span></div></div>
-<div class="radek"><label for="exception_note"><?= e(t('Reason shown to visitors')) ?></label><div><input class="textpole siroke" id="exception_note" name="exception_note" maxlength="150" placeholder="<?= e(t('e.g. Christmas')) ?>"></div></div>
-<div class="radek"><label for="exception_notice"><?= e(t('Announce on the site')) ?></label><div><input class="textpole" type="number" min="0" max="60" id="exception_notice" name="exception_notice" value="7"> <?= e(t('days ahead')) ?>
+<div class="radek"><label for="exception_note"><?= e(t('Reason shown to visitors')) ?></label><div><input class="textpole siroke" id="exception_note" name="exception_note" value="<?= e($typedDay['note']) ?>" maxlength="150" placeholder="<?= e(t('e.g. Christmas')) ?>"></div></div>
+<div class="radek"><label for="exception_notice"><?= e(t('Announce on the site')) ?></label><div><input class="textpole" type="number" min="0" max="60" id="exception_notice" name="exception_notice" value="<?= (int) $typedDay['notice_days'] ?>"> <?= e(t('days ahead')) ?>
 <span class="napoveda"><?= e(t('0 = no notice bar.')) ?></span></div></div>
 <div class="radek"><span class="popisek"></span><div><button class="navigace" type="submit" formaction="<?= e($module->url('hours_add')) ?>"><?= e(t('Add closed day')) ?></button>
 <span class="napoveda"><?= e(t('Added right away. If you changed anything else on this page, save it first.')) ?></span></div></div>

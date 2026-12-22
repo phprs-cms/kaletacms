@@ -60,12 +60,18 @@ check('4.2.0: a container keeps its heading next to anything but Business detail
     str_contains($s7260Render(['v' => 1, 'deti' => [['typ' => 'kontejner', 'deti' => [$s7260Text('Call us'), $s7260Phone]]]]), 'Call us'),
 ], [true, true, false]);
 
+$s7260Beside = fn (string $tag, string $detail): bool => str_contains($s7260Render(['v' => 1, 'deti' => [['typ' => 'kontejner', 'deti' => [
+    ['typ' => 'nadpis', 'znacka' => $tag, 'obsah' => ['text' => 'Acme']], ['typ' => 'udaje', 'znacka' => 'p', 'obsah' => ['udaj' => $detail]]]]]]), 'Acme');
+check('4.2.0 review: an h1, and a name over an empty site description, stay; a heading over an empty address goes', [$s7260Beside('h1', 'telefon'), $s7260Beside('h2', 'popis'), $s7260Beside('h2', 'text_paticky'), $s7260Beside('h2', 'adresa')], [true, true, true, false]);
+
 // the lone child: only a grid of set columns, only when the build has more children
 check('4.2.0: a grid of columns left with one child is marked; one built with one child, auto columns, one column, named areas and two children are not', array_map(fn (array $b): bool => $s7260Alone($s7260Render($b)), [
     $s7260Grid([$s7260Phone, $s7260Text('A')]), $s7260Grid([$s7260Phone, $s7260Text('A')], '3'),
     $s7260Grid([$s7260Text('A')]), $s7260Grid([$s7260Phone, $s7260Text('A')], 'auto:16rem'), $s7260Grid([$s7260Phone, $s7260Text('A')], '1'),
     $s7260Grid([$s7260Phone, $s7260Text('A')], '1fr 1fr', ['oblasti' => 'a b']), $s7260Grid([$s7260Phone, $s7260Text('A'), $s7260Text('B')]),
 ]), [true, true, false, false, false, false, false]);
+check('4.2.0 review: a lone child of a wide first column keeps its place, one of a narrow or equal first column gets the row', array_map(fn (string $c): bool => $s7260Alone($s7260Render($s7260Grid([$s7260Phone, $s7260Text('A')], $c))),
+    ['3fr 1fr', '2fr 1fr 1fr', '1fr 300px', '1fr 1fr', '1fr 2fr', '6rem 1fr']), [false, false, false, true, true, true]);
 
 // the starters themselves
 check('4.2.0: the About us page of the Business starter is a finished page and Contact is one section with the form', [Library::SITES['firemni']['stranky'][1], Library::SITES['firemni']['stranky'][3]],

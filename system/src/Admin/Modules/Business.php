@@ -43,7 +43,8 @@ final class Business extends SettingsForm
     /** 4.2.0: "Save settings" is always in reach – a closed day filled in but not added yet is added with it, never dropped. */
     protected function actionSave(): Response
     {
-        if ($this->request->isPost() && $this->request->post('exception_from') !== '') {
+        $typed = implode('', array_map(fn (string $name): string => trim($this->request->post($name)), ['exception_from', 'exception_to', 'exception_hours', 'exception_note']));
+        if ($this->request->isPost() && $typed !== '') {
             $error = $this->addException();
             $this->app->session->flash($error === null ? 'ok' : 'chyba', $error ?? 'The exception is saved.');
         }
