@@ -72,7 +72,8 @@ export async function step(name, fn) {
     await fn();
     await page.waitForTimeout(300);
   } catch (e) {
-    errors.push(`${name}: ${e.message.split('\n')[0]}`);
+    const at = /tests\/browser\/(\d[^:)]*\.mjs:\d+)/.exec(e.stack || ''); // which line of the step
+    errors.push(`${name}: ${e.message.split('\n')[0]}${at ? ` (${at[1]})` : ''}`);
     if (SHOTS) { await page.screenshot({ path: `${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}.png` }).catch(() => {}); } // 3.19.2: what the failing step saw
   }
   state.steps++;

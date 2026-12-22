@@ -19,7 +19,7 @@ export default async (t) => {
     await visit('/admin.php?module=business');
     const form = page.locator('form', { has: page.locator('input[name="company_city"]') });
     const field = form.locator('input[name="company_city"]');
-    const save = form.locator('.tlacitka input[type="submit"]');
+    const save = form.locator('.tlacitka button[type="submit"]');
     await field.fill('Typed after lunch 7064');
     await later();
     await context.clearCookies();

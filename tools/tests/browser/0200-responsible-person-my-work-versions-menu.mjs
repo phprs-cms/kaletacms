@@ -38,7 +38,8 @@ export default async (t) => {
     const tile = page.locator('a.dlazdice-polozka[href*="status=moje"]');
     if ((await tile.locator('span').textContent()).trim() !== 'Assigned to me' || !/^\d+$/.test((await tile.locator('strong').textContent()).trim())) { throw new Error(`the tile says “${await tile.textContent()}”`); }
     // Draft by: a draft whose last autosave was the colleague's – the list and the builder name her, the top bar stays one line
-    sql(`UPDATE ka_stranky SET stavba_koncept = COALESCE(stavba, '{"v":1,"deti":[]}'), zmeneno = NOW() - INTERVAL 2 HOUR WHERE ids = ${pageId};
+    // (a draft that differs from the published build – 4.2.0: About us of a new site is built)
+    sql(`UPDATE ka_stranky SET stavba_koncept = '{"v":1,"deti":[]}', zmeneno = NOW() - INTERVAL 2 HOUR WHERE ids = ${pageId};
     INSERT INTO ka_protokol (cas, kdo, jmeno, modul, akce, popis) VALUES (NOW() - INTERVAL 5 MINUTE, ${colleague}, 'Browser Colleague', 'pages', 'draft edited', '#${pageId} B324')`);
     await visit('/admin.php?module=pages');
     const label = (await page.locator(`tr:has(a[href$="action=edit&id=${pageId}"]) [data-draft-by]`).first().textContent()).trim();

@@ -49,7 +49,7 @@ names beside a few Czech ones: `usage`, `options`, `news`, `label`, `ratio`).
 
 **Claude and imports**
 
-12. A list where a tool expects a text is a readable error, tags may be a list, and no tool ends as an HTML error page. `edit_build` with
+12. A list where a tool expects a text is a readable error, tags may be a list, and a tool that fails says so instead of an HTML error page. `edit_build` with
     publish does not publish a batch in which an operation failed; `save_menu` says which items visitors will not see; undoing a session
     no longer takes the site's own stamps for somebody's later change.
 13. A news category can be created in or moved to a language version, and a news item is refused instead of landing in another language

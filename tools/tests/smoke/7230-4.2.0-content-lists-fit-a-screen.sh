@@ -1,5 +1,7 @@
 echo "== 4.2.0: Pages, News and collection items – one visible action per row, the rest in a popover menu under ⋯"
-L7230_HOME=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'home_page'")
+L7230_BEFORE=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'home_page'") # earlier sections change the home page: this one brings its own
+sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, stavba) VALUES ('l7230-home', 'L7230 home page', '', 1, 0, '{\"v\":1,\"deti\":[]}')" > /dev/null
+L7230_HOME=$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'l7230-home'"); sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '$L7230_HOME')" > /dev/null
 sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('l7230-text', 'L7230 text page', '<p>x</p>', 1, 0)" > /dev/null
 L7230_TEXT=$(sq "SELECT ids FROM ka_stranky WHERE seo_link = 'l7230-text'")
 admin_page 'module=pages' > /dev/null
@@ -21,3 +23,4 @@ L7230_NEWS=$(grep -c 'popovertarget="vice-novinka-' "$WORK/response")
 expect "4.2.0: News – the checkbox leads the row and belongs to the bulk form, no separate Edit link, Duplicate in the menu" \
   "$(grep -c '<td><input type="checkbox" name="smaz\[\]" value="[0-9]*" form="hromadne"' "$WORK/response")|$(grep -c '<td class="akce"><a href="[^"]*action=edit' "$WORK/response")|$(grep -c 'formaction="[^"]*action=duplicate" name="idc"' "$WORK/response")|$(grep -c 'data-vybrat-vse="hromadne"' "$WORK/response")" "$L7230_NEWS|0|$L7230_NEWS|1"
 sq "DELETE FROM ka_stranky WHERE titulek LIKE 'L7230 text page%'" > /dev/null
+sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '$L7230_BEFORE'); DELETE FROM ka_stranky WHERE seo_link = 'l7230-home'" > /dev/null

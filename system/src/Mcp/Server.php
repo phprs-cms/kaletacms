@@ -303,6 +303,8 @@ final class Server
             return ['content' => [['type' => 'text', 'text' => is_string($result) ? $result : json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]]];
         } catch (\InvalidArgumentException | \DomainException $e) {
             return ['content' => [['type' => 'text', 'text' => $isEnglish ? Translator::message($e->getMessage()) : $e->getMessage()]], 'isError' => true];
+        } catch (\PDOException $e) {
+            throw $e; // the database is down or broken: HTTP 500 as in the administration (3.36, 4.0.11), never an answer of the tool
         } catch (\Throwable $e) {
             // 4.2.0: an unexpected error is a tool error too – an HTML error page reads as a lost connection and the caller
             // sends the same change again; the change-log row stays, because a part of the change may be saved

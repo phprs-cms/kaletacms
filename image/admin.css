@@ -2639,7 +2639,7 @@ html:has(.texty-ulozit) { scroll-padding-block: 80px 120px; } /* a focused field
 .ulozit-pruh .smltxt { margin-inline-start: auto; }
 .formular > .smltxt:has(+ .navigace-radek) { margin-top: 0; }
 .formular > fieldset[tabindex]:focus-visible { outline: 0; } /* a link on the page leads here: the place, not a control */
-.formular > fieldset { min-width: 0; } /* a wide table in a section scrolls in its box, not the page (fieldsets default to min-content) */
+.formular:has(> .ulozit-pruh) > fieldset { min-width: 0; } /* a wide table in a section scrolls in its box, not the page (fieldsets default to min-content) */
 #closed-days table { display: block; } /* the closed days: the day first, its buttons in one row, everything in view on a phone (no column headings) */
 #closed-days :is(caption, tbody) { display: block; }
 #closed-days caption { padding: 10px 18px 0; text-align: start; }

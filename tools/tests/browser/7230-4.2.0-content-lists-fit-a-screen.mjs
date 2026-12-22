@@ -68,8 +68,8 @@ export default async (t) => {
           await p2.emulateMedia({ colorScheme: scheme });
           await p2.goto(BASE + url, { waitUntil: 'networkidle' });
           const seen = await p2.evaluate(() => ({ wide: document.documentElement.scrollWidth - window.innerWidth,
-            // a name on more lines makes its card taller – the limit is for a name on one line
-            tall: [...document.querySelectorAll('table.vypis-strucny tbody tr')].filter((r) => r.querySelector('.vypis-nazev').offsetHeight < 30 && r.offsetHeight > 120).length,
+            // a name or an address on more lines makes its card taller – the limit is for one line of each
+            tall: [...document.querySelectorAll('table.vypis-strucny tbody tr')].filter((r) => r.querySelector('.vypis-nazev').offsetHeight < 30 && (r.querySelector('.vypis-adresa, .vypis-tema')?.offsetHeight ?? 0) < 30 && r.offsetHeight > 120).length,
             builders: [...document.querySelectorAll('.vypis-strucny a[href*="action=builder"]')].filter((a) => a.offsetHeight).length }));
           if (seen.wide > 0 || seen.tall || seen.builders) { throw new Error(`${name} (${scheme}): ${JSON.stringify(seen)}`); }
           await p2.locator('.radek-vice').first().click();
