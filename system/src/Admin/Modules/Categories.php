@@ -25,6 +25,8 @@ final class Categories extends Module
     /** ka_kategorie.nazev (the form's maxlength, MCP create_category and update_category). */
     public const int NAME_LENGTH = 100;
 
+    public const string NEWS_CLASH = 'A news item of this category has the same address as a news item in that language version. Change one of them first.';
+
     /**
      * Categories sorted by order and name, with the number of news items.
      *
@@ -86,32 +88,62 @@ final class Categories extends Module
             'hodnost' => max(0, min(65535, $r->postInt('hodnost', 100))),
             'jazyk' => \Kaleta\Core\Language::column($this->app->settings(), $r->post('jazyk')),
         ];
-        $data['preklad_z'] = $data['jazyk'] === '' ? null : ($this->db->value("SELECT idt FROM {kategorie} WHERE idt = ? AND jazyk = '' AND idt <> ?", [$r->postInt('preklad_z'), $id]) ?: null);
-        // with slugs per language (3.9) the news of a category that moves to another language version must not meet a news
-        // item with the same slug there
-        $clash = $id > 0 && \Kaleta\Core\Slug::perLanguage($this->db) && $this->db->value('SELECT 1 FROM {novinky} c JOIN {novinky} o ON o.seo_link = c.seo_link AND o.jazyk = ? AND o.tema <> c.tema
-            WHERE c.tema = ? AND c.jazyk <> ? LIMIT 1', [$data['jazyk'], $id, $data['jazyk']]) !== null;
+        $data['preklad_z'] = self::original($this->db, $data['jazyk'], $r->postInt('preklad_z'), $id);
+        $clash = self::newsClash($this->db, $id, $data['jazyk']);
         if ($data['nazev'] === '' || $descriptionError !== null || $clash) {
             return $this->form(['idt' => $id] + $data, array_filter(['nazev' => $data['nazev'] === '' ? 'Fill in the category name.' : null, 'popis' => $descriptionError,
-                'jazyk' => $clash ? 'A news item of this category has the same address as a news item in that language version. Change one of them first.' : null]));
+                'jazyk' => $clash ? self::NEWS_CLASH : null]));
         }
 
-        $data['seo_link'] = \Kaleta\Core\Slug::makeUnique($data['seo_link'], fn (string $a): bool => \Kaleta\Core\Slug::taken($this->db, 'kategorie', $a, $data['jazyk'], $id), 120);
-
-        if ($id > 0) {
-            $previous = $this->db->one('SELECT seo_link, jazyk FROM {kategorie} WHERE idt = ?', [$id]);
-            $this->db->update('kategorie', $data, ['idt' => $id]);
-            if ($previous !== null && $previous['seo_link'] !== $data['seo_link']) {
-                // the category changed its slug: the old one is redirected, neither links nor search engines lose the page
-                RedirectStore::add($this->db, \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/kategorie/' . $previous['seo_link'], (string) $previous['jazyk']),
-                    \Kaleta\Core\Slug::redirectPath($this->db, 'novinky/kategorie/' . $data['seo_link'], $data['jazyk']));
-            }
-            $this->db->run('UPDATE {novinky} SET jazyk = ? WHERE tema = ?', [$data['jazyk'], $id]); // news items have the language of their category
-        } else {
-            \Kaleta\Core\Slug::fromId($this->db, 'kategorie', $this->db->insert('kategorie', $data)); // nothing to transliterate: category-<id>
-        }
+        self::store($this->db, $id, $data);
 
         return $this->back('Category saved.');
+    }
+
+    /** The category a translation belongs to (preklad_z): only one of the default language, and only for a category in another one; else null. */
+    public static function original(Db $db, string $language, int $wanted, int $id): ?int
+    {
+        return $language === '' ? null : ((int) $db->value("SELECT idt FROM {kategorie} WHERE idt = ? AND jazyk = '' AND idt <> ?", [$wanted, $id]) ?: null);
+    }
+
+    /**
+     * With slugs per language (3.9) the news of a category that moves to another language version must not meet a news item
+     * with the same slug there.
+     */
+    public static function newsClash(Db $db, int $id, string $language): bool
+    {
+        return $id > 0 && \Kaleta\Core\Slug::perLanguage($db) && $db->value('SELECT 1 FROM {novinky} c JOIN {novinky} o ON o.seo_link = c.seo_link AND o.jazyk = ? AND o.tema <> c.tema
+            WHERE c.tema = ? AND c.jazyk <> ? LIMIT 1', [$language, $id, $language]) !== null;
+    }
+
+    /**
+     * Writes a category for the form and for Claude (4.2.0: one code): a free slug in its language version, the redirect of a
+     * changed one, and the language of its news.
+     *
+     * @param array<string, mixed> $data columns to write; a new category (id 0) needs nazev and seo_link, a change takes any of them
+     */
+    public static function store(Db $db, int $id, array $data): int
+    {
+        $previous = $id > 0 ? $db->one('SELECT seo_link, jazyk FROM {kategorie} WHERE idt = ?', [$id]) : null;
+        $language = (string) ($data['jazyk'] ?? $previous['jazyk'] ?? '');
+        if (isset($data['seo_link']) || $language !== (string) ($previous['jazyk'] ?? '')) {
+            $data['seo_link'] = \Kaleta\Core\Slug::makeUnique((string) ($data['seo_link'] ?? $previous['seo_link'] ?? ''), fn (string $a): bool => \Kaleta\Core\Slug::taken($db, 'kategorie', $a, $language, $id), 120);
+        }
+        if ($previous === null) {
+            $id = $db->insert('kategorie', $data);
+            \Kaleta\Core\Slug::fromId($db, 'kategorie', $id); // nothing to transliterate: category-<id>
+
+            return $id;
+        }
+        $db->update('kategorie', $data, ['idt' => $id]);
+        if (($data['seo_link'] ?? $previous['seo_link']) !== $previous['seo_link']) {
+            // the category changed its slug: the old one is redirected, neither links nor search engines lose the page
+            RedirectStore::add($db, \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $previous['seo_link'], (string) $previous['jazyk']),
+                \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $data['seo_link'], $language));
+        }
+        $db->run('UPDATE {novinky} SET jazyk = ? WHERE tema = ? AND jazyk <> ?', [$language, $id, $language]); // news items have the language of their category
+
+        return $id;
     }
 
     protected function actionDelete(): Response

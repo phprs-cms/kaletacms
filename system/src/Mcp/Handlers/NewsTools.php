@@ -188,7 +188,7 @@ trait NewsTools
     {
         $db = $this->app->db();
 
-        return array_map(fn (array $r): array => ['id' => (int) $r['idt'], 'nazev' => $r['nazev'], 'adresa' => $r['seo_link'], 'jazyk' => $r['jazyk'], 'novinek' => (int) $r['pocet_clanku']], Categories::listAll($db));
+        return array_map(fn (array $r): array => ['id' => (int) $r['idt'], 'nazev' => $r['nazev'], 'adresa' => $r['seo_link'], 'jazyk' => $r['jazyk']] + ($r['preklad_z'] !== null ? ['preklad_z' => (int) $r['preklad_z']] : []) + ['novinek' => (int) $r['pocet_clanku']], Categories::listAll($db));
     }
 
     /** create_category (vytvor_kategorii) */
@@ -204,13 +204,37 @@ trait NewsTools
         if ($displayName === '') {
             throw new \InvalidArgumentException('Chybí název kategorie.');
         }
-        $seo = $this->availableSlug('kategorie', slugify($displayName, 110));
+        $id = Categories::store($db, 0, ['nazev' => $displayName, 'seo_link' => slugify($displayName, 110), 'popis' => \Kaleta\Core\Html::safeOrFail((string) ($a['popis'] ?? ''), 'description')]
+            + $this->newsCategoryLanguage($a, null));
+        $c = (array) $db->one('SELECT seo_link, jazyk FROM {kategorie} WHERE idt = ?', [$id]);
 
-        $description = \Kaleta\Core\Html::safeOrFail((string) ($a['popis'] ?? ''), 'description');
+        return ['id' => $id, 'adresa' => $c['seo_link'], 'jazyk' => $c['jazyk']];
+    }
 
-        $id = $db->insert('kategorie', ['nazev' => $displayName, 'seo_link' => $seo, 'popis' => $description]);
+    /**
+     * 4.2.0: the language version of a category and the category it translates, by the rules of the admin form; [] = not sent.
+     *
+     * @param array<string, mixed> $a
+     * @param array<string, mixed>|null $category the row to change, null = a new one
+     * @return array{jazyk?: string, preklad_z?: int|null}
+     */
+    private function newsCategoryLanguage(array $a, ?array $category): array
+    {
+        if (!isset($a['language']) && !isset($a['translation_of'])) {
+            return [];
+        }
+        $db = $this->app->db();
+        $id = (int) ($category['idt'] ?? 0);
+        $language = isset($a['language']) ? $this->languageColumn(trim((string) $a['language'])) : (string) ($category['jazyk'] ?? '');
+        $original = Categories::original($db, $language, (int) ($a['translation_of'] ?? $category['preklad_z'] ?? 0), $id);
+        if ((int) ($a['translation_of'] ?? 0) !== 0 && $original === null) {
+            throw new \InvalidArgumentException('translation_of takes the ID of a category in the default language (list_categories), and the translation itself needs its language.');
+        }
+        if (Categories::newsClash($db, $id, $language)) {
+            throw new \DomainException(Categories::NEWS_CLASH);
+        }
 
-        return ['id' => $id, 'adresa' => \Kaleta\Core\Slug::fromId($db, 'kategorie', $id)]; // nothing to transliterate: category-<id>
+        return ['jazyk' => $language, 'preklad_z' => $original];
     }
 
     /** update_category */
@@ -227,7 +251,7 @@ trait NewsTools
 
         $need($auth->canPublish() && $auth->hasModule('categories'), 'Categories can be changed by editors and administrators.');
         $c = $db->one('SELECT * FROM {kategorie} WHERE idt = ?', [$id]) ?? throw new \InvalidArgumentException('The category does not exist. Use list_categories.');
-        $changes = [];
+        $changes = $this->newsCategoryLanguage($a, $c);
         if (trim((string) ($a['name'] ?? '')) !== '') {
             $changes['nazev'] = mb_substr(trim((string) $a['name']), 0, Categories::NAME_LENGTH);
         }
@@ -238,19 +262,15 @@ trait NewsTools
             $changes['hodnost'] = max(0, min(65535, (int) $a['order']));
         }
         if (trim((string) ($a['slug'] ?? '')) !== '') {
-            $changes['seo_link'] = \Kaleta\Core\Slug::makeUnique(slugify((string) $a['slug'], 110), fn (string $x): bool => \Kaleta\Core\Slug::taken($db, 'kategorie', $x, (string) $c['jazyk'], $id), 120);
+            $changes['seo_link'] = slugify((string) $a['slug'], 110);
         }
         if ($changes !== []) {
-            $db->update('kategorie', $changes, ['idt' => $id]);
-            if (isset($changes['seo_link']) && $changes['seo_link'] !== $c['seo_link']) {
-                \Kaleta\Core\RedirectStore::add($db, \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $c['seo_link'], (string) $c['jazyk']),
-                    \Kaleta\Core\Slug::redirectPath($db, 'novinky/kategorie/' . $changes['seo_link'], (string) $c['jazyk']));
-            }
+            Categories::store($db, $id, $changes);
             \Kaleta\Core\PageCache::clear();
         }
         $c = (array) $db->one('SELECT * FROM {kategorie} WHERE idt = ?', [$id]);
 
-        return ['id' => $id, 'name' => $c['nazev'], 'slug' => $c['seo_link'], 'order' => (int) $c['hodnost']];
+        return ['id' => $id, 'name' => $c['nazev'], 'slug' => $c['seo_link'], 'order' => (int) $c['hodnost'], 'language' => $c['jazyk'], 'translation_of' => $c['preklad_z'] !== null ? (int) $c['preklad_z'] : null];
     }
 
     /** delete_category */
@@ -277,10 +297,10 @@ trait NewsTools
         return ['deleted' => $id];
     }
 
-    private function category(string $nameOrSlug): int
+    private function category(string $nameOrSlug, ?string $language = null): int
     {
-        // with slugs per language (3.9) two versions may share a slug: the default language's category wins, as before
-        $idt = $this->app->db()->value("SELECT idt FROM {kategorie} WHERE seo_link = ? OR nazev = ? ORDER BY jazyk = '' DESC, idt LIMIT 1", [$nameOrSlug, $nameOrSlug]);
+        // with slugs per language (3.9) two versions may share a slug: the category of the language the call names (4.2.0), else the default language's wins
+        $idt = $this->app->db()->value("SELECT idt FROM {kategorie} WHERE seo_link = ? OR nazev = ? ORDER BY jazyk = ? DESC, jazyk = '' DESC, idt LIMIT 1", [$nameOrSlug, $nameOrSlug, (string) $language]);
         if ($idt === null) {
             throw new \InvalidArgumentException('Kategorie „' . $nameOrSlug . '“ neexistuje. Použij nástroj seznam_kategorii.');
         }

@@ -789,7 +789,7 @@ final class Prompts
                 - The item page and category page templates: the build tools with `collection` (and `category_template`) and
                   `language`.
                 - News: only the items the user wants, with `create_news` as drafts in a news category of that language
-                  (`list_categories`).
+                  (`list_categories`). Without one, create it first: `create_category` with `language` and `translation_of`.
                 - Facts whose value differs in that language: `save_fact` with `language`.
 
                 ## 7. Check

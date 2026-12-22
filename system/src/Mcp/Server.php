@@ -479,7 +479,7 @@ final class Server
             if (($tool['name'] ?? '') !== $name) {
                 continue;
             }
-            $properties = (array) ($tool['inputSchema']['properties'] ?? []);
+            $properties = (array) ($tool['inputSchema']['properties'] ?? []) + array_map(fn (string $type): array => ['type' => $type], self::UNLISTED[Catalog::english($name) ?? $name] ?? []);
             $czech = Translator::parameterAliases($name);
             foreach ($arguments as $key => $value) {
                 $types = (array) ($properties[$key]['type'] ?? $properties[$czech[$key] ?? '']['type'] ?? []);
@@ -494,6 +494,18 @@ final class Server
 
         return null;
     }
+
+    /**
+     * Parameters a tool takes without listing them (4.2.0; the definitions are recorded byte for byte, tools/contracts/mcp-record):
+     * the language of a news category, as the administration has it – the runbook add_language_version names them – and of a news
+     * item, which is only compared with its category.
+     */
+    private const array UNLISTED = [
+        'create_category' => ['language' => 'string', 'translation_of' => 'integer'],
+        'update_category' => ['language' => 'string', 'translation_of' => 'integer'],
+        'create_news' => ['language' => 'string'],
+        'update_news' => ['language' => 'string'],
+    ];
 
     /** The largest number a tool takes (2^53 - 1: every whole number up to it is exact in JSON and in PHP's float and int). */
     public const int MAX_NUMBER = 9007199254740991;
@@ -555,7 +567,8 @@ final class Server
     {
         foreach ($items as $tool) {
             if (($tool['name'] ?? '') === $name) {
-                return array_values(array_diff(array_map('strval', array_keys($arguments)), array_keys((array) ($tool['inputSchema']['properties'] ?? []))));
+                return array_values(array_diff(array_map('strval', array_keys($arguments)), array_keys((array) ($tool['inputSchema']['properties'] ?? [])),
+                    array_keys(self::UNLISTED[Catalog::english($name) ?? $name] ?? [])));
             }
         }
 

@@ -218,13 +218,19 @@ final class Tools
                 $data[$field] = \Kaleta\Core\Html::forUserOrFail($data[$field], $this->app->auth(), $field === 'uvod' ? 'intro' : 'text');
             }
         }
+        // 4.2.0: a news item has the language of its category – a language it would not get is refused, never dropped
+        $language = trim((string) ($a['language'] ?? '')) !== '' ? $this->languageColumn(trim((string) $a['language'])) : null;
         if (array_key_exists('kategorie', $a)) {
-            $data['tema'] = $this->category((string) $a['kategorie']);
+            $data['tema'] = $this->category((string) $a['kategorie'], $language);
             // the news item takes over the category's language version – just like when saved in the administration
             $data['jazyk'] = (string) $db->value('SELECT jazyk FROM {kategorie} WHERE idt = ?', [$data['tema']]);
             if ($previous !== null && $data['jazyk'] !== $previous['jazyk'] && \Kaleta\Core\Slug::taken($db, 'novinky', (string) $previous['seo_link'], $data['jazyk'], (int) $previous['idc'])) {
                 throw new \InvalidArgumentException('A news item with the address „' . $previous['seo_link'] . '“ already exists in that language version.');
             }
+        }
+        if ($language !== null && $language !== ($data['jazyk'] ?? $previous['jazyk'] ?? $language)) {
+            throw new \InvalidArgumentException('A news item takes its language from its category, and this category is not in the language “' . trim((string) $a['language'])
+                . '”. Use a category of that language (list_categories) or create one: create_category with language and translation_of. Nothing was saved.');
         }
         if (!empty($a['datum'])) {
             $ts = strtotime((string) $a['datum']);
@@ -271,6 +277,17 @@ final class Tools
         return ['id' => $id, 'stav' => !$saved['visible'] ? 'koncept' : (strtotime($saved['datum']) > time() ? 'naplánováno' : 'vydáno')]
             + self::validityOutput($saved) + ['nahled' => $this->app->request->origin() . $this->app->url('novinky/' . $saved['seo_link'] . '?preview=1'),
             'uprava_v_administraci' => $this->app->request->origin() . $this->app->url('admin.php?module=news&action=edit&id=' . $id)];
+    }
+
+    /** The stored language ('' = the default one) of a language code Claude sent; a language the site does not have on is an error. */
+    private function languageColumn(string $code): string
+    {
+        $language = Language::column($this->app->settings(), $code);
+        if ($language === '' && !in_array($code, ['', Language::defaults($this->app->settings())], true)) {
+            throw new \InvalidArgumentException('Jazyková verze „' . $code . '“ není zapnutá (Rozšíření → Jazykové verze, jazyky v Nastavení).');
+        }
+
+        return $language;
     }
 
     /**
@@ -330,10 +347,7 @@ final class Tools
         }
         $siteSettings = $this->app->settings();
         if (array_key_exists('jazyk', $a)) {
-            $data['jazyk'] = Language::column($siteSettings, (string) $a['jazyk']);
-            if ($data['jazyk'] === '' && !in_array((string) $a['jazyk'], ['', Language::defaults($siteSettings)], true)) {
-                throw new \InvalidArgumentException('Jazyková verze „' . $a['jazyk'] . '“ není zapnutá (Rozšíření → Jazykové verze, jazyky v Nastavení).');
-            }
+            $data['jazyk'] = $this->languageColumn((string) $a['jazyk']);
         }
         $language = $data['jazyk'] ?? (string) ($previous['jazyk'] ?? '');
         if (array_key_exists('preklad_z', $a) || array_key_exists('jazyk', $a)) {
