@@ -234,8 +234,10 @@ Co se má u každého použití lišit, nastavte jako **vlastnosti** (např. Nad
 1. Založte kolekci a pole (krátký text, delší text, formátovaný text, obrázek, odkaz, číslo, datum).
 2. Přidejte položky. *Uložit a přidat další* otevře další prázdnou, *Uložit a pokračovat* (nebo **Ctrl+S**, na Macu ⌘S – 4.0.9)
    nechá položku otevřenou
-   a *Zobrazit na webu* ji ukáže, když má kolekce stránky položek. V seznamu je ve sloupci **Pořadí** číselné pole: napište
-   čísla a jednou stiskněte **Uložit pořadí** (menší číslo je dřív).
+   a *Zobrazit na webu* ji ukáže, když má kolekce stránky položek. Pořadí změníte
+   v seznamu: položku přetáhněte za úchyt ⠿ ve sloupci **Pořadí** (nebo na úchytu stiskněte ↑ ↓ Home End) a jednou
+   stiskněte **Uložit pořadí**. Čísla můžete i napsat: menší číslo je dřív. Ve filtrovaném seznamu a v seznamu na více
+   stránek jde přetahovat, jen když má každá položka jiné číslo.
 3. V builderu vložte prvek **Výpis kolekce**. Jeho vnitřek je vzor jedné karty – do textů, obrázků a odkazů vložte
    značky `{{nazev}}`, `{{url}}` (stránka položky) nebo vlastní pole. Nápověda se značkami se ukáže v panelu Obsah.
    **Třída řádku podle pole (3.58):** pod Další volby nastavíte *Třída řádku podle pole* a řádky `hodnota = třída`

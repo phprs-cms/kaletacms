@@ -146,7 +146,7 @@
 <tbody>
 <?php foreach ($items as $p):
     $itemUrl = $k['detail'] && $p['zobrazit'] ? $app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link']) : null; ?>
-<tr<?= $p['zobrazit'] ? '' : ' class="nevydany"' ?>>
+<tr<?= $p['zobrazit'] ? '' : ' class="nevydany"' ?> data-reorder-group="<?= e($p['jazyk']) ?>">
 	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $p['nazev'])) ?>"></td>
 	<td class="vypis-nazev"><a href="<?= e($module->url('item', ['id' => $k['idk'], 'item' => $p['idp']])) ?>"><?= mark_words((string) $p['nazev'], $search) ?></a><?= $p['jazyk'] !== '' ? ' <span class="stitek">' . e(strtoupper($p['jazyk'])) . '</span>' : '' ?><?= $p['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($p['valid_until']))) . '</span>' : '' ?><?= $p['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($p['review_by']))) . '</span>' : '' ?></td>
 	<td class="vypis-poradi"><?php if ($mayPublish || Kaleta\Admin\Modules\Collections::isDraft($p)): $orderFields++; ?><input class="textpole cislo-poradi" type="number" name="poradi[<?= (int) $p['idp'] ?>]" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999" form="poradi-polozek" aria-label="<?= e(t('Order of %s', $p['nazev'])) ?>"><?php else: ?><?= (int) $p['poradi'] ?><?php endif ?></td>
@@ -178,8 +178,8 @@
 </tbody>
 </table>
 </div>
-<?php if ($orderFields > 0): /* 4.0.1: the fields of the Order column carry form="poradi-polozek", so the rows keep their own small forms */ ?>
-<form id="poradi-polozek" class="hromadne" method="post" action="<?= e($module->url('save_order', $listQuery + ($pageNumber > 1 ? ['page' => $pageNumber] : []))) ?>" data-unsaved><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
+<?php if ($orderFields > 0): /* 4.0.1: the fields of the Order column carry form="poradi-polozek", so the rows keep their own small forms; 4.3: data-reorder – handles for dragging (image/admin.js), whole = every item is on this page */ ?>
+<form id="poradi-polozek" class="hromadne" method="post" action="<?= e($module->url('save_order', $listQuery + ($pageNumber > 1 ? ['page' => $pageNumber] : []))) ?>" data-unsaved data-reorder="<?= $filtered ? 'filtered' : ($pageCount > 1 ? 'paged' : 'whole') ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
 	<button class="navigace" type="submit"><?= e(t('Save order')) ?></button> <span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></form>
 <?php endif ?>
 <?= $app->view->render('admin/paging', ['module' => $module, 'action' => 'items', 'page' => $pageNumber, 'pages' => $pageCount, 'query' => $listQuery]) ?>

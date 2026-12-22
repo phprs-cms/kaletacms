@@ -251,8 +251,10 @@ a `{{heading}}` tag. For each use, fill in the values in the Content panel; an e
 
 1. Create a collection and its fields (short text, longer text, formatted text, image, link, number, date).
 2. Add items. *Save and add another* opens the next empty one, *Save and continue* (or **Ctrl+S**, ⌘S on a Mac – 4.0.9) keeps the item open and *View on site*
-   shows it when the collection has item pages. The list has a number field in its **Order** column: type the numbers and
-   press **Save order** once (a smaller number comes earlier).
+   shows it when the collection has item pages. To change the order, drag an item by its handle ⠿ in the
+   **Order** column (or press ↑ ↓ Home End on the handle) and press **Save order** once. You can also type the numbers: a
+   smaller number comes earlier. In a list that is filtered or longer than one page, dragging needs a different number on
+   each item.
 3. In the builder, insert a **Collection list**. Its inside is the template for one card – put `{{nazev}}` (name),
    `{{url}}` (item page) or your own field tags into texts, images and links. The Content panel shows the available tags.
    **A row's class by a field (3.58):** under More options, *Class of a row by a field* and lines `value = class`
