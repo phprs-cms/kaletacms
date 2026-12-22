@@ -9833,4 +9833,7 @@ return [
     'Added right away. If you changed anything else on this page, save it first.' => 'Wird sofort hinzugefügt. Wenn Sie auf dieser Seite noch etwas geändert haben, speichern Sie es zuerst.',
     'phone, e-mail, email, address, opening hours, closed days, Christmas, holidays, branches' => 'Telefon, E-Mail, Email, Adresse, Öffnungszeiten, geschlossen, Schließtage, Weihnachten, Feiertage, Filialen',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Eine andere Version dieses Angebots ist gültig: %1$s (%2$s). Es kann nur eine gültig sein – überarbeiten Sie stattdessen diese.',
+    'Current' => 'Aktueller Stand',
+    'What visitors see now.' => 'Was Besucher jetzt sehen.',
+    'A text page with an outline to fill in.' => 'Eine Textseite mit einer Gliederung zum Ausfüllen.',
 ];

@@ -9850,4 +9850,7 @@ return [
     'Added right away. If you changed anything else on this page, save it first.' => 'Se añade al momento. Si has cambiado algo más en esta página, guárdalo antes.',
     'phone, e-mail, email, address, opening hours, closed days, Christmas, holidays, branches' => 'teléfono, correo electrónico, email, dirección, horario, cerrado, días de cierre, Navidad, festivos, sucursales',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Hay otra versión vigente de este presupuesto: %1$s (%2$s). Solo puede haber una: revisa esa en su lugar.',
+    'Current' => 'Actual',
+    'What visitors see now.' => 'Lo que ven ahora los visitantes.',
+    'A text page with an outline to fill in.' => 'Una página de texto con un esquema para completar.',
 ];

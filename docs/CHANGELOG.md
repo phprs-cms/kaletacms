@@ -6,7 +6,18 @@ What each released version brought, newest first. Owner decisions that set the d
 
 ## 4.3.0 – easier everyday work (in preparation)
 
-No migration (**database 149**).
+From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
+unchanged.
+
+1. **Items of a collection are put in order by dragging a handle** – with a mouse, or with a finger on a phone – or with the arrow keys,
+   Home and End. Save order then stores the new order. Typing the numbers still works, and items on other pages, outside the filter or in
+   another language keep their numbers.
+2. **From page to page inside the builder:** Ctrl+K (⌘K) or a click on the page title finds another page and opens its builder. The draft
+   is saved before you leave; if it cannot be saved, you stay on the page and are told why.
+3. **See a layout before you choose it:** the ready-made layouts of a new page and the templates of the header, footer and other site
+   parts have small live previews in the colours and fonts of your site. The templates page also shows the current part.
+4. **The installer shows a picture of every starter site** and its whole home page. Moving a site and starting from an export are two
+   short choices below.
 
 ## 4.2.2 – small repairs after the weekly visit (22 December 2026)
 

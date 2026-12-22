@@ -9592,4 +9592,7 @@ return [
     'Added right away. If you changed anything else on this page, save it first.' => 'Přidá se hned. Pokud jste na stránce změnili i něco jiného, nejdřív to uložte.',
     'phone, e-mail, email, address, opening hours, closed days, Christmas, holidays, branches' => 'telefon, e-mail, email, adresa, otevírací doba, zavřeno, zavřené dny, Vánoce, svátky, pobočka, pobočky',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Platí jiná verze této nabídky: %1$s (%2$s). Platit může jen jedna – vytvořte raději revizi té platné.',
+    'Current' => 'Současná podoba',
+    'What visitors see now.' => 'Co teď vidí návštěvníci.',
+    'A text page with an outline to fill in.' => 'Textová stránka s osnovou k doplnění.',
 ];

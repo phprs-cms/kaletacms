@@ -388,4 +388,8 @@ Object.assign(window.KALETA_PREKLAD, {
 	"Class changes apply to all elements with this class across the site. Visitors see them after you publish the look in Site appearance.": "Änderungen an einer Klasse gelten für alle Elemente mit dieser Klasse auf der ganzen Website. Besucher sehen sie, sobald du das Design unter Website-Design veröffentlichst.",
 	"Only an administrator edits a shared class – a change applies to the whole website. Set the look of a single element in its style.": "Eine gemeinsame Klasse bearbeitet nur ein Administrator – eine Änderung gilt für die ganze Website. Das Aussehen eines einzelnen Elements stellst du in seinem Stil ein.",
 	"You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.": "Du wurdest abgemeldet. Melde dich in einem neuen Tab an, kehre dann hierher zurück und speichere erneut – deine Eingaben bleiben auf dieser Seite.",
+	"Drag the rows or press ↑ ↓ on a handle. Save order when you are done.": "Zieh die Zeilen oder drück ↑ ↓ auf einem Griff. Speichere zum Schluss die Reihenfolge.",
+	"Clear the filter to reorder.": "Heb den Filter auf, um die Reihenfolge zu ändern.",
+	"Some items share a number – give each its own number to reorder them by dragging.": "Einige Einträge haben dieselbe Nummer – gib jedem eine eigene, dann kannst du sie ziehen.",
+	"You are still on this page.": "Du bist weiterhin auf dieser Seite.",
 });
