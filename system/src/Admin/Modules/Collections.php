@@ -155,7 +155,7 @@ final class Collections extends Module
         }
         \Kaleta\Core\PageCache::clear();
 
-        return $this->back('The collection was saved.', 'items', ['id' => $id]);
+        return $this->back('The collection was saved.', $r->post('po_ulozeni') === 'zustat' ? 'edit' : 'items', ['id' => $id]);
     }
 
     protected function actionDelete(): Response

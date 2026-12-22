@@ -117,7 +117,16 @@ $iconTile = static fn (string $iconKey): string => '<label><input type="radio" n
 	<span class="napoveda"><?= e(t('A three-letter code (EUR, CZK, USD). Without it the price is not passed on.')) ?></span></div></div>
 </details>
 <?php endif ?>
+<?php if ($k['idk'] > 0): // 4.2.0: as in the form of a page – Save stays here, Save and close goes to the items ?>
+<p class="tlacitka ulozit-pruh"><button class="tl" type="submit" name="po_ulozeni" value="zustat" data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save')) ?></button>
+	<button class="navigace" type="submit"><?= e(t('Save and close')) ?></button>
+	<a class="navigace" href="<?= e($module->url('items', ['id' => (int) $k['idk']])) ?>"><?= e(t('Back')) ?></a>
+<?php if (!empty($k['zmeneno'])): ?>
+	<span class="smltxt"><?= e(t('Edited %s', format_date((string) $k['zmeneno'], true))) ?></span>
+<?php endif ?></p>
+<?php else: ?>
 <p class="tlacitka"><input class="tl" type="submit" value="<?= e(t('Save collection')) ?>"> <a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back')) ?></a></p>
+<?php endif ?>
 </form>
 <?php if ($k['idk'] > 0): ?>
 <div class="navigace-radek akce-dole"><form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Delete the collection with all its items? Lists on the site will disappear.')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Delete collection')) ?></button></form></div>

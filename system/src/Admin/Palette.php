@@ -67,7 +67,7 @@ final class Palette
         'module=collections' => 'items, references, team, products, events, trash',
         'module=media' => 'photos, pictures, images, files, documents, gallery, upload',
         'module=newsletters' => 'mailing, e-mail campaign, bulk e-mail, email',
-        'module=business' => 'phone, e-mail, email, address, opening hours, holidays, branches',
+        'module=business' => 'phone, e-mail, email, address, opening hours, closed days, Christmas, holidays, branches',
         'module=enquiries' => 'forms, messages, inbox, contact form, leads',
         'module=contacts' => 'customers, clients, companies, CRM',
         'module=bookings' => 'reservations, appointments, calendar, time slots',

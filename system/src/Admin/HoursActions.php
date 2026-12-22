@@ -18,11 +18,17 @@ trait HoursActions
         if (!$this->request->isPost()) {
             return $this->back('', '', ['tab' => 'company']);
         }
-        $error = \Kaleta\Core\Hours::save($this->app, ['from' => $this->request->post('exception_from'), 'to' => $this->request->post('exception_to'),
-            'closed' => $this->request->postBool('exception_closed'), 'hours' => $this->request->post('exception_hours'), 'note' => $this->request->post('exception_note'),
-            'notice_days' => $this->request->postInt('exception_notice', 7)]);
+        $error = $this->addException();
 
         return $error !== null ? $this->back($error, '', ['tab' => 'company'], 'chyba') : $this->back('The exception is saved.', '', ['tab' => 'company']);
+    }
+
+    /** Stores the closed day typed into the form; returns what is wrong with it, null = added. */
+    private function addException(): ?string
+    {
+        return \Kaleta\Core\Hours::save($this->app, ['from' => $this->request->post('exception_from'), 'to' => $this->request->post('exception_to'),
+            'closed' => $this->request->postBool('exception_closed'), 'hours' => $this->request->post('exception_hours'), 'note' => $this->request->post('exception_note'),
+            'notice_days' => $this->request->postInt('exception_notice', 7)]);
     }
 
     protected function actionHoursDelete(): Response

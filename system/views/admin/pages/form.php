@@ -200,8 +200,17 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <p class="tlacitka"><button class="tl" type="submit"><?= e(t('Create the translation and open the builder')) ?></button></p>
 <?php elseif ($choosing): ?>
 <p class="tlacitka"><span class="nova-jen-stavitel"><button class="tl" type="submit"><?= e(t('Create the page and open the builder')) ?></button></span><span class="nova-jen-text"><button class="tl" type="submit"><?= e(t('Save')) ?></button></span></p>
-<?php else: ?>
+<?php elseif (!$page['ids']): ?>
 <p class="tlacitka"><button class="tl" type="submit"><?= e(t('Save')) ?></button><?php if (($page['stavba'] ?? null) === null): ?> <button class="navigace" type="submit" name="po_ulozeni" value="stavitel"><?= e(t('Save and open in the builder')) ?></button><?php endif ?></p>
+<?php else: // 4.2.0: Save in reach all the way down; it stays in the form, as Ctrl+S ?>
+<p class="tlacitka ulozit-pruh"><button class="tl" type="submit" name="po_ulozeni" value="zustat" data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save')) ?></button>
+	<button class="navigace" type="submit"><?= e(t('Save and close')) ?></button>
+<?php if (($page['stavba'] ?? null) === null): ?>
+	<button class="navigace" type="submit" name="po_ulozeni" value="stavitel"><?= e(t('Save and open in the builder')) ?></button>
+<?php endif ?>
+<?php if (!empty($page['zmeneno'])): ?>
+	<span class="smltxt"><?= e(t('Edited %s', format_date((string) $page['zmeneno'], true))) ?></span>
+<?php endif ?></p>
 <?php endif ?>
 </form>
 <?php if ($ownerApart): // 3.24: the settings of a published page are an editor's, its responsible person anyone's with Pages ?>

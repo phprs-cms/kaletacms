@@ -40,6 +40,17 @@ final class Business extends SettingsForm
         return in_array($action, self::ACTIONS, true) ? parent::handle($action) : $this->error('Unknown action.', 404);
     }
 
+    /** 4.2.0: "Save settings" is always in reach – a closed day filled in but not added yet is added with it, never dropped. */
+    protected function actionSave(): Response
+    {
+        if ($this->request->isPost() && $this->request->post('exception_from') !== '') {
+            $error = $this->addException();
+            $this->app->session->flash($error === null ? 'ok' : 'chyba', $error ?? 'The exception is saved.');
+        }
+
+        return parent::actionSave();
+    }
+
     protected function tab(string $tab): string
     {
         return 'company';

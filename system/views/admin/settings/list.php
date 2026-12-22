@@ -79,7 +79,11 @@ $movedFields = $tab === 'general' ? array_map(fn (string $to): string => $module
 <input type="hidden" name="tab" value="<?= e($tab) ?>">
 <?php require __DIR__ . '/' . $tab . '.php'; ?>
 <?php if (!in_array($tab, ['health', 'console', 'sections'], true)): ?>
+<?php if ($tab === 'company'): // 4.2.0: the longest form of the settings – Save in reach all the way down, Ctrl+S too ?>
+<p class="tlacitka ulozit-pruh"><button class="tl" type="submit" data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save settings')) ?></button></p>
+<?php else: ?>
 <p class="tlacitka"><input class="tl" type="submit" value="<?= e(t('Save settings')) ?>"></p>
+<?php endif ?>
 <?php endif ?>
 </form>
 <?php if ($proofPasskey): ?>
