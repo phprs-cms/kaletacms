@@ -40,3 +40,9 @@ s7330_as() { # s7330_as <section>: the codes of a layout and of a part template 
   sq "DELETE FROM ka_uzivatele WHERE user = 's7330'" > /dev/null
 }
 expect "4.3.0 miniatures: the layouts for Pages, the parts for the Appearance area" "$(s7330_as pages)|$(s7330_as appearance_area)" "200 404|404 200"
+# the languages of the site belong to the picture of its header
+S7330_KEPT=$(sq "SELECT CONCAT(promenna, '=', hodnota) FROM ka_nastaveni WHERE promenna IN ('extensions', 'home_page', 'additional_languages')")
+features +jazyky; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '0'), ('additional_languages', 'en')" > /dev/null
+expect "4.3.0 miniatures: the current header shows the language switcher of the site" "$(curl -s -b "$JAR" "$B/_sekce/current?template=hlavicka" | grep -c 'hreflang="en"')" "1"
+sq "DELETE FROM ka_nastaveni WHERE promenna IN ('extensions', 'home_page', 'additional_languages')" > /dev/null
+printf '%s\n' "$S7330_KEPT" | while IFS='=' read -r S7330_K S7330_V; do [ -z "$S7330_K" ] || sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('$S7330_K', '$S7330_V')" > /dev/null; done
