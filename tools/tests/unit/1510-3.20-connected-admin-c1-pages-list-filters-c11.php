@@ -48,7 +48,7 @@ check('[source-pin] 3.20 (C2): the enquiry detail links the builder with the for
     str_contains($c2Detail, '$origin[\'builder\']') && str_contains($c2Detail, "t('Open in the builder')") && str_contains($c2Detail, "'Page settings'"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/EnquiryOrigin.php'), "'#element=' . \$id"),
     preg_match('/element=\(\[A-Za-z0-9_-\]\+\)\/\.exec\(location\.hash/', $c2Builder) === 1 && str_contains($c2Builder, 'if (wanted && find(wanted[1]))'),
-    str_contains($c2Builder, 'markInPreview(scrollToSelected)'),
+    str_contains($c2Builder, 'markInPreview(scrollToId !== null && scrollToId === state.vybrane)'),
     // Statistics: the "edit" link next to the public page, only through the same resolver (pages and collection items the user may edit)
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Stats.php'), 'EnquiryOrigin::editLink('),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/views/admin/stats/list.php'), '\'Page\' => $pageCell,'),

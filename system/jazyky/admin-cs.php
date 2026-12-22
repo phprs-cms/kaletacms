@@ -9562,7 +9562,7 @@ return [
     'Everything is all right.' => 'Všechno je v pořádku.',
     'Last backup %s' => 'Poslední záloha %s',
     'Kaleta %s is up to date' => 'Kaleta %s je aktuální',
-    '%s visits in 14 days' => 'návštěvy za 14 dní: %s',
+    'visits in 14 days: %s' => 'návštěvy za 14 dní: %s',
     'Recommendations in System status: %d' => 'Doporučení ve Stavu systému: %d',
     'Change a text on a page' => 'Změnit text na stránce',
     'Opening hours and closed days' => 'Otevírací doba a zavřené dny',

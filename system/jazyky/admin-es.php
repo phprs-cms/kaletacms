@@ -9820,7 +9820,7 @@ return [
     'Everything is all right.' => 'Todo está en orden.',
     'Last backup %s' => 'Última copia de seguridad: %s',
     'Kaleta %s is up to date' => 'Kaleta %s está actualizado',
-    '%s visits in 14 days' => 'visitas en 14 días: %s',
+    'visits in 14 days: %s' => 'visitas en 14 días: %s',
     'Recommendations in System status: %d' => 'Recomendaciones en el estado del sistema: %d',
     'Change a text on a page' => 'Cambiar un texto de una página',
     'Opening hours and closed days' => 'Horario y días de cierre',

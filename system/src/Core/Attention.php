@@ -97,7 +97,7 @@ final class Attention
             t('Everything is all right.'),
             $backup !== null ? t('Last backup %s', self::date($backup)) : null,
             !empty($facts['up_to_date']) ? t('Kaleta %s is up to date', KALETA_VERSION) : null,
-            ($facts['visits'] ?? 0) > 0 ? t('%s visits in 14 days', format_count((int) $facts['visits'])) : null,
+            ($facts['visits'] ?? 0) > 0 ? t('visits in 14 days: %s', format_count((int) $facts['visits'])) : null,
         ], is_string(...))),
             // the backup and the update speak for themselves: as rows above, or in the calm line
             'recommendations' => count(array_filter($health, fn (array $r): bool => $r['stav'] === 'varovani' && !in_array($r['nazev'], [t('Database backup'), t('Updates')], true)))];
