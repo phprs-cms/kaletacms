@@ -4,6 +4,13 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.2.1 – requests to Claude first (22 December 2026)
+
+A small release on top of 4.2.0. No migration (**database 149**); MCP is unchanged.
+
+1. **Ask Claude is the first block of the dashboard again**, above what needs your attention – many people sign in only to write there
+   what should change on the site. 4.2.0 had moved it below the visits.
+
 ## 4.2.0 – the weekly visit (22 December 2026)
 
 The administration for people who open it once a week, and new sites that look finished from the first minute. From any 4.x release it

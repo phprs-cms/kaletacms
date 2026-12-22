@@ -1,6 +1,7 @@
 <?php
 /**
- * The admin start screen, made for a short visit once a week (4.2): what needs a person, who wrote, what waits in the
+ * The admin start screen, made for a short visit once a week (4.2): the box for a request to
+ * Claude first (4.2.1), then what needs a person, who wrote, what waits in the
  * sections – then the visits, the recently edited content and the blocks for setting the site up.
  *
  * @var Kaleta\Core\App $app
@@ -35,6 +36,9 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 		<?= $app->view->render('admin/guide_link', ['url' => Kaleta\Admin\Guide::forScreen('', '', '', Kaleta\Core\Language::code())]) ?>
 	</p>
 </div>
+<?php if ($ask !== null): // 4.2.1: always the first block – many people sign in only to write a request here ?>
+<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
+<?php endif ?>
 <?php if ($attention['rows'] !== []): ?>
 <section class="pozornost" aria-labelledby="pozornost-nadpis">
 	<h2 id="pozornost-nadpis"><?= e(t('Needs your attention')) ?></h2>
@@ -137,10 +141,8 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 </div>
 </section>
 <?php endif ?>
-<?php if ($connect !== null): // until Claude is connected: how to connect it, Ask Claude after that (3.5, 4.2: never both) ?>
+<?php if ($connect !== null): // until Claude is connected: how to connect it; Ask Claude leads the screen after that (3.5, 4.2: never both) ?>
 <?= $app->view->render('admin/claude_connect', ['app' => $app, 'connect' => $connect]) ?>
-<?php elseif ($ask !== null): ?>
-<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
 <?php endif ?>
 <?php if (!empty($firstSteps) && $enquiries !== []): ?>
 <?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps'), 'steps' => $firstSteps, 'list' => '']) ?>

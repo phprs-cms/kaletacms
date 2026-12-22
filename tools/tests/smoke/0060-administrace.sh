@@ -23,7 +23,7 @@ curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 expect "3.5: not connected – First steps, then Connect Claude; 4.2: no Ask Claude box that reaches nobody, the header says it calmly" \
   "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="ask-claude-nadpis"' "$WORK/response" || true)|$(grep -c 'class="claude-stav claude-stav-new"' "$WORK/response")" "ok|0|1"
 # 3.32 (U37): what needs attention first (4.2), then the onboarding – Connect Claude open for the administrator –
-# First steps (open while a step is left) and Ask Claude with its examples folded
+# First steps (open while a step is left); once connected, Ask Claude is the first block of all (4.2.1)
 expect "3.32 (U37): what needs attention comes before the onboarding blocks; the card and First steps are open for the administrator" \
   "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis" open>' "$WORK/response")|$(grep -c '<details class="pruvodce" aria-label="[^"]*" open>' "$WORK/response")" "ok|1|1"
 expect "3.12 (UX310-26): with the Connect Claude card, First steps do not repeat it" "$(grep -c 'admin.php#pripojit-claude' "$WORK/response" || true)" "0"
@@ -56,7 +56,7 @@ check "3.5: a token nobody used keeps the Connect Claude card" 200 /admin.php 'i
 "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_api_tokeny SET pouzit = NOW() WHERE nazev = 'unused 3.5'"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_api_tokeny WHERE nazev = 'unused 3.5'"
-expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2: after what needs attention and First steps)" "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="ask-claude-nadpis"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|0|1"
+expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2.1: before what needs attention and First steps)" "$(dash_order 'id="ask-claude-nadpis"' 'id="pozornost-nadpis"' 'class="pruvodce"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|0|1"
 # 3.18: "connected" means a valid connection exists now – revoking the only one says "not connected" again and the card returns
 check "3.18: revoking every connection shows Claude as not connected again" 200 /admin.php 'class="claude-stav claude-stav-none"'
 grep -q 'id="pripojit-claude"' "$WORK/response" && ! grep -q 'id="ask-claude-nadpis"' "$WORK/response" && echo "  ok     3.18: the Connect Claude card returns, Ask Claude is gone" || { echo "  CHYBA  3.18: not connected after revoking"; ERRORS=$((ERRORS+1)); }
