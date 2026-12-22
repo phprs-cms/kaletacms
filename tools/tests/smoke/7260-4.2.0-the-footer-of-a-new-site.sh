@@ -4,7 +4,7 @@ S3_PORT=$((PORT + 5)); S3="http://127.0.0.1:$S3_PORT"; S3_DB="${DB_NAME}_s7260";
 S3_TOKEN="kaleta_$(printf 'd%.0s' $(seq 1 48))"
 rm -rf "$WORK/web333"; mkdir "$WORK/web333" && (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' s; do if [ -e "$s" ]; then printf '%s\0' "$s"; fi; done | tar --null -T - -cf - | tar -xf - -C "$WORK/web333")
 mkdir -p "$WORK/web333/media" "$WORK/web333/storage/log" "$WORK/web333/storage/cache"
-footer7260() { curl -s "$S3$1" | php -r '$d = Dom\HTMLDocument::createFromString(stream_get_contents(STDIN), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS); $o = []; foreach ((new Dom\XPath($d))->query("//footer//nav//a") as $a) { $o[] = $a->getAttribute("href"); } echo implode(",", $o);'; }
+footer7260() { curl -s "$S3$1" | php -r 'require $argv[1] . "/system/bootstrap.php"; $d = Dom\HTMLDocument::createFromString(stream_get_contents(STDIN), LIBXML_NOERROR | Dom\HTML_NO_DEFAULT_NS); $o = []; foreach ((new Dom\XPath($d))->query("//footer//nav//a") as $a) { $o[] = $a->getAttribute("href"); } echo implode(",", $o);' "$ROOT"; } # with the bootstrap: on PHP 8.3 the class comes from system/compat
 fresh7260() { rm -f "$WORK"/web333/storage/cache/stranky/*.html; }
 
 s3_install firemni
