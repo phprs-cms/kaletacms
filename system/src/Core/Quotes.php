@@ -624,7 +624,8 @@ final class Quotes
 
     /**
      * Changes the status of a sent quote: accepted, declined (a reason of Deals::LOST_REASONS), expired (the expiry job or a
-     * person), or back to sent from accepted/declined (a mistake). The same status changes nothing (false). Everything goes
+     * person), or back to sent from accepted/declined (a mistake) – not while another quote of its series is sent or accepted
+     * (4.2.0: the customer could accept both). The same status changes nothing (false). Everything goes
      * into the history; the change log names the number, never an amount. Nothing moves the deal by itself.
      *
      * @throws \DomainException
@@ -645,10 +646,23 @@ final class Quotes
         }
         $now = Clock::now();
         $decided = in_array($status, ['accepted', 'declined'], true);
-        $db->update('quotes', ['status' => $status, 'decided_at' => $decided ? $now : null, 'decided_by' => $decided && $byUserId > 0 ? $byUserId : null,
+        $write = fn (): int => $db->update('quotes', ['status' => $status, 'decided_at' => $decided ? $now : null, 'decided_by' => $decided && $byUserId > 0 ? $byUserId : null,
             'decline_reason' => $status === 'declined' ? (string) $reason : null, 'updated_at' => $now,
             'history' => self::appended($quote['history'], ['at' => $now, 'by' => $byUserId > 0 ? $byUserId : null, 'action' => 'status', 'from' => $quote['status'], 'to' => $status]
                 + ($status === 'declined' ? ['note' => (string) $reason] : []) + ($via === 'customer' ? ['via' => 'customer'] : []))], ['id' => $id]); // 3.40: the customer's own decision
+        if ($status !== 'sent') {
+            $write();
+        } else {
+            $db->transaction(function (Db $db) use ($id, $write): void {
+                $series = self::series($db, $id);
+                $db->value('SELECT id FROM {quotes} WHERE id = ? FOR UPDATE', [$series[0]]); // the order of markSent: a revision sent at the same moment waits
+                $live = $db->one("SELECT number, status FROM {quotes} WHERE status IN ('sent', 'accepted') AND id <> ? AND id IN (" . implode(',', $series) . ') ORDER BY id DESC LIMIT 1 FOR UPDATE', [$id]);
+                if ($live !== null) {
+                    throw new \DomainException(t('Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.', (string) $live['number'], mb_strtolower(t(self::STATUS_LABELS[$live['status']]))));
+                }
+                $write();
+            });
+        }
         \Kaleta\Core\ChangeLog::write($app, self::SECTION, 'status', $via === 'customer' ? t('Quote %1$s: %2$s by the customer', $quote['label'], t(self::STATUS_LABELS[$status]))
             : t('Quote %1$s: %2$s', $quote['label'], t(self::STATUS_LABELS[$status])));
 
