@@ -33,8 +33,6 @@ expect "3.51 A review (third round): queued with the server down (the e-mail's r
   "${A724_FIRST%|*}|$(printf '%s' "${A724_FIRST##*|}" | grep -c 'refuse')|${#A724_CODE}|$A724_BACKUP|$(sq "SELECT CONCAT(odeslano IS NULL, '/', dalsi_pokus IS NULL, '/', telo IS NULL) FROM ka_posta WHERE komu = 'vzdana-a724@example.com'")|$(sq "SELECT CONCAT(COUNT(*), '/', SUM(sent_at IS NULL), '/', SUM(refuse_hash IS NULL), '/', SUM(mail_id IS NULL)) FROM ka_testimonial_requests WHERE idp = $A724_GIVEN")" \
   "true|true|-|0|32|[null,null,true]|1/1/1|1/1/1/1"
 if [ -n "$A724_PATH" ] && [ -n "$A724_CODE" ]; then
-  curl -s -o "$WORK/a724-look.html" "$B$A724_PATH?refuse=$A724_CODE"
-  expect "4.2.2: the refusal has a button of the site with its look" "$(grep -c '\.ka-tlacitko--primarni {' "$WORK/a724-look.html") $(grep -c '<button class="ka-tlacitko ka-tlacitko--primarni" type="submit">' "$WORK/a724-look.html")" "1 1"
   curl -s -o "$WORK/a724.html" -X POST "$B$A724_PATH?refuse=$A724_CODE"
   expect "3.51 A review (third round): the refuse code of an e-mail that never went out refuses nothing" \
     "$(grep -c 'Tento odkaz už neplatí' "$WORK/a724.html")|$(send_blocked vzdana-a724@example.com)" "1|none"
@@ -61,6 +59,8 @@ expect "3.51 A review (fourth round): a queued request whose mail row comes back
   "${A724_KFIRST%|*}|$(sq "SELECT CONCAT(SUM(sent_at IS NOT NULL), '/', SUM(refuse_hash IS NOT NULL), '/', SUM(mail_id IS NULL)) FROM ka_testimonial_requests WHERE idp = $A724_KEPT")|$(a724_ask "$A724_KEPT" | cut -d'|' -f1-3)" \
   "true|true|-|1/1/1|false|null|already_sent"
 if [ -n "$A724_KPATH" ] && [ -n "$A724_KCODE" ]; then
+  curl -s -o "$WORK/a724-look.html" "$B$A724_KPATH?refuse=$A724_KCODE"
+  expect "4.2.2: the refusal has a button of the site with its look" "$(grep -c '\.ka-tlacitko--primarni {' "$WORK/a724-look.html") $(grep -c '<button class="ka-tlacitko ka-tlacitko--primarni" type="submit">' "$WORK/a724-look.html")" "1 1"
   curl -s -o "$WORK/a724-k.html" -X POST "$B$A724_KPATH?refuse=$A724_KCODE"
   expect "3.51 A review (fourth round): the refuse code of that e-mail still refuses after the restore" \
     "$(grep -c 'Žádosti ani novinky vám už posílat nebudeme' "$WORK/a724-k.html")|$(send_blocked obnovena-a724@example.com)" "1|refused"
