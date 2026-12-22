@@ -92,7 +92,7 @@ input:focus-visible, .pole select:focus-visible { outline: 0; border-color: var(
 .pole select { width: 100%; padding: 10px 12px; border: 1px solid var(--linka-pole); border-radius: 8px; background: var(--plocha); color: var(--text); font: inherit; }
 
 /* sample site picker */
-.weby { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 4px 0 0; padding: 0; border: 0; }
+.weby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 0; padding: 0; border: 0; }
 .weby legend { margin-bottom: 6px; font-weight: 600; }
 .weby .napoveda { grid-column: 1 / -1; }
 .web { position: relative; display: grid; gap: 4px; padding: 12px; border: 2px solid #dfe1e5; border-radius: 10px; cursor: pointer; }
@@ -110,6 +110,31 @@ input:focus-visible, .pole select:focus-visible { outline: 0; border-color: var(
 .krok-funkce .rozsireni { display: none; }
 .krok-funkce:has(input[name="profile"][value="custom"]:checked) .rozsireni { display: grid; }
 form:has(input[name="web"][value="export"]:checked) .krok-funkce, form:has(input[name="web"][value="move"]:checked) .krok-funkce { display: none; }
+/* 4.3: the starters as pictures of their home page, the whole page in a popover, the two starts without sample pages as quiet rows */
+.ukazka { display: grid; grid-template-rows: 1fr auto; gap: 4px; min-width: 0; }
+.ukazka .web { align-content: start; padding: 8px 8px 12px; }
+.ukazka .web img, .ukazka .vzorky { margin-bottom: 6px; }
+.ukazka .web img { display: block; width: 100%; height: auto; border: 1px solid var(--linka); border-radius: 6px; }
+.ukazka .web strong, .ukazka .web small { padding: 0 4px; }
+.ukazka .web small { font-weight: 400; }
+.ukazka .web:has(input:checked)::after { content: "✓" / ""; position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--akcent); color: #FFFFFF; font-weight: 700; box-shadow: 0 0 0 2px #FFFFFF; }
+.cela { justify-self: start; padding: 6px 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cela:focus-visible, .nahled-stranka:focus-visible { outline: 2px solid #ff4f2e; outline-offset: -2px; border-radius: 6px; }
+.nahled { width: min(1000px, calc(100vw - 24px)); max-height: 90vh; max-height: 90dvh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--plocha); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
+.nahled:popover-open { display: flex; flex-direction: column; }
+.nahled::backdrop { background: rgb(18 18 18 / 0.55); }
+.nahled-lista { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--linka); }
+.nahled-lista small { display: block; color: var(--text-slaby); }
+.nahled-lista .tlacitko { padding: 8px 16px; }
+.nahled-stranka { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.nahled-stranka img { display: block; width: 100%; height: auto; }
+.bez-ukazky { grid-column: 1 / -1; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--linka); }
+.bez-ukazky p { margin: 0 0 4px; font-size: 13px; color: var(--text-slaby); }
+.pole .bez-ukazky .web { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border: 0; border-radius: 6px; box-shadow: none; font-weight: 400; line-height: 1.4; }
+.bez-ukazky .web input { position: static; flex: none; width: 16px; height: 16px; margin: 0; opacity: 1; accent-color: #121212; translate: 0 2px; }
+.bez-ukazky .vice { display: none; margin-top: 2px; }
+.bez-ukazky .web:has(input:checked) .vice { display: block; }
+@media (max-width: 600px) { .weby { grid-template-columns: minmax(0, 1fr); } }
 .vzorky { display: flex; height: 14px; border-radius: 4px; overflow: hidden; }
 .vzorky i { flex: 1; }
 /* after installation: connect Claude (2.5) */
