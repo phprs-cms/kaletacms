@@ -17,7 +17,7 @@ foreach ([
 ] as [$w417Code, $w417Words, $w417Screen]) {
     $w417Keywords = Palette::KEYWORDS[$w417Screen] ?? '';
     $w417Dictionary = $w417Code === 'en' ? [] : require KALETA_SYSTEM . '/jazyky/admin-' . $w417Code . '.php';
-    $w417Where = mb_strtolower(($w417Dictionary[$w417Keywords] ?? '') . ' ' . $w417Keywords); // as views/admin/layout.php puts them together
+    $w417Where = mb_strtolower(($w417Dictionary[$w417Keywords] ?? '') . ' ' . $w417Keywords); // as views/admin/palette.php puts them together
     foreach (explode(' ', $w417Words) as $w417Word) { // every word somewhere – popupSections in image/admin.js
         if (!str_contains($w417Where, $w417Word)) {
             $w417Missing[] = $w417Code . ': ' . $w417Words . ' → ' . $w417Screen;

@@ -130,7 +130,7 @@
 	}
 	/** After a new sign-in (another tab) the session has a new form token – the editor fetches it. */
 	function refreshToken() {
-		return fetch(D.adresy.admin + '?action=token', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.csrf && (!D.uzivatel || j.user === D.uzivatel)) { csrf = j.csrf; return true; } return false; }).catch(() => false);
+		return fetch(D.adresy.admin + '?action=token', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.csrf && (!D.uzivatel || j.user === D.uzivatel)) { csrf = j.csrf; document.querySelectorAll('#paleta[data-csrf]').forEach((x) => { x.dataset.csrf = csrf; }); return true; } return false; }).catch(() => false);
 	}
 
 	function confirmAction(message, button, cancel) {
@@ -249,6 +249,7 @@
 			state.uklada = false;
 			if (!j.ok) { return saveError(j); }
 			state.pokusy = 0;
+			stayed = false;
 			state.prihlaseni = false;
 			state.ulozeno = sent;
 			state.verze = j.verze || state.verze;
@@ -281,6 +282,24 @@
 		clearTimeout(state.casovac);
 		state.casovac = setTimeout(() => (state.prihlaseni ? refreshToken() : Promise.resolve()).then(save), after * 1000);
 		return false;
+	}
+	/**
+	 * 4.3: leaving the builder from the palette (Ctrl/⌘+K) or by the link back – the draft is saved first and only then go() opens
+	 * the other page. When the save fails, refuses a value just typed, or does not answer in time, the person stays and the bar says so.
+	 */
+	let stayed = false;
+	function leave(go) {
+		const typed = rejectInvalid();
+		const saved = () => save().then((ok) => (ok && rejectInvalid() ? saved() : ok)); // also what changed while it was being saved
+		let over = false;
+		const stay = () => { over = stayed = true; stateText.prepend(T('You are still on this page.') + ' '); stateText.classList.add('chyba'); };
+		const slow = setTimeout(stay, 10000);
+		saved().then((ok) => {
+			clearTimeout(slow);
+			if (over) { return; } // it took too long: nobody is taken away in the middle of further work
+			if (!ok || (typed && Object.keys(state.chyby).length)) { stay(); return; }
+			go();
+		});
 	}
 	/** A build without what is no difference: an empty style (the Style tab adds it), an empty object read back from PHP as a list. */
 	const plain = (json) => json.replaceAll('{}', '[]').replaceAll(',"styl":[]', '');
@@ -1362,6 +1381,12 @@
 		const typing = v.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(v.tagName);
 		const mod = e.ctrlKey || e.metaKey;
 		if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+		// 4.3: Ctrl/⌘+K on the canvas opens the palette (outside it image/admin.js does); in a text being edited there it is a link
+		if (mod && !e.altKey && e.key.toLowerCase() === 'k' && v.ownerDocument !== document && !v.isContentEditable && !document.querySelector('dialog:modal')) {
+			const opener = tabList.querySelector('[data-paleta]');
+			if (opener) { e.preventDefault(); opener.click(); }
+			return;
+		}
 		if (typing || document.querySelector('dialog[open], .st-vice:popover-open')) { return; } // in an open dialog or menu the keys (Esc) belong to them
 		// selected text is copied as text, not as an element
 		const marked = String(window.getSelection() || '') || (preview && preview.contentWindow ? String(preview.contentWindow.getSelection() || '') : '');
@@ -1401,15 +1426,22 @@
 		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0, state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
 		updateDeviceDots();
 		if (look === barLook && tabList.childElementCount) { return; }
+		if (state.stisk && tabList.childElementCount) { return; } // 4.3: a press that ends an edit on the canvas – rebuilt when it is released, so that the click lands
 		barLook = look;
 		const bpTl = Object.entries({ zaklad: 'pocitac', tablet: 'tablet', mobil: 'mobil' }).map(([bp, ik]) =>
 			el('button', { type: 'button', 'data-bp': bp, title: deviceTitle(bp), 'aria-label': BP[bp], 'aria-pressed': String(state.bp === bp), onclick: () => switchDevice(bp) }, icon(ik), deviceDot(bp)));
 		tabList.replaceChildren(...[
-			el('a', { class: 'st-tl', href: D.zpet.adresa, title: D.zpet.text }, icon('rodic'), el('span', { class: 'st-text' }, D.zpet.text)),
+			el('a', { class: 'st-tl', href: D.zpet.adresa, title: D.zpet.text, onclick: (e) => {
+				// 4.3: an unsaved change is saved first; after a failed save the next click goes, with the browser's own question
+				if (stayed || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(rejectInvalid() || state.uklada)) { return; }
+				e.preventDefault();
+				leave(() => { location.href = D.zpet.adresa; });
+			} }, icon('rodic'), el('span', { class: 'st-text' }, D.zpet.text)),
 			// a short status chip (3.6): the whole sentence is its tooltip, so the bar keeps one line at 1440 px
 			// 3.24 (N-U6): next to the chip, who made the draft and when – the server's sentence ("Draft by Jana, 21:05"); a save updates it in place
 			(draftBy = state.zmeny && D.stranka.koncept ? el('small', { class: 'st-koncept-kdo', 'data-draft-by': '', title: D.stranka.koncept }, D.stranka.koncept) : null,
-			el('div', { class: 'st-nazev' }, el('h1', {}, D.stranka.titulek), el('div', { class: 'st-cip-radek' }, D.stranka.poPublikovani && !D.stranka.zobrazena
+			el('div', { class: 'st-nazev' }, el('h1', {}, document.getElementById('paleta') // 4.3: the title opens the palette (image/admin.js, [data-paleta])
+				? el('button', { type: 'button', class: 'st-titulek', 'data-paleta': '', 'aria-haspopup': 'dialog', title: T('Go to another page (Ctrl+K)') }, el('span', {}, D.stranka.titulek), icon('dolu')) : D.stranka.titulek), el('div', { class: 'st-cip-radek' }, D.stranka.poPublikovani && !D.stranka.zobrazena
 				? el('small', { class: 'st-cip st-skryta', title: T('Hidden until you publish – then it goes on the site') }, T('Hidden until published'))
 				: el('small', { class: 'st-cip' + (state.zmeny ? ' st-cip-koncept' : ''), title: state.zmeny ? T('draft in progress – visitors see the published version') + (D.stranka.koncept ? ' · ' + D.stranka.koncept : '') : T('no changes against the live site') },
 					state.zmeny ? T('Unpublished draft') : T('Live')),
@@ -1542,6 +1574,7 @@
 		const shortcuts = [[mod + '+S', T('Save draft')], [mod + '+Z / ' + mod + '+Shift+Z', T('Undo / redo')], [mod + '+D', T('Duplicate the selected element')],
 			[mod + '+C / ' + mod + '+V', T('Copy and paste an element (also between pages and Kaleta sites)')], ['Delete', T('Delete the selected element')], ['Esc', T('Select the parent element / cancel moving')],
 			[T('double-click'), T('Edit text right on the canvas')], ['↑ ↓ ← →', T('Move within Structure')], ['?', T('This help')]];
+		if (document.getElementById('paleta')) { shortcuts.splice(1, 0, [mod + '+K', T('Go to another page or section')]); } // 4.3
 		const alt = mod === '⌘' ? '⌥' : 'Alt'; // 3.21 (U8, U18): the element menu and moving by keyboard
 		shortcuts.splice(-1, 0, [alt + '+↑ / ' + alt + '+↓', T('Move the selected element up or down')], [alt + '+← / ' + alt + '+→', T('Move the element out of its parent / into the container before it')],
 			['Shift+F10', T('Element menu (also right-click on the canvas or in Structure)')]);
@@ -3182,6 +3215,7 @@
 	redraw();
 	refreshPreview();
 	document.addEventListener('keydown', keys);
+	document.addEventListener('kaleta:leave', (e) => { e.preventDefault(); leave(e.detail); }); // 4.3: the palette (image/admin.js)
 	document.addEventListener('paste', onPaste);
 	left.addEventListener('keydown', treeShortcuts, true); left.addEventListener('contextmenu', treeShortcuts); // 3.21 (U8, U18)
 	// no tour on a phone: there the builder shows only "needs a bigger screen" instead of itself (stavitel.css, same width);
@@ -3191,7 +3225,7 @@
 	state.ulozeno = JSON.stringify(state.stavba);
 	root.addEventListener('focusout', () => setTimeout(adoptSanitized, 0));
 	window.addEventListener('pointerdown', () => { state.stisk = true; }, true);
-	['pointerup', 'pointercancel', 'dragend'].forEach((e) => window.addEventListener(e, () => { state.stisk = false; setTimeout(adoptSanitized, 0); }, true));
+	['pointerup', 'pointercancel', 'dragend'].forEach((e) => window.addEventListener(e, () => { state.stisk = false; setTimeout(() => { adoptSanitized(); redrawBar(); }, 0); }, true));
 	window.addEventListener('focus', () => { if (state.pokusy && rejectInvalid()) { (state.prihlaseni ? refreshToken() : Promise.resolve()).then(save); } });
 	// 3.23 (U10): back in the window, the choices of dynamic elements are asked again (a category or a service added in another tab)
 	let choicesAsked = Date.now();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin;
 
 /**
- * The quick actions of the command palette (Ctrl/⌘ K, views/admin/layout.php): the screens and commands a person may open
+ * The quick actions of the command palette (Ctrl/⌘ K, views/admin/palette.php): the screens and commands a person may open
  * besides the sections themselves. Each belongs to a section and appears only for whoever may open it (the module list
  * of Kernel::modules() already follows the permissions); some are for administrators only, as their screens are.
  * 3.45 (U70): the sections of 3.34–3.42 – quotes, internal prices, applications, internal files, departments, the team.
@@ -118,5 +118,18 @@ final class Palette
         }
 
         return $out;
+    }
+
+    /**
+     * 4.3: the header and the footer of the site in the builder's palette – those that exist, without their variants, one
+     * row per language. Only for whoever may open Site parts (views/admin/palette.php).
+     *
+     * @return list<array{0: string, 1: string}> [name, query]
+     */
+    public static function parts(\Kaleta\Core\Db $db): array
+    {
+        return array_map(fn (array $p): array => [t(\Kaleta\Builder\SiteParts::TYPES[$p['typ']][0]) . ($p['jazyk'] !== '' ? ' (' . strtoupper((string) $p['jazyk']) . ')' : ''),
+            'module=parts&action=builder&type=' . $p['typ'] . '&language=' . rawurlencode((string) $p['jazyk'])],
+            $db->all("SELECT typ, jazyk FROM {casti} WHERE typ IN ('hlavicka', 'paticka') AND varianta = '' ORDER BY jazyk, typ"));
     }
 }

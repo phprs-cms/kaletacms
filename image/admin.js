@@ -694,6 +694,18 @@
 		var popupSelectedUrl = ''; // 3.52 (A5): the selection stays on its row when the answer comes, Enter never opens another one
 		var popupTimer = null;
 		var popupAbort = null;
+		// 4.3: in the builder a page opens in its builder (b; Shift+Enter: its settings) and image/stavitel.js saves the draft before
+		// the page is left; the value is the page open in the builder ({n, u, b}, {} = a site part, a component…)
+		var popupBuilder = null;
+		try { popupBuilder = JSON.parse(palette.getAttribute('data-paleta-builder') || 'null'); } catch (e) {}
+		var popupAddress = function (p, settings) { return sameOriginUrl(popupBuilder && p.b && !settings ? p.b : p.u); };
+		var popupGo = function (go) {
+			if (popupBuilder) {
+				palette.close();
+				if (!document.dispatchEvent(new CustomEvent('kaleta:leave', { cancelable: true, detail: go }))) { return; } // the builder goes when the draft is saved
+			}
+			go();
+		};
 		var popupSignIn = palette.getAttribute('data-paleta-prihlaseni') || ''; // "<user id>:<start of the sign-in>" (Core\Auth's login_at)
 		var removeDiacritics = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
 
@@ -722,7 +734,7 @@
 			if (p.p || p.more) { return; } // a command that creates something, "+ N more"
 			try {
 				var list = popupRecent().filter(function (r) { return r.u !== p.u; });
-				list.unshift({ n: p.n, u: p.u, s: p.s || '' });
+				list.unshift({ n: p.n, u: p.u, s: p.s || '', b: p.b || '' });
 				if (popupSignIn !== '') { sessionStorage.setItem(popupRecentKey, JSON.stringify({ who: popupSignIn, list: list.slice(0, 8) })); }
 			} catch (e) {}
 		};
@@ -733,6 +745,11 @@
 			var words = removeDiacritics(q).split(/\s+/).filter(Boolean);
 			if (q === '') {
 				var recent = popupRecent();
+				if (popupBuilder) { // 4.3: the pages first – the one before this is one Enter away
+					var parts = popupCommands.filter(function (p) { return p.c; });
+					return [{ heading: T('Recent pages'), items: recent.filter(function (r) { return r.b && r.u !== popupBuilder.u; }) }, { heading: parts.length ? parts[0].s : '', items: parts },
+						{ heading: T('Sections'), items: popupCommands.filter(function (p) { return !p.c; }).slice(0, 9) }];
+				}
 				return (recent.length ? [{ heading: T('Recently opened'), items: recent }] : []).concat([{ heading: '', items: popupCommands.slice(0, 9) }]);
 			}
 			var commands = popupCommands.filter(function (p) {
@@ -742,7 +759,7 @@
 			var sections = [{ heading: '', items: commands.slice(0, 7).map(function (c) { return c.p; }), best: commands.length ? commands[0].r : 3 }];
 			if (popupAnswered === q) {
 				popupGroups.forEach(function (g) {
-					var items = (g.items || []).map(function (r) { return { n: r.title, u: r.url, s: r.note || '' }; });
+					var items = (g.items || []).map(function (r) { return { n: r.title, u: r.url, s: r.note || '', b: r.builder || '' }; });
 					if (g.more && g.total > items.length) { items.push({ n: T('+ %s more').replace('%s', g.total - items.length), u: g.more, s: g.label, more: true }); }
 					sections.push({ heading: g.label, items: items, best: items.length ? popupRank(items[0].n, q) : 3 });
 				});
@@ -778,7 +795,7 @@
 					popupList.appendChild(head);
 				}
 				section.items.forEach(function (p) {
-					var i = popupShown.length, address = sameOriginUrl(p.u);
+					var i = popupShown.length, address = popupAddress(p);
 					if (address === '') { return; } // 4.1.7: never a link out of the site or a script
 					popupShown.push(p);
 					// 3.52: the link itself is the option (axe nested-interactive: an option holds no link); the row is only layout
@@ -792,10 +809,15 @@
 					a.textContent = p.n;
 					a.addEventListener('click', function (e) {
 						if (p.p) { e.preventDefault(); popupPost(p.u); return; } // 3.45: "New quote" is a POST
+						if (popupBuilder && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+							e.preventDefault();
+							popupGo(function () { popupRemember(p); window.location.href = address; });
+							return;
+						}
 						popupRemember(p);
 					});
 					var s = document.createElement('small');
-					s.textContent = p.s || '';
+					s.textContent = (p.s || '') + (popupBuilder && p.b ? (p.s ? ' · ' : '') + T('open in the builder') : '');
 					a.appendChild(s);
 					li.appendChild(a);
 					// 3.52 (A5): pointing at a row only moves the selection – the list is not drawn again under the mouse
@@ -824,8 +846,7 @@
 			token.name = '_csrf';
 			token.value = palette.getAttribute('data-csrf') || '';
 			form.appendChild(token);
-			document.body.appendChild(form);
-			form.submit();
+			popupGo(function () { document.body.appendChild(form); form.submit(); });
 		};
 		// one request for every kind of record; a newer word cancels the older request (AbortController)
 		var popupFetch = function (q) {
@@ -845,6 +866,7 @@
 					popupRender();
 				});
 		};
+		if (popupBuilder && popupBuilder.b) { popupRemember(popupBuilder); }
 		var popupOpen = function () {
 			if (palette.open) { return; }
 			popupFields.value = '';
@@ -860,6 +882,7 @@
 		document.addEventListener('keydown', function (e) {
 			if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
 				e.preventDefault();
+				if (popupBuilder && document.querySelector('dialog:modal:not(#paleta)')) { return; } // a dialog of the builder is open
 				if (palette.open) { palette.close(); } else { popupOpen(); }
 			}
 		});
@@ -888,8 +911,8 @@
 				var chosen = popupShown[popupSelected];
 				if (!chosen) { return; }
 				if (chosen.p) { popupPost(chosen.u); return; }
-				popupRemember(chosen);
-				window.location.href = sameOriginUrl(chosen.u);
+				var address = popupAddress(chosen, e.shiftKey);
+				popupGo(function () { popupRemember(chosen); window.location.href = address; });
 			}
 		});
 		// show ⌘K on a Mac

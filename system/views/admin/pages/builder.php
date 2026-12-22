@@ -6,6 +6,7 @@
  * @var Kaleta\Core\App $app
  * @var array<string, mixed> $data  build, schema, library, classes, action urls (Modules\Pages::actionBuilder)
  * @var string $title
+ * @var array<string, mixed>|null $palette  4.3: the command palette (views/admin/palette.php); null = the person may not open Pages
  */
 $version = rawurlencode(KALETA_VERSION);
 $language = Kaleta\Core\Language::code();
@@ -39,6 +40,9 @@ $siteUrl = $data['stranka']['adresa'] . ($data['stranka']['zobrazena'] || str_co
 	<p><a href="<?= e($siteUrl) ?>"><?= e(t(str_contains($siteUrl, 'build=koncept') ? 'Preview' : 'View on site')) ?></a></p>
 	<p><a href="<?= e($app->url('admin.php')) ?>"><?= e(t('Back to the administration')) ?></a></p></div>
 <div class="st" id="stavitel" hidden></div>
+<?php if ($palette !== null): ?>
+<?= $app->view->render('admin/palette', $palette) ?>
+<?php endif ?>
 <script type="application/json" id="stavitel-data"><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php if (is_file(KALETA_ROOT . '/image/jazyky/admin-' . $language . '.js')): ?>
 <script src="<?= e($app->url('image/jazyky/admin-' . $language . '.js')) ?>?v=<?= $version ?>"></script>
