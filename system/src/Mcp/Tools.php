@@ -715,6 +715,10 @@ final class Tools
             $extension === 'woff2' || $extension === 'woff' => 'uprav_design_system {"ds":{"vlastni_pisma":[{"nazev":"…","soubor":"' . $data['obr_poloha'] . '"}],"pismo_titulky":"vlastni-1"}}',
             $data['nahl_poloha'] !== '' => 'prvek obrazek {"src":"' . $data['obr_poloha'] . '"} nebo styl obrazek_pozadi',
             default => 'odkaz na soubor: /' . $data['obr_poloha'],
+        }, 'usage' => match (true) { // 4.2.0: the same in the English vocabulary
+            $extension === 'woff2' || $extension === 'woff' => 'update_design_system {"design":{"vlastni_pisma":[{"nazev":"…","soubor":"' . $data['obr_poloha'] . '"}],"pismo_titulky":"vlastni-1"}}',
+            $data['nahl_poloha'] !== '' => 'the image element with content {"src":"' . $data['obr_poloha'] . '"}, or the background_image style',
+            default => 'a link to the file: /' . $data['obr_poloha'],
         }] + ($staged ? ['note' => self::STAGED_NOTE] : []);
     }
 

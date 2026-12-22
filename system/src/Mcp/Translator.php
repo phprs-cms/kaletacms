@@ -282,6 +282,12 @@ final class Translator
     /** Keys whose values are not translated: build JSON, item field values, design system, conversion and check messages. */
     private const array UNTRANSLATED = ['data', 'design_system', 'chyby', 'hlaseni', 'citelnost', 'citelnost_tmave', 'tmava_paleta', 'chyby_operaci', 'styl', 'css', 'vlastnosti'];
 
+    /**
+     * 4.2.0: keys that reached the English results under their Czech name. A connection may read them, so they stay and the
+     * English name comes beside them; a menu item's novinky and the rows of readability have theirs where they are built.
+     */
+    private const array TWINS = ['pozn' => 'note', 'moznosti' => 'options'];
+
     /** Exceptions from KEYS per tool (English name => [Czech key => English]). */
     private const array TOOL_KEYS = [
         'list_media' => ['adresa' => 'path', 'obrazek' => 'is_image'],
@@ -701,6 +707,7 @@ final class Translator
                 continue;
             }
             $result[$overrides[$k] ?? self::KEYS[$k] ?? $k] = match (true) {
+                in_array($k, ['citelnost', 'citelnost_tmave'], true) && is_array($h) => array_map(fn (mixed $row): mixed => is_array($row) && isset($row['popis'], $row['pomer']) ? $row + ['label' => $row['popis'], 'ratio' => $row['pomer']] : $row, $h),
                 $k === 'nastaveni' && is_array($h) => $h, // 3.60 (MCP-4): settings keys are the same in both languages – the values stay as they are
                 in_array($k, ['hlaseni', 'chyby', 'chyby_operaci'], true) && is_array($h) => array_map(fn (mixed $z): mixed => is_string($z) ? self::message($z) : $z, $h),
                 in_array($k, self::UNTRANSLATED, true) => $h,
@@ -719,6 +726,9 @@ final class Translator
                 $k === 'typ' && is_string($h) => array_search($h, self::FIELD_TYPES, true) ?: $h,
                 default => $h,
             };
+        }
+        foreach (array_intersect_key(self::TWINS, $v) as $k => $english) {
+            $result[$english] ??= $v[$k];
         }
 
         return $result;
@@ -746,6 +756,9 @@ final class Translator
                 'deti' => is_array($h) ? array_map(fn (mixed $d): mixed => is_array($d) ? self::menuItemToEnglish($d) : $d, $h) : $h,
                 default => $h,
             };
+            if ($k === 'novinky') {
+                $result['news'] = $h; // 4.2.0, beside the Czech key
+            }
         }
 
         return $result;

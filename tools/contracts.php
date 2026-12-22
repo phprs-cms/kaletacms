@@ -35,9 +35,8 @@ function kaleta_mcp_contract(): array
  * The Czech aliases of the MCP server (3.59, MCP-0): every Czech tool name a connection from before 1.1 may still call,
  * with the English tool it is, and the parameter map of every tool that has one (English => Czech, Translator::TOOLS
  * with the groups expanded). A Czech-named call runs the stored tool with Czech parameters. On an English-named call,
- * Czech parameter names are passed through to the tool (Translator::arguments keeps unknown keys), but the server still
- * reports them as unknown parameters, since it checks them against the English schema. So an alias, a target or a pair
- * is never removed or changed. Tools whose names and parameters are the same in both languages have nothing to alias.
+ * Czech parameter names are passed through to the tool (Translator::arguments keeps unknown keys) and are not reported as
+ * unknown parameters (4.2.0). So an alias, a target or a pair is never removed or changed. Tools whose names and parameters are the same in both languages have nothing to alias.
  *
  * @return array{tools: array<string, array{english: string, parameters: array<string, string>}>, parameters: array<string, array<string, string>>}
  */

@@ -568,7 +568,7 @@ final class Server
         foreach ($items as $tool) {
             if (($tool['name'] ?? '') === $name) {
                 return array_values(array_diff(array_map('strval', array_keys($arguments)), array_keys((array) ($tool['inputSchema']['properties'] ?? [])),
-                    array_keys(self::UNLISTED[Catalog::english($name) ?? $name] ?? [])));
+                    array_keys(self::UNLISTED[Catalog::english($name) ?? $name] ?? []), array_keys(Translator::parameterAliases($name)))); // 4.2.0: a Czech name is applied, not unknown
             }
         }
 
