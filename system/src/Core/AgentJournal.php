@@ -57,6 +57,23 @@ final class AgentJournal
     private const array DERIVED = ['stranky' => 'hledani', 'kolekce_polozky' => 'hledani', 'novinky' => 'hledani'];
 
     /**
+     * 4.2.0: columns the site writes by itself after a change (the announcement of a published news item, the link check,
+     * visitors' reads) – no later change of a person, so undo neither sees a conflict in them nor writes their old value back.
+     */
+    private const array STAMPS = ['novinky' => ['oznameno', 'odkazy_cas', 'visit'], 'stranky' => ['links_checked'], 'kolekce_polozky' => ['links_checked']];
+
+    /**
+     * A row without the columns the site stamps by itself (STAMPS).
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    public static function withoutStamps(string $table, array $row): array
+    {
+        return array_diff_key($row, array_flip(self::STAMPS[$table] ?? []));
+    }
+
+    /**
      * 4.1.5: what the database deletes along with a created row (ON DELETE CASCADE) – table => [its key, [table, column]…]. Undo takes
      * back the session's own rows first, so what is still there is newer. The name of a category goes only with the category.
      * A tag is not here: it only labels news, and news lose nothing but the label.
@@ -308,7 +325,7 @@ final class AgentJournal
         $putBack = function (Db $db, array $row) use ($force, $derived, &$result, &$components, &$collections): void {
             $current = $db->one('SELECT * FROM {' . $row['table'] . '} WHERE ' . self::condition(array_keys($row['key'])), array_values($row['key']));
             $expected = $row['after'] !== null ? json_decode((string) $row['after'], true) : null;
-            if (!$force && !self::same($current, $expected)) {
+            if (!$force && !self::same($current, $expected, $row['table'])) {
                 $result['conflicts'][] = ['table' => $row['table'], 'key' => $row['key'], 'reason' => self::CHANGED];
 
                 return;
@@ -330,7 +347,7 @@ final class AgentJournal
                 }
                 if ($current === null) {
                     $db->insert($row['table'], $before);
-                } elseif (($values = array_diff_key($before, $row['key'])) !== []) {
+                } elseif (($values = self::withoutStamps($row['table'], array_diff_key($before, $row['key']))) !== []) {
                     $db->update($row['table'], $values, $row['key']);
                 }
                 $result['restored']++;
@@ -446,12 +463,13 @@ final class AgentJournal
         return 'sessions removed ' . $n;
     }
 
-    /** Two rows equal by value (the database gives strings; a JSON round trip may give numbers). */
-    public static function same(?array $a, ?array $b): bool
+    /** Two rows equal by value (the database gives strings; a JSON round trip may give numbers), apart from what the site stamps in $table. */
+    public static function same(?array $a, ?array $b, string $table = ''): bool
     {
         if ($a === null || $b === null) {
             return $a === $b;
         }
+        [$a, $b] = [self::withoutStamps($table, $a), self::withoutStamps($table, $b)];
         // without the derived search text on both sides (3.53, A4): the job fills it after a session, and journals written
         // before 3.53 still carry it – neither is a change by a person
         unset($a['hledani'], $b['hledani']);
