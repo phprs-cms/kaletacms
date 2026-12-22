@@ -2394,6 +2394,11 @@ dl.nabidka-soucty { margin-top: 14px; }
 .ulozena-odpoved > summary { min-height: 40px; padding: 10px 0; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
 .odpoved-prilohy { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-slaby); }
 
+/* Edit in the narrow side column of a deal or a customer: the labels above the fields, as on a phone */
+.zaznam-bok .formular { padding: 14px; }
+.zaznam-bok .formular .radek { grid-template-columns: minmax(0, 1fr); }
+.zaznam-bok .formular .radek > :is(label, .popisek) { padding-top: 0; }
+
 /* ---------- 4.0.5: a large monitor ----------
    From 1800 px the content is at least 1480 px wide – room for two columns of a form (--sirka-formulare) or two lists side by
    side. Below that the content stays as wide as before and every wrapper here is a plain block. The columns are filled row by
