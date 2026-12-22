@@ -15,6 +15,7 @@ s7310_palette() { curl -s -b "$1" "$B/admin.php?module=$2" | php -r '$h = stream
   preg_match("#data-paleta-prihlaseni=\"(\d+):[1-9]\d*\"#", $m[1], $who); preg_match("#data-paleta-builder=\"([^\"]*)\"#", $m[1], $b); $page = json_decode(html_entity_decode($b[1] ?? ""), true);
   $u = array_column(json_decode($m[2], true) ?: [], "u"); $has = fn (string $q): int => (int) (array_filter($u, fn ($a) => str_contains($a, $q)) !== []);
   echo $who[1] ?? "?", "|", $page["n"] ?? "-", "|", (int) str_contains($page["b"] ?? "", "action=builder"), "|", $has("module=settings"), $has("module=parts&action=builder&type=hlavicka"), $has("module=news"), $has("module=pages");'; }
+S7310_PART=$(sq "SELECT COUNT(*) FROM ka_casti WHERE typ = 'hlavicka' AND jazyk = '' AND varianta = ''") # a header made only for this section goes with it
 sq "INSERT INTO ka_casti (typ, jazyk, varianta, stavba) SELECT 'hlavicka', '', '', '{\"v\":1,\"deti\":[]}' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ka_casti WHERE typ = 'hlavicka' AND jazyk = '' AND varianta = '')" > /dev/null
 expect "4.3: the administrator's palette in the builder carries the sign-in mark and the page, and offers Settings and the header; an editor with Pages only gets Pages only" \
   "$(s7310_palette "$JAR" "pages&action=builder&id=$S7310_ID") $(s7310_palette "$S7310_PJ" "pages&action=builder&id=$S7310_ID")" \
@@ -25,3 +26,4 @@ s7310_found() { curl -s -G -b "$1" "$B/admin.php" -d action=palette_search --dat
 expect "4.3: the search gives the builder of a page that has a build (a draft too) beside its settings, a text page has only settings; without Pages no page" \
   "$(s7310_found "$S7310_PJ")|$(s7310_found "$S7310_NJ")" "Built S7310=11,Draft S7310=11,Text S7310=01|"
 s7310_clean > /dev/null
+[ "$S7310_PART" != 0 ] || sq "DELETE FROM ka_casti WHERE typ = 'hlavicka' AND jazyk = '' AND varianta = ''" > /dev/null

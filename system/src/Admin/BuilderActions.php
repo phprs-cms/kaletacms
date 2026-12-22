@@ -153,7 +153,8 @@ trait BuilderActions
         $modules = $this->kernel->modules();
         $palette = !isset($modules['pages']) ? null : ['app' => $app, 'modules' => $modules, 'builder' => true,
             'collections' => isset($modules['collections']) ? \Kaleta\Admin\Modules\Collections::menuCollections($app) : [],
-            'page' => static::IDENT === 'pages' ? ['n' => $target['titulek'], 'u' => $e['nastaveni'], 'b' => $this->url('builder', $target['parametry'])] : null];
+            'page' => array_key_exists('texty', $e) ? [ // pages only
+                'n' => $target['titulek'], 'u' => $e['nastaveni'], 'b' => $this->url('builder', $target['parametry'])] : null];
 
         return Response::html($app->view->render('admin/pages/builder', ['app' => $app, 'data' => $data, 'title' => $target['titulek'], 'palette' => $palette]));
     }

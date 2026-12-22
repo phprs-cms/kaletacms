@@ -16,7 +16,7 @@ location=$(save_page -d ids=0 --data-urlencode "titulek=Textová 324" -d start=t
 expect "3.24 (N-U3): a simple text page saves its text, goes live and stays out of the builder (the hidden layout list is ignored)" \
   "$(t324_where "$location" 0)|$(sq "SELECT CONCAT(text, '/', zobrazit, '/', stavba_koncept IS NULL) FROM ka_stranky WHERE seo_link = 'textova-324'")" "list|<p>Just text</p>/1/1"
 code=$(curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" -w '%{http_code}' -X POST "$B/admin.php?module=pages&action=save" -d "_csrf=$TOKEN" -d ids=0 -d titulek= -d start=layout -d sablona=kontakt)
-expect "3.24 (N-U3): a refused new page keeps the chosen start and layout" "$code|$(grep -c 'value="layout" id="start-layout" checked' "$WORK/response")|$(grep -c 'value="kontakt" selected' "$WORK/response")" "200|1|1"
+expect "3.24 (N-U3): a refused new page keeps the chosen start and layout" "$code|$(grep -c 'value="layout" id="start-layout" checked' "$WORK/response")|$(grep -c 'name="sablona" value="kontakt"[^>]* checked>' "$WORK/response")" "200|1|1"
 mcp create_page '{"title":"MCP 324","slug":"mcp-324","content":"<p>From Claude</p>"}' > "$WORK/response"
 expect "3.24 (N-U3): MCP create_page is unchanged – a hidden text page without a build" "$(sq "SELECT CONCAT(text, '/', zobrazit, '/', stavba_koncept IS NULL) FROM ka_stranky WHERE seo_link = 'mcp-324'")" "<p>From Claude</p>/0/1"
 sq "DELETE FROM ka_stranky WHERE seo_link IN ('udrzba-zahrad', 'nase-sluzby-324', 'textova-324', 'mcp-324')" > /dev/null
