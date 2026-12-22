@@ -84,18 +84,40 @@ $fulfilled = !in_array(false, array_column($requirements, 'ok'), true);
 		<div class="cele"><label for="nazev_webu"><?= e(t('Site name')) ?></label><input type="text" id="nazev_webu" name="nazev_webu" value="<?= e($data['nazev_webu']) ?>" required></div>
 		<fieldset class="cele weby">
 			<legend><?= e(t('Start with a website')) ?></legend>
-<?php foreach (Kaleta\Builder\Library::SITES as $key => $w): $colors = Kaleta\Builder\DesignSystem::PRESETS[$w['predvolba']][2]['barvy']; ?>
-			<label class="web"><input type="radio" name="web" value="<?= e($key) ?>"<?= ($data['web'] ?: 'firemni') === $key ? ' checked' : '' ?>>
-				<span class="vzorky"><i style="background:<?= e($colors['primarni']) ?>"></i><i style="background:<?= e($colors['sekundarni']) ?>"></i><i style="background:<?= e($colors['plocha']) ?>"></i></span>
-				<strong><?= e(t($w['nazev'])) ?></strong><small><?= e(t($w['popis'])) ?></small></label>
+<?php
+// 4.3: a picture of the home page of every starter (image/instalace, made by tools/screenshots.sh) and the whole page in a popover;
+// an upload without the pictures shows the colours of the style as before
+foreach (Kaleta\Builder\Library::SITES as $key => $w):
+    $colors = Kaleta\Builder\DesignSystem::PRESETS[$w['predvolba']][2]['barvy'];
+    $picture = fn (string $kind): ?string => is_file(KALETA_ROOT . "/image/instalace/{$key}{$kind}.webp") ? "{$base}/image/instalace/{$key}{$kind}.webp?v=" . KALETA_VERSION : null;
+?>
+			<div class="ukazka">
+				<label class="web"><input type="radio" name="web" value="<?= e($key) ?>"<?= ($data['web'] ?: 'firemni') === $key ? ' checked' : '' ?>>
+<?php if ($picture('') !== null): ?>
+					<img src="<?= e($picture('')) ?>" width="720" height="540" alt="">
+<?php else: ?>
+					<span class="vzorky"><i style="background:<?= e($colors['primarni']) ?>"></i><i style="background:<?= e($colors['sekundarni']) ?>"></i><i style="background:<?= e($colors['plocha']) ?>"></i></span>
+<?php endif ?>
+					<strong id="web-<?= e($key) ?>"><?= e(t($w['nazev'])) ?></strong><small><?= e(t($w['popis'])) ?></small></label>
+<?php if ($picture('-full') !== null): ?>
+				<button type="button" class="cela" id="cela-<?= e($key) ?>" popovertarget="nahled-<?= e($key) ?>" aria-labelledby="cela-<?= e($key) ?> web-<?= e($key) ?>"><?= e(t('See the whole page')) ?></button>
+				<div class="nahled" id="nahled-<?= e($key) ?>" popover role="dialog" aria-labelledby="web-<?= e($key) ?>">
+					<div class="nahled-lista"><div><strong><?= e(t($w['nazev'])) ?></strong> <small><?= e(t('The sample texts will be in the language of your website.')) ?></small></div>
+						<button type="button" class="tlacitko druhe" popovertarget="nahled-<?= e($key) ?>" popovertargetaction="hide" autofocus><?= e(t('Close')) ?></button></div>
+					<div class="nahled-stranka" tabindex="0" role="group" aria-labelledby="web-<?= e($key) ?>"><img src="<?= e($picture('-full')) ?>" alt="" loading="lazy"></div>
+				</div>
+<?php endif ?>
+			</div>
 <?php endforeach ?>
-			<label class="web"><input type="radio" name="web" value="<?= e(Kaleta\Install\Installer::MOVE) ?>"<?= $data['web'] === Kaleta\Install\Installer::MOVE ? ' checked' : '' ?>>
-				<span class="vzorky"><i></i><i></i><i></i></span>
-				<strong><?= e(t('Empty site for a move')) ?></strong><small><?= e(t('For moving a site from WordPress or any other platform: no sample pages – only a Home placeholder (the import of the old home page replaces it), a hidden privacy policy template and the default look. Then import the old site with Claude or in Import and export.')) ?></small></label>
-			<label class="web"><input type="radio" name="web" value="export"<?= $data['web'] === 'export' ? ' checked' : '' ?>>
-				<span class="vzorky"><i></i><i></i><i></i></span>
-				<strong><?= e(t('Start from an export')) ?></strong><small><?= e(t('An empty site for moving another Kaleta site here – right after installation you import its export in Import and export.')) ?></small></label>
 			<span class="napoveda"><?= e(t('A starter site brings Home, About us, Services and Contact pages with sample texts and its own style – edit the content in the builder and the style in Site appearance.')) ?></span>
+			<div class="bez-ukazky">
+				<p id="bez-ukazky"><?= e(t('Or start without sample pages')) ?></p>
+				<label class="web"><input type="radio" name="web" aria-describedby="bez-ukazky" value="<?= e(Kaleta\Install\Installer::MOVE) ?>"<?= $data['web'] === Kaleta\Install\Installer::MOVE ? ' checked' : '' ?>>
+					<span><strong><?= e(t('Empty site for a move')) ?></strong> <small><?= e(t('For importing a site from WordPress or any other platform.')) ?></small>
+					<small class="vice"><?= e(t('You get a Home placeholder (the import of the old home page replaces it), a hidden privacy policy template and the default look. Then import the old site with Claude or in Import and export.')) ?></small></span></label>
+				<label class="web"><input type="radio" name="web" aria-describedby="bez-ukazky" value="export"<?= $data['web'] === 'export' ? ' checked' : '' ?>>
+					<span><strong><?= e(t('Start from an export')) ?></strong> <small><?= e(t('For moving another Kaleta site here – you import its export right after installation.')) ?></small></span></label>
+			</div>
 		</fieldset>
 		<div><label for="user"><?= e(t('Username')) ?></label><input type="text" id="user" name="user" value="<?= e($data['user']) ?>" required><?= $error('user') ?></div>
 		<div><label for="jmeno"><?= e(t('Jméno a příjmení')) ?></label><input type="text" id="jmeno" name="jmeno" value="<?= e($data['jmeno']) ?>"><span class="napoveda"><?= e(t('Shown with news posts.')) ?></span></div>

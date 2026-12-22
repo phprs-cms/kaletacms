@@ -1,12 +1,13 @@
 // Kaleta – screenshots of one install (called by tools/screenshots.sh for each starter site).
 // Env: BASE (http://127.0.0.1:8097), SITE (firemni | remeslo | poradenstvi), PASSWORD (admin), OUT (folder), CHROME (browser binary),
+// PREVIEWS (folder for the two pictures of the installer: SITE.png, the top of the home page 4:3, and SITE-full.png – 4.3),
 // NODE_PATH (folder with playwright-core).
 import { createRequire } from 'node:module';
 import { createHash, randomBytes } from 'node:crypto';
 
 const require = createRequire(`${process.env.NODE_PATH}/`);
 const { chromium } = require('playwright-core');
-const { BASE, SITE, PASSWORD, OUT, CHROME } = process.env;
+const { BASE, SITE, PASSWORD, OUT, PREVIEWS, CHROME } = process.env;
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
@@ -17,20 +18,23 @@ await context.addInitScript(() => { try { localStorage.setItem('ka-st-prohlidka'
 const page = await context.newPage();
 const canvas = () => page.frameLocator('.st-platno iframe').first();
 
-async function shot(name, url, { viewport = DESKTOP, dark = false, full = false, before = null } = {}) {
+async function shot(name, url, { viewport = DESKTOP, dark = false, full = false, before = null, dir = OUT } = {}) {
   await page.setViewportSize(viewport);
   await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   if (url) await page.goto(BASE + url, { waitUntil: 'networkidle' });
   if (before) await before();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage: full });
   console.log('  ' + name);
 }
 
 // the public site of every starter
 await shot(`site-${SITE}`, '/');
 await shot(`site-${SITE}-phone`, '/', { viewport: PHONE });
+// the installer shows the starter before it is chosen (tools/screenshots.sh turns these into image/instalace/*.webp)
+await shot(SITE, '/', { viewport: { width: 1440, height: 1080 }, dir: PREVIEWS });
+await shot(`${SITE}-full`, '/', { full: true, dir: PREVIEWS });
 
 if (SITE === 'firemni') {
   await shot('site-firemni-full', '/', { full: true });
