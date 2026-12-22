@@ -4,6 +4,59 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.2.0 – the weekly visit (22 December 2026)
+
+The administration for people who open it once a week, and new sites that look finished from the first minute. From any 4.x release it
+installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. **MCP:** the same tools,
+parameters and descriptions as 4.1.7, and the server instructions are unchanged; results only gain keys (`note`, `notes`, and English
+names beside a few Czech ones: `usage`, `options`, `news`, `label`, `ratio`).
+
+**The administration**
+
+1. **The dashboard says what needs your attention** in one list – new enquiries and how long the oldest has waited, unpublished changes,
+   news drafts, addresses not found, backups, updates, problems of System status – or in one line that everything is all right. Latest
+   enquiries show who wrote and what they want; tiles appear only for what waits. The header leads to the texts of a page and to the
+   opening hours.
+2. **Connecting Claude no longer nags:** one card that an administrator can put away with Not now, and a calm mark in the header until
+   Claude was connected for the first time. Red means that a connection which worked is gone.
+3. **An enquiry puts the answer first:** the customer's first message is shown once, the reply is right below it, and the internal note is
+   folded underneath. On a phone the subject, attachments and what happens after sending fold into one line.
+4. **Pages, News and collection items show one line per record:** one visible action and the rest in a menu under the ⋯ button. About twice
+   as many pages fit on a screen; on a phone the three lists have short cards.
+5. **Long forms keep Save in reach:** the form of a page, the settings of a collection and Business details have a bar with Save at the
+   bottom of the window. In a page and a collection, Save and Ctrl+S (⌘S on a Mac) stay in the form, and Save and close goes back.
+6. **Business details start with what changes most:** the opening hours, then closed days, then the address. A closed day that is filled in
+   but not added yet is saved with Save settings.
+7. The Edit form in the side panel of a deal or a customer has its fields in full width. A declined or accepted quote does not go back to
+   sent while another version of it is sent or accepted.
+
+**The public site**
+
+8. **The link for editing in the corner of the site is readable on every design** and leads to the right place – a text page to its text, a
+   built page to the builder, on a phone to the form with its texts. Signed-in editors also get it on lists of news and on collection
+   items. The preview of what is not live says Hidden, Draft or Scheduled.
+9. The newsletter confirm and unsubscribe pages use the button of the site. Whoever closes a pop-up window with Escape and goes on with Tab
+   right away is no longer pulled back.
+
+**New sites**
+
+10. **A new site starts finished:** the footer links to the pages of the site, the Business starter has a full About us page, and the contact
+    page has no heading with nothing below it.
+11. A grid of columns in which visitors see only one item gives it the whole row at a reading width – **also on existing sites**, where such
+    an item stood in half of the row before. Numbers in the section Numbers on a light background fit their column at every width.
+
+**Claude and imports**
+
+12. A list where a tool expects a text is a readable error, tags may be a list, and no tool ends as an HTML error page. `edit_build` with
+    publish does not publish a batch in which an operation failed; `save_menu` says which items visitors will not see; undoing a session
+    no longer takes the site's own stamps for somebody's later change.
+13. A news category can be created in or moved to a language version, and a news item is refused instead of landing in another language
+    than asked.
+14. HTML to build: the children of a grid or flex stay its items. A class keeps its background image when a colour with commas stands
+    before it.
+15. A CSV saved by Excel on a Western European Windows keeps its letters. On macOS and BSD servers a redirect from an old path with č, ř, ö,
+    Cyrillic or Chinese letters is no longer damaged.
+
 ## 4.1.7 – nothing typed is lost (21 December 2026)
 
 Two audits of the whole system – security, the administration, the builder, the public site, e-mails, quotes and customers, moves of
