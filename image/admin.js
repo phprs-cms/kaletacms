@@ -1416,6 +1416,140 @@
 			}
 		});
 	}
+	// 4.3: the items of a collection are put in order by dragging a handle or with ↑ ↓ Home End on it. The number fields and the
+	// form of Save order stay what is sent; without this script the numbers are typed. Rows of one language are one group. When
+	// no movable number of a group repeats, the same numbers are dealt out again, so rows on other pages or outside the filter
+	// keep their places; repeated numbers become 10, 20, 30… only in a whole list where every row may be moved.
+	var orderForm = document.querySelector('form[data-reorder]');
+	if (orderForm) {
+		var orderGroups = {};
+		var orderField = function (row) { return row.querySelector('.cislo-poradi'); };
+		var orderNumber = function (row) { // an emptied field keeps the stored number, as on the server
+			var field = orderField(row);
+			return Number(field ? (field.value === '' ? field.defaultValue : field.value) : row.querySelector('.vypis-poradi').textContent);
+		};
+		var orderMovable = function (rows) { return rows.filter(orderField); };
+		var orderRows = function (key) { // as they stand on the page
+			return Array.prototype.filter.call(document.querySelectorAll('tr[data-reorder-group]'), function (row) { return row.getAttribute('data-reorder-group') === key; });
+		};
+		var orderDistinct = function (rows) {
+			return orderMovable(rows).every(function (row) {
+				return rows.every(function (other) { return other === row || orderNumber(other) !== orderNumber(row); });
+			});
+		};
+		var orderAllowed = function (rows) {
+			return orderDistinct(rows) || (orderForm.getAttribute('data-reorder') === 'whole' && rows.every(orderField));
+		};
+		var byNumber = function (rows) { return rows.slice().sort(function (a, b) { return orderNumber(a) - orderNumber(b); }); };
+		var orderSay = document.createElement('span');
+		orderSay.className = 'navod-skryte';
+		orderSay.setAttribute('aria-live', 'polite');
+		var orderNote = document.createElement('strong');
+		orderNote.className = 'poradi-zmena';
+		orderNote.textContent = T('Order changed – not saved yet');
+		var orderHint = orderForm.querySelector('.napoveda');
+		var orderTyped = orderHint.textContent;
+		orderForm.insertBefore(orderNote, orderHint);
+		orderForm.appendChild(orderSay);
+		// the handles, the hint and the unsaved mark follow the numbers, also typed ones
+		var orderRefresh = function () {
+			var usable = false, blocked = false, changed = false;
+			Object.keys(orderGroups).forEach(function (key) {
+				var rows = orderRows(key), several = orderMovable(rows).length > 1, allowed = several && orderAllowed(rows);
+				usable = usable || allowed;
+				blocked = blocked || (several && !allowed);
+				orderMovable(rows).forEach(function (row) {
+					row.classList.toggle('poradi-tahem', allowed);
+					row.querySelector('.poradi-uchyt').hidden = !allowed;
+					changed = changed || orderField(row).value !== orderField(row).defaultValue;
+				});
+			});
+			orderHint.textContent = (usable ? T('Drag the rows or press ↑ ↓ on a handle. Save order when you are done.') : orderTyped)
+				+ (blocked ? ' ' + (orderForm.getAttribute('data-reorder') === 'filtered' ? T('Clear the filter to reorder.') : T('Some items share a number – give each its own number to reorder them by dragging.')) : '');
+			if (!changed) { orderForm.kaletaChanged = false; orderForm.removeAttribute('data-unsaved-changed'); } // moved back
+		};
+		// the row goes to the place `to` counts from the other movable rows of its group; typed numbers count first
+		var orderMove = function (row, to) {
+			var rows = orderRows(row.getAttribute('data-reorder-group'));
+			if (!orderAllowed(rows)) { return; }
+			var distinct = orderDistinct(rows), sorted = byNumber(rows), movable = orderMovable(sorted), from = movable.indexOf(row);
+			var numbers = movable.map(function (r, i) { return distinct ? orderNumber(r) : (i + 1) * 10; });
+			movable.splice(from, 1);
+			var index = Math.max(0, Math.min(movable.length, to(movable, from)));
+			movable.splice(index, 0, row);
+			if (index !== from) { movable.forEach(function (r, i) { orderField(r).value = numbers[i]; }); }
+			var end = rows[rows.length - 1].nextSibling, body = row.parentNode;
+			sorted = byNumber(sorted);
+			sorted.forEach(function (r) { body.insertBefore(r, end); });
+			orderField(row).dispatchEvent(new Event('input', { bubbles: true })); // the guard of unsaved changes, then orderRefresh
+			row.querySelector('.poradi-uchyt').focus();
+			var numbersSaid = [sorted.indexOf(row) + 1, sorted.length];
+			orderSay.textContent = T('%s moved to position %d of %d').replace(/%d/g, function () { return numbersSaid.shift(); }).replace('%s', function () { return orderName(row); });
+		};
+		var orderName = function (row) { return row.querySelector('.vypis-nazev a').textContent; };
+		var orderDrag = null; // { row, handle, id, y, before: the row to stand before, null = the end }
+		var orderLine = function () { // where the row would land
+			var y = orderDrag.y, rows = orderMovable(orderRows(orderDrag.row.getAttribute('data-reorder-group')));
+			document.querySelectorAll('.poradi-pred, .poradi-za').forEach(function (r) { r.classList.remove('poradi-pred', 'poradi-za'); });
+			orderDrag.before = rows.filter(function (r) { var box = r.getBoundingClientRect(); return y < box.top + box.height / 2; })[0] || null;
+			if (orderDrag.before) { orderDrag.before.classList.add('poradi-pred'); } else { rows[rows.length - 1].classList.add('poradi-za'); }
+		};
+		var orderScroll = function () { // a long list moves under a row held at the edge of the window
+			if (!orderDrag) { return; }
+			var step = orderDrag.y < 110 ? -8 : (orderDrag.y > window.innerHeight - 90 ? 8 : 0);
+			if (step && orderDrag.moved) { window.scrollBy(0, step); orderLine(); }
+			requestAnimationFrame(orderScroll);
+		};
+		var orderDrop = function (keep) {
+			var drag = orderDrag;
+			if (!drag) { return; }
+			orderDrag = null;
+			drag.row.classList.remove('poradi-tazeny');
+			document.querySelectorAll('.poradi-pred, .poradi-za').forEach(function (r) { r.classList.remove('poradi-pred', 'poradi-za'); });
+			if (!keep || !drag.moved || drag.before === drag.row) { return; }
+			orderMove(drag.row, function (others) { return drag.before ? others.indexOf(drag.before) : others.length; });
+		};
+		Array.prototype.forEach.call(document.querySelectorAll('tr[data-reorder-group]'), function (row) {
+			orderGroups[row.getAttribute('data-reorder-group')] = true;
+			var field = orderField(row);
+			if (!field) { return; }
+			var handle = document.createElement('button');
+			handle.type = 'button';
+			handle.className = 'poradi-uchyt';
+			handle.textContent = '⠿';
+			handle.setAttribute('aria-label', T('Move “%s”').replace('%s', function () { return orderName(row); }));
+			handle.title = T('Drag to reorder, or use the arrow keys');
+			field.parentNode.insertBefore(handle, field);
+			field.addEventListener('input', orderRefresh);
+			field.addEventListener('change', orderRefresh);
+			handle.addEventListener('keydown', function (e) {
+				if (e.key === 'Escape') { orderDrop(false); return; }
+				var to = { ArrowUp: function (o, from) { return from - 1; }, ArrowDown: function (o, from) { return from + 1; }, Home: function () { return 0; }, End: function (o) { return o.length; } }[e.key];
+				if (!to || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+				e.preventDefault();
+				if (!orderDrag) { orderMove(row, to); }
+			});
+			handle.addEventListener('pointerdown', function (e) {
+				if (e.button !== 0 || orderDrag) { return; }
+				e.preventDefault(); // no selection of text; the focus is given here
+				handle.focus({ preventScroll: true });
+				handle.setPointerCapture(e.pointerId);
+				orderDrag = { row: row, id: e.pointerId, y: e.clientY, start: e.clientY, before: row, moved: false };
+				requestAnimationFrame(orderScroll);
+			});
+			handle.addEventListener('pointermove', function (e) {
+				if (!orderDrag || orderDrag.id !== e.pointerId) { return; }
+				orderDrag.y = e.clientY;
+				if (!orderDrag.moved && Math.abs(e.clientY - orderDrag.start) < 4) { return; }
+				orderDrag.moved = true;
+				row.classList.add('poradi-tazeny');
+				orderLine();
+			});
+			handle.addEventListener('pointerup', function (e) { if (orderDrag && orderDrag.id === e.pointerId) { orderDrop(true); } });
+			handle.addEventListener('lostpointercapture', function () { orderDrop(false); });
+		});
+		orderRefresh();
+	}
 	// 3.38 B: the quote editor asks the server for the totals as the lines change (Admin\Modules\Quotes::actionTotals) – the
 	// arithmetic lives only in Core\Money, never here; Save computes and stores them anyway
 	var quoteEditor = document.querySelector('[data-quote-totals]');
