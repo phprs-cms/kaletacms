@@ -1,8 +1,9 @@
 <?php
 /**
  * Enquiry detail – 3.37: the record template (image/admin.css .zaznam-*): one bar with the way back, Mark as resolved, a jump
- * to the reply and More (anonymise, move to Applications, delete); the main column with what the form sent, the conversation,
- * the internal note and the reply; the side column with one form for who handles it, the kind, the priority, the summary and
+ * to the reply and More (anonymise, move to Applications, delete); the main column with what the form sent, the conversation
+ * (4.2.0: only when it says more than the form – Core\EnquiryThread::repeatsFields), the reply with its options folded on a
+ * phone, and the internal note; the side column with one form for who handles it, the kind, the priority, the summary and
  * the drafted reply (one Save – Enquiries::actionTriage), the customer, the deal, the tasks and the facts of the visit.
  *
  * @var Kaleta\Core\App $app
@@ -38,6 +39,12 @@ $pageLink = Kaleta\Front\Forms::isSafePage((string) $p['stranka']);
 $waits = Kaleta\Core\EnquiryWaiting::waits($p);
 $waitingIdp = '<input type="hidden" name="idp" value="' . (int) $p['idp'] . '">';
 $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers there, come back and click “Customer answered”. A new enquiry from the same address ends the waiting by itself.');
+// 3.22 (C10): the reply goes from the site to the enquiry's own address; the history keeps who answered, when and what
+$canReply = $p['email'] !== '' && ($p['anonymizovano'] ?? null) === null;
+// 3.25: one conversation – the customer's message, the replies and the internal notes in the order of time; 4.2.0: a first message
+// the fields above it already show is not printed twice – its panel is then where #thread leads
+$conversation = Kaleta\Core\EnquiryThread::entries($p, $replies, $notes);
+$showConversation = trim((string) ($p['poznamka'] ?? '')) !== '' || !Kaleta\Core\EnquiryThread::repeatsFields($conversation, $data);
 ?>
 <div class="zaznam-lista" data-record-bar>
 <a class="navigace" href="<?= e($module->url('', $filter = $module->rememberedFilter())) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
@@ -47,7 +54,7 @@ $mailboxNote = t('Kaleta does not read your mailbox. When the customer answers t
 	<span class="stitek" data-record-waiting><?= e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) ?></span>
 	<form method="post" action="<?= e($module->url('waiting')) ?>" data-record-answered><?= $csrf ?><?= $waitingIdp ?><input type="hidden" name="waiting" value="0"><button class="navigace" type="submit"><?= e(t('Customer answered')) ?></button></form>
 <?php endif ?>
-<?php if ($p['email'] !== '' && ($p['anonymizovano'] ?? null) === null && (int) $p['stav'] !== 2): /* the reply starts below the conversation – one tap there, also on a phone */ ?>
+<?php if ($p['email'] !== '' && ($p['anonymizovano'] ?? null) === null && (int) $p['stav'] !== 2): /* one tap to the reply also under a long conversation */ ?>
 	<a class="navigace" href="#reply" data-record-reply><?= e(t('Reply')) ?></a>
 <?php endif ?>
 <?php $callLink = ($p['anonymizovano'] ?? null) === null ? preg_replace('/[^+\d]/', '', (string) ($contactBox['contact']['phone'] ?? '')) ?? '' : '';
@@ -78,7 +85,7 @@ if ($callLink !== ''): /* 4.1.7: the phone of the linked customer, as in Custome
 <?php endif ?>
 <div class="zaznam-obal"><div class="zaznam">
 <div class="zaznam-hlavni">
-<section class="zaznam-panel" aria-labelledby="enquiry-sent">
+<section class="zaznam-panel"<?= $showConversation ? '' : ' id="thread"' ?> aria-labelledby="enquiry-sent">
 <h2 id="enquiry-sent"><?= e(t('What they sent')) ?></h2>
 <?php if ($data === []): ?>
 <p class="napoveda"><?= e(t('The form sent no fields.')) ?></p>
@@ -93,21 +100,19 @@ if ($callLink !== ''): /* 4.1.7: the phone of the linked customer, as in Custome
 <?php endif ?>
 </section>
 <?php
-// 3.22 (C10): the reply goes from the site to the enquiry's own address; the history keeps who answered, when and what
-$canReply = $p['email'] !== '' && ($p['anonymizovano'] ?? null) === null;
 $mailto = 'mailto:' . e($p['email']) . '?subject=' . e(rawurlencode(Kaleta\Core\EnquiryReply::subject($p))) . (($p['navrh_odpovedi'] ?? '') !== '' ? '&amp;body=' . e(rawurlencode((string) $p['navrh_odpovedi'])) : '');
+$afterOptions = ['resolved' => 'Resolved', 'waiting' => 'Waiting for the customer’s answer', 'open' => 'Still open – I will continue'];
 $statusText = ['sent' => 'E-mail sent', 'queued' => 'Waiting in the mail queue', 'failed' => 'Not delivered'];
-?>
-<?php /* 3.25: one conversation – the customer's message, the replies and the internal notes in the order of time (Core\EnquiryThread) */
 // 3.26: "@" in a note offers the colleagues who may open Enquiries (not oneself)
 $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentionable'], fn (array $person): bool => $person['id'] !== $thread['me'])), JSON_UNESCAPED_UNICODE); ?>
+<?php if ($showConversation): ?>
 <h2 id="thread"><?= e(t('Conversation')) ?></h2>
 <ol class="odpovedi vlakno" data-thread data-replies>
 <?php if (trim((string) ($p['poznamka'] ?? '')) !== ''): /* the summary – the one note an enquiry had before 3.25 – stays first */ ?>
 	<li class="vlakno-poznamka" data-thread-item="summary"><p><strong><?= e(t('Summary')) ?></strong> · <span class="napoveda"><?= e(t('Internal – the customer does not see this. Edit it in Handling.')) ?></span></p>
 		<div class="odpoved-text"><?= nl2br(e((string) $p['poznamka'])) ?></div></li>
 <?php endif ?>
-<?php foreach (Kaleta\Core\EnquiryThread::entries($p, $replies, $notes) as $item): $entry = $item['entry']; ?>
+<?php foreach ($conversation as $item): $entry = $item['entry']; ?>
 <?php if ($item['type'] === 'customer'): ?>
 	<li class="vlakno-zakaznik" data-thread-item="customer"><p><strong><?= e(t('%s wrote on %s', $entry['from'] !== '' ? $entry['from'] : t('The customer'), format_date($item['at'], true))) ?></strong></p>
 		<div class="odpoved-text"><?= $entry['text'] !== '' ? nl2br(e($entry['text'])) : '<span class="napoveda">' . e(t('The form has no message text – the fields are above.')) . '</span>' ?></div></li>
@@ -134,12 +139,8 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 <?php endif ?>
 <?php endforeach ?>
 </ol>
-<form method="post" action="<?= e($module->url('note')) ?>" class="vlakno-poznamka-form" data-note-form data-unsaved="add_note" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-note">
-	<?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>">
-	<div class="radek"><label for="nova-poznamka"><?= e(t('Internal note')) ?></label><div><textarea class="textbox nizky" id="nova-poznamka" name="add_note" rows="3" maxlength="<?= Kaleta\Core\Comments::MAX_TEXT ?>" required data-mentions="<?= e($mentionsJson) ?>"><?= e($thread['draft'] !== null && $thread['draft']['comment'] === 0 ? $thread['draft']['text'] : '') ?></textarea>
-		<span class="napoveda"><?= e(t('Only administration users see it – it is added to the conversation with your name and the time. Type @ to mention a colleague – they are notified.')) ?></span></div></div>
-	<p class="tlacitka"><button class="navigace" type="submit"><?= e(t('Add internal note')) ?></button></p>
-</form>
+<?php endif ?>
+<section class="zaznam-panel" aria-labelledby="reply">
 <h2 id="reply"><?= e(t('Reply')) ?></h2>
 <?php if (!$canReply): ?>
 <p class="napoveda" data-reply-none><?= e(t('This enquiry has no e-mail address to reply to – reply by phone or another way, and note it in the internal note.')) ?></p>
@@ -152,9 +153,22 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 	<input type="hidden" name="module" value="<?= e(Enquiries::IDENT) ?>"><input type="hidden" name="action" value="detail"><input type="hidden" name="id" value="<?= (int) $p['idp'] ?>">
 	<input type="hidden" name="attach" value="<?= e(implode(',', array_column($attachments['chosen'], 'id'))) ?>">
 </form>
-<form method="post" action="<?= e($module->url('reply')) ?>" enctype="multipart/form-data" data-reply-form data-unsaved="subject text" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-reply" data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $p['email'])) ?>">
+<form class="zaznam-formular" method="post" action="<?= e($module->url('reply')) ?>" enctype="multipart/form-data" data-reply-form data-unsaved="subject text" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-reply" data-potvrdit="<?= e(t('Send this reply to %s now? It goes out as a real e-mail and cannot be taken back.', (string) $p['email'])) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $p['idp'] ?>">
-	<div class="radek"><span class="popisek"><?= e(t('Recipient')) ?></span><div><strong><?= e($p['email']) ?></strong></div></div>
+	<p class="odpoved-komu"><?= t('To %s', '<strong>' . e($p['email']) . '</strong>') ?></p>
+	<label class="navod-skryte" for="odpoved-text"><?= e(t('Reply')) ?></label>
+	<textarea class="textbox" id="odpoved-text" name="text" rows="6" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_TEXT ?>" required><?= e($replyDraft['text'] ?? ($replies === [] ? (string) ($p['navrh_odpovedi'] ?? '') : '')) ?></textarea>
+	<p class="napoveda"<?= $replyTo !== '' && !$hasSignature ? ' data-reply-no-signature' : '' ?>><?= $module->hint(match (true) { // 3.23.1 (N-C5): the signature is promised only to who has one
+	    $replyTo === '' => t('Sent from the site’s address. Your account has no e-mail, so the customer’s answer goes to the site’s reply address – add yours in My account.'),
+	    $hasSignature => t('Sent from the site’s address; when the customer answers, it comes to you (%s). Your e-mail signature from My account is added below the text.', $replyTo),
+	    default => t('Sent from the site’s address; when the customer answers, it comes to you (%s). You have no e-mail signature yet, so the reply goes without one – see My account → My e-mail signature.', $replyTo),
+	}) ?></p>
+<?php /* 4.2.0: what rarely changes is folded on a phone and named in one line (image/admin.js keeps it true); from 900 px the options are
+       always shown (image/admin.css .odpoved-moznosti). Open when there is something to look at: a refused or prefilled reply, files, a waiting enquiry */
+$subject = $replyDraft['subject'] ?? Kaleta\Core\EnquiryReply::subject($p);
+$optionsOpen = $replyDraft !== null || trim($subject) === '' || $attachments['chosen'] !== [] || $waits; ?>
+	<p class="smltxt odpoved-souhrn" data-reply-summary><?= t('Subject: %s · after sending: %s', '<strong data-summary="subject">' . e($subject) . '</strong>', '<strong data-summary="after">' . e(t($afterOptions[$waits ? 'waiting' : 'resolved'])) . '</strong>') ?></p>
+	<details class="odpoved-moznosti" data-reply-options<?= $optionsOpen ? ' open' : '' ?>><summary><?= e(t('Subject, attachments and what happens after sending')) ?></summary>
 <?php if ($savedReplies !== [] || $canEditSavedReplies): ?>
 	<div class="radek"><?= $savedReplies !== [] ? '<label for="odpoved-ulozena">' . e(t('Saved reply')) . '</label>' : '<span class="popisek">' . e(t('Saved reply')) . '</span>' ?><div class="ulozena-odpoved-volba">
 <?php if ($savedReplies !== []): ?>
@@ -171,18 +185,12 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 <?php endif ?>
 	</div></div>
 <?php endif ?>
-	<div class="radek"><label for="odpoved-predmet"><?= e(t('Subject')) ?></label><div><input class="textpole siroke" type="text" id="odpoved-predmet" name="subject" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_SUBJECT ?>" value="<?= e($replyDraft['subject'] ?? Kaleta\Core\EnquiryReply::subject($p)) ?>" required></div></div>
-	<div class="radek"><label for="odpoved-text"><?= e(t('Reply')) ?></label><div><textarea class="textbox" id="odpoved-text" name="text" rows="8" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_TEXT ?>" required><?= e($replyDraft['text'] ?? ($replies === [] ? (string) ($p['navrh_odpovedi'] ?? '') : '')) ?></textarea>
-		<span class="napoveda"<?= $replyTo !== '' && !$hasSignature ? ' data-reply-no-signature' : '' ?>><?= $module->hint(match (true) { // 3.23.1 (N-C5): the signature is promised only to who has one
-		    $replyTo === '' => t('Sent from the site’s address. Your account has no e-mail, so the customer’s answer goes to the site’s reply address – add yours in My account.'),
-		    $hasSignature => t('Sent from the site’s address; when the customer answers, it comes to you (%s). Your e-mail signature from My account is added below the text.', $replyTo),
-		    default => t('Sent from the site’s address; when the customer answers, it comes to you (%s). You have no e-mail signature yet, so the reply goes without one – see My account → My e-mail signature.', $replyTo),
-		}) ?></span></div></div>
+	<div class="radek"><label for="odpoved-predmet"><?= e(t('Subject')) ?></label><div><input class="textpole siroke" type="text" id="odpoved-predmet" name="subject" maxlength="<?= Kaleta\Core\EnquiryReply::MAX_SUBJECT ?>" value="<?= e($subject) ?>" required></div></div>
 	<?= $app->view->render('admin/attachments', ['box' => $attachments, 'prefix' => 'odpoved', 'reloadForm' => 'odpoved-nacist', 'linkedLabel' => t('Linked to the customer'),
 	    'confirm' => str_replace('%1$s', (string) $p['email'], t('Send this reply to %1$s now, with attachments (%2$d)? It goes out as a real e-mail and cannot be taken back.'))]) ?>
 	<?php /* 3.55: one choice of what follows the reply (Enquiries::actionReply, after = resolved | waiting | open) */ ?>
 	<div class="radek"><span class="popisek"><?= e(t('After sending')) ?></span><div class="volby-pod-sebou" data-reply-after>
-<?php foreach (['resolved' => 'Resolved', 'waiting' => 'Waiting for the customer’s answer', 'open' => 'Still open – I will continue'] as $afterKey => $afterLabel): ?>
+<?php foreach ($afterOptions as $afterKey => $afterLabel): ?>
 		<label><input type="radio" name="after" value="<?= e($afterKey) ?>"<?= $afterKey === ($waits ? 'waiting' : 'resolved') ? ' checked' : '' ?>> <?= e(t($afterLabel)) ?></label>
 <?php endforeach ?>
 		<span class="napoveda"><?= e($mailboxNote) ?></span></div></div>
@@ -192,9 +200,21 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 		<option value="<?= e($key) ?>"><?= e(t(Kaleta\Admin\TaskPanel::DAY_LABELS[$key])) ?></option>
 <?php endforeach ?>
 	</select> <span class="napoveda"><?= e(t('Adds a task for you in My work about this enquiry.')) ?></span></div></div>
+	</details>
 	<p class="tlacitka"><button class="tl" type="submit"><?= e(t('Send reply')) ?></button> <a class="navigace" href="<?= $mailto ?>"><?= e(t('Reply from your own mail program')) ?></a></p>
 </form>
 <?php endif ?>
+</section>
+<?php /* 4.2.0: the note below the reply, folded – open with a text sent back and where there is nobody to write to */ ?>
+<details class="zaznam-panel poptavka-poznamka"<?= ($thread['draft'] !== null && $thread['draft']['comment'] === 0) || !$canReply ? ' open' : '' ?>><summary><?= e(t('Add an internal note')) ?></summary>
+<form class="zaznam-formular" method="post" action="<?= e($module->url('note')) ?>" data-note-form data-unsaved="add_note" data-keep-text="enquiry-<?= (int) $p['idp'] ?>-note">
+	<?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>">
+	<label class="navod-skryte" for="nova-poznamka"><?= e(t('Internal note')) ?></label>
+	<textarea class="textbox nizky" id="nova-poznamka" name="add_note" rows="3" maxlength="<?= Kaleta\Core\Comments::MAX_TEXT ?>" required data-mentions="<?= e($mentionsJson) ?>"><?= e($thread['draft'] !== null && $thread['draft']['comment'] === 0 ? $thread['draft']['text'] : '') ?></textarea>
+	<p class="napoveda"><?= e(t('Only administration users see it – it is added to the conversation with your name and the time. Type @ to mention a colleague – they are notified.')) ?></p>
+	<p class="tlacitka"><button class="navigace" type="submit"><?= e(t('Add internal note')) ?></button></p>
+</form>
+</details>
 <?php
 // 3.23.1 (owner): asking for a testimonial is a secondary step after a job done – only for a customer with an e-mail, not for spam,
 // a job application or a supplier, and only once the enquiry is resolved or a request already exists (its status lines stay)

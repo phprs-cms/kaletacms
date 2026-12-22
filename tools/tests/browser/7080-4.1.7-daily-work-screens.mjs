@@ -22,9 +22,11 @@ export default async (t) => {
       await p.fill('input[name="password"]', PASSWORD);
       await go(() => p.keyboard.press('Enter'));
       await open();
+      await p.locator('summary', { hasText: 'Add an internal note' }).click();
       await p.locator('#nova-poznamka').pressSequentially('Half a note');
       await go(() => p.locator('form[action*="action=triage"] [type="submit"]').first().click());
       await is('#nova-poznamka', 'Half a note', 'after the handling was saved');
+      if (!(await p.locator('#nova-poznamka').isVisible())) { throw new Error('the half-written note came back hidden in its closed block'); }
       await go(() => p.locator('[data-record-status] button').click());
       await open();
       await is('#nova-poznamka', 'Half a note', 'after the enquiry was resolved');
@@ -33,6 +35,7 @@ export default async (t) => {
       await go(() => p.locator('dialog[data-unsaved-dialog][open] [data-unsaved-leave]').click());
       await open();
       await is('#nova-poznamka', '', 'after leaving without saving');
+      await p.locator('summary', { hasText: 'Add an internal note' }).click();
       await p.locator('#nova-poznamka').pressSequentially('A whole note');
       await go(() => p.locator('[data-note-form] button').click());
       await is('#nova-poznamka', '', 'after the note was sent');

@@ -2394,6 +2394,34 @@ dl.nabidka-soucty { margin-top: 14px; }
 .ulozena-odpoved > summary { min-height: 40px; padding: 10px 0; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
 .odpoved-prilohy { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-slaby); }
 
+/* ---------- 4.2.0: an enquiry – the answer first ----------
+   The reply and the note are panels under the message. The options of a reply (subject, attachments, after sending) are folded
+   on a phone and named in one line; from 900 px they are always shown, without a script. */
+.zaznam-hlavni > .zaznam-panel + :is(.zaznam-panel, h2), .zaznam-hlavni > .vlakno + .zaznam-panel { margin-top: 16px; }
+:is([data-reply-form], [data-note-form]).zaznam-formular > :is(p, .textbox) { margin: 0; }
+.odpoved-komu, .odpoved-souhrn { overflow-wrap: anywhere; }
+.odpoved-moznosti > summary, .poptavka-poznamka > summary { min-height: 24px; padding: 8px 0; font-weight: 600; cursor: pointer; }
+.poptavka-poznamka { padding-block: 6px; }
+.poptavka-poznamka[open] { padding-bottom: 14px; }
+.poptavka-poznamka[open] > summary { margin-bottom: 4px; }
+.odpoved-moznosti .radek { display: grid; gap: 4px; margin: 12px 0 0; }
+.odpoved-moznosti .radek > :is(label, .popisek) { font-weight: 600; font-size: 14px; }
+.odpoved-moznosti .radek > div > .napoveda { display: block; margin-top: 4px; }
+.odpoved-souhrn:has(+ .odpoved-moznosti[open]) { display: none; }
+.odpoved-moznosti .prilohy-seznam:not(:has(li)) { display: none; }
+.odpoved-moznosti select:not(.ulozena-odpoved-volba select) { max-width: 24em; }
+.zaznam-akce > a.navigace, .zaznam-formular .tlacitka > a { display: inline-flex; align-items: center; } /* the text in line with the buttons beside it */
+@media (max-width: 600px) {
+	.zaznam-hlavni .poptavka[data-enquiry-fields] { gap: 2px; margin: 0; }
+	.zaznam-hlavni .poptavka[data-enquiry-fields] dd:not(:last-child) { margin-bottom: 8px; }
+}
+@supports selector(::details-content) {
+	@media (min-width: 900px) {
+		.odpoved-moznosti::details-content { display: block; content-visibility: visible; }
+		.odpoved-moznosti > summary, .odpoved-souhrn { display: none; }
+		.odpoved-moznosti .radek:first-of-type { margin-top: 0; }
+	}
+}
 /* Edit in the narrow side column of a deal or a customer: the labels above the fields, as on a phone */
 .zaznam-bok .formular { padding: 14px; }
 .zaznam-bok .formular .radek { grid-template-columns: minmax(0, 1fr); }

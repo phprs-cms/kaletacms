@@ -459,6 +459,10 @@
 			return !field || field.value === '' || stored[name] === field.value;
 		});
 	};
+	// 4.2.0: a field the person has to see opens the closed <details> around it – also a field the browser refuses on submit,
+	// which it could not focus there (the subject of a reply among its folded options)
+	var unfold = function (el) { for (var box = el.closest('details'); box; box = box.parentElement.closest('details')) { box.open = true; } };
+	document.addEventListener('invalid', function (e) { unfold(e.target); }, true);
 	var guardedForms = Array.prototype.slice.call(document.querySelectorAll('form.formular, form[data-unsaved]'));
 	var unsavedDialog = null;
 	guardedForms.forEach(function (form) {
@@ -474,7 +478,10 @@
 			var kept = form.hasAttribute('data-keep-chosen') ? {} : typedTexts()[form.getAttribute('data-keep-text')] || {}; // chosen: the server filled in what the person just picked
 			guarded.forEach(function (name) {
 				var field = form.elements[name];
-				if (field && typeof kept[name] === 'string' && kept[name] !== '' && kept[name] !== field.value) { field.value = kept[name]; form.kaletaKept = true; mark(); }
+				if (field && typeof kept[name] === 'string' && kept[name] !== '' && kept[name] !== field.value) {
+					field.value = kept[name]; form.kaletaKept = true; mark();
+					unfold(field); // 4.2.0: a half-written note is seen, not hidden in its closed block
+				}
 			});
 			form.addEventListener('input', function (e) {
 				if (guarded.indexOf(e.target.name) === -1) { return; }
@@ -1746,6 +1753,20 @@
 		});
 	});
 
+	// 4.2.0: [data-reply-summary], the one line above the folded options of a reply – it names the subject and what happens
+	// after sending as they are now, so the options can stay closed
+	Array.prototype.forEach.call(document.querySelectorAll('[data-reply-summary]'), function (line) {
+		var form = line.closest('form'), options = form.querySelector('[data-reply-options]');
+		var update = function () {
+			var after = form.querySelector('input[name="after"]:checked');
+			line.querySelector('[data-summary="subject"]').textContent = form.elements.subject.value;
+			if (after) { line.querySelector('[data-summary="after"]').textContent = after.parentNode.textContent.trim(); }
+		};
+		form.addEventListener('input', update); // a saved reply fires it too
+		options.addEventListener('toggle', update);
+		update();
+	});
+
 	// [data-attachments] (views/admin/attachments.php, a reply and the quote e-mail): a file chosen in "Add another file"
 	// becomes a ticked row (the no-script "Add" is hidden); before the form is sent the files are counted and measured –
 	// over data-max-files or data-max-bytes the submit is refused with a message before anything is uploaded, and with
@@ -1802,7 +1823,7 @@
 			if (problem) {
 				e.preventDefault();
 				e.stopImmediatePropagation(); // no confirmation for a form that cannot go
-				if (error) { error.scrollIntoView({ block: 'center' }); }
+				if (error) { unfold(error); error.scrollIntoView({ block: 'center' }); }
 				return;
 			}
 			if (plain !== null) { form.setAttribute('data-potvrdit', count > 0 ? box.getAttribute('data-attach-confirm').replace('%2$d', String(count)) : plain); }

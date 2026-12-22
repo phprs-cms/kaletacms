@@ -206,6 +206,7 @@ export default async (t) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await visit(`/admin.php?module=enquiries&action=detail&id=${id}`);
       for (const text of ['Called her, she wants oak.', 'Quote sent by phone.']) {
+        await page.locator('summary', { hasText: 'Add an internal note' }).click();
         await page.locator('form[data-note-form] textarea[name="add_note"]').fill(text);
         await Promise.all([page.waitForNavigation(), page.locator('form[data-note-form] button[type="submit"]', { hasText: 'Add internal note' }).click()]);
         await page.locator('.hlaska', { hasText: 'The note was added.' }).waitFor();

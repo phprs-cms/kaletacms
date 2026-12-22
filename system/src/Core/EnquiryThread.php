@@ -59,4 +59,27 @@ final class EnquiryThread
 
         return $entries;
     }
+
+    /**
+     * 4.2.0: does the conversation only repeat what the form's fields show – the customer's first message alone, its text
+     * the value of one of the fields? Then the detail leaves it out.
+     *
+     * @param list<array{type: string, at: string, entry: array<string, mixed>}> $thread entries()
+     * @param array<mixed> $fields the form data of the enquiry: [[label, value, attachment?], …]
+     */
+    public static function repeatsFields(array $thread, array $fields): bool
+    {
+        if (count($thread) !== 1 || $thread[0]['type'] !== 'customer') {
+            return false;
+        }
+        $plain = static fn (string $text): string => trim((string) preg_replace('/\s+/u', ' ', $text));
+        $message = $plain((string) ($thread[0]['entry']['text'] ?? ''));
+        foreach ($fields as $field) {
+            if ($message !== '' && is_array($field) && !isset($field[2]) && is_string($field[1] ?? null) && $plain($field[1]) === $message) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

@@ -38,7 +38,7 @@ expect "3.22 C10: logged on the enquiry (sent, to, Reply-To, the text), resolved
 expect "3.22 C10: the change log and the event name the enquiry, never the address or the text" \
   "$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'enquiries' AND akce = 'reply' AND popis = '#$C10'")|$(sq "SELECT COUNT(*) FROM ka_events WHERE type = 'enquiry.replied' AND data LIKE '%\"enquiry\":$C10%' AND CONCAT(message, data) NOT LIKE '%hana@%' AND CONCAT(message, data) NOT LIKE '%pátku%'")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'enquiries' AND akce = 'reply'")" "1|1|1"
 check "3.22 C10: the history on the detail – who, when, delivered, the text" 200 "/admin.php?module=enquiries&action=detail&id=$C10" 'data-reply-status="sent"'
-grep -q 'Odpověděl(a) ' "$WORK/response" && grep -q 'pošleme nabídku do pátku.' "$WORK/response" && grep -q '<textarea class="textbox" id="odpoved-text" name="text" rows="8" maxlength="10000" required></textarea>' "$WORK/response" \
+grep -q 'Odpověděl(a) ' "$WORK/response" && grep -q 'pošleme nabídku do pátku.' "$WORK/response" && grep -q '<textarea class="textbox" id="odpoved-text" name="text" rows="6" maxlength="10000" required></textarea>' "$WORK/response" \
   && echo "  ok     3.22 C10: the history shows the reply and the next reply starts empty (no double send of the draft)" || { echo "  CHYBA  3.22 C10: the history"; ERRORS=$((ERRORS+1)); }
 expect "3.27: right after the reply the detail offers the follow-up first (once)" "$(grep -c 'data-task-follow-up data-task-replied' "$WORK/response")|$(curl -s -b "$JAR" "$B/admin.php?module=enquiries&action=detail&id=$C10" | grep -c 'data-task-replied')" "1|0"
 # the mail server refuses: the reply waits in the queue, the person is told so, the enquiry stays open when asked
