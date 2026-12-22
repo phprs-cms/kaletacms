@@ -3,7 +3,7 @@ t3q_all() { printf '%s|%s|%s|%s|%s|%s|%s' "$(admin_queries 'module=contacts')" "
 t3q_within() { php -r '$n = explode("|", $argv[1]); $max = explode("|", $argv[2]); $over = [];
   foreach ($max as $i => $m) { if (($n[$i] ?? "") === "" || (int) $n[$i] > (int) $m) { $over[] = $i . ":" . ($n[$i] ?? "") . ">" . $m; } } echo $over === [] ? "within" : implode(" ", $over);' -- "$1" "$2"; }
 # customers, companies, the board, the pipeline list, enquiries, my work, the dashboard
-T3Q_BUDGET="30|25|30|30|28|32|75" # 3.36.0: 22|16|22|20|19|24|61 after all earlier sections
+T3Q_BUDGET="30|25|30|30|28|32|105" # 3.36.0: 22|16|22|20|19|24|61 after all earlier sections; 4.2: the dashboard runs the checks of System status (about 30)
 T3Q_BEFORE=$(t3q_all)
 expect "3.36 T3 (Q12): the test copy reports the statements of a request (X-Kaleta-Queries), a real site never (Core\\TestSeams)" \
   "$(printf '%s' "$T3Q_BEFORE" | grep -cE '^[0-9]+(\|[0-9]+){6}$')" "1"

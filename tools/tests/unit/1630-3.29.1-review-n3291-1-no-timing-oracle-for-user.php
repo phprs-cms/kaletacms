@@ -92,8 +92,8 @@ check('[source-pin] 3.32 (U36, A2): after sign-in only a person without content 
 // 3.32 (U37): the dashboard leads with the site's numbers; Connect Claude, First steps and the examples fold to one line
 $u37Dash = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/dashboard.php');
 $u37Connect = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/claude_connect.php');
-check('[source-pin] 3.32 (U37): the tiles come before the onboarding blocks, which are details (Connect Claude open for administrators, First steps while a step is left)', [
-    strpos($u37Dash, '<div class="dlazdice">') < strpos($u37Dash, "render('admin/claude_connect'"), strpos($u37Dash, "render('admin/pending_review'") < strpos($u37Dash, '<div class="dlazdice">'),
+check('[source-pin] 3.32 (U37), 4.2: what needs attention, the latest enquiries and the tiles come before the onboarding blocks, which are details (Connect Claude open for administrators, First steps while a step is left)', [
+    strpos($u37Dash, '<div class="dlazdice prehled-dlazdice">') < strpos($u37Dash, "render('admin/claude_connect'"), strpos($u37Dash, '<section class="pozornost"') < strpos($u37Dash, '<section class="prehled-poptavky"') && strpos($u37Dash, '<section class="prehled-poptavky"') < strpos($u37Dash, '<div class="dlazdice prehled-dlazdice">'),
     // 3.45: the lists of first steps are one partial (views/admin/first_steps.php) – the website's, the office's and the quotes'
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/first_steps.php'), "<?= \$finished < count(\$steps) ? ' open' : '' ?>"), str_contains($u37Connect, "<?= \$connect['admin'] ? ' open' : '' ?>"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/ask_claude.php'), '<details class="ask-claude-priklady-obal"><summary>'),

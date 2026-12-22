@@ -59,8 +59,9 @@ final class Health
      * wrong and what to do, with counts – the monitoring stav.json passes false as well. System status shows everything.
      *
      * @return list<array{skupina:string, nazev:string, stav:string, info:string, odkazy?: list<array{text:string, url:string}>}> stav: ok | varovani | chyba; odkazy = where to fix it (a user, a connection)
+     *         $sizes = false (4.2, the dashboard): without the size of media/, which reads every file there
      */
-    public static function checks(App $app, bool $leaving = false, ?bool $details = null): array
+    public static function checks(App $app, bool $leaving = false, ?bool $details = null, bool $sizes = true): array
     {
         $details ??= !$leaving;
         $k = [];
@@ -339,12 +340,14 @@ final class Health
         $add(t('Operation'), t('Database backup'), $age !== null && $age <= 8 ? 'ok' : 'varovani', $age === null ? t('none yet - create one on the Backups and updates tab') : ($age === 0 ? t('today') : t('%d days ago', $age)) . ', ' . ($siteSettings->bool('auto_backups') ? t('automatic backups on') : t('automatic backups off')));
         $add(t('Operation'), t('Search engine indexing'), $siteSettings->bool('indexing') ? 'ok' : 'varovani', $siteSettings->bool('indexing') ? t('allowed') : t('disabled on the SEO and GEO tab - the site will not appear in search results'));
         $media = 0;
-        if (is_dir(KALETA_ROOT . '/media')) {
+        if ($sizes && is_dir(KALETA_ROOT . '/media')) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(KALETA_ROOT . '/media', \FilesystemIterator::SKIP_DOTS)) as $file) {
                 $media += $file->getSize();
             }
         }
-        $add(t('Operation'), t('Media size'), 'ok', self::size($media));
+        if ($sizes) {
+            $add(t('Operation'), t('Media size'), 'ok', self::size($media));
+        }
         // a failed attempt's text is shortened and masked once more when read (3.31.1): a status saved before 3.31.1 holds the
         // whole error, which may carry the target's password, user name or e-mail address – System status, get_health and
         // the heartbeat's problems show it

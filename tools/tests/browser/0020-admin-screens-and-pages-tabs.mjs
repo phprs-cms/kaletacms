@@ -33,17 +33,16 @@ export default async (t) => {
   });
 
   // 3.20 (C1, C11): the Pages list has status tabs with their counts (All / Published / Hidden / Unpublished changes / Trash,
-  // a tab only when it has rows), the dashboard tiles lead to the matching tab, and an Edited column (when and who) – on a
+  // a tab only when it has rows), the dashboard leads to the matching tab, and an Edited column (when and who) – on a
   // phone a card line like every other column
-  await step('3.20 pages: status tabs with counts, the tile leads to Unpublished changes, the Edited column is a card line at 390 px', async () => {
+  await step('3.20 pages: status tabs with counts, the dashboard leads to Unpublished changes, the Edited column is a card line at 390 px', async () => {
     const id = sql("SELECT ids FROM ka_stranky WHERE stavba IS NOT NULL AND stavba_koncept IS NULL AND smazano IS NULL ORDER BY ids LIMIT 1").trim();
     if (!id) { throw new Error('no built starter page to give a draft'); }
     sql(`UPDATE ka_stranky SET stavba_koncept = stavba WHERE ids = ${id}`); // one page with unpublished changes
     try {
       await visit('/admin.php');
-      if (!(await page.locator('a[href*="module=pages&status=published"]').count())) { throw new Error('the "Published pages" tile does not lead to status=published'); }
-      const tile = page.locator('a[href*="module=pages&status=draft"]').first();
-      if (!(await tile.count())) { throw new Error('the "Pages with unpublished changes" tile does not lead to status=draft'); }
+      const tile = page.locator('[data-kind="page_drafts"] a[href*="module=pages&status=draft"]').first(); // 4.2: a row of what needs attention
+      if (!(await tile.count())) { throw new Error('the "Pages with unpublished changes" row does not lead to status=draft'); }
       await Promise.all([page.waitForNavigation(), tile.click()]);
       const active = (await page.locator('nav.zalozky a.aktivni').textContent()) || '';
       if (!/Unpublished changes \(1\)/.test(active)) { throw new Error(`the open tab is "${active.trim()}", expected "Unpublished changes (1)"`); }

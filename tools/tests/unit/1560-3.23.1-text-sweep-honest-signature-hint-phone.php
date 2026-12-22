@@ -150,7 +150,7 @@ check('[source-pin] 3.24 (B): Handled by e-mails the new person only when it cha
     str_contains($enquiries324, "Assignment::notify(\$this->app, 'enquiry', \$idp, \$after, \$this->app->auth()->id());"),
     str_contains($enquiries324, "return \\Kaleta\\Core\\Assignment::candidates(\$this->db, 'enquiry', \$assignee);"),
     str_contains($enquiries324, "WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM"),
-    str_contains($kernel324, "'Assigned to me' => isset(\$modules['enquiries']) ? [Modules\\Enquiries::countAssigned(\$db, \$this->app->auth()->id()), 'admin.php?module=enquiries&status=moje'] : null,"),
+    str_contains($kernel324, "'Assigned to me' => isset(\$modules['enquiries']) && (\$assigned = Modules\\Enquiries::countAssigned(\$db, \$this->app->auth()->id())) > 0 ? [\$assigned, 'admin.php?module=enquiries&status=moje'] : null,"),
     // N324-3: the My work tile leaves out the enquiries the tiles "Assigned to me" and "New enquiries" count (4.0.6: and the booking requests)
     str_contains($kernel324, "MyWork::count(\$this->app, \$modules, \$this->app->auth()->id(), ['assigned', 'unassigned', 'bookings'])"),
 ], [true, true, true, true, true, true]);

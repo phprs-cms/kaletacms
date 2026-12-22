@@ -113,10 +113,10 @@ export default async (t) => {
       } finally {
         await phone.close();
       }
-      // U37: the dashboard leads with the numbers
+      // U37, 4.2: the dashboard leads with what needs attention
       await visit('/admin.php');
-      const order = await page.evaluate(() => { const t = document.querySelector('.dlazdice'), o = document.querySelector('#pripojit-claude, .ask-claude, .pruvodce'); return Boolean(t && (!o || t.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-      if (!order) { throw new Error('the dashboard tiles do not come before the onboarding blocks'); }
+      const order = await page.evaluate(() => { const t = document.getElementById('pozornost-nadpis'), o = document.querySelector('#pripojit-claude, .ask-claude, .pruvodce'); return Boolean(t && (!o || t.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+      if (!order) { throw new Error('what needs attention does not come before the onboarding blocks'); }
       // U46: at 1024 px a table wrapper that scrolls sideways is a named, focusable region
       await page.setViewportSize({ width: 1024, height: 800 });
       for (const url of ['/admin.php?module=fleet&action=rollout', '/admin.php?module=fleet&action=inventory', '/admin.php?module=fleet&action=sites&show=all', '/admin.php?module=pages', '/admin.php?module=status']) {

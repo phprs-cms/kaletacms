@@ -42,6 +42,18 @@ final class Enquiries extends Module
         return (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
     }
 
+    /**
+     * The new enquiries of countNew() with the date of the one that has waited longest (4.2, the Dashboard).
+     *
+     * @return array{count: int, oldest: ?string}
+     */
+    public static function waiting(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null): array
+    {
+        $row = $db->one('SELECT COUNT(*) AS n, MIN(datum) AS oldest FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
+
+        return ['count' => (int) ($row['n'] ?? 0), 'oldest' => $row['oldest'] ?? null];
+    }
+
     /** visible() for the signed-in person (never a moved twin). */
     private function visibleHere(): string
     {

@@ -9,10 +9,6 @@ check('3.20 (C1) Pages::statusCondition: English tab values, kos kept, everythin
     $pages320::statusCondition('published'), $pages320::statusCondition('hidden'), $pages320::statusCondition('draft'), $pages320::statusCondition('kos'),
     $pages320::statusCondition(''), $pages320::statusCondition('koncept')],
     ['zobrazit = 1 AND smazano IS NULL', 'zobrazit = 0 AND smazano IS NULL', 'stavba_koncept IS NOT NULL AND smazano IS NULL', 'smazano IS NOT NULL', 'smazano IS NULL', 'smazano IS NULL']);
-check('[source-pin] 3.20 (C1): the dashboard tiles count by the same conditions and lead to the matching tab, not the bare list', [
-    substr_count($kernel320, "Modules\\Pages::STATUSES['published']), 'admin.php?module=pages&status=published'"),
-    substr_count($kernel320, "Modules\\Pages::STATUSES['draft']), 'admin.php?module=pages&status=draft'"),
-    preg_match("/'Published pages'[^\n]*'admin\.php\?module=pages'\]/", $kernel320)], [1, 1, 0]);
 check('3.20 (C11) Pages::listOrder: last edited first, pages without a date after them in the order from before; the trash by deletion', [
     $pages320::listOrder(false, 'titulek'), $pages320::listOrder(true, 'titulek')], ['zmeneno IS NULL, zmeneno DESC, jazyk, poradi, titulek', 'smazano DESC']);
 $edited320 = Kaleta\Core\Clock::edited(7);

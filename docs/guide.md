@@ -21,11 +21,12 @@ For whoever runs the site: from installation through the page builder to connect
 
 The admin is at `/admin.php`.
 
-**The Dashboard.** The first screen after signing in. At the top are **New page**, **Write a news item** and **View
-site**, then the warnings that need a person (addresses visitors did not find, for example), each with a button to fix it,
-and what waits for your review. **First steps** lead a new site through its set-up until every step is done – the office
-has its own list – and the boxes count what waits in each section. Below are the visits of the last 14 days, the latest
-enquiries and what was edited recently; each row opens its record.
+**The Dashboard.** The first screen after signing in. At the top are the usual reasons for a visit: **Change a
+text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**. **Needs your attention** is the one
+list of what waits for a person: problems first, then new enquiries – with how long the oldest has waited – and drafts to review,
+then reminders such as addresses visitors did not find. When nothing waits, one line says so, with the last backup, the version and the visits. Then come the latest enquiries,
+who wrote and what, and boxes only for sections where something waits; below them the visits of the last 14 days and what was
+edited recently. **First steps** lead a new site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
 media, enquiries, customers, deals, quotes, your tasks, job applications, internal files – together with sections,

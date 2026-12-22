@@ -38,12 +38,29 @@ final class RecordTitle
         $who = self::enquiryWho($row);
         $what = self::enquiryWhat($row);
         $title = $who !== '' && $what !== '' ? $who . ' – ' . $what : ($who !== '' ? $who : $what);
-        if ($title === '') {
-            $form = self::line((string) ($row['formular'] ?? ''));
-            $title = $form !== '' ? $form : t('Enquiry');
-        }
 
-        return self::cut($title, self::MAX);
+        return self::cut($title !== '' ? $title : self::enquiryForm($row), self::MAX);
+    }
+
+    /**
+     * An enquiry in two parts for a list that shows the message under the name (4.2, the dashboard): who wrote – without a
+     * person the topic, then the form's name – and the message itself, led by the product or service it is about.
+     *
+     * @param array<string, mixed> $row
+     * @return array{who: string, message: string} message is '' for an anonymised enquiry and one without a text
+     */
+    public static function enquiryParts(array $row): array
+    {
+        $who = self::enquiryWho($row);
+        $topic = self::enquiryTopic($row);
+        if (($row['anonymizovano'] ?? null) !== null) {
+            return ['who' => $topic !== '' ? $topic : self::enquiryForm($row), 'message' => ''];
+        }
+        $message = self::cut(self::enquiryMessage($row), 300);
+        $about = $who !== '' && self::ofItem($row) ? $topic : '';
+
+        return ['who' => $who !== '' ? $who : ($topic !== '' ? $topic : self::enquiryForm($row)),
+            'message' => $about !== '' && $message !== '' ? $about . ' – ' . $message : $about . $message];
     }
 
     /**
@@ -98,14 +115,7 @@ final class RecordTitle
      */
     public static function enquiryExcerpt(array $row): string
     {
-        if (($row['anonymizovano'] ?? null) !== null) {
-            return '';
-        }
-        // the name or company is never the message (a "Hartsteel Ltd" field reads like a short sentence)
-        $who = self::enquiryWho($row);
-        $fields = array_values(array_filter(self::fields($row), fn (mixed $f): bool => !is_array($f) || !is_scalar($f[1] ?? null)
-            || (self::line((string) $f[1]) !== $who && preg_match('/\p{L}{2}/u', (string) $f[1]) === 1))); // a phone number is no message
-        $message = self::line(EnquiryThread::message($fields, trim((string) ($row['email'] ?? ''))));
+        $message = self::enquiryMessage($row);
         if ($message === '') {
             return '';
         }
@@ -113,6 +123,33 @@ final class RecordTitle
         $first = implode(' ', array_slice($words, 0, self::WORDS));
 
         return self::cut($first, 100) . (count($words) > self::WORDS && mb_strlen($first) <= 100 ? '…' : '');
+    }
+
+    /** The customer's message on one line, '' when there is none or the enquiry is anonymised. */
+    private static function enquiryMessage(array $row): string
+    {
+        if (($row['anonymizovano'] ?? null) !== null) {
+            return '';
+        }
+        // the name or company is never the message (a "Hartsteel Ltd" field reads like a short sentence)
+        $who = self::enquiryWho($row);
+        $fields = array_values(array_filter(self::fields($row), fn (mixed $f): bool => !is_array($f) || !is_scalar($f[1] ?? null)
+            || (self::line((string) $f[1]) !== $who && preg_match('/\p{L}{2}/u', (string) $f[1]) === 1))); // a phone number is no message
+
+        return self::line(EnquiryThread::message($fields, trim((string) ($row['email'] ?? ''))));
+    }
+
+    /** Whether the topic is a collection item (a product, a service) – more telling than a page title. */
+    private static function ofItem(array $row): bool
+    {
+        return str_starts_with((string) ($row['zdroj'] ?? ''), 'kolekce:');
+    }
+
+    private static function enquiryForm(array $row): string
+    {
+        $form = self::line((string) ($row['formular'] ?? ''));
+
+        return $form !== '' ? $form : t('Enquiry');
     }
 
     /**
@@ -123,7 +160,7 @@ final class RecordTitle
     public static function enquiryWhat(array $row): string
     {
         $topic = self::line((string) ($row['tema'] ?? ''));
-        if ($topic !== '' && str_starts_with((string) ($row['zdroj'] ?? ''), 'kolekce:')) {
+        if ($topic !== '' && self::ofItem($row)) {
             return self::cut($topic, 100);
         }
         $excerpt = self::enquiryExcerpt($row);

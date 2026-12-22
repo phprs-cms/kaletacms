@@ -1318,18 +1318,58 @@ body.login {
 [data-seznam="pripnute"] li { counter-increment: poradi; }
 [data-seznam="pripnute"] li::before { content: counter(poradi); flex: none; width: 22px; text-align: center; font-weight: 600; color: var(--akcent); }
 
-/* ---------- dashboard: waiting for you (3.2, views/admin/pending_review.php) ---------- */
-.ceka-na-vas { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
-.ceka-na-vas h2 { margin: 0 0 6px; font-size: 16px; }
-.ceka-na-vas ul { margin: 0; padding: 0; list-style: none; }
-.ceka-na-vas li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--linka); }
-.ceka-na-vas li:first-child { border-top: 0; }
-.ceka-na-vas li > a { color: var(--text); font-weight: 600; text-decoration: none; }
-.ceka-na-vas li > a:hover { text-decoration: underline; }
-.ceka-na-vas li > a strong { display: inline-block; min-width: 2ch; margin-right: 4px; font-variant-numeric: tabular-nums; }
-.ceka-na-vas li > .smltxt { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 720px) {
-	.ceka-na-vas { padding: 14px; }
+/* ---------- dashboard: what needs attention, the latest enquiries, the tiles (4.2, views/admin/dashboard.php) ---------- */
+.pozornost { margin: 0 0 24px; padding: 16px 20px 8px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
+.pozornost h2, .prehled-poptavky h2 { margin: 0; font-size: 16px; }
+.pozornost ul, .prehled-poptavky ul { margin: 0; padding: 0; list-style: none; }
+.pozornost ul { margin-top: 6px; }
+.pozornost-radek { display: flex; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--linka); }
+.pozornost-radek:first-child { border-top: 0; }
+.pozornost-ikona { flex: none; width: 20px; }
+.pozornost-ikona .ikona { display: block; width: 20px; height: 20px; }
+.pozornost-text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.pozornost-text > a { color: var(--text); font-weight: 600; text-decoration: none; }
+.pozornost-text > a:hover { text-decoration: underline; }
+.pozornost-text strong { font-variant-numeric: tabular-nums; }
+.pozornost-text > .smltxt { margin-left: 8px; }
+/* a neutral row has its number where the others have their icon */
+.pozornost-neutral .pozornost-text { padding-left: 32px; }
+.pozornost-neutral .pozornost-text strong { display: inline-block; min-width: 28px; margin-left: -32px; padding-right: 4px; }
+.pozornost-error .pozornost-ikona, .pozornost-error .pozornost-text > a { color: var(--chyba); }
+.pozornost-warning .pozornost-ikona, .pozornost-warning .pozornost-text > a { color: var(--varovani-text); }
+.pozornost-klid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 24px; font-size: 14px; color: var(--text-slaby); }
+.pozornost-klid > .ikona { flex: none; width: 22px; height: 22px; color: var(--ok); }
+.pozornost-klid strong { font-size: 15px; font-weight: 600; color: var(--text); }
+.pozornost-klid strong ~ *::before { content: "·"; display: inline-block; margin-right: 10px; color: var(--text-slaby); }
+.prehled-poptavky { margin: 0 0 24px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); overflow: hidden; }
+.prehled-poptavky-hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 16px 20px 10px; }
+.prehled-poptavky-hlava a { font-size: 14px; }
+.prehled-poptavky li { border-top: 1px solid var(--linka); }
+.prehled-poptavky li > a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 20px; border-inline-start: 3px solid transparent; padding-inline-start: 17px; color: var(--text); text-decoration: none; }
+.prehled-poptavky li > a:hover { background: var(--podklad); }
+.prehled-poptavky li > a:focus-visible { outline-offset: -3px; }
+.prehled-poptavky .nova > a { border-inline-start-color: var(--akcent); }
+.prehled-poptavky .nova .prehled-poptavky-kdo { font-weight: 700; }
+.prehled-poptavky-kdo { min-width: 0; overflow-wrap: anywhere; }
+.prehled-poptavky time { margin-inline-start: auto; white-space: nowrap; }
+.prehled-poptavky-text { display: -webkit-box; flex: 0 0 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.prehled-upravene { margin-bottom: 24px; }
+.prehled-dlazdice { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 24px; }
+@media (max-width: 640px) {
+	.prehled-hlavicka .navigace-radek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+	.prehled-hlavicka .navigace-radek .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; white-space: normal; }
+	.pozornost { padding: 14px 14px 6px; }
+	.pozornost-radek { flex-wrap: wrap; }
+	.pozornost-ikona { align-self: flex-start; }
+	.pozornost-text { flex-basis: calc(100% - 32px); }
+	.pozornost-neutral .pozornost-text { flex-basis: 100%; }
+	.pozornost-text > .smltxt { display: block; margin-left: 0; }
+	.pozornost-radek form { margin-left: 32px; }
+	.prehled-poptavky-hlava { padding: 14px 14px 8px; }
+	.prehled-poptavky li > a { padding-inline: 11px 14px; }
+	.prehled-dlazdice { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.prehled-dlazdice .dlazdice-polozka { padding: 10px; overflow-wrap: anywhere; hyphens: auto; }
+	.pruvodce-kroky a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } /* German names of steps are wider than half a phone */
 }
 
 /* ---------- dashboard: traffic chart ---------- */

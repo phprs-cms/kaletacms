@@ -529,38 +529,38 @@ final class Kernel
         $aliasedScope = ' AND c.smazano IS NULL' . $this->app->auth()->articleScope('c.');  // for queries with the alias c
 
         $modules = $this->modules();
-        $warnings = [];
-        if (isset($modules['redirects'])) {
+        $admin = $this->app->auth()->isAdmin();
+        $stats = Extensions::isEnabled($this->app->settings(), 'statistika') && isset($modules['stats']);
+        // traffic for 14 days (own measurement without cookies)
+        $traffic = $stats ? $db->all('SELECT den, navstevy, zobrazeni FROM {stat_dny} WHERE den > ? ORDER BY den', [\Kaleta\Core\Clock::day('-14 days')]) : [];
+        // what needs a person, in one list (4.2, Core\Attention orders and words it)
+        $facts = [
+            // drafts and proposals that wait for a person (3.2) – only what this person may open
+            'pending' => \Kaleta\Core\PendingReview::all($this->app, $modules),
             // only addresses that still end in 404 and nobody ignored (Core\NotFound cleans the rest up)
-            $missing = count(\Kaleta\Core\NotFound::pending($this->app));
-            if ($missing > 0) {
-                $warnings[] = [t('Addresses on your site that repeatedly ended with “page not found” this week: %d. Visitors came from an old link or a typo – send each one to the right page with a redirect, or ignore it.', $missing),
-                    $this->app->url('admin.php?module=redirects#nenalezeno'), t('Review the addresses'), $this->app->url('admin.php?module=redirects&action=ignore_all')];
-            }
+            'not_found' => isset($modules['redirects']) ? count(\Kaleta\Core\NotFound::pending($this->app)) : 0,
+            'visits' => $stats ? array_sum(array_map(intval(...), array_column($traffic, 'navstevy'))) : null,
+        ];
+        if (isset($modules['enquiries'])) {
+            ['count' => $facts['enquiries'], 'oldest' => $facts['oldest']] = Modules\Enquiries::waiting($db, $this->app->settings()); // spam left out, as in the list (N315-10)
         }
-        if ($this->app->auth()->isAdmin() && ($instructions = \Kaleta\Core\ClaudeInstructions::notice($this->app->settings())) !== null) {
-            // 3.15 (N44): every connection gets the instructions – a change by anyone (a Claude connection too) is checked by a person
-            $warnings[] = [t('The instructions for Claude changed – check them.') . ' ' . \Kaleta\Core\ClaudeInstructions::who($instructions),
-                $this->app->url('admin.php?module=claude_settings#zmena-pokynu'), t('Open Claude settings'), $this->app->url('admin.php?module=claude_settings&action=instructions_seen'), t('Dismiss')];
-        }
-        if ($this->app->auth()->isAdmin() && \Kaleta\Core\Updater::restoreFailed() !== null) {
-            // 4.0.12: a rollback that keeps visitors on the maintenance page (a killed one too) is said first, where the owner lands
-            array_unshift($warnings, [t('An earlier update could not put every file back, so visitors see the maintenance page. An update that installs completely clears it; a failed one leaves it as it is.'),
-                $this->app->url('admin.php?module=settings&tab=backups')]);
-        }
-        if ($this->app->auth()->isAdmin()) {
-            // 3.15: security fixes land only in the newest release (no support window for older ones) – a site that has not
-            // updated for BEHIND_DAYS is reminded here, quietly, until it does; no e-mail
-            $update = (new \Kaleta\Core\Updater($this->app->settings()))->state(); // remembered by the check above
+        if ($admin) {
+            $instructions = \Kaleta\Core\ClaudeInstructions::notice($this->app->settings());
+            $update = (new \Kaleta\Core\Updater($this->app->settings()))->state(); // remembered by the check before this page
             $behind = \Kaleta\Core\Updater::behindDays($update);
-            if ($behind !== null && $behind >= \Kaleta\Core\Updater::BEHIND_DAYS && empty($update['nova']['bezpecnostni'])) {
-                $warnings[] = [t('Version %s has been available for %d days and this site still runs %s. Security fixes come out only in the newest release, so keep the site up to date.', (string) $update['nova']['verze'], $behind, KALETA_VERSION),
-                    $this->app->url('admin.php?module=settings&tab=backups'), t('Update')];
-            }
-            $backup = \Kaleta\Core\Backup::listLocal()[0]['cas'] ?? 0; // 3.31.1: an uploaded copy (….enc) does not hide a missing backup
-            if (time() - $backup > 8 * 86400) {
-                $warnings[] = [$backup === 0 ? t('The site has no database backup yet.') : t('The last database backup is from %s.', format_date(date('Y-m-d H:i:s', $backup))), $this->app->url('admin.php?module=settings&tab=backups')];
-            }
+            $security = !empty($update['nova']['bezpecnostni']);
+            $facts += [
+                'restore_failed' => \Kaleta\Core\Updater::restoreFailed() !== null,
+                'health' => self::health($this->app),
+                'instructions' => $instructions !== null ? \Kaleta\Core\ClaudeInstructions::who($instructions) : null,
+                // 3.15: security fixes land only in the newest release (no support window for older ones) – a site that has not
+                // updated for BEHIND_DAYS is reminded here, quietly, until it does; no e-mail
+                'update' => $behind !== null && $behind >= \Kaleta\Core\Updater::BEHIND_DAYS && !$security ? ['version' => (string) $update['nova']['verze'], 'days' => $behind] : null,
+                'security_update' => $security,
+                'up_to_date' => $update['nastaveno'] && $update['chyba'] === null && $update['overeno'] > 0 && $update['nova'] === null
+                    && $update['vyzaduje_php'] === null && $update['vyzaduje_rozsireni'] === null && \Kaleta\Core\Updater::staleDays($update) === null,
+                'backup' => (int) (\Kaleta\Core\Backup::listLocal()[0]['cas'] ?? 0), // 3.31.1: an uploaded copy (….enc) does not hide a missing backup
+            ];
         }
         // recently edited content: pages, news and collection items together; a page with a build opens in the builder (4.0.1)
         $edited = [];
@@ -612,38 +612,47 @@ final class Kernel
         return $data + [
             'ask' => $ask,
             'connect' => $connect,
-            // "Waiting for you" (3.2): drafts and proposals that wait for a person – only what this person may open
-            'pending' => \Kaleta\Core\PendingReview::all($this->app, $modules),
+            'attention' => \Kaleta\Core\Attention::of($facts, time()),
             'firstSteps' => $this->firstSteps(),
             'officeSteps' => $this->officeSteps($modules), // 3.45 (CPO 6)
-            'warnings' => $warnings,
-            // traffic for 14 days (own measurement without cookies)
-            'traffic' => Extensions::isEnabled($this->app->settings(), 'statistika') && isset($modules['stats'])
-                ? $db->all('SELECT den, navstevy, zobrazeni FROM {stat_dny} WHERE den > ? ORDER BY den', [\Kaleta\Core\Clock::day('-14 days')]) : [],
+            'traffic' => $traffic,
+            'newEnquiries' => $facts['enquiries'] ?? 0,
             // 3.29.1: the first day of browser-confirmed counting when older numbers exist – the chart marks it (views/admin/dashboard.php)
-            'confirmedSince' => Extensions::isEnabled($this->app->settings(), 'statistika') && isset($modules['stats']) ? \Kaleta\Front\Stats::confirmedSince($this->app->settings(), $db) : null,
+            'confirmedSince' => $stats ? \Kaleta\Front\Stats::confirmedSince($this->app->settings(), $db) : null,
+            // 4.2: only what waits for a person gets a tile – never a zero, and nothing the list above says already
             'counts' => array_filter([
                 // 3.24: what waits for me (Core\MyWork) – administrators keep the Dashboard first, the tile leads them to My work
-                // – without the enquiries assigned to me, which the tile "Assigned to me" counts already, and the new ones nobody
-                // handles, which "New enquiries" counts (no two tiles for the same rows, N324-3), and (4.0.6) the booking
-                // requests, which have the tile below
+                // – without the enquiries assigned to me, which the tile "Assigned to me" counts already, the new ones nobody
+                // handles, which the list above counts (never twice, N324-3), and (4.0.6) the booking requests, which have the tile below
                 'My work' => isset($modules['my_work']) && ($mine = \Kaleta\Core\MyWork::count($this->app, $modules, $this->app->auth()->id(), ['assigned', 'unassigned', 'bookings'])) > 0 ? [$mine, 'admin.php?module=my_work'] : null,
                 // 4.0.6: only when some wait – the number of the menu badge, and the list the Bookings screen itself links to
                 'Booking requests waiting' => isset($modules['bookings']) && ($requests = \Kaleta\Core\Booking::waitingCount($db)) > 0 ? [$requests, 'admin.php?module=bookings&status=pending&view=vse'] : null,
                 // drafts of news authors wait for an editor – the tile only when there are some
                 'News from authors awaiting publication' => isset($modules['news']) && ($pending = Modules\News::countAwaitingPublication($this->app)) > 0 ? [$pending, 'admin.php?module=news&status=ke_vydani'] : null,
-                'New enquiries' => isset($modules['enquiries']) ? [Modules\Enquiries::countNew($db, $this->app->settings()), 'admin.php?module=enquiries'] : null, // spam left out, as in the list (N315-10)
                 // 3.24: the open enquiries someone handed to me (or I took) – the Mine tab of Enquiries lists them
-                'Assigned to me' => isset($modules['enquiries']) ? [Modules\Enquiries::countAssigned($db, $this->app->auth()->id()), 'admin.php?module=enquiries&status=moje'] : null,
-                // 3.20 (C1): each tile leads to the tab of the Pages list that counts by the same condition (Modules\Pages::STATUSES)
-                'Published pages' => isset($modules['pages']) ? [(int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE ' . Modules\Pages::STATUSES['published']), 'admin.php?module=pages&status=published'] : null,
-                'Pages with unpublished changes' => isset($modules['pages']) ? [(int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE ' . Modules\Pages::STATUSES['draft']), 'admin.php?module=pages&status=draft'] : null,
-                'Published news' => isset($modules['news']) ? [(int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 1 AND datum <= ?{$scope}", [\Kaleta\Core\Clock::now()]), 'admin.php?module=news&status=vydane'] : null,
-                'News drafts' => isset($modules['news']) ? [(int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 0{$scope}"), 'admin.php?module=news&status=koncepty'] : null,
+                'Assigned to me' => isset($modules['enquiries']) && ($assigned = Modules\Enquiries::countAssigned($db, $this->app->auth()->id())) > 0 ? [$assigned, 'admin.php?module=enquiries&status=moje'] : null,
+                'News drafts' => isset($modules['news']) && !in_array('news_drafts', array_column($facts['pending'], 'kind'), true) && ($drafts = (int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 0{$scope}")) > 0 ? [$drafts, 'admin.php?module=news&status=koncepty'] : null,
             ]),
             'enquiries' => isset($modules['enquiries']) ? $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryVisibility::NOT_SPAM . ' AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])) . ' ORDER BY idp DESC LIMIT 5') /* 3.32 review: spam stays out, as in the enquiry list */ : [],
             'edited' => array_slice($edited, 0, 8),
         ];
+    }
+
+    /**
+     * The checks of System status for the dashboard (4.2) – without the walk through media/. A check that fails is logged
+     * and leaves the dashboard without the row, never without the page.
+     *
+     * @return list<array{skupina: string, nazev: string, stav: string, info: string}>
+     */
+    private static function health(App $app): array
+    {
+        try {
+            return \Kaleta\Core\Health::checks($app, sizes: false);
+        } catch (\Throwable $e) {
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+
+            return [];
+        }
     }
 
     /**

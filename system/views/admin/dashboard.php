@@ -1,27 +1,32 @@
 <?php
 /**
- * The admin start screen.
- * Site overview: first steps, warnings, counts, traffic, new enquiries and recently edited content.
+ * The admin start screen, made for a short visit once a week (4.2): what needs a person, who wrote, what waits in the
+ * sections – then the visits, the recently edited content and the blocks for setting the site up.
  *
  * @var Kaleta\Core\App $app
  * @var array<string, class-string<Kaleta\Admin\Module>> $modules
- * @var array<string, array{0: int, 1: string}> $counts  label => [count, url]
- * @var list<array{0: string, 1: string, 2?: string, 3?: string, 4?: string}> $warnings  [text, url, link text, action that dismisses it, its button]
- * @var list<array<string, mixed>> $enquiries
+ * @var array<string, array{0: int, 1: string}> $counts  label => [count, url], only what waits (never 0)
+ * @var array{rows: list<array<string, mixed>>, calm: list<string>, recommendations: int} $attention what needs a person (Core\Attention)
+ * @var list<array<string, mixed>> $enquiries the latest five
+ * @var int $newEnquiries how many are new
  * @var list<array{druh: string, titulek: string, kdy: string, url: string, stav: string}> $edited
  * @var array<string, mixed>|null $ask "Ask Claude" (3.1), null without the Requests section or the Claude connection
  * @var array{url: string, admin: bool}|null $connect "Connect Claude" (3.5) until a Claude connection has ever called the site
- * @var list<array{kind: string, label: string, count: int, url: string, examples: list<string>}> $pending "Waiting for you" (3.2, Core\PendingReview)
  * @var list<array{nazev: string, popis: string, url: string, hotovo: bool}> $firstSteps the website's first steps (Admin\Kernel::firstSteps)
  * @var list<array{nazev: string, popis: string, url: string, hotovo: bool}> $officeSteps 3.45 (CPO 6): the office's first steps (Admin\Kernel::officeSteps)
  * @var string|null $confirmedSince the first day of browser-confirmed counting when older numbers exist (3.29.1, Front\Stats::confirmedSince)
  */
+$icon = require __DIR__ . '/icons.php';
+$stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', 'neutral' => 'pozornost-neutral'];
 ?>
 <div class="prehled-hlavicka">
 	<h1><?= e(t('Dashboard')) ?></h1>
 	<p class="navigace-radek">
-<?php if (isset($modules['pages'])): ?>
-		<a class="tl" href="<?= e($app->url('admin.php?module=pages&action=new')) ?>"><?= e(t('New page')) ?></a>
+<?php if (isset($modules['pages'])): // 4.2: what a visit is for – a new page starts in Pages ?>
+		<a class="navigace" href="<?= e($app->url('admin.php?module=pages')) ?>"><?= e(t('Change a text on a page')) ?></a>
+<?php endif ?>
+<?php if (isset($modules['business'])): ?>
+		<a class="navigace" href="<?= e($app->url('admin.php?module=business#opening-hours')) ?>"><?= e(t('Opening hours and closed days')) ?></a>
 <?php endif ?>
 <?php if (isset($modules['news'])): ?>
 		<a class="navigace" href="<?= e($app->url('admin.php?module=news&action=new')) ?>"><?= e(t('Write a news item')) ?></a>
@@ -30,37 +35,62 @@
 		<?= $app->view->render('admin/guide_link', ['url' => Kaleta\Admin\Guide::forScreen('', '', '', Kaleta\Core\Language::code())]) ?>
 	</p>
 </div>
-<?php foreach ($warnings as $w): [$text, $url] = $w; ?>
-<div class="hlaska hlaska-varovani hlaska-akce"><p><?= e($text) ?></p>
-	<p class="navigace-radek"><a class="navigace" href="<?= e($url) ?>"><?= e($w[2] ?? t('Fix')) ?></a><?php if (isset($w[3])): ?>
-		<form class="vradku" method="post" action="<?= e($w[3]) ?>"><?= $app->session->csrfField() ?><input type="hidden" name="zpet" value="prehled"><button class="navigace" type="submit"><?= e($w[4] ?? t('Ignore all')) ?></button></form><?php endif ?></p>
-</div>
-<?php endforeach ?>
-<?php // 3.32 (U37): the site's numbers first – Waiting for you and the tiles – then the onboarding blocks, which fold away once done ?>
-<?php if ($pending !== []): ?>
-<?= $app->view->render('admin/pending_review', ['app' => $app, 'pending' => $pending]) ?>
+<?php if ($attention['rows'] !== []): ?>
+<section class="pozornost" aria-labelledby="pozornost-nadpis">
+	<h2 id="pozornost-nadpis"><?= e(t('Needs your attention')) ?></h2>
+	<ul>
+<?php foreach ($attention['rows'] as $r): ?>
+		<li class="pozornost-radek <?= $stateClass[$r['state']] ?>" data-kind="<?= e($r['kind']) ?>"<?= isset($r['title']) ? ' title="' . e($r['title']) . '"' : '' ?>>
+			<?php if ($r['state'] !== 'neutral'): ?><span class="pozornost-ikona"><?= $icon('stav-' . $r['state']) ?><span class="navod-skryte"><?= e($r['state'] === 'error' ? t('Problem') : t('Warning')) ?>:</span></span><?php endif ?>
+
+			<p class="pozornost-text"><a href="<?= e($app->url($r['url'])) ?>"><?php if (isset($r['count'])): ?><strong><?= format_count($r['count']) ?></strong> <?php endif ?><?= e($r['text']) ?></a><?php if (($r['details'] ?? '') !== ''): ?>
+
+				<span class="smltxt"><?= e($r['details']) ?></span><?php endif ?></p>
+<?php if (isset($r['action'])): ?>
+			<form method="post" action="<?= e($app->url($r['action'])) ?>"><?= $app->session->csrfField() ?><input type="hidden" name="zpet" value="prehled"><button class="navigace" type="submit"><?= e($r['action_label']) ?></button></form>
 <?php endif ?>
-<div class="dlazdice">
+		</li>
+<?php endforeach ?>
+	</ul>
+</section>
+<?php elseif ($attention['calm'] !== []): $calm = $attention['calm']; ?>
+<section aria-labelledby="pozornost-nadpis">
+	<h2 class="navod-skryte" id="pozornost-nadpis"><?= e(t('Needs your attention')) ?></h2>
+	<p class="pozornost-klid"><?= $icon('stav-ok') ?><strong><?= e(array_shift($calm)) ?></strong><?php foreach ($calm as $part): ?> <span><?= e($part) ?></span><?php endforeach ?><?php if ($attention['recommendations'] > 0): ?> <a href="<?= e($app->url('admin.php?module=status')) ?>"><?= e(t('Recommendations in System status: %d', $attention['recommendations'])) ?></a><?php endif ?></p>
+</section>
+<?php endif ?>
+<?php // a site nobody has written to yet leads with its set-up ?>
+<?php if (!empty($firstSteps) && $enquiries === []): ?>
+<?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps'), 'steps' => $firstSteps, 'list' => '']) ?>
+<?php endif ?>
+<?php if ($enquiries !== []): ?>
+<section class="prehled-poptavky" aria-labelledby="prehled-poptavky-nadpis">
+	<div class="prehled-poptavky-hlava"><h2 id="prehled-poptavky-nadpis"><?= e(t('Latest enquiries')) ?></h2>
+		<a href="<?= e($app->url('admin.php?module=enquiries')) ?>"><?= e(t('All enquiries')) ?><?= $newEnquiries > 0 ? ' (' . e(t('%d new', $newEnquiries)) . ')' : '' ?></a></div>
+	<ul>
+<?php foreach ($enquiries as $p):
+    ['who' => $who, 'message' => $message] = Kaleta\Core\RecordTitle::enquiryParts($p);
+    $new = (int) $p['stav'] === 0;
+?>
+		<li<?= $new ? ' class="nova"' : '' ?>><a href="<?= e($app->url('admin.php?module=enquiries&action=detail&id=' . (int) $p['idp'])) ?>">
+			<span class="prehled-poptavky-kdo"><?= bdi($who) ?></span>
+			<span class="<?= $new ? 'stitek stitek-koncept' : 'smltxt' ?>"><?= e(t(Kaleta\Admin\Modules\Enquiries::STATUSES[(int) $p['stav']] ?? 'read')) ?></span>
+			<time class="smltxt" datetime="<?= e(str_replace(' ', 'T', (string) $p['datum'])) ?>"><?= e(format_date($p['datum'], true)) ?></time>
+			<span class="smltxt prehled-poptavky-text"><?= $message !== '' ? bdi($message) : '—' ?></span>
+		</a></li>
+<?php endforeach ?>
+	</ul>
+</section>
+<?php endif ?>
+<?php if ($counts !== []): ?>
+<div class="dlazdice prehled-dlazdice">
 <?php foreach ($counts as $description => [$count, $url]): ?>
 	<a class="dlazdice-polozka" href="<?= e($app->url($url)) ?>"><strong><?= format_count($count) ?></strong><span><?= e(t($description)) ?></span></a>
 <?php endforeach ?>
 </div>
+<?php endif ?>
 <?php // 4.0.5: from here on two blocks side by side on a large monitor (.dvojice, image/admin.css) ?>
 <div class="dvojice">
-<?php if ($connect !== null): // until Claude is connected: Connect Claude, then First steps, Ask Claude below (3.5) ?>
-<?= $app->view->render('admin/claude_connect', ['app' => $app, 'connect' => $connect]) ?>
-<?php elseif ($ask !== null): ?>
-<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
-<?php endif ?>
-<?php if (!empty($firstSteps)): ?>
-<?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps'), 'steps' => $firstSteps, 'list' => '']) ?>
-<?php endif ?>
-<?php if (!empty($officeSteps)): // 3.45 (CPO 6): the office's first steps, once the first enquiry has arrived ?>
-<?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps for the office'), 'steps' => $officeSteps, 'list' => 'office']) ?>
-<?php endif ?>
-<?php if ($connect !== null && $ask !== null): ?>
-<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
-<?php endif ?>
 <?php if (count($traffic) >= 2):
     // bar chart in plain SVG: one bar per day, height by visits
     $days = [];
@@ -88,30 +118,8 @@
 	<p class="smltxt"><a href="<?= e($app->url('admin.php?module=stats')) ?>"><?= e(t('Full statistics')) ?></a></p>
 </section>
 <?php endif ?>
-<?php if ($enquiries !== []): ?>
-<section>
-<h2><?= e(t('Latest enquiries')) ?></h2>
-<div class="tab-obal">
-<table class="vypis">
-<thead><tr><th scope="col"><?= e(t('Enquiry')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col"><?= e(t('Email')) ?></th><th scope="col"><?= e(t('Received')) ?></th></tr></thead>
-<tbody>
-<?php foreach ($enquiries as $p): ?>
-<tr<?= (int) $p['stav'] === 0 ? '' : ' class="nevydany"' ?>>
-	<?php // 3.20 (C22): the status in its own cell – a screen reader no longer reads "Enquiry new" as the form name ?>
-	<?php // 3.32 (U27): who and what (Core\RecordTitle::enquiry), the form under it ?>
-	<td><a href="<?= e($app->url('admin.php?module=enquiries&action=detail&id=' . (int) $p['idp'])) ?>"><?= bdi(Kaleta\Core\RecordTitle::enquiry($p)) ?></a><?= $p['formular'] !== '' ? '<br><span class="smltxt">' . bdi((string) $p['formular']) . '</span>' : '' ?></td>
-	<td><?= (int) $p['stav'] === 0 ? '<span class="stitek stitek-koncept">' . e(t('new')) . '</span>' : '' ?></td>
-	<td><?= e($p['email']) ?></td>
-	<td class="cislo"><?= e(format_date($p['datum'], true)) ?></td>
-</tr>
-<?php endforeach ?>
-</tbody>
-</table>
-</div>
-</section>
-<?php endif ?>
 <?php if ($edited !== []): ?>
-<section>
+<section class="prehled-upravene">
 <h2><?= e(t('Recently edited')) ?></h2>
 <div class="tab-obal">
 <table class="vypis">
@@ -128,5 +136,19 @@
 </table>
 </div>
 </section>
+<?php endif ?>
+<?php if ($connect !== null): // until Claude is connected: Connect Claude, then First steps, Ask Claude below (3.5) ?>
+<?= $app->view->render('admin/claude_connect', ['app' => $app, 'connect' => $connect]) ?>
+<?php elseif ($ask !== null): ?>
+<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
+<?php endif ?>
+<?php if (!empty($firstSteps) && $enquiries !== []): ?>
+<?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps'), 'steps' => $firstSteps, 'list' => '']) ?>
+<?php endif ?>
+<?php if (!empty($officeSteps)): // 3.45 (CPO 6): the office's first steps, once the first enquiry has arrived ?>
+<?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps for the office'), 'steps' => $officeSteps, 'list' => 'office']) ?>
+<?php endif ?>
+<?php if ($connect !== null && $ask !== null): ?>
+<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
 <?php endif ?>
 </div>

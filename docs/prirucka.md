@@ -19,11 +19,12 @@ Návod pro toho, kdo web spravuje: od instalace přes builder stránek až po na
 
 Administrace je na adrese `/admin.php`.
 
-**Přehled.** První obrazovka po přihlášení. Nahoře jsou **Nová stránka**, **Napsat novinku** a **Zobrazit web**, pod nimi
-upozornění, která potřebují člověka (třeba adresy, které návštěvníci nenašli), každé s tlačítkem k nápravě, a co čeká na
-vaši kontrolu. **První kroky** provedou nový web nastavením, dokud není hotový každý krok – kancelář má vlastní seznam –
-a dlaždice počítají, co v které sekci čeká. Dole jsou návštěvy za posledních 14 dní, poslední poptávky a co se naposledy
-upravovalo; každý řádek otevře svůj záznam.
+**Přehled.** První obrazovka po přihlášení. Nahoře je to, kvůli čemu se nejčastěji přichází: **Změnit text na stránce**,
+**Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Vyžaduje vaši pozornost** je jediný seznam toho, co
+čeká na člověka: nejdřív problémy, pak nové poptávky (i s tím, jak dlouho čeká nejstarší) a koncepty ke kontrole, nakonec
+připomínky, třeba adresy, které návštěvníci nenašli. Když nic nečeká, řekne to jeden řádek s poslední zálohou, verzí a návštěvností. Následují poslední
+poptávky – kdo píše a co – a dlaždice jen u sekcí, kde něco čeká; pod nimi návštěvy za posledních 14 dní a co se naposledy
+upravovalo. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
