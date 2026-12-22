@@ -68,10 +68,10 @@ export default async (t) => {
           await p2.emulateMedia({ colorScheme: scheme });
           await p2.goto(BASE + url, { waitUntil: 'networkidle' });
           const seen = await p2.evaluate(() => ({ wide: document.documentElement.scrollWidth - window.innerWidth,
-            // a name or an address on more lines makes its card taller – the limit is for one line of each
-            tall: [...document.querySelectorAll('table.vypis-strucny tbody tr')].filter((r) => r.querySelector('.vypis-nazev').offsetHeight < 30 && (r.querySelector('.vypis-adresa, .vypis-tema')?.offsetHeight ?? 0) < 30 && r.offsetHeight > 120).length,
+            // a name, an address or a date on more lines makes its card taller – the limit is for one line of each
+            tall: [...document.querySelectorAll('table.vypis-strucny tbody tr')].filter((r) => r.querySelector('.vypis-nazev').offsetHeight < 30 && [...r.querySelectorAll('.vypis-adresa, .vypis-tema, .vypis-kdy')].every((c) => c.offsetHeight < 30) && r.offsetHeight > 120).map((r) => `${r.innerText.replace(/\s+/g, ' ').slice(0, 90)} ${r.offsetHeight} px`),
             builders: [...document.querySelectorAll('.vypis-strucny a[href*="action=builder"]')].filter((a) => a.offsetHeight).length }));
-          if (seen.wide > 0 || seen.tall || seen.builders) { throw new Error(`${name} (${scheme}): ${JSON.stringify(seen)}`); }
+          if (seen.wide > 0 || seen.tall.length || seen.builders) { throw new Error(`${name} (${scheme}): ${JSON.stringify(seen)}`); }
           await p2.locator('.radek-vice').first().click();
           const found = await axeViolations(p2, `${name} ${scheme} phone, menu open`);
           if (found.length) { throw new Error(found.join('; ')); }
