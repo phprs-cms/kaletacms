@@ -174,7 +174,7 @@ export default async (t) => {
       });
     });
 
-    await step('4.1.7 Pop-up window: Tab and Shift+Tab stay inside it, Escape closes it and returns the focus; a panel lets Tab go on', async () => {
+    await step('4.1.7 Pop-up window: Tab and Shift+Tab stay inside it, Escape closes it and returns the focus – never from where the visitor has gone meanwhile; a panel lets Tab go on', async () => {
       php(`$content = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [Kaleta\\Builder\\Build::fresh("nadpis", ["text" => "Window 7030"]), Kaleta\\Builder\\Build::fresh("text", ["html" => "<p><a href=\\"/contact\\">First link</a> <a href=\\"/news\\">Last link</a></p>"])])]])[0];
         $db->insert("popupy", ["nazev" => "Window 7030", "adresa" => "b7030", "typ" => "okno", "spoustec" => "odkaz", "pravidla" => json_encode(Kaleta\\Builder\\Popups::defaultRules()), "cetnost" => "vzdy", "aktivni" => 1, "stavba" => Kaleta\\Builder\\Build::toJson($content)]);
         $build = Kaleta\\Builder\\Build::sanitize(["v" => 1, "deti" => [Kaleta\\Builder\\Build::fresh("sekce", [], [Kaleta\\Builder\\Build::fresh("text", ["html" => "<p><a href=\\"#popup-b7030\\">Open the window</a> <a href=\\"/news\\">Behind it</a></p>"])])]])[0];
@@ -191,6 +191,21 @@ export default async (t) => {
         await p.keyboard.press('Escape');
         must(await p.locator('#popup-b7030').isHidden() && await at(p) === 'Open the window', `after Escape the focus is at ${await at(p)}`);
         must(await walk(p, 'Tab', 1) === 'Behind it', 'Tab does not go on after the window was closed');
+        // 4.2: the browser reports the closing ("toggle") a moment later. A key can never be pressed reliably inside that moment, so
+        // the page moves the focus itself: closed and gone on in one task, then the late event – whoever has moved on is not pulled back
+        const late = (goOn) => p.evaluate(async (move) => {
+          const modal = document.querySelector('#popup-b7030'), link = [...document.querySelectorAll('a')].find((a) => a.textContent === 'Open the window');
+          link.focus(); link.click();
+          const closed = new Promise((done) => modal.addEventListener('toggle', (e) => { if (e.newState === 'closed') { setTimeout(done); } }));
+          await new Promise((done) => setTimeout(done, 100)); // the event of the opening is behind us
+          modal.hidePopover();
+          if (move) { link.nextElementSibling.focus(); } else { document.activeElement.blur(); }
+          await closed;
+        }, goOn);
+        await late(true);
+        must(await at(p) === 'Behind it', `the late event of the closed window takes the focus back to ${await at(p)}`);
+        await late(false);
+        must(await at(p) === 'Open the window', `a focus lost with the window does not return, it is at ${await at(p)}`);
       });
       php('$db->update("popupy", ["typ" => "panel"], ["adresa" => "b7030"]);');
       await visitor('b7021-window', async (p) => {

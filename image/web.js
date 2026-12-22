@@ -303,6 +303,9 @@
 			if (e.newState !== 'closed') { return; }
 			modal.removeEventListener('toggle', revert);
 			modal.removeEventListener('keydown', keepTab);
+			// "toggle" comes a moment after the closing: whoever has pressed Tab meanwhile (or clicked elsewhere) is not pulled back
+			var at = document.activeElement;
+			if (at && at !== document.body && !modal.contains(at)) { return; }
 			if (fromUrl && fromUrl.focus && document.contains(fromUrl)) { fromUrl.focus(); }
 		});
 	};
