@@ -24,6 +24,9 @@ sq "DELETE FROM ka_stranky WHERE seo_link = 's7330-page'" > /dev/null
 check "4.3.0 site part templates: the cards with miniatures" 200 "/admin.php?module=parts&action=templates&type=paticka&language=" 'current?template=paticka'
 expect "4.3.0 site part templates: Current first, without a button; every template has its own form" \
   "$(grep -c '<iframe' "$WORK/response")|$(grep -o '<iframe src="[^"]*"' "$WORK/response" | head -1 | grep -c '/current?')|$(grep -c 'name="sablona"' "$WORK/response")" "5|1|4"
+# English is on for the rest of this section, whatever the sections before left (the language list is restored at its end)
+S7330_FEATURES=$(setting_plain extensions); S7330_KEPT=$(sq "SELECT CONCAT(promenna, '=', hodnota) FROM ka_nastaveni WHERE promenna IN ('home_page', 'additional_languages')")
+features +jazyky; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '0'), ('additional_languages', 'en')" > /dev/null
 # a language version: the miniature in its language, whatever ending the addresses of the site have
 S7330_SLASH=$(setting_plain url_slash); sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('url_slash', 'html')" > /dev/null
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=parts&action=templates&type=paticka&language=en"
@@ -41,8 +44,6 @@ s7330_as() { # s7330_as <section>: the codes of a layout and of a part template 
 }
 expect "4.3.0 miniatures: the layouts for Pages, the parts for the Appearance area" "$(s7330_as pages)|$(s7330_as appearance_area)" "200 404|404 200"
 # the languages of the site belong to the picture of its header
-S7330_FEATURES=$(setting_plain extensions); S7330_KEPT=$(sq "SELECT CONCAT(promenna, '=', hodnota) FROM ka_nastaveni WHERE promenna IN ('home_page', 'additional_languages')")
-features +jazyky; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '0'), ('additional_languages', 'en')" > /dev/null
 expect "4.3.0 miniatures: a header shows the language switcher of the site" "$(curl -s -b "$JAR" "$B/_sekce/klasicka?template=hlavicka" | grep -c 'hreflang="en"')" "1"
 sq "DELETE FROM ka_nastaveni WHERE promenna IN ('home_page', 'additional_languages')" > /dev/null; features --exact "$S7330_FEATURES"
 printf '%s\n' "$S7330_KEPT" | while IFS='=' read -r S7330_K S7330_V; do [ -z "$S7330_K" ] || sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('$S7330_K', '$S7330_V')" > /dev/null; done
