@@ -80,6 +80,15 @@ final class RedirectRules
     }
 
     /**
+     * The path of an address, without the site, the query and the fragment. Not parse_url(): on macOS and BSD it replaces a part
+     * of every č, ř, ö and of Cyrillic or Chinese letters with "_" (4.2.0).
+     */
+    public static function pathOf(string $address): string
+    {
+        return (string) preg_replace(['~^(?:https?:)?//[^/?#]*~i', '/[?#].*$/s'], '', trim($address));
+    }
+
+    /**
      * The old address as the table keeps it: a path without the slashes around it, percent-decoded (Request::path() is
      * decoded too), from a full URL only its path; "/?p=123" stays "?p=123" (parameterAddress()). An encoded
      * asterisk stays encoded, so it never becomes a wildcard.
@@ -91,11 +100,8 @@ final class RedirectRules
             return $parameter;
         }
         if (preg_match('#^https?://#i', $from)) {
-            $parts = parse_url($from);
-            if ($parts === false) {
-                return '';
-            }
-            $from = ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
+            $query = (string) (preg_match('/^[^?#]*(\?[^#]*)/s', $from, $m) === 1 ? $m[1] : '');
+            $from = (self::pathOf($from) ?: '/') . $query;
         }
         $decoded = rawurldecode(str_ireplace('%2A', '%252A', $from));
         if (mb_check_encoding($decoded, 'UTF-8') && !preg_match('/[\x00-\x1f\x7f]/', $decoded)) {

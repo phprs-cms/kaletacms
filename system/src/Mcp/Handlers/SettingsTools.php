@@ -238,7 +238,7 @@ trait SettingsTools
         if ($name === 'uloz_presmerovani') {
             $adminOnly();
             $parameter = \Kaleta\Core\RedirectRules::parameterAddress((string) ($a['z'] ?? '')); // 4.1.4: ?p=12, ?page_id=12, ?lang=en
-            $z = $parameter ?? trim((string) parse_url((string) ($a['z'] ?? ''), PHP_URL_PATH), '/ ');
+            $z = $parameter ?? trim(\Kaleta\Core\RedirectRules::pathOf((string) ($a['z'] ?? '')), '/ ');
             $commandName = trim((string) ($a['na'] ?? ''));
             if ($parameter === null && strpbrk((string) ($a['z'] ?? ''), '?#') !== false) {
                 throw new \InvalidArgumentException(\Kaleta\Core\RedirectRules::NOT_A_PATH); // 4.1.7: /index.php?id=5 is not /index.php

@@ -83,7 +83,7 @@ final class Redirects extends Module
         }
         $posted = $this->request->post('z_adresy');
         $parameter = RedirectRules::parameterAddress($posted); // 4.1.4: ?page_id=12 and ?lang=en too
-        $z = $parameter ?? (string) parse_url($posted, PHP_URL_PATH);
+        $z = $parameter ?? RedirectRules::pathOf($posted);
         $commandName = $this->request->post('na_adresu');
         $code = match ($this->request->postInt('typ')) {
             302 => 302,
