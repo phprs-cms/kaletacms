@@ -825,9 +825,13 @@ final class Kernel
         return $markdown === null ? null : new Response($markdown, 200, ['Content-Type' => 'text/markdown; charset=utf-8', 'X-Robots-Tag' => 'noindex']);
     }
 
-    /** @param array<int|string, string> $m [1] a library section, for whoever can edit pages */
+    /** @param array<int|string, string> $m [1] a library section, for whoever can edit pages; ?template= (4.3) a page layout or a site part template */
     private function routeSectionPreview(array $m): ?Response
     {
+        if (($template = $this->app->request->get('template')) !== '') {
+            return $this->previewTemplate($m[1], $template);
+        }
+
         return $this->app->auth()->hasModule('pages') ? $this->previewSection($m[1]) : null;
     }
 
@@ -932,6 +936,63 @@ final class Kernel
         return new Response('<!doctype html><html lang="' . e(Language::tag(Language::code())) . '"' . Language::dirAttribute(Language::code()) . '><head><meta charset="utf-8"><meta name="robots" content="noindex">'
             . '<link rel="stylesheet" href="' . e($layout) . '"><link rel="stylesheet" href="' . e($this->app->url('image/web.css')) . '"><style>' . $css . 'body{margin:0}</style></head>'
             . '<body><main class="stavba">' . $html . '</main></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => \Kaleta\Builder\Library::showsCollection($key) ? 'no-store' : 'private, max-age=300']);
+    }
+
+    /**
+     * 4.3: a miniature for the pickers of the administration – a page layout (?template=page, Library::PAGE_TEMPLATES), a site
+     * part template (?template=<type>, PartTemplates) or, with the key "current", the part as visitors see it now. The site's
+     * published look and its own classes, nothing is written. Never kept, never indexed, and its policy lets nothing act:
+     * no script, no form, no frame inside.
+     */
+    private function previewTemplate(string $key, string $template): ?Response
+    {
+        [$db, $siteSettings, $auth] = [$this->app->db(), $this->app->settings(), $this->app->auth()];
+        $language = Language::code();
+        if ($template === 'page') {
+            $sections = $auth->hasModule('pages') ? \Kaleta\Builder\Library::PAGE_TEMPLATES[$key][1] ?? [] : [];
+            $build = $sections === [] ? null : \Kaleta\Builder\Library::assemble($sections, t('Nadpis stránky'), $language, db: $db)[0];
+        } elseif (isset(\Kaleta\Builder\SiteParts::TYPES[$template]) && $auth->hasAppearanceArea()) {
+            $build = $key === 'current' ? $this->currentPart($template)
+                : \Kaleta\Builder\PartTemplates::build($template, $key, $language, Extensions::enabled($siteSettings));
+        } else {
+            $build = null;
+        }
+        if ($build === null) {
+            return null;
+        }
+        $k = $this->context();
+        $k->menu = ['hlavni' => $this->menu('hlavni'), 'paticka' => $this->menu('paticka')];
+        $k->newsItem = $template === 'novinka' ? \Kaleta\Builder\NewsWrapper::values(\Kaleta\Builder\NewsWrapper::sample(), $this->app->url(...)) : null;
+        // the place of the system content in a wrapper: a heading and lines of text, drawn without words
+        $k->content = implode('', array_map(fn (string $size): string => '<div style="' . $size . ';margin-block:0 1.5rem;border-radius:6px;background:currentColor;opacity:.16"></div>',
+            ['width:45%;height:3rem', 'width:95%;height:1.1rem', 'width:88%;height:1.1rem', 'width:92%;height:1.1rem', 'width:60%;height:1.1rem']));
+        // a field that takes the focus (the search of a header) must not ask for it in a miniature
+        $html = (string) preg_replace('/(<(?:input|textarea|button|select)\b[^>]*?)\sautofocus\b/', '$1', \Kaleta\Builder\Build::html($build, $k));
+        // a class of the library the site does not have yet gets its default style; the site's own version of a class wins, as on the new page
+        $own = array_column($db->all('SELECT nazev FROM {tridy}'), 'nazev');
+        $classes = '';
+        foreach (array_diff(array_keys($k->classes), $own) as $name) {
+            $classes .= \Kaleta\Builder\Style::css('.' . $name, \Kaleta\Builder\Library::CLASSES[$name] ?? []);
+        }
+        $css = \Kaleta\Builder\DesignSystem::css(\Kaleta\Builder\DesignSystem::load($siteSettings), $this->app->request->basePath()) . \Kaleta\Builder\Build::css($db, $k) . '@layer tridy {' . $classes . '}';
+        $dark = $siteSettings->get('dark_mode');
+
+        return new Response('<!doctype html><html lang="' . e(Language::tag($language)) . '"' . Language::dirAttribute($language) . (in_array($dark, ['auto', 'tmavy'], true) ? ' data-tmavy' : '') . ($dark === 'tmavy' ? ' data-tema="tmavy"' : '')
+            . '><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+            . '<link rel="stylesheet" href="' . e($this->app->url('image/sablona.css')) . '"><link rel="stylesheet" href="' . e($this->app->url('image/web.css')) . '"><style>' . $css . 'body{margin:0}</style></head>'
+            . '<body><main class="stavba">' . $html . '</main></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex',
+                'Content-Security-Policy' => "default-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"]);
+    }
+
+    /** 4.3: the site part visitors see now: the published variant (?variant=), else the published default, else what the system draws. */
+    private function currentPart(string $type): array
+    {
+        $variant = $this->app->request->get('variant');
+        $published = fn (string $v): ?array => \Kaleta\Builder\SiteParts::build($this->app->db(), $type, Language::siteColumn(), false, $v);
+
+        return ($variant !== '' ? $published($variant) : null) ?? $published('') ?? (in_array($type, \Kaleta\Builder\SiteParts::WITH_VARIANTS, true)
+            ? \Kaleta\Builder\SiteParts::defaults($type, Language::code())
+            : ['v' => \Kaleta\Builder\Build::VERSION, 'deti' => [\Kaleta\Builder\Build::fresh(\Kaleta\Builder\Elements\PageContent::TYPE)]]); // without a wrapper only the content
     }
 
     /** Canvas of the component editor (administrator only): the draft component with default property values. */

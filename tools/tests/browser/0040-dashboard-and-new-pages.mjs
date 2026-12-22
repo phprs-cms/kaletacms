@@ -67,7 +67,7 @@ export default async (t) => {
     await visit('/admin.php?module=pages&action=new');
     await page.fill('#titulek', 'Browser template page');
     await page.locator('label.karta-volba:has(#start-layout)').click(); // 3.24 (N-U3): the layout list belongs to its choice
-    await page.selectOption('#sablona', 'landing');
+    await page.locator('label.karta-volba:has([name="sablona"][value="landing"])').click(); // 4.3: cards with miniatures
     await Promise.all([page.waitForNavigation(), page.locator('form.formular button[type="submit"]:visible').first().click()]);
     await page.locator('.st-lista .st-skryta').waitFor();
     const visitor = await browser.newContext();

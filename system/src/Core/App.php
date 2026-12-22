@@ -165,10 +165,16 @@ final class App
      */
     public function newsItemUrl(string $seo, string $language): string
     {
+        return $this->urlIn($language, 'novinky/' . $seo);
+    }
+
+    /** url() in a language version of the site ('' or the default language = without a prefix), whatever version is being shown. */
+    public function urlIn(string $language, string $path): string
+    {
         $previous = $this->languagePrefix;
         $this->languagePrefix = in_array($language, Language::additional($this->settings()), true) ? $language : '';
         try {
-            return $this->url('novinky/' . $seo);
+            return $this->url($path);
         } finally {
             $this->languagePrefix = $previous;
         }

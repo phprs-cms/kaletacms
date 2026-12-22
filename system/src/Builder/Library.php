@@ -446,6 +446,14 @@ final class Library
         'tiraz' => ['Imprint (legal notice)', ['nadpis-stranky', 'tiraz']],
     ];
 
+    /** 4.3: names of the sections a page layout brings, in the current (admin) language; an empty list = a text page. @return list<string> */
+    public static function templateSections(string $key): array
+    {
+        $sections = self::sections();
+
+        return array_map(fn (string $s): string => (string) $sections[$s]['nazev'], self::PAGE_TEMPLATES[$key][1] ?? []);
+    }
+
     /**
      * Skeleton of a privacy policy (HTML in the current site language). Since 1.9 it follows the site: sections only for
      * the features that are switched on (enquiries, newsletter, statistics, analytics and marketing codes, the consent
