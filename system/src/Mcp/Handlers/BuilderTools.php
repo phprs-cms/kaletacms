@@ -135,7 +135,11 @@ trait BuilderTools
         $operationErrors = [];
         $build = \Kaleta\Builder\Edits::apply($this->targetBuild($target), is_array($a['operace'] ?? null) ? $a['operace'] : [], $operationErrors);
 
-        return $this->saveBuild($target, $build, !empty($a['publikovat'])) + ['chyby_operaci' => $operationErrors];
+        // 4.2.0: a batch with a failed operation is never published half-done – what was applied waits in the draft
+        $held = !empty($a['publikovat']) && $operationErrors !== [];
+
+        return $this->saveBuild($target, $build, !empty($a['publikovat']) && !$held) + ['chyby_operaci' => $operationErrors]
+            + ($held ? ['note' => 'Not published: ' . (count($operationErrors) === 1 ? '1 operation' : count($operationErrors) . ' operations') . ' failed (operation_errors). What was applied is in the draft – fix the rest and call publish_build.'] : []);
     }
 
     /** build_from_html (stavba_z_html) */
