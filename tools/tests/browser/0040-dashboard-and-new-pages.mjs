@@ -8,10 +8,10 @@ export default async (t) => {
     const card = page.locator('#pripojit-claude');
     await card.waitFor();
     const ordered = await page.evaluate(() => {
-      const [a, b, c] = [document.getElementById('pozornost-nadpis'), document.getElementById('pripojit-claude'), document.getElementById('ask-claude-nadpis')];
-      return Boolean(a && b && c && document.querySelector('.pruvodce') && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING && b.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const [a, b] = [document.getElementById('pozornost-nadpis'), document.getElementById('pripojit-claude')];
+      return Boolean(a && b && document.querySelector('.pruvodce') && !document.getElementById('ask-claude-nadpis') && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    if (!ordered) { throw new Error('the dashboard does not show what needs attention, then Connect Claude, then Ask Claude'); }
+    if (!ordered) { throw new Error('the dashboard does not show what needs attention, then Connect Claude without the Ask Claude box'); }
     const copy = card.locator('[data-kopirovat]');
     const label = await copy.textContent();
     await copy.click();

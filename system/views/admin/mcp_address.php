@@ -6,9 +6,10 @@
  *
  * @var string $url the MCP address (Core\AskClaude::mcpUrl)
  * @var string $id  the id of the address element (unique on the page)
+ * @var bool $note 4.2: the warning as a plain note (the dashboard, where nothing is wrong yet) – System status reports HTTPS
  */
 ?>
 <p class="mcp-adresa"><code id="<?= e($id) ?>"><?= e($url) ?></code> <button class="navigace" type="button" data-kopirovat="#<?= e($id) ?>"><?= e(t('Copy address')) ?></button></p>
 <?php if (!Kaleta\Core\AskClaude::secure($url)): ?>
-<p class="hlaska hlaska-varovani"><?= e(t('This site is not on HTTPS, so the Claude app cannot connect to it yet. Switch the site to HTTPS – most hosting does it for free – and open the administration at its https:// address.')) ?></p>
+<p class="hlaska<?= empty($note) ? ' hlaska-varovani' : '' ?>"><?= e(t('This site is not on HTTPS, so the Claude app cannot connect to it yet. Switch the site to HTTPS – most hosting does it for free – and open the administration at its https:// address.')) ?></p>
 <?php endif ?>

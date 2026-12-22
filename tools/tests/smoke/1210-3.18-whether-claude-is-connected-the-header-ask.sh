@@ -9,9 +9,11 @@ chip318() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"; grep
 sq "DROP TABLE IF EXISTS ka_tokeny_318, ka_rotated_318; CREATE TABLE ka_tokeny_318 AS SELECT * FROM ka_api_tokeny; CREATE TABLE ka_rotated_318 AS SELECT * FROM ka_oauth_rotated; DELETE FROM ka_api_tokeny; DELETE FROM ka_oauth_rotated;
   INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, status) SELECT '$(site_time '-3 days')', '$(site_time '-3 days')', idu, 'Čeká 318', 'Starý požadavek.', 'new' FROM ka_uzivatele WHERE user = 'admin'" > /dev/null
 expect "3.18: no connection – the header says Claude is not connected" "$(chip318)" "none|Claude nepřipojený"
+grep -q 'id="pripojit-claude"' "$WORK/response" && ! grep -q 'id="ask-claude-nadpis"' "$WORK/response" && T318_CARD=ok || T318_CARD="" # 4.2: the dashboard has the card only
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=requests&action=new"
 grep -q 'Claude není k tomuto webu připojený. Požadavek uložený teď počká, dokud Clauda někdo nepřipojí.' "$WORK/response" && grep -q '<button class="navigace" type="submit">Uložit na později</button>' "$WORK/response" \
-  && ! grep -q '>Poslat Claudovi<' "$WORK/response" && grep -q 'id="pripojit-claude"' "$WORK/response" \
-  && echo "  ok     3.18: Ask Claude warns, saves for later (no Send to Claude), the Connect Claude card leads" || { echo "  CHYBA  3.18: Ask Claude without a connection"; ERRORS=$((ERRORS+1)); }
+  && ! grep -q '>Poslat Claudovi<' "$WORK/response" && [ "$T318_CARD" = ok ] \
+  && echo "  ok     3.18: a new request warns, saves for later (no Send to Claude), the Connect Claude card leads" || { echo "  CHYBA  3.18: a request without a connection"; ERRORS=$((ERRORS+1)); }
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=save" -d "_csrf=$(csrf)" -d quick=1 -d from=dashboard -d "text=Zkouška 318 bez připojení."
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 grep -q 'class="hlaska hlaska-varovani" role="status">Uloženo jako požadavek č. [0-9]* – počká, dokud někdo Clauda k webu nepřipojí.' "$WORK/response" \

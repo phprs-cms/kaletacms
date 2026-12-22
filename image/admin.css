@@ -374,6 +374,7 @@ body:not(.login) {
 .claude-stav-idle .claude-stav-tecka, .claude-stav-stalled .claude-stav-tecka { border-radius: 2px; background: var(--varovani-text); transform: rotate(45deg) scale(.85); }
 .claude-stav-none { border-color: color-mix(in srgb, var(--chyba) 45%, transparent); color: var(--chyba); }
 .claude-stav-none .claude-stav-tecka { background: none; box-shadow: inset 0 0 0 2px var(--chyba); }
+.claude-stav-new .claude-stav-tecka { background: none; box-shadow: inset 0 0 0 2px var(--text-slaby); } /* 4.2: never connected – nothing is wrong */
 @media (max-width: 1100px) {
 	.claude-stav-kdy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -1237,8 +1238,10 @@ body.login {
 .pruvodce > summary::-webkit-details-marker, .pripojit-claude > summary::-webkit-details-marker, .ask-claude-priklady-obal > summary::-webkit-details-marker { display: none; }
 .pruvodce > summary h2::before, .pripojit-claude > summary h2::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--text-slaby); transition: transform 0.12s; }
 .pruvodce[open] > summary h2::before, .pripojit-claude[open] > summary h2::before { transform: rotate(90deg); }
+.pripojit-claude { position: relative; }
+.pripojit-claude > summary { padding-right: 110px; }
 .pripojit-claude > summary h2 { display: inline; }
-.pripojit-claude[open] > summary { margin-bottom: 4px; }
+.pripojit-claude[open] > summary { margin-bottom: 12px; }
 .ask-claude-priklady-obal { margin-top: 14px; }
 .ask-claude-priklady-obal > summary { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 500; color: var(--text); }
 .ask-claude-priklady-obal > summary::before { content: "▸ "; white-space: pre; }
@@ -1322,6 +1325,7 @@ body.login {
 .pozornost { margin: 0 0 24px; padding: 16px 20px 8px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
 .pozornost h2, .prehled-poptavky h2 { margin: 0; font-size: 16px; }
 .pozornost ul, .prehled-poptavky ul { margin: 0; padding: 0; list-style: none; }
+.pozornost li, .prehled-poptavky li { max-width: none; }
 .pozornost ul { margin-top: 6px; }
 .pozornost-radek { display: flex; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--linka); }
 .pozornost-radek:first-child { border-top: 0; }
@@ -1354,13 +1358,16 @@ body.login {
 .prehled-poptavky time { margin-inline-start: auto; white-space: nowrap; }
 .prehled-poptavky-text { display: -webkit-box; flex: 0 0 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .prehled-upravene { margin-bottom: 24px; }
+.prehled-upravene h2 { margin-top: 0; }
 .prehled-dlazdice { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 24px; }
 @media (max-width: 640px) {
 	.prehled-hlavicka .navigace-radek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 	.prehled-hlavicka .navigace-radek .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; white-space: normal; }
 	.pozornost { padding: 14px 14px 6px; }
-	.pozornost-radek { flex-wrap: wrap; }
-	.pozornost-ikona { align-self: flex-start; }
+	.pozornost-radek { flex-wrap: wrap; align-items: flex-start; padding: 11px 0; }
+	.pozornost-klid { display: grid; grid-template-columns: 22px minmax(0, 1fr); }
+	.pozornost-klid > :not(.ikona) { grid-column: 2; }
+	.pozornost-klid strong ~ *::before { content: none; }
 	.pozornost-text { flex-basis: calc(100% - 32px); }
 	.pozornost-neutral .pozornost-text { flex-basis: 100%; }
 	.pozornost-text > .smltxt { display: block; margin-left: 0; }
@@ -1368,8 +1375,8 @@ body.login {
 	.prehled-poptavky-hlava { padding: 14px 14px 8px; }
 	.prehled-poptavky li > a { padding-inline: 11px 14px; }
 	.prehled-dlazdice { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-	.prehled-dlazdice .dlazdice-polozka { padding: 10px; overflow-wrap: anywhere; hyphens: auto; }
-	.pruvodce-kroky a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } /* German names of steps are wider than half a phone */
+	.prehled-dlazdice .dlazdice-polozka { padding: 10px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 4 4; }
+	.pruvodce-kroky a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 4 4; } /* German names of steps are wider than half a phone */
 }
 
 /* ---------- dashboard: traffic chart ---------- */

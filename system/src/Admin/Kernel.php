@@ -135,6 +135,7 @@ final class Kernel
     public const array FIRST_STEP_LISTS = [
         '' => ['first_steps_hidden', 'admin.php'],
         'office' => ['office_steps_hidden', 'admin.php'],
+        'claude' => ['claude_connect_hidden', 'admin.php'], // 4.2: Not now on the Connect Claude card
         'quotes' => [Modules\Quotes::STEPS_HIDDEN, 'admin.php?module=' . Modules\Quotes::IDENT],
     ];
 
@@ -354,7 +355,7 @@ final class Kernel
             return FreshProof::confirm($this); // 3.46: the recent proof alone, after a form with files (FreshProof::page)
         }
         if ($action === 'hide_first_steps' && $request->isPost() && $app->auth()->isAdmin()) {
-            // 3.45: one action for the three lists – the website's, the office's (CPO 6) and the first steps of quotes (CPO 3)
+            // 3.45: one action for the lists – the website's, the office's (CPO 6) and the first steps of quotes (CPO 3), 4.2: and the Connect Claude card
             // 3.45 review L6: no list = the website's; an unknown one is refused, never the website's by mistake
             $list = self::FIRST_STEP_LISTS[$request->post('list')] ?? null;
             if ($list === null) {
@@ -586,15 +587,19 @@ final class Kernel
 
         // "Ask Claude" (3.1): a front door to the requests inbox – only with the section and the Claude connection on
         // (not in the public demo, where the Claude connection is refused); 3.18: it knows whether a connection exists now
-        // and how requests reach Claude (Core\ClaudeConnection) – without one it saves for later, never "sends"
+        // and how requests reach Claude (Core\ClaudeConnection)
         $claudeOn = Extensions::isEnabled($this->app->settings(), 'claude') && !\Kaleta\Core\Demo::active();
         $claude = null;
         if ($claudeOn) {
             \Kaleta\Core\AskClaude::connected($db, $this->app->settings()); // remembers the first use of a site connected before 3.5 (claude_first_used)
             $claude = \Kaleta\Core\ClaudeConnection::status($db, $this->app->settings());
         }
-        $ask = isset($modules['requests']) && $claude !== null ? [
-            'connected' => \Kaleta\Core\ClaudeConnection::reachable($claude),
+        // "Connect Claude" (3.5): while no connection exists (3.18 – also after every connection was revoked) or the only one was
+        // never used – the address with Copy, three steps and a note without HTTPS – until an administrator says Not now (4.2)
+        $connect = $claude !== null && \Kaleta\Core\ClaudeConnection::needsConnecting($claude) && !$this->app->settings()->bool('claude_connect_hidden')
+            ? ['url' => \Kaleta\Core\AskClaude::mcpUrl($this->app), 'admin' => $admin] : null;
+        // 4.2: a box that reaches nobody is not offered here – a request for later is written in Requests
+        $ask = isset($modules['requests']) && $claude !== null && $connect === null && \Kaleta\Core\ClaudeConnection::reachable($claude) ? [
             'status' => $claude,
             'examples' => \Kaleta\Core\AskClaude::examples($modules),
             'recent' => \Kaleta\Core\AskClaude::recent($db, $this->app->auth()->id()),
@@ -602,12 +607,6 @@ final class Kernel
             'prompt' => \Kaleta\Core\AskClaude::prompt(rtrim($this->app->settings()->get('site_url') ?: $this->app->request->origin(), '/') . rtrim($this->app->url(''), '/'), \Kaleta\Core\Language::visitorAddress($this->app->settings())),
             'admin' => $this->app->auth()->isAdmin(),
         ] : null;
-
-        // "Connect Claude" (3.5): while no connection exists (3.18 – also after every connection was revoked) or the only
-        // one was never used, the dashboard leads with it – the address with Copy, three steps and the HTTPS warning – then
-        // First steps, and Ask Claude below
-        $connect = $claude !== null && \Kaleta\Core\ClaudeConnection::needsConnecting($claude)
-            ? ['url' => \Kaleta\Core\AskClaude::mcpUrl($this->app), 'admin' => $this->app->auth()->isAdmin()] : null;
 
         return $data + [
             'ask' => $ask,
@@ -690,10 +689,10 @@ final class Kernel
         // 2.2: Claude is the main way to build and edit a Kaleta site – done once any user has connected it; the first step
         // since 3.1.1, because "Ask Claude" on the dashboard and the scheduled runs depend on it
         // 3.12 (UX310-26): while the "Connect Claude" card leads the dashboard (not connected, not the demo), the step would
-        // repeat it – it shows once connected (ticked) or in the demo, where there is no card
+        // repeat it – it shows once connected (ticked), in the demo, where there is no card, and (4.2) once the card is put away
         // 3.18: done = a connection exists that was used (Core\ClaudeConnection::needsConnecting is the card's own test)
         $connected = \Kaleta\Core\AskClaude::connected($db, $s) && !\Kaleta\Core\ClaudeConnection::needsConnecting(\Kaleta\Core\ClaudeConnection::status($db, $s));
-        if (\Kaleta\Core\Extensions::isEnabled($s, 'claude') && ($connected || \Kaleta\Core\Demo::active())) {
+        if (\Kaleta\Core\Extensions::isEnabled($s, 'claude') && ($connected || $s->bool('claude_connect_hidden') || \Kaleta\Core\Demo::active())) {
             array_unshift($steps, ['Connect Claude', 'Build and edit the site by talking to Claude. In the Claude app, add a custom connector with your site address followed by /mcp – My account shows the exact address.',
                 // 3.20 (C6): once connected the dashboard card is gone, so the step leads to the one "how to connect" place
                 \Kaleta\Core\Demo::active() ? 'admin.php?action=account&tab=claude' : (isset($this->modules()['claude_settings']) ? 'admin.php?module=claude_settings#how-to-connect' : 'admin.php#pripojit-claude'), $connected]);

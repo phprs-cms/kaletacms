@@ -5,15 +5,16 @@
  * is hidden on narrow screens, on a phone only the dot shows and the text stays for screen readers.
  *  - connected (a call in the last 7 days): green;
  *  - idle (a valid connection, no call in 7 days) and "requests wait" (the scheduled run does not run): amber;
- *  - not connected: red ring.
+ *  - not connected any more (it was): red ring;
+ *  - never connected (4.2): a plain ring – nothing is wrong.
  *
  * @var Kaleta\Core\App $app
- * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string, waiting: int} $claude
+ * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string, waiting: int, ever: bool} $claude
  * @var string $url where the chip leads (Claude settings, or Ask Claude for whoever may not open them)
  */
 $when = fn (?string $moment): string => $moment !== null ? format_date($moment, true) : '';
 [$kind, $label, $detail] = match (true) {
-    $claude['state'] === 'none' || $claude['state'] === 'off' => ['none', t('Claude not connected'), ''],
+    $claude['state'] === 'none' || $claude['state'] === 'off' => [$claude['ever'] ? 'none' : 'new', t('Claude not connected'), ''],
     $claude['pickup'] === 'stalled' => ['stalled', $claude['waiting'] > 0 ? t('Claude: requests wait') : t('Claude: scheduled run stopped'),
         $claude['stalled_since'] !== null ? t('last missed or failed %s', $when($claude['stalled_since'])) : ''],
     $claude['state'] === 'active' => ['active', t('Claude connected'), t('last call %s', $when($claude['last_call']))],

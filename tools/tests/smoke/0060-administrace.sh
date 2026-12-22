@@ -17,19 +17,20 @@ grep -q 'ukázkové reference: ' "$WORK/response" && grep -q '<h2 id="predani-na
   && echo "  ok     3.11 UX310-1/20, 3.23 C17: the home page has sample testimonials; the client questions are marked rows of the hand-over checklist" || { echo "  CHYBA  3.11: the audit of a fresh starter site"; sed 's/<[^>]*>/ /g' "$WORK/response" | grep -i 'ukázk\|klient' | head -5 || true; ERRORS=$((ERRORS+1)); }
 # 3.5 (UXA-07, UXA-20): until a Claude connection has ever called the site, the dashboard leads with "Connect Claude" (the
 # address with Copy, the HTTPS warning), then First steps, and Ask Claude below. 4.2: a site nobody has written to yet leads with First steps, right after the list of
-# what needs attention; Connect Claude comes with the other blocks
+# what needs attention; Connect Claude comes with the other blocks and is the only one about Claude until it is connected
 dash_order() { php -r '$h = (string) file_get_contents($argv[1]); $p = array_map(fn (string $n) => strpos($h, $n), [$argv[2], $argv[3], $argv[4]]); echo in_array(false, $p, true) ? "missing" : ($p[0] < $p[1] && $p[1] < $p[2] ? "ok" : "order");' -- "$WORK/response" "$@"; }
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
-expect "3.5: not connected – First steps, Connect Claude, then Ask Claude" "$(dash_order 'class="pruvodce"' 'id="pripojit-claude"' 'id="ask-claude-nadpis"')" "ok"
+expect "3.5: not connected – First steps, then Connect Claude; 4.2: no Ask Claude box that reaches nobody, the header says it calmly" \
+  "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="ask-claude-nadpis"' "$WORK/response" || true)|$(grep -c 'class="claude-stav claude-stav-new"' "$WORK/response")" "ok|0|1"
 # 3.32 (U37): what needs attention first (4.2), then the onboarding – Connect Claude open for the administrator –
 # First steps (open while a step is left) and Ask Claude with its examples folded
-expect "3.32 (U37): what needs attention comes before the onboarding blocks; the card and First steps are open for the administrator; the examples are folded" \
-  "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis" open>' "$WORK/response")|$(grep -c '<details class="pruvodce" aria-label="[^"]*" open>' "$WORK/response")|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|1|1|1"
+expect "3.32 (U37): what needs attention comes before the onboarding blocks; the card and First steps are open for the administrator" \
+  "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis" open>' "$WORK/response")|$(grep -c '<details class="pruvodce" aria-label="[^"]*" open>' "$WORK/response")" "ok|1|1"
 expect "3.12 (UX310-26): with the Connect Claude card, First steps do not repeat it" "$(grep -c 'admin.php#pripojit-claude' "$WORK/response" || true)" "0"
-grep -q 'data-kopirovat="#mcp-adresa-prehled"' "$WORK/response" && grep -q "<code id=\"mcp-adresa-prehled\">$B/mcp</code>" "$WORK/response" && grep -q 'Web neběží na HTTPS' "$WORK/response" \
-  && echo "  ok     3.5: the card has the MCP address with Copy and warns that the site is not on HTTPS" || { echo "  CHYBA  3.5: connect card"; ERRORS=$((ERRORS+1)); }
+grep -q 'data-kopirovat="#mcp-adresa-prehled"' "$WORK/response" && grep -q "<code id=\"mcp-adresa-prehled\">$B/mcp</code>" "$WORK/response" && grep -q '<p class="hlaska">Web neběží na HTTPS' "$WORK/response" \
+  && echo "  ok     3.5: the card has the MCP address with Copy and says (4.2: as a plain note) that the site is not on HTTPS" || { echo "  CHYBA  3.5: connect card"; ERRORS=$((ERRORS+1)); }
 check "3.5: Claude settings have the address with Copy and the connection state" 200 "/admin.php?module=claude_settings" 'data-kopirovat="#mcp-adresa-nastaveni"'
-grep -q 'Claude není připojený' "$WORK/response" && grep -q 'class="hlaska claude-panel hlaska-chyba"' "$WORK/response" && echo "  ok     3.5, 3.18: Claude settings say Claude is not connected (the status panel)" || { echo "  CHYBA  3.5: Claude settings state"; ERRORS=$((ERRORS+1)); }
+grep -q 'Claude není připojený' "$WORK/response" && grep -q 'class="hlaska claude-panel hlaska-chyba"' "$WORK/response" && grep -q '<p class="hlaska hlaska-varovani">Web neběží na HTTPS' "$WORK/response" && echo "  ok     3.5, 3.18: Claude settings say Claude is not connected (the status panel)" || { echo "  CHYBA  3.5: Claude settings state"; ERRORS=$((ERRORS+1)); }
 check "3.5: My account has the address with Copy" 200 "/admin.php?action=account&tab=claude" 'data-kopirovat="#mcp-adresa-ucet"'
 check "3.9.1: the admin footer links to the support page (Buy Me a Coffee)" 200 "/admin.php?action=account" 'href="https://buymeacoffee.com/Kaletacms"'
 check "3.29: the support link in the admin footer asks to support the development of Kaleta CMS" 200 "/admin.php?action=account" 'Podpořte vývoj Kaleta CMS</a></footer>'
@@ -55,10 +56,10 @@ check "3.5: a token nobody used keeps the Connect Claude card" 200 /admin.php 'i
 "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_api_tokeny SET pouzit = NOW() WHERE nazev = 'unused 3.5'"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_api_tokeny WHERE nazev = 'unused 3.5'"
-expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2: after what needs attention and First steps)" "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="ask-claude-nadpis"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)" "ok|0"
+expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2: after what needs attention and First steps)" "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="ask-claude-nadpis"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|0|1"
 # 3.18: "connected" means a valid connection exists now – revoking the only one says "not connected" again and the card returns
 check "3.18: revoking every connection shows Claude as not connected again" 200 /admin.php 'class="claude-stav claude-stav-none"'
-grep -q 'id="pripojit-claude"' "$WORK/response" && grep -q 'Claude není k tomuto webu připojený' "$WORK/response" && echo "  ok     3.18: the Connect Claude card returns, Ask Claude warns" || { echo "  CHYBA  3.18: not connected after revoking"; ERRORS=$((ERRORS+1)); }
+grep -q 'id="pripojit-claude"' "$WORK/response" && ! grep -q 'id="ask-claude-nadpis"' "$WORK/response" && echo "  ok     3.18: the Connect Claude card returns, Ask Claude is gone" || { echo "  CHYBA  3.18: not connected after revoking"; ERRORS=$((ERRORS+1)); }
 "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_nastaveni WHERE promenna = 'claude_first_used'" # the first real MCP call below sets it again (checked there)
 check "přehled: nadpis obrazovky je h1" 200 /admin.php "<h1>Přehled</h1>"
 grep -q '<li class=""><a href="/admin.php?module=appearance">' "$WORK/response" && grep -q '<li class=""><a href="/admin.php?module=pages"><strong>Připravte stránky' "$WORK/response" && echo "  ok     první kroky nepočítají vzhled a stránky ze startovacího webu za hotové" || { echo "  CHYBA  první kroky odškrtnuté startovacím webem"; ERRORS=$((ERRORS+1)); }

@@ -297,6 +297,7 @@ final class Settings
         'ai_key' => '',              // API key of the AI assistant (never written back into the form)
         'ai_model' => 'claude-sonnet-5',
         'first_steps_hidden' => '0',      // the administrator hid the first steps on the dashboard
+        'claude_connect_hidden' => '0',   // 4.2: the administrator put the "Connect Claude" card of the dashboard away (Not now)
         'office_steps_hidden' => '0',     // 3.45 (CPO 6): the administrator hid the office's first steps on the dashboard
         'quotes_steps_hidden' => '0',     // 3.45 (CPO 3): the administrator hid the first steps of quotes (Admin\Modules\Quotes::STEPS_HIDDEN)
         'appearance_saved' => '',        // the administrator has already saved the site appearance (first steps do not count the appearance from the starter site)

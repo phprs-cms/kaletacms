@@ -4,11 +4,11 @@
  * attachments; example requests that fill the box (admin.js); whether a scheduled run picks requests up; the person's
  * latest requests. "Copy for the Claude app" copies the text with the site's address and opens Claude in a new tab.
  *
- * 3.18: whether a request written now reaches Claude (Core\ClaudeConnection, views/admin/claude_notice.php) – without a
- * connection the box saves for later and never says "Send".
+ * 3.18: how a request written now reaches Claude (Core\ClaudeConnection, views/admin/claude_notice.php). 4.2: shown only with
+ * a connection – a request that waits for one is written in Requests.
  *
  * @var Kaleta\Core\App $app
- * @var array{connected: bool, status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
+ * @var array{status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
  */
 use Kaleta\Core\Requests;
 
@@ -25,16 +25,14 @@ $requestsUrl = fn (string $action = '', array $params = []): string => $app->url
 		<label class="navod-skryte" for="ask-claude-text"><?= e(t('What should Claude do?')) ?></label>
 		<textarea class="textbox" id="ask-claude-text" name="text" rows="3" required maxlength="<?= Requests::MAX_TEXT ?>" placeholder="<?= e(t('e.g. Add the new opening hours to the contact page')) ?>"></textarea>
 		<div class="ask-claude-tlacitka">
-			<button class="<?= $ask['connected'] ? 'tl' : 'navigace' ?>" type="submit"><?= e($ask['connected'] ? t('Send to Claude') : t('Save for later')) ?></button>
+			<button class="tl" type="submit"><?= e(t('Send to Claude')) ?></button>
 			<label class="ask-claude-soubory"><span><?= e(t('Attach files')) ?></span> <input type="file" name="prilohy[]" multiple></label>
-<?php if ($ask['connected']): ?>
 			<a class="navigace" href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy for the Claude app')) ?></a>
-<?php endif ?>
 		</div>
 	</form>
 <?php if ($ask['examples'] !== []): ?>
 	<details class="ask-claude-priklady-obal"><summary><?= e(t('Examples')) ?></summary><?php /* 3.32 (U37): the example chips behind one line */ ?>
-	<p class="smltxt ask-claude-zkuste"><?= e($ask['connected'] ? t('For example – click one, change it and send:') : t('For example – click one, change it and save:')) ?></p>
+	<p class="smltxt ask-claude-zkuste"><?= e(t('For example – click one, change it and send:')) ?></p>
 	<ul class="ask-claude-priklady">
 <?php foreach ($ask['examples'] as $key => $text): ?>
 		<li><button type="button" class="ask-claude-priklad" data-ask-claude-example="<?= e($key) ?>"><?= e(t($text)) ?></button></li>

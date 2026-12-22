@@ -10,8 +10,8 @@
  * @var list<array<string, mixed>> $enquiries the latest five
  * @var int $newEnquiries how many are new
  * @var list<array{druh: string, titulek: string, kdy: string, url: string, stav: string}> $edited
- * @var array<string, mixed>|null $ask "Ask Claude" (3.1), null without the Requests section or the Claude connection
- * @var array{url: string, admin: bool}|null $connect "Connect Claude" (3.5) until a Claude connection has ever called the site
+ * @var array<string, mixed>|null $ask "Ask Claude" (3.1), null without the Requests section or while Claude is not connected
+ * @var array{url: string, admin: bool}|null $connect "Connect Claude" (3.5) until Claude is connected, or an administrator says Not now
  * @var list<array{nazev: string, popis: string, url: string, hotovo: bool}> $firstSteps the website's first steps (Admin\Kernel::firstSteps)
  * @var list<array{nazev: string, popis: string, url: string, hotovo: bool}> $officeSteps 3.45 (CPO 6): the office's first steps (Admin\Kernel::officeSteps)
  * @var string|null $confirmedSince the first day of browser-confirmed counting when older numbers exist (3.29.1, Front\Stats::confirmedSince)
@@ -137,7 +137,7 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 </div>
 </section>
 <?php endif ?>
-<?php if ($connect !== null): // until Claude is connected: Connect Claude, then First steps, Ask Claude below (3.5) ?>
+<?php if ($connect !== null): // until Claude is connected: how to connect it, Ask Claude after that (3.5, 4.2: never both) ?>
 <?= $app->view->render('admin/claude_connect', ['app' => $app, 'connect' => $connect]) ?>
 <?php elseif ($ask !== null): ?>
 <?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
@@ -147,8 +147,5 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 <?php endif ?>
 <?php if (!empty($officeSteps)): // 3.45 (CPO 6): the office's first steps, once the first enquiry has arrived ?>
 <?= $app->view->render('admin/first_steps', ['app' => $app, 'title' => t('First steps for the office'), 'steps' => $officeSteps, 'list' => 'office']) ?>
-<?php endif ?>
-<?php if ($connect !== null && $ask !== null): ?>
-<?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
 <?php endif ?>
 </div>

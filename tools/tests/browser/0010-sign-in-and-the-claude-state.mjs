@@ -36,14 +36,13 @@ export default async (t) => {
     for (const [label, width, height] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
       await page.setViewportSize({ width, height });
       await visit('/admin.php');
-      await chip('Claude not connected', 'none');
+      await chip('Claude not connected', 'new'); // 4.2: a site Claude never called says it calmly
       if (width === 390) { await fits('dashboard'); }
-      const box = page.locator('.ask-claude:not(.pripojit-claude)');
-      if (!(await box.locator('.claude-upozorneni').textContent()).includes('Claude is not connected to this site.')) { throw new Error('Ask Claude does not warn'); }
-      if ((await box.locator('button[type="submit"]').textContent()).trim() !== 'Save for later') { throw new Error('Ask Claude still offers to send'); }
+      if ((await page.locator('.ask-claude:not(.pripojit-claude)').count()) !== 0 || (await page.locator('#pripojit-claude').count()) !== 1) { throw new Error('4.2: one block about Claude until it is connected'); }
       await shot(`dashboard-none-${label}`);
-      await box.scrollIntoViewIfNeeded();
-      await shot(`ask-claude-warning-${label}`, box);
+      await visit('/admin.php?module=requests&action=new');
+      if (!(await page.locator('.claude-upozorneni').textContent()).includes('Claude is not connected to this site.')) { throw new Error('a new request does not warn'); }
+      if (!(await page.locator('.tlacitka button[type="submit"]').first().textContent()).includes('Save for later')) { throw new Error('a new request still offers to send'); }
       await visit('/admin.php?module=requests');
       if ((await page.locator('tr.ceka-dlouho').count()) < 1) { throw new Error('the request waiting for weeks is not highlighted'); }
       if (width === 390) { await fits('requests'); }
