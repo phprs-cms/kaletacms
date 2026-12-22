@@ -16,7 +16,8 @@ final class BackgroundShorthand
      */
     public static function longhands(string $declaration): ?array
     {
-        if (preg_match('/^\s*background\s*:\s*([^;,]*?)(url\(\s*(["\']?)[^"\'()\s]+\3\s*\))(.*?)(?:!\s*important\s*)?$/isD', str_replace(["\r", "\n"], ' ', $declaration), $m) !== 1
+        // before the image: commas only inside balanced parentheses (rgba(0,0,0,.5)), a top-level one means another layer (4.2.0)
+        if (preg_match('/^\s*background\s*:\s*((?:[^;,()]|\((?:[^;()]|\([^;()]*\))*\))*?)(url\(\s*(["\']?)[^"\'()\s]+\3\s*\))(.*?)(?:!\s*important\s*)?$/isD', str_replace(["\r", "\n"], ' ', $declaration), $m) !== 1
             || Style::ownBackgroundImage('background-image: ' . $m[2]) === null) {
             return null;
         }
