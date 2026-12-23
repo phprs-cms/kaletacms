@@ -22,7 +22,7 @@ For whoever runs the site: from installation through the page builder to connect
 The admin is at `/admin.php`.
 
 **The Dashboard.** The first screen after signing in. At the top are the usual reasons for a visit: **Change a
-text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**. **Needs your attention** is the one
+text on a page**, **Opening hours and closed days**, **Write a news item** and **View site** – on a narrow screen below **Ask Claude**, which always comes first. **Needs your attention** is the one
 list of what waits for a person: problems first, then new enquiries and those **waiting for your answer** – with how long the oldest has waited – and drafts to review,
 then reminders such as addresses visitors did not find. When nothing waits, one line says so, with the last backup, the version and the visits. Then come the latest enquiries,
 who wrote and what, and boxes only for sections where something waits; below them the visits of the last 14 days and what was

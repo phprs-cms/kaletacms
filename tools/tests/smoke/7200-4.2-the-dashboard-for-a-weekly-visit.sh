@@ -17,7 +17,7 @@ expect "4.2: an enquiry says who wrote and what (escaped), a new one is marked, 
     $has = fn ($r, $t) => (int) str_contains($r, $t); $of = fn ($t) => array_values(array_filter($rows, fn ($r) => str_contains($r, $t)))[0] ?? "";
     echo count(array_filter($m[1])), "|", $has($of("Ada T7200"), "warehouse &lt;b&gt;soon"), $has($of("Ada T7200"), "a7200@"), "|", $has($of("T7200 gone"), "prehled-poptavky-text\">—<"), $has($of("T7200 gone"), "nova");' -- "$WORK/response")" "3|10|10"
 expect "4.2: a tile only for what waits – none with a zero, none that counts what is published" "$(grep -c 'class="dlazdice-polozka"[^>]*><strong>0<' "$WORK/response" || true)|$(grep -cE 'dlazdice-polozka" href="[^"]*status=(published|vydane)"' "$WORK/response" || true)" "0|0"
-expect "4.2: the header leads to the opening hours" "$(grep -c 'class="navigace" href="[^"]*module=business#opening-hours"' "$WORK/response")" "1"
+expect "4.2: the header leads to the opening hours" "$(sed -n '/class="prehled-hlavicka"/,/<\/div>/p' "$WORK/response" | grep -c 'class="navigace" href="[^"]*module=business#opening-hours"')" "1"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=ignore_all" -d "_csrf=$(csrf_of "$WORK/response")" -d zpet=prehled
 t7200_get; expect "4.2: Ignore all from the list takes the row away" "$(t7200_row not_found)" "none"
 

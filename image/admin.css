@@ -1045,6 +1045,19 @@ a.dlazdice-polozka { color: var(--text); text-decoration: none; transition: bord
 .kolekce-nazev .ikona { flex: none; width: 18px; height: 18px; opacity: .8; }
 a.dlazdice-polozka:hover { border-color: var(--akcent); }
 .prehled-hlavicka .navigace-radek { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+/* 4.3.3: with Ask Claude on the dashboard the quick buttons are written twice – beside the title, and after the box where the
+   title has no room for them; the other one is not displayed, so the keyboard and a screen reader meet them once and in the
+   order they are seen. The widths are what the title and the buttons need in one line; German has the longest texts. */
+.prehled-uvod { container: prehled-uvod / inline-size; }
+.prehled-uvod > .navigace-radek { display: none; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+@container prehled-uvod (max-width: 999.98px) {
+	.prehled-uvod > .navigace-radek { display: flex; }
+	.prehled-uvod .prehled-hlavicka .navigace-radek { display: none; }
+}
+@container prehled-uvod (max-width: 1119.98px) {
+	.prehled-uvod > .navigace-radek:where(:lang(de)) { display: flex; }
+	.prehled-uvod .prehled-hlavicka .navigace-radek:where(:lang(de)) { display: none; }
+}
 
 /* sign-in */
 
@@ -1375,8 +1388,8 @@ body.login {
 .prehled-upravene h2 { margin-top: 0; }
 .prehled-dlazdice { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 24px; }
 @media (max-width: 640px) {
-	.prehled-hlavicka .navigace-radek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-	.prehled-hlavicka .navigace-radek .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; white-space: normal; }
+	:is(.prehled-hlavicka, .prehled-uvod) > .navigace-radek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+	:is(.prehled-hlavicka, .prehled-uvod) > .navigace-radek .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; white-space: normal; }
 	.pozornost { padding: 14px 14px 6px; }
 	.pozornost-radek { flex-wrap: wrap; align-items: flex-start; padding: 11px 0; }
 	.pozornost-klid { display: grid; grid-template-columns: 22px minmax(0, 1fr); }

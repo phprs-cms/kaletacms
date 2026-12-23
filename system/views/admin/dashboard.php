@@ -20,8 +20,7 @@
 $icon = require __DIR__ . '/icons.php';
 $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', 'neutral' => 'pozornost-neutral'];
 ?>
-<div class="prehled-hlavicka">
-	<h1><?= e(t('Dashboard')) ?></h1>
+<?php $quick = function () use ($app, $modules): void { ?>
 	<p class="navigace-radek">
 <?php if (isset($modules['pages'])): // 4.2: what a visit is for – a new page starts in Pages ?>
 		<a class="navigace" href="<?= e($app->url('admin.php?module=pages')) ?>"><?= e(t('Change a text on a page')) ?></a>
@@ -35,9 +34,19 @@ $stateClass = ['error' => 'pozornost-error', 'warning' => 'pozornost-warning', '
 		<a class="navigace" href="<?= e($app->url('')) ?>" target="_blank" rel="noopener"><?= e(t('View site')) ?></a>
 		<?= $app->view->render('admin/guide_link', ['url' => Kaleta\Admin\Guide::forScreen('', '', '', Kaleta\Core\Language::code())]) ?>
 	</p>
-</div>
+<?php } ?>
 <?php if ($ask !== null): // 4.2.1: always the first block – many people sign in only to write a request here ?>
+<div class="prehled-uvod">
+<?php endif ?>
+<div class="prehled-hlavicka">
+	<h1><?= e(t('Dashboard')) ?></h1>
+<?php $quick() ?>
+</div>
+<?php if ($ask !== null): ?>
 <?= $app->view->render('admin/ask_claude', ['app' => $app, 'ask' => $ask]) ?>
+<?php // 4.3.3: where the buttons have no room beside the title they come after the box; only one of the two places is ever shown (image/admin.css) ?>
+<?php $quick() ?>
+</div>
 <?php endif ?>
 <?php if ($attention['rows'] !== []): ?>
 <section class="pozornost" aria-labelledby="pozornost-nadpis">

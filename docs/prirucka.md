@@ -20,7 +20,7 @@ Návod pro toho, kdo web spravuje: od instalace přes builder stránek až po na
 Administrace je na adrese `/admin.php`.
 
 **Přehled.** První obrazovka po přihlášení. Nahoře je to, kvůli čemu se nejčastěji přichází: **Změnit text na stránce**,
-**Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Vyžaduje vaši pozornost** je jediný seznam toho, co
+**Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web** – na úzké obrazovce až pod **Zeptejte se Clauda**, které je vždy první. **Vyžaduje vaši pozornost** je jediný seznam toho, co
 čeká na člověka: nejdřív problémy, pak nové poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), a koncepty ke kontrole, nakonec
 připomínky, třeba adresy, které návštěvníci nenašli. Když nic nečeká, řekne to jeden řádek s poslední zálohou, verzí a návštěvností. Následují poslední
 poptávky – kdo píše a co – a dlaždice jen u sekcí, kde něco čeká; pod nimi návštěvy za posledních 14 dní a co se naposledy
