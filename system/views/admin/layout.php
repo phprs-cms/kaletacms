@@ -1,6 +1,6 @@
 <?php
 /**
- * The admin frame: menu, login strip, section heading, messages, content.
+ * The admin frame: the left menu, one bar with the heading of the screen and the tools (4.5.0), messages, content.
  *
  * @var Kaleta\Core\App $app
  * @var string $heading
@@ -29,6 +29,7 @@ $currentCollection = $active === 'collections' && !in_array((string) $app->reque
 $hasPalette = $user !== null && empty($gated); // the command palette (views/admin/palette.php); 3.19 (N3183-2): nothing to search at the two-factor gate
 // 3.26: the bell – unread notifications of the signed-in person (Core\Inbox, one COUNT over its key); not at the two-factor gate
 $bell = $user !== null && empty($gated) ? Kaleta\Core\Inbox::unreadCount($app->db(), (int) $user['idu']) : null;
+$onAccount = $active === '' && (string) $app->request->get('action') === 'account';
 $onInbox = $active === '' && (string) $app->request->get('action') === 'inbox';
 $onGuide = $active === '' && (string) $app->request->get('action') === 'guide'; // 3.45: the guide itself needs no guide link
 // 3.18: whether Claude is connected (Core\ClaudeConnection) – for whoever may use Ask Claude or the Claude settings, with the
@@ -41,6 +42,16 @@ if ($user !== null && (isset($modules['requests']) || isset($modules['claude_set
         $claudeChip = null;
     }
 }
+// 4.5.0: the requests to Claude in the menu (Admin\MenuRequests); an error leaves the section with its links only
+$menuRequests = null;
+if (Kaleta\Admin\MenuRequests::shown($modules)) {
+    try { $menuRequests = Kaleta\Admin\MenuRequests::read($app->db()); } catch (\Throwable $e) {
+        Kaleta\Core\ErrorLog::write(Kaleta\Core\ErrorLog::exception($e));
+        $menuRequests = ['items' => [], 'waiting' => 0];
+    }
+}
+// the way to the guide's page about this screen, beside the heading
+$guide = $user !== null && $heading !== '' && !$onInbox && !$onGuide ? Kaleta\Admin\Guide::forScreen($onAccount ? 'account' : $active, '', (string) $app->request->get('tab'), Kaleta\Core\Language::code()) : null;
 ?>
 <!doctype html>
 <html lang="<?= e(Kaleta\Core\Language::code()) ?>" data-pasmo="<?= e(date_default_timezone_get()) ?>">
@@ -60,10 +71,11 @@ if ($user !== null && (isset($modules['requests']) || isset($modules['claude_set
 <body>
 <?php if ($user !== null): ?>
 <a class="preskocit" href="#obsah"><?= e(t('Skip to content')) ?></a>
-<header class="hlavicka">
-	<a class="znacka" href="<?= e($app->url('admin.php')) ?>" aria-label="Kaleta – <?= e(t('Dashboard')) ?>"><?= $app->view->render('admin/logo', ['height' => 28]) ?></a>
-	<button class="menu-prepinac" type="button" aria-expanded="false" aria-controls="menu"><?= e(t('Menu')) ?></button>
-	<nav class="menu-obal" aria-label="<?= e(t('Main menu')) ?>">
+<nav class="menu-obal" aria-label="<?= e(t('Main menu')) ?>">
+	<div class="menu-hlava">
+		<a class="znacka" href="<?= e($app->url('admin.php')) ?>" aria-label="Kaleta – <?= e(t('Dashboard')) ?>"><?= $app->view->render('admin/logo', ['height' => 24]) ?></a>
+		<button class="menu-zavrit" type="button" aria-label="<?= e(t('Close')) ?>"><?= $icon('zavrit') ?></button>
+	</div>
 	<ul class="menu" id="menu">
 <?php
 // 3.24: My work is the first item for everyone but administrators, who keep the Dashboard first and have My work right after it
@@ -78,6 +90,26 @@ $myWorkFirst = !$app->auth()->isAdmin();
 <?= $myWorkFirst ? $myWorkItem : '' ?>
 		<li class="menu-prehled<?= $onDashboard ? ' aktivni' : '' ?>"><a href="<?= e($app->url('admin.php')) ?>"<?= $onDashboard ? ' aria-current="page"' : '' ?>><?= $icon('prehled') ?><?= e(t('Dashboard')) ?></a></li>
 <?= $myWorkFirst ? '' : $myWorkItem ?>
+<?php if ($hasPalette): ?>
+		<li class="menu-hledat"><button type="button" data-paleta title="<?= e(t('Quick search and commands')) ?>"><?= $icon('hledat') ?><?= e(t('Search…')) ?> <kbd>Ctrl K</kbd></button></li>
+<?php endif ?>
+<?php if ($menuRequests !== null): // 4.5.0: Ask Claude – the list of requests, a new one and the requests that wait for a person
+    $onRequests = $active === 'requests';
+    $requestAction = (string) $app->request->get('action');
+    $openRequest = $onRequests && $requestAction === 'detail' ? $app->request->getInt('id') : 0;
+    $openInMenu = in_array($openRequest, array_column($menuRequests['items'], 'id'), true);
+    $requestsUrl = $app->url('admin.php?module=requests'); ?>
+		<li class="menu-claude">
+		<div class="menu-claude-hlava"><a href="<?= e($requestsUrl) ?>"><?= e(t('Ask Claude')) ?><?php if ($menuRequests['waiting'] > 0): ?> <span class="menu-pocet" aria-hidden="true"><?= $menuRequests['waiting'] > 99 ? '99+' : $menuRequests['waiting'] ?></span><span class="navod-skryte"> – <?= e(t('%d waiting for you', $menuRequests['waiting'])) ?></span><?php endif ?></a>
+			<a class="menu-novy" href="<?= e($requestsUrl) ?>&amp;action=new"<?= $onRequests && $requestAction === 'new' ? ' aria-current="page"' : '' ?>><?= e(t('New request')) ?></a></div>
+		<ul class="menu-cast">
+<?php foreach ($menuRequests['items'] as $r): ?>
+			<li class="menu-pozadavek<?= $r['id'] === $openRequest ? ' aktivni' : '' ?>"><a href="<?= e($requestsUrl . '&action=detail&id=' . $r['id']) ?>" title="<?= e($r['title'] . ' – ' . $r['words']) ?>"<?= $r['id'] === $openRequest ? ' aria-current="page"' : '' ?>><span class="menu-tecka<?= $r['waiting'] ? ' menu-tecka-ceka' : '' ?>" aria-hidden="true"></span><span class="menu-pozadavek-nazev"><?= e($r['title']) ?></span><span class="navod-skryte"> – <?= e($r['words']) ?></span></a></li>
+<?php endforeach ?>
+<?php $listHere = $onRequests && $requestAction !== 'new' && !$openInMenu; ?>
+			<li<?= $listHere ? ' class="aktivni"' : '' ?>><a href="<?= e($requestsUrl) ?>"<?= $listHere ? ' aria-current="' . ($openRequest > 0 ? 'true' : 'page') . '"' : '' ?>><?= $icon('komentare') ?><?= e(t('All requests')) ?></a></li>
+		</ul></li>
+<?php endif ?>
 <?php
 // 3.25: the items by group (Admin\MenuGroups) – each group a collapsible <details>, the one with the current screen open;
 // eight items or fewer in all make a flat list without group headers. A parent stands for its hidden screens only when
@@ -104,7 +136,7 @@ $menuItem = function (string $ident, int &$badge) use ($modules, $app, $icon, $i
 
     return $html;
 };
-foreach (Kaleta\Admin\MenuGroups::groups($modules) as $menuGroup):
+foreach (Kaleta\Admin\MenuGroups::groups($menuRequests !== null ? array_diff_key($modules, ['requests' => 1]) : $modules) as $menuGroup): // the requests have their own section
     $groupHtml = '';
     $groupBadge = 0;
     foreach ($menuGroup['items'] as $ident) {
@@ -122,27 +154,32 @@ foreach (Kaleta\Admin\MenuGroups::groups($modules) as $menuGroup):
 <?php endif ?>
 <?php endforeach ?>
 		<li class="menu-web"><a href="<?= e($app->url('')) ?>" target="_blank" rel="noopener"><?= $icon('web') ?><?= e(t('View site')) ?></a></li>
+		<li class="menu-ucet<?= $onAccount ? ' aktivni' : '' ?>"><a href="<?= e($app->url('admin.php?action=account')) ?>"<?= $onAccount ? ' aria-current="page"' : '' ?>><?= $icon('ucet') ?><span><?= e(t('My account')) ?><small><?= e($user['jmeno'] ?: $user['user']) ?></small></span></a></li>
 		<li class="menu-logout"><form method="post" action="<?= e($app->url('admin.php?action=logout')) ?>"><?= $app->session->csrfField() ?><button type="submit"><?= $icon('odhlasit') ?><?= e(t('Sign out')) ?></button></form></li>
 	</ul>
 <?php if (!$menuFlat): // 3.25: before the first paint – the groups this browser closed stay closed (no jump after the page loads)
     // 3.29.1: the sign-in this page belongs to (its start, Core\Auth) – a new one starts the menu again with only Content open ?>
 	<script src="<?= e($app->url('image/admin-menu.js')) ?>?v=<?= e(KALETA_VERSION) ?>" data-menu-prihlaseni="<?= (int) $app->session->get('login_at', 0) ?>"></script>
 <?php endif ?>
-	</nav>
-</header>
-<section class="loginprouzek" aria-label="<?= e(t('Account and tools')) ?>">
-<?php if ($hasPalette): ?>
-	<button class="paleta-spustit" type="button" data-paleta title="<?= e(t('Quick search and commands')) ?>"><span><?= e(t('Search…')) ?></span> <kbd>Ctrl K</kbd></button>
+</nav>
+<header class="horni-lista">
+	<button class="menu-prepinac" type="button" aria-expanded="false" aria-controls="menu" aria-label="<?= e(t('Menu')) ?>"><?= $icon('nabidka') ?></button>
+<?php if ($heading !== ''): ?>
+	<h1><?= e($heading) ?></h1>
 <?php endif ?>
-	<button class="tema-prepinac" type="button" data-tema-prepinac title="<?= e(t('Light / dark mode')) ?>" aria-label="<?= e(t('Toggle light and dark mode')) ?>"><?= $icon('tema') ?></button>
+<?php if ($guide !== null): ?>
+	<?= $app->view->render('admin/guide_link', ['url' => str_starts_with($guide, 'admin.php') ? $app->url($guide) : $guide, 'inApp' => str_starts_with($guide, 'admin.php')]) ?>
+<?php endif ?>
+	<div class="lista-nastroje">
 <?php if ($claudeChip !== null): ?>
 	<?= $app->view->render('admin/claude_chip', ['app' => $app] + $claudeChip) ?>
 <?php endif ?>
 <?php if ($bell !== null): $bellLabel = $bell > 0 ? t('Notifications – %d unread', $bell) : t('Notifications'); ?>
 	<a class="zvonek<?= $bell > 0 ? ' zvonek-nove' : '' ?>" href="<?= e($app->url('admin.php?action=inbox')) ?>" title="<?= e($bellLabel) ?>" aria-label="<?= e($bellLabel) ?>"<?= $onInbox ? ' aria-current="page"' : '' ?> data-bell="<?= $bell ?>"><?= $icon('zvonek') ?><?php if ($bell > 0): ?><span class="zvonek-pocet" aria-hidden="true"><?= $bell > 99 ? '99+' : $bell ?></span><?php endif ?></a>
 <?php endif ?>
-	<a class="prihlasen" href="<?= e($app->url('admin.php?action=account')) ?>" title="<?= e(t('My account')) ?>" aria-label="<?= e(t('My account') . ' – ' . ($user['jmeno'] ?: $user['user'])) ?>"><span class="avatar" title="<?= e(($user['jmeno'] ?: $user['user']) . ' – ' . t(Kaleta\Core\Auth::TYPES[(int) $user['admin']] ?? '')) ?>" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($user['jmeno'] ?: $user['user'], 0, 1))) ?></span></a>
-</section>
+	<button class="tema-prepinac" type="button" data-tema-prepinac title="<?= e(t('Light / dark mode')) ?>" aria-label="<?= e(t('Toggle light and dark mode')) ?>"><?= $icon('tema') ?></button>
+	</div>
+</header>
 <?php endif ?>
 <?php if ($hasPalette): ?>
 <?= $app->view->render('admin/palette', ['app' => $app, 'modules' => $modules, 'collections' => $collections]) ?>
@@ -151,13 +188,8 @@ foreach (Kaleta\Admin\MenuGroups::groups($modules) as $menuGroup):
 <?php if (Kaleta\Core\Demo::active()): ?>
 <p class="hlaska hlaska-varovani" role="status"><?= e(t('Public demo: everything you change here is reset in %s minutes. E-mail, imports, updates, users and the Claude connection are switched off.', (string) max(1, (int) ceil(Kaleta\Core\Demo::secondsToReset() / 60)))) ?></p>
 <?php endif ?>
-<?php if ($heading !== ''): $guide = $user !== null && !$onInbox && !$onGuide ? Kaleta\Admin\Guide::forScreen($active === '' && $app->request->get('action') === 'account' ? 'account' : $active, '', (string) $app->request->get('tab'), Kaleta\Core\Language::code()) : null; ?>
-<div class="zahlavi-stranky">
+<?php if ($heading !== '' && $user === null): ?>
 <h1><?= e($heading) ?></h1>
-<?php if ($guide !== null): ?>
-<?= $app->view->render('admin/guide_link', ['url' => str_starts_with($guide, 'admin.php') ? $app->url($guide) : $guide, 'inApp' => str_starts_with($guide, 'admin.php')]) ?>
-<?php endif ?>
-</div>
 <?php endif ?>
 <?php foreach ($flashes as $message): ?>
 <p class="hlaska hlaska-<?= e($message['typ']) ?>" role="status"><?= Kaleta\Admin\MenuPaths::links($app->url('admin.php'), t($message['text']), array_keys($modules)) ?><?php

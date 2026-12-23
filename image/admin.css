@@ -5,6 +5,7 @@
 
 :root {
 	--podklad: #F6F4EE;        /* Paper – Kaleta brand colors (manual, 06 Colour palette) */
+	--bok: #ECE8DE;            /* 4.5.0: around the content – the left menu */
 	--plocha: #FFFFFF;
 	--linka: #E4E1D8;
 	--linka-pole: #CFCBC0;
@@ -39,7 +40,8 @@
 	--ed-chyba: var(--chyba);
 	--ed-radius: 8px;
 	--ed-radius-maly: 5px;
-	--ed-lista-top: 64px;
+	--vyska-listy: 60px; /* 4.5.0: the bar at the top of every screen – what sticks or is jumped to stays below it */
+	--ed-lista-top: var(--vyska-listy);
 	--pismo: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	/* 4.0.5: the two widths of the administration – the content (wider on a large monitor, see the end of this file) and one column of form fields */
 	--sirka-obsahu: 1256px;
@@ -47,7 +49,7 @@
 	color-scheme: light dark;
 }
 /* 4.1.7: a field the browser jumps to (missing, the next one with Tab) and an anchor stay below the sticky header, with room for the label */
-html { scroll-padding-top: 90px; }
+html { scroll-padding-top: calc(var(--vyska-listy) + 26px); }
 /* dark mode: by the system, or manually with the switcher in the top bar (data-tema on <html>) */
 /* the manual choice also sets the browser's own colours (buttons, fields, scrollbars): with the system in dark mode and the
    admin switched to light, a button without its own colour was white text on a white surface (3.18.1) */
@@ -56,6 +58,7 @@ html { scroll-padding-top: 90px; }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-tema="svetly"]) {
 		--podklad: #121212;
+		--bok: #0A0A0A;
 		--plocha: #1C1C1B;
 		--linka: #33322F;
 		--linka-pole: #4A4843;
@@ -76,6 +79,7 @@ html { scroll-padding-top: 90px; }
 }
 :root[data-tema="tmavy"] {
 	--podklad: #121212;
+	--bok: #0A0A0A;
 	--plocha: #1C1C1B;
 	--linka: #33322F;
 	--linka-pole: #4A4843;
@@ -120,55 +124,59 @@ a:hover {
 	border-radius: 4px;
 }
 
-/* layout: side menu + top bar + content */
+/* layout (4.5.0): the left menu, and beside it one panel – a bar with the heading of the screen and the tools, the content under it */
 
 body:not(.login) {
 	display: grid;
 	grid-template-columns: 256px minmax(0, 1fr);
-	grid-template-rows: 64px 1fr;
+	grid-template-rows: var(--vyska-listy) 1fr;
 	min-height: 100vh;
+	background: var(--bok);
 }
-.hlavicka {
+.menu-obal {
 	grid-column: 1;
 	grid-row: 1 / 3;
 	position: sticky;
 	top: 0;
 	align-self: start;
+	display: flex;
+	flex-direction: column;
 	height: 100vh;
+	height: 100dvh;
 	overflow-y: auto;
-	padding: 0 12px 16px;
-	border-right: 1px solid var(--linka);
+	padding: 0 12px 12px;
+}
+.menu-hlava {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	height: 64px;
 }
 .znacka {
 	display: flex;
 	align-items: center;
-	height: 64px;
-	padding: 0 8px;
+	padding: 8px;
 	color: var(--text); /* the logo letters have the text color, the dot is always Signal */
 }
 .kaleta-logo { display: block; }
-/* keyboard users jump past the 30 menu links (3.1.1); visible only when it has the focus */
+/* keyboard users jump past the menu links (3.1.1); visible only when it has the focus */
 .preskocit { position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 14px; border-radius: 8px; background: var(--akcent); color: var(--na-akcentu); text-decoration: none; }
-.preskocit:focus { top: 12px; }
+.preskocit:focus { position: fixed; top: 12px; }
 .obsah:focus { outline: none; }
-.menu-prepinac {
-	display: none;
-}
 .menu {
 	list-style: none;
-	margin: 4px 0 0;
+	flex: 1;
+	margin: 0;
 	padding: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 }
-.menu-skupina {
-	margin-top: 18px;
-	padding: 0 10px 6px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.07em;
-	text-transform: uppercase;
+.menu-skupina,
+.menu-claude-hlava {
+	font-size: 13px;
+	font-weight: 500;
 	color: var(--text-slaby);
 }
 .menu a,
@@ -178,7 +186,8 @@ body:not(.login) {
 	align-items: center;
 	gap: 12px;
 	width: 100%;
-	padding: 9px 10px;
+	min-height: 36px;
+	padding: 7px 10px;
 	border: 0;
 	border-radius: 8px;
 	background: none;
@@ -201,8 +210,7 @@ body:not(.login) {
 	text-decoration: none;
 }
 .menu li.aktivni a {
-	background: var(--akcent-svetly);
-	color: var(--akcent);
+	background: var(--plocha);
 	font-weight: 600;
 }
 .menu li.aktivni .ikona {
@@ -222,28 +230,41 @@ body:not(.login) {
 	line-height: 18px;
 	text-align: center;
 }
-.hlavicka:has(.menu-pocet) .menu-prepinac { position: relative; }
-.hlavicka:has(.menu-pocet) .menu-prepinac::after {
+body:has(.menu-pocet) .menu-prepinac::after {
 	content: "";
 	position: absolute;
-	top: -4px;
-	right: -4px;
+	top: 6px;
+	right: 6px;
 	width: 10px;
 	height: 10px;
-	border: 2px solid var(--plocha);
+	border: 2px solid var(--podklad);
 	border-radius: 50%;
-	background: var(--akcent);
+	background: var(--signal);
 }
 .menu form {
 	margin: 0;
 }
 .menu .menu-web {
-	margin-top: 18px;
-	padding-top: 12px;
-	border-top: 1px solid var(--linka);
+	margin-top: auto;
+	padding-top: 18px;
 }
+.menu-ucet span { min-width: 0; }
+.menu-ucet small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-slaby); font-size: 13px; font-weight: 400; line-height: 1.3; }
+.menu-hledat kbd { margin-left: auto; font: 500 13px/1.5 var(--pismo); color: var(--text-slaby); }
+/* 4.5.0: Ask Claude – the way to the list and to a new request, then the requests; a dot says one waits for a person (its state
+   is in the name of the link too) */
+.menu-claude { margin-top: 14px; }
+.menu-claude-hlava { display: flex; align-items: center; gap: 4px; }
+.menu .menu-claude-hlava a { width: auto; min-height: 30px; padding-block: 4px; font-size: inherit; color: inherit; }
+.menu .menu-claude-hlava a:is(:hover, [aria-current]) { color: var(--text); }
+.menu .menu-claude-hlava a[aria-current] { background: var(--plocha); font-weight: 600; }
+.menu-claude-hlava .menu-pocet { margin-left: -4px; }
+.menu-novy { margin-inline-start: auto; }
+.menu-tecka { flex: none; width: 8px; height: 8px; margin-inline: 5px 6px; border-radius: 50%; }
+.menu-tecka-ceka { background: var(--signal); }
+.menu-pozadavek-nazev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 3.18.3: a collection's own item under Collections (a direct link to its items) – indented under it, a little smaller;
-   a long name wraps instead of widening the menu. On a phone it is one more tile of the sheet (see the 720px block). */
+   a long name wraps instead of widening the menu. */
 .menu .menu-kolekce a {
 	padding-block: 7px;
 	padding-inline-start: 26px;
@@ -258,8 +279,7 @@ body:not(.login) {
 	min-width: 0;
 }
 /* 3.25: the menu groups fold (details/summary in views/admin/layout.php); the group with the current screen is open and
-   image/admin-menu.js remembers the others per browser. The summary keeps the look of the former group header, with a
-   chevron and – while the group is closed – the sum of its counts. Eight items or fewer: a flat list without groups. */
+   image/admin-menu.js remembers the others per browser. The summary has a chevron and – while the group is closed – the sum of its counts. Eight items or fewer: a flat list without groups. */
 .menu-cast {
 	list-style: none;
 	margin: 0;
@@ -299,35 +319,60 @@ body:not(.login) {
 	.menu-skupiny > summary.menu-skupina::after { transition: transform .15s; }
 }
 
-.loginprouzek {
+@media print { /* the content with its heading, without the frame */
+	body:not(.login) { display: block; background: none; }
+	.menu-obal, .preskocit, .lista-nastroje, .horni-lista .navod-odkaz { display: none; }
+	.horni-lista { position: static; background: none; }
+	.horni-lista::before { content: none; }
+	.obsah { border: 0; }
+}
+/* the bar: a panel with rounded top corners on the colour of the menu, so nothing shows round the corners while the content
+   scrolls under it. Its height is fixed – two lines of a heading fit in */
+.horni-lista {
 	grid-column: 2;
 	grid-row: 1;
-	display: flex;
-	justify-content: flex-end;
-	align-items: center;
-	gap: 14px;
-	min-height: 64px;
-	padding: 0 32px;
-	border-bottom: 1px solid var(--linka);
-	background: color-mix(in srgb, var(--podklad) 88%, transparent);
-	backdrop-filter: blur(8px);
-	font-size: 13px;
-	color: var(--text-slaby);
 	position: sticky;
 	top: 0;
 	z-index: 5;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: var(--vyska-listy);
+	margin-right: 8px;
+	padding: 8px 16px 0 24px;
+	background: var(--bok);
 }
-.avatar {
-	display: grid;
-	place-items: center;
-	width: 38px;
-	height: 38px;
-	border-radius: 50%;
-	background: var(--akcent);
-	color: var(--na-akcentu);
-	font-size: 14px;
-	font-weight: 700;
+.horni-lista::before {
+	content: "";
+	position: absolute;
+	inset: 8px 0 0;
+	z-index: -1;
+	border: 1px solid var(--linka);
+	border-radius: 12px 12px 0 0;
+	background: var(--podklad);
 }
+.horni-lista h1 {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	font-size: 17px;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+.horni-lista .navod-odkaz { flex: none; }
+.lista-nastroje {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+.menu-prepinac, .menu-zavrit { display: none; }
 .tema-prepinac {
 	display: grid;
 	place-items: center;
@@ -346,7 +391,7 @@ body:not(.login) {
 	width: 21px;
 	height: 21px;
 }
-/* 3.18: whether Claude is connected (views/admin/claude_chip.php) – next to the account on every screen. The text says the
+/* 3.18: whether Claude is connected (views/admin/claude_chip.php) – in the bar of every screen. The text says the
    state; the dot differs in shape too (a disc, a diamond, a ring), so colour is never the only sign */
 .claude-stav {
 	display: inline-flex;
@@ -354,25 +399,22 @@ body:not(.login) {
 	gap: 8px;
 	min-width: 0;
 	max-width: 100%;
-	min-height: 32px;
-	padding: 4px 12px 4px 10px;
-	border: 1px solid var(--linka-pole);
-	border-radius: 999px;
-	background: var(--plocha);
-	color: var(--text);
-	font-size: 13px;
-	font-weight: 600;
+	min-height: 36px;
+	margin-right: 4px;
+	padding: 4px 10px;
+	border-radius: 8px;
+	color: var(--text-slaby);
+	font-size: 14px;
 	line-height: 1.2;
 	text-decoration: none;
 	white-space: nowrap;
 }
-.claude-stav:hover { border-color: var(--akcent); }
+.claude-stav:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 .claude-stav-text { overflow: hidden; text-overflow: ellipsis; }
-.claude-stav-kdy { font-weight: 400; color: var(--text-slaby); }
-.claude-stav-tecka { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
-.claude-stav-idle, .claude-stav-stalled { border-color: color-mix(in srgb, var(--varovani-text) 45%, transparent); color: var(--varovani-text); }
+.claude-stav-tecka { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.claude-stav-idle, .claude-stav-stalled { color: var(--varovani-text); }
 .claude-stav-idle .claude-stav-tecka, .claude-stav-stalled .claude-stav-tecka { border-radius: 2px; background: var(--varovani-text); transform: rotate(45deg) scale(.85); }
-.claude-stav-none { border-color: color-mix(in srgb, var(--chyba) 45%, transparent); color: var(--chyba); }
+.claude-stav-none { color: var(--chyba); }
 .claude-stav-none .claude-stav-tecka { background: none; box-shadow: inset 0 0 0 2px var(--chyba); }
 .claude-stav-new .claude-stav-tecka { background: none; box-shadow: inset 0 0 0 2px var(--text-slaby); } /* 4.2: never connected – nothing is wrong */
 @media (max-width: 1100px) {
@@ -382,7 +424,12 @@ body:not(.login) {
 .obsah {
 	grid-column: 2;
 	grid-row: 2;
-	width: 100%;
+	min-width: 0;
+	margin: 0 8px 8px 0;
+	border: 1px solid var(--linka);
+	border-top: 0;
+	border-radius: 0 0 12px 12px;
+	background: var(--podklad);
 	/* 4.0.5: as wide as the window up to --sirka-obsahu, then centred beside the menu – the same edges on every screen */
 	padding: 28px max(32px, (100% - var(--sirka-obsahu)) / 2) 60px;
 }
@@ -417,18 +464,6 @@ h3.stred {
 .verze-podpora { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: inherit; }
 .verze-podpora svg { color: #d93a1c; flex: none; }
 .verze-podpora:hover { color: var(--text); }
-/* page heading and the Help menu: manual pages for the currently open screen */
-.zahlavi-stranky {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px 16px;
-	margin: 0 0 20px;
-}
-.zahlavi-stranky h1 {
-	margin: 0;
-}
 /* link to the guide article about the open screen (2.4) */
 .navod-odkaz {
 	display: inline-flex;
@@ -1111,55 +1146,24 @@ body.login {
 /* mobile and tablet */
 
 @media (max-width: 860px) {
-	body:not(.login) {
-		display: block;
-	}
-	.hlavicka {
-		background: var(--podklad);
-		position: sticky;
-		z-index: 10;
-		height: auto;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0 12px;
-		border-right: 0;
-		border-bottom: 1px solid var(--linka);
-	}
-	.menu-prepinac {
-		display: block;
-		padding: 6px 14px;
-		border: 1px solid var(--linka-pole);
-		border-radius: 6px;
-		background: var(--plocha);
-		color: var(--text);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.menu-obal {
-		width: 100%;
-	}
-	.menu {
-		display: none;
-		width: 100%;
-		margin: 0;
-		padding: 4px 0 12px;
-	}
-	.menu-otevrene .menu {
-		display: flex;
-	}
-	.loginprouzek {
-		position: static;
-		min-height: 0;
-		justify-content: flex-end;
-		padding: 8px 16px;
-		font-size: 12px;
-	}
-	.obsah {
-		padding: 20px 16px 48px;
-	}
+	:root { --vyska-listy: 56px; }
+	body:not(.login) { grid-template-columns: minmax(0, 1fr); background: var(--podklad); }
+	.horni-lista { grid-column: 1; gap: 4px; margin: 0; padding: 0 8px; border-bottom: 1px solid var(--linka); background: var(--podklad); }
+	.horni-lista::before { content: none; }
+	.horni-lista h1 { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; word-break: break-all; }
+	.lista-nastroje { gap: 0; }
+	/* the tools are buttons of one size; the words of the guide link and of the Claude state stay for screen readers */
+	.menu-prepinac, .menu-zavrit, .horni-lista .navod-odkaz, .lista-nastroje > * { display: grid; place-items: center; flex: none; width: 40px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+	.menu-prepinac { position: relative; }
+	.navod-text, .claude-stav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.claude-stav-tecka { width: 12px; height: 12px; }
+	/* 4.5.0: the menu is a sheet from the left over the page (image/admin.js) */
+	.menu-obal { display: none; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw); height: auto; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--bok); overscroll-behavior: contain; }
+	.menu :is(a, button, summary), .menu .menu-claude-hlava a { min-height: 44px; }
+	body.menu-otevrene { overflow: hidden; }
+	.menu-otevrene .menu-obal { display: flex; }
+	.menu-otevrene::after { content: ""; position: fixed; inset: 0; z-index: 19; background: rgb(0 0 0 / 0.5); }
+	.obsah { grid-column: 1; margin: 0; border: 0; border-radius: 0; padding: 20px 16px 48px; }
 	.formular {
 		padding: 16px;
 	}
@@ -1197,8 +1201,8 @@ body.login {
 	display: grid;
 	gap: 16px;
 	position: sticky;
-	top: 80px;
-	max-height: calc(100vh - 96px);
+	top: calc(var(--vyska-listy) + 16px);
+	max-height: calc(100vh - var(--vyska-listy) - 32px);
 	overflow-y: auto;
 }
 .clanek-nastaveni fieldset,
@@ -1443,21 +1447,7 @@ body.login {
 .prazdny-stav p:last-child { margin-bottom: 0; }
 
 /* command palette (Ctrl/⌘+K) */
-.paleta-spustit {
-	display: inline-flex;
-	align-items: center;
-	gap: 10px;
-	padding: 6px 8px 6px 12px;
-	border: 1px solid var(--linka-pole);
-	border-radius: 8px;
-	background: var(--plocha);
-	color: var(--text-slaby);
-	font: inherit;
-	font-size: 13px;
-	cursor: pointer;
-}
-.paleta-spustit:hover { border-color: var(--akcent); color: var(--text); }
-.paleta-spustit kbd, .paleta-napoveda kbd {
+.paleta-napoveda kbd {
 	padding: 1px 6px;
 	border: 1px solid var(--linka-pole);
 	border-radius: 5px;
@@ -1507,8 +1497,8 @@ body.login {
 /* 3.52 (A5): the heading of a kind of record (Pages, Customers…) and of "Recently opened" */
 .paleta-skupina { padding: 10px 12px 4px; color: var(--text-slaby); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .paleta-napoveda { margin: 0; padding: 8px 14px; border-top: 1px solid var(--linka); color: var(--text-slaby); font-size: 12px; }
-/* on a phone a keyboard shortcut means nothing, „Hledat…“ (Search…) stays; 3.52 (A5): nor do the keys of the palette */
-@media (max-width: 720px) { .paleta-spustit kbd, .paleta-napoveda { display: none; } }
+/* on a phone a keyboard shortcut means nothing; 3.52 (A5): nor do the keys of the palette */
+@media (max-width: 720px) { .menu-hledat kbd, .paleta-napoveda { display: none; } }
 
 /* the admin on a phone: Save is always at hand, the title fits, taking photos straight into the article */
 /* label.navigace sets display – the photo button needs the same weight to stay hidden on a desktop (3.12, UX310-24) */
@@ -1578,7 +1568,7 @@ label.galerie-vyfotit { display: none; }
 /* tabs, form and token panel stacked on the left, the preview on the right at full height, stuck below the top bar – it stays visible after clicking a style */
 .vzhled > .zalozky, .vzhled > .vzhled-formular, .vzhled > .vzhled-export { grid-column: 1; margin: 0; }
 .vzhled > .zalozky { grid-row: 1; }
-.vzhled-nahled { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 80px; display: flex; flex-direction: column; height: calc(100vh - 96px); height: calc(100dvh - 96px); border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); overflow: hidden; }
+.vzhled-nahled { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: calc(var(--vyska-listy) + 16px); display: flex; flex-direction: column; height: calc(100dvh - var(--vyska-listy) - 32px); border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); overflow: hidden; }
 .vzhled-nahled-lista { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--linka); font-weight: 600; }
 .vzhled-zarizeni { display: inline-flex; padding: 2px; border: 1px solid var(--linka); border-radius: 8px; background: var(--podklad); }
 .vzhled-zarizeni button { padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-slaby); font: inherit; font-size: 13px; cursor: pointer; }
@@ -1753,12 +1743,13 @@ label.galerie-vyfotit { display: none; }
 .okruh-slozky:not(:has(input[name="audience"][value="roles"]:checked)) .okruh-role,
 .okruh-slozky:not(:has(input[name="audience"][value="depts"]:checked)) .okruh-oddeleni { display: none; }
 @media print {
-  body:has(.organigram, .organigram-zbytek) :is(.hlavicka, .preskocit, .zalozky, .zalozky-vyber, .napoveda) { display: none; }
+  body:has(.organigram, .organigram-zbytek) :is(.zalozky, .zalozky-vyber, .napoveda) { display: none; }
   body:has(.organigram, .organigram-zbytek) .kolega { break-inside: avoid; }
 }
 .kolegove { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .kolega { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--linka, #d0d5dd); border-radius: 0.5rem; overflow-wrap: anywhere; }
 .kolega-foto { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.avatar { display: grid; place-items: center; background: var(--akcent); color: var(--na-akcentu); font-weight: 700; } /* a person without a photo */
 .volby-pod-sebou label { display: block; margin-bottom: 6px; }
 input[type="number"].textpole.cislo-kratke { width: 4.5em; }
 input[type="number"].textpole.cislo-poradi { width: 5.5em; }
@@ -1809,52 +1800,6 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 .socialni-prispevek .textbox { width: 100%; box-sizing: border-box; }
 .socialni-prispevek .tlacitka { margin-block-end: 0; }
 .socialni-prispevek--hotovo .textbox { opacity: .7; }
-
-/* phones (2.17): search, the light/dark switch and the account sit in the header row next to Menu instead of a second
-   row – the form starts higher; the search button shows only its magnifier */
-@media (max-width: 720px) {
-	.loginprouzek { position: fixed; top: 0; right: 96px; z-index: 11; height: 64px; padding: 0; gap: 6px; background: none; border: 0; }
-	.paleta-spustit { width: 38px; height: 38px; padding: 0; justify-content: center; }
-	.paleta-spustit span, .paleta-spustit kbd { display: none; }
-	.paleta-spustit::before { content: ""; width: 18px; height: 18px; background: currentColor;
-		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
-	.hlavicka { min-height: 64px; }
-	/* 3.18: on a phone the Claude state is a dot the size of the other buttons; its text stays for screen readers. Four
-	   buttons next to Menu: a little smaller and closer, the logo a little smaller, so nothing overlaps at 390 px */
-	.claude-stav { flex: none; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
-	.claude-stav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-	.claude-stav-tecka { width: 12px; height: 12px; }
-	.loginprouzek:has(.claude-stav) { gap: 4px; }
-	.loginprouzek:has(.claude-stav) :is(.paleta-spustit, .tema-prepinac, .avatar) { width: 36px; height: 36px; }
-	.hlavicka:has(~ .loginprouzek .claude-stav) .kaleta-logo { width: auto; height: 24px; }
-}
-@media (max-width: 380px) {
-	.hlavicka:has(~ .loginprouzek .claude-stav) .kaleta-logo { height: 20px; }
-}
-/* phones (2.17): the open menu is a sheet under the header row – two columns within each group, scrolled on its own,
-   the page underneath stays where it was (no long column pushing the form down) */
-@media (max-width: 720px) {
-	body.menu-otevrene { overflow: hidden; }
-	.menu-otevrene .menu-obal { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; z-index: 12; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 32px; background: var(--podklad); border-top: 1px solid var(--linka); }
-	.menu-otevrene .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; padding: 0; }
-	.menu-otevrene .menu > .menu-sekce, .menu-otevrene .menu > .menu-prehled { grid-column: 1 / -1; }
-	/* 3.25: within an open group the items are two columns of tiles, the group's summary a full-width row to tap */
-	.menu-otevrene .menu-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
-	.menu-otevrene .menu-skupiny > summary.menu-skupina { min-height: 44px; margin-top: 6px; }
-	.menu-otevrene .menu a, .menu-otevrene .menu button { min-height: 44px; padding: 8px; gap: 8px; overflow-wrap: anywhere; text-decoration: none; }
-	/* 3.18.3: Collections takes a row of its own and its collections follow it as a block of indented tiles – the next
-	   module starts a new row, so a collection never sits next to an unrelated module */
-	.menu-otevrene :is(.menu, .menu-cast) > li:not(.menu-kolekce):has(+ .menu-kolekce) { grid-column: 1 / -1; }
-	.menu-otevrene :is(.menu, .menu-cast) > .menu-kolekce + li:not(.menu-kolekce) { grid-column-start: 1; }
-	.menu-otevrene :is(.menu, .menu-cast) > .menu-kolekce a { padding-inline-start: 20px; }
-	.menu-otevrene .menu > .menu-moje { grid-column: 1 / -1; } /* 3.24: My work takes a row like the Dashboard next to it */
-	/* 3.50 (U51): a short menu (eight items or fewer – flat, no group) is one column; View site and Sign out always share one
-	   full row at the end, under a full-width divider */
-	.menu-otevrene .menu:not(:has(> .menu-sekce)) > li { grid-column: 1 / -1; }
-	.menu-otevrene .menu > li.menu-web { grid-column: 1; margin-inline-end: -8px; padding-inline-end: 8px; } /* reaches over the gap: one divider */
-	.menu-otevrene .menu > li.menu-logout { grid-column: 2; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--linka); }
-}
 
 /* 3.17: the uptime trend of a fleet site (views/admin/fleet/trend.php) – one bar a day; the summary and the table say the same in words */
 .trend { margin: 12px 0 4px; color: var(--text-slaby); } /* 3.26.1: the bars are Core\UptimeStrip (inline styles, as in the e-mail); its dates and legend inherit the colour */
@@ -1925,9 +1870,9 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 .reference-zadost { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--linka); }
 .reference-zadost summary { cursor: pointer; font-weight: 600; }
 .reference-zadost > p, .reference-zadost > form { margin: 10px 0 0; }
-/* 3.26: the bell of notifications in the header bar (next to the account) – the unread count as a badge on its corner;
+/* 3.26: the bell of notifications in the header bar – the unread count as a badge on its corner;
    the Notifications screen is a list: who did what where, the quote, when; an unread one has a bar on its edge */
-.zvonek { position: relative; display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--text); }
+.zvonek { position: relative; display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 8px; color: var(--text); }
 .zvonek:hover, .zvonek[aria-current] { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); text-decoration: none; }
 .zvonek .ikona { width: 21px; height: 21px; }
 .zvonek-pocet { position: absolute; top: 1px; right: -2px; min-width: 18px; padding: 0 5px; border: 2px solid var(--podklad); border-radius: 999px; background: var(--akcent);
@@ -1947,21 +1892,9 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 .upozorneni-kde { display: block; }
 .upozorneni-text .upozorneni-vynatek { margin-top: 4px; color: var(--text-slaby); font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
 .upozorneni-cas { color: var(--text-slaby); font-size: 13px; white-space: nowrap; }
-/* phones: the bell is one more button next to Menu – all a little smaller and closer, the wordmark a little smaller, so
-   nothing covers the logo at 360 px (five buttons with the Claude state: 32 px below 400 px) */
 @media (max-width: 720px) {
-	.zvonek { width: 36px; height: 36px; }
-	.loginprouzek:has(.zvonek) { gap: 4px; }
-	.loginprouzek:has(.zvonek):has(.claude-stav) { gap: 3px; }
-	.loginprouzek:has(.zvonek) :is(.paleta-spustit, .tema-prepinac, .avatar) { width: 36px; height: 36px; }
-	.hlavicka:has(~ .loginprouzek .zvonek) .kaleta-logo { width: auto; height: 20px; }
 	.upozorneni-polozka { grid-template-columns: auto minmax(0, 1fr); padding: 12px; }
 	.upozorneni-cas { grid-column: 2; }
-}
-@media (max-width: 400px) {
-	.loginprouzek:has(.zvonek):has(.claude-stav) { gap: 2px; }
-	.loginprouzek:has(.zvonek):has(.claude-stav) :is(.paleta-spustit, .tema-prepinac, .avatar, .zvonek, .claude-stav) { width: 32px; height: 32px; }
-	.hlavicka:has(~ .loginprouzek .zvonek):has(~ .loginprouzek .claude-stav) .kaleta-logo { height: 18px; }
 }
 /* 3.27: the tasks of a record (views/admin/tasks_panel.php) – one card per task, overdue with a red edge and today with an
    orange one; the actions are small buttons that wrap; Edit opens in place; the follow-up and review offers are one tinted
@@ -2399,13 +2332,8 @@ table.vypis-stav tr:target { background: var(--akcent-svetly); }
 .zaznam-vice-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; display: grid; gap: 6px; width: max-content; min-width: 12rem; max-width: min(20rem, calc(100vw - 32px)); padding: 8px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); box-shadow: 0 8px 30px rgb(16 24 40 / 0.12); }
 .zaznam-vice-menu form { display: block; margin: 0; }
 .zaznam-vice-menu :is(button.navigace, a.navigace) { display: block; width: 100%; min-height: 40px; text-align: left; }
-/* 3.50 (U72): on a phone a long generated title of a record (a deal, a customer, an enquiry) is two lines at most; the
-   full title stays in the page's <title> and in the record's details */
-@media (max-width: 720px) {
-	body:has(.zaznam-lista) h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-}
 @media (min-width: 861px) {
-	.zaznam-lista { position: sticky; top: 64px; z-index: 4; margin: -8px 0 12px; padding: 8px 0; background: var(--podklad); }
+	.zaznam-lista { position: sticky; top: var(--vyska-listy); z-index: 4; margin: -8px 0 12px; padding: 8px 0; background: var(--podklad); }
 }
 .zaznam-obal { container-type: inline-size; }
 .zaznam { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
@@ -2687,7 +2615,7 @@ dl.nabidka-soucty { margin-top: 14px; }
 .texty-nyni { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--linka-pole); overflow-wrap: anywhere; }
 .texty-ulozit button { min-height: 44px; }
 .texty-ulozit .napoveda { flex-basis: 100%; margin: 0; }
-html:has(.texty-ulozit) { scroll-padding-block: 80px 120px; } /* a focused field never ends up under the header or the save bar */
+html:has(.texty-ulozit) { scroll-padding-block: calc(var(--vyska-listy) + 16px) 120px; } /* a focused field never ends up under the header or the save bar */
 .texty-uvod strong { color: var(--text); }
 
 /* 4.2.0: one bar with Save for every long form, at the bottom of the window while the form is on screen and across the card to its
@@ -2734,7 +2662,7 @@ html:has(.ulozit-pruh) { scroll-padding-bottom: 140px; } /* the next field with 
 .predobjednavky-tisk-objednavka { break-inside: avoid; border-top: 1px solid var(--linka, #d0d5dd); padding-top: 4px; }
 .predobjednavky-tisk-objednavka ul { margin: 4px 0 8px; padding-left: 1.2em; }
 @media print {
-  body:has(.predobjednavky-tisk) :is(.hlavicka, .preskocit, .zalozky, .zalozky-vyber, .navigace-radek, .menu, nav) { display: none; }
+  body:has(.predobjednavky-tisk) :is(.zalozky, .zalozky-vyber, .navigace-radek, .menu, nav) { display: none; }
 }
 
 /* 4.4.0: a request to Claude – the conversation with the list of changes and the reply box at hand; beside it from 1100 px the
@@ -2817,7 +2745,7 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
 	.zadost-zalozky { display: none; }
 	.zadost-s-nahledem .zadost-rozlozeni { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; }
 	.zadost-s-nahledem .zadost-rozhovor { min-height: calc(100dvh - 210px); }
-	.zadost-nahled { position: sticky; top: 80px; align-self: start; height: calc(100dvh - 96px); margin: 0; }
+	.zadost-nahled { position: sticky; top: calc(var(--vyska-listy) + 16px); align-self: start; height: calc(100dvh - var(--vyska-listy) - 32px); margin: 0; }
 	.zadost-nahled iframe { min-height: 0; }
 }
 @media (max-width: 1099px) {

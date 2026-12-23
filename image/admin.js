@@ -173,20 +173,26 @@
 		});
 	}
 
-	// Expanding the menu on mobile
-	var toggle = document.querySelector('.menu-prepinac');
-	if (toggle) {
-		toggle.addEventListener('click', function () {
-			var openItems = document.body.classList.toggle('menu-otevrene');
-			toggle.setAttribute('aria-expanded', openItems ? 'true' : 'false');
+	// The menu on a phone (4.5.0: a sheet over the page): the focus goes in, the page behind cannot be reached; Esc, the close
+	// button, a tap beside it, the search and a window made wider close it and give the focus back to the Menu button
+	var toggle = document.querySelector('.menu-prepinac'), sidebar = document.querySelector('.menu-obal');
+	if (toggle && sidebar) {
+		var sheetClose = sidebar.querySelector('.menu-zavrit');
+		var showMenu = function (open) {
+			document.body.classList.toggle('menu-otevrene', open);
+			toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			document.querySelectorAll('.preskocit, .horni-lista, .obsah').forEach(function (el) { el.inert = open; });
+			(open ? sheetClose : toggle).focus();
+		};
+		toggle.addEventListener('click', function () { showMenu(true); });
+		document.addEventListener('click', function (e) {
+			if (document.body.classList.contains('menu-otevrene') && !toggle.contains(e.target) && (!sidebar.contains(e.target) || e.target.closest('.menu-zavrit, [data-paleta]'))) { showMenu(false); }
 		});
-		// the open menu covers the page on a phone (2.17): Esc closes it and gives the focus back to the button
 		document.addEventListener('keydown', function (e) {
-			if (e.key === 'Escape' && document.body.classList.contains('menu-otevrene')) {
-				document.body.classList.remove('menu-otevrene');
-				toggle.setAttribute('aria-expanded', 'false');
-				toggle.focus();
-			}
+			if (e.key === 'Escape' && document.body.classList.contains('menu-otevrene')) { showMenu(false); }
+		});
+		window.matchMedia('(min-width: 861px)').addEventListener('change', function () {
+			if (document.body.classList.contains('menu-otevrene')) { showMenu(false); }
 		});
 	}
 
@@ -640,8 +646,8 @@
 		cadence.addEventListener('change', showDays); showDays();
 	}
 	// the sidebar keeps the current section in view (3.1.1): on a short screen the lower groups are below the fold
-	var sidebar = document.querySelector('.hlavicka'), activeItem = document.querySelector('.menu li.aktivni');
-	if (sidebar && activeItem && sidebar.scrollHeight > sidebar.clientHeight && getComputedStyle(sidebar).overflowY === 'auto') {
+	var activeItem = document.querySelector('.menu li.aktivni');
+	if (sidebar && activeItem && sidebar.scrollHeight > sidebar.clientHeight) {
 		var below = activeItem.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
 		if (below > 0) { sidebar.scrollTop += below + 48; }
 	}

@@ -1632,4 +1632,5 @@ return [
     'Untick it when you are open at different times.' => 'Haken entfernen, wenn du nur zu anderen Zeiten geöffnet hast.',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Eine andere Version dieses Angebots ist gültig: %1$s (%2$s). Es kann nur eine gültig sein – überarbeite stattdessen diese.',
     'This day is already over – check the year.' => 'Dieser Tag ist bereits vorbei – prüfe das Jahr.',
+    '%d waiting for you' => 'warten auf dich: %d',
 ];

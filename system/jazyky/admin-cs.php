@@ -2180,7 +2180,6 @@ return [
     'builder' => 'stavba',
     'News item saved. It will appear on the site once an editor publishes it.' => 'Novinka byla uložena. Na webu se objeví, až ji vydá editor.',
     '%s:1' => '%s : 1',
-    'Account and tools' => 'Účet a nástroje',
     'News items need a category, so the category “%s” has been created. You can rename it or add more under News → Categories.' => 'Novinky potřebují kategorii, proto vznikla kategorie „%s“. Přejmenovat ji nebo přidat další můžete v Novinky → Kategorie.',
     'The file is larger than the server allows (%s at most). Make it smaller or ask your hosting provider to raise the limit.' => 'Soubor je větší, než server dovoluje nahrát (nejvýš %s). Zmenšete ho, nebo požádejte správce hostingu o vyšší limit.',
     'Awaiting publication' => 'Čekají na vydání',
@@ -9708,4 +9707,5 @@ return [
     'To put them back too, open %s and undo the session with “Also overwrite later changes”.' => 'Pokud to chcete vrátit také, otevřete %s a vraťte relaci s volbou „Přepsat i pozdější změny“.',
     'Publish the rest on its own screens, then confirm the request here.' => 'Zbytek publikujte na jeho vlastních obrazovkách a pak požadavek potvrďte tady.',
     'Claude reads the reply only when the request is sent to it again.' => 'Claude si odpověď přečte, až mu požadavek pošlete znovu.',
+    '%d waiting for you' => 'čeká na vás: %d',
 ];

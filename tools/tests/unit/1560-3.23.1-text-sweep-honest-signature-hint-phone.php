@@ -478,7 +478,7 @@ check('[source-pin] 3.26: the Notifications screen is a header action (no sectio
     in_array('inbox', Kaleta\Admin\Kernel::SITE_NEUTRAL_ACTIONS[''], true), str_contains($i326Kernel, "if (\$action === 'inbox' && \$ident === '') {"),
     array_values(array_filter(Kaleta\Admin\Kernel::MODULES, fn (string $c): bool => in_array($c::IDENT, ['inbox', 'notifications'], true))),
     $i326Post('inbox', ['read_all' => '1']), $i326Post('account', ['co' => 'notifications']), $i326Post('account', ['co' => 'profil']),
-    (bool) preg_match('#<section class="loginprouzek".*class="zvonek.*</section>#s', $i326Layout), (bool) preg_match('#<nav class="menu-obal".*zvonek.*</nav>#s', $i326Layout),
+    (bool) preg_match('#<header class="horni-lista".*class="zvonek.*</header>#s', $i326Layout), (bool) preg_match('#<nav class="menu-obal".*zvonek.*</nav>#s', $i326Layout),
     str_contains($i326Layout, "\$bell = \$user !== null && empty(\$gated) ? Kaleta\\Core\\Inbox::unreadCount(\$app->db(), (int) \$user['idu']) : null;"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/Inbox.php'), "'SELECT COUNT(*) FROM {notifications} WHERE user_id = ? AND read_at IS NULL'"),
     Kaleta\Core\Scheduler::JOBS['inbox'][0] ?? null, Kaleta\Core\Scheduler::JOBS['inbox'][1] ?? null, isset(Kaleta\Core\Scheduler::jobs()['inbox']), Kaleta\Core\Settings::DEFAULTS['inbox_digest_day'] ?? null],

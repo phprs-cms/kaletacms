@@ -14,6 +14,16 @@ use Kaleta\Core\Requests;
  */
 final class RequestState
 {
+    /** The state without the moment Claude started (4.5.0, the left menu – the moment costs a search of the undo journal). */
+    public static function short(string $state, bool $claudeWrote = false): string
+    {
+        return match (true) {
+            $claudeWrote => t('Claude wrote to you'),
+            in_array($state, ['new', 'in_progress'], true) => t('Waiting for Claude'),
+            default => t(Requests::STATES[$state] ?? $state),
+        };
+    }
+
     /**
      * @param list<array<string, mixed>> $requests from Requests::all() or get()
      * @return array<int, array{words: string, reason: string}> request id => its words, and why it was declined
@@ -22,7 +32,7 @@ final class RequestState
     {
         $out = $talk = [];
         foreach ($requests as $r) {
-            $out[(int) $r['id']] = ['words' => $r['state'] === 'new' ? t('Waiting for Claude') : t(Requests::STATES[$r['state']] ?? (string) $r['state']), 'reason' => ''];
+            $out[(int) $r['id']] = ['words' => self::short((string) $r['state']), 'reason' => ''];
             if (in_array($r['state'], ['in_progress', 'declined'], true)) {
                 $talk[(int) $r['id']] = ['state' => (string) $r['state'], 'last' => '', 'claude' => [], 'reopened' => '', 'reason' => '', 'by' => ''];
             }
@@ -47,7 +57,7 @@ final class RequestState
             if ($one['state'] === 'declined') {
                 $out[$id]['reason'] = $one['by'] === 'finished' ? $one['reason'] : ''; // a person who declined it gave none
             } elseif ($one['last'] === 'claude') {
-                $out[$id]['words'] = t('Claude wrote to you');
+                $out[$id]['words'] = self::short($one['state'], true);
             } elseif ($one['claude'] !== []) {
                 $out[$id]['words'] = t('Claude started on %s', format_date($one['claude'][0], true));
             } else {
@@ -64,8 +74,8 @@ final class RequestState
                 $started[$id] = (string) $row['created_at'];
             }
         }
-        foreach (array_keys($silent) as $id) {
-            $out[$id]['words'] = isset($started[$id]) ? t('Claude started on %s', format_date($started[$id], true)) : t('Waiting for Claude');
+        foreach ($started as $id => $when) {
+            $out[$id]['words'] = t('Claude started on %s', format_date($when, true));
         }
 
         return $out;

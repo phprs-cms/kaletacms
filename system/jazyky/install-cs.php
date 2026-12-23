@@ -2174,7 +2174,6 @@ return [
     'builder' => 'stavba',
     'News item saved. It will appear on the site once an editor publishes it.' => 'Novinka byla uložena. Na webu se objeví, až ji vydá editor.',
     '%s:1' => '%s : 1',
-    'Account and tools' => 'Účet a nástroje',
     'News items need a category, so the category “%s” has been created. You can rename it or add more under News → Categories.' => 'Novinky potřebují kategorii, proto vznikla kategorie „%s“. Přejmenovat ji nebo přidat další můžete v Novinky → Kategorie.',
     'The file is larger than the server allows (%s at most). Make it smaller or ask your hosting provider to raise the limit.' => 'Soubor je větší, než server dovoluje nahrát (nejvýš %s). Zmenšete ho, nebo požádejte správce hostingu o vyšší limit.',
     'Awaiting publication' => 'Čekají na vydání',

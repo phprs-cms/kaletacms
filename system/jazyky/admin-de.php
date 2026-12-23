@@ -2181,7 +2181,6 @@ return [
     'builder' => 'Builder',
     'News item saved. It will appear on the site once an editor publishes it.' => 'News-Beitrag gespeichert. Er erscheint auf der Website, sobald ein Redakteur ihn veröffentlicht.',
     '%s:1' => '%s:1',
-    'Account and tools' => 'Konto und Werkzeuge',
     'News items need a category, so the category “%s” has been created. You can rename it or add more under News → Categories.' => 'News-Beiträge benötigen eine Kategorie, daher wurde die Kategorie „%s“ angelegt. Sie können sie umbenennen oder weitere unter News → Kategorien hinzufügen.',
     'The file is larger than the server allows (%s at most). Make it smaller or ask your hosting provider to raise the limit.' => 'Die Datei ist größer, als der Server erlaubt (höchstens %s). Verkleinern Sie sie oder bitten Sie Ihren Hosting-Anbieter, das Limit zu erhöhen.',
     'Awaiting publication' => 'Warten auf Veröffentlichung',
@@ -9949,4 +9948,5 @@ return [
     'To put them back too, open %s and undo the session with “Also overwrite later changes”.' => 'Um auch das zurückzunehmen, %s öffnen und die Sitzung mit „Auch spätere Änderungen überschreiben“ rückgängig machen.',
     'Publish the rest on its own screens, then confirm the request here.' => 'Das Übrige auf den eigenen Seiten der Verwaltung veröffentlichen, dann den Auftrag hier bestätigen.',
     'Claude reads the reply only when the request is sent to it again.' => 'Claude liest die Antwort erst, wenn der Auftrag erneut gesendet wird.',
+    '%d waiting for you' => 'warten auf Sie: %d',
 ];

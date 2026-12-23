@@ -2146,7 +2146,6 @@ window.KALETA_PREKLAD = {
 	"builder": "builder",
 	"News item saved. It will appear on the site once an editor publishes it.": "Noticia guardada. Aparecerá en el sitio cuando un editor la publique.",
 	"%s:1": "%s:1",
-	"Account and tools": "Cuenta y herramientas",
 	"News items need a category, so the category “%s” has been created. You can rename it or add more under News → Categories.": "Las noticias necesitan una categoría, por eso se ha creado la categoría “%s”. Puedes cambiarle el nombre o añadir más en Noticias → Categorías.",
 	"The file is larger than the server allows (%s at most). Make it smaller or ask your hosting provider to raise the limit.": "El archivo supera el tamaño que permite el servidor (%s como máximo). Redúcelo o pide a tu proveedor de hosting que aumente el límite.",
 	"Awaiting publication": "Pendiente de publicación",
