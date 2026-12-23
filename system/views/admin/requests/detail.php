@@ -39,7 +39,7 @@ $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 <form class="hlaska hlaska-akce" method="post" action="<?= e($module->url('again')) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
 	<p><?= e(t('The changes made for this request were taken back. Claude does not pick it up again by itself – first add a reply below saying what should be different, then send it again.')) ?></p>
-	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Send to Claude again')) ?></button></p>
+	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Send to Claude again')) ?></button> <button class="navigace" type="submit" formaction="<?= e($module->url('reviewed')) ?>"><?= e(t('Close the request')) ?></button></p>
 </form>
 <?php endif ?>
 <div class="formular">

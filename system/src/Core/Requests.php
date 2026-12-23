@@ -23,8 +23,8 @@ namespace Kaleta\Core;
  *    "Ready for review" – and only a person's confirmation makes it "Done". The status stored, and the one over MCP, is done in
  *    both; who finished it is a mark, a row of request_messages without a text (MARKS) that never shows in the conversation.
  *  - A request survives the undo of the Claude session that answered it (4.3.3, sessionUndone()): its conversation stays with a
- *    message about the undo, and it waits as "Changes taken back" (stored as declined, so no run picks it up) until a person
- *    sends it again.
+ *    message about the undo, and one the session finished waits as "Changes taken back" (stored as declined, so no run picks it
+ *    up) until a person sends it again or closes it.
  *  - Not in the site export: a request is work for the team, not content of the site.
  */
 final class Requests
@@ -38,7 +38,7 @@ final class Requests
     /** The marks in request_messages.sender: Claude finished the request, a person confirmed or closed it. */
     private const array MARKS = ['finished', 'reviewed'];
 
-    /** Senders of messages that decide the state too: the session was undone, a person sent the request again. */
+    /** Senders of messages that decide the state too: the session was undone, a person sent the request again. (A "session" only tells that a session was undone.) */
     private const array TURNS = ['undo', 'again'];
 
     /** From a status => the statuses it may move to. A done or declined request is reopened into "in progress". */
@@ -433,14 +433,14 @@ final class Requests
     }
 
     /**
-     * A person confirms what Claude finished (4.3.3): the request is done and no longer waits anywhere. False when it does not
-     * wait for a review.
+     * A person confirms what Claude finished (4.3.3): the request is done and no longer waits anywhere. One whose changes were
+     * taken back is closed the same way – declined. False when it waits for neither.
      *
      * @param array<string, mixed> $request from get()
      */
     public static function confirm(App $app, array $request, string $name): bool
     {
-        if (($request['state'] ?? '') !== 'review') {
+        if (!in_array($request['state'] ?? '', ['review', 'undone'], true)) {
             return false;
         }
         self::mark($app->db(), (int) $request['id'], 'reviewed', $name);
@@ -458,25 +458,33 @@ final class Requests
     }
 
     /**
-     * The Claude session that answered these requests was undone (4.3.3, Core\AgentJournal): each gets a message that says so –
-     * when and by whom are the message's own – and one still as the session left it waits as "Changes taken back", out of
-     * Claude's open requests. A request a person moved on since (reopened, sent again) keeps its status.
+     * A Claude session that wrote into these requests was undone (4.3.3, Core\AgentJournal): each gets one message that says so –
+     * when and by whom are the message's own; a repeated undo of the session only brings its text up to date. A request the
+     * session finished waits as "Changes taken back", out of Claude's open requests, unless a person moved it on since (reopened,
+     * sent again). One the session only asked about or declined keeps its status and still waits for whoever it waited for.
      *
-     * @param array<int, array{status: string, done_at: ?string}|null> $requests id => the row as the session left it (null: only a note was written)
+     * @param array<int, ?string> $requests id => done_at as the session that finished it left it (null: the session did not finish it)
      */
-    public static function sessionUndone(App $app, array $requests, string $name, bool $someLeft): void
+    public static function sessionUndone(App $app, array $requests, int $sessionId, string $name, bool $someLeft): void
     {
         $db = $app->db();
-        foreach ($requests as $id => $after) {
+        $links = (string) json_encode(['session' => $sessionId]); // no link (cleanLinks drops it) – how the next undo finds the message
+        foreach ($requests as $id => $finishedAt) {
             $now = $db->one('SELECT status, done_at FROM {requests} WHERE id = ?', [$id]);
             if ($now === null) {
                 continue;
             }
-            $untouched = $after === null ? in_array($now['status'], ['new', 'in_progress'], true)
-                : $now['status'] === $after['status'] && (string) $now['done_at'] === (string) $after['done_at'];
-            $db->insert('request_messages', ['request_id' => $id, 'sender' => $untouched ? 'undo' : 'person', 'sender_name' => mb_substr($name, 0, 190), 'links' => null, 'created_at' => Clock::now(),
-                'text' => t('The changes Claude made in the session that answered this request were taken back.') . ($someLeft ? ' ' . t('Some of them stayed, because somebody changed them later.') : '')]);
-            $db->update('requests', ['updated_at' => Clock::now()] + ($untouched ? ['status' => 'declined', 'done_at' => Clock::now()] : []), ['id' => $id]);
+            $text = $finishedAt === null ? t('The session in which Claude worked on this request was undone.')
+                : t('The changes Claude made in the session that answered this request were taken back.') . ($someLeft ? ' ' . t('Some of them stayed as they are.') : '');
+            $message = $db->value('SELECT id FROM {request_messages} WHERE request_id = ? AND links = ?', [$id, $links]);
+            if ($message !== null) {
+                $db->update('request_messages', ['text' => $text], ['id' => $message]);
+                continue;
+            }
+            $undone = $finishedAt !== null && $now['status'] === 'done' && (string) $now['done_at'] === $finishedAt;
+            $db->insert('request_messages', ['request_id' => $id, 'sender' => $undone ? 'undo' : ($finishedAt === null ? 'session' : 'person'), 'sender_name' => mb_substr($name, 0, 190),
+                'text' => $text, 'links' => $links, 'created_at' => Clock::now()]);
+            $db->update('requests', ['updated_at' => Clock::now()] + ($undone ? ['status' => 'declined', 'done_at' => Clock::now()] : []), ['id' => $id]);
         }
     }
 

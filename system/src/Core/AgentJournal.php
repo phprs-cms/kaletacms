@@ -299,7 +299,7 @@ final class AgentJournal
      * table and key) and writes it could not follow. 4.1.7: an undone session can be undone again with $force – only the rows
      * the undo before left; an undo that put nothing back leaves the session as it was.
      *
-     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>, reason: string}>, untracked: list<string>, undone: bool, left: int}
+     * @return array{restored: int, removed: int, conflicts: list<array{table: string, key: array<string, mixed>, reason: string}>, untracked: list<string>, undone: bool, left: int, gone: list<array<string, mixed>>} gone (4.3.3, the administration only): the keys of Media rows whose file is deleted for good
      */
     public static function undo(App $app, int $sessionId, bool $force = false): array
     {
@@ -309,7 +309,7 @@ final class AgentJournal
             throw new \DomainException('This session was already undone.');
         }
         $entries = $db->all('SELECT * FROM {agent_journal} WHERE session_id = ?' . ($session['undone_at'] !== null ? ' AND call_no > 0' : '') . ' ORDER BY id', [$sessionId]);
-        // 4.3.3: the requests the session answered stay with their conversation; [id => the row as the session left it]
+        // 4.3.3: the requests the session answered stay with their conversation; [id => when the session finished it, null: it only wrote there or declined it]
         $requests = [];
         foreach ($entries as $i => $e) {
             if (!in_array($e['tbl'], self::CONVERSATION, true)) {
@@ -318,7 +318,12 @@ final class AgentJournal
             $after = (array) json_decode((string) ($e['after_row'] ?? $e['before_row']), true);
             $id = (int) ($after[$e['tbl'] === 'requests' ? 'id' : 'request_id'] ?? 0);
             if ($id > 0 && $e['untracked'] === null) {
-                $requests[$id] = $e['tbl'] === 'requests' ? ['status' => (string) ($after['status'] ?? ''), 'done_at' => $after['done_at'] ?? null] : ($requests[$id] ?? null);
+                $requests[$id] ??= null;
+                if ($e['tbl'] === 'requests' && ($after['status'] ?? '') !== 'done') {
+                    $requests[$id] = null;
+                } elseif ($e['tbl'] === 'requests' && (((array) json_decode((string) $e['before_row'], true))['status'] ?? '') !== 'done') {
+                    $requests[$id] = (string) ($after['done_at'] ?? '');
+                }
             }
             unset($entries[$i]);
         }
@@ -336,7 +341,7 @@ final class AgentJournal
             $rows[$id]['tool'] = $e['tool'];
         }
         $handled = array_column($entries, 'id', 'id'); // entry ids, without those of the rows left as they are
-        $result = ['restored' => 0, 'removed' => 0, 'conflicts' => [], 'untracked' => $untracked, 'undone' => false, 'left' => 0];
+        $result = ['restored' => 0, 'removed' => 0, 'conflicts' => [], 'untracked' => $untracked, 'undone' => false, 'left' => 0, 'gone' => []];
         // 3.53 (A4): a restored page, item or news item gets its search text emptied – the job makes it from the restored
         // content (the column of pages and items exists from migration 0141, that of news always did)
         $derived = SearchIndex::ready($app->settings()) ? self::DERIVED : ['novinky' => 'hledani'];
@@ -355,6 +360,7 @@ final class AgentJournal
             $before = $row['before'] !== null ? self::withoutDerived($row['table'], (array) json_decode((string) $row['before'], true)) : null; // a journal before 3.53 has it
             if ($row['table'] === 'media' && $before !== null && $current === null && !Files::stillOnDisk((string) ($before['obr_poloha'] ?? ''))) {
                 $result['untracked'][] = 'media: ' . self::FILE_GONE . ' (' . $row['tool'] . ')'; // 4.1.5: Media would list a file that is gone
+                $result['gone'][] = $row['key'];
 
                 return;
             }
@@ -450,8 +456,10 @@ final class AgentJournal
         }
         $user = $app->auth()->user();
         $name = (string) ($user['jmeno'] ?? '') ?: (string) ($user['user'] ?? '');
-        if ($session['undone_at'] === null) { // the second undo takes the rest of the same changes – the message is there already
-            Requests::sessionUndone($app, $requests, $name, $left !== []);
+        if ($result['restored'] + $result['removed'] > 0) { // an undo that took nothing back changes nothing about the requests
+            // what undo cannot follow stayed too – but not the old versions, which the site trims by itself with every change
+            Requests::sessionUndone($app, $requests, $sessionId, $name, $left !== []
+                || $db->value("SELECT 1 FROM {agent_journal} j WHERE j.session_id = ? AND j.untracked IS NOT NULL AND j.tbl NOT REGEXP '(revize|versions|history)$' LIMIT 1", [$sessionId]) !== null);
         }
         $db->update('agent_sessions', ['undone_at' => Clock::now(), 'undone_by' => mb_substr($name, 0, 100)], ['id' => $sessionId]);
         $result['undone'] = true;

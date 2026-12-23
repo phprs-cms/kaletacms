@@ -294,7 +294,7 @@ final class Guide
             'steps' => [
                 'The change log lists every change in the administration and over the Claude connection, newest first, with who made it and in which section.',
                 'Filter by who made the change – people, Claude or both – by section, or by a word in the detail. Each change by Claude carries the name of its connection.',
-                'Claude sessions groups the changes one connection made in a row. Undo puts back everything the session changed and names it; what somebody changed afterwards stays unless you choose to overwrite it. The requests the session answered keep their conversation and wait for you to send them again.',
+                'Claude sessions groups the changes one connection made in a row. Undo puts back everything the session changed and names it; what somebody changed afterwards stays unless you choose to overwrite it. The requests the session finished keep their conversation and wait until you send them to Claude again or close them.',
             ],
             'tips' => [
                 'The log keeps the history for six months, not the content – older texts come back from the versions of a page or an item.',

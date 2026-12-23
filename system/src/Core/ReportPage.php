@@ -176,7 +176,7 @@ final class ReportPage
                 $pairs([[t('Written this month'), $n($requests['created'] ?? 0)], [t('Handled this month'), $n($requests['done_count'] ?? 0)], [t('Still open'), $n($requests['open_count'] ?? 0)]]),
                 $table(t('Handled this month'), [t('Request'), t('Status'), t('Written'), t('Finished')], array_map(static fn (array $r): array => [(string) $r['title'], $status((string) $r['status']), $date($r['created']), $date($r['done'])], (array) ($requests['done'] ?? [])), [], [1, 2, 3]),
                 $more((int) ($requests['done_count'] ?? 0), count((array) ($requests['done'] ?? []))),
-                $table(t('Still open'), [t('Request'), t('Status'), t('Written')], array_map(static fn (array $r): array => [(string) $r['title'], $status((string) $r['status']), $date($r['created'])], (array) ($requests['open'] ?? [])), [], [1, 2]),
+                $table(t('Still open'), [t('Request'), t('Status'), t('Written')], array_map(static fn (array $r): array => [(string) $r['title'], $r['status'] === 'declined' ? t(Requests::STATES['undone']) : $status((string) $r['status']), $date($r['created'])], (array) ($requests['open'] ?? [])), [], [1, 2]),
                 $more((int) ($requests['open_count'] ?? 0), count((array) ($requests['open'] ?? []))),
             ]);
         }
