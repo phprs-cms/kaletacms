@@ -23,7 +23,7 @@ The admin is at `/admin.php`.
 
 **The Dashboard.** The first screen after signing in. At the top are the usual reasons for a visit: **Change a
 text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**. **Needs your attention** is the one
-list of what waits for a person: problems first, then new enquiries – with how long the oldest has waited – and drafts to review,
+list of what waits for a person: problems first, then new enquiries and those **waiting for your answer** – with how long the oldest has waited – and drafts to review,
 then reminders such as addresses visitors did not find. When nothing waits, one line says so, with the last backup, the version and the visits. Then come the latest enquiries,
 who wrote and what, and boxes only for sections where something waits; below them the visits of the last 14 days and what was
 edited recently. **First steps** lead a new site through its set-up until every step is done; the office has its own list.
@@ -461,6 +461,9 @@ choice: a reply sent as *Still open*, a reply by Claude or one that waits in the
 again once the e-mail has gone. A waiting enquiry is still open: the dashboard, My work and the reports count it as
 before (the menu badge shows new enquiries only, so marking a new one takes it off the badge, as a reply does), and marking one that nobody handles makes you responsible for it, as a reply does. Waiting
 does not hold an enquiry against its retention period.
+**Waiting for your answer (4.3.3)** is a tab with the enquiries of the last 30 days that were read but have no answer, the
+longest waiting first; the Dashboard shows how many there are. A reply, the mark *waiting for the customer*, resolving the
+enquiry or sorting it as spam takes it off. What you answered from your own mail program, tick there and mark as resolved.
 
 **Files on a record (3.49).** On a customer, company, deal or quote page, **Link a file** links an internal file to it – the
 price sheet of a deal, the contract of a customer. Everyone sees only the files of folders that are for them; the file's

@@ -47,11 +47,21 @@ final class Enquiries extends Module
      *
      * @return array{count: int, oldest: ?string}
      */
-    public static function waiting(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null): array
+    public static function waiting(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null, string $which = 'stav = 0'): array
     {
-        $row = $db->one('SELECT COUNT(*) AS n, MIN(datum) AS oldest FROM {poptavky} WHERE stav = 0 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
+        $row = $db->one('SELECT COUNT(*) AS n, MIN(datum) AS oldest FROM {poptavky} WHERE ' . $which . ' AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
 
         return ['count' => (int) ($row['n'] ?? 0), 'oldest' => $row['oldest'] ?? null];
+    }
+
+    /**
+     * 4.3.3: enquiries somebody opened and nobody answered (MyWork::UNANSWERED), from the last 30 days – the list
+     * status=unanswered and its row on the Dashboard. Not the new ones (they have their own row), nor those waiting for the
+     * customer or without the person's data.
+     */
+    public static function unansweredCondition(): string
+    {
+        return 'stav = 1 AND ' . \Kaleta\Core\MyWork::UNANSWERED . " AND waiting_since IS NULL AND anonymizovano IS NULL AND datum >= '" . \Kaleta\Core\Clock::at('-' . \Kaleta\Core\MyWork::UNASSIGNED_DAYS . ' days') . "'";
     }
 
     /** visible() for the signed-in person (never a moved twin). */
@@ -97,6 +107,7 @@ final class Enquiries extends Module
         $conditions = match ($filter) {
             'otevrene' => ['stav < 2 AND waiting_since IS NULL'],
             'waiting' => [\Kaleta\Core\EnquiryWaiting::OPEN],
+            'unanswered' => [self::unansweredCondition()],
             'vyrizene' => ['stav = 2'],
             'moje' => ['prirazeno = ' . (int) $this->app->auth()->id()],
             default => [],
@@ -125,9 +136,9 @@ final class Enquiries extends Module
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
         // 4.3.1: Mine shows first what the dashboard tile counts (countAssigned) – the open ones
-        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
+        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'unanswered' => 'datum, idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
         $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . $order . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
-        $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
+        $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'unanswered', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
         $deals = isset($this->kernel->modules()[Pipeline::IDENT]) ? \Kaleta\Core\Deals::forEnquiries($this->db, array_map('intval', array_column($rows, 'idp'))) : [];
 
@@ -136,6 +147,7 @@ final class Enquiries extends Module
             'deals' => $deals, 'stages' => $deals !== [] ? \Kaleta\Core\Deals::stages($this->app->settings()) : [],
             'total' => $total,
             'waiting' => (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryWaiting::OPEN . ' AND ' . EnquiryVisibility::NOT_SPAM . ' AND ' . $this->visibleHere()), // 3.55: the tab's count
+            'unanswered' => self::waiting($this->db, $this->app->settings(), self::unansweredCondition())['count'], // 4.3.3
             'filter' => $filter, 'kind' => $kind, 'spam' => (int) $this->db->value("SELECT COUNT(*) FROM {poptavky} WHERE kategorie = 'spam' AND " . $this->visibleHere()), 'search' => $search, 'pageNumber' => $pageNumber, 'perPage' => self::PER_PAGE,
             'users' => $this->db->pairs("SELECT idu, IF(jmeno = '', user, jmeno) FROM {uzivatele} WHERE blokovat = 0 ORDER BY " . $this->db->sortText("IF(jmeno = '', user, jmeno)")),
             'months' => $this->app->settings()->int('enquiries_months'),

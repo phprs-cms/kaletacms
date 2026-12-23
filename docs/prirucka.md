@@ -21,7 +21,7 @@ Administrace je na adrese `/admin.php`.
 
 **Přehled.** První obrazovka po přihlášení. Nahoře je to, kvůli čemu se nejčastěji přichází: **Změnit text na stránce**,
 **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Vyžaduje vaši pozornost** je jediný seznam toho, co
-čeká na člověka: nejdřív problémy, pak nové poptávky (i s tím, jak dlouho čeká nejstarší) a koncepty ke kontrole, nakonec
+čeká na člověka: nejdřív problémy, pak nové poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), a koncepty ke kontrole, nakonec
 připomínky, třeba adresy, které návštěvníci nenašli. Když nic nečeká, řekne to jeden řádek s poslední zálohou, verzí a návštěvností. Následují poslední
 poptávky – kdo píše a co – a dlaždice jen u sekcí, kde něco čeká; pod nimi návštěvy za posledních 14 dní a co se naposledy
 upravovalo. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
@@ -430,6 +430,9 @@ odpověď, která čeká ve frontě pošty, čekání ukončí – označte popt
 otevřená: nástěnka, Moje práce i přehledy ji počítají jako dřív (odznak v menu ukazuje jen nové poptávky, takže označení
 nové poptávky ji z odznaku ubere, stejně jako odpověď), a když ji označíte a nikdo ji nevyřizuje,
 stanete se za ni odpovědní, stejně jako při odpovědi. Čekání poptávku nechrání před lhůtou uchování.
+**Čeká na vaši odpověď (4.3.3)** je záložka s poptávkami za posledních 30 dní, které někdo otevřel, ale odpověď nemají;
+nejdéle čekající jsou první a jejich počet ukazuje Přehled. Zmizí z ní po odpovědi, s označením *čeká na zákazníka*, po
+vyřízení nebo zařazení mezi spam. Na které jste odpověděli ze svého poštovního programu, ty v ní zaškrtněte a označte jako vyřízené.
 
 **Soubory u záznamu (3.49).** Na stránce zákazníka, firmy, obchodu nebo nabídky připojí **Připojit soubor** interní soubor –
 ceník k obchodu, smlouvu k zákazníkovi. Každý vidí jen soubory ze složek, které jsou pro něj; stránka souboru ukáže, kde je

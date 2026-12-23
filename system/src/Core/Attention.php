@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Core;
 
 /**
- * What needs a person on the dashboard (4.2), in one list: problems, then new enquiries and the drafts that wait
+ * What needs a person on the dashboard (4.2), in one list: problems, then new and unanswered enquiries and the drafts that wait
  * (Core\PendingReview), then reminders. When nothing does, one calm line with what is known to be in order.
  *
  * Admin\Kernel::desktop gathers the facts, of() only orders and words them – no database, no settings. Addresses are
@@ -20,7 +20,7 @@ final class Attention
     /** A backup older than this many days is a reminder. */
     public const int BACKUP_DAYS = 8;
 
-    /** New enquiries say how long the oldest one has waited from this many days on. */
+    /** New and unanswered enquiries say how long the oldest one has waited from this many days on. */
     public const int WAITING_DAYS = 2;
 
     /**
@@ -28,6 +28,7 @@ final class Attention
      *  - restore_failed (bool): an earlier update left files of two versions behind (Updater::restoreFailed);
      *  - health (list of the rows of Health::checks): administrators only;
      *  - enquiries (int), oldest (?string): new enquiries and the date of the oldest;
+     *  - unanswered (int), unanswered_oldest (?string): enquiries that were read but not answered (4.3.3);
      *  - pending (list of PendingReview::all);
      *  - not_found (int): addresses that keep ending with "page not found";
      *  - backup (int): when the last backup was made (Unix time, 0 = never);
@@ -57,10 +58,12 @@ final class Attention
             $rows[] = ['state' => 'error', 'kind' => 'health', 'url' => 'admin.php?module=status', 'count' => $problems, 'text' => t('Problems in System status to fix')];
         }
         if (($facts['enquiries'] ?? 0) > 0) {
-            $oldest = strtotime((string) ($facts['oldest'] ?? '')) ?: $now;
-            $days = intdiv(max(0, $now - $oldest), 86400);
             $rows[] = ['state' => 'neutral', 'kind' => 'enquiries', 'url' => 'admin.php?module=enquiries', 'count' => (int) $facts['enquiries'],
-                'text' => t('New enquiries'), 'details' => $days >= self::WAITING_DAYS ? t('the oldest has waited %d days', $days) : ''];
+                'text' => t('New enquiries'), 'details' => self::waited($facts['oldest'] ?? null, $now)];
+        }
+        if (($facts['unanswered'] ?? 0) > 0) {
+            $rows[] = ['state' => 'neutral', 'kind' => 'unanswered', 'url' => 'admin.php?module=enquiries&status=unanswered', 'count' => (int) $facts['unanswered'],
+                'text' => t('Enquiries waiting for your answer'), 'details' => self::waited($facts['unanswered_oldest'] ?? null, $now)];
         }
         foreach ($facts['pending'] ?? [] as $p) {
             $rows[] = ['state' => 'neutral', 'kind' => $p['kind'], 'count' => $p['count'], 'text' => t($p['label']), 'details' => self::examples($p),
@@ -101,6 +104,14 @@ final class Attention
         ], is_string(...))),
             // the backup and the update speak for themselves: as rows above, or in the calm line
             'recommendations' => count(array_filter($health, fn (array $r): bool => $r['stav'] === 'varovani' && !in_array($r['nazev'], [t('Database backup'), t('Updates')], true)))];
+    }
+
+    /** "the oldest has waited 9 days", '' within the first WAITING_DAYS. */
+    private static function waited(?string $oldest, int $now): string
+    {
+        $days = intdiv(max(0, $now - (strtotime((string) $oldest) ?: $now)), 86400);
+
+        return $days >= self::WAITING_DAYS ? t('the oldest has waited %d days', $days) : '';
     }
 
     /** The examples of a kind of PendingReview – "Home (Draft by Jana, 21:05) · Contact …" (3.24, N-U6). */

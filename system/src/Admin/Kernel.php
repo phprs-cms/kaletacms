@@ -544,6 +544,8 @@ final class Kernel
         ];
         if (isset($modules['enquiries'])) {
             ['count' => $facts['enquiries'], 'oldest' => $facts['oldest']] = Modules\Enquiries::waiting($db, $this->app->settings()); // spam left out, as in the list (N315-10)
+            // 4.3.3: read, but nobody has answered
+            ['count' => $facts['unanswered'], 'oldest' => $facts['unanswered_oldest']] = Modules\Enquiries::waiting($db, $this->app->settings(), Modules\Enquiries::unansweredCondition());
         }
         if ($admin) {
             $instructions = \Kaleta\Core\ClaudeInstructions::notice($this->app->settings());

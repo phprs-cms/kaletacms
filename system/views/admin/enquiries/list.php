@@ -17,6 +17,7 @@
  * @var string $kind the triage kind shown ('' = all but spam, '-' = not sorted yet)
  * @var int $spam enquiries marked as spam
  * @var int $waiting open enquiries waiting for the customer (3.55, Core\EnquiryWaiting::OPEN; spam left out)
+ * @var int $unanswered read enquiries without an answer (4.3.3, Enquiries::unansweredCondition)
  * @var string $search
  * @var array<int, string> $users
  * @var array<int, array{id: int, stage: string, closed: bool}> $deals the deal each enquiry became (3.31, Core\Deals::forEnquiries; empty without the Pipeline)
@@ -38,8 +39,10 @@ $preview = function (string $data, array $shown) use ($yes): string {
 };
 ?>
 <nav class="zalozky" aria-label="<?= e(t('Enquiry status')) ?>">
-<?php foreach (['' => 'Všechny', 'otevrene' => 'To do', 'waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
-	<a href="<?= e($module->url('', array_filter(['status' => $key, 'category' => $kind, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= $key === 'waiting' && $waiting > 0 ? ' (' . $waiting . ')' : '' ?></a>
+<?php // 4.3.3: the tab the Dashboard leads to is there only when it has rows or is open
+$counted = ['waiting' => $waiting, 'unanswered' => $unanswered];
+foreach (['' => 'Všechny', 'otevrene' => 'To do'] + ($unanswered > 0 || $filter === 'unanswered' ? ['unanswered' => 'Waiting for your answer'] : []) + ['waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
+	<a href="<?= e($module->url('', array_filter(['status' => $key, 'category' => $kind, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= ($counted[$key] ?? 0) > 0 ? ' (' . $counted[$key] . ')' : '' ?></a>
 <?php endforeach ?>
 </nav>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt">
@@ -56,6 +59,9 @@ $preview = function (string $data, array $shown) use ($yes): string {
 <?php endif ?>
 </form>
 <br>
+<?php if ($filter === 'unanswered' && $enquiries !== []): ?>
+<p class="smltxt"><?= e(t('Enquiries from the last 30 days that were read but have no answer. Kaleta does not see replies from your own mail program – tick the enquiries you have answered there and mark them as resolved.')) ?></p>
+<?php endif ?>
 <?php if ($enquiries === [] && ($search !== '' || $filter !== '' || $kind !== '')): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'poptavky', 'heading' => t('No enquiry matches the filter.'), 'text' => t('Try another word or status.'), 'action' => [$module->url(), t('Clear filter')]]) ?>
 <?php elseif ($enquiries === []): ?>
