@@ -4,6 +4,26 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.4.0 – a request to Claude is one screen (date to be set)
+
+What Claude did for a request is now beside the conversation, with a preview, and can be published there. Installs in one step from any
+earlier 4.x. No database change (still 149); the MCP tools are the same.
+
+**The request**
+- The conversation comes first, the changes stand under Claude's last message and the preview is beside them. A phone has two tabs.
+- The list keeps two groups apart: what is on the website already, and drafts. Deleted and trashed content and new addresses come first.
+- Every row shows the text before and after and says what publishing will do: it goes on the website, stays hidden or appears later.
+- "Publish changes" publishes the ticked page layouts, news, collection items and proposed opening hours. A draft somebody has changed
+  since you opened the request is left out and named. Other drafts, such as the header or the look, have a link to their own screen.
+- When nothing from the request is left to publish, it is done by itself. "Mark as reviewed" is still there.
+- Administrators can take the whole Claude session back from the request. The question names what goes back.
+- Each person sees only the changes of the sections they may open, and publishes only what they may publish.
+- The states are said in words: waiting for Claude, Claude started on a date, Claude wrote to you, ready for review.
+
+**Behind it**
+- Publishing one page, news item, collection item or proposed opening hours is one shared step, also used by the bulk actions in Pages,
+  News and Collections. Entries that are already published no longer get a new edit time there.
+
 ## 4.3.3 – the administration says how things really are (23 December 2026)
 
 From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. The MCP

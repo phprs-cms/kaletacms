@@ -602,7 +602,6 @@ return [
     'Write the first one: what should change, on which page, with the files Claude needs.' => 'Schreibe die erste: was sich ändern soll, auf welcher Seite, mit den Dateien, die Claude braucht.',
     'Write it as you would to a colleague: what, where on the site, and by when it matters.' => 'Schreibe es wie an einen Kollegen: was, wo auf der Website und bis wann es wichtig ist.',
     'Claude reads it as a job to do as drafts – it never publishes anything by itself; you or an administrator review and publish the drafts.' => 'Claude liest es als Aufgabe, die es in Entwürfen erledigt – es veröffentlicht nie etwas von selbst; du oder ein Administrator prüft und veröffentlicht die Entwürfe.',
-    'No notes yet. Claude writes here what it did and where the drafts are; you can reply below.' => 'Noch keine Notizen. Claude schreibt hier, was es getan hat und wo die Entwürfe sind; unten kannst du antworten.',
     'Open the builder to read it in full and resolve it. A comment is feedback to act on in the draft; nothing publishes by itself.' => 'Im Builder liest du ihn vollständig und erledigst ihn. Ein Kommentar ist Rückmeldung zum Entwurf; nichts wird von selbst veröffentlicht.',
     'Choose at least one thing for the kit: the design system, a class, a component or a section.' => 'Wähle mindestens eine Sache für das Kit: das Designsystem, eine Klasse, eine Komponente oder einen Abschnitt.',
     'The kit is too large (%s) – choose fewer components or sections.' => 'Das Kit ist zu groß (%s) – wähle weniger Komponenten oder Abschnitte.',
