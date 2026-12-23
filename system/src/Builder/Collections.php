@@ -901,4 +901,17 @@ final class Collections
 
         return is_array($stored) ? array_intersect_key($stored, array_flip(self::VERSIONED)) : null;
     }
+
+    /**
+     * The order number offered to a new item in the form (4.3.1): after the last one when the items of the language are put in
+     * order by hand (most of them have a number of their own), otherwise the default 100 – a list sorted by name, also one with
+     * a few items put first or last, takes the new item in by its name.
+     */
+    public static function nextOrder(Db $db, int $idk, string $language): int
+    {
+        $numbers = array_map(intval(...), array_column($db->all('SELECT poradi FROM {kolekce_polozky} WHERE idk = ? AND jazyk = ? AND smazano IS NULL', [$idk, $language]), 'poradi'));
+        $different = count(array_unique($numbers));
+
+        return $different > 1 && $different * 2 > count($numbers) ? min(9999, max($numbers) + 10) : 100;
+    }
 }

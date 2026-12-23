@@ -314,7 +314,7 @@ final class Collections extends Module
             // a new translation from the translation overview (2.14): the original's values, hidden, in the chosen language with the same address
             $language = Language::column($this->app->settings(), $this->request->get('language'));
             $original = $language !== '' ? $this->db->one("SELECT * FROM {kolekce_polozky} WHERE idp = ? AND idk = ? AND jazyk = '' AND smazano IS NULL", [$this->request->getInt('original'), $k['idk']]) : null;
-            $p = ['idp' => 0, 'nazev' => $original['nazev'] ?? '', 'seo_link' => $original['seo_link'] ?? '', 'data' => $original['data'] ?? '{}', 'poradi' => $original['poradi'] ?? 100, 'zobrazit' => $original === null ? 1 : 0,
+            $p = ['idp' => 0, 'nazev' => $original['nazev'] ?? '', 'seo_link' => $original['seo_link'] ?? '', 'data' => $original['data'] ?? '{}', 'poradi' => $original['poradi'] ?? \Kaleta\Builder\Collections::nextOrder($this->db, (int) $k['idk'], $language), 'zobrazit' => $original === null ? 1 : 0,
                 'jazyk' => $language, 'datum' => date('Y-m-d H:i:s'), 'seo_titulek' => '', 'popis' => '', 'obrazek' => $original['obrazek'] ?? '', 'noindex' => 0, 'zverejnit_od' => null, 'valid_until' => null, 'review_by' => null];
             $assigned = $original !== null ? CategoryTree::ofItem($this->db, (int) $original['idp']) : ($this->request->getInt('category') > 0 ? [$this->request->getInt('category')] : []);
         }
