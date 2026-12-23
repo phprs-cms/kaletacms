@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.4.0 – a request to Claude is one screen (date to be set)
+## 4.4.0 – a request to Claude is one screen (23 December 2026)
 
 What Claude did for a request is now beside the conversation, with a preview, and can be published there. Installs in one step from any
 earlier 4.x. No database change (still 149); the MCP tools are the same.

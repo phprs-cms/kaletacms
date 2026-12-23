@@ -32,6 +32,9 @@ site on any 4.0.x release reaches the latest 4.1.x in one step, with the databas
 **4.2.x after 4.3.0:** since 23 December 2026 the same again: fixes come as 4.3.x releases, and a site on any 4.0.x, 4.1.x or 4.2.x
 reaches the latest one in one step.
 
+**4.3.x after 4.4.0:** since 23 December 2026 the same again: fixes come as 4.4.x releases, and a site on any earlier 4.x updates
+straight to the latest one.
+
 **3.x after 4.0:** 3.61 is the final 3.x release. Since 16 December 2026 it is no longer supported: no further 3.61.x
 release, not even a security fix. Sites on 3.x update to 4.x (see [Major versions](#major-versions)).
 
