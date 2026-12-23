@@ -2771,10 +2771,18 @@ html:has(.ulozit-pruh) { scroll-padding-bottom: 140px; } /* the next field with 
 .zadost-odpoved textarea::placeholder { color: var(--text-slaby); opacity: 1; }
 .zadost-odpoved-pole > div { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .zadost-odpoved-pole p { flex: 1; text-wrap: balance; margin: 0; padding-inline-start: 6px; font-size: 12px; }
-html:has(.zadost-odpoved) { scroll-padding-bottom: 150px; } /* the next field with Tab stops above the reply box */
+/* one line until somebody writes in it; its help is read out with the field and is seen when it opens */
+.zadost-odpoved-pole:not(:focus-within):has(textarea:placeholder-shown) { display: flex; align-items: center; gap: 8px; padding: 6px; }
+.zadost-odpoved-pole:not(:focus-within):has(textarea:placeholder-shown) textarea { flex: 1; min-width: 0; height: 40px; padding: 8px; white-space: nowrap; overflow: hidden; }
+.zadost-odpoved-pole:not(:focus-within):has(textarea:placeholder-shown) > div { margin: 0; }
+.zadost-odpoved-pole:not(:focus-within):has(textarea:placeholder-shown) p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 641px) { /* the room the closed box leaves, so that nothing at the end of the page moves under a click when it closes */
+	.zadost:has(.zadost-odpoved-pole:not(:focus-within) textarea:placeholder-shown) .zadost-zpravy { padding-bottom: 80px; }
+}
+html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field with Tab stops above the reply box and the buttons */
 .zmeny > h2 { margin: 0 0 8px; font-size: 15px; }
 .zmeny > .smltxt { margin: 8px 0 0; }
-.zmeny-karta { border: 1px solid var(--linka-pole); border-radius: 12px; background: var(--plocha); overflow: hidden; }
+.zmeny-karta { border: 1px solid var(--linka-pole); border-radius: 12px; background: var(--plocha); overflow: clip; } /* clip: hidden would keep the buttons from sticking */
 .zmeny-karta form { margin: 0; }
 .zmeny-karta h3 { margin: 0; padding: 10px 16px 6px; color: var(--text-slaby); font-size: 13px; font-weight: 600; }
 .zmeny-karta ul + form > h3 { border-top: 1px solid var(--linka); }
@@ -2798,6 +2806,8 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 150px; } /* the next field wi
 .zmena-info { color: var(--text-slaby); font-size: 14px; }
 .zmena-info a { position: relative; z-index: 1; }
 .zmeny-tlacitka { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 16px; border-top: 1px solid var(--linka); }
+.zmeny-tlacitka { position: sticky; bottom: 74px; z-index: 2; border-radius: 0 0 11px 11px; background: var(--plocha); } /* above the reply box of one line */
+.zadost-rozhovor:has(.zadost-odpoved-pole:is(:focus-within, :not(:has(textarea:placeholder-shown)))) .zmeny-tlacitka { position: static; } /* the open box is higher */
 .zadost-nahled { display: flex; flex-direction: column; min-width: 0; margin-top: 24px; }
 .zadost-nahled-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
 .zadost-nahled-lista > strong { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
@@ -2817,6 +2827,8 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 150px; } /* the next field wi
 	.zadost a.navigace { display: inline-flex; align-items: center; white-space: pre; }
 	.zadost-udaje > summary { padding: 10px 0; }
 	.zmena { padding-block: 14px; }
+	.zmeny-tlacitka { bottom: 78px; }
+	html:has(.zadost-odpoved) { scroll-padding-bottom: 215px; } /* two rows of buttons */
 	.zmena-volba { flex-basis: 44px; margin: -12px -8px -12px -10px; } /* the label is the target */
 	.zmena-volba input { margin: 13px 12px; }
 }
@@ -2828,4 +2840,9 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 150px; } /* the next field wi
 	.zadost-odpoved-pole p, .zadost-zpet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.zadost-nahled-lista > .navigace { order: 1; }
 	.zadost-pohledy { order: 2; }
+}
+/* a low window (a phone on its side, a zoom of 200 %) or a very narrow one keeps its room for the content */
+@media (max-height: 520px), (max-width: 340px) {
+	.zadost-odpoved, .zmeny-tlacitka { position: static; }
+	html:has(.zadost-odpoved) { scroll-padding-bottom: 20px; }
 }

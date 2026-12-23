@@ -6,7 +6,8 @@ declare(strict_types=1);
 $t7510 = Kaleta\Admin\RequestChanges::class;
 $t7510call = fn (string $method, mixed ...$a): mixed => (new ReflectionMethod($t7510, $method))->invoke(null, ...$a);
 // a status row of the journal: [journal id, session, call, request, before, after, connection]
-$t7510turn = fn (array $rows, int $id): array => $t7510call('turn', array_map(fn (array $r): array => array_combine(['id', 'session_id', 'call_no', 'request', 'was', 'now', 'connection'], $r + [6 => 'Claude · jana']), $rows), $id);
+$t7510turns = fn (array $rows, int $id): array => $t7510call('turns', array_map(fn (array $r): array => array_combine(['id', 'session_id', 'call_no', 'request', 'was', 'now', 'connection'], $r + [6 => 'Claude · jana']), $rows), $id);
+$t7510turn = function (array $rows, int $id) use ($t7510turns): array { $turns = $t7510turns($rows, $id); return $turns[count($turns) - 1] ?? ['scope' => 'none']; }; // the last one
 $t7510short = fn (array $t): string => $t['scope'] . ' ' . $t['from'] . '-' . $t['to'] . ' ' . implode(',', $t['sessions']);
 check('4.4.0 changes: from the start to the finish', $t7510short($t7510turn([[10, 1, 1, 7, 'new', 'in_progress'], [20, 1, 5, 7, 'in_progress', 'done']], 7)), 'request 10-20 1');
 check('4.4.0 changes: a request finished before and one after do not matter', $t7510short($t7510turn([[1, 1, 1, 6, 'new', 'in_progress'], [9, 1, 2, 6, 'in_progress', 'done'], [10, 1, 3, 7, 'new', 'in_progress'],
@@ -23,6 +24,8 @@ check('4.4.0 changes: started by one connection and finished by another; straigh
 check('4.4.0 changes: finished again – from the first word after the reply; the finishing call alone is no start', [
     $t7510short($t7510turn([[10, 1, 1, 7, 'new', 'in_progress'], [20, 1, 5, 7, 'in_progress', 'done'], [30, 2, 1, 7, 'in_progress', 'in_progress'], [40, 2, 9, 7, 'in_progress', 'done']], 7)),
     $t7510turn([[10, 1, 1, 7, 'new', 'in_progress'], [20, 1, 5, 7, 'in_progress', 'done'], [39, 2, 9, 7, 'in_progress', 'in_progress'], [40, 2, 9, 7, 'in_progress', 'done']], 7)['scope']], ['request 30-40 2', 'session']);
+check('4.4.0 changes: every finished turn is there, oldest first; work after the last finish is not yet', array_map($t7510short, $t7510turns([[10, 1, 1, 7, 'new', 'in_progress'], [20, 1, 5, 7, 'in_progress', 'done'],
+    [30, 2, 1, 7, 'in_progress', 'in_progress'], [40, 2, 9, 7, 'in_progress', 'done'], [50, 3, 1, 7, 'in_progress', 'in_progress']], 7)), ['request 10-20 1', 'request 30-40 2']);
 // only the changed passages, as plain text, and a change late in a long paragraph is seen
 check('4.4.0 changes: only the passages that differ, without tags', $t7510call('passages', '<h2>Prices</h2><p>Same</p><p>Old &amp; gone</p>', '<h2>Prices</h2><p>Same</p><p>New</p>'), ['Old & gone', 'New']);
 $t7510long = str_repeat('word ', 150);

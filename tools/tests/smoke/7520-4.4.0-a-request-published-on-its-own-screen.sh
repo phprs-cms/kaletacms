@@ -16,6 +16,7 @@ s7520_visible() { sq "SELECT GROUP_CONCAT(IF(stavba LIKE '%$2%', 1, 0)) FROM ka_
 s7520_user() { # <user> <role> <sections…>: signs in with the administrator's password
   sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, posledni_login, potvrzeno) SELECT '$1', password, 'S7520 $1', '$1@example.org', $2, '$(site_time)', '$(site_time)' FROM ka_uzivatele WHERE idu = $S7520_ADMIN" > /dev/null
   local id section; id=$(user_id "$1"); shift 2; for section in "$@"; do sq "INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) VALUES ($id, '$section')" > /dev/null; done; }
+s7520_say() { boot_php_args '$app->auth()->signInAs($app->db()->one("SELECT * FROM {uzivatele} WHERE idu = ?", [(int) $argv[1]])); $u = $app->auth()->user(); Kaleta\Core\Language::set((string) (($u["jazyk"] ?? "") ?: Kaleta\Core\Language::defaults($app->settings())), "admin-"); $a = array_slice($argv, 2); $a = [t(...$a)]; echo $a[0], "/", $a[0];' "$S7520_ADMIN" "$@"; }
 S7520_JAR_E="$WORK/jar-s7520-editor"; S7520_JAR_A="$WORK/jar-s7520-author"
 s7520_user s7520-editor 1 pages requests; admin_login "$S7520_JAR_E" s7520-editor; s7520_user s7520-author 0 news requests; admin_login "$S7520_JAR_A" s7520-author
 
@@ -120,22 +121,26 @@ expect "4.4.0 request: an editor published all of theirs; a draft of a section t
 s7520_layout_again "nikdy hotový" "S7520 rate 850"; s7520_post publish "$S7520_R3" "$JAR" -d "$(s7520_screen "$S7520_R3"; s7520_fields "$(s7520_items)")"
 expect "4.4.0 request: a request Claude has not finished is published from, never ended" "$(s7520_visible "$S7520_P" 'rate 850')|$(s7520_status)|$(sq "SELECT status FROM ka_requests WHERE id = $S7520_R3")" "1|in_progress|in_progress"
 
+s7520_shown() { php -r 'preg_match("~name=\"sessions\" value=\"([0-9,]*)\".*?name=\"shown\" value=\"([0-9a-f]*)\"~s", file_get_contents($argv[1]), $m); echo "sessions=", $m[1] ?? "", "&shown=", $m[2] ?? "";' -- "$WORK/response"; } # what the form of the opened screen sends
+s7520_asks() { { grep -o 'id="request-undo"[^>]*data-potvrdit="[^"]*"' "$WORK/response" || true; } | sed 's/.*data-potvrdit=//'; }
 # taking back: administrators only, the question names everything of the session, the same undo as in the change log
 S7520_U=$(s7520_request "vrátit"); S7520_O=$(s7520_request "druhý ve stejné relaci"); claude_session_new; s7520_state "$S7520_U" in_progress; s7520_mcp update_page "{\"id\":$S7520_P,\"title\":\"S7520 To go back\"}"; s7520_mcp update_page "{\"id\":$S7520_H,\"title\":\"S7520 To stay\"}"
 s7520_state "$S7520_U" "done" "Titles changed."; s7520_state "$S7520_O" in_progress "Also this one."
-s7520_screen "$S7520_U"; S7520_ASKS=$(grep -o 'data-potvrdit="[^"]*"' "$WORK/response" | tail -1); S7520_SESSIONS=$(grep -o 'name="sessions" value="[0-9,]*"' "$WORK/response" | cut -d'"' -f4)
+s7520_screen "$S7520_U"; S7520_ASKS=$(s7520_asks); S7520_SESSIONS=$(s7520_shown)
 expect "4.4.0 request: the question names what goes back and the other request of the session" "$(echo "$S7520_ASKS" | grep -c 'S7520 Prices.*S7520 Skrytá.*S7520 druhý ve stejné relaci')|$(grep -c 'action=undo"' "$WORK/response")" "1|1"
-s7520_post undo "$S7520_U" "$S7520_JAR_E" -d "sessions=$S7520_SESSIONS"; expect "4.4.0 request: an editor cannot take back" "$(sq "SELECT titulek FROM ka_stranky WHERE ids = $S7520_P")|$(s7520_flash | cut -d' ' -f1)" "S7520 To go back|chyba"
-s7520_post undo "$S7520_U" "$JAR" -d "sessions=1,2"; expect "4.4.0 request: another session than the one asked about is not taken back" "$(sq "SELECT titulek FROM ka_stranky WHERE ids = $S7520_P")|$(s7520_flash | cut -d' ' -f1)" "S7520 To go back|chyba"
-sq "UPDATE ka_stranky SET titulek = 'S7520 By a person' WHERE ids = $S7520_H" > /dev/null; s7520_post undo "$S7520_U" "$JAR" -d "sessions=$S7520_SESSIONS"
+s7520_post undo "$S7520_U" "$S7520_JAR_E" -d "$S7520_SESSIONS"; expect "4.4.0 request: an editor cannot take back" "$(sq "SELECT titulek FROM ka_stranky WHERE ids = $S7520_P")|$(s7520_flash | cut -d' ' -f1)" "S7520 To go back|chyba"
+s7520_post undo "$S7520_U" "$JAR" -d "$(echo "$S7520_SESSIONS" | sed 's/^sessions=[0-9,]*/sessions=1,2/')"; expect "4.4.0 request: another session than the one asked about is not taken back" "$(sq "SELECT titulek FROM ka_stranky WHERE ids = $S7520_P")|$(s7520_flash | cut -d' ' -f1)" "S7520 To go back|chyba"
+sq "UPDATE ka_stranky SET titulek = 'S7520 By a person' WHERE ids = $S7520_H" > /dev/null; s7520_post undo "$S7520_U" "$JAR" -d "$S7520_SESSIONS"
+expect "4.4.0 request: a person changed a page after the question – it would go back no more, so the question is asked again" "$(sq "SELECT titulek FROM ka_stranky WHERE ids = $S7520_P")|$(s7520_flash)" "S7520 To go back|chyba $(s7520_say 'Claude has changed something since you opened the request. Look at it again before taking it back.' | cut -d/ -f1)"
+s7520_screen "$S7520_U"; S7520_SESSIONS=$(s7520_shown); expect "4.4.0 request: the question names what stays apart from what goes back" "$(s7520_asks | grep -c "S7520 Prices.*$(s7520_say 'These stay, because somebody published or edited them since: %s.' '#' | cut -d'#' -f1).*S7520 By a person")" "1"
+s7520_post undo "$S7520_U" "$JAR" -d "$S7520_SESSIONS"
 expect "4.4.0 request: taken back – named; what a person changed since stays and is listed; the request says so" \
-  "$(sq "SELECT GROUP_CONCAT(titulek ORDER BY ids) FROM ka_stranky WHERE ids IN ($S7520_P, $S7520_H)")|$(s7520_flash | grep -c 'S7520 Prices\|S7520 To go back')|$(tr -d '\n' < "$WORK/response" | grep -o 'data-undo="changed".*</ul>' | grep -c 'S7520 By a person')|$(s7520_status)|$(grep -c 'action=again"' "$WORK/response")" "S7520 Prices,S7520 By a person|1|1|undone|1"
-s7520_post undo "$S7520_U" "$JAR" -d "sessions=$S7520_SESSIONS"; expect "4.4.0 request: a second taking back does nothing" "$(s7520_flash | cut -d' ' -f1)|$(sq "SELECT COUNT(*) FROM ka_request_messages WHERE request_id = $S7520_U AND sender = 'undo'")" "chyba|1"
+  "$(sq "SELECT GROUP_CONCAT(titulek ORDER BY ids) FROM ka_stranky WHERE ids IN ($S7520_P, $S7520_H)")|$(s7520_flash | grep -c 'S7520 Prices\|S7520 To go back')|$(tr -d '\n' < "$WORK/response" | grep -o 'data-undo="changed".*</ul>' | grep -c 'S7520 By a person')|$(s7520_status)|$(grep -c 'action=again"' "$WORK/response")|$(grep 'data-undo-sessions' "$WORK/response" | grep -c 'module=changelog&amp;action=sessions')" "S7520 Prices,S7520 By a person|1|1|undone|1|1"
+s7520_post undo "$S7520_U" "$JAR" -d "$S7520_SESSIONS"; expect "4.4.0 request: a second taking back does nothing" "$(s7520_flash | cut -d' ' -f1)|$(sq "SELECT COUNT(*) FROM ka_request_messages WHERE request_id = $S7520_U AND sender = 'undo'")" "chyba|1"
 
 # the states in words, in the request and in the list; MCP keeps its own
 s7520_words() { admin_page "module=requests&action=detail&id=$1" > /dev/null; php -r 'echo trim(html_entity_decode(strip_tags(preg_match("~<span[^>]*data-request-state=\"[a-z_]*\">(.*?)</span>~s", file_get_contents($argv[1]), $m) ? $m[1] : ""), ENT_QUOTES)), "/";' -- "$WORK/response"
   admin_page "module=requests" > /dev/null; php -r 'foreach (explode("<tr", file_get_contents($argv[1])) as $row) { if (str_contains($row, "action=detail&amp;id=$argv[2]\"") && preg_match("~<span[^>]*data-request-state=\"[a-z_]*\">(.*?)</span>~s", $row, $m)) { echo trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES)); } }' -- "$WORK/response" "$1"; }
-s7520_say() { boot_php_args '$app->auth()->signInAs($app->db()->one("SELECT * FROM {uzivatele} WHERE idu = ?", [(int) $argv[1]])); $u = $app->auth()->user(); Kaleta\Core\Language::set((string) (($u["jazyk"] ?? "") ?: Kaleta\Core\Language::defaults($app->settings())), "admin-"); $a = array_slice($argv, 2); $a = [t(...$a)]; echo $a[0], "/", $a[0];' "$S7520_ADMIN" "$@"; }
 S7520_W=$(s7520_request "stav"); expect "4.4.0 request: a new one waits for Claude" "$(s7520_words "$S7520_W")" "$(s7520_say 'Waiting for Claude')"
 claude_session_new; s7520_mcp update_request "{\"id\":$S7520_W,\"status\":\"in_progress\"}"; S7520_AT=$(sq "SELECT DATE_FORMAT(MAX(created_at), '%Y-%m-%d %H:%i:%s') FROM ka_agent_journal WHERE tbl = 'requests' AND row_key LIKE '%:$S7520_W}'")
 expect "4.4.0 request: taken up without a word – when Claude started" "$(s7520_words "$S7520_W" | grep -c "$(echo "$S7520_AT" | cut -c12-16).*/.*$(echo "$S7520_AT" | cut -c12-16)")" "1"
@@ -145,11 +150,80 @@ s7520_state "$S7520_W" declined "The house rules forbid it."; expect "4.4.0 requ
 s7520_post status "$S7520_W" "$JAR" -d status=in_progress; expect "4.4.0 request: reopened by a person it waits for Claude again" "$(s7520_words "$S7520_W")" "$(s7520_say 'Waiting for Claude')"
 mcp list_requests "{\"id\":$S7520_W}" > "$WORK/response"; expect "4.4.0 request: over MCP the status is as before" "$(mcp_value requests 0 status)" "in_progress"
 
+# 4.4.0 review: a request in more turns, what the click does, what goes back and what stays
+s7520_reply() { s7520_post reply "$1" "$JAR" --data-urlencode "text=$2"; }
+s7520_open_requests() { mcp list_requests '{}' > "$WORK/response"; mcp_text; grep -c "\"id\":$1," "$WORK/text" || true; } # is it among the requests Claude reads
+S7520_A=$(page_new "S7520 První" s7520-prvni); S7520_B=$(page_new "S7520 Druhá" s7520-druha)
+S7520_T=$(s7520_request "na dvakrát"); claude_session_new; s7520_state "$S7520_T" in_progress; s7520_layout "$S7520_A" "S7520 first turn"; s7520_state "$S7520_T" "done"
+s7520_reply "$S7520_T" "Also change the other page."
+expect "4.4.0 request: a reply to a finished request returns it to Claude – said in words, and in the list Claude reads" "$(s7520_flash | cut -d' ' -f1)|$(s7520_words "$S7520_T")|$(s7520_open_requests "$S7520_T")" "ok|$(s7520_say 'Waiting for Claude')|1"
+claude_session_new; s7520_state "$S7520_T" in_progress; s7520_layout "$S7520_B" "S7520 second turn"; s7520_state "$S7520_T" "done"; s7520_screen "$S7520_T"
+expect "4.4.0 request: finished again – the draft of the first turn is still in the list, nothing from before the request; the question names both" \
+  "$(s7520_items | cut -d: -f1,2 | tr '\n' ' ')|$(grep -c 'action=reviewed"' "$WORK/response")|$(s7520_asks | grep -c 'S7520 První.*S7520 Druhá')|$(grep -c "$(s7520_say 'It already held unpublished changes before this request – they go out with it.' | cut -d/ -f1)" "$WORK/response" || true)" "page:$S7520_A page:$S7520_B |1|1|0"
+expect "4.4.0 request: every draft can be published here, so the screen says that the request then ends by itself" "$(response_has_text "$(s7520_say 'When every draft is published, the request is done by itself. If nothing more is needed, confirm it here.' | cut -d/ -f1)")" "1"
+s7520_post publish "$S7520_T" "$JAR" -d "items[]=$(s7520_screen "$S7520_T"; s7520_item page "$S7520_B")"
+expect "4.4.0 request: the draft of the first turn keeps the request open" "$(s7520_visible "$S7520_B" 'second turn')|$(s7520_visible "$S7520_A" 'first turn')|$(s7520_status)" "1|0|review"
+s7520_screen "$S7520_T"; expect "4.4.0 request: the question says that the published page stays" "$(s7520_asks | grep -c "S7520 První.*$(s7520_say 'These stay, because somebody published or edited them since: %s.' '#' | cut -d'#' -f1).*S7520 Druhá")" "1"
+s7520_post publish "$S7520_T" "$JAR" -d "items[]=$(s7520_screen "$S7520_T"; s7520_item page "$S7520_A")"
+expect "4.4.0 request: everything is published – done, and nothing is offered to take back; a sentence leads to the versions" "$(s7520_visible "$S7520_A" 'first turn')|$(s7520_status)|$(grep -c 'action=undo"' "$WORK/response" || true)|$(grep -c 'data-undo-none' "$WORK/response")" "1|done|0|1"
+s7520_post undo "$S7520_T" "$JAR" -d "sessions=$(sq "SELECT GROUP_CONCAT(id ORDER BY id) FROM (SELECT id FROM ka_agent_sessions ORDER BY id DESC LIMIT 2) x")"
+expect "4.4.0 request: a forged taking back of published changes takes nothing" "$(s7520_flash | cut -d' ' -f1)|$(s7520_status)|$(s7520_visible "$S7520_A" 'first turn')" "chyba|done|1"
+s7520_reply "$S7520_T" "One more thing."; expect "4.4.0 request: a reply to a done request returns it too" "$(s7520_words "$S7520_T")|$(sq "SELECT status, done_at IS NULL FROM ka_requests WHERE id = $S7520_T" | tr '\t' ' ')" "$(s7520_say 'Waiting for Claude')|in_progress 1"
+s7520_reply "$S7520_U" "Do it differently."; expect "4.4.0 request: a reply to one whose changes were taken back leaves it so and says what to do" "$(s7520_flash)|$(s7520_status)" "ok $(s7520_say 'The reply is added. Send the request to Claude again so that it reads it.' | cut -d/ -f1)|undone"
+mcp undo_agent_session "{\"id\":$(sq "SELECT MAX(id) FROM ka_agent_sessions"),\"confirm\":true}" > /dev/null
+expect "4.4.0 request: the undo of a session that took back only old versions says nothing in the request" "$(sq "SELECT COUNT(*) FROM ka_request_messages WHERE request_id = $S7520_T AND sender IN ('undo', 'person') AND links IS NOT NULL")" "0"
+
+# Claude goes on in the same session after the question was asked; two sessions of one request go back, the older one last
+S7520_V=$(s7520_request "vrátit obojí"); claude_session_new; s7520_state "$S7520_V" in_progress; s7520_mcp update_page "{\"id\":$S7520_A,\"title\":\"S7520 První podruhé\"}"; s7520_state "$S7520_V" "done"; s7520_reply "$S7520_V" "Another title, please."
+claude_session_new; s7520_state "$S7520_V" in_progress; s7520_mcp update_page "{\"id\":$S7520_A,\"title\":\"S7520 První potřetí\"}"; s7520_state "$S7520_V" "done"; s7520_screen "$S7520_V"; S7520_SESSIONS=$(s7520_shown)
+s7520_mcp update_page "{\"id\":$S7520_B,\"title\":\"S7520 Druhá mezitím\"}"; s7520_post undo "$S7520_V" "$JAR" -d "$S7520_SESSIONS"
+expect "4.4.0 request: work the question did not name is not taken back" "$(sq "SELECT GROUP_CONCAT(titulek ORDER BY ids) FROM ka_stranky WHERE ids IN ($S7520_A, $S7520_B)")|$(s7520_flash | cut -d' ' -f1)" "S7520 První potřetí,S7520 Druhá mezitím|chyba"
+s7520_screen "$S7520_V"; S7520_SESSIONS=$(s7520_shown); s7520_post undo "$S7520_V" "$JAR" -d "$S7520_SESSIONS"
+expect "4.4.0 request: both sessions go back to the state before the first one" "$(sq "SELECT GROUP_CONCAT(titulek ORDER BY ids) FROM ka_stranky WHERE ids IN ($S7520_A, $S7520_B)")|$(s7520_status)" "S7520 První,S7520 Druhá|undone"
+
+# a hidden page: the click does what the row said, or nothing
+S7520_Z=$(page_new "S7520 Schovaná" s7520-schovana 0); sq "UPDATE ka_stranky SET show_on_publish = 1 WHERE ids = $S7520_Z" > /dev/null
+S7520_G=$(s7520_request "schovaná"); claude_session_new; s7520_state "$S7520_G" in_progress; s7520_layout "$S7520_Z" "S7520 waits for it"; s7520_state "$S7520_G" "done"
+s7520_hidden() { # <SQL SET>: somebody changes the page after the screen was opened, and the old tick is sent
+  local tick; s7520_screen "$S7520_G"; tick=$(s7520_item page "$S7520_Z"); sq "UPDATE ka_stranky SET $1 WHERE ids = $S7520_Z" > /dev/null; s7520_post publish "$S7520_G" "$JAR" -d "items[]=$tick"
+  echo "$(sq "SELECT CONCAT(zobrazit, stavba IS NOT NULL) FROM ka_stranky WHERE ids = $S7520_Z")$(s7520_flash | cut -d' ' -f1)"; }
+expect "4.4.0 request: a hidden page with another title, text, address, date or visibility than the row showed is left out" \
+  "$(s7520_hidden "titulek = 'S7520 Internal'") $(s7520_hidden "text = '<p>S7520 internal</p>'") $(s7520_hidden "seo_link = 's7520-jina'") $(s7520_hidden "zverejnit_od = '$(site_time '+5 days')'") $(s7520_hidden "zverejnit_od = NULL, show_on_publish = 0") $(s7520_hidden "show_on_publish = 1") $(s7520_hidden "zobrazit = 1")" \
+  "00chyba 00chyba 00chyba 00chyba 00chyba 00chyba 10chyba"
+s7520_screen "$S7520_G"; s7520_post publish "$S7520_G" "$JAR" -d "items[]=$(s7520_item page "$S7520_Z" | cut -c1-$((${#S7520_Z} + 22)))"; expect "4.4.0 request: a page sent without its state is refused" "$(sq "SELECT stavba IS NOT NULL FROM ka_stranky WHERE ids = $S7520_Z")|$(s7520_flash | cut -d' ' -f1)" "0|chyba"
+s7520_post publish "$S7520_G" "$JAR" -d "$(s7520_screen "$S7520_G"; s7520_fields "$(s7520_items)")"; expect "4.4.0 request: as it was shown it is published" "$(s7520_visible "$S7520_Z" 'waits for it')|$(s7520_status)" "1|done"
+
+# a photo from a connection that saves drafts only: it goes public with the item that uses it, and the request ends
+S7520_LIMITED=$(api_token 6 "$S7520_ADMIN" "S7520 drafts" all); sq "UPDATE ka_api_tokeny SET access = 'drafts' WHERE nazev = 'S7520 drafts'" > /dev/null
+boot_php_args '$db = $app->db(); $k = (int) $argv[1]; $f = json_decode((string) $db->value("SELECT pole FROM {kolekce} WHERE idk = ?", [$k]), true); $f[] = ["klic" => "foto", "popisek" => "Photo", "typ" => "obrazek"]; $db->update("kolekce", ["pole" => json_encode($f)], ["idk" => $k]);
+  $c = fn (string $n, ?int $parent): int => (function () use ($db, $k, $n, $parent): int { $id = $db->insert("collection_categories", ["idk" => $k, "parent_id" => $parent, "visible" => 0]); $db->insert("collection_category_texts", ["idk" => $k, "category_id" => $id, "language" => "", "description" => "", "name" => $n, "slug" => strtolower(str_replace(" ", "-", $n))]); return $id; })();
+  $c("S7520 child", $c("S7520 parent", null));' "$S7520_K" > /dev/null
+S7520_F=$(s7520_request "fotka"); claude_session_new; s7520_limited() { mcp_call "$S7520_LIMITED" "$1" "$2" > "$WORK/response"; mcp_text; }
+s7520_limited update_request "{\"id\":$S7520_F,\"status\":\"in_progress\",\"note\":\"I start.\"}"; s7520_limited upload_file "{\"filename\":\"s7520-schody.png\",\"data\":\"$PNG\"}"
+S7520_PHOTO=$(sq "SELECT obr_poloha FROM ka_media ORDER BY ido DESC LIMIT 1"); s7520_limited save_collection_item "{\"collection\":\"s7520-sluzby\",\"name\":\"S7520 Schody\",\"values\":{\"cena\":\"990 Kč\",\"foto\":\"$S7520_PHOTO\"},\"visible\":false}"
+s7520_limited update_request "{\"id\":$S7520_F,\"status\":\"done\",\"note\":\"Ready.\"}"; S7520_STAIRS=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE nazev = 'S7520 Schody'")
+sq "UPDATE ka_kolekce_polozky SET zobrazit = 0 WHERE idp = $S7520_STAIRS; INSERT INTO ka_collection_item_categories (idp, category_id) SELECT $S7520_STAIRS, category_id FROM ka_collection_category_texts WHERE name = 'S7520 child'" > /dev/null
+s7520_screen "$S7520_F"; expect "4.4.0 request: the row names the hidden category and its hidden parent, the photo waits; an administrator is sent to nobody else" \
+  "$(grep -c 'S7520 parent, S7520 child' "$WORK/response")|$(sq "SELECT staged_at IS NOT NULL FROM ka_media WHERE obr_poloha = '$S7520_PHOTO'")|$(grep -c 'data-change-review' "$WORK/response" || true)" "1|1|0"
+s7520_post publish "$S7520_F" "$JAR" -d "$(s7520_fields "$(s7520_items)")"
+expect "4.4.0 request: the photo is released with its item, the request is done, and nobody has edited anything" \
+  "$(sq "SELECT staged_at IS NOT NULL FROM ka_media WHERE obr_poloha = '$S7520_PHOTO'")|$(s7520_status)|$(sq "SELECT GROUP_CONCAT(c.visible) FROM ka_collection_categories c JOIN ka_collection_category_texts t ON t.category_id = c.id WHERE t.name LIKE 'S7520%'")|$(sq "UPDATE ka_media SET barva = '#a1b2c3' WHERE obr_poloha = '$S7520_PHOTO'"; s7520_screen "$S7520_F"; grep -c "$(s7520_say 'Somebody has edited it since.' | cut -d/ -f1)" "$WORK/response" || true)" "0|done|1,1|0" # the site finds the main colour of a picture by itself when it first shows it
+
+# the closing sentence promises only what happens: a draft of another screen is published there
+s7520_layout_again "jinde" "S7520 rate 870"; s7520_mcp save_component '{"name":"S7520 Crate"}'; S7520_CRATE=$(sq "SELECT idm FROM ka_komponenty WHERE nazev = 'S7520 Crate'")
+s7520_mcp save_build "{\"component\":$S7520_CRATE,\"build\":{\"v\":1,\"deti\":[{\"typ\":\"sekce\",\"deti\":[{\"typ\":\"nadpis\",\"obsah\":{\"text\":\"Crated\"}}]}]}}"; s7520_state "$S7520_R3" "done"; s7520_screen "$S7520_R3"
+expect "4.4.0 request: with a draft of another screen the request does not promise to end by itself, and names no reviewer to an administrator" \
+  "$(response_has_text "$(s7520_say 'Publish the rest on its own screens, then confirm the request here.' | cut -d/ -f1)")$(response_has_text "$(s7520_say 'When every draft is published, the request is done by itself. If nothing more is needed, confirm it here.' | cut -d/ -f1)")|$(grep -c 'data-change-review' "$WORK/response" || true)" "10|0"
+
+# the list asks the journal once for all silent requests
+expect "4.4.0 request: when Claude took up several requests without a word" "$(claude_session_new; ids=; for n in 1 2 3; do id=$(s7520_request "tichý $n"); ids="$ids $id"; [ "$n" = 2 ] || s7520_mcp update_request "{\"id\":$id,\"status\":\"in_progress\"}"; done; sq "UPDATE ka_requests SET status = 'in_progress' WHERE title = 'S7520 tichý 2'" > /dev/null
+  boot_php_args '$rows = array_map(fn (string $id): array => ["id" => (int) $id, "state" => "in_progress"], array_slice($argv, 1)); foreach (Kaleta\Admin\RequestState::of($app->db(), $rows) as $w) { echo $w["words"] === t("Waiting for Claude") ? "waits " : "started "; }' $ids)" "started waits started "
+
 # a request without changes shows the conversation only; every fact of the old screen is there
 s7520_screen "$S7520_W"; expect "4.4.0 request: without changes no list, no preview, no tabs" "$(grep -c 'data-changes\|<iframe\|role="tab"\|name="items' "$WORK/response" || true)" "0"
 sq "UPDATE ka_requests SET about = 'page:$S7520_P', status = 'done', done_at = '$(site_time '-40 days')', created_at = '$(site_time '-41 days')' WHERE id = $S7520_W; DELETE FROM ka_agent_sessions WHERE connection LIKE 'S7520%'" > /dev/null; s7520_screen "$S7520_W"
 expect "4.4.0 request: older than the record of changes – a sentence instead of a list; author, page, number, status and reply are there" \
   "$(grep -c 'data-changes-note' "$WORK/response")|$(grep -c '/s7520-cenik"' "$WORK/response")|$(grep -c "$(s7520_say 'Request #%d' "$S7520_W" | cut -d/ -f1)" "$WORK/response" | sed 's/^[1-9]$/yes/')|$(grep -c 'id="req-status"' "$WORK/response")|$(grep -c 'id="req-reply"' "$WORK/response")" "1|1|yes|1|1"
 
-sq "DELETE FROM ka_requests WHERE title LIKE 'S7520%'; DELETE FROM ka_stranky WHERE seo_link LIKE 's7520%' OR titulek LIKE 'S7520%'; DELETE FROM ka_novinky WHERE titulek LIKE 'S7520%'; DELETE FROM ka_kolekce WHERE idk = $S7520_K; DELETE FROM ka_komponenty WHERE nazev = 'S7520 Box';
+sq "DELETE FROM ka_requests WHERE title LIKE 'S7520%'; DELETE FROM ka_stranky WHERE seo_link LIKE 's7520%' OR titulek LIKE 'S7520%'; DELETE FROM ka_novinky WHERE titulek LIKE 'S7520%'; DELETE FROM ka_kolekce WHERE idk = $S7520_K; DELETE FROM ka_komponenty WHERE nazev IN ('S7520 Box', 'S7520 Crate');
   DELETE FROM ka_hours_exceptions WHERE note = 'S7520 holiday'; DELETE FROM ka_presmerovani WHERE z_adresy LIKE 's7520%'; DELETE FROM ka_api_tokeny WHERE nazev LIKE 'S7520%'; DELETE FROM ka_uzivatele WHERE user LIKE 's7520-%'" > /dev/null; claude_session_new; features --exact "$S7520_FEATURES"

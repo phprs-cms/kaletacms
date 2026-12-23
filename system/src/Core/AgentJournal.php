@@ -109,6 +109,12 @@ final class AgentJournal
     /** The journal rows j that undo takes back – all but CONVERSATION. */
     private const string SITE_ROWS = "j.tbl NOT IN ('requests', 'request_messages')";
 
+    /** Versions, histories, autosaves and where a file is used: they only follow a change of the content. */
+    private const string FOLLOWING = '/(revize|versions|history|koncepty|pouziti)$/';
+
+    /** The tags and categories of a record: table => [the table of the record, the column of its key in both]. */
+    private const array LINKS = ['novinky_stitky' => ['novinky', 'idc'], 'collection_item_categories' => ['kolekce_polozky', 'idp']];
+
     /** @var array<string, list<string>> primary key columns by table */
     private static array $keys = [];
 
@@ -295,6 +301,107 @@ final class AgentJournal
     }
 
     /**
+     * What undoing these sessions – the newest first, each without $force – would put back and what would stay, because somebody
+     * changed or published it since or newer content depends on it (4.4.0). Changes nothing. One row is read at a time: builds
+     * may be large. An address taken by another row meanwhile shows only in the undo itself.
+     *
+     * @param list<int> $sessions
+     * @return array<int, array{content: bool, back: array<string, array{table: string, key: array<string, mixed>, last: int, row: array<string, mixed>, created: bool}>, stays: array<string, array{table: string, key: array<string, mixed>, last: int, row: array<string, mixed>, created: bool}>}>
+     *         session => its rows by rowName(); content = something else than versions would go back; last = the last journal
+     *         entry; row = the short columns of the record, for its name
+     */
+    public static function undoPlan(Db $db, array $sessions): array
+    {
+        rsort($sessions);
+        $plan = $was = [];
+        $journal = fn (string $column, int $id): ?array => ($json = $db->value('SELECT ' . $column . ' FROM {agent_journal} WHERE id = ?', [$id])) === null ? null : (array) json_decode((string) $json, true);
+        $short = fn (?array $row): array => array_filter($row ?? [], fn (mixed $v): bool => strlen((string) $v) <= 1000);
+        foreach ($sessions as $session) {
+            $plan[$session] = ['content' => false, 'back' => [], 'stays' => []];
+            foreach ($db->all('SELECT j.tbl, j.row_key, MIN(j.id) AS first, MAX(j.id) AS last FROM {agent_journal} j WHERE j.session_id = ? AND j.untracked IS NULL AND j.call_no > 0 AND ' . self::SITE_ROWS . ' GROUP BY j.tbl, j.row_key ORDER BY first', [$session]) as $e) {
+                [$table, $key] = [(string) $e['tbl'], (array) json_decode((string) $e['row_key'], true)];
+                $id = self::rowName($table, $key);
+                $now = isset($was[$id]) ? $journal('before_row', $was[$id]) : $db->one('SELECT * FROM {' . $table . '} WHERE ' . self::condition(array_keys($key)), array_values($key));
+                $before = $journal('before_row', (int) $e['first']);
+                $after = $journal('after_row', (int) $e['last']);
+                if ($table === 'media' && $before !== null && $now === null && !Files::stillOnDisk((string) ($before['obr_poloha'] ?? ''))) {
+                    continue; // the file is deleted for good: it neither goes back nor stays
+                }
+                $back = self::same($now, $after, $table);
+                $plan[$session][$back ? 'back' : 'stays'][$id] = ['table' => $table, 'key' => $key, 'last' => (int) $e['last'], 'row' => $short($back ? $before ?? $after : $now ?? $before ?? $after), 'created' => $before === null];
+                if ($back) {
+                    $was[$id] = (int) $e['first'];
+                }
+            }
+            // a created record stays when something that stays depends on it – again and again, a subcategory keeps its parent
+            do {
+                $kept = array_filter($plan[$session]['back'], fn (array $row): bool => $row['created'] && isset(self::DEPENDENTS[$row['table']]) && self::isNeeded($db, $row, $was));
+                foreach ($kept as $id => $row) {
+                    unset($plan[$session]['back'][$id], $was[$id]);
+                    $plan[$session]['stays'][$id] = $row;
+                }
+            } while ($kept !== []);
+            $plan[$session]['content'] = self::hasContent($plan[$session]['back'], $plan[$session]['stays']);
+        }
+
+        return $plan;
+    }
+
+    /**
+     * Would something that depends on a created record be left after the undo? The name of a category goes with the category.
+     *
+     * @param array{table: string, key: array<string, mixed>} $row
+     * @param array<string, int> $back the rows that go back, by rowName()
+     */
+    private static function isNeeded(Db $db, array $row, array $back): bool
+    {
+        $dependents = self::DEPENDENTS[$row['table']];
+        $id = (int) $row['key'][array_shift($dependents)];
+        if ($row['table'] === 'collection_category_texts' && !isset($back[self::rowName('collection_categories', ['id' => $id])])) {
+            return false; // a translation added to an older category
+        }
+        foreach ($dependents as [$table, $column]) {
+            $columns = self::primaryKey($db, $table);
+            foreach ($db->all('SELECT ' . implode(', ', array_map(Db::quoteName(...), $columns)) . ' FROM {' . $table . '} WHERE ' . $column . ' = ?', [$id]) as $dependent) {
+                if (!isset($back[self::rowName($table, $dependent)])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** One name for a row, however its key was written. @param array<string, mixed> $key */
+    private static function rowName(string $table, array $key): string
+    {
+        ksort($key);
+
+        return $table . '|' . json_encode(array_map(strval(...), $key), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Is there any content among the rows that went back? A version is none, nor is a tag or category of a record that stays.
+     *
+     * @param array<array{table: string, key: array<string, mixed>}> $back
+     * @param array<array{table: string, key: array<string, mixed>}> $stays
+     */
+    private static function hasContent(array $back, array $stays): bool
+    {
+        foreach ($back as $row) {
+            if (preg_match(self::FOLLOWING, $row['table']) === 1) {
+                continue;
+            }
+            [$table, $column] = self::LINKS[$row['table']] ?? ['', ''];
+            if ($table === '' || array_filter($stays, fn (array $s): bool => $s['table'] === $table && (int) $s['key'][$column] === (int) $row['key'][$column]) === []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Takes a session back. Returns what happened: rows restored, rows of the session deleted, conflicts left alone (with
      * table and key) and writes it could not follow. 4.1.7: an undone session can be undone again with $force – only the rows
      * the undo before left; an undo that put nothing back leaves the session as it was.
@@ -349,7 +456,8 @@ final class AgentJournal
         $collections = []; // 3.53: restored fields of a collection change the text of its items – [idk, fields now, fields restored]
         // 4.1.5: one row back to its state before the session. It is found and written by its primary key only – an upsert would
         // overwrite another row that got its address (a second unique key) meanwhile. The database refuses such a write.
-        $putBack = function (Db $db, array $row) use ($force, $derived, &$result, &$components, &$collections): void {
+        $back = []; // the rows that went back
+        $putBack = function (Db $db, array $row) use ($force, $derived, &$result, &$components, &$collections, &$back): void {
             $current = $db->one('SELECT * FROM {' . $row['table'] . '} WHERE ' . self::condition(array_keys($row['key'])), array_values($row['key']));
             $expected = $row['after'] !== null ? json_decode((string) $row['after'], true) : null;
             if (!$force && !self::same($current, $expected, $row['table'])) {
@@ -387,6 +495,7 @@ final class AgentJournal
                 $fields = fn (?array $r): array => array_values(array_filter((array) (json_decode((string) ($r['pole'] ?? ''), true) ?: []), 'is_array'));
                 $collections[] = [(int) $row['key']['idk'], $fields($current), $fields($before)];
             }
+            $back[] = ['table' => $row['table'], 'key' => $row['key']];
         };
         // 4.1.5: rows of the session that would take other content with them
         $inUse = function (array $row) use ($db, $rows): bool {
@@ -456,7 +565,7 @@ final class AgentJournal
         }
         $user = $app->auth()->user();
         $name = (string) ($user['jmeno'] ?? '') ?: (string) ($user['user'] ?? '');
-        if ($result['restored'] + $result['removed'] > 0) { // an undo that took nothing back changes nothing about the requests
+        if (self::hasContent($back, $result['conflicts'])) { // an undo that took back nothing, or only old versions, changes nothing about the requests
             // what undo cannot follow stayed too – but not the old versions, which the site trims by itself with every change
             Requests::sessionUndone($app, $requests, $sessionId, $name, $left !== []
                 || $db->value("SELECT 1 FROM {agent_journal} j WHERE j.session_id = ? AND j.untracked IS NOT NULL AND j.tbl NOT REGEXP '(revize|versions|history)$' LIMIT 1", [$sessionId]) !== null);

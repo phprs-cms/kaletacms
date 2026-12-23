@@ -48,8 +48,8 @@ $changesHtml = $app->view->render('admin/requests/changes', ['app' => $app, 'mod
 <?php endif ?>
 	<?= $app->view->render('admin/requests/state', ['state' => (string) $r['state'], 'words' => $words['words']]) ?>
 </div>
-<?= $app->view->render('admin/undo_result', ['result' => $undoResult]) ?>
-<?php if ($undoResult !== null && array_filter($undoResult) !== [] && $app->auth()->isAdmin()): ?>
+<?= $app->view->render('admin/undo_result', ['result' => $undoResult, 'sessionsUrl' => $app->url('admin.php?module=changelog&action=sessions')]) ?>
+<?php if ($undoResult !== null && $undoResult['changed'] === [] && array_filter($undoResult) !== [] && $app->auth()->isAdmin()): ?>
 <p><a href="<?= e($app->url('admin.php?module=changelog&action=sessions')) ?>"><?= e(t('Claude sessions')) ?></a></p>
 <?php endif ?>
 <div class="zadost-rozlozeni">
@@ -107,11 +107,14 @@ $changesHtml = $app->view->render('admin/requests/changes', ['app' => $app, 'mod
 <p class="hlaska"><?= $app->view->render('admin/open_claude', ['id' => $id, 'prompt' => $prompt]) ?></p>
 <?php endif ?>
 <?php endif ?>
-<?php if ($r['state'] === 'review'): // 4.3.3: Claude finished it, a person ends it ?>
+<?php if ($r['state'] === 'review'): // 4.3.3: Claude finished it, a person ends it
+$waiting = array_filter($changes['drafts'], fn (array $row): bool => $row['waits']);
+// it ends by itself only by publishing here: not with a draft of another screen, nor with a page that stays hidden
+$elsewhere = array_filter($waiting, fn (array $row): bool => !$row['may_publish'] || $row['does'] === 'hidden'); ?>
 <form class="zadost-konec" method="post" action="<?= e($module->url('reviewed')) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>">
-	<p><?= e($changes['drafts'] !== [] ? t('When every draft is published, the request is done by itself. If nothing more is needed, confirm it here.') : t('Claude finished this request. When you have checked the result, confirm it and it is done.')) ?></p>
-	<button class="<?= $changes['drafts'] !== [] ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Mark as reviewed')) ?></button>
+	<p><?= e($elsewhere !== [] ? t('Publish the rest on its own screens, then confirm the request here.') : ($waiting !== [] ? t('When every draft is published, the request is done by itself. If nothing more is needed, confirm it here.') : t('Claude finished this request. When you have checked the result, confirm it and it is done.'))) ?></p>
+	<button class="<?= $waiting !== [] ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Mark as reviewed')) ?></button>
 </form>
 <?php endif ?>
 <?php if ($r['state'] === 'undone'): // 4.3.3: the session that answered it was undone ?>
@@ -127,7 +130,7 @@ $changesHtml = $app->view->render('admin/requests/changes', ['app' => $app, 'mod
 	<div class="zadost-odpoved-pole">
 	<label class="navod-skryte" for="req-reply"><?= e(t('Reply to Claude')) ?></label>
 	<textarea id="req-reply" name="text" rows="2" maxlength="<?= Requests::MAX_MESSAGE ?>" placeholder="<?= e(t('Reply to Claude')) ?>" aria-describedby="req-reply-help" required></textarea>
-	<div><p class="smltxt" id="req-reply-help"><?= e(t('Claude reads the reply with the request the next time it works on the site.')) ?></p> <button class="<?= $hasChanges ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Send')) ?></button></div>
+	<div><p class="smltxt" id="req-reply-help"><?= e($r['status'] === 'declined' ? t('Claude reads the reply only when the request is sent to it again.') : t('Claude reads the reply with the request the next time it works on the site.')) ?></p> <button class="<?= $hasChanges ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Send')) ?></button></div>
 	</div>
 </form>
 </section>

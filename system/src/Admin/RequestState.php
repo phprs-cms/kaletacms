@@ -55,10 +55,17 @@ final class RequestState
             }
         }
         // no word from Claude: the undo journal knows whether Claude took the request up; otherwise a person did, and it waits
-        foreach ($silent as $id => $since) {
-            $started = $db->value("SELECT MAX(created_at) FROM {agent_journal} WHERE tbl = 'requests' AND row_key = ? AND created_at > ? AND untracked IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(after_row, '$.status')) = 'in_progress'
-                AND JSON_UNQUOTE(JSON_EXTRACT(before_row, '$.status')) = 'new'", [(string) json_encode(['id' => $id]), $since ?: '2000-01-01']);
-            $out[$id]['words'] = $started === null ? t('Waiting for Claude') : t('Claude started on %s', format_date((string) $started, true));
+        $keys = array_map(fn (int $id): string => (string) json_encode(['id' => $id]), array_keys($silent));
+        $started = []; // one query for all of them: the journal has no index by record
+        foreach ($keys === [] ? [] : $db->all("SELECT row_key, created_at FROM {agent_journal} WHERE tbl = 'requests' AND row_key IN (" . implode(', ', array_fill(0, count($keys), '?')) . ") AND untracked IS NULL
+            AND JSON_UNQUOTE(JSON_EXTRACT(after_row, '$.status')) = 'in_progress' AND JSON_UNQUOTE(JSON_EXTRACT(before_row, '$.status')) = 'new' ORDER BY id", $keys) as $row) {
+            $id = (int) (((array) json_decode((string) $row['row_key'], true))['id'] ?? 0);
+            if ((string) $row['created_at'] > $silent[$id]) {
+                $started[$id] = (string) $row['created_at'];
+            }
+        }
+        foreach (array_keys($silent) as $id) {
+            $out[$id]['words'] = isset($started[$id]) ? t('Claude started on %s', format_date($started[$id], true)) : t('Waiting for Claude');
         }
 
         return $out;

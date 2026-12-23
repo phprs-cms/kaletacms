@@ -47,7 +47,7 @@ s7510_title "$S7510_FULL" "$S7510_Q" "Session two"; s7510_state "$S7510_FULL" "$
 expect "4.4.0 changes: the work of two sessions belongs together" "$(s7510 "$S7510_R4")" "request2 page/changed/ page/changed/#"
 sq "UPDATE ka_requests SET status = 'in_progress', done_at = NULL, updated_at = '$(site_time '-1 hour')' WHERE id = $S7510_R4" > /dev/null; claude_session_new
 s7510_state "$S7510_FULL" "$S7510_R4" in_progress "I am back."; s7510_title "$S7510_FULL" "$S7510_Q" "After the reply"; s7510_state "$S7510_FULL" "$S7510_R4" "done"
-expect "4.4.0 changes: finished again after a reply – only the work since the reply" "$(s7510 "$S7510_R4") $(s7510 "$S7510_R4" "" 'echo str_contains($c["public"][0]["before"], "Session two");')" "request1 page/changed/# 1"
+expect "4.4.0 changes: finished again after a reply – the public work since the reply, and all three sessions to take back" "$(s7510 "$S7510_R4") $(s7510 "$S7510_R4" "" 'echo str_contains($c["public"][0]["before"], "Session two");')" "request3 page/changed/# 1"
 
 # two requests open at once, and one that went from new straight to done: the whole session, and the list says so
 S7510_A=$(s7510_request "A"); S7510_B=$(s7510_request "B"); claude_session_new

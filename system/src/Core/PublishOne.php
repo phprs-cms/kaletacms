@@ -55,6 +55,8 @@ final class PublishOne
     /**
      * Publishes what the fingerprint names, or says why not. Checks the rights of the signed-in person.
      *
+     * The fingerprint of a page may be followed by its pageState(): then a change of either leaves the page out.
+     *
      * live = on the site, hidden = published but the page itself is hidden (at = when it shows by itself), scheduled = goes
      * out at the time in "at", changed = somebody has changed it since, nothing = there is nothing (more) to publish,
      * refused = see "reason". categories = hidden categories shown with an item, waiting = those left hidden for review.
@@ -139,7 +141,7 @@ final class PublishOne
         if ($now === null || self::isUntouched($db, $kind, $id)) {
             return self::result('nothing', $title);
         }
-        if ($fingerprint !== null && !hash_equals($now, $fingerprint)) {
+        if ($fingerprint !== null && !hash_equals($now . ($kind === 'page' && strlen($fingerprint) > 16 ? self::pageState($row) : ''), $fingerprint)) {
             return self::result('changed', $title);
         }
         $time = date('Y-m-d H:i:s');
@@ -209,6 +211,19 @@ final class PublishOne
         ksort($row);
 
         return substr(hash('sha256', serialize($row)), 0, 16);
+    }
+
+    /**
+     * What publishing the layout of a page says and does besides the layout, 16 hex characters. A visible page is only visible;
+     * a hidden one may go on the site with its title, texts, address and date, so any of them changed is another thing to publish.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function pageState(array $row): string
+    {
+        $columns = (int) $row['zobrazit'] === 1 ? ['zobrazit'] : ['zobrazit', 'titulek', 'text', 'popis', 'seo_titulek', 'seo_link', 'obrazek', 'show_on_publish', 'zverejnit_od'];
+
+        return substr(hash('sha256', serialize(array_map(fn (string $c): string => (string) $row[$c], $columns))), 0, 16);
     }
 
     /** A page draft made only by opening the builder is nobody's change. */

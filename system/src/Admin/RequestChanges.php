@@ -29,7 +29,8 @@ use Kaleta\Core\UntouchedDrafts;
  * Core because it needs the builder and the names of JournalNames (docs/design/code-layers.md), and only the administration shows it.
  *
  *  - The journal has no request number. The work belongs to the request only when one connection both started and finished it and
- *    worked on no other request between; otherwise the list is the whole Claude session, and says so (turn()).
+ *    worked on no other request between; otherwise the list is the whole Claude session, and says so (turns()).
+ *  - A request finished more than once shows its last turn, and what still waits from the turns before it.
  *  - The group follows the state of the record now, not what the tool did: a draft somebody published since is on the website.
  *  - A draft is compared with what visitors see, because the whole draft is what gets published – also a colleague's part of it.
  *  - Who may not open the section of a record gets its kind and nothing else – no name, no value, no link.
@@ -40,7 +41,7 @@ final class RequestChanges
     private const int LENGTH = 300;
 
     /** How many records are read at once: their builds may be large, so never all of a long session. */
-    private const int BATCH = 25;
+    private const int BATCH = 5;
 
     /** How long the signed preview of a hidden collection item works (minutes) – as the previews Claude gets. */
     private const int PREVIEW_MINUTES = 60;
@@ -85,7 +86,7 @@ final class RequestChanges
     private const array SILENT = ['novinky_revize', 'novinky_koncepty', 'media_pouziti', 'stranky_revize', 'stavba_revize', 'document_versions', 'look_versions', 'fact_history', 'requests', 'request_messages'];
 
     /** Columns that say when, by whom or where in the process a record is – no change of what it says. */
-    private const array BOOKKEEPING = ['zmeneno', 'zmenil', 'updated_at', 'aktualizovano', 'hledani', 'show_on_publish', 'preklad_z', 'zobrazeni', 'zavreni', 'konverze', 'source_norm', 'pocet'];
+    private const array BOOKKEEPING = ['zmeneno', 'zmenil', 'updated_at', 'aktualizovano', 'hledani', 'show_on_publish', 'preklad_z', 'zobrazeni', 'zavreni', 'konverze', 'source_norm', 'pocet', 'barva'];
 
     /** The columns publishing itself changes – a draft published since was not edited. */
     private const array PUBLISHING = ['zobrazit', 'visible', 'zverejnit_od', 'proposed', 'staged_at', 'aktivni', 'stavba', 'stavba_koncept'];
@@ -113,11 +114,12 @@ final class RequestChanges
      * name and type = the title apart (name is empty when there is none to show).
      * waits = a person still has to do something with the draft; false for one that appears by itself at its date.
      * shows = hidden categories that appear together with a collection item.
+     * state = for a page, what else publishing it does (PublishOne::pageState) – sent and compared with the fingerprint.
      *
      * @param array<string, mixed> $request from Requests::get()
      * @return array{scope: 'request'|'session'|'none', public: list<array<string, mixed>>, drafts: list<array<string, mixed>>, note: list<string>, sessions: list<int>}
      *         a row: array{kind: string, id: int, title: string, name: string, type: string, what: 'deleted'|'trashed'|'address'|'created'|'changed'|'draft', before: string, after: string, does: 'live'|'hidden'|'scheduled'|'elsewhere'|'',
-     *         at: ?string, fingerprint: ?string, older: bool, since: bool, may_open: bool, may_publish: bool, waits: bool, preview: ?string, live: ?string, edit: string, shows: list<string>}
+     *         at: ?string, fingerprint: ?string, state: string, older: bool, since: bool, may_open: bool, may_publish: bool, waits: bool, preview: ?string, live: ?string, edit: string, shows: list<string>}
      */
     public static function of(App $app, array $request): array
     {
@@ -128,8 +130,8 @@ final class RequestChanges
     private function list(array $request): array
     {
         $note = [t('Work with enquiries, contacts, bookings, quotes and internal files is not recorded here.')];
-        $turn = self::turn($this->statusRows((string) ($request['created_at'] ?? '')), (int) $request['id']);
-        if ($turn['scope'] === 'none') {
+        $turns = self::turns($this->statusRows((string) ($request['created_at'] ?? '')), (int) $request['id']);
+        if ($turns === []) {
             $finished = (string) ($request['done_at'] ?? '');
             if ($finished !== '' && $finished < Clock::at('-' . AgentJournal::JOURNAL_DAYS . ' days')) {
                 $note[] = t('The record of changes is kept for %d days. What Claude did is in its note and links.', AgentJournal::JOURNAL_DAYS);
@@ -138,18 +140,39 @@ final class RequestChanges
             return ['scope' => 'none', 'public' => [], 'drafts' => [], 'note' => $note, 'sessions' => []];
         }
         $note[] = t('The list may also hold other work Claude did at that time.'); // two chats over one connection cannot be told apart
-        if ($turn['scope'] === 'request') {
-            // one connection has one session at a time, so its sessions between the two are the following ones
-            $turn['sessions'] = array_map(intval(...), array_column($this->db->all('SELECT id FROM {agent_sessions} WHERE connection = ? AND id BETWEEN ? AND ? ORDER BY id',
-                [$turn['connection'], min($turn['sessions']), max($turn['sessions'])]), 'id'));
+        $earlier = $scopes = $sessions = [];
+        $last = ['records' => [], 'notes' => []];
+        foreach ($turns as $n => $turn) {
+            if ($turn['scope'] === 'request') {
+                // one connection has one session at a time, so its sessions between the two are the following ones
+                $turn['sessions'] = array_map(intval(...), array_column($this->db->all('SELECT id FROM {agent_sessions} WHERE connection = ? AND id BETWEEN ? AND ? ORDER BY id',
+                    [$turn['connection'], min($turn['sessions']), max($turn['sessions'])]), 'id'));
+            }
+            $sessions = [...$sessions, ...$turn['sessions']];
+            $last = $this->records($turn);
+            if ($n < count($turns) - 1) {
+                $earlier = self::joined($earlier, $last['records']);
+                $scopes += array_fill_keys($turn['scope'] === 'session' ? array_keys($last['records']) : [], true);
+            }
         }
-        $records = $this->records($turn);
+        $sessions = array_values(array_unique($sessions));
+        sort($sessions);
+        $scope = $turns[count($turns) - 1]['scope'];
+        $whole = self::categoriesOnce(self::joined($earlier, $last['records']));
         $rows = ['public' => [], 'drafts' => []];
-        foreach (array_chunk($records['records'], self::BATCH, true) as $batch) {
-            foreach ($this->read($batch) as $record) {
-                foreach ($this->rows($record) as $group => $row) {
-                    $rows[$group][] = $row;
-                }
+        // a draft from an earlier turn, from where that turn began: Claude's own work on it is nothing "from before this request"
+        foreach ($this->rowsOf(array_intersect_key($whole, $earlier)) as $name => $told) {
+            if (isset($told['drafts']) && ($told['drafts']['waits'] || isset($last['records'][$name]))) {
+                $rows['drafts'][] = $told['drafts'];
+                $scope = isset($scopes[$name]) ? 'session' : $scope;
+            }
+        }
+        foreach ($this->rowsOf(self::categoriesOnce($last['records'])) as $name => $told) {
+            if (isset($told['public'])) {
+                $rows['public'][] = $told['public'];
+            }
+            if (isset($told['drafts'], $whole[$name]) && !isset($earlier[$name])) {
+                $rows['drafts'][] = $told['drafts'];
             }
         }
         $public = self::oneLook($rows['public']);
@@ -159,8 +182,60 @@ final class RequestChanges
         usort($public, fn (array $a, array $b): int => (self::ORDER[$a['what']] ?? 9) <=> (self::ORDER[$b['what']] ?? 9));
         $clean = fn (array $r): array => array_diff_key($r, ['from' => 1]);
 
-        return ['scope' => $turn['scope'], 'public' => array_map($clean, $public), 'drafts' => array_map($clean, self::oneLook($rows['drafts'])),
-            'note' => [...$note, ...$records['notes']], 'sessions' => $turn['sessions']];
+        return ['scope' => $scope, 'public' => array_map($clean, $public), 'drafts' => array_map($clean, self::oneLook($rows['drafts'])),
+            'note' => [...$note, ...$last['notes']], 'sessions' => $sessions];
+    }
+
+    /**
+     * The rows of the records, a few records at a time.
+     *
+     * @param array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}> $records
+     * @return array<string, array<'public'|'drafts', array<string, mixed>>>
+     */
+    private function rowsOf(array $records): array
+    {
+        $out = [];
+        foreach (array_chunk($records, self::BATCH, true) as $batch) {
+            foreach ($this->read($batch) as $name => $record) {
+                $out[$name] = $this->rows($record);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The records of two turns as one: the first row of the older one, the last row of the newer one.
+     *
+     * @param array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}> $older
+     * @param array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}> $newer
+     * @return array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}>
+     */
+    private static function joined(array $older, array $newer): array
+    {
+        foreach ($newer as $name => $record) {
+            $was = $older[$name] ?? $record;
+            $older[$name] = ['first' => $was['first'] ?: $record['first'], 'last' => $record['last'] ?: $was['last'], 'linked' => $was['linked'] || $record['linked']] + $record;
+        }
+
+        return $older;
+    }
+
+    /**
+     * A category is told by its texts; its own row (the picture, the order) only when they did not change.
+     *
+     * @param array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}> $records
+     * @return array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}>
+     */
+    private static function categoriesOnce(array $records): array
+    {
+        foreach ($records as $record) {
+            if ($record['table'] === 'collection_category_texts') {
+                unset($records[JournalNames::id('collection_categories', ['id' => $record['key']['category_id']])]);
+            }
+        }
+
+        return $records;
     }
 
     /* ---------- which journal rows belong to the request ---------- */
@@ -174,35 +249,40 @@ final class RequestChanges
     }
 
     /**
-     * The last time Claude worked on a request: from its first word as "in progress" (after an earlier finish, when a person
-     * replied) to the finish. scope request only when one connection did both and touched no other request between, nor left one
+     * The times Claude worked on a request, oldest first: each from its first word as "in progress" (after an earlier finish, when
+     * a person replied) to the finish. Work after a finish is shown once it is finished too. scope request only when one connection did both and touched no other request between, nor left one
      * open that it had taken up in the same session. A question left open in an earlier session is no work going on.
      *
      * @param list<array<string, mixed>> $rows from statusRows()
-     * @return array{scope: 'request'|'session'|'none', from: int, to: int, sessions: list<int>, call: int, connection: string}
+     * @return list<array{scope: 'request'|'session', from: int, to: int, sessions: list<int>, call: int, connection: string}>
      */
-    private static function turn(array $rows, int $request): array
+    private static function turns(array $rows, int $request): array
     {
-        $turn = [];
-        $next = [];
-        $finish = null;
+        $turns = $turn = [];
         foreach ($rows as $row) {
             if ($row['request'] !== $request) {
                 continue;
             }
-            if ($finish !== null) { // work after a finish is a new turn – shown once it is finished too
-                $next[] = $row;
-            } else {
-                $turn[] = $row;
-            }
+            $turn[] = $row;
             if (in_array($row['now'], ['done', 'declined'], true) && $row['now'] !== $row['was']) {
-                $turn = $finish === null ? $turn : $next;
-                $finish = $row;
-                $next = [];
+                $turns[] = self::turn($rows, $request, $turn, $row);
+                $turn = [];
             }
         }
+
+        return $turns === [] && $turn !== [] ? [self::turn($rows, $request, $turn, null)] : $turns;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows from statusRows()
+     * @param non-empty-list<array<string, mixed>> $turn the rows of the request in this turn
+     * @param array<string, mixed>|null $finish the last of them, when it finished the request
+     * @return array{scope: 'request'|'session', from: int, to: int, sessions: list<int>, call: int, connection: string}
+     */
+    private static function turn(array $rows, int $request, array $turn, ?array $finish): array
+    {
         $sessions = array_values(array_unique(array_map(fn (array $r): int => (int) $r['session_id'], $turn)));
-        $out = ['scope' => $turn === [] ? 'none' : 'session', 'from' => 0, 'to' => 0, 'sessions' => $sessions, 'call' => 0, 'connection' => ''];
+        $out = ['scope' => 'session', 'from' => 0, 'to' => 0, 'sessions' => $sessions, 'call' => 0, 'connection' => ''];
         $start = array_values(array_filter($turn, fn (array $r): bool => $r['now'] === 'in_progress'))[0] ?? null;
         // a note written together with the finish is no start: what was done before it is not known
         if ($finish === null || $start === null || $start['connection'] !== $finish['connection'] || [$start['session_id'], $start['call_no']] === [$finish['session_id'], $finish['call_no']]) {
@@ -262,12 +342,6 @@ final class RequestChanges
                 $aside[] = JournalNames::name($table, [], []);
             }
         }
-        // a category is told by its texts; its own row (the picture, the order) only when they did not change
-        foreach ($records as $record) {
-            if ($record['table'] === 'collection_category_texts') {
-                unset($records[JournalNames::id('collection_categories', ['id' => $record['key']['category_id']])]);
-            }
-        }
         if ($aside !== []) {
             $notes[] = t('Also changed, not part of the website: %s.', implode(', ', array_unique($aside)));
         }
@@ -280,7 +354,7 @@ final class RequestChanges
      * linked = its tags or categories changed.
      *
      * @param array<string, array{table: string, key: array<string, mixed>, first: int, last: int, linked: bool}> $batch
-     * @return list<array{table: string, key: array<string, mixed>, before: ?array<string, mixed>, after: ?array<string, mixed>, now: ?array<string, mixed>, linked: bool}>
+     * @return array<string, array{table: string, key: array<string, mixed>, before: ?array<string, mixed>, after: ?array<string, mixed>, now: ?array<string, mixed>, linked: bool}>
      */
     private function read(array $batch): array
     {
@@ -302,10 +376,10 @@ final class RequestChanges
             }
         }
         $out = [];
-        foreach ($batch as $record) {
+        foreach ($batch as $name => $record) {
             $present = $now[$record['table'] . '|' . implode('|', $record['key'])] ?? null;
             $untouched = $record['first'] === 0; // only its tags or categories changed
-            $out[] = ['table' => $record['table'], 'key' => $record['key'], 'before' => $untouched ? $present : $row($record['first'], 'before_row'),
+            $out[$name] = ['table' => $record['table'], 'key' => $record['key'], 'before' => $untouched ? $present : $row($record['first'], 'before_row'),
                 'after' => $untouched ? $present : $row($record['last'], 'after_row'), 'now' => $present, 'linked' => $record['linked']];
         }
 
@@ -334,7 +408,7 @@ final class RequestChanges
         $named = $open ? $this->named($table, $now ?? $before) : [];
         [$type, $name] = JournalNames::parts(self::TITLES[$table] ?? $table, $r['key'], $named);
         $row = ['kind' => $kind, 'id' => (int) (count($r['key']) === 1 || isset($r['key']['category_id']) || isset($r['key']['idk']) ? array_values($r['key'])[0] : 0), 'title' => JournalNames::name(self::TITLES[$table] ?? $table, $r['key'], $named), 'name' => $kind === 'hours' ? $type : $name, 'type' => $kind === 'hours' ? '' : $type, // the days stand in the row itself
-            'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => false, 'may_open' => $open, 'may_publish' => false, 'waits' => false,
+            'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'state' => '', 'older' => false, 'since' => false, 'may_open' => $open, 'may_publish' => false, 'waits' => false,
             'preview' => null, 'live' => null, 'edit' => $open ? $this->editAddress($table, $now ?? $before, $now !== null) : '', 'shows' => [], 'from' => ''];
         if ($now === null || ($now['smazano'] ?? null) !== null) {
             if ($table === 'hours_exceptions' && (int) $before['proposed'] === 1) {
@@ -434,6 +508,7 @@ final class RequestChanges
         $scheduled = $hidden && $now['zverejnit_od'] !== null && $now['zverejnit_od'] > Clock::now();
         $row['does'] = $scheduled ? 'scheduled' : ($hidden && (int) $now['show_on_publish'] === 0 ? 'hidden' : 'live');
         $row['at'] = $scheduled ? (string) $now['zverejnit_od'] : null;
+        $row['state'] = PublishOne::pageState($now);
         if ($row['may_open']) {
             $row['edit'] = 'admin.php?module=pages&action=builder&id=' . $now['ids'];
             $row['preview'] = $this->app->urlIn((string) $now['jazyk'], (string) $now['seo_link']) . '?build=koncept';
@@ -502,7 +577,7 @@ final class RequestChanges
         if ($name === CollectionCategories::REVIEW_SETTING) {
             return []; // which categories wait for a review – the site's own list
         }
-        $row = ['kind' => 'settings', 'id' => 0, 'title' => t('Settings'), 'name' => '', 'type' => '', 'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => $is !== $now,
+        $row = ['kind' => 'settings', 'id' => 0, 'title' => t('Settings'), 'name' => '', 'type' => '', 'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'state' => '', 'older' => false, 'since' => $is !== $now,
             'may_open' => false, 'may_publish' => false, 'waits' => false, 'preview' => null, 'live' => null, 'edit' => '', 'shows' => [], 'from' => ''];
         if ($name === 'look_draft') {
             if ($now === '' || !Look::hasDraft($this->app->settings())) {
@@ -827,14 +902,24 @@ final class RequestChanges
         return $this->collections[$idk] ??= Collections::byId($this->db, $idk);
     }
 
-    /** The hidden categories the item brings to the website with it (CollectionCategories::showForItems shows them). @return list<string> */
+    /** The hidden categories the item brings to the website with it, and their hidden parents (CollectionCategories::showForItems shows them). @return list<string> */
     private function hiddenCategories(int $idp): array
     {
         $waiting = CollectionCategories::pendingReview($this->db); // they wait for a person's review and stay hidden
+        $name = fn (string $id): string => "(SELECT t.name FROM {collection_category_texts} t WHERE t.category_id = $id ORDER BY t.language <> '' LIMIT 1)";
+        $parents = $own = [];
+        foreach ($this->db->all('SELECT c.id, ' . $name('c.id') . ' AS name, p.id AS parent, ' . $name('p.id') . ' AS parent_name
+            FROM {collection_item_categories} ic JOIN {collection_categories} c ON c.id = ic.category_id LEFT JOIN {collection_categories} p ON p.id = c.parent_id AND p.visible = 0 WHERE ic.idp = ? AND c.visible = 0
+            AND NOT EXISTS (SELECT 1 FROM {collection_item_categories} oc JOIN {kolekce_polozky} o ON o.idp = oc.idp WHERE oc.category_id = c.id AND o.zobrazit = 1 AND o.smazano IS NULL) ORDER BY c.id', [$idp]) as $r) {
+            if (in_array((int) $r['id'], $waiting, true)) {
+                continue;
+            }
+            $own[(int) $r['id']] = (string) $r['name'];
+            if ($r['parent'] !== null && !in_array((int) $r['parent'], $waiting, true)) {
+                $parents[(int) $r['parent']] = (string) $r['parent_name'];
+            }
+        }
 
-        return array_values(array_map(fn (array $r): string => (string) $r['name'], array_filter($this->db->all("SELECT c.id, (SELECT t.name FROM {collection_category_texts} t WHERE t.category_id = c.id ORDER BY t.language <> '' LIMIT 1) AS name
-            FROM {collection_item_categories} ic JOIN {collection_categories} c ON c.id = ic.category_id WHERE ic.idp = ? AND c.visible = 0
-            AND NOT EXISTS (SELECT 1 FROM {collection_item_categories} oc JOIN {kolekce_polozky} o ON o.idp = oc.idp WHERE oc.category_id = c.id AND o.zobrazit = 1 AND o.smazano IS NULL) ORDER BY c.id", [$idp]),
-            fn (array $r): bool => !in_array((int) $r['id'], $waiting, true))));
+        return array_values($parents + $own);
     }
 }

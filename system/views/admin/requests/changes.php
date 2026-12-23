@@ -10,7 +10,7 @@
  * @var array<string, mixed> $r the request
  * @var array{scope: 'request'|'session'|'none', public: list<array<string, mixed>>, drafts: list<array<string, mixed>>, note: list<string>, sessions: list<int>} $changes
  * @var array{frames: array<string, array{title: string, draft: string, now: string, edit: string}>, chosen: string, view: 'draft'|'now', look: bool}|null $preview
- * @var array{sessions: string, question: string}|null $undo
+ * @var array{sessions: string, question: string, shown: string}|null $undo sessions '' = everything stays
  */
 $id = (int) $r['id'];
 if ($changes['public'] === [] && $changes['drafts'] === []) {
@@ -43,6 +43,7 @@ $values = function (array $row): string { // a short value stays on one line, te
 };
 $type = fn (array $row): string => $row['name'] !== '' && $row['type'] !== '' ? ' <span class="smltxt">' . e($row['type']) . '</span>' : '';
 $ticks = array_filter($changes['drafts'], fn (array $row): bool => $row['may_publish']);
+$takesBack = $undo !== null && $undo['sessions'] !== '';
 ?>
 <section class="zmeny" aria-labelledby="request-changes" data-changes>
 <h2 id="request-changes"><?= e($changes['scope'] === 'request' ? t('Changes') : t('Changes from this Claude session')) ?></h2>
@@ -69,7 +70,7 @@ $ticks = array_filter($changes['drafts'], fn (array $row): bool => $row['may_pub
     $now = $row['kind'] === 'item' && $row['does'] === 'scheduled' && $row['may_publish']; // publishing would drop its date, so nobody does it by accident ?>
 	<li class="zmena<?= $frame !== null ? ' zmena-s-nahledem' : '' ?>"<?= $frame !== null && $key === $preview['chosen'] ? ' data-chosen' : '' ?>>
 <?php if ($row['may_publish']): ?>
-		<label class="zmena-volba"><input type="checkbox" name="items[]" value="<?= e($row['kind'] . ':' . $row['id'] . ':' . $row['fingerprint']) ?>"<?= $now ? '' : ' checked' ?>><span class="navod-skryte"><?= e(t('Publish: %s', $row['title'])) ?></span></label>
+		<label class="zmena-volba"><input type="checkbox" name="items[]" value="<?= e($row['kind'] . ':' . $row['id'] . ':' . $row['fingerprint'] . $row['state']) ?>"<?= $now ? '' : ' checked' ?>><span class="navod-skryte"><?= e(t('Publish: %s', $row['title'])) ?></span></label>
 <?php else: ?>
 		<span class="zmena-volba" aria-hidden="true"></span>
 <?php endif ?>
@@ -81,24 +82,28 @@ $ticks = array_filter($changes['drafts'], fn (array $row): bool => $row['may_pub
 <?php endif ?>
 			<?= $values($row) ?>
 			<p class="zmena-info"><span data-does="<?= e($now ? 'scheduled-now' : $row['does']) ?>"><?= e($does($row)) ?></span><?= $row['shows'] !== [] ? ' ' . e(t('It also shows the hidden category: %s.', implode(', ', $row['shows']))) : '' ?><?= $row['older'] ? ' ' . e(t('It already held unpublished changes before this request – they go out with it.')) : '' ?><?= $row['since'] ? ' ' . e(t('Somebody has edited it since.')) : '' ?>
-<?php if (!$row['may_publish']): ?><?php if ($row['edit'] !== ''): ?> <a href="<?= e($app->url($row['edit'])) ?>"><?= e(t('Open')) ?></a><?php endif ?> <span data-change-review><?= e($reviewer($row)) ?></span><?php endif ?></p>
+<?php if (!$row['may_publish']): ?><?php if ($row['edit'] !== ''): ?> <a href="<?= e($app->url($row['edit'])) ?>"><?= e(t('Open')) ?></a><?php endif ?><?php endif ?>
+<?php if ($row['waits'] && (!$row['may_open'] || ($row['fingerprint'] !== null && !$row['may_publish']))): // it waits for somebody else ?> <span data-change-review><?= e($reviewer($row)) ?></span><?php endif ?></p>
 		</div>
 	</li>
 <?php endforeach ?>
 </ul>
-<?php if ($ticks !== [] || $undo !== null): ?>
+<?php if ($ticks !== [] || $takesBack): ?>
 <p class="zmeny-tlacitka">
 <?php if ($ticks !== []): ?><button class="tl" type="submit" data-publish-button data-one="<?= e(t('Publish 1 change')) ?>" data-many="<?= e(t('Publish %d changes')) ?>"><?= e(t('Publish the ticked changes')) ?></button><?php endif ?>
-<?php if ($undo !== null): ?> <button class="navigace" type="submit" form="request-undo"><?= e(t('Take back')) ?></button><?php endif ?>
+<?php if ($takesBack): ?> <button class="navigace" type="submit" form="request-undo"><?= e(t('Take back')) ?></button><?php endif ?>
 </p>
 <?php endif ?>
 </form>
-<?php elseif ($undo !== null): ?>
+<?php elseif ($takesBack): ?>
 <p class="zmeny-tlacitka"><button class="navigace" type="submit" form="request-undo"><?= e(t('Take back')) ?></button></p>
 <?php endif ?>
 </div>
 <p class="smltxt"><?= e(implode(' ', $changes['note'])) ?></p>
-<?php if ($undo !== null): // outside the form of the list – a form may not stand in a form ?>
-<form id="request-undo" method="post" action="<?= e($module->url('undo')) ?>" data-potvrdit="<?= e($undo['question']) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="sessions" value="<?= e($undo['sessions']) ?>"></form>
+<?php if ($undo !== null && !$takesBack): ?>
+<p class="smltxt" data-undo-none><?= e(t('Everything here was published or edited since, so there is nothing left to take back. What a page said before is in its versions.')) ?></p>
+<?php endif ?>
+<?php if ($takesBack): // outside the form of the list – a form may not stand in a form ?>
+<form id="request-undo" method="post" action="<?= e($module->url('undo')) ?>" data-potvrdit="<?= e($undo['question']) ?>"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="sessions" value="<?= e($undo['sessions']) ?>"><input type="hidden" name="shown" value="<?= e($undo['shown']) ?>"></form>
 <?php endif ?>
 </section>

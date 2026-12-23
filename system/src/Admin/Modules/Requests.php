@@ -10,8 +10,10 @@ use Kaleta\Admin\RequestChanges;
 use Kaleta\Admin\RequestState;
 use Kaleta\Admin\UndoSession;
 use Kaleta\Builder\CollectionCategories;
+use Kaleta\Core\AgentJournal;
 use Kaleta\Core\ChangeLog as Log;
 use Kaleta\Core\Look;
+use Kaleta\Core\MediaStaging;
 use Kaleta\Core\PublishOne;
 use Kaleta\Core\Requests as Inbox;
 use Kaleta\Core\Response;
@@ -191,31 +193,43 @@ final class Requests extends Module
     }
 
     /**
-     * What "Take back" asks an administrator: everything the sessions changed, and the other requests they worked on.
+     * What "Take back" asks an administrator: what would go back, what stays because somebody published or edited it since, and
+     * the other requests the sessions worked on. A session of which no content would go back is left alone.
      *
      * @param list<int> $sessions
-     * @return array{sessions: string, question: string}|null null = nothing to take back, or not an administrator
+     * @return array{sessions: string, question: string, shown: string}|null sessions '' = everything stays; shown = a hash of what is asked; null = no changes to take back, or not an administrator
      */
     private function undoQuestion(array $sessions, int $request): ?array
     {
-        $names = $others = $left = [];
-        foreach ($this->app->auth()->isAdmin() ? $sessions : [] as $id) {
-            if ($this->db->value('SELECT 1 FROM {agent_sessions} WHERE id = ? AND undone_at IS NULL', [$id]) === null || ($changed = JournalNames::ofSession($this->db, $id)) === []) {
+        if ($sessions === [] || !$this->app->auth()->isAdmin()) {
+            return null;
+        }
+        $names = $stays = $others = $left = $rows = [];
+        $list = fn (array $changed): array => array_map(fn (array $c): string => JournalNames::name($c['table'], $c['key'], $c['row']), array_values($changed));
+        $open = array_column($this->db->all('SELECT id FROM {agent_sessions} WHERE undone_at IS NULL AND id IN (' . implode(', ', $sessions) . ')'), 'id');
+        foreach (array_reverse(AgentJournal::undoPlan($this->db, array_map(intval(...), $open)), true) as $id => $plan) {
+            $stays = [...$stays, ...$list($plan['stays'])];
+            if (!$plan['content']) {
                 continue;
             }
             $left[] = $id;
-            $names = [...$names, ...array_values($changed)];
+            $names = [...$names, ...$list($plan['back'])];
+            $rows[] = [array_column($plan['back'], 'last'), array_column($plan['stays'], 'last')];
             $others = [...$others, ...array_column($this->db->all("SELECT DISTINCT q.id, q.title FROM {agent_journal} j JOIN {requests} q ON j.row_key = CONCAT('{\"id\":', q.id, '}') WHERE j.session_id = ? AND j.tbl = 'requests' AND q.id <> ?", [$id, $request]), 'title', 'id')];
         }
+        $stays = array_values(array_diff(self::told($stays), [t(JournalNames::OTHER)]));
         if ($left === []) {
-            return null;
+            return $stays === [] ? null : ['sessions' => '', 'question' => '', 'shown' => ''];
         }
         $names = self::told($names);
         $others = array_values(array_unique($others));
         $shown = fn (array $list): string => implode(', ', array_slice($list, 0, 12)) . (count($list) > 12 ? ' ' . t('and %d more', count($list) - 12) : '');
 
-        return ['sessions' => implode(',', $left), 'question' => t('Take back everything Claude changed in this session? %s.', $shown($names))
-            . ($others !== [] ? ' ' . t('It also worked on other requests: %s.', $shown($others)) : '') . ' ' . t('What somebody has changed since stays as it is.')];
+        $question = t('Take back everything Claude changed in this session? %s.', $shown($names))
+            . ($stays !== [] ? ' ' . t('These stay, because somebody published or edited them since: %s.', $shown($stays)) : '')
+            . ($others !== [] ? ' ' . t('It also worked on other requests: %s.', $shown($others)) : '');
+
+        return ['sessions' => implode(',', $left), 'question' => $question, 'shown' => substr(hash('sha256', serialize([$left, $rows, $names, $stays, $others])), 0, 16)];
     }
 
     /**
@@ -235,7 +249,7 @@ final class Requests extends Module
             'Content-Disposition' => "attachment; filename*=UTF-8''" . rawurlencode((string) $file['name'])]);
     }
 
-    /** The person's reply to Claude's notes. */
+    /** The person's reply to Claude's notes. One to a finished request returns it to Claude (4.4.0): its open requests are what Claude reads, and publishing no longer ends it. */
     protected function actionReply(): Response
     {
         $id = $this->request->postInt('id');
@@ -247,7 +261,11 @@ final class Requests extends Module
             return $this->back('Write the reply first.', 'detail', ['id' => $id], 'chyba');
         }
 
-        return $this->back('The reply is added – Claude reads it with the request.', 'detail', ['id' => $id]);
+        if (in_array($request['state'], ['review', 'done'], true)) {
+            Inbox::setStatus($this->app, $request, 'in_progress', '', false, 'person', $this->person());
+        }
+
+        return $this->back($request['status'] === 'declined' ? 'The reply is added. Send the request to Claude again so that it reads it.' : 'The reply is added – Claude reads it with the request.', 'detail', ['id' => $id]);
     }
 
     /** A person changes the status: closes a request, declines it, or reopens a done one. */
@@ -279,7 +297,7 @@ final class Requests extends Module
         }
         $ticked = [];
         foreach ($this->request->postList('items') as $value) {
-            $ticked[] = preg_match('/^(' . implode('|', PublishOne::KINDS) . '):([1-9]\d{0,9}):([0-9a-f]{16})$/D', $value, $m) === 1 ? [$m[1], (int) $m[2], $m[3]] : null;
+            $ticked[] = preg_match('/^(' . implode('|', PublishOne::KINDS) . '):([1-9]\d{0,9}):([0-9a-f]{16}|[0-9a-f]{32})$/D', $value, $m) === 1 && ($m[1] === 'page') === (strlen($m[3]) === 32) ? [$m[1], (int) $m[2], $m[3]] : null; // a page with its state
         }
         if ($ticked === []) {
             return $this->nothingSelected('detail', ['id' => $id]);
@@ -321,6 +339,9 @@ final class Requests extends Module
         $published = $told['live'] !== [] || $told['hidden'] !== [] || $told['scheduled'] !== [];
         if (!$published) {
             Log::nothingChanged();
+        }
+        if ($published) {
+            MediaStaging::promotePublished($this->db); // the files of what is public now, before the request can end
         }
         $done = $published && $this->finish($id);
         $lookWaits = $told['live'] !== [] && $this->app->auth()->hasAppearanceArea() && Look::hasDraft($this->app->settings());
@@ -364,8 +385,9 @@ final class Requests extends Module
             return $this->back('Only an administrator can take back the changes of a Claude session.', 'detail', ['id' => $id], 'chyba');
         }
         $question = $this->undoQuestion(RequestChanges::of($this->app, $request)['sessions'], $id);
-        if ($question === null || $question['sessions'] !== $this->request->post('sessions')) {
-            return $this->back($question === null ? 'There is nothing to take back.' : 'Claude has changed something since you opened the request. Look at it again before taking it back.', 'detail', ['id' => $id], 'chyba');
+        $nothing = $question === null || $question['sessions'] === '';
+        if ($nothing || $question['sessions'] !== $this->request->post('sessions') || !hash_equals($question['shown'], $this->request->post('shown'))) {
+            return $this->back($nothing ? 'There is nothing to take back.' : 'Claude has changed something since you opened the request. Look at it again before taking it back.', 'detail', ['id' => $id], 'chyba');
         }
         $names = $left = [];
         $undone = false;

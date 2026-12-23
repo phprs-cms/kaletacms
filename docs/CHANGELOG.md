@@ -16,7 +16,9 @@ earlier 4.x. No database change (still 149); the MCP tools are the same.
 - "Publish changes" publishes the ticked page layouts, news, collection items and proposed opening hours. A draft somebody has changed
   since you opened the request is left out and named. Other drafts, such as the header or the look, have a link to their own screen.
 - When nothing from the request is left to publish, it is done by itself. "Mark as reviewed" is still there.
-- Administrators can take the whole Claude session back from the request. The question names what goes back.
+- A reply to a finished request returns it to Claude. Drafts from before the reply stay in the list and keep the request open.
+- Administrators can take the whole Claude session back from the request. The question names what goes
+  back, and apart from it what stays because somebody has published or edited it since.
 - Each person sees only the changes of the sections they may open, and publishes only what they may publish.
 - The states are said in words: waiting for Claude, Claude started on a date, Claude wrote to you, ready for review.
 

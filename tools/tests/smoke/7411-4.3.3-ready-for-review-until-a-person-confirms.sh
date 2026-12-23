@@ -16,7 +16,8 @@ expect "4.3.3 review: Claude marked it done – it is ready for review and the d
 mcp list_requests "{\"id\":$S7411_R}" > "$WORK/response"; expect "4.3.3 review: over MCP the status stays done, with Claude's note only" "$(mcp_value requests 0 status)|$(mcp_value requests 0 messages 0 from)|$(mcp_value requests 0 messages 1)" "done|claude|null"
 mcp my_work '{}' > "$WORK/response"; expect "4.3.3 review: it is in My work of its author" "$(grep -c "action=detail&id=$S7411_R\b" "$WORK/response")" "1"
 s7411_post reply "$S7411_R" --data-urlencode "text=Díky, podívám se."
-expect "4.3.3 review: a reply is no confirmation" "$(s7411_state "$S7411_R")" "review"
+expect "4.3.3 review: a reply is no confirmation – since 4.4.0 it returns the request to Claude" "$(s7411_state "$S7411_R")" "in_progress"
+mcp update_request "{\"id\":$S7411_R,\"status\":\"done\"}" > /dev/null
 # s7411_tab <state>: is the request on this tab of the list
 s7411_tab() { admin_page "module=requests&status=$1" > /dev/null; grep -c "action=detail&amp;id=$S7411_R\"" "$WORK/response" || true; }
 expect "4.3.3 review: the tab Ready for review has it, the tab Done has not" "$(s7411_tab review)|$(s7411_tab done)" "1|0"
@@ -32,7 +33,7 @@ expect "4.3.3 review: reopened and finished by Claude again it is ready for revi
 # a person who closes a request has seen it
 S7411_P=$(s7411_new "sám" in_progress); s7411_note "$S7411_P" claude "$(site_time)"; s7411_post status "$S7411_P" -d status=done
 expect "4.3.3 review: a request a person marks done is done" "$(s7411_state "$S7411_P")" "done"
-expect "4.3.3 review: the e-mail about Claude's work says ready for review, never done" "$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 's7411@example.cz' AND predmet LIKE '%S7411 ceník%'")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 's7411@example.cz' AND (predmet LIKE '%hotov%' OR predmet LIKE '% done%')")" "2|0"
+expect "4.3.3 review: the e-mail about Claude's work says ready for review, never done" "$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 's7411@example.cz' AND predmet LIKE '%S7411 ceník%'")|$(sq "SELECT COUNT(*) FROM ka_posta WHERE komu = 's7411@example.cz' AND (predmet LIKE '%hotov%' OR predmet LIKE '% done%')")" "3|0"
 # requests finished before 4.3.3: the last two weeks as the dashboard reminded of them; older ones and those a person closed are done
 S7411_AT=$(site_time '-3 days'); S7411_NEW=$(s7411_new "nedávný" "done" "$S7411_AT"); s7411_note "$S7411_NEW" claude "$S7411_AT"
 S7411_AT=$(site_time '-20 days'); S7411_OLD=$(s7411_new "starý" "done" "$S7411_AT"); s7411_note "$S7411_OLD" claude "$S7411_AT"

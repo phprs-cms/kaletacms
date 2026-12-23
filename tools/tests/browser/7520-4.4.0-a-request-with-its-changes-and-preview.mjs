@@ -84,6 +84,77 @@ export default async (t) => {
     await wide();
   });
 
+  await step('4.4.0 request: Publish stays in view above the reply box, which is one line until somebody writes', async () => {
+    const many = Number(sql(`INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, status) SELECT NOW(), NOW(), idu, 'B7520 Three drafts', 'Please change the prices, the team and the hours on three pages.', 'new' FROM ka_uzivatele WHERE user = 'admin'; SELECT LAST_INSERT_ID()`));
+    sql("UPDATE ka_agent_sessions SET last_at = '2000-01-01 00:00:00'"); // a session of its own
+    await mcp('update_request', { id: many, status: 'in_progress' }, aside);
+    for (const n of [1, 2, 3]) {
+      const draft = newPage(`B7520 Draft ${n}`, `b7520-draft-${n}`, 1);
+      await mcp('build_from_html', { id: draft, html: `<section><h2>B7520 new heading ${n}</h2><p>${`A longer paragraph about the change number ${n}. `.repeat(5)}</p></section>` }, aside);
+    }
+    await mcp('update_request', { id: many, status: 'done', note: 'All three pages have a draft. Please look at them and publish what fits.' }, aside);
+    // is the middle of the element what a person sees and hits there?
+    const seen = (selector) => page.locator(selector).first().evaluate((e) => { const b = e.getBoundingClientRect(); const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return top !== null && (e.contains(top) || top.contains(e)) && b.bottom <= window.innerHeight; });
+    const boxOf = (selector) => page.locator(selector).first().evaluate((e) => e.getBoundingClientRect().height);
+    const taps = async (at) => { // with Tab through the whole conversation: nothing that has the focus is covered
+      await page.locator('.zadost-lista a').first().focus();
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        const [where, free] = await page.evaluate(() => { const e = document.activeElement; const b = e.getBoundingClientRect(); const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+          return [e.closest('#request-conversation') === null ? '' : e.id || e.name || e.textContent.trim(), top !== null && (e.contains(top) || top.contains(e) || top.closest('.zmena') === e.closest('.zmena') && e.closest('.zmena') !== null)]; });
+        if (where !== '' && !free) { throw new Error(`${at}: ${where} has the focus and is covered`); }
+        if (where === 'req-reply') { return; }
+      }
+      throw new Error(`${at}: Tab never reached the reply`);
+    };
+    for (const language of ['cs', 'de', 'en']) {
+      sql(`UPDATE ka_uzivatele SET jazyk = '${language}' WHERE user = 'admin'`);
+      for (const [width, height] of [[1440, 900], [1100, 800], [390, 844], [720, 450], [320, 640]]) {
+        const at = `${language} ${width}x${height}`;
+        await page.setViewportSize({ width, height });
+        await visit(screen(many));
+        const sticky = await page.locator('.zmeny-tlacitka').evaluate((e) => getComputedStyle(e).position === 'sticky');
+        same(`${at}: sticks`, sticky, height > 520 && width > 340);
+        if (sticky) {
+          if (width === 1440) { same(`${at}: seen at once`, await seen('[data-publish-button]'), true); }
+          const [first, last] = [page.locator('[data-publish-changes] .zmena').first(), page.locator('[data-publish-changes] .zmena').last()];
+          for (const row of [first, last]) {
+            await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+            same(`${at}: with a row in the middle of the screen`, [await seen('[data-publish-button]'), await seen('#req-reply')], [true, true]);
+          }
+          const bars = await boxOf('.zmeny-tlacitka') + await boxOf('.zadost-odpoved');
+          same(`${at}: the bars take at most a third (${bars})`, bars <= height / 3, true);
+        }
+        same(`${at}: one line`, await boxOf('.zadost-odpoved-pole') < 62, true);
+        same(`${at}: nothing wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+        await taps(at);
+        if (width > 640) { // on a phone it is one row all the time and grows with the text
+          const help = () => page.locator('#req-reply-help').evaluate((e) => e.getBoundingClientRect().height > 1);
+          same(`${at}: the focus opens it`, await help(), true);
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          const place = () => page.locator('.zadost-konec button').evaluate((e) => e.getBoundingClientRect().y);
+          const before = await place();
+          await page.evaluate(() => document.activeElement.blur());
+          same(`${at}: closed again, and nothing moves under a click (${before}, ${await place()})`, [await help(), Math.abs(await place() - before) <= 12], [false, true]);
+          await page.locator('#req-reply').fill('A reply');
+          await page.evaluate(() => document.activeElement.blur());
+          same(`${at}: with a text it stays open`, await help(), true);
+          await page.locator('#req-reply').fill('');
+        }
+      }
+    }
+    if (SHOTS) {
+      for (const [width, height] of [[1440, 900], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await visit(screen(many));
+        await page.waitForLoadState('networkidle');
+        await page.screenshot({ path: `${SHOTS}/7520-three-${width}.png` });
+      }
+    }
+    sql("UPDATE ka_uzivatele SET jazyk = '' WHERE user = 'admin'");
+    await wide();
+  });
+
   await step('4.4.0 request: accessibility in light and dark, on a wide screen and a phone', async () => {
     const found = [];
     // bypassCSP: only so axe can be injected into the admin page (script-src 'self'), as the other admin axe checks do
@@ -145,7 +216,9 @@ export default async (t) => {
     same('said', (await page.locator('.hlaska-ok').first().textContent()).includes('B7520 Prices'), true);
     await page.locator('button[form="request-undo"]').click();
     const question = page.locator('dialog[open]');
-    for (const name of ['B7520 Prices', 'B7520 Contact', 'B7520 The other request']) { same(name, (await question.textContent()).includes(name), true); }
+    const asks = await question.textContent();
+    for (const name of ['B7520 Contact', 'B7520 The other request']) { same(name, asks.includes(name), true); }
+    same('what was published stays', /These stay, because[^.]*B7520 Prices/.test(asks), true);
     await page.keyboard.press('Escape');
     same('Escape changes nothing', sql(`SELECT COUNT(*) FROM ka_agent_sessions WHERE connection = 'B7520' AND undone_at IS NOT NULL`).trim(), '0');
     sql("DELETE FROM ka_requests WHERE title LIKE 'B7520%'; DELETE FROM ka_stranky WHERE seo_link LIKE 'b7520-%'; DELETE FROM ka_api_tokeny WHERE nazev LIKE 'B7520%'; DELETE FROM ka_presmerovani WHERE z_adresy LIKE 'b7520-%'; DELETE FROM ka_agent_sessions WHERE connection LIKE 'B7520%'");
