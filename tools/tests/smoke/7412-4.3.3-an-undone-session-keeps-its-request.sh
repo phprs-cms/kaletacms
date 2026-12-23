@@ -42,8 +42,9 @@ admin_page "module=changelog&action=sessions" > /dev/null; expect "4.3.3 undo: a
 # a session that only answered a request changed nothing on the site
 claude_session_new; mcp update_request "{\"id\":$S7412_O,\"note\":\"Jen dotaz.\"}" > /dev/null; claude_session_new; S7412_S=$(sq "SELECT MAX(id) FROM ka_agent_sessions")
 admin_page "module=changelog&action=sessions" > /dev/null; expect "4.3.3 undo: a session that only wrote into a request offers no undo" "$(grep -c "name=\"id\" value=\"$S7412_S\"" "$WORK/response" || true)" "0"
-# only what the session finished was taken back: a question stays a question, a refusal a refusal
-S7412_ASK=$(s7412_request "dotaz"); S7412_NO=$(s7412_request "nejde"); S7412_YES=$(s7412_request "hotový"); claude_session_new; mcp update_page "{\"id\":$S7412_P,\"title\":\"Price by Claude\"}" > /dev/null
+# only what the session finished was taken back: a question stays a question, a refusal a refusal (a title of its own – the
+# page still has the one of the older session above, and the same title within one second is no change to take back)
+S7412_ASK=$(s7412_request "dotaz"); S7412_NO=$(s7412_request "nejde"); S7412_YES=$(s7412_request "hotový"); claude_session_new; mcp update_page "{\"id\":$S7412_P,\"title\":\"Another price by Claude\"}" > /dev/null
 mcp update_request "{\"id\":$S7412_ASK,\"status\":\"in_progress\",\"note\":\"Který den?\"}" > /dev/null; mcp update_request "{\"id\":$S7412_NO,\"status\":\"declined\",\"note\":\"To nejde.\"}" > /dev/null
 mcp update_request "{\"id\":$S7412_YES,\"status\":\"done\",\"note\":\"Hotovo.\"}" > /dev/null; claude_undo
 expect "4.3.3 undo: a request Claude asked about stays in progress, a declined one declined, the finished one waits" "$(s7412_state "$S7412_ASK") $(s7412_state "$S7412_NO") $(s7412_state "$S7412_YES")" "in_progress declined undone"
