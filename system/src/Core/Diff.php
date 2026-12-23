@@ -44,7 +44,7 @@ final class Diff
     }
 
     /** @return list<string> */
-    private static function paragraphs(string $html): array
+    public static function paragraphs(string $html): array
     {
         $text = html_entity_decode(strip_tags((string) preg_replace('#</(p|h[1-6]|li|blockquote|figcaption|tr|div)>|<br\s*/?>#i', "\n", $html)), ENT_QUOTES | ENT_HTML5);
 
