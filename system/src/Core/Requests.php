@@ -36,7 +36,7 @@ final class Requests
     public const array STATES = ['new' => 'New', 'in_progress' => 'In progress', 'review' => 'Ready for review', 'done' => 'Done', 'declined' => 'Declined', 'undone' => 'Changes taken back'];
 
     /** The marks in request_messages.sender: Claude finished the request, a person confirmed or closed it. */
-    private const array MARKS = ['finished', 'reviewed'];
+    public const array MARKS = ['finished', 'reviewed'];
 
     /** Senders of messages that decide the state too: the session was undone, a person sent the request again. (A "session" only tells that a session was undone.) */
     private const array TURNS = ['undo', 'again'];

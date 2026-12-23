@@ -6,6 +6,7 @@
  * @var Kaleta\Admin\Modules\Requests $module
  * @var string $csrf
  * @var list<array<string, mixed>> $requests with 'author' and decoded 'attachments'
+ * @var array<int, array{words: string, reason: string}> $words the states in words (4.4.0, Admin\RequestState)
  * @var string $status the filter, a key of Requests::STATES ('' = all)
  * @var int $open new and in progress together
  * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string} $claude whether requests reach Claude now (3.18)
@@ -40,7 +41,7 @@ $overdue = ClaudeConnection::blocked($claude) ? date('Y-m-d H:i:s', time() - Cla
 <tr<?= in_array($r['status'], ['done', 'declined'], true) ? ' class="nevydany"' : ($late ? ' class="ceka-dlouho"' : '') ?>>
 	<td><a href="<?= e($module->url('detail', ['id' => (int) $r['id']])) ?>"><strong><?= e((string) $r['title']) ?></strong></a><?= $late ? ' <span class="stitek stitek-chyba">' . e(t('waiting over %d hours', ClaudeConnection::WAIT_HOURS)) . '</span>' : '' ?><?php $attached = count($r['files']) + count(array_filter($r['attachments'], fn (int $ido): bool => !in_array($ido, array_column($r['files'], 'media'), true))); ?><?= $attached > 0 ? ' <span class="smltxt">(' . e(t('Attachments: %d', $attached)) . ')</span>' : '' ?><br><span class="smltxt"><?= e(mb_strimwidth((string) $r['text'], 0, 120, '…')) ?></span></td>
 	<td><?= e((string) $r['author']) ?></td>
-	<td><?= $app->view->render('admin/requests/state', ['state' => (string) $r['state']]) ?></td>
+	<td><?= $app->view->render('admin/requests/state', ['state' => (string) $r['state'], 'words' => $words[(int) $r['id']]['words']]) ?><?= $words[(int) $r['id']]['reason'] !== '' ? '<br><span class="smltxt">' . e(mb_strimwidth($words[(int) $r['id']]['reason'], 0, 120, '…')) . '</span>' : '' ?></td>
 	<td><?= e(format_date((string) $r['created_at'], true)) ?></td>
 	<td><?= e(format_date((string) $r['updated_at'], true)) ?></td>
 </tr>

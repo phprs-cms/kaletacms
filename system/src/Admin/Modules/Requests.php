@@ -4,17 +4,28 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
+use Kaleta\Admin\JournalNames;
 use Kaleta\Admin\Module;
+use Kaleta\Admin\RequestChanges;
+use Kaleta\Admin\RequestState;
+use Kaleta\Admin\UndoSession;
+use Kaleta\Builder\CollectionCategories;
+use Kaleta\Core\ChangeLog as Log;
+use Kaleta\Core\Look;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\Requests as Inbox;
 use Kaleta\Core\Response;
 
 /**
  * Requests to Claude (2.15, Core\Requests): staff with this section write what they need changed on the site; Claude reads
  * the requests over MCP, works as drafts and leaves notes; the requester reads the notes and replies here. Every user with
- * the section sees the whole inbox – it is the team's list of work, not private mail.
+ * the section sees the whole inbox – it is the team's list of work, not private mail. 4.4.0: what Claude changed for a request
+ * (Admin\RequestChanges) is seen, published and taken back in the request itself.
  */
 final class Requests extends Module
 {
+    use UndoSession;
+
     public const string IDENT = 'requests';
     public const string HUB = 'claude';
     public const string NAME = 'Ask Claude';
@@ -27,7 +38,9 @@ final class Requests extends Module
         $status = $this->request->get('status');
         $status = isset(Inbox::STATES[$status]) ? $status : '';
 
-        return $this->view('list', 'Ask Claude', ['requests' => Inbox::all($this->app, $status, 300, true), 'status' => $status,
+        $requests = Inbox::all($this->app, $status, 300, true);
+
+        return $this->view('list', 'Ask Claude', ['requests' => $requests, 'words' => RequestState::of($this->db, $requests), 'status' => $status,
             'open' => (int) $this->db->value("SELECT COUNT(*) FROM {requests} WHERE status IN ('new', 'in_progress')"),
             // 3.18: whether the requests reach Claude now (Core\ClaudeConnection) and the scheduled run that picks them up
             'claude' => $this->claude(), 'routine' => \Kaleta\Core\AskClaude::routine($this->db)]);
@@ -141,13 +154,68 @@ final class Requests extends Module
         }
 
         $claude = $this->claude();
+        $changes = RequestChanges::of($this->app, $request);
 
-        return $this->view('detail', t('Request #%d', (int) $request['id']), [
-            'r' => $request, 'claude' => $claude, 'routine' => \Kaleta\Core\AskClaude::routine($this->db),
+        return $this->view('detail', (string) $request['title'], [
+            'r' => $request, 'words' => RequestState::of($this->db, [$request])[(int) $request['id']], 'claude' => $claude, 'routine' => \Kaleta\Core\AskClaude::routine($this->db),
             'prompt' => $request['status'] === 'new' && $this->leadsToClaude($claude) ? \Kaleta\Core\AskClaude::requestPrompt($this->app, (int) $request['id']) : null, 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
             'files' => Inbox::filesOut($request['files']),
-            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(), 'reviewed' => Inbox::reviewed($this->db, (int) $request['id']),
-        ]);
+            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(), 'me' => $this->person(), 'reviewed' => Inbox::reviewed($this->db, (int) $request['id']),
+            'changes' => $changes, 'preview' => $this->preview($changes['drafts']), 'undo' => $this->undoQuestion($changes['sessions'], (int) $request['id']), 'undoResult' => $this->undoResult(),
+        ], t('Request #%d', (int) $request['id']));
+    }
+
+    /**
+     * The drafts that can be shown beside the conversation, and the one chosen in the address (?change=page-12&view=now) – the
+     * first one without it. The frame has a relative address, so it is of the same origin under any host name of the site.
+     *
+     * @param list<array<string, mixed>> $drafts
+     * @return array{frames: array<string, array{title: string, draft: string, now: string, edit: string}>, chosen: string, view: 'draft'|'now', look: bool}|null null = nothing to show in a frame
+     */
+    private function preview(array $drafts): ?array
+    {
+        $frame = fn (?string $address): string => $address === null ? '' : $address . (str_contains($address, '?') ? '&' : '?') . 'framed=1'; // Front\Kernel::isFramed
+        $frames = [];
+        foreach ($drafts as $row) {
+            if ($row['preview'] !== null) {
+                $frames[$row['kind'] . '-' . $row['id']] = ['title' => $row['name'] ?: $row['title'], 'draft' => $frame($row['preview']), 'now' => $frame($row['live']), 'edit' => $row['edit']];
+            }
+        }
+        if ($frames === []) {
+            return null;
+        }
+        $chosen = $this->request->get('change');
+        $chosen = isset($frames[$chosen]) ? $chosen : array_key_first($frames);
+
+        return ['frames' => $frames, 'chosen' => $chosen, 'view' => $this->request->get('view') === 'now' && $frames[$chosen]['now'] !== '' ? 'now' : 'draft', 'look' => Look::hasDraft($this->app->settings())];
+    }
+
+    /**
+     * What "Take back" asks an administrator: everything the sessions changed, and the other requests they worked on.
+     *
+     * @param list<int> $sessions
+     * @return array{sessions: string, question: string}|null null = nothing to take back, or not an administrator
+     */
+    private function undoQuestion(array $sessions, int $request): ?array
+    {
+        $names = $others = $left = [];
+        foreach ($this->app->auth()->isAdmin() ? $sessions : [] as $id) {
+            if ($this->db->value('SELECT 1 FROM {agent_sessions} WHERE id = ? AND undone_at IS NULL', [$id]) === null || ($changed = JournalNames::ofSession($this->db, $id)) === []) {
+                continue;
+            }
+            $left[] = $id;
+            $names = [...$names, ...array_values($changed)];
+            $others = [...$others, ...array_column($this->db->all("SELECT DISTINCT q.id, q.title FROM {agent_journal} j JOIN {requests} q ON j.row_key = CONCAT('{\"id\":', q.id, '}') WHERE j.session_id = ? AND j.tbl = 'requests' AND q.id <> ?", [$id, $request]), 'title', 'id')];
+        }
+        if ($left === []) {
+            return null;
+        }
+        $names = self::told($names);
+        $others = array_values(array_unique($others));
+        $shown = fn (array $list): string => implode(', ', array_slice($list, 0, 12)) . (count($list) > 12 ? ' ' . t('and %d more', count($list) - 12) : '');
+
+        return ['sessions' => implode(',', $left), 'question' => t('Take back everything Claude changed in this session? %s.', $shown($names))
+            . ($others !== [] ? ' ' . t('It also worked on other requests: %s.', $shown($others)) : '') . ' ' . t('What somebody has changed since stays as it is.')];
     }
 
     /**
@@ -196,6 +264,124 @@ final class Requests extends Module
         }
 
         return $this->back('The status is saved.', 'detail', ['id' => $id]);
+    }
+
+    /**
+     * 4.4.0: publishes the ticked drafts of the request one by one, each only as it was shown (Core\PublishOne). Only what the
+     * list offers to this person is accepted; the rest is left out and named. When nothing that waits is left, the request is done.
+     */
+    protected function actionPublish(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+        $ticked = [];
+        foreach ($this->request->postList('items') as $value) {
+            $ticked[] = preg_match('/^(' . implode('|', PublishOne::KINDS) . '):([1-9]\d{0,9}):([0-9a-f]{16})$/D', $value, $m) === 1 ? [$m[1], (int) $m[2], $m[3]] : null;
+        }
+        if ($ticked === []) {
+            return $this->nothingSelected('detail', ['id' => $id]);
+        }
+        $changes = RequestChanges::of($this->app, $request);
+        $offered = $public = [];
+        foreach ($changes['drafts'] as $row) {
+            if ($row['may_publish']) {
+                $offered[$row['kind'] . ':' . $row['id']] = $row['title'];
+            } elseif ($row['may_open'] && $row['fingerprint'] === null) {
+                $public[$row['kind'] . ':' . $row['id']] = $row['title']; // its layout is published already, the page is still hidden
+            }
+        }
+        foreach ($changes['public'] as $row) {
+            $public[$row['kind'] . ':' . $row['id']] = $row['title'];
+        }
+        $told = array_fill_keys(['live', 'hidden', 'scheduled', 'changed', 'nothing', 'refused'], []);
+        $samples = $categories = $waiting = [];
+        $foreign = 0;
+        foreach (array_unique($ticked, SORT_REGULAR) as $item) {
+            $key = $item === null ? '' : $item[0] . ':' . $item[1];
+            if ($item === null || !isset($offered[$key])) {
+                if (isset($public[$key])) {
+                    $told['nothing'][] = $public[$key]; // a second click, or a colleague was faster
+                } else {
+                    $foreign++;
+                }
+                continue;
+            }
+            $result = PublishOne::publish($this->app, $item[0], $item[1], $item[2]);
+            $told[$result['result']][] = $offered[$key] . match (true) {
+                $result['at'] !== null => ' (' . format_date($result['at'], true) . ')', $result['reason'] !== '' => ' – ' . $result['reason'], default => '',
+            };
+            if ($result['samples']) {
+                $samples[] = $offered[$key];
+            }
+            [$categories, $waiting] = [[...$categories, ...$result['categories']], [...$waiting, ...$result['waiting']]];
+        }
+        $published = $told['live'] !== [] || $told['hidden'] !== [] || $told['scheduled'] !== [];
+        if (!$published) {
+            Log::nothingChanged();
+        }
+        $done = $published && $this->finish($id);
+        $lookWaits = $told['live'] !== [] && $this->app->auth()->hasAppearanceArea() && Look::hasDraft($this->app->settings());
+        $names = fn (array $list): string => implode(', ', $list);
+
+        return $this->back(implode(' ', array_filter([
+            $told['live'] !== [] ? t('The changes are on the site: %s.', $names($told['live'])) : '',
+            $told['hidden'] !== [] ? t('Published, but the page itself is still hidden: %s.', $names($told['hidden'])) : '',
+            $told['scheduled'] !== [] ? t('Will appear on the site by itself: %s.', $names($told['scheduled'])) : '',
+            CollectionCategories::shownMessage(['shown' => array_values(array_unique($categories)), 'waiting' => array_values(array_unique($waiting))]),
+            $lookWaits ? t($this->app->auth()->isAdmin() ? 'The changed look is still a draft – publish it in Site appearance.' : 'The changed look is still a draft – an administrator publishes it.') : '',
+            $samples !== [] ? t('Sample texts or [placeholders] are still in: %s.', $names($samples)) : '',
+            $told['changed'] !== [] ? t('Left out, somebody has changed it since you opened the request: %s.', $names($told['changed'])) : '',
+            $told['nothing'] !== [] ? t('Left out, there is nothing to publish: %s.', $names(array_unique($told['nothing']))) : '',
+            $told['refused'] !== [] ? t('Left out: %s', $names($told['refused'])) : '',
+            $foreign > 0 ? t('Left out, it is not a draft of this request that you can publish: %d.', $foreign) : '',
+            $done ? t('Nothing from this request is left to publish, so it is done.') : '',
+        ])), 'detail', ['id' => $id], $published ? 'ok' : 'chyba');
+    }
+
+    /** The request ends by itself when Claude finished it and no draft of it waits for a person – also none this person cannot see. */
+    private function finish(int $id): bool
+    {
+        $request = Inbox::get($this->app, $id);
+        if ($request === null || $request['state'] !== 'review' || array_filter(RequestChanges::of($this->app, $request)['drafts'], fn (array $row): bool => $row['waits']) !== []) {
+            return false;
+        }
+
+        return Inbox::confirm($this->app, $request, $this->person());
+    }
+
+    /** 4.4.0: an administrator takes back the whole Claude sessions of the request – the undo of the change log (UndoSession), only the sessions the question named. */
+    protected function actionUndo(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+        if (!$this->app->auth()->isAdmin()) {
+            return $this->back('Only an administrator can take back the changes of a Claude session.', 'detail', ['id' => $id], 'chyba');
+        }
+        $question = $this->undoQuestion(RequestChanges::of($this->app, $request)['sessions'], $id);
+        if ($question === null || $question['sessions'] !== $this->request->post('sessions')) {
+            return $this->back($question === null ? 'There is nothing to take back.' : 'Claude has changed something since you opened the request. Look at it again before taking it back.', 'detail', ['id' => $id], 'chyba');
+        }
+        $names = $left = [];
+        $undone = false;
+        foreach (array_reverse(array_map(intval(...), explode(',', $question['sessions']))) as $session) { // the newest first: it may have changed what an older one did
+            try {
+                $result = $this->undoSession($session);
+            } catch (\InvalidArgumentException | \DomainException $e) {
+                return $this->back($e->getMessage(), 'detail', ['id' => $id], 'chyba');
+            }
+            $undone = $undone || $result['undone'];
+            $names = [...$names, ...$result['names']];
+            $left = array_merge_recursive($left, $result['left']);
+        }
+        $this->app->session->set('undo_result', array_map(fn (array $list): array => array_values(array_unique($list)), $left));
+
+        return $this->back($undone ? self::undoneMessage(self::told($names)) : '', 'detail', ['id' => $id]);
     }
 
     /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it – or closes one whose changes were taken back. */

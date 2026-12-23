@@ -2048,5 +2048,91 @@
 	document.querySelectorAll('[data-tisk]').forEach(function (button) {
 		button.addEventListener('click', function () { window.print(); });
 	});
+	// 4.4.0: a request to Claude – a row of the list of changes shows its draft in the frame, the button counts the ticks, and below
+	// 1100 px the conversation and the preview are two tabs. Without the script the same links and the form load the page again.
+	var requestScreen = document.querySelector('[data-request-screen]');
+	var publishChanges = requestScreen && requestScreen.querySelector('[data-publish-changes]');
+	var publishButton = publishChanges && publishChanges.querySelector('[data-publish-button]');
+	if (publishButton) {
+		var publishNone = publishButton.textContent;
+		var countTicks = function () {
+			var count = publishChanges.querySelectorAll('input[name="items[]"]:checked').length;
+			publishButton.textContent = count === 0 ? publishNone : (count === 1 ? publishButton.getAttribute('data-one') : publishButton.getAttribute('data-many').replace('%d', count));
+			publishButton.disabled = count === 0;
+		};
+		publishChanges.addEventListener('change', countTicks);
+		window.addEventListener('pageshow', countTicks); // "back" brings the ticks as they were left
+		countTicks();
+	}
+	var requestFrame = requestScreen && requestScreen.querySelector('[data-preview-frame]');
+	if (requestFrame) {
+		var previewViews = requestScreen.querySelector('[data-preview-views]');
+		var previewRows = Array.prototype.slice.call(requestScreen.querySelectorAll('[data-change-frame]'));
+		var previewRow = previewRows.find(function (row) { return row.hasAttribute('aria-current'); });
+		var showPreview = function (row, view) {
+			previewRow = row;
+			previewRows.forEach(function (other) {
+				if (other === row) { other.setAttribute('aria-current', 'true'); } else { other.removeAttribute('aria-current'); }
+				other.closest('.zmena').toggleAttribute('data-chosen', other === row);
+			});
+			var title = row.getAttribute('data-title');
+			requestScreen.querySelector('[data-preview-title]').textContent = title;
+			requestScreen.querySelector('[data-preview-edit]').href = row.getAttribute('data-edit');
+			previewViews.hidden = !row.getAttribute('data-now');
+			previewViews.querySelectorAll('[data-preview-view]').forEach(function (link) {
+				var url = new URL(row.href);
+				url.searchParams.set('view', link.getAttribute('data-preview-view'));
+				link.href = url.href;
+				if (link.getAttribute('data-preview-view') === view) { link.setAttribute('aria-current', 'true'); } else { link.removeAttribute('aria-current'); }
+			});
+			requestFrame.title = requestFrame.getAttribute('data-title-' + view).replace('%s', function () { return title; });
+			// replaced, so the browser's Back button leaves the request instead of going through the previews
+			requestFrame.contentWindow.location.replace(new URL(row.getAttribute('data-' + view), location.href).href);
+		};
+		var plainClick = function (e) { return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey; };
+		var requestTabs = Array.prototype.slice.call(requestScreen.querySelectorAll('[data-request-tabs] [role="tab"]'));
+		var requestPanels = requestTabs.map(function (tab) { return document.getElementById(tab.getAttribute('aria-controls')); });
+		var narrowScreen = window.matchMedia('(max-width: 1099px)');
+		var openTab = 0;
+		var showTab = function (index) {
+			openTab = index;
+			requestTabs.forEach(function (tab, i) {
+				tab.setAttribute('aria-selected', i === index ? 'true' : 'false');
+				tab.tabIndex = i === index ? 0 : -1;
+				requestPanels[i].hidden = narrowScreen.matches && i !== index;
+				// tabs only where they are: on a wide screen both parts are plain sections
+				if (narrowScreen.matches) { requestPanels[i].setAttribute('role', 'tabpanel'); } else { requestPanels[i].removeAttribute('role'); }
+			});
+		};
+		requestTabs.forEach(function (tab, i) {
+			tab.addEventListener('click', function () { showTab(i); });
+			tab.addEventListener('keydown', function (e) {
+				var target = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: requestTabs.length - 1 }[e.key];
+				if (target === undefined) { return; }
+				e.preventDefault();
+				target = (target + requestTabs.length) % requestTabs.length;
+				showTab(target);
+				requestTabs[target].focus();
+			});
+		});
+		previewRows.forEach(function (row) {
+			row.addEventListener('click', function (e) {
+				if (!plainClick(e)) { return; }
+				e.preventDefault();
+				showPreview(row, 'draft');
+				if (narrowScreen.matches) { showTab(1); requestTabs[1].focus({ preventScroll: true }); requestScreen.scrollIntoView(); }
+			});
+		});
+		previewViews.addEventListener('click', function (e) {
+			var link = e.target.closest('[data-preview-view]');
+			if (!link || !previewRow || !plainClick(e)) { return; }
+			e.preventDefault();
+			showPreview(previewRow, link.getAttribute('data-preview-view'));
+		});
+		requestScreen.querySelector('[data-request-tabs]').hidden = false;
+		narrowScreen.addEventListener('change', function () { showTab(openTab); });
+		showTab(location.hash === '#request-preview' ? 1 : 0);
+		if (openTab === 1 && narrowScreen.matches) { window.addEventListener('load', function () { setTimeout(function () { requestScreen.scrollIntoView(); }, 0); }); } // the tabs stay in view, not only the preview
+	}
 
 })();
