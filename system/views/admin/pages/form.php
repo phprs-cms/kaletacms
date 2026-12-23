@@ -36,7 +36,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if ($page['ids']): ?>
 	<a class="navigace" href="<?= e($app->url(($page['jazyk'] ?? '') !== '' ? $page['jazyk'] . '/' . ($home ? '' : $page['seo_link']) : ($home ? '' : $page['seo_link'])) . ($page['zobrazit'] ? '' : '?build=koncept')) ?>" target="_blank" rel="noopener"><?= e(t($page['zobrazit'] ? 'View on site' : 'Preview hidden page')) ?></a>
 <?php endif ?></p>
-<?php if (($page['stavba_koncept'] ?? null) !== null): ?>
+<?php if (($page['stavba_koncept'] ?? null) !== null && !$untouched): ?>
 <p class="hlaska hlaska-varovani"><?= e(t(($page['stavba'] ?? null) !== null ? 'The builder has work-in-progress changes that are not on the site yet.' : 'You are building this page in the builder. The site still shows the text below – once you publish in the builder, the build replaces it.')) ?>
 	<span class="jen-telefon"><a href="<?= e($module->url('texts', ['id' => (int) $page['ids']])) ?>"><?= e(t('Change the texts')) ?></a> · </span><a href="<?= e($module->url('builder', ['id' => (int) $page['ids']])) ?>"><?= e(t('Open the builder')) ?></a></p>
 <?php endif ?>

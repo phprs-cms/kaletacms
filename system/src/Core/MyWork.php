@@ -174,10 +174,11 @@ final class MyWork
                 $soon = Clock::day('+' . self::REVIEW_DAYS . ' days');
                 $rows = $db->all('SELECT ids, titulek, review_by, stavba_koncept IS NOT NULL AS draft, zmeneno FROM {stranky} WHERE owner_id = ? AND smazano IS NULL ORDER BY zmeneno DESC LIMIT 500', [$userId]);
                 $comments = self::comments($db, array_map(fn (array $r): int => (int) $r['ids'], $rows));
+                $untouched = UntouchedDrafts::pages($db, array_column(array_filter($rows, fn (array $r): bool => (bool) $r['draft']), 'ids')); // 4.3.2: only opened in the builder
                 $out = [];
                 foreach ($rows as $r) {
                     $reasons = self::reviewReasons($r['review_by'], $soon);
-                    if ($r['draft']) {
+                    if ($r['draft'] && !in_array((int) $r['ids'], $untouched, true)) {
                         $reasons[] = 'draft';
                     }
                     $open = $comments[(int) $r['ids']] ?? 0;

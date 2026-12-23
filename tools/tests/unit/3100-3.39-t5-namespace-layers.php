@@ -62,6 +62,7 @@ const T5_FROZEN = [
     'Core/SiteImport.php' => 'Admin\Modules\Pages Builder\Build Builder\CollectionCategories Builder\CollectionSchema Builder\Collections Builder\Components Builder\DesignSystem Builder\Popups Builder\Presets Builder\SiteParts Builder\Style Fleet\Kit',
     'Core/SocialDrafts.php' => 'Front\ShareImage',
     'Core/Testimonials.php' => 'Builder\CollectionCategories Builder\Collections Builder\Presets',
+    'Core/UntouchedDrafts.php' => 'Builder\Build Builder\SiteParts', // 4.3.2: the one place that knows a draft nobody has worked on
     'Core/Updater.php' => 'Fleet\Link',
     'Core/WebImport.php' => 'Admin\Modules\Media Admin\Modules\Pages Builder\Build Builder\HtmlConverter Builder\HtmlWidgets',
     'Core/Whistleblowing.php' => 'Builder\Elements\Form',
