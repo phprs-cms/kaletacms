@@ -92,11 +92,10 @@ export default async (t) => {
         await p.goto(`${BASE}/admin.php?module=bookings&action=new`, { waitUntil: 'load' });
         await p.locator('form.formular [type="submit"]').last().click();
         await p.waitForTimeout(400);
-        const [field, header] = await p.evaluate(() => [document.activeElement, document.elementFromPoint(5, 5).closest('header, .hlavicka, .loginprouzek') || document.querySelector('.hlavicka')]
+        const [field, header] = await p.evaluate(() => [document.activeElement, document.querySelector('.horni-lista')]
           .map((el) => { const box = el.getBoundingClientRect(); return { name: el.name || el.className, top: box.top, bottom: box.bottom }; }));
         if (field.name !== 'sluzba') { throw new Error(`${width}: the focus is on ${field.name}`); }
-        const bar = width === 390 ? header.bottom : 64;
-        if (field.top < bar || field.bottom > height) { throw new Error(`${width}: the field is at ${field.top}–${field.bottom} px, the header ends at ${bar} px`); }
+        if (header.top !== 0 || field.top < header.bottom || field.bottom > height) { throw new Error(`${width}: the field is at ${field.top}–${field.bottom} px, the header ends at ${header.bottom} px`); }
       }
     } finally {
       await ctx.close();

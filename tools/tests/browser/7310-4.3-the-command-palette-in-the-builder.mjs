@@ -86,33 +86,33 @@ export default async (t) => {
       await builderReady();
       let refuse = true;
       await page.route(/action=build_save(&|$)/, (route) => (refuse ? route.abort() : route.continue()));
-      asked.length = 0;
-      await heading().fill('Kept 7310');
-      await page.keyboard.press('Control+k');
-      await search('Two 7310').catch(() => {});
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => /You are still on this page/.test(document.querySelector('.st-stav').textContent), null, { timeout: 8000 });
-      if (SHOTS) { await page.screenshot({ path: `${SHOTS}/7310-stay.png` }); }
-      if (!at(one).test(page.url())) { throw new Error(`it left to ${page.url()}`); }
-      if (!/not saved yet/.test(await status())) { throw new Error(`the bar says “${await status()}”`); }
-      await page.locator('.st-lista a.st-tl').first().click({ noWaitAfter: true }); // after a failed save the link back asks as the browser does
-      await page.waitForTimeout(300);
-      if (asked[0] !== 'beforeunload') { throw new Error('the browser did not ask before losing the change'); }
-      await open();
-      refuse = false;
-      await page.unroute(/action=build_save(&|$)/);
-      await page.route(/action=build_save(&|$)/, (route) => (refuse ? route.abort() : route.continue()));
-      refuse = true;
-      await heading().fill('Later 7310');
-      await page.keyboard.press('Control+k');
-      await search('Two 7310').catch(() => {});
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => /You are still on this page/.test(document.querySelector('.st-stav').textContent), null, { timeout: 8000 });
-      refuse = false;
-      await builderSaved(15000);
-      if (!at(one).test(page.url())) { throw new Error('the later save took the person away'); }
-      if (draft() !== 'Later 7310') { throw new Error(`the draft holds “${draft()}”`); }
-      await page.unroute(/action=build_save(&|$)/);
+      try {
+        asked.length = 0;
+        await heading().fill('Kept 7310');
+        await page.keyboard.press('Control+k');
+        await search('Two 7310').catch(() => {});
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => /You are still on this page/.test(document.querySelector('.st-stav').textContent), null, { timeout: 8000 });
+        if (SHOTS) { await page.screenshot({ path: `${SHOTS}/7310-stay.png` }); }
+        if (!at(one).test(page.url())) { throw new Error(`it left to ${page.url()}`); }
+        if (!/not saved yet/.test(await status())) { throw new Error(`the bar says “${await status()}”`); }
+        const left = page.waitForURL(/module=pages$/); // the whole way there, or the next address starts while this one still loads
+        await page.locator('.st-lista a.st-tl').first().click({ noWaitAfter: true }); // after a failed save the link back asks as the browser does
+        await left;
+        if (asked[0] !== 'beforeunload') { throw new Error('the browser did not ask before losing the change'); }
+        refuse = false; // opening the builder may save
+        await open();
+        refuse = true;
+        await heading().fill('Later 7310');
+        await page.keyboard.press('Control+k');
+        await search('Two 7310').catch(() => {});
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => /You are still on this page/.test(document.querySelector('.st-stav').textContent), null, { timeout: 8000 });
+        refuse = false;
+        await builderSaved(15000);
+        if (!at(one).test(page.url())) { throw new Error('the later save took the person away'); }
+        if (draft() !== 'Later 7310') { throw new Error(`the draft holds “${draft()}”`); }
+      } finally { await page.unroute(/action=build_save(&|$)/); }
     });
 
     await step('4.3 builder: a shared class edited just before leaving is stored; the whole title shows; an exact name wins over a weaker match', async () => {

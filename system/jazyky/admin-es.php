@@ -9965,5 +9965,5 @@ return [
     'To put them back too, open %s and undo the session with “Also overwrite later changes”.' => 'Para deshacerlo también, abre %s y deshaz la sesión con «Sobrescribir también los cambios posteriores».',
     'Publish the rest on its own screens, then confirm the request here.' => 'Publica el resto en sus propias pantallas y después confirma el encargo aquí.',
     'Claude reads the reply only when the request is sent to it again.' => 'Claude lee la respuesta solo cuando el encargo se le envía de nuevo.',
-    '%d waiting for you' => 'pendientes de usted: %d',
+    '%d waiting for you' => 'te esperan: %d',
 ];

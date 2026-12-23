@@ -237,9 +237,9 @@ export default async (t) => {
               const box = await primary.boundingBox();
               if (!box || box.height < 40 || box.y > 520) { throw new Error(`the bar's primary action is not reachable (${url}, ${label}, ${scheme}): ${JSON.stringify(box)}`); }
               if (label === 'desktop') {
-                // scrolled down, the bar sits under the top bar (64 px) – or where it is, when the page is too short to pass it
+                // scrolled down, the bar sits under the top bar (60 px) – or where it is, when the page is too short to pass it
                 const [start, scrolled, top] = await p2.locator('[data-record-bar]').evaluate((el) => { const t = el.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, 1200); return [t, window.scrollY, el.getBoundingClientRect().top]; });
-                if (Math.abs(top - Math.max(64, start - scrolled)) > 2) { throw new Error(`the bar does not stay at the top while scrolling (${url}): ${top}`); }
+                if (Math.abs(top - Math.max(60, start - scrolled)) > 2) { throw new Error(`the bar does not stay at the top while scrolling (${url}): ${top}`); }
               }
               if (SHOTS) { await p2.screenshot({ path: `${SHOTS}/337a-${url.includes('enquiries') ? 'enquiry' : url.includes('pipeline') ? 'deal' : 'customer'}-${label}-${scheme}.png`, fullPage: true }); }
             }

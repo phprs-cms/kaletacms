@@ -100,13 +100,13 @@ export default async (t) => {
     (${admin}, 'mention', 'page:${pageId}', NULL, 'Wendy Work', 'Please check the prices before Friday, the new supplier list is in the shared folder.', NOW() - INTERVAL 5 MINUTE)`); // newest last: the screen lists by id, newest first
     try {
       await visit('/admin.php');
-      const bell = page.locator('.loginprouzek a.zvonek');
+      const bell = page.locator('.horni-lista a.zvonek');
       if (!(await bell.isVisible())) { throw new Error('no bell in the header bar'); }
       if ((await bell.locator('.zvonek-pocet').textContent()).trim() !== '4') { throw new Error(`the bell counts ${await bell.locator('.zvonek-pocet').textContent()}`); }
       if ((await bell.getAttribute('aria-label')) !== 'Notifications – 4 unread') { throw new Error(`the bell is named ${await bell.getAttribute('aria-label')}`); }
       if (await page.locator('#menu .zvonek, #menu a[href*="action=inbox"]').count() !== 0) { throw new Error('the notifications are in the left menu'); }
       await Promise.all([page.waitForNavigation(), bell.click()]);
-      if ((await page.locator('main h1').textContent()).trim() !== 'Notifications') { throw new Error('the bell does not open the Notifications screen'); }
+      if ((await page.locator('h1').textContent()).trim() !== 'Notifications') { throw new Error('the bell does not open the Notifications screen'); }
       if ((await bell.getAttribute('aria-current')) !== 'page') { throw new Error('the bell is not marked as the current screen'); }
       const rows = page.locator('[data-inbox] > li');
       if (await rows.count() !== 4 || await page.locator('[data-inbox] .upozorneni-neprectene').count() !== 4) { throw new Error(`the screen lists ${await rows.count()} notifications`); }
@@ -115,7 +115,7 @@ export default async (t) => {
       if (!(await rows.nth(1).innerText()).includes('Wendy Work made you responsible') || !(await rows.nth(2).innerText()).includes('The review date has come')) { throw new Error('the assignment or the review row is wrong'); }
       if (!(await rows.nth(3).innerText()).includes('(no longer available)') || await rows.nth(3).locator('a').count() !== 0) { throw new Error('a place that is gone still has a link'); }
       if (SHOTS) { await page.screenshot({ path: `${SHOTS}/notifications-desktop.png`, fullPage: true }); }
-      // light and dark, desktop and phone: no sideways scroll; on the phone the bell sits in the header row without covering the logo
+      // light and dark, desktop and phone: no sideways scroll; on the phone the bell sits in the header row without covering the heading
       const state = await context.storageState();
       for (const scheme of ['light', 'dark']) {
         for (const [label, width, height] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
@@ -125,12 +125,12 @@ export default async (t) => {
             await p2.goto(`${BASE}/admin.php?action=inbox`, { waitUntil: 'networkidle' });
             const wide = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             if (wide > 0) { throw new Error(`${wide} px of sideways scroll (${label}, ${scheme})`); }
-            const box = await p2.locator('.loginprouzek a.zvonek').boundingBox();
+            const box = await p2.locator('.horni-lista a.zvonek').boundingBox();
             if (!box || box.x < 0 || box.x + box.width > width || box.y > 64) { throw new Error(`the bell is not in the header row (${label}, ${scheme}): ${JSON.stringify(box)}`); }
             if (width < 500) {
-              const logo = await p2.locator('.hlavicka .kaleta-logo').boundingBox();
-              const firstButton = await p2.locator('.loginprouzek > :first-child').boundingBox();
-              if (!logo || !firstButton || logo.x + logo.width > firstButton.x) { throw new Error(`the header buttons cover the logo (${scheme}): ${JSON.stringify([logo, firstButton])}`); }
+              const heading = await p2.locator('.horni-lista h1').boundingBox();
+              const tools = await p2.locator('.lista-nastroje').boundingBox();
+              if (!heading || !tools || heading.x + heading.width > tools.x) { throw new Error(`the header buttons cover the heading (${scheme}): ${JSON.stringify([heading, tools])}`); }
             }
             const colours = await p2.locator('.upozorneni-neprectene').first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector('.upozorneni-co')).color]);
             if (colours[0] === colours[1]) { throw new Error(`the text has the colour of its card (${label}, ${scheme})`); }
@@ -145,10 +145,10 @@ export default async (t) => {
       await Promise.all([page.waitForNavigation(), rows.first().locator('a').click()]);
       if (!page.url().includes(`module=pages&action=edit&id=${pageId}`)) { throw new Error(`the notification leads to ${page.url()}`); }
       if (sql(`SELECT read_at IS NOT NULL FROM ka_notifications WHERE id = ${Number(mention)}`).trim() !== '1') { throw new Error('opening did not mark it read'); }
-      if ((await page.locator('.loginprouzek .zvonek-pocet').textContent()).trim() !== '3') { throw new Error('the bell did not count one less'); }
+      if ((await page.locator('.horni-lista .zvonek-pocet').textContent()).trim() !== '3') { throw new Error('the bell did not count one less'); }
       await visit('/admin.php?action=inbox');
       await Promise.all([page.waitForNavigation(), page.locator('button[name="read_all"]').click()]);
-      if (await page.locator('.loginprouzek .zvonek-pocet').count() !== 0 || await page.locator('[data-inbox] .upozorneni-neprectene').count() !== 0) { throw new Error('Mark all as read left something unread'); }
+      if (await page.locator('.horni-lista .zvonek-pocet').count() !== 0 || await page.locator('[data-inbox] .upozorneni-neprectene').count() !== 0) { throw new Error('Mark all as read left something unread'); }
       if (await page.locator('button[name="read_all"]').count() !== 0) { throw new Error('Mark all as read is offered with nothing unread'); }
       if (!(await page.locator('.hlaska-ok', { hasText: 'All notifications are marked as read.' }).isVisible())) { throw new Error('no message after Mark all as read'); }
       // My account: the e-mail choice

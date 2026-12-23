@@ -20,21 +20,18 @@ export default async (t) => {
     }
   };
 
-  // 3.50 C (U51): on a phone a short menu (eight items or fewer) is one column, and View site and Sign out share one full row at the end – checked at 390 px in light and dark mode.
-  await step('3.50 C U51: phone menu – a short menu is one column, View site and Sign out one full row (390 px, light and dark); the administrator\'s grouped menu keeps the footer row too', async () => {
+  // 3.50 C (U51): on a phone the menu is one column; 4.5.0: it is a sheet, and View site, My account and Sign out are its last three rows – checked at 390 px in light and dark mode.
+  await step('3.50 C U51: phone menu – one column, View site, My account and Sign out the last rows (390 px, light and dark); the administrator\'s grouped menu ends the same way', async () => {
     const user = 'phone-c350';
     const hash = execFileSync('php', ['-r', 'echo password_hash($argv[1], PASSWORD_DEFAULT);', '--', PASSWORD], { encoding: 'utf8' });
     sql(`DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN (SELECT idu FROM ka_uzivatele WHERE user = '${user}'); DELETE FROM ka_uzivatele WHERE user = '${user}';
       INSERT INTO ka_uzivatele (user, password, jmeno, email, jazyk, admin, posledni_login, potvrzeno) VALUES ('${user}', '${hash}', 'Phone C350', '', 'en', 1, NOW(), NOW());
       INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'pages' AS ident UNION SELECT 'media') m WHERE user = '${user}'`);
-    // the footer row: View site and Sign out on one line, together as wide as the menu, the divider over both
+    // the end of the menu: three rows of one width, one under the other, below everything else
     const footer = (p) => p.evaluate(() => {
-      const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const menu = box('#menu'); const web = box('.menu .menu-web'); const out = box('.menu .menu-logout');
-      const items = [...document.querySelectorAll('#menu > li:not(.menu-web):not(.menu-logout)')].map((li) => li.getBoundingClientRect());
-      return { sameRow: Math.abs(web.top - out.top) < 1, order: web.left < out.left, span: Math.round(out.right - web.left - menu.width + parseFloat(getComputedStyle(document.querySelector('#menu')).paddingLeft || '0') * 2),
-        lefts: [...new Set(items.map((r) => Math.round(r.left)))].length, widths: [...new Set(items.map((r) => Math.round(r.width)))].length,
-        divider: getComputedStyle(document.querySelector('.menu .menu-logout')).borderTopStyle };
+      const items = [...document.querySelectorAll('#menu > li')]; const at = items.map((li) => li.getBoundingClientRect());
+      return { last: items.slice(-3).map((li) => li.className), stacked: at.every((r, i) => i === 0 || r.top >= at[i - 1].bottom),
+        lefts: new Set(at.map((r) => Math.round(r.left))).size, widths: new Set(at.map((r) => Math.round(r.width))).size };
     });
     for (const [who, scheme] of [[user, 'light'], [user, 'dark'], ['admin', 'light']]) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', colorScheme: scheme });
@@ -49,8 +46,8 @@ export default async (t) => {
         const flat = await p.locator('#menu > .menu-sekce').count() === 0;
         if ((who === user) !== flat) { throw new Error(`${who}: the menu is ${flat ? 'flat' : 'grouped'}`); }
         const f = await footer(p);
-        if (!f.sameRow || !f.order || f.divider !== 'solid') { throw new Error(`${who} (${scheme}): View site and Sign out are not one row under a divider: ${JSON.stringify(f)}`); }
-        if (flat && (f.lefts !== 1 || f.widths !== 1)) { throw new Error(`${who} (${scheme}): the short menu is not one column: ${JSON.stringify(f)}`); }
+        if (f.last.join() !== 'menu-web,menu-ucet,menu-logout') { throw new Error(`${who} (${scheme}): the menu ends with ${f.last}`); }
+        if (!f.stacked || f.lefts !== 1 || f.widths !== 1) { throw new Error(`${who} (${scheme}): the menu is not one column: ${JSON.stringify(f)}`); }
         const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (wide > 1) { throw new Error(`${who} (${scheme}): ${wide} px of sideways scroll`); }
         const found = (await axeAt(p, `${who} menu (${scheme})`)).filter((v) => /menu/.test(v) || / #menu/.test(v));

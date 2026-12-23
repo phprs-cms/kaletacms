@@ -33,7 +33,7 @@ export default async (t) => {
       if (dark[0] === dark[1]) { throw new Error(`the current collection is unreadable in dark mode: ${dark}`); }
       if (SHOTS) { await page.screenshot({ path: `${SHOTS}/collections-menu-desktop-dark.png` }); }
       await page.emulateMedia({ colorScheme: 'light' });
-      // phone: the menu sheet has the collections as tiles, nothing scrolls sideways, the tiles are big enough to tap
+      // phone: the menu sheet has the collections, nothing scrolls sideways, they are big enough to tap
       await page.setViewportSize({ width: 390, height: 844 });
       await visit(`/admin.php?module=collections&action=items&id=${products}`);
       const wide = async (where) => { const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (w > 0) { throw new Error(`${where}: ${w} px of sideways scroll at 390 px`); } };

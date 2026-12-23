@@ -254,6 +254,7 @@ body:has(.menu-pocet) .menu-prepinac::after {
 /* 4.5.0: Ask Claude – the way to the list and to a new request, then the requests; a dot says one waits for a person (its state
    is in the name of the link too) */
 .menu-claude { margin-top: 14px; }
+.menu-claude + li:not(.menu-sekce) { margin-top: 14px; }
 .menu-claude-hlava { display: flex; align-items: center; gap: 4px; }
 .menu .menu-claude-hlava a { width: auto; min-height: 30px; padding-block: 4px; font-size: inherit; color: inherit; }
 .menu .menu-claude-hlava a:is(:hover, [aria-current]) { color: var(--text); }
@@ -339,7 +340,7 @@ body:has(.menu-pocet) .menu-prepinac::after {
 	gap: 12px;
 	height: var(--vyska-listy);
 	margin-right: 8px;
-	padding: 8px 16px 0 24px;
+	padding: 8px 16px 0 33px; /* the heading above the left edge of the content and its border */
 	background: var(--bok);
 }
 .horni-lista::before {

@@ -201,7 +201,8 @@ export default async (t) => {
             if (SHOTS) { await p2.screenshot({ path: `${SHOTS}/342b-org-chart-${label}-${scheme}.png`, fullPage: true }); }
             if (label === 'desktop' && scheme === 'light') {
               await p2.emulateMedia({ media: 'print' });
-              if (await p2.locator('.hlavicka').isVisible()) { throw new Error('the header bar prints with the org chart'); }
+              if (await p2.locator('.menu-obal').isVisible() || await p2.locator('.lista-nastroje').isVisible()) { throw new Error('the menu or the tools print with the org chart'); }
+              if (!(await p2.locator('h1').isVisible())) { throw new Error('the org chart prints without its heading'); }
               await p2.emulateMedia({ media: 'screen' });
             }
           } finally {

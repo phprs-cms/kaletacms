@@ -10,7 +10,7 @@ export default async (t) => {
     await Promise.all([page.waitForNavigation(), page.press('input[name="password"]', 'Enter')]);
   });
 
-  // 3.18: whether Claude is connected – a chip next to the account on every screen with its state in words (never the colour
+  // 3.18: whether Claude is connected – a chip in the bar of every screen with its state in words (never the colour
   // alone), the dot alone on a phone without sideways scrolling; Ask Claude warns and saves for later without a connection,
   // Requests have a status line and a highlighted old request, Claude settings a status panel. Then a call over MCP: connected.
   await step('3.18 header: the Claude connection state – not connected, then connected (1440 and 390 px, dark mode)', async () => {
@@ -18,7 +18,7 @@ export default async (t) => {
     sql("DELETE FROM ka_api_tokeny");
     const shot = async (name, target = page) => { if (SHOTS) { await target.screenshot({ path: `${SHOTS}/${name}.png`, ...(target === page ? { fullPage: false } : {}) }); } };
     const chip = async (expected, kind) => {
-      const link = page.locator('.loginprouzek .claude-stav');
+      const link = page.locator('.horni-lista .claude-stav');
       if (!(await link.isVisible())) { throw new Error('no Claude state in the header'); }
       const state = await link.evaluate((el) => ({ cls: el.className, text: el.textContent.trim(), dot: getComputedStyle(el.querySelector('.claude-stav-tecka')).width }));
       if (!state.cls.includes(`claude-stav-${kind}`) || !state.text.startsWith(expected)) { throw new Error(`the header says ${JSON.stringify(state)}, expected ${expected}`); }
@@ -27,11 +27,11 @@ export default async (t) => {
     const fits = async (where) => {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 0) { throw new Error(`${where}: ${wide} px of sideways scroll at 390 px`); }
-      const box = await page.locator('.loginprouzek .claude-stav').boundingBox();
+      const box = await page.locator('.horni-lista .claude-stav').boundingBox();
       if (!box || box.width > 44 || box.x < 0 || box.x + box.width > 390) { throw new Error(`${where}: the Claude dot does not sit in the header row: ${JSON.stringify(box)}`); }
-      const logo = await page.locator('.hlavicka .kaleta-logo').boundingBox();
-      const first = await page.locator('.loginprouzek > :first-child').boundingBox();
-      if (!logo || !first || logo.x + logo.width > first.x) { throw new Error(`${where}: the header buttons cover the logo: ${JSON.stringify([logo, first])}`); }
+      // 4.5.0: the bar has the Menu button, the heading and the tools
+      const covered = await page.locator('.horni-lista').evaluate((bar) => { const at = [...bar.children].map((el) => el.getBoundingClientRect()); return at.some((b, i) => i > 0 && b.left < at[i - 1].right - 1) || at.at(-1).right > 390; });
+      if (covered) { throw new Error(`${where}: the tools of the bar cover the heading`); }
     };
     for (const [label, width, height] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
       await page.setViewportSize({ width, height });
@@ -74,7 +74,7 @@ export default async (t) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await visit('/admin.php');
     const dark = await page.locator('.claude-stav').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
-    if (dark[0] === 'rgb(255, 255, 255)') { throw new Error('the chip stays white in dark mode'); }
+    if (dark[0] === 'rgb(255, 255, 255)' || Number(/\d+/.exec(dark[1])[0]) < 150) { throw new Error(`the chip keeps its light colours in dark mode: ${dark}`); }
     await shot('dashboard-active-dark');
     await page.emulateMedia({ colorScheme: 'light' });
     // the steps below see a site Claude never called, as before (the Connect Claude card leads until a first call)

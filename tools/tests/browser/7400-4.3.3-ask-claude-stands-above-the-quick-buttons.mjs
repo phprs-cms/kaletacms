@@ -6,7 +6,7 @@ export default async (t) => {
   const seen = () => page.evaluate(() => {
     const shown = (el) => el.checkVisibility();
     const rows = [...document.querySelectorAll('main .navigace-radek')].filter((el) => el.querySelector('[href*="module=pages"]') && shown(el));
-    const title = document.querySelector('main h1').getBoundingClientRect();
+    const title = document.querySelector('h1').getBoundingClientRect();
     const box = document.querySelector('section.ask-claude');
     const top = rows[0].getBoundingClientRect().top;
     // the order of the Tab key: the visible links, buttons and fields as they stand in the document

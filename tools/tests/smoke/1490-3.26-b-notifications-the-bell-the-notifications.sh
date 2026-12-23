@@ -61,7 +61,7 @@ mail_queue_php "Kaleta\Core\Inbox::notify(\$app, $N326_ADMIN, 'mention', 'page:$
 N326_UNREAD=$(n326_rows $N326_ADMIN 'read_at IS NULL')
 check "3.26: the bell with the unread count is in the header bar" 200 "/admin.php" "class=\"zvonek zvonek-nove\" href=\"/admin.php?action=inbox\""
 expect "3.26: … in the bar next to the account, not in the left menu; the count and its label" \
-  "$(sed -n '/<section class="loginprouzek"/,/<\/section>/p' "$WORK/response" | grep -c 'class="zvonek')|$(sed -n '/<nav class="menu-obal"/,/<\/nav>/p' "$WORK/response" | grep -c 'zvonek\|action=inbox')|$(grep -c "data-bell=\"$N326_UNREAD\"><svg[^>]*>.*</svg><span class=\"zvonek-pocet\" aria-hidden=\"true\">$N326_UNREAD</span>" "$WORK/response")|$(grep -c "aria-label=\"Upozornění – nepřečtená: $N326_UNREAD\"" "$WORK/response")" "1|0|1|1"
+  "$(sed -n '/<header class="horni-lista"/,/<\/header>/p' "$WORK/response" | grep -c 'class="zvonek')|$(sed -n '/<nav class="menu-obal"/,/<\/nav>/p' "$WORK/response" | grep -c 'zvonek\|action=inbox')|$(grep -c "data-bell=\"$N326_UNREAD\"><svg[^>]*>.*</svg><span class=\"zvonek-pocet\" aria-hidden=\"true\">$N326_UNREAD</span>" "$WORK/response")|$(grep -c "aria-label=\"Upozornění – nepřečtená: $N326_UNREAD\"" "$WORK/response")" "1|0|1|1"
 check "3.26: the Notifications screen" 200 "/admin.php?action=inbox" 'data-inbox'
 N326_NOTE=$(sq "SELECT id FROM ka_notifications WHERE user_id = $N326_ADMIN AND target = 'page:$N326_PAGE' ORDER BY id DESC LIMIT 1")
 expect "3.26: … who, what and where with a link through open=, the quote, the unread mark; a place that is gone has no link" \
