@@ -752,6 +752,9 @@ final class Collections
         if ($knownOnly && (preg_match_all(self::PLACEHOLDER_PATTERN, $text, $m) === 0 || array_intersect($m[1], array_keys($values)) === [])) {
             return $text;
         }
+        if (in_array($target, ['html', 'inline', 'text'], true)) {
+            $text = self::openRanges($text, $values, $knownOnly);
+        }
         // one pass: a filled-in value is not scanned again ({{…}} tags written in a field's text stay text)
         $htmlTag = substr(self::PLACEHOLDER_PATTERN, 1, -1);
         $pattern = $target === 'html' ? '#<p>\s*' . $htmlTag . '\s*</p>|' . $htmlTag . '#' : self::PLACEHOLDER_PATTERN;
@@ -791,6 +794,26 @@ final class Collections
         }
 
         return $result;
+    }
+
+    /**
+     * 4.3.1: a range with only one end – {{salary_min}}–{{salary_max}} – loses the en dash that joins the two tags ("30,000 per
+     * month", not "30,000– per month"). Only a dash without spaces between exactly two tags; the template itself is not changed.
+     *
+     * @param array<string, array{0: string, 1: string}> $values
+     */
+    private static function openRanges(string $text, array $values, bool $knownOnly): string
+    {
+        $tag = substr(self::PLACEHOLDER_PATTERN, 1, -1);
+
+        return (string) preg_replace_callback('/(?<!\}\}–)' . $tag . '–' . $tag . '(?!–\{\{)/', function (array $m) use ($values, $knownOnly): string {
+            if ($knownOnly && !isset($values[$m[1]], $values[$m[2]])) {
+                return $m[0]; // one of the tags is not ours to fill
+            }
+            $filled = fn (string $key): bool => trim(strip_tags($values[$key][0] ?? '')) !== '';
+
+            return $filled($m[1]) && $filled($m[2]) ? $m[0] : '{{' . $m[1] . '}}{{' . $m[2] . '}}';
+        }, $text);
     }
 
     /**
