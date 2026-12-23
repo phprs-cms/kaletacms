@@ -20,8 +20,8 @@ export default async (t) => {
   const stub = (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Claude</title>' });
 
   await step('4.3.3 requests: the message after sending opens Claude with a copied sentence, a refused clipboard selects it', async () => {
-    const wait = Number(sql("SELECT COUNT(*) FROM ka_api_tokeny").trim());
-    if (wait === 0) { sql("INSERT INTO ka_api_tokeny (idu, nazev, access, otisk, vytvoren, pouzit) SELECT idu, 'B7410', 'full', SHA2('b7410', 256), NOW(), NOW() FROM ka_uzivatele WHERE user = 'admin'"); }
+    // a connection of its own, used just now – a token an earlier step left unused is no connected Claude
+    sql("INSERT INTO ka_api_tokeny (idu, nazev, access, otisk, vytvoren, pouzit) SELECT idu, 'B7410', 'full', SHA2('b7410', 256), NOW(), NOW() FROM ka_uzivatele WHERE user = 'admin'");
     await context.route('https://claude.ai/**', stub);
     await visit('/admin.php');
     await page.fill('#ask-claude-text', 'B7410 change the opening hours.');
