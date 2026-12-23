@@ -30,7 +30,7 @@ final class PendingReview
      * to the same screens on each site – Fleet\Inbox).
      */
     public const array URLS = [
-        'requests_done' => 'admin.php?module=requests&status=done', 'page_drafts' => 'admin.php?module=pages', 'draft_comments' => 'admin.php?module=pages',
+        'requests_done' => 'admin.php?module=requests&status=review', 'page_drafts' => 'admin.php?module=pages', 'draft_comments' => 'admin.php?module=pages',
         'news_drafts' => 'admin.php?module=news&status=koncepty', 'hidden_items' => 'admin.php?module=collections', 'staged_media' => 'admin.php?module=media&staged=1',
         'proposed_hours' => 'admin.php?module=business#proposed-hours', 'part_drafts' => 'admin.php?module=parts', 'look_draft' => 'admin.php?module=appearance',
     ];
@@ -106,9 +106,8 @@ final class PendingReview
 
         switch ($kind) {
             case 'requests_done':
-                // marked done with a note from Claude: the requester reviews the drafts it links
-                $where = "FROM {requests} r WHERE r.status = 'done' AND r.done_at >= ?"
-                    . " AND EXISTS (SELECT 1 FROM {request_messages} m WHERE m.request_id = r.id AND m.sender = 'claude')";
+                // Claude finished it and no person has confirmed it yet (4.3.3, Requests::stateSql()); the reminder lasts REQUEST_DAYS
+                $where = "FROM {requests} r WHERE r.status = 'done' AND r.done_at >= ? AND " . Requests::stateSql() . " = 'review'";
                 $since = [Clock::at('-' . self::REQUEST_DAYS . ' days')];
 
                 return [(int) $db->value('SELECT COUNT(*) ' . $where, $since), self::URLS['requests_done'], $titles($db->all('SELECT r.title ' . $where . ' ORDER BY r.done_at DESC' . $limit, $since), 'title')];

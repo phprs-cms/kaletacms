@@ -112,7 +112,7 @@ trait RequestTools
         $added = Requests::addMessage($this->app, $id, 'claude', (string) ($connection['name'] ?? ''), $note, $links);
         $changed = $status !== '' && $status !== $request['status'];
         if ($status !== '') {
-            Requests::setStatus($this->app, $request, $status, $note); // done: the requester gets the note by e-mail
+            Requests::setStatus($this->app, $request, $status, $note, true, 'claude', (string) ($connection['name'] ?? '')); // done: the requester gets the note by e-mail
         }
         $now = Requests::get($this->app, $id);
 

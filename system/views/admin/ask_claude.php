@@ -8,7 +8,7 @@
  * a connection – a request that waits for one is written in Requests.
  *
  * @var Kaleta\Core\App $app
- * @var array{status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
+ * @var array{status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, state: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
  */
 use Kaleta\Core\Requests;
 
@@ -45,7 +45,7 @@ $requestsUrl = fn (string $action = '', array $params = []): string => $app->url
 	<ul class="ask-claude-moje">
 <?php foreach ($ask['recent'] as $r): ?>
 		<li><a href="<?= e($requestsUrl('detail', ['id' => $r['id']])) ?>"><?= e($r['title']) ?></a>
-			<span class="stitek<?= match ($r['status']) { 'done' => ' stitek-vydano', 'new' => ' stitek-koncept', 'declined' => ' stitek-chyba', default => '' } ?>"><?= e(t(Requests::STATUSES[$r['status']] ?? $r['status'])) ?></span>
+			<?= $app->view->render('admin/requests/state', ['state' => $r['state']]) ?>
 			<span class="smltxt"><?= e(format_date($r['updated_at'], true)) ?></span></li>
 <?php endforeach ?>
 	</ul>

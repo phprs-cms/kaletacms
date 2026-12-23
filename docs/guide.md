@@ -847,7 +847,9 @@ site even when asked, and the site audit checks that they are saved before a han
 **Ask Claude.** Claude → Ask Claude is for colleagues who do not use Claude themselves: they write a request in plain words
 (“add the new opening hours to the contact page”), and the request waits until a connected Claude picks it up – when
 somebody asks it to, or on a scheduled run. Claude works in drafts and writes back what it did; the request shows its state
-and the answer, and the person who asked gets an e-mail when it is done. The same box is on the Dashboard; without a connection it
+and the answer. When Claude finishes, the request is **Ready for review** (4.3.3): the person who asked gets an e-mail, the
+dashboard and the console remind of it for 14 days, and **Mark as reviewed** in the request ends that – only then it is **Done**. A
+request a person closes themselves is done at once. The same box is on the Dashboard; without a connection it
 saves the request for later.
 
 **Settings over the connection.** Besides the site name and company details, Claude can switch extensions and language

@@ -20,6 +20,7 @@ use Kaleta\Core\PendingReview;
 use Kaleta\Core\Privacy;
 use Kaleta\Core\RecoveryKey;
 use Kaleta\Core\Redact;
+use Kaleta\Core\Requests;
 use Kaleta\Core\Scheduler;
 use Kaleta\Core\SecurityHygiene;
 use Kaleta\Core\Updater;
@@ -249,7 +250,7 @@ final class Heartbeat
     /**
      * Requests to Claude (Core\Requests): how many are new and in progress, how many done ones wait for the requester's
      * review (Core\PendingReview requests_done), how long the oldest open one has waited, and – when the site shares
-     * them (fleet_request_titles) – the open ones and the ones done in the last 14 days, with their titles.
+     * them (fleet_request_titles) – the open ones and the done ones that wait for the review (4.3.3: a confirmed one waits for nobody), with their titles.
      *
      * @return array{new: int, in_progress: int, done_to_review: int, oldest_waiting_hours: ?int, items: ?list<array{id: int, title: string, status: string, created_at: ?string, updated_at: ?string}>}
      */
@@ -263,8 +264,8 @@ final class Heartbeat
             $iso = fn (mixed $value): ?string => Clock::fromDb(is_string($value) ? $value : null)?->format(DATE_ATOM);
             $items = array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => self::cleanTitle((string) $r['title']), 'status' => (string) $r['status'],
                 'created_at' => $iso($r['created_at']), 'updated_at' => $iso($r['updated_at'])],
-                $db->all("SELECT id, title, status, created_at, updated_at FROM {requests} WHERE status IN ('new', 'in_progress') OR (status = 'done' AND done_at >= ?)
-                    ORDER BY FIELD(status, 'new', 'in_progress', 'done'), id DESC LIMIT " . self::REQUEST_ITEMS, [Clock::at('-' . PendingReview::REQUEST_DAYS . ' days')]));
+                $db->all("SELECT r.id, r.title, r.status, r.created_at, r.updated_at FROM {requests} r WHERE r.status IN ('new', 'in_progress') OR (r.status = 'done' AND r.done_at >= ? AND " . Requests::stateSql() . " = 'review')
+                    ORDER BY FIELD(r.status, 'new', 'in_progress', 'done'), r.id DESC LIMIT " . self::REQUEST_ITEMS, [Clock::at('-' . PendingReview::REQUEST_DAYS . ' days')]));
         }
 
         return ['new' => (int) ($counts['new'] ?? 0), 'in_progress' => (int) ($counts['in_progress'] ?? 0),

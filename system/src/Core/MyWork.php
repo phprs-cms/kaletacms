@@ -219,11 +219,11 @@ final class MyWork
                 return Quotes::forMyWork($db, $list, $userId, self::LIMIT); // 3.44: the quotes tables are read only by Core\Quotes (unit 2800)
             case 'requests':
                 // the person's own requests where the last message is Claude's; a finished or declined one only for REQUEST_DAYS
-                $rows = $db->all("SELECT r.id, r.title, r.status, r.updated_at FROM {requests} r WHERE r.author_id = ? AND (r.status IN ('new', 'in_progress') OR r.done_at >= ?)"
-                    . " AND (SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id ORDER BY m.id DESC LIMIT 1) = 'claude' ORDER BY r.updated_at DESC" . $limit,
+                $rows = $db->all("SELECT r.id, r.title, r.status, " . Requests::stateSql() . " AS state, r.updated_at FROM {requests} r WHERE r.author_id = ? AND (r.status IN ('new', 'in_progress') OR r.done_at >= ?)"
+                    . " AND (SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id AND m.sender <> 'finished' ORDER BY m.id DESC LIMIT 1) = 'claude' ORDER BY r.updated_at DESC" . $limit,
                     [$userId, Clock::at('-' . self::REQUEST_DAYS . ' days')]);
 
-                return array_map(fn (array $r): array => ['kind' => 'request', 'id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'],
+                return array_map(fn (array $r): array => ['kind' => 'request', 'id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'],
                     'date' => (string) $r['updated_at'], 'url' => 'admin.php?module=requests&action=detail&id=' . (int) $r['id']], $rows);
         }
 

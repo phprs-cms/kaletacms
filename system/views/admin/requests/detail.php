@@ -14,11 +14,11 @@
  * @var bool $mine the signed-in user wrote it
  * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string} $claude whether requests reach Claude now (3.18)
  * @var array{cadence: string, day: int, time: string, next_due: ?string}|null $routine the scheduled run that picks requests up
+ * @var array{name: string, at: string}|null $reviewed who confirmed or closed it (4.3.3)
  * @var string|null $prompt the sentence that asks Claude for this new request (4.3.3) – null when a scheduled run picks it up or nothing is connected
  */
 use Kaleta\Core\Requests;
 
-$tag = fn (string $status): string => '<span class="stitek' . match ($status) { 'done' => ' stitek-vydano', 'new' => ' stitek-koncept', 'declined' => ' stitek-chyba', default => '' } . '">' . e(t(Requests::STATUSES[$status] ?? $status)) . '</span>';
 $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All requests')) ?></a></p>
@@ -28,11 +28,19 @@ $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 <p class="hlaska"><?= $app->view->render('admin/open_claude', ['id' => (int) $r['id'], 'prompt' => $prompt]) ?></p>
 <?php endif ?>
 <?php endif ?>
+<?php if ($r['state'] === 'review'): // 4.3.3: Claude finished it, a person ends it ?>
+<form class="hlaska hlaska-akce" method="post" action="<?= e($module->url('reviewed')) ?>">
+	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+	<p><?= e(t('Claude finished this request. Read its note below, check and publish the drafts – then confirm the request and it is done.')) ?></p>
+	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Mark as reviewed')) ?></button></p>
+</form>
+<?php endif ?>
 <div class="formular">
 <dl class="poptavka">
 	<dt><?= e(t('Request')) ?></dt><dd><strong><?= e((string) $r['title']) ?></strong></dd>
 	<dt><?= e(t('Author')) ?></dt><dd><?= e((string) $r['author']) ?> · <span class="smltxt"><?= e(format_date((string) $r['created_at'], true)) ?></span></dd>
-	<dt><?= e(t('Status')) ?></dt><dd><?= $tag((string) $r['status']) ?><?= $r['done_at'] !== null ? ' <span class="smltxt">' . e(format_date((string) $r['done_at'], true)) . '</span>' : '' ?></dd>
+	<dt><?= e(t('Status')) ?></dt><dd><?= $app->view->render('admin/requests/state', ['state' => (string) $r['state']]) ?><?= $r['done_at'] !== null ? ' <span class="smltxt">' . e(format_date((string) $r['done_at'], true)) . '</span>' : '' ?>
+<?php if ($r['state'] === 'done' && $reviewed !== null && $reviewed['name'] !== ''): ?> <span class="smltxt">· <?= e(t('confirmed by %s on %s', $reviewed['name'], format_date($reviewed['at'], true))) ?></span><?php endif ?></dd>
 <?php if ($about !== null): ?>
 	<dt><?= e(t('It is about')) ?></dt><dd><?= $about['url'] !== '' ? '<a href="' . e($about['url']) . '" target="_blank" rel="noopener">' . e($about['title']) . '</a>' : e($about['title']) ?><?= $about['type'] !== 'url' ? ' <span class="smltxt">(' . e(t(match ($about['type']) { 'page' => 'page', 'news' => 'news item', default => 'collection item' })) . ')</span>' : '' ?></dd>
 <?php endif ?>
@@ -70,7 +78,7 @@ $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 		<option value="<?= e($key) ?>"><?= e(t(Requests::STATUSES[$key])) ?></option>
 <?php endforeach ?>
 	</select> <button class="navigace" type="submit"><?= e(t('Change the status')) ?></button>
-	<span class="napoveda"><?= e(t('Done = the drafts are reviewed and published, or nothing more is needed. Declined = it will not be done.')) ?></span>
+	<span class="napoveda"><?= e(t('Done = the result is reviewed and nothing more is needed. Declined = it will not be done. In progress = Claude takes the request up again.')) ?></span>
 </form>
 <?php endif ?>
 </div>

@@ -803,7 +803,9 @@ o to někdo požádá, a audit webu před předáním hlídá, že jsou uložen�
 **Zeptejte se Clauda.** Claude → Zeptejte se Clauda je pro kolegy, kteří Clauda sami nepoužívají: požadavek napíšou
 obyčejnými slovy („doplň novou otevírací dobu na stránku Kontakt“) a ten počká, až ho vyzvedne připojený Claude – když ho
 o to někdo požádá, nebo při naplánovaném běhu. Claude pracuje v konceptech a odepíše, co udělal; požadavek ukazuje svůj stav
-a odpověď a kdo se ptal, dostane e-mail, až je hotovo. Stejný rámeček je na Přehledu; bez napojení požadavek uloží na později.
+a odpověď. Když Claude skončí, je požadavek **Připraveno ke kontrole** (4.3.3): kdo se ptal, dostane e-mail, Přehled a konzole
+ho 14 dní připomínají a **Zkontrolováno** v požadavku to ukončí – teprve pak je **Hotovo**. Požadavek, který uzavře přímo člověk,
+je hotový hned. Stejný rámeček je na Přehledu; bez napojení požadavek uloží na později.
 
 **Nastavení přes napojení.** Kromě názvu webu a údajů o firmě umí Claude zapnout rozšíření a jazykové verze, cookie lištu,
 přepínače SEO, kódy analytiky a kód v `<head>` – když o to požádáte.

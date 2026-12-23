@@ -149,7 +149,7 @@ final class Digest
                     $waits = array_filter([
                         $site['enquiries'] !== null && $site['enquiries'] > 0 ? t('%d enquiries waiting', $site['enquiries']) : null,
                         $site['requests'] !== null && $site['requests']['new'] + $site['requests']['in_progress'] > 0 ? t('%d requests open', $site['requests']['new'] + $site['requests']['in_progress']) : null,
-                        $site['requests'] !== null && $site['requests']['done_to_review'] > 0 ? t('%d done requests to review', $site['requests']['done_to_review']) : null,
+                        $site['requests'] !== null && $site['requests']['done_to_review'] > 0 ? t('%d requests ready for review', $site['requests']['done_to_review']) : null,
                         $site['review'] !== null && $site['review'] > 0 ? t('%d waiting for review', $site['review']) : null,
                         $site['bookings'] !== null && $site['bookings'] > 0 ? t('%d bookings to confirm', $site['bookings']) : null,
                     ]);

@@ -25,9 +25,9 @@ final class Requests extends Module
     protected function actionList(): Response
     {
         $status = $this->request->get('status');
-        $status = isset(Inbox::STATUSES[$status]) ? $status : '';
+        $status = isset(Inbox::STATES[$status]) ? $status : '';
 
-        return $this->view('list', 'Ask Claude', ['requests' => Inbox::all($this->app, $status, 300), 'status' => $status,
+        return $this->view('list', 'Ask Claude', ['requests' => Inbox::all($this->app, $status, 300, true), 'status' => $status,
             'open' => (int) $this->db->value("SELECT COUNT(*) FROM {requests} WHERE status IN ('new', 'in_progress')"),
             // 3.18: whether the requests reach Claude now (Core\ClaudeConnection) and the scheduled run that picks them up
             'claude' => $this->claude(), 'routine' => \Kaleta\Core\AskClaude::routine($this->db)]);
@@ -146,7 +146,7 @@ final class Requests extends Module
             'r' => $request, 'claude' => $claude, 'routine' => \Kaleta\Core\AskClaude::routine($this->db),
             'prompt' => $request['status'] === 'new' && $this->leadsToClaude($claude) ? \Kaleta\Core\AskClaude::requestPrompt($this->app, (int) $request['id']) : null, 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
             'files' => Inbox::filesOut($request['files']),
-            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(),
+            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(), 'reviewed' => Inbox::reviewed($this->db, (int) $request['id']),
         ]);
     }
 
@@ -175,8 +175,7 @@ final class Requests extends Module
         if ($request === null) {
             return $this->back();
         }
-        $user = $this->app->auth()->user();
-        if (!Inbox::addMessage($this->app, $id, 'person', (string) (($user['jmeno'] ?? '') !== '' ? $user['jmeno'] : ($user['user'] ?? '')), $this->request->post('text'))) {
+        if (!Inbox::addMessage($this->app, $id, 'person', $this->person(), $this->request->post('text'))) {
             return $this->back('Write the reply first.', 'detail', ['id' => $id], 'chyba');
         }
 
@@ -192,10 +191,32 @@ final class Requests extends Module
             return $this->back();
         }
         // the requester closing their own request needs no e-mail about it
-        if (!Inbox::setStatus($this->app, $request, $this->request->post('status'), '', (int) $request['author_id'] !== $this->app->auth()->id())) {
+        if (!Inbox::setStatus($this->app, $request, $this->request->post('status'), '', (int) $request['author_id'] !== $this->app->auth()->id(), 'person', $this->person())) {
             return $this->back('This status change is not possible.', 'detail', ['id' => $id], 'chyba');
         }
 
         return $this->back('The status is saved.', 'detail', ['id' => $id]);
+    }
+
+    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it. */
+    protected function actionReviewed(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+
+        return Inbox::confirm($this->app, $request, $this->person())
+            ? $this->back('The request is confirmed and done.', 'detail', ['id' => $id])
+            : $this->back('This request does not wait for a review.', 'detail', ['id' => $id], 'info');
+    }
+
+    /** The name of the signed-in person as the conversation shows it. */
+    private function person(): string
+    {
+        $user = $this->app->auth()->user();
+
+        return (string) (($user['jmeno'] ?? '') !== '' ? $user['jmeno'] : ($user['user'] ?? ''));
     }
 }

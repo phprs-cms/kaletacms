@@ -118,12 +118,12 @@ final class AskClaude
     /**
      * The person's own latest requests for the box.
      *
-     * @return list<array{id: int, title: string, status: string, updated_at: string}>
+     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string}> state = a key of Requests::STATES (4.3.3)
      */
     public static function recent(Db $db, int $userId, int $limit = self::RECENT): array
     {
-        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'updated_at' => (string) $r['updated_at']],
-            $db->all('SELECT id, title, status, updated_at FROM {requests} WHERE author_id = ? ORDER BY id DESC LIMIT ' . max(1, min(20, $limit)), [$userId]));
+        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']],
+            $db->all('SELECT r.id, r.title, r.status, ' . Requests::stateSql() . ' AS state, r.updated_at FROM {requests} r WHERE r.author_id = ? ORDER BY r.id DESC LIMIT ' . max(1, min(20, $limit)), [$userId]));
     }
 
     /**

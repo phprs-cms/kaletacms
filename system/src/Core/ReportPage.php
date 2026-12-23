@@ -171,10 +171,10 @@ final class ReportPage
 
         // requests to Claude
         if ($requests !== null) {
-            $status = static fn (string $s): string => t(Requests::STATUSES[$s] ?? $s);
+            $status = static fn (string $s): string => $s === 'done' ? t('Finished') : t(Requests::STATUSES[$s] ?? $s); // 4.3.3: by Claude or by a person – the report keeps no confirmation
             $add('requests', t('Requests to Claude'), [
                 $pairs([[t('Written this month'), $n($requests['created'] ?? 0)], [t('Handled this month'), $n($requests['done_count'] ?? 0)], [t('Still open'), $n($requests['open_count'] ?? 0)]]),
-                $table(t('Handled this month'), [t('Request'), t('Status'), t('Written'), t('Done')], array_map(static fn (array $r): array => [(string) $r['title'], $status((string) $r['status']), $date($r['created']), $date($r['done'])], (array) ($requests['done'] ?? [])), [], [1, 2, 3]),
+                $table(t('Handled this month'), [t('Request'), t('Status'), t('Written'), t('Finished')], array_map(static fn (array $r): array => [(string) $r['title'], $status((string) $r['status']), $date($r['created']), $date($r['done'])], (array) ($requests['done'] ?? [])), [], [1, 2, 3]),
                 $more((int) ($requests['done_count'] ?? 0), count((array) ($requests['done'] ?? []))),
                 $table(t('Still open'), [t('Request'), t('Status'), t('Written')], array_map(static fn (array $r): array => [(string) $r['title'], $status((string) $r['status']), $date($r['created'])], (array) ($requests['open'] ?? [])), [], [1, 2]),
                 $more((int) ($requests['open_count'] ?? 0), count((array) ($requests['open'] ?? []))),
