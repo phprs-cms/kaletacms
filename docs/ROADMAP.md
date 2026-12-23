@@ -12,6 +12,7 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 | 4.2.0 | Released 22 December 2026: the administration for a weekly visit – the dashboard, enquiries, one-line lists, Save within reach – and new sites that start finished. |
 | 4.3.0 | Released 23 December 2026: collection items in order by dragging, from page to page inside the builder, previews of layouts and site part templates, pictures of the starter sites in the installer. |
 | 4.3.1 | Released 23 December 2026: one line per enquiry, typed changes that no longer get lost, and small repairs of the public site. |
+| 4.3.2 | Released 23 December 2026: refused forms of collections keep what you typed, long lists are numbered with one button, and only opening the builder is no unpublished change. |
 | Later in 4.x | The unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
 
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for

@@ -4,10 +4,10 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.3.2 – refused forms keep what you typed (date to be set)
+## 4.3.2 – refused forms keep what you typed (23 December 2026)
 
-From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
-unchanged; the counts of unpublished drafts it returns are more accurate.
+From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. The MCP
+tools are the same; the counts of unpublished drafts they return are more accurate.
 
 **Collections**
 
@@ -22,7 +22,8 @@ unchanged; the counts of unpublished drafts it returns are more accurate.
 **Dashboard**
 
 - Opening a page or a site part in the builder and leaving without a change is no longer reported as unpublished changes on the
-  dashboard, in the lists, in My work or in the monthly report.
+  dashboard, in the lists, in My work or in the monthly report. The only exception is the wrapper of a news article, which is always
+  reported, because its template looks the same as a part that was only opened.
 
 ## 4.3.1 – enquiries at a glance and nothing lost (23 December 2026)
 
