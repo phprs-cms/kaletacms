@@ -300,14 +300,14 @@ final class MigrationReport
             return self::page($page, $db);
         }
         if (count($s) === 2) {
-            $item = $db->one('SELECT p.nazev, p.seo_titulek, p.popis, p.zobrazit, p.data, k.pole, k.stavba AS sablona FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND k.detail = 1 AND p.seo_link = ? AND p.smazano IS NULL ORDER BY p.jazyk = ? DESC LIMIT 1', [$s[0], $s[1], $column]);
+            $item = $db->one('SELECT p.nazev, p.seo_titulek, p.popis, p.zobrazit, p.data, k.pole, k.schema_org, k.stavba AS sablona FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.seo_link = ? AND k.detail = 1 AND p.seo_link = ? AND p.smazano IS NULL ORDER BY p.jazyk = ? DESC LIMIT 1', [$s[0], $s[1], $column]);
             if ($item !== null) {
                 // 3.18.2: the item page is drawn by the collection's template – its form (also one inside a component) and images count
                 $template = $item['sablona'] !== null ? Build::fromJson((string) $item['sablona']) : null;
                 [$forms, $images] = self::countElements($template['deti'] ?? [], $db);
 
                 // 4.1.3: without its own description the page prints one from the item's first longer text
-                $description = trim((string) $item['popis']) ?: ItemDescription::derived(json_decode((string) $item['pole'], true) ?: [], json_decode((string) $item['data'], true) ?: []);
+                $description = trim((string) $item['popis']) ?: ItemDescription::derived(json_decode((string) $item['pole'], true) ?: [], json_decode((string) $item['data'], true) ?: [], (string) $item['schema_org']);
 
                 return ['typ' => 'item', 'titulek' => (string) ($item['seo_titulek'] ?: $item['nazev']), 'popis' => $description, 'formular' => $forms > 0,
                     'obrazky' => $images + preg_match_all('#\.(jpe?g|png|webp|gif|avif)"#i', (string) $item['data']), 'zobrazeno' => (bool) $item['zobrazit']];
