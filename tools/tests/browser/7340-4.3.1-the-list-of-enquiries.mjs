@@ -67,4 +67,40 @@ export default async (t) => {
       sql(`DELETE FROM ka_poptavky WHERE formular = 'Form B7340'; DELETE FROM ka_contacts WHERE email_norm = 'b7340@example.com'`);
     }
   });
+
+  // 4.3.1: on a phone a row of a list is a card with the column name beside each value – a name on two lines stays inside its
+  // cell, and the jobs of System status do not print the name over the value.
+  await step('4.3.1: phone cards – every column label fits its cell and stands beside the value (390 px, light and dark)', async () => {
+    const admin = sql("SELECT idu FROM ka_uzivatele WHERE user = 'admin'").trim();
+    const deal = sql(`INSERT INTO ka_deals (title, stage, owner_id, created_at, updated_at) VALUES ('Deal B7341', 'new', ${admin}, NOW(), NOW()); SELECT LAST_INSERT_ID();`).trim();
+    const ctx = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+    const p = await ctx.newPage();
+    watch(p);
+    try {
+      for (const colorScheme of ['light', 'dark']) {
+        await p.emulateMedia({ colorScheme });
+        for (const module of ['my_work', 'status', 'settings&tab=backups', 'users']) {
+          await p.goto(`${BASE}/admin.php?module=${module}`, { waitUntil: 'load' });
+          const seen = await p.evaluate(() => {
+            document.querySelectorAll('details').forEach((d) => { d.open = true; });
+            // two lines of a label, whatever the language of the test: the longest name of a column in Czech
+            document.querySelectorAll('[data-list="deals"] td[data-popisek]').forEach((td) => { td.dataset.popisek = 'Předpokládané uzavření'; });
+            const cells = [...document.querySelectorAll('table.vypis-karty:not(.vypis-strucny) tbody td[data-popisek]')].filter((td) => td.offsetParent && getComputedStyle(td, '::before').display !== 'none');
+            const bad = cells.filter((td) => {
+              const label = getComputedStyle(td, '::before'), cell = getComputedStyle(td), box = td.getBoundingClientRect();
+              const room = td.clientHeight - parseFloat(cell.paddingTop) - parseFloat(cell.paddingBottom);
+              const value = document.createRange(); value.selectNodeContents(td);
+              return parseFloat(label.height) > room + 1 || parseFloat(label.width) + 14 > parseFloat(cell.paddingLeft) || [...value.getClientRects()].some((r) => r.width > 0 && r.left < box.left + parseFloat(label.width) + 14);
+            });
+            return { cells: cells.length, bad: bad.slice(0, 3).map((td) => `${td.dataset.popisek}: ${td.textContent.trim().slice(0, 40)}`), two: cells.filter((td) => parseFloat(getComputedStyle(td, '::before').height) > 30).length, wide: document.documentElement.scrollWidth - innerWidth };
+          });
+          if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7341-${module.replace(/\W/g, '-')}-${colorScheme}.png`, fullPage: true }); }
+          if (seen.bad.length || seen.wide > 0 || (module !== 'settings&tab=backups' && !seen.cells) || (module === 'my_work' && !seen.two)) { throw new Error(`${module} ${colorScheme}: ${JSON.stringify(seen)}`); }
+        }
+      }
+    } finally {
+      await ctx.close();
+      sql(`DELETE FROM ka_deals WHERE id = ${deal}`);
+    }
+  });
 };

@@ -670,6 +670,9 @@ table.vypis td a {
 	table.vypis-karty tbody tr:last-child td { border-bottom: 0; }
 	table.vypis-karty td, table.vypis-karty tbody th { position: relative; min-height: 1.5em; padding: 5px 14px 5px calc(38% + 10px); border: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 	table.vypis-karty td::before, table.vypis-karty tbody th::before { content: attr(data-popisek); position: absolute; left: 14px; width: calc(38% - 14px); font-size: 12px; font-weight: 600; color: var(--text-slaby); }
+	/* 4.3.1: a label on two lines makes its cell higher instead of running out of the card – it floats in the same 38% column, here counted from the cell's content box */
+	table.vypis-karty:where(:not(.vypis-strucny, .flotila-prace)) :where(tbody) td { display: flow-root; }
+	table.vypis-karty:where(:not(.vypis-strucny, .flotila-prace)) :where(tbody) td::before { position: static; float: left; width: calc(61.29% + .71px); margin-left: calc(-61.29% - 10.71px); }
 	table.vypis-karty tr > :first-child { padding-left: 14px; font-size: 15px; font-weight: 600; }
 	table.vypis-karty tr > :first-child::before { display: none; }
 	table.vypis-karty td:empty { display: none; }
@@ -1885,7 +1888,7 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 /* 3.23.1 (N-C4): on a phone the System status tables wrap their text (upload_max_filesize = 16M, long host names) inside
    the card instead of running past its right edge; a desktop keeps the roomy cells */
 @media (max-width: 640px) {
-	table.vypis-stav th, table.vypis-stav td { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; }
+	table.vypis-stav:not(.vypis-karty) :is(th, td) { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; } /* the jobs are cards with a label beside each value */
 	table.vypis-stav td.stred { padding-inline: 8px; }
 	/* 4.1.7: the checks – the name above its explanation, not in a column of a few letters; the mark spans both rows */
 	table.vypis-kontroly tr { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
