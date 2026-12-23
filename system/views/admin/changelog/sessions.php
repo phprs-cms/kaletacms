@@ -11,17 +11,7 @@
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('Change log')) ?></a></p>
 <p><?= e(t('Changes one Claude connection makes in a row (with less than %d minutes between them) form a session. Undo puts back everything the session changed – pages, builds and drafts, news, collection items, menus, settings, the look – as it was before. Sessions are kept %d days.', Kaleta\Core\AgentJournal::SESSION_GAP, Kaleta\Core\AgentJournal::JOURNAL_DAYS)) ?></p>
-<?php if ($result !== null && array_filter($result) !== []): // 4.3.3: names of the content, never tables and keys
-$list = fn (array $names): string => '<ul><li>' . implode('</li><li>', array_map(e(...), array_slice($names, 0, 20))) . '</li>' . (count($names) > 20 ? '<li>' . e(t('and %d more', count($names) - 20)) . '</li>' : '') . '</ul>'; ?>
-<div class="hlaska chyba" role="alert">
-<?php if ($result['changed'] !== []): ?><p data-undo="changed"><?= e(t('Left as they are, because a person or another session changed them later. Undo again with “Also overwrite later changes” to put them back too:')) ?></p>
-<?= $list($result['changed']) ?><?php endif ?>
-<?php if ($result['blocked'] !== []): ?><p data-undo="blocked"><?= e(t('Could not be put back, because something newer uses their address or other content depends on them. They stay as they are – check them by hand:')) ?></p>
-<?= $list($result['blocked']) ?><?php endif ?>
-<?php if ($result['untracked'] !== []): ?><p data-undo="untracked"><?= e(t('Not taken back – check them by hand:')) ?></p>
-<?= $list($result['untracked']) ?><?php endif ?>
-</div>
-<?php endif ?>
+<?= $app->view->render('admin/undo_result', ['result' => $result]) ?>
 <?php if ($sessions === []): // 3.50.1 (UX-l3) ?>
 <?= $app->view->render('admin/empty', ['icon' => 'protokol', 'heading' => t('No Claude session yet.'), 'text' => t('When a connected Claude changes something on the site, its changes appear here as a session you can undo.'),
     'action' => [$app->url('admin.php?module=claude_settings'), t('Claude settings')]]) ?>

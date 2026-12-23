@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
-use Kaleta\Admin\JournalNames;
 use Kaleta\Admin\Module;
+use Kaleta\Admin\UndoSession;
 use Kaleta\Core\Response;
 
 /**
@@ -14,6 +14,8 @@ use Kaleta\Core\Response;
  */
 final class ChangeLog extends Module
 {
+    use UndoSession;
+
     public const string IDENT = 'changelog';
     public const string NAME = 'Change log';
     public const string GROUP = 'Site care';
@@ -70,10 +72,8 @@ final class ChangeLog extends Module
             \Kaleta\Core\Db::rethrowUnlessMissing($e);
             // before the migration
         }
-        $result = $this->app->session->get('undo_result');
-        $this->app->session->set('undo_result', null);
 
-        return $this->view('sessions', 'Claude sessions', ['sessions' => $sessions, 'result' => is_array($result) ? $result : null]);
+        return $this->view('sessions', 'Claude sessions', ['sessions' => $sessions, 'result' => $this->undoResult()]);
     }
 
     /** Undo one session (POST): rows changed since by someone else are left alone unless "force" is ticked, also in a second undo. */
@@ -82,37 +82,13 @@ final class ChangeLog extends Module
         if (!$this->request->isPost()) {
             return $this->back('', 'sessions');
         }
-        $names = JournalNames::ofSession($this->db, $this->request->postInt('id')); // before the undo: it changes and deletes the rows
         try {
-            $result = \Kaleta\Core\AgentJournal::undo($this->app, $this->request->postInt('id'), $this->request->postBool('force'));
+            $undone = $this->undoSession($this->request->postInt('id'), $this->request->postBool('force'));
         } catch (\InvalidArgumentException | \DomainException $e) {
             return $this->back($e->getMessage(), 'sessions', [], 'chyba');
         }
-        // 4.3.3: what stayed and what went back by name; a row someone changed since is named as it is now
-        $left = ['changed' => [], 'blocked' => []];
-        foreach ($result['conflicts'] as $c) {
-            $id = JournalNames::id($c['table'], $c['key']);
-            $changed = $c['reason'] === \Kaleta\Core\AgentJournal::CHANGED;
-            $left[$changed ? 'changed' : 'blocked'][] = ($changed ? JournalNames::current($this->db, $c['table'], $c['key']) : null) ?? $names[$id] ?? JournalNames::name($c['table'], $c['key'], []);
-            unset($names[$id]);
-        }
-        // a deleted file never comes back: it is told by its name instead of the journal's note about "a file"
-        $untracked = array_map(JournalNames::untracked(...), array_filter($result['untracked'], fn (string $note): bool => !str_starts_with($note, 'media: ' . \Kaleta\Core\AgentJournal::FILE_GONE)));
-        foreach ($result['gone'] as $key) {
-            $id = JournalNames::id('media', $key);
-            $untracked[] = t('%s – deleted from the disk for good', $names[$id] ?? JournalNames::name('media', $key, []));
-            unset($names[$id]);
-        }
-        $this->app->session->set('undo_result', array_map(fn (array $list): array => array_values(array_unique($list)), $left + ['untracked' => $untracked]));
-        $names = array_values(array_unique($names));
-        $names = array_values(array_diff($names, [t(JournalNames::OTHER)])) ?: $names; // the versions follow what is named
-        $shown = implode(', ', array_slice($names, 0, 8));
+        $this->app->session->set('undo_result', $undone['left']);
 
-        return $this->back(match (true) {
-            !$result['undone'] => '', // the list says what is in the way
-            $names === [] => 'The session is undone.',
-            count($names) > 8 => t('The session is undone. Taken back: %s and %d more.', $shown, count($names) - 8),
-            default => t('The session is undone. Taken back: %s.', $shown),
-        }, 'sessions');
+        return $this->back($undone['undone'] ? self::undoneMessage($undone['names']) : '', 'sessions'); // '' = the list says what is in the way
     }
 }
