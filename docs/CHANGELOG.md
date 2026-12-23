@@ -12,14 +12,14 @@ tools are the same.
 **Pages**
 
 - Publishing several pages at once from the tab Unpublished changes now really publishes their changes. The message names the pages
-  that went live and those that were left out.
+  that went live and those that were left out, and says when the changed look of the site is still a draft.
 - In the other tabs of Pages the action is called Show on the site. It only makes hidden pages visible and says when a page still has
   unpublished changes.
 
 **Dashboard**
 
-- Enquiries that were read but not answered in the last 30 days have their own row, which leads to a list of exactly these. Those you
-  answered from your own mail program can be marked as resolved there.
+- Read enquiries that wait for your answer have their own row, which leads to a list of exactly these: nobody has replied, the customer
+  has answered again, or your e-mail was not delivered. Those you answered from your own mail program can be marked as resolved there.
 - On a phone and in narrower windows Ask Claude is always the first block, and the quick buttons follow it.
 
 **Requests to Claude**
@@ -28,8 +28,8 @@ tools are the same.
   scheduled run picks requests up, the message says when.
 - A request that Claude finished is shown as Ready for review. It becomes Done when a person confirms it with one button, which also
   ends the reminder on the dashboard.
-- Undoing a Claude session keeps Claude's messages in the request. The request says who took the changes back and when, and waits until
-  you send it to Claude again.
+- Undoing a Claude session keeps Claude's messages in the request. A request that was finished says who took the changes back and
+  when, and waits until you send it to Claude again or close it.
 - The result of an undo names the pages and other content that went back, and says what stayed because somebody changed it later.
 
 ## 4.3.2 – refused forms keep what you typed (23 December 2026)
