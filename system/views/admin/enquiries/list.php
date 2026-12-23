@@ -69,10 +69,12 @@ $preview = function (string $data, array $shown) use ($yes): string {
 <thead><tr><th scope="col"><?= e(t('Date')) ?></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Form')) ?></th><th scope="col"><?= e(t('Content')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="stred"><?= e(t('Select')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($enquiries as $p): ?>
-<tr<?= (int) $p['stav'] === 2 ? ' class="nevydany"' : '' ?>>
-	<td><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= (int) $p['stav'] === 0 ? '<strong>' . e(format_date($p['datum'], true)) . '</strong>' : e(format_date($p['datum'], true)) ?></a></td>
-	<?php /* 3.32 (U27): who wrote it and what about – the form's topic stays in the next column */ $who = Kaleta\Core\RecordTitle::enquiryWho($p); $what = Kaleta\Core\RecordTitle::enquiryWhat($p); ?>
-	<td data-enquiry-name><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= $who !== '' ? '<bdi>' . mark_words($who, $search) . '</bdi>' : '<span class="napoveda">' . e(t('(no name)')) . '</span>' ?></a><?= $what !== '' ? '<br><small>' . bdi($what) . '</small>' : '' ?></td>
+<tr>
+	<td><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= e(format_date($p['datum'], true)) ?></a></td>
+	<?php /* 3.32 (U27): who wrote it and what about – the form's topic stays in the next column */ $who = Kaleta\Core\RecordTitle::enquiryWho($p); $what = Kaleta\Core\RecordTitle::enquiryWhat($p);
+	$name = $who !== '' ? '<bdi>' . mark_words($who, $search) . '</bdi>' : '<span class="napoveda">' . e(t('(no name)')) . '</span>';
+	$name = (int) $p['stav'] === 0 ? '<strong>' . $name . '</strong>' : $name; /* 4.3.1: a new enquiry stands out, a resolved one carries no warning stripe */ ?>
+	<td data-enquiry-name><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= $name ?></a><?= $what !== '' ? '<br><small>' . bdi($what) . '</small>' : '' ?></td>
 	<td><?= bdi($p['formular']) ?><?= ($p['tema'] ?? '') !== '' ? '<br><small>' . e(t('Topic')) . ': ' . (Kaleta\Front\Forms::isSafePage((string) $p['stranka']) ? '<a href="' . e($p['stranka']) . '" target="_blank" rel="noopener">' . bdi($p['tema']) . '</a>' : bdi($p['tema'])) . '</small>' : '' ?><?= $p['email'] !== '' ? '<br><small><bdi>' . mark_words((string) $p['email'], $search) . '</bdi></small>' : '' ?><?= $p['kategorie'] !== '' ? '<br><span class="stitek">' . e(t(Kaleta\Core\Triage::CATEGORIES[$p['kategorie']] ?? $p['kategorie'])) . '</span>' : '' ?><?= (int) $p['priorita'] === 3 ? ' <span class="stitek stitek-koncept">' . e(t('urgent')) . '</span>' : '' ?></td>
 	<?php $text = $preview((string) $p['data'], [$who, trim((string) $p['email'])]); /* 3.32: no empty link when the form carried no text (axe link-name) */ ?>
 	<td data-enquiry-text><?= $text !== '' ? '<a href="' . e($module->url('detail', ['id' => $p['idp']])) . '"><bdi>' . mark_snippet($text, $search) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>

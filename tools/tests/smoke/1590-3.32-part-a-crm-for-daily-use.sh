@@ -7,7 +7,7 @@ A332_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 A332_D=$(sq "INSERT INTO ka_deals (title, stage, created_at, updated_at) VALUES ('Brackets for the hall A332', 'new', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID();")
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"
 expect "3.32 names: the enquiry list has a Who column – the person and the first words of the message" \
-  "$(grep -c '<th scope="col">Kdo</th>' "$WORK/response")|$(grep -A1 'data-enquiry-name' "$WORK/response" | grep -c 'Olivia Hart A332</bdi></a><br><small><bdi>We need 40 custom brackets for…')" "1|1"
+  "$(grep -c '<th scope="col">Kdo</th>' "$WORK/response")|$(grep -A1 'data-enquiry-name' "$WORK/response" | grep -c 'Olivia Hart A332</bdi></strong></a><br><small><bdi>We need 40 custom brackets for…')" "1|1"
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=my_work"
 expect "3.32 names: My work names the enquiry by who and what, the form and number under it" \
   "$(grep -A1 "data-enquiry=\"$A332_E\"" "$WORK/response" | grep -c "Olivia Hart A332 – We need 40 custom brackets for…</bdi></a><br><span class=\"smltxt\"><bdi>Kontakt #$A332_E")" "1"
