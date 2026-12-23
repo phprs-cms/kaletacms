@@ -2,7 +2,7 @@
 /**
  * "Ask Claude" on the dashboard (3.1, Core\AskClaude): one box whose text becomes a request for Claude (Requests), with
  * attachments; example requests that fill the box (admin.js); whether a scheduled run picks requests up; the person's
- * latest requests. "Copy for the Claude app" copies the text with the site's address and opens Claude in a new tab.
+ * latest requests. For a text nobody wants to save as a request a link copies it with the site's address and opens Claude.
  *
  * 3.18: how a request written now reaches Claude (Core\ClaudeConnection, views/admin/claude_notice.php). 4.2: shown only with
  * a connection – a request that waits for one is written in Requests.
@@ -27,7 +27,7 @@ $requestsUrl = fn (string $action = '', array $params = []): string => $app->url
 		<div class="ask-claude-tlacitka">
 			<button class="tl" type="submit"><?= e(t('Send to Claude')) ?></button>
 			<label class="ask-claude-soubory"><span><?= e(t('Attach files')) ?></span> <input type="file" name="prilohy[]" multiple></label>
-			<a class="navigace" href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy for the Claude app')) ?></a>
+			<a class="navigace" href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy the text and open Claude, without saving')) ?></a>
 		</div>
 	</form>
 <?php if ($ask['examples'] !== []): ?>

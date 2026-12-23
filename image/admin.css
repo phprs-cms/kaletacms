@@ -1307,6 +1307,9 @@ body.login {
 .ask-claude-moje { margin: 0; padding: 0; list-style: none; }
 .ask-claude-moje li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--linka); }
 .ask-claude-moje li:first-child { border-top: 0; }
+/* 4.3.3: the button that opens Claude with a saved request, the sentence it copies and who else may do it */
+.otevrit-claude { display: grid; justify-items: start; gap: 8px; font-weight: 400; overflow-wrap: anywhere; }
+.hlaska-ok > .otevrit-claude, .hlaska-varovani > .otevrit-claude { margin-top: 10px; }
 /* 3.18: a new request that waits too long while nothing picks requests up (Requests list) */
 .vypis tr.ceka-dlouho > td { background: color-mix(in srgb, var(--chyba) 7%, var(--plocha)); }
 .vypis tr.ceka-dlouho > td:first-child { box-shadow: inset 3px 0 0 var(--chyba); }

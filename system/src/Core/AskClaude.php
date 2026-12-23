@@ -10,8 +10,8 @@ namespace Kaleta\Core;
  * person asking it). Example requests show what Claude can do; they depend on the sections the person may open.
  *
  * Deliberately not a chat: the site never runs Claude itself and holds no Anthropic key (decided on 3 October 2026). The
- * box is a front door to the requests inbox; "Copy for the Claude app" puts the text with the site's address on the
- * clipboard for people who want to work with Claude right away in the Claude app.
+ * box is a front door to the requests inbox; a saved request nobody picks up by itself leads to Claude (requestPrompt, 4.3.3),
+ * and "Copy the text and open Claude, without saving" is for people who want no request at all.
  */
 final class AskClaude
 {
@@ -96,6 +96,23 @@ final class AskClaude
 
         return t('On my Kaleta site %s (use its connector):', rtrim($siteUrl, '/')) . "\n\n" . '{text}' . "\n\n"
             . t('Work as drafts and send me the preview links – do not publish anything.') . $address;
+    }
+
+    /**
+     * 4.3.3: the sentence that asks Claude for one saved request – its number, its title and the site, so Claude uses the
+     * right connector. Null when the request is gone.
+     */
+    public static function requestPrompt(App $app, int $id): ?string
+    {
+        $title = $app->db()->value('SELECT title FROM {requests} WHERE id = ?', [$id]);
+
+        return $title === null ? null : t('On my Kaleta site %s (use its connector), do request #%d “%s” as drafts and answer it there – do not publish anything.', self::siteUrl($app), $id, (string) $title);
+    }
+
+    /** The address of the site as Claude's connector knows it, without a slash at the end. */
+    public static function siteUrl(App $app): string
+    {
+        return rtrim(rtrim($app->settings()->get('site_url') ?: $app->request->origin(), '/') . rtrim($app->url(''), '/'), '/');
     }
 
     /**

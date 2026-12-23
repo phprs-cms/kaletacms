@@ -870,7 +870,9 @@ account (on a phone as a dot; the words are there for screen readers), and it le
 Without a connection **Ask Claude** says so before you write: the button becomes **Save for later**, a saved request
 waits until someone connects Claude, and so do the page's "Ask Claude to translate it" and the blueprint request. When
 requests are picked up only when someone asks Claude, the box says so with the time of the last call; when a scheduled run
-does it, the box says when it runs next. The **Requests** list has the same line at the top and highlights a new request
+does it, the box says when it runs next. After sending, and in every request that is still new, **Open Claude with request
+#…** copies one sentence that names the request and the site and opens Claude, where you paste it (4.3.3); with a scheduled run the
+message says when it picks the request up instead. The **Requests** list has the same line at the top and highlights a new request
 that has waited over 48 hours while nothing picks it up. **Claude settings** open with the state, the last call, how
 requests are picked up, when the first connection ends and what to do next. **System status** warns when new requests wait
 and Claude is not connected or the scheduled run does not run, and when a connection ends within 14 days; `get_health`

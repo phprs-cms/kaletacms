@@ -825,7 +825,9 @@ telefonu jako tečku; slova jsou tam pro čtečky obrazovky) a vede do **Nastave
 Bez napojení to **Zeptejte se Clauda** řekne dřív, než začnete psát: tlačítko se změní na **Uložit na později**, uložený
 požadavek počká, dokud někdo Clauda nepřipojí, a stejně tak „Požádat Clauda o překlad“ u stránky a požadavek na šablonu
 oboru. Když se požadavky vyřizují, jen když se někdo zeptá Clauda, rámeček to řekne i s časem posledního volání; když je
-vyřizuje naplánovaný běh, řekne, kdy poběží příště. Výpis **Požadavky** má stejný řádek nahoře a zvýrazní nový požadavek,
+vyřizuje naplánovaný běh, řekne, kdy poběží příště. Po odeslání a u každého požadavku, který je ještě nový, zkopíruje **Otevřít
+Clauda s požadavkem č. …** jednu větu s požadavkem a webem a otevře Clauda, kam ji vložíte (4.3.3); s naplánovaným během místo toho
+zpráva řekne, kdy si požadavek vyzvedne. Výpis **Požadavky** má stejný řádek nahoře a zvýrazní nový požadavek,
 který čeká přes 48 hodin, zatímco ho nikdo nevyřizuje. **Nastavení Clauda** začínají stavem, posledním voláním, tím, jak
 se požadavky vyřizují, kdy končí první napojení a co dál. **Stav systému** upozorní, když nové požadavky čekají a Claude
 není připojený nebo naplánovaný běh neběží, a když napojení skončí do 14 dní; `get_health` to vrací jako

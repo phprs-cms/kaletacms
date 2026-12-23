@@ -87,12 +87,15 @@ final class Requests extends Module
         $claude = $this->claude();
         $waits = \Kaleta\Core\ClaudeConnection::blocked($claude);
         if ($fromDashboard) {
+            $next = $claude['pickup'] === 'automatic' ? (\Kaleta\Core\AskClaude::routine($this->db)['next_due'] ?? null) : null;
+
             return $this->toDashboard(match (true) {
                 !\Kaleta\Core\ClaudeConnection::reachable($claude) => t('Saved as request #%d – it waits until someone connects Claude to the site.', $id),
                 $claude['pickup'] === 'stalled' => t('Saved as request #%d – it waits: the scheduled run that picks up requests is not running.', $id),
                 $claude['pickup'] === 'manual' => t('Saved as request #%d. Claude picks it up the next time someone asks it in the Claude app; its notes appear in the request.', $id),
+                $next !== null => t('Sent to Claude as request #%d. The scheduled run picks it up (next: %s) and does it as drafts; its notes appear in the request.', $id, format_date($next, true)),
                 default => t('Sent to Claude as request #%d. Claude does it as drafts the next time it works on the site; its notes appear in the request.', $id),
-            }, $waits ? 'varovani' : 'ok');
+            }, $waits ? 'varovani' : 'ok', $this->leadsToClaude($claude) ? $id : 0);
         }
 
         return $this->back(match (true) {
@@ -113,9 +116,19 @@ final class Requests extends Module
         return \Kaleta\Core\ClaudeConnection::status($this->db, $this->app->settings(), true);
     }
 
-    private function toDashboard(string $message, string $type = 'ok'): Response
+    /**
+     * 4.3.3: does a new request need a person to open Claude – connected, but no scheduled run picks requests up?
+     *
+     * @param array{state: string, pickup: ?string} $claude
+     */
+    private function leadsToClaude(array $claude): bool
     {
-        $this->app->session->flash($type, $message);
+        return \Kaleta\Core\ClaudeConnection::reachable($claude) && $claude['pickup'] !== 'automatic';
+    }
+
+    private function toDashboard(string $message, string $type = 'ok', int $request = 0): Response
+    {
+        $this->app->session->flash($type, $message, $request);
 
         return Response::redirect($this->app->url('admin.php'));
     }
@@ -127,8 +140,11 @@ final class Requests extends Module
             return $this->error('The request does not exist.', 404);
         }
 
+        $claude = $this->claude();
+
         return $this->view('detail', t('Request #%d', (int) $request['id']), [
-            'r' => $request, 'claude' => $this->claude(), 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
+            'r' => $request, 'claude' => $claude, 'routine' => \Kaleta\Core\AskClaude::routine($this->db),
+            'prompt' => $request['status'] === 'new' && $this->leadsToClaude($claude) ? \Kaleta\Core\AskClaude::requestPrompt($this->app, (int) $request['id']) : null, 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
             'files' => Inbox::filesOut($request['files']),
             'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(),
         ]);

@@ -13,6 +13,8 @@
  * @var list<array{id: int, sender: string, sender_name: string, text: string, links: list<array{label: string, url: string}>, created_at: string}> $messages
  * @var bool $mine the signed-in user wrote it
  * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string} $claude whether requests reach Claude now (3.18)
+ * @var array{cadence: string, day: int, time: string, next_due: ?string}|null $routine the scheduled run that picks requests up
+ * @var string|null $prompt the sentence that asks Claude for this new request (4.3.3) – null when a scheduled run picks it up or nothing is connected
  */
 use Kaleta\Core\Requests;
 
@@ -20,8 +22,11 @@ $tag = fn (string $status): string => '<span class="stitek' . match ($status) { 
 $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All requests')) ?></a></p>
-<?php if ($r['status'] === 'new' && Kaleta\Core\ClaudeConnection::blocked($claude)): // 3.18: a new request nothing picks up says so ?>
-<?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude]) ?>
+<?php if ($r['status'] === 'new'): // 3.18, 4.3.3: a new request says who picks it up and when ?>
+<?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude, 'routine' => $routine]) ?>
+<?php if ($prompt !== null): ?>
+<p class="hlaska"><?= $app->view->render('admin/open_claude', ['id' => (int) $r['id'], 'prompt' => $prompt]) ?></p>
+<?php endif ?>
 <?php endif ?>
 <div class="formular">
 <dl class="poptavka">
