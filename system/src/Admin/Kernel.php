@@ -377,7 +377,7 @@ final class Kernel
                     : t('A new version %s is available – install it in Settings → Backups and updates.', (string) $newVersion['verze']));
             }
 
-            return $this->page('', $app->view->render('admin/dashboard', $this->desktop()));
+            return $this->page('Dashboard', $app->view->render('admin/dashboard', $this->desktop()));
         }
         $class = $this->modules()[$ident] ?? null;
         if ($class === null) {
@@ -526,26 +526,46 @@ final class Kernel
     {
         $data = ['app' => $this->app, 'modules' => $this->modules()];
         $db = $this->app->db();
-        $scope = ' AND smazano IS NULL' . $this->app->auth()->articleScope();      // for queries without an alias (news in the trash are not counted)
-        $aliasedScope = ' AND c.smazano IS NULL' . $this->app->auth()->articleScope('c.');  // for queries with the alias c
-
+        $scope = ' AND c.smazano IS NULL' . $this->app->auth()->articleScope('c.'); // news in the trash is not counted
+        $userId = $this->app->auth()->id();
         $modules = $this->modules();
         $admin = $this->app->auth()->isAdmin();
         $stats = Extensions::isEnabled($this->app->settings(), 'statistika') && isset($modules['stats']);
-        // traffic for 14 days (own measurement without cookies)
-        $traffic = $stats ? $db->all('SELECT den, navstevy, zobrazeni FROM {stat_dny} WHERE den > ? ORDER BY den', [\Kaleta\Core\Clock::day('-14 days')]) : [];
-        // what needs a person, in one list (4.2, Core\Attention orders and words it)
+        // visits of 14 days (own measurement without cookies)
+        $visits = $stats ? array_map(intval(...), $db->pairs('SELECT den, navstevy FROM {stat_dny} WHERE den > ?', [\Kaleta\Core\Clock::day('-14 days')])) : [];
+        $badge = function (string $ident) use ($modules): int { // the number the menu shows there; as in the menu, an error is no number
+            try {
+                return isset($modules[$ident]) ? $modules[$ident]::badge($this->app) : 0;
+            } catch (\Throwable $e) {
+                \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+
+                return 0;
+            }
+        };
+        // what waits for a person, in one list (4.2, 4.5.0: every count too – Core\Attention orders and words it)
         $facts = [
             // drafts and proposals that wait for a person (3.2) – only what this person may open
             'pending' => \Kaleta\Core\PendingReview::all($this->app, $modules),
             // only addresses that still end in 404 and nobody ignored (Core\NotFound cleans the rest up)
             'not_found' => isset($modules['redirects']) ? count(\Kaleta\Core\NotFound::pending($this->app)) : 0,
-            'visits' => $stats ? array_sum(array_map(intval(...), array_column($traffic, 'navstevy'))) : null,
+            'requests' => isset($modules['requests']) ? self::waitingRequests($db, $userId) : null,
+            'news_awaiting' => isset($modules['news']) ? Modules\News::countAwaitingPublication($this->app) : 0,
+            // 4.0.6: the booking requests the Bookings screen lists as waiting; the pre-orders of today; reports nobody has confirmed
+            'bookings' => $badge('bookings'),
+            'preorders' => $badge('preorders'),
+            'whistleblowing' => $badge('whistleblowing'),
+            // 3.24, N324-3: the rest of My work (Core\MyWork) – without what has rows of its own here: enquiries, booking requests,
+            // requests to Claude and drafts
+            'my_work' => isset($modules['my_work']) ? \Kaleta\Core\MyWork::count($this->app, $modules, $userId, ['assigned', 'unassigned', 'bookings', 'requests', 'drafts']) : 0,
         ];
         if (isset($modules['enquiries'])) {
             ['count' => $facts['enquiries'], 'oldest' => $facts['oldest']] = Modules\Enquiries::waiting($db, $this->app->settings()); // spam left out, as in the list (N315-10)
             // 4.3.3: read, but nobody has answered
             ['count' => $facts['unanswered'], 'oldest' => $facts['unanswered_oldest']] = Modules\Enquiries::waiting($db, $this->app->settings(), Modules\Enquiries::unansweredCondition());
+            $facts['assigned'] = Modules\Enquiries::assignedParts($db, $this->app->settings(), $userId); // 3.24: handed to me, or taken
+        }
+        if (isset($modules['news']) && !in_array('news_drafts', array_column($facts['pending'], 'kind'), true)) {
+            $facts['news_drafts'] = (int) $db->value('SELECT COUNT(*) FROM {novinky} c WHERE c.visible = 0' . $scope); // a news author's own
         }
         if ($admin) {
             $instructions = \Kaleta\Core\ClaudeInstructions::notice($this->app->settings());
@@ -568,7 +588,7 @@ final class Kernel
         // recently edited content: pages, news and collection items together; a page with a build opens in the builder (4.0.1)
         $edited = [];
         if (isset($modules['pages'])) {
-            $pages = $db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept, stavba IS NOT NULL OR stavba_koncept IS NOT NULL AS builder FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 6');
+            $pages = $db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept, stavba IS NOT NULL OR stavba_koncept IS NOT NULL AS builder FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 3');
             $untouched = \Kaleta\Core\UntouchedDrafts::pages($db, array_map(intval(...), array_column($pages, 'ids'))); // 4.3.2: only opened in the builder
             foreach ($pages as $r) {
                 $edited[] = ['druh' => t('Page'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['zmeneno'], 'url' => $this->app->url('admin.php?module=pages&action=' . ($r['builder'] ? 'builder' : 'edit') . '&id=' . (int) $r['ids']),
@@ -576,13 +596,13 @@ final class Kernel
             }
         }
         if (isset($modules['news'])) {
-            foreach ($db->all('SELECT c.idc, c.titulek, COALESCE(c.zmeneno, c.datum) AS kdy, c.visible, c.datum > ? AS plan FROM {novinky} c WHERE 1 = 1' . $aliasedScope . ' ORDER BY COALESCE(c.zmeneno, c.datum) DESC LIMIT 6', [\Kaleta\Core\Clock::now()]) as $r) {
+            foreach ($db->all('SELECT c.idc, c.titulek, COALESCE(c.zmeneno, c.datum) AS kdy, c.visible, c.datum > ? AS plan FROM {novinky} c WHERE 1 = 1' . $scope . ' ORDER BY COALESCE(c.zmeneno, c.datum) DESC LIMIT 3', [\Kaleta\Core\Clock::now()]) as $r) {
                 $edited[] = ['druh' => t('News item'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['kdy'], 'url' => $this->app->url('admin.php?module=news&action=edit&id=' . (int) $r['idc']),
                     'stav' => !$r['visible'] ? t('draft') : ($r['plan'] ? t('naplánovaná') : '')];
             }
         }
         if (isset($modules['collections'])) {
-            foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.zobrazit, k.nazev AS kolekce, COALESCE(p.zmeneno, p.datum) AS kdy FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY COALESCE(p.zmeneno, p.datum) DESC LIMIT 6') as $r) {
+            foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.zobrazit, k.nazev AS kolekce, COALESCE(p.zmeneno, p.datum) AS kdy FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY COALESCE(p.zmeneno, p.datum) DESC LIMIT 3') as $r) {
                 $edited[] = ['druh' => $r['kolekce'], 'titulek' => $r['nazev'], 'kdy' => (string) $r['kdy'], 'url' => $this->app->url('admin.php?module=collections&action=item&id=' . (int) $r['idk'] . '&item=' . (int) $r['idp']),
                     'stav' => !$r['zobrazit'] ? t('hidden') : ''];
             }
@@ -606,7 +626,6 @@ final class Kernel
         $ask = isset($modules['requests']) && $claude !== null && $connect === null && \Kaleta\Core\ClaudeConnection::reachable($claude) ? [
             'status' => $claude,
             'examples' => \Kaleta\Core\AskClaude::examples($modules),
-            'recent' => \Kaleta\Core\AskClaude::recent($db, $this->app->auth()->id()),
             'routine' => \Kaleta\Core\AskClaude::routine($db),
             'prompt' => \Kaleta\Core\AskClaude::prompt(\Kaleta\Core\AskClaude::siteUrl($this->app), \Kaleta\Core\Language::visitorAddress($this->app->settings())),
             'admin' => $this->app->auth()->isAdmin(),
@@ -618,27 +637,32 @@ final class Kernel
             'attention' => \Kaleta\Core\Attention::of($facts, time()),
             'firstSteps' => $this->firstSteps(),
             'officeSteps' => $this->officeSteps($modules), // 3.45 (CPO 6)
-            'traffic' => $traffic,
+            'visits' => \Kaleta\Front\Stats::lastWeek($visits, \Kaleta\Core\Clock::today(), $visits !== [] ? $db->value('SELECT MIN(den) FROM {stat_dny}') : null,
+                $visits !== [] ? \Kaleta\Front\Stats::confirmedSince($this->app->settings(), $db) : null),
             'newEnquiries' => $facts['enquiries'] ?? 0,
-            // 3.29.1: the first day of browser-confirmed counting when older numbers exist – the chart marks it (views/admin/dashboard.php)
-            'confirmedSince' => $stats ? \Kaleta\Front\Stats::confirmedSince($this->app->settings(), $db) : null,
-            // 4.2: only what waits for a person gets a tile – never a zero, and nothing the list above says already
-            'counts' => array_filter([
-                // 3.24: what waits for me (Core\MyWork) – administrators keep the Dashboard first, the tile leads them to My work
-                // – without the enquiries assigned to me, which the tile "Assigned to me" counts already, the new ones nobody
-                // handles, which the list above counts (never twice, N324-3), and (4.0.6) the booking requests, which have the tile below
-                'My work' => isset($modules['my_work']) && ($mine = \Kaleta\Core\MyWork::count($this->app, $modules, $this->app->auth()->id(), ['assigned', 'unassigned', 'bookings'])) > 0 ? [$mine, 'admin.php?module=my_work'] : null,
-                // 4.0.6: only when some wait – the number of the menu badge, and the list the Bookings screen itself links to
-                'Booking requests waiting' => isset($modules['bookings']) && ($requests = \Kaleta\Core\Booking::waitingCount($db)) > 0 ? [$requests, 'admin.php?module=bookings&status=pending&view=vse'] : null,
-                // drafts of news authors wait for an editor – the tile only when there are some
-                'News from authors awaiting publication' => isset($modules['news']) && ($pending = Modules\News::countAwaitingPublication($this->app)) > 0 ? [$pending, 'admin.php?module=news&status=ke_vydani'] : null,
-                // 3.24: the open enquiries someone handed to me (or I took) – the Mine tab of Enquiries lists them
-                'Assigned to me' => isset($modules['enquiries']) && ($assigned = Modules\Enquiries::countAssigned($db, $this->app->auth()->id())) > 0 ? [$assigned, 'admin.php?module=enquiries&status=moje'] : null,
-                'News drafts' => isset($modules['news']) && !in_array('news_drafts', array_column($facts['pending'], 'kind'), true) && ($drafts = (int) $db->value("SELECT COUNT(*) FROM {novinky} WHERE visible = 0{$scope}")) > 0 ? [$drafts, 'admin.php?module=news&status=koncepty'] : null,
-            ]),
-            'enquiries' => isset($modules['enquiries']) ? $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryVisibility::NOT_SPAM . ' AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])) . ' ORDER BY idp DESC LIMIT 5') /* 3.32 review: spam stays out, as in the enquiry list */ : [],
-            'edited' => array_slice($edited, 0, 8),
+            'enquiries' => isset($modules['enquiries']) ? $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav FROM {poptavky} WHERE ' . \Kaleta\Core\EnquiryVisibility::NOT_SPAM . ' AND ' . \Kaleta\Core\EnquiryVisibility::visible($db, $this->app->settings(), isset($modules[\Kaleta\Core\Applications::SECTION])) . ' ORDER BY idp DESC LIMIT 3') /* 3.32 review: spam stays out, as in the enquiry list */ : [],
+            'edited' => array_slice($edited, 0, 3),
         ];
+    }
+
+    /**
+     * The requests to Claude that wait for a person, with their state in words (4.5.0). An error is logged and leaves the
+     * dashboard with their number only (Core\PendingReview), never without the page.
+     *
+     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string}>|null
+     */
+    private static function waitingRequests(\Kaleta\Core\Db $db, int $userId): ?array
+    {
+        try {
+            $requests = \Kaleta\Core\Requests::waiting($db, $userId);
+            $words = RequestState::of($db, $requests);
+
+            return array_map(fn (array $r): array => $r + ['words' => $words[$r['id']]['words']], $requests);
+        } catch (\Throwable $e) {
+            \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
+
+            return null;
+        }
     }
 
     /**

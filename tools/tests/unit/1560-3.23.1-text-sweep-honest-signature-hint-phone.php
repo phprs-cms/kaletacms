@@ -145,14 +145,14 @@ check('[source-pin] 3.24 (B, N-U6): the draft label, and who records a draft: th
     ['Draft by Jana, 21:05', true, 1, 1, 0, 'draft edited', 'úprava konceptu']);
 $enquiries324 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Enquiries.php');
 $kernel324 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Kernel.php');
-check('[source-pin] 3.24 (B): Handled by e-mails the new person only when it changed; one rule for who can be chosen; the dashboard tile of open enquiries assigned to me', [
+check('[source-pin] 3.24 (B): Handled by e-mails the new person only when it changed; one rule for who can be chosen; the dashboard counts my open enquiries in its one list', [
     str_contains($enquiries324, "if (\$after !== null && \$after !== (\$before === null ? null : (int) \$before)) {"),
     str_contains($enquiries324, "Assignment::notify(\$this->app, 'enquiry', \$idp, \$after, \$this->app->auth()->id());"),
     str_contains($enquiries324, "return \\Kaleta\\Core\\Assignment::candidates(\$this->db, 'enquiry', \$assignee);"),
     str_contains($enquiries324, "WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM"),
-    str_contains($kernel324, "'Assigned to me' => isset(\$modules['enquiries']) && (\$assigned = Modules\\Enquiries::countAssigned(\$db, \$this->app->auth()->id())) > 0 ? [\$assigned, 'admin.php?module=enquiries&status=moje'] : null,"),
-    // N324-3: the My work tile leaves out the enquiries the tiles "Assigned to me" and "New enquiries" count (4.0.6: and the booking requests)
-    str_contains($kernel324, "MyWork::count(\$this->app, \$modules, \$this->app->auth()->id(), ['assigned', 'unassigned', 'bookings'])"),
+    str_contains($kernel324, "\$facts['assigned'] = Modules\\Enquiries::assignedParts(\$db, \$this->app->settings(), \$userId);"),
+    // N324-3: the row "Also in My work" leaves out what other rows count – the enquiries, the booking requests (4.0.6), the requests to Claude and the drafts (4.5.0)
+    str_contains($kernel324, "MyWork::count(\$this->app, \$modules, \$userId, ['assigned', 'unassigned', 'bookings', 'requests', 'drafts'])"),
 ], [true, true, true, true, true, true]);
 $pages324 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Pages.php');
 $collections324 = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Collections.php');
@@ -163,7 +163,7 @@ check('[source-pin] 3.24 (B): the responsible person is written only from a form
     preg_match('/kaleta-stranka[^\n]*owner/', $pages324), str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Core/SiteImport.php'), 'owner_id'),
     Kaleta\Admin\Modules\Pages::MINE, isset(Kaleta\Admin\Modules\Pages::STATUSES[Kaleta\Admin\Modules\Pages::MINE])], [1, 1, 3, true, true, 0, false, 'mine', false]);
 check('3.24 (B): the new admin texts are translated in every admin language', array_values(array_filter(array_map(fn (string $code): string => Kaleta\Core\Language::runWith($code, fn (): string =>
-    implode(',', array_filter(['Responsible person', '(former user)', 'Assigned to me', 'Draft by %s, %s', 'draft edited', 'Save the responsible person', 'Review by today: “%s”'], fn (string $k): bool => t($k) === $k)), 'admin-'),
+    implode(',', array_filter(['Responsible person', '(former user)', 'Other enquiries assigned to you', 'Draft by %s, %s', 'draft edited', 'Save the responsible person', 'Review by today: “%s”'], fn (string $k): bool => t($k) === $k)), 'admin-'),
     array_diff(array_keys(Kaleta\Core\Language::ADMIN_LANGUAGES), ['en'])))), []);
 // 3.24 (T1): the page cache stays while the team works – every admin section and every MCP write tool is classified as
 // changing the site (its POST or call clears the cache) or site-neutral (it keeps it); a new one without a class fails here

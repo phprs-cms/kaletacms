@@ -676,7 +676,6 @@ return [
     'Suggest three news topics from what people search for on Google.' => 'Schlage drei News-Themen vor, je nachdem, wonach Menschen bei Google suchen.',
     'Prepare a short report of this month for the owner.' => 'Bereite einen kurzen Bericht über diesen Monat für den Inhaber vor.',
     'Check the site before we hand it over to the client and list what is missing.' => 'Prüfe die Website vor der Übergabe an den Kunden und liste auf, was fehlt.',
-    'Your requests' => 'Deine Aufträge',
     'How to connect' => 'So verbindest du',
     'How to connect Claude, its instructions, its guardrails and every connection are in' => 'Wie du Claude verbindest, seine Anweisungen, Leitplanken und alle Anbindungen findest du unter',
     'Enquiries and events to Make, Zapier or your own system, signed.' => 'Anfragen und Ereignisse an Make, Zapier oder dein eigenes System, signiert.',
@@ -1628,8 +1627,8 @@ return [
     'Someone else has saved this quote in the meantime. Nothing was saved: what you typed is still in the form. Open the quote in a new window to see their version – saving this form now replaces it.' => 'Jemand anderes hat dieses Angebot inzwischen gespeichert. Es wurde nichts gespeichert: Deine Eingaben stehen noch im Formular. Öffne das Angebot in einem neuen Fenster, um die andere Fassung zu sehen – wenn du dieses Formular jetzt speicherst, ersetzt es sie.',
     'Someone else has changed this in the meantime – %s. Nothing was saved: what you typed is still in the form, and saving it again replaces theirs.' => 'Jemand anderes hat das inzwischen geändert – %s. Es wurde nichts gespeichert: Deine Eingaben stehen noch im Formular, und erneutes Speichern ersetzt die andere Änderung.',
     'If you cannot come, please contact us.' => 'Falls du nicht kommen kannst, kontaktiere uns bitte.',
-    'Needs your attention' => 'Braucht deine Aufmerksamkeit',
     'Untick it when you are open at different times.' => 'Haken entfernen, wenn du nur zu anderen Zeiten geöffnet hast.',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Eine andere Version dieses Angebots ist gültig: %1$s (%2$s). Es kann nur eine gültig sein – überarbeite stattdessen diese.',
     'This day is already over – check the year.' => 'Dieser Tag ist bereits vorbei – prüfe das Jahr.',
+    'Other enquiries assigned to you' => 'Weitere dir zugewiesene Anfragen',
 ];

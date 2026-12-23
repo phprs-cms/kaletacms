@@ -83,6 +83,21 @@ final class Enquiries extends Module
     }
 
     /**
+     * 4.5.0: the open enquiries this person handles, split as the Dashboard counts them – among the new ones, among those
+     * waiting for our answer, and the rest, which only the Mine tab shows.
+     *
+     * @return array{new: int, unanswered: int, other: int}
+     */
+    public static function assignedParts(\Kaleta\Core\Db $db, \Kaleta\Core\Settings $settings, int $userId): array
+    {
+        $total = self::countAssigned($db, $userId);
+        [$new, $unanswered] = $total === 0 ? [0, 0]
+            : array_map(fn (string $which): int => self::waiting($db, $settings, 'prirazeno = ' . $userId . ' AND ' . $which)['count'], ['stav = 0', self::unansweredCondition()]);
+
+        return ['new' => $new, 'unanswered' => $unanswered, 'other' => max(0, $total - $new - $unanswered)];
+    }
+
+    /**
      * 4.1.7: the number for a tel: link when the whole value of a form field reads as a phone number, '' otherwise. An enquiry
      * stores only labels and values, so dates, bank accounts and short numbers (a company number, a postcode) are told apart here.
      */

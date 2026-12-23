@@ -83,7 +83,6 @@ return [
     'datum' => 'dátum',
     'číslo' => 'szám',
     'naplánovaná' => 'ütemezett',
-    'Druh' => 'Típus',
     'dobrovolné' => 'nem kötelező',
     'Typ' => 'Típus',
     'hodin' => 'óra',
