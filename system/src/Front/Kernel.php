@@ -1212,7 +1212,7 @@ final class Kernel
         }
 
         // description and image for search engines and sharing: the item's first longer text and first image
-        $description = \Kaleta\Core\ItemDescription::derived($collection['pole'], $item['data'] ?? []);
+        $description = \Kaleta\Core\ItemDescription::derived($collection['pole'], $item['data'] ?? [], (string) ($collection['schema_org'] ?? ''));
         $image = '';
         foreach ($collection['pole'] as $field) {
             $h = (string) ($item['data'][$field['klic']] ?? '');

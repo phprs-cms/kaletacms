@@ -79,6 +79,9 @@ final class Seo
         };
     }
 
+    /** The search page and nothing else (4.3.1): a rule is a prefix, so a bare "/search" closed /search-engine-optimisation too. */
+    private const array SEARCH_RULES = ['Disallow: /hledani$', 'Disallow: /hledani?', 'Disallow: /hledani/', 'Disallow: /search$', 'Disallow: /search?', 'Disallow: /search/'];
+
     public function robotsTxt(): string
     {
         $s = $this->app->settings();
@@ -88,7 +91,7 @@ final class Seo
         if (!$s->bool('indexing')) {
             return "# Indexing of the site is switched off in Settings.\nUser-agent: *\nDisallow: /\n";
         }
-        $rows = ['User-agent: *', 'Disallow: /admin.php', 'Disallow: /hledani', 'Disallow: /search', 'Disallow: /*?preview=', ...array_map(fn (string $old): string => 'Disallow: /*?' . $old . '=', \Kaleta\Core\Request::LEGACY_QUERY['preview']), 'Disallow: /quote/', '']; // the old name still opens a preview
+        $rows = ['User-agent: *', 'Disallow: /admin.php', ...self::SEARCH_RULES, 'Disallow: /*?preview=', ...array_map(fn (string $old): string => 'Disallow: /*?' . $old . '=', \Kaleta\Core\Request::LEGACY_QUERY['preview']), 'Disallow: /quote/', '']; // the old name still opens a preview
         $blocked = self::blockedAiBots($s->get('ai_crawlers'));
         if ($blocked !== []) {
             array_push($rows, ...array_map(fn (string $bot): string => 'User-agent: ' . $bot, $blocked), ...['Disallow: /', '']);
@@ -607,6 +610,23 @@ final class Seo
     }
 
     /**
+     * The breadcrumbs for search engines. Every level but the last needs an address, so a level without one (a collection whose
+     * list page is hidden or has another name) is left out here (4.3.1); the visible breadcrumbs keep it. null = fewer than two levels.
+     *
+     * @param array<int, array{0: string, 1: string}> $levels name, address on the site ('' = none)
+     * @return array<string, mixed>|null
+     */
+    public static function breadcrumbList(array $levels, string $origin): ?array
+    {
+        $last = array_key_last($levels);
+        $levels = array_values(array_filter($levels, fn (array $level, int $i): bool => $level[1] !== '' || $i === $last, ARRAY_FILTER_USE_BOTH));
+
+        return count($levels) < 2 ? null : ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(fn (array $d, int $i): array => array_filter([
+            '@type' => 'ListItem', 'position' => $i + 1, 'name' => $d[0], 'item' => $d[1] !== '' ? $origin . $d[1] : null,
+        ]), $levels, array_keys($levels))];
+    }
+
+    /**
      * @param array<string, mixed> $meta
      * @param array<string, mixed>|null $newsItem
      * @return array<string, mixed>
@@ -647,10 +667,9 @@ final class Seo
                     'description' => (string) $meta['kategorie_kolekce']['popis'], 'image' => (string) ($meta['obrazek'] ?? ''), 'inLanguage' => \Kaleta\Core\Language::tag(\Kaleta\Core\Language::code()),
                     'isPartOf' => ['@id' => $this->siteSettings . '#web']], fn (mixed $v): bool => $v !== '');
             }
-            if (count($meta['drobecky'] ?? []) > 1) {
-                $chart[] = ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(fn (array $d, int $i): array => array_filter([
-                    '@type' => 'ListItem', 'position' => $i + 1, 'name' => $d[0], 'item' => $d[1] !== '' ? $this->app->request->origin() . $d[1] : null,
-                ]), $meta['drobecky'], array_keys($meta['drobecky']))];
+            $breadcrumbs = self::breadcrumbList($meta['drobecky'] ?? [], $this->app->request->origin());
+            if ($breadcrumbs !== null) {
+                $chart[] = $breadcrumbs;
             }
 
             return ['@context' => 'https://schema.org', '@graph' => $chart];

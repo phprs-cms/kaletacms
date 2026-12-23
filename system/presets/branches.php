@@ -40,7 +40,7 @@ return [
         if ($has('photo')) {
             $children[] = $n('obrazek', ['src' => '{{photo}}', 'alt' => '{{nazev}}']);
         }
-        $children[] = $n('text', ['html' => $line('address', '{{address}}') . $line('phone', '{{phone}}') . $line('email', '{{email}}')
+        $children[] = $n('text', ['html' => $line('address', '{{address}}') . $line('phone', '<a href="tel:{{phone}}">{{phone}}</a>') . $line('email', '<a href="mailto:{{email}}">{{email}}</a>')
             . ($has('hours') ? '<p><strong>' . e($labels['hours']) . '</strong></p><p>{{hours}}</p>' : '') . ($has('note') ? '<p>{{note}}</p>' : '')]);
         if ($has('address')) {
             $children[] = $n('mapa', ['adresa' => '{{address}}']); // the Map element loads only after a click
