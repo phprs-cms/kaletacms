@@ -5,4 +5,4 @@
  * @var string $state a key of Core\Requests::STATES
  */
 ?>
-<span class="stitek<?= match ($state) { 'done' => ' stitek-vydano', 'new', 'review' => ' stitek-koncept', 'declined' => ' stitek-chyba', default => '' } ?>" data-request-state="<?= e($state) ?>"><?= e(t(Kaleta\Core\Requests::STATES[$state] ?? $state)) ?></span>
+<span class="stitek<?= match ($state) { 'done' => ' stitek-vydano', 'new', 'review' => ' stitek-koncept', 'declined', 'undone' => ' stitek-chyba', default => '' } ?>" data-request-state="<?= e($state) ?>"><?= e(t(Kaleta\Core\Requests::STATES[$state] ?? $state)) ?></span>

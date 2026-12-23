@@ -1361,8 +1361,10 @@ or an item's history. Claude reads the log with `list_changes`.
 
 **Undoing a Claude session.** Changes one Claude connection makes in a row form a **session** (Change log → Claude
 sessions). **Undo** puts back everything the session changed – pages, builds and drafts, news, collection items, menus,
-settings, the look – as it was before. Rows a person or another session changed afterwards are left as they are and listed;
-undo again with *Also overwrite later changes* to put them back too. Sessions are kept for a limited number of days, shown
+settings, the look – as it was before, and says by name what it took back. What a person or another session changed afterwards is left as it is and listed;
+a request the session answered keeps its conversation, says who took the changes back and shows **Changes taken back** – no scheduled run
+picks it up until a person chooses **Send to Claude again** (4.3.3). Undo again with
+*Also overwrite later changes* to take the listed rest back too. Sessions are kept for a limited number of days, shown
 on the screen.
 
 ## 22. Claude's notebook, scheduled runs, blueprints and connections

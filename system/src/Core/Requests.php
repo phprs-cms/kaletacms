@@ -22,6 +22,9 @@ namespace Kaleta\Core;
  *  - "Done" has two halves (4.3.3): Claude marks a request done when its drafts are ready – the administration shows that as
  *    "Ready for review" – and only a person's confirmation makes it "Done". The status stored, and the one over MCP, is done in
  *    both; who finished it is a mark, a row of request_messages without a text (MARKS) that never shows in the conversation.
+ *  - A request survives the undo of the Claude session that answered it (4.3.3, sessionUndone()): its conversation stays with a
+ *    message about the undo, and it waits as "Changes taken back" (stored as declined, so no run picks it up) until a person
+ *    sends it again.
  *  - Not in the site export: a request is work for the team, not content of the site.
  */
 final class Requests
@@ -29,11 +32,14 @@ final class Requests
     /** Status => label (admin texts, translated with t()). */
     public const array STATUSES = ['new' => 'New', 'in_progress' => 'In progress', 'done' => 'Done', 'declined' => 'Declined'];
 
-    /** What the administration shows (4.3.3, stateSql()): the statuses, with "done" split by whether a person confirmed it. */
-    public const array STATES = ['new' => 'New', 'in_progress' => 'In progress', 'review' => 'Ready for review', 'done' => 'Done', 'declined' => 'Declined'];
+    /** What the administration shows (4.3.3, stateSql()): the statuses, with "done" split by whether a person confirmed it and "declined" by whether the changes were taken back. */
+    public const array STATES = ['new' => 'New', 'in_progress' => 'In progress', 'review' => 'Ready for review', 'done' => 'Done', 'declined' => 'Declined', 'undone' => 'Changes taken back'];
 
     /** The marks in request_messages.sender: Claude finished the request, a person confirmed or closed it. */
     private const array MARKS = ['finished', 'reviewed'];
+
+    /** Senders of messages that decide the state too: the session was undone, a person sent the request again. */
+    private const array TURNS = ['undo', 'again'];
 
     /** From a status => the statuses it may move to. A done or declined request is reopened into "in progress". */
     public const array TRANSITIONS = ['new' => ['in_progress', 'done', 'declined'], 'in_progress' => ['done', 'declined'], 'done' => ['in_progress'], 'declined' => ['in_progress']];
@@ -140,12 +146,15 @@ final class Requests
      * The state of a request {requests} r in SQL (4.3.3) – a key of STATES. The last mark decides: Claude's "finished" waits for
      * a review, a person's "reviewed" is done. A request finished before 4.3.3 has no mark: within PendingReview::REQUEST_DAYS it
      * waits when Claude's note was written together with the status (a person closed it later than that), older ones are done.
+     * A declined one whose last mark or turn is the undo of its session had its changes taken back.
      */
     public static function stateSql(): string
     {
-        return "(CASE WHEN r.status = 'done' AND COALESCE((SELECT m.sender = 'finished' FROM {request_messages} m WHERE m.request_id = r.id AND m.sender IN ('" . implode("', '", self::MARKS) . "') ORDER BY m.id DESC LIMIT 1),"
+        $last = "(SELECT m.sender = '%s' FROM {request_messages} m WHERE m.request_id = r.id AND m.sender IN ('" . implode("', '", [...self::MARKS, ...self::TURNS]) . "') ORDER BY m.id DESC LIMIT 1)";
+
+        return "(CASE WHEN r.status = 'done' AND COALESCE(" . sprintf($last, 'finished') . ','
             . " r.done_at >= '" . Clock::at('-' . PendingReview::REQUEST_DAYS . ' days') . "' AND EXISTS (SELECT 1 FROM {request_messages} m WHERE m.request_id = r.id AND m.sender = 'claude' AND m.created_at BETWEEN r.done_at - INTERVAL 10 SECOND AND r.done_at))"
-            . " THEN 'review' ELSE r.status END)";
+            . " THEN 'review' WHEN r.status = 'declined' AND " . sprintf($last, 'undo') . " THEN 'undone' ELSE r.status END)";
     }
 
     /**
@@ -446,6 +455,45 @@ final class Requests
         $row = $db->one('SELECT sender, sender_name, created_at FROM {request_messages} WHERE request_id = ? AND sender IN (\'' . implode("', '", self::MARKS) . '\') ORDER BY id DESC LIMIT 1', [$id]);
 
         return $row !== null && $row['sender'] === 'reviewed' ? ['name' => (string) $row['sender_name'], 'at' => (string) $row['created_at']] : null;
+    }
+
+    /**
+     * The Claude session that answered these requests was undone (4.3.3, Core\AgentJournal): each gets a message that says so –
+     * when and by whom are the message's own – and one still as the session left it waits as "Changes taken back", out of
+     * Claude's open requests. A request a person moved on since (reopened, sent again) keeps its status.
+     *
+     * @param array<int, array{status: string, done_at: ?string}|null> $requests id => the row as the session left it (null: only a note was written)
+     */
+    public static function sessionUndone(App $app, array $requests, string $name, bool $someLeft): void
+    {
+        $db = $app->db();
+        foreach ($requests as $id => $after) {
+            $now = $db->one('SELECT status, done_at FROM {requests} WHERE id = ?', [$id]);
+            if ($now === null) {
+                continue;
+            }
+            $untouched = $after === null ? in_array($now['status'], ['new', 'in_progress'], true)
+                : $now['status'] === $after['status'] && (string) $now['done_at'] === (string) $after['done_at'];
+            $db->insert('request_messages', ['request_id' => $id, 'sender' => $untouched ? 'undo' : 'person', 'sender_name' => mb_substr($name, 0, 190), 'links' => null, 'created_at' => Clock::now(),
+                'text' => t('The changes Claude made in the session that answered this request were taken back.') . ($someLeft ? ' ' . t('Some of them stayed, because somebody changed them later.') : '')]);
+            $db->update('requests', ['updated_at' => Clock::now()] + ($untouched ? ['status' => 'declined', 'done_at' => Clock::now()] : []), ['id' => $id]);
+        }
+    }
+
+    /**
+     * A person sends a request whose changes were taken back to Claude again (4.3.3): new, with its whole conversation.
+     *
+     * @param array<string, mixed> $request from get()
+     */
+    public static function sendAgain(App $app, array $request, string $name): bool
+    {
+        if (($request['state'] ?? '') !== 'undone') {
+            return false;
+        }
+        $app->db()->insert('request_messages', ['request_id' => $request['id'], 'sender' => 'again', 'sender_name' => mb_substr($name, 0, 190), 'text' => t('Sent to Claude again.'), 'links' => null, 'created_at' => Clock::now()]);
+        $app->db()->update('requests', ['status' => 'new', 'done_at' => null, 'updated_at' => Clock::now()], ['id' => $request['id']]);
+
+        return true;
     }
 
     private static function mark(Db $db, int $id, string $mark, string $name): void

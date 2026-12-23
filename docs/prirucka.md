@@ -1295,8 +1295,10 @@ nebo Claude), podle sekce a podle slova v detailu; každá změna od Clauda nese
 
 **Vrácení relace Clauda.** Změny, které jedno napojení Clauda udělá za sebou, tvoří **relaci** (Protokol změn → Relace
 Clauda). **Vrátit** vrátí všechno, co relace změnila – stránky, stavby a koncepty, novinky, položky kolekcí, menu,
-nastavení, vzhled – do stavu před ní. Řádky, které potom změnil člověk nebo jiná relace, zůstanou, jak jsou, a vypíšou se;
-vrácení s volbou *Přepsat i pozdější změny* vrátí i je. Relace se drží omezený počet dní, který obrazovka uvádí.
+nastavení, vzhled – do stavu před ní a jménem vypíše, co vrátilo. Co potom změnil člověk nebo jiná relace, zůstane, jak je, a vypíše se;
+vrácení s volbou *Přepsat i pozdější změny* vrátí i to. Požadavku, který relace vyřizovala, zůstane celá konverzace, přibude v ní, kdo
+změny vrátil, a má stav **Změny vráceny** – naplánovaný běh si ho nevezme, dokud ho člověk nepošle tlačítkem **Poslat Claudovi znovu**
+(4.3.3). Relace se drží omezený počet dní, který obrazovka uvádí.
 
 ## 22. Zápisník Clauda, naplánované běhy, oborové plány a integrace
 

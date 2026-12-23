@@ -367,7 +367,8 @@ final class MonthlyReport
      */
     private static function requests(Db $db, string $from, string $to): array
     {
-        $done = "FROM {requests} WHERE status IN ('done', 'declined') AND done_at >= ? AND done_at < ?";
+        // 4.3.3: a request whose changes were taken back was not handled – it waits for a person
+        $done = "FROM {requests} r WHERE r.status IN ('done', 'declined') AND r.done_at >= ? AND r.done_at < ? AND " . Requests::stateSql() . " <> 'undone'";
         $open = "FROM {requests} WHERE status IN ('new', 'in_progress') AND created_at < ?";
         $row = static fn (array $r): array => ['title' => (string) $r['title'], 'status' => (string) $r['status'], 'created' => self::iso($r['created_at']), 'done' => self::iso($r['done_at'] ?? null) ?? ''];
 

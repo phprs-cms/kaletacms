@@ -35,6 +35,13 @@ $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Mark as reviewed')) ?></button></p>
 </form>
 <?php endif ?>
+<?php if ($r['state'] === 'undone'): // 4.3.3: the session that answered it was undone ?>
+<form class="hlaska hlaska-akce" method="post" action="<?= e($module->url('again')) ?>">
+	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+	<p><?= e(t('The changes made for this request were taken back. Claude does not pick it up again by itself – first add a reply below saying what should be different, then send it again.')) ?></p>
+	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Send to Claude again')) ?></button></p>
+</form>
+<?php endif ?>
 <div class="formular">
 <dl class="poptavka">
 	<dt><?= e(t('Request')) ?></dt><dd><strong><?= e((string) $r['title']) ?></strong></dd>
@@ -69,7 +76,7 @@ $moves = Requests::TRANSITIONS[$r['status']] ?? [];
 		<span class="napoveda"><?= e(t('Claude reads the reply with the request the next time it works on the site.')) ?></span></div></div>
 	<p class="tlacitka"><button class="tl" type="submit"><?= e(t('Add the reply')) ?></button></p>
 </form>
-<?php if ($moves !== []): ?>
+<?php if ($moves !== [] && $r['state'] !== 'undone'): ?>
 <form class="vradku" method="post" action="<?= e($module->url('status')) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
 	<label for="req-status"><?= e(t('Status')) ?></label> <select id="req-status" name="status" required>

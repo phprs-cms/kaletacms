@@ -212,6 +212,20 @@ final class Requests extends Module
             : $this->back('This request does not wait for a review.', 'detail', ['id' => $id], 'info');
     }
 
+    /** 4.3.3: a person sends a request whose changes were taken back to Claude again. */
+    protected function actionAgain(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+
+        return Inbox::sendAgain($this->app, $request, $this->person())
+            ? $this->back('The request is new again.', 'detail', ['id' => $id])
+            : $this->back('This status change is not possible.', 'detail', ['id' => $id], 'chyba');
+    }
+
     /** The name of the signed-in person as the conversation shows it. */
     private function person(): string
     {

@@ -6,21 +6,20 @@
  * @var Kaleta\Admin\Modules\ChangeLog $module
  * @var string $csrf
  * @var list<array<string, mixed>> $sessions
- * @var array<string, mixed>|null $result the last undo: restored, removed, conflicts, untracked
+ * @var array{changed: list<string>, blocked: list<string>, untracked: list<string>}|null $result the last undo: names of what stayed – changed (by a person since), blocked, untracked
  */
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('Change log')) ?></a></p>
 <p><?= e(t('Changes one Claude connection makes in a row (with less than %d minutes between them) form a session. Undo puts back everything the session changed – pages, builds and drafts, news, collection items, menus, settings, the look – as it was before. Sessions are kept %d days.', Kaleta\Core\AgentJournal::SESSION_GAP, Kaleta\Core\AgentJournal::JOURNAL_DAYS)) ?></p>
-<?php if ($result !== null && ($result['conflicts'] !== [] || $result['untracked'] !== [])): ?>
+<?php if ($result !== null && array_filter($result) !== []): // 4.3.3: names of the content, never tables and keys
+$list = fn (array $names): string => '<ul><li>' . implode('</li><li>', array_map(e(...), array_slice($names, 0, 20))) . '</li>' . (count($names) > 20 ? '<li>' . e(t('and %d more', count($names) - 20)) . '</li>' : '') . '</ul>'; ?>
 <div class="hlaska chyba" role="alert">
-<?php $later = array_values(array_filter($result['conflicts'], fn (array $c): bool => ($c['reason'] ?? '') === Kaleta\Core\AgentJournal::CHANGED));
-$blocked = array_values(array_filter($result['conflicts'], fn (array $c): bool => ($c['reason'] ?? '') !== Kaleta\Core\AgentJournal::CHANGED)); // 4.1.5: the database refused them ?>
-<?php if ($later !== []): ?><p data-undo="changed"><?= e(t('%d rows were changed after the session (by a person or another session) and were left as they are. Undo again with “Also overwrite later changes” to put them back too.', count($later))) ?></p>
-<ul><?php foreach (array_slice($later, 0, 20) as $c): ?><li><code><?= e($c['table']) ?> <?= e((string) json_encode($c['key'], JSON_UNESCAPED_UNICODE)) ?></code></li><?php endforeach ?></ul><?php endif ?>
-<?php if ($blocked !== []): ?><p data-undo="blocked"><?= e(t('%d rows could not be put back, because something newer uses their address or other content depends on them. They stay as they are – check them by hand:', count($blocked))) ?></p>
-<ul><?php foreach (array_slice($blocked, 0, 20) as $c): ?><li><code><?= e($c['table']) ?> <?= e((string) json_encode($c['key'], JSON_UNESCAPED_UNICODE)) ?></code></li><?php endforeach ?></ul><?php endif ?>
-<?php if ($result['untracked'] !== []): ?><p><?= e(t('These changes could not be followed row by row and stay as they are – check them by hand:')) ?></p>
-<ul><?php foreach ($result['untracked'] as $u): ?><li><?= e($u) ?></li><?php endforeach ?></ul><?php endif ?>
+<?php if ($result['changed'] !== []): ?><p data-undo="changed"><?= e(t('Left as they are, because a person or another session changed them later. Undo again with “Also overwrite later changes” to put them back too:')) ?></p>
+<?= $list($result['changed']) ?><?php endif ?>
+<?php if ($result['blocked'] !== []): ?><p data-undo="blocked"><?= e(t('Could not be put back, because something newer uses their address or other content depends on them. They stay as they are – check them by hand:')) ?></p>
+<?= $list($result['blocked']) ?><?php endif ?>
+<?php if ($result['untracked'] !== []): ?><p data-undo="untracked"><?= e(t('Not taken back – check them by hand:')) ?></p>
+<?= $list($result['untracked']) ?><?php endif ?>
 </div>
 <?php endif ?>
 <?php if ($sessions === []): // 3.50.1 (UX-l3) ?>

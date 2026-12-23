@@ -20,6 +20,9 @@ namespace Kaleta\Core;
  *  - Only content tables are journaled (TABLES); logs, statistics, queues and security tables are not part of a session.
  *    Files uploaded to Media stay on disk; their Media rows go. A file deleted from the disk does not come back, nor does its row.
  *
+ *  - The requests staff write to Claude are journaled only so that the session knows which ones it answered (4.3.3, CONVERSATION):
+ *    undo never takes back what Claude wrote there – the request gets a message about the undo (Requests::sessionUndone).
+ *
  * The journal is kept JOURNAL_DAYS days.
  */
 final class AgentJournal
@@ -46,6 +49,9 @@ final class AgentJournal
         'price_lists', 'prices', 'quotes', 'quote_lines', 'quote_counters', 'quote_line_sets', // 3.38: internal prices are business secrets, quotes name customers – never journaled; 3.40: saved line sets hold prices
         'internal_folders', 'internal_files', 'internal_file_versions', // 3.42: internal files are company documents – never journaled (the bytes on disk could not be undone anyway)
         'internal_file_links']; // 3.49 B: links of files to records – live changes, never journaled (undo_agent_session does not take them back)
+
+    /** 4.3.3: journaled, but never undone nor counted as changes – the conversation about the work, not the work (also in sessions recorded before). */
+    private const array CONVERSATION = ['requests', 'request_messages'];
 
     /** Settings keys that are the site's own bookkeeping (timestamps of background work, versions) – never undone. */
     private const string BOOKKEEPING = '/^(db_version|data_migrations|notification_check)$|_(check|time|checked|seen|ts|at)$/';
@@ -98,7 +104,10 @@ final class AgentJournal
      * How many rows the undo of session s left as they are (4.1.7). An undo sets call_no to 0 for what it is done with, so the
      * rest can be taken later; a session undone by an older version has no such entry and stays closed.
      */
-    private const string LEFT = '(SELECT IF(SUM(j.call_no = 0) > 0, COUNT(DISTINCT IF(j.call_no > 0, CONCAT(j.tbl, j.row_key), NULL)), 0) FROM {agent_journal} j WHERE j.session_id = s.id)';
+    private const string LEFT = '(SELECT IF(SUM(j.call_no = 0) > 0, COUNT(DISTINCT IF(j.call_no > 0, CONCAT(j.tbl, j.row_key), NULL)), 0) FROM {agent_journal} j WHERE j.session_id = s.id AND ' . self::SITE_ROWS . ')';
+
+    /** The journal rows j that undo takes back – all but CONVERSATION. */
+    private const string SITE_ROWS = "j.tbl NOT IN ('requests', 'request_messages')";
 
     /** @var array<string, list<string>> primary key columns by table */
     private static array $keys = [];
@@ -278,7 +287,7 @@ final class AgentJournal
     /** @return list<array<string, mixed>> the newest sessions with their counts */
     public static function sessions(Db $db, int $limit = 50): array
     {
-        return $db->all('SELECT s.*, (SELECT COUNT(*) FROM {agent_journal} j WHERE j.session_id = s.id AND j.untracked IS NULL) AS rows_changed,
+        return $db->all('SELECT s.*, (SELECT COUNT(*) FROM {agent_journal} j WHERE j.session_id = s.id AND j.untracked IS NULL AND ' . self::SITE_ROWS . ') AS rows_changed,
             (SELECT COUNT(*) FROM {agent_journal} j WHERE j.session_id = s.id AND j.untracked IS NOT NULL) AS rows_untracked,
             IF(s.undone_at IS NULL, 0, ' . self::LEFT . ') AS rows_left,
             (SELECT GROUP_CONCAT(DISTINCT j.tool ORDER BY j.tool SEPARATOR \', \') FROM {agent_journal} j WHERE j.session_id = s.id) AS tools
@@ -300,6 +309,19 @@ final class AgentJournal
             throw new \DomainException('This session was already undone.');
         }
         $entries = $db->all('SELECT * FROM {agent_journal} WHERE session_id = ?' . ($session['undone_at'] !== null ? ' AND call_no > 0' : '') . ' ORDER BY id', [$sessionId]);
+        // 4.3.3: the requests the session answered stay with their conversation; [id => the row as the session left it]
+        $requests = [];
+        foreach ($entries as $i => $e) {
+            if (!in_array($e['tbl'], self::CONVERSATION, true)) {
+                continue;
+            }
+            $after = (array) json_decode((string) ($e['after_row'] ?? $e['before_row']), true);
+            $id = (int) ($after[$e['tbl'] === 'requests' ? 'id' : 'request_id'] ?? 0);
+            if ($id > 0 && $e['untracked'] === null) {
+                $requests[$id] = $e['tbl'] === 'requests' ? ['status' => (string) ($after['status'] ?? ''), 'done_at' => $after['done_at'] ?? null] : ($requests[$id] ?? null);
+            }
+            unset($entries[$i]);
+        }
         $untracked = array_values(array_unique(array_map(fn (array $e): string => $e['tbl'] . ': ' . $e['untracked'] . ' (' . $e['tool'] . ')',
             array_filter($entries, fn (array $e): bool => $e['untracked'] !== null))));
         // per row: the state before the session (the first entry) and after it (the last one), in the order they were first touched
@@ -427,7 +449,11 @@ final class AgentJournal
             $db->run('UPDATE {agent_journal} SET call_no = 0 WHERE id IN (' . implode(',', array_map(intval(...), $ids)) . ')');
         }
         $user = $app->auth()->user();
-        $db->update('agent_sessions', ['undone_at' => Clock::now(), 'undone_by' => mb_substr((string) ($user['jmeno'] ?? '') ?: (string) ($user['user'] ?? ''), 0, 100)], ['id' => $sessionId]);
+        $name = (string) ($user['jmeno'] ?? '') ?: (string) ($user['user'] ?? '');
+        if ($session['undone_at'] === null) { // the second undo takes the rest of the same changes – the message is there already
+            Requests::sessionUndone($app, $requests, $name, $left !== []);
+        }
+        $db->update('agent_sessions', ['undone_at' => Clock::now(), 'undone_by' => mb_substr($name, 0, 100)], ['id' => $sessionId]);
         $result['undone'] = true;
         \Kaleta\Core\PageCache::clear();
         \Kaleta\Core\ChangeLog::write($app, 'changelog', 'undo_session', '#' . $sessionId . ' ' . $session['connection'] . ': ' . $result['restored'] . '/' . $result['removed'] . '/' . count($result['conflicts']));
