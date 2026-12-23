@@ -2,9 +2,10 @@ echo "== 4.5.0: the dashboard in one column – one list of everything that wait
 S7620_FEATURES=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'extensions'"); S7620_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 features novinky,poptavky,statistika,presmerovani,claude
 # what other sections left is put aside (back at the end); the section has its own requests, enquiries, drafts and visits
-sq "DROP TABLE IF EXISTS ka_s7620_r, ka_s7620_e, ka_s7620_v, ka_s7620_s, ka_s7620_n;
+sq "DROP TABLE IF EXISTS ka_s7620_r, ka_s7620_e, ka_s7620_v, ka_s7620_s, ka_s7620_m, ka_s7620_n;
   CREATE TABLE ka_s7620_r AS SELECT id, status, author_id FROM ka_requests; UPDATE ka_requests SET status = 'declined', author_id = 0;
   CREATE TABLE ka_s7620_e AS SELECT idp, stav, prirazeno FROM ka_poptavky; UPDATE ka_poptavky SET stav = 2, prirazeno = NULL;
+  CREATE TABLE ka_s7620_m AS SELECT ido, staged_at FROM ka_media WHERE staged_at IS NOT NULL; UPDATE ka_media SET staged_at = NULL;
   CREATE TABLE ka_s7620_n AS SELECT idc, smazano FROM ka_novinky; UPDATE ka_novinky SET smazano = '$(site_time)' WHERE visible = 0;
   CREATE TABLE ka_s7620_v AS SELECT * FROM ka_stat_dny; DELETE FROM ka_stat_dny; CREATE TABLE ka_s7620_s AS SELECT * FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'; DELETE FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'" > /dev/null
 s7620_user() { sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, potvrzeno) VALUES ('$1', '$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$PASSWORD")', '$1', '$1@example.cz', $2, '$(site_time)');
@@ -66,6 +67,7 @@ expect "4.5.0: requests that cannot be read leave the dashboard with their numbe
     echo json_encode((new ReflectionMethod(Kaleta\Admin\Kernel::class, "waitingRequests"))->invoke(null, (new Kaleta\Core\App($config))->db(), 1));' 2>&1 | tail -1)" "null"
 S7620_LOG="$WORK/web/storage/log/chyby.log"; [ ! -f "$S7620_LOG" ] || { grep -v 'Unknown database' "$S7620_LOG" > "$WORK/s7620.log" || true; cat "$WORK/s7620.log" > "$S7620_LOG"; } # provoked above
 sq "UPDATE ka_requests r JOIN ka_s7620_r s ON s.id = r.id SET r.status = s.status, r.author_id = s.author_id; UPDATE ka_poptavky p JOIN ka_s7620_e s ON s.idp = p.idp SET p.stav = s.stav, p.prirazeno = s.prirazeno; UPDATE ka_novinky n JOIN ka_s7620_n s ON s.idc = n.idc SET n.smazano = s.smazano;
+  UPDATE ka_media m JOIN ka_s7620_m s ON s.ido = m.ido SET m.staged_at = s.staged_at;
   DELETE FROM ka_stat_dny; INSERT INTO ka_stat_dny SELECT * FROM ka_s7620_v; INSERT INTO ka_nastaveni SELECT * FROM ka_s7620_s;
-  DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN ($S7620_SHOP, $S7620_AUTHOR); DELETE FROM ka_uzivatele WHERE idu IN ($S7620_SHOP, $S7620_AUTHOR); DROP TABLE ka_s7620_r, ka_s7620_e, ka_s7620_v, ka_s7620_s, ka_s7620_n" > /dev/null
+  DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN ($S7620_SHOP, $S7620_AUTHOR); DELETE FROM ka_uzivatele WHERE idu IN ($S7620_SHOP, $S7620_AUTHOR); DROP TABLE ka_s7620_r, ka_s7620_e, ka_s7620_v, ka_s7620_s, ka_s7620_m, ka_s7620_n" > /dev/null
 features --exact "$S7620_FEATURES"
