@@ -39,5 +39,5 @@ S7411_AT=$(site_time '-3 days'); S7411_NEW=$(s7411_new "nedávný" "done" "$S741
 S7411_AT=$(site_time '-20 days'); S7411_OLD=$(s7411_new "starý" "done" "$S7411_AT"); s7411_note "$S7411_OLD" claude "$S7411_AT"
 S7411_AT=$(site_time '-3 days'); S7411_CLOSED=$(s7411_new "zavřel člověk" "done" "$S7411_AT"); s7411_note "$S7411_CLOSED" claude "$(site_time '-4 days')"
 expect "4.3.3 review: finished before the update – recent by Claude, old, closed by a person" "$(s7411_state "$S7411_NEW") $(s7411_state "$S7411_OLD") $(s7411_state "$S7411_CLOSED")" "review done done"
-admin_page "" > /dev/null; expect "4.3.3 review: the dashboard leads to the tab Ready for review" "$(grep -c 'module=requests&amp;status=review"' "$WORK/response" | sed 's/^[1-9][0-9]*$/yes/')" "yes"
+admin_page "" > /dev/null; expect "4.3.3 review: the dashboard leads to the request that is ready for review (4.5.0: by its name), not to the others" "$(grep 'pozornost-text' "$WORK/response" | grep -o "module=requests&amp;action=detail&amp;id=\($S7411_NEW\|$S7411_OLD\|$S7411_CLOSED\)\"[^>]*>[^/]*" | sed 's/.*>//;s/<$//')" "S7411 nedávný"
 sq "DELETE FROM ka_requests WHERE title LIKE 'S7411%'; DELETE FROM ka_posta WHERE komu = 's7411@example.cz'; UPDATE ka_uzivatele SET email = '$S7411_MAIL' WHERE idu = $S7411_ADMIN" > /dev/null; claude_session_new; features --exact "$S7411_FEATURES"

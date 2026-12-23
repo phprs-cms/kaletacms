@@ -16,16 +16,16 @@ grep -q 'ukázkové reference: ' "$WORK/response" && grep -q '<h2 id="predani-na
   && [ "$(grep -c '<span class="stitek">pro klienta</span>' "$WORK/response")" = 5 ] && grep -q 'data-predani-radek="client_account"><span aria-hidden="true">!</span>' "$WORK/response" \
   && echo "  ok     3.11 UX310-1/20, 3.23 C17: the home page has sample testimonials; the client questions are marked rows of the hand-over checklist" || { echo "  CHYBA  3.11: the audit of a fresh starter site"; sed 's/<[^>]*>/ /g' "$WORK/response" | grep -i 'ukázk\|klient' | head -5 || true; ERRORS=$((ERRORS+1)); }
 # 3.5 (UXA-07, UXA-20): until a Claude connection has ever called the site, the dashboard leads with "Connect Claude" (the
-# address with Copy, the HTTPS warning), then First steps, and Ask Claude below. 4.2: a site nobody has written to yet leads with First steps, right after the list of
-# what needs attention; Connect Claude comes with the other blocks and is the only one about Claude until it is connected
+# address with Copy, the HTTPS warning), then First steps, and Ask Claude below. 4.2: a site nobody has written to yet leads with First steps (4.5.0: before the list of
+# what waits); Connect Claude comes with the other blocks and is the only one about Claude until it is connected
 dash_order() { php -r '$h = (string) file_get_contents($argv[1]); $p = array_map(fn (string $n) => strpos($h, $n), [$argv[2], $argv[3], $argv[4]]); echo in_array(false, $p, true) ? "missing" : ($p[0] < $p[1] && $p[1] < $p[2] ? "ok" : "order");' -- "$WORK/response" "$@"; }
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 expect "3.5: not connected – First steps, then Connect Claude; 4.2: no Ask Claude box that reaches nobody, the header says it calmly" \
-  "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="ask-claude-nadpis"' "$WORK/response" || true)|$(grep -c 'class="claude-stav claude-stav-new"' "$WORK/response")" "ok|0|1"
-# 3.32 (U37): what needs attention first (4.2), then the onboarding – Connect Claude open for the administrator –
+  "$(dash_order 'class="pruvodce"' 'id="pozornost-nadpis"' 'id="pripojit-claude"')|$(grep -c 'id="ask-claude-nadpis"' "$WORK/response" || true)|$(grep -c 'class="claude-stav claude-stav-new"' "$WORK/response")" "ok|0|1"
+# 3.32 (U37): what waits (4.2) before Connect Claude – Connect Claude open for the administrator –
 # First steps (open while a step is left); once connected, Ask Claude is the first block of all (4.2.1)
-expect "3.32 (U37): what needs attention comes before the onboarding blocks; the card and First steps are open for the administrator" \
-  "$(dash_order 'id="pozornost-nadpis"' 'class="pruvodce"' 'id="pripojit-claude"')|$(grep -c 'id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis" open>' "$WORK/response")|$(grep -c '<details class="pruvodce" aria-label="[^"]*" open>' "$WORK/response")" "ok|1|1"
+expect "3.32 (U37): what waits comes before Connect Claude (4.5.0: First steps of a new site lead); the card and First steps are open for the administrator" \
+  "$(dash_order 'class="pruvodce"' 'id="pozornost-nadpis"' 'id="pripojit-claude"')|$(grep -c 'id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis" open>' "$WORK/response")|$(grep -c '<details class="pruvodce" aria-label="[^"]*" open>' "$WORK/response")" "ok|1|1"
 expect "3.12 (UX310-26): with the Connect Claude card, First steps do not repeat it" "$(grep -c 'admin.php#pripojit-claude' "$WORK/response" || true)" "0"
 grep -q 'data-kopirovat="#mcp-adresa-prehled"' "$WORK/response" && grep -q "<code id=\"mcp-adresa-prehled\">$B/mcp</code>" "$WORK/response" && grep -q '<p class="hlaska">Web neběží na HTTPS' "$WORK/response" \
   && echo "  ok     3.5: the card has the MCP address with Copy and says (4.2: as a plain note) that the site is not on HTTPS" || { echo "  CHYBA  3.5: connect card"; ERRORS=$((ERRORS+1)); }
@@ -56,7 +56,7 @@ check "3.5: a token nobody used keeps the Connect Claude card" 200 /admin.php 'i
 "${MYSQL[@]}" "$DB_NAME" -e "UPDATE ka_api_tokeny SET pouzit = NOW() WHERE nazev = 'unused 3.5'"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
 "${MYSQL[@]}" "$DB_NAME" -e "DELETE FROM ka_api_tokeny WHERE nazev = 'unused 3.5'"
-expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2.1: before what needs attention and First steps)" "$(dash_order 'id="ask-claude-nadpis"' 'id="pozornost-nadpis"' 'class="pruvodce"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|0|1"
+expect "3.5: once a connection was used, Ask Claude leads again and the card is gone (4.2.1: before First steps and what waits)" "$(dash_order 'id="ask-claude-nadpis"' 'class="pruvodce"' 'id="pozornost-nadpis"')|$(grep -c 'id="pripojit-claude"' "$WORK/response" || true)|$(grep -c '<details class="ask-claude-priklady-obal"><summary>' "$WORK/response")" "ok|0|1"
 # 3.18: "connected" means a valid connection exists now – revoking the only one says "not connected" again and the card returns
 check "3.18: revoking every connection shows Claude as not connected again" 200 /admin.php 'class="claude-stav claude-stav-none"'
 grep -q 'id="pripojit-claude"' "$WORK/response" && ! grep -q 'id="ask-claude-nadpis"' "$WORK/response" && echo "  ok     3.18: the Connect Claude card returns, Ask Claude is gone" || { echo "  CHYBA  3.18: not connected after revoking"; ERRORS=$((ERRORS+1)); }
@@ -222,6 +222,6 @@ curl -s -b "$JAR2" -c "$JAR2" -o /dev/null -X POST "$B/admin.php?module=news&act
   --data-urlencode 'uvod=<p class="KA-Kolekce-strany">Perex</p>' --data-urlencode 'text=<p class="ka-kolekce-strany karta3312"><a class="ka-tlacitko" href="/kontakt">odkaz</a></p><figure class="galerie"><img src="/media/x3312.jpg" alt=""></figure>'
 expect "3.31.2 review: an author's news text loses Kaleta's ka- classes and keeps its own and the gallery" \
   "$(sq "SELECT CONCAT(CONCAT(uvod, text) REGEXP '(?i)ka-', '|', text LIKE '%class=\"karta3312\"%', '|', text LIKE '%<figure class=\"galerie\">%', '|', uvod) FROM ka_novinky WHERE titulek = 'KA-class-3312'")" "0|1|1|<p>Perex</p>"
-check "editor vidí na přehledu novinky od autorů, které čekají na vydání" 200 /admin.php "Novinky od autorů čekají na vydání"
+check "editor vidí na přehledu novinky od autorů, které čekají na vydání" 200 /admin.php "od autorů, čeká na vydání: "
 check "výpis novinek: filtr Čekají na vydání" 200 "/admin.php?module=news&status=ke_vydani" "XSS-test"
 

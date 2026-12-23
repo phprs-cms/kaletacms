@@ -45,7 +45,7 @@ app_db_php 'Kaleta\Core\Quotes::markSent($app, (int) $a[0], (int) $a[1]);' "$S74
 expect "4.3.3: … once it is sent, the enquiry is answered in all three" "$(s7401_row)|$(s7401_list)|$(s7401_work)" "none||"
 sq "UPDATE ka_quotes SET sent_at = '$(site_time '-2 days')' WHERE id = $S7401_ID" > /dev/null
 s7401_post waiting "$S7401_Q" -d waiting=1; s7401_post waiting "$S7401_Q" -d waiting=0
-expect "4.3.3: … the customer answered the quote – it waits for us again, since today" "$(s7401_row)|$(s7401_list)" "1||/admin.php?module=enquiries&status=unanswered|$S7401_Q "
+expect "4.3.3: … the customer answered the quote – it waits for us again, since today (4.5.0: and it is mine)" "$(s7401_row)|$(s7401_list)" "1|1 assigned to you|/admin.php?module=enquiries&status=unanswered|$S7401_Q "
 
 sq "DELETE FROM ka_poptavky" > /dev/null; S7401_C=$(s7401_new customer '-40 days' 1); S7401_H=$(s7401_new hand '-41 days' 1)
 sq "UPDATE ka_poptavky SET waiting_since = '$(site_time '-35 days')'; UPDATE ka_poptavky SET replies = '[{\"at\":\"$(site_time '-35 days')\",\"by\":\"S7401\",\"text\":\"First {answer}\",\"status\":\"sent\"}]' WHERE idp = $S7401_C" > /dev/null

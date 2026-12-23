@@ -99,12 +99,12 @@ check "3.29: Statistics say from when only visits confirmed by a browser count a
 grep -q 'class="graf-sloupec graf-zacatek"' "$WORK/response" && echo "  ok     3.29: the first day of browser-confirmed counting is marked on the chart" || { echo "  CHYBA  3.29: the marked day on the chart"; ERRORS=$((ERRORS+1)); }
 mcp get_stats '{"days":7}' > "$WORK/response"; mcp_text
 contains -q '"counting":"browser_confirmed"' "$WORK/text" && contains -q "\"confirmed_since\":\"$(site_date today)\"" "$WORK/text" && echo "  ok     3.29: get_stats says the numbers are browser-confirmed and since when (additive keys)" || { echo "  CHYBA  3.29: get_stats counting"; head -c 300 "$WORK/text"; ERRORS=$((ERRORS+1)); }
-# 3.29.1: say why the visits dropped – the dashboard chart marks the day and says it; get_stats and get_monthly_report say a drop
+# 3.29.1: say why the visits dropped – the dashboard compares nothing across the switch (4.5.0), Statistics marks the day; get_stats and get_monthly_report say a drop
 # across the switch is fewer bots, not fewer people (additive keys); the monthly report shows no down arrow for it
 contains -q '"counting_note":"Counting changed on' "$WORK/text" && echo "  ok     3.29.1: get_stats says a drop across the switch is fewer bots, not fewer people (counting_note)" || { echo "  CHYBA  3.29.1: get_stats counting_note"; head -c 300 "$WORK/text"; ERRORS=$((ERRORS+1)); }
-check "3.29.1: the dashboard chart says from when only visits confirmed by a browser count" 200 "/admin.php" 'data-stats-confirmed>'
-expect "3.29.1: … and marks that day on the chart, with the day's label saying it" \
-  "$(grep -o "class=\"prehled-zacatek\"[^>]*data-stats-confirmed-day=\"$(site_date today)\"" "$WORK/response" | wc -l | tr -d ' ')|$(grep -cE 'only visits confirmed by a browser count from this day|od tohoto dne se počítají jen návštěvy potvrzené prohlížečem' "$WORK/response")" "1|1"
+check "3.29.1: the chart of Statistics marks the day, its label says why" 200 "/admin.php?module=stats&days=7" 'od tohoto dne se počítají jen návštěvy potvrzené prohlížečem'
+check "3.29.1, 4.5.0: the dashboard says the visits of the week, with a link to Statistics" 200 "/admin.php" '<p class="prehled-navstevy">Návštěvy za posledních 7 dní: '
+expect "3.29.1, 4.5.0: … and compares nothing while browser-confirmed counting started inside the two weeks" "$(grep -c 'v předchozích 7 dnech' "$WORK/response" || true)" "0"
 # 3.29.1 (owner): after a sign-in only Content is open in the menu – the layout marks Content and names the sign-in on the menu script
 expect "3.29.1: the menu marks Content as the group open after a sign-in and tells the script which sign-in this page belongs to" \
   "$(grep -o 'data-menu-skupina="[a-z-]*"[^>]*data-menu-vychozi' "$WORK/response" | sed 's/data-menu-skupina="\([a-z-]*\)".*/\1/' | tr '\n' ' ')|$(grep -cE 'admin-menu\.js\?v=[^"]*" data-menu-prihlaseni="[1-9][0-9]{9}"' "$WORK/response")" "content |1"

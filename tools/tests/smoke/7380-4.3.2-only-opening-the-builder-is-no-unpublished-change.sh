@@ -18,9 +18,9 @@ s7380_page() { local out row; row="action=edit&amp;id=$1\""; out=$(s7380_delta)
   s7380_get "?module=pages"; out="$out$(grep "$row" "$WORK/response" | grep -q 'The builder has changes\|V builderu jsou změny' && echo ' label')"
   s7380_get "?module=pages&action=edit&id=$1"; out="$out$(grep -q 'hlaska hlaska-varovani">.*\(You are building\|Stránku stavíte\|skládáte\|builder\)' "$WORK/response" && echo ' form')"
   out="$out$(mcp my_work '{}' | grep -oE "[^{]*id[^{]{0,8}:$1,[^}]*" | grep -q 'draft' && echo ' mywork')"
-  # the dashboard lists the six pages edited last: this one is put before the others, which were saved in the same second
+  # the dashboard lists the three things edited last: this one is put before the others, which were saved in the same second
   sq "UPDATE ka_stranky SET zmeneno = zmeneno - INTERVAL 1 HOUR WHERE ids <> $1 AND (seo_link LIKE 's7380-%' OR titulek LIKE 'S7380 %')" > /dev/null
-  s7380_get ""; out="$out$(grep "id=$1\"" "$WORK/response" | grep -q "$S7380_CHANGES" && echo ' edited')"
+  s7380_get ""; out="$out$(grep -A1 "id=$1\"" "$WORK/response" | grep -q "$S7380_CHANGES" && echo ' edited')"
   echo "$out"; }
 S7380_CHANGES=$(php -r '$d = require $argv[1]; echo $d["unpublished changes"] ?? "unpublished changes";' -- "$ROOT/system/jazyky/admin-cs.php")
 s7380_new() { mcp create_page "{\"title\":\"$1\",\"slug\":\"$2\",\"content\":\"<h2>Ceník &amp; služby</h2><p>Text \\\"S7380\\\" 'x'.</p><ul><li>a</li></ul>\",\"visible\":true${3:-}}" > /dev/null

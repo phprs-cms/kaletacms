@@ -1,23 +1,24 @@
-echo "== 4.2: the dashboard – what needs attention, the latest enquiries, tiles only for what waits"
+echo "== 4.2: the dashboard – what needs attention, the latest enquiries, no zeros"
 t7200_get() { curl -s -b "${1:-$JAR}" -c "${1:-$JAR}" -o "$WORK/response" "$B/admin.php"; }
 t7200_row() { php -r '$h = (string) file_get_contents($argv[1]); echo preg_match("#<li class=\"pozornost-radek (pozornost-\\w+)\" data-kind=\"" . $argv[2] . "\"[^>]*>(.*?)</li>#s", $h, $m) ? $m[1] . "|" . (preg_match("#<strong>([^<]*)</strong>#", $m[2], $n) ? $n[1] : "-") : "none";' -- "$WORK/response" "$1"; }
 features novinky,poptavky,statistika,presmerovani,claude
 # the enquiries and the log of addresses are put aside for the section (back at its end)
 sq "DROP TABLE IF EXISTS ka_t7200_e, ka_t7200_n; CREATE TABLE ka_t7200_e AS SELECT idp, stav FROM ka_poptavky; UPDATE ka_poptavky SET stav = 2; CREATE TABLE ka_t7200_n AS SELECT * FROM ka_nenalezeno; DELETE FROM ka_nenalezeno;
+  INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES ('$(site_time '-2 hours')', 'T7200', 'b7200@example.cz', '[]', 0);
   INSERT INTO ka_poptavky (datum, formular, email, data, stav, anonymizovano) VALUES ('$(site_time '-6 days')', 'T7200 gone', '', '[]', 1, '$(site_time)');
   INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES ('$(site_time '-75 hours')', 'T7200', 'a7200@example.cz', '[[\"Name\",\"Ada T7200\"],[\"Message\",\"We need forty brackets for a warehouse <b>soon</b>.\"]]', 0),
-    ('$(site_time '-2 hours')', 'T7200', 'b7200@example.cz', '[]', 0), ('$(site_time '-1 hour')', 'T7200', 'c7200@example.cz', '[]', 0);
+    ('$(site_time '-1 hour')', 'T7200', 'c7200@example.cz', '[]', 0);
   INSERT INTO ka_nenalezeno (cesta, pocet, naposledy) VALUES ('t7200-a', 5, '$(site_time)'), ('t7200-b', 5, '$(site_time)'), ('t7200-c', 5, '$(site_time)')" > /dev/null
 t7200_get
 expect "4.2: three new enquiries and three addresses not found are one row each, with the number" "$(t7200_row enquiries)|$(t7200_row not_found)" "pozornost-neutral|3|pozornost-warning|3"
-expect "4.2: Latest enquiries follow the list directly – before the tiles and the first steps" \
-  "$(grep -oE '<(section|div|details) class="(pozornost|prehled-poptavky|dlazdice prehled-dlazdice|pruvodce|prehled-graf)"' "$WORK/response" | head -2 | sed 's/.*class="//;s/"//' | tr '\n' ' ')" "pozornost prehled-poptavky "
-expect "4.2: an enquiry says who wrote and what (escaped), a new one is marked, an anonymised one shows a dash; no e-mail next to a name" \
-  "$(php -r '$h = (string) file_get_contents($argv[1]); preg_match("#<section class=\"prehled-poptavky\".*?</section>#s", $h, $s); preg_match_all("#<li( class=\"nova\")?><a.*?</li>#s", $s[0] ?? "", $m); $rows = $m[0];
+expect "4.2, 4.5.0: the list comes first, the latest enquiries among the short links under it – before the first steps" \
+  "$(grep -oE '<(section|div|details) class="(pozornost|prehled-odkazy|pruvodce)"' "$WORK/response" | head -2 | sed 's/.*class="//;s/"//' | tr '\n' ' ')" "pozornost prehled-odkazy "
+expect "4.2: an enquiry says who wrote and what (escaped), a new one is marked, an anonymised one says nothing of the person (4.5.0: three, one line each); no e-mail next to a name" \
+  "$(php -r '$h = (string) file_get_contents($argv[1]); preg_match("#<h2 id=\"prehled-poptavky-nadpis\".*?</section>#s", $h, $s); preg_match_all("#<li><a.*?</li>#s", $s[0] ?? "", $m); $rows = $m[0];
     $has = fn ($r, $t) => (int) str_contains($r, $t); $of = fn ($t) => array_values(array_filter($rows, fn ($r) => str_contains($r, $t)))[0] ?? "";
-    echo count(array_filter($m[1])), "|", $has($of("Ada T7200"), "warehouse &lt;b&gt;soon"), $has($of("Ada T7200"), "a7200@"), "|", $has($of("T7200 gone"), "prehled-poptavky-text\">—<"), $has($of("T7200 gone"), "nova");' -- "$WORK/response")" "3|10|10"
-expect "4.2: a tile only for what waits – none with a zero, none that counts what is published" "$(grep -c 'class="dlazdice-polozka"[^>]*><strong>0<' "$WORK/response" || true)|$(grep -cE 'dlazdice-polozka" href="[^"]*status=(published|vydane)"' "$WORK/response" || true)" "0|0"
-expect "4.2: the header leads to the opening hours" "$(sed -n '/class="prehled-hlavicka"/,/<\/div>/p' "$WORK/response" | grep -c 'class="navigace" href="[^"]*module=business#opening-hours"')" "1"
+    echo count($rows), "|", $has($of("Ada T7200"), "warehouse &lt;b&gt;soon"), $has($of("Ada T7200"), "a7200@"), $has($of("Ada T7200"), ">nová · <"), "|", $has($of("T7200 gone"), "<strong><bdi>T7200 gone</bdi></strong></a>"), $has($of("T7200 gone"), "nová");' -- "$WORK/response")" "3|101|10"
+expect "4.2: a row only for what waits – none with a zero, none that counts what is published" "$(grep -c '<strong>0</strong></a>' "$WORK/response" || true)|$(grep -cE 'pozornost-text"><a href="[^"]*status=(published|vydane)"' "$WORK/response" || true)" "0|0"
+expect "4.2: the quick buttons lead to the opening hours" "$(sed -n '/class="navigace-radek prehled-rychle"/,/<\/p>/p' "$WORK/response" | grep -c 'class="navigace" href="[^"]*module=business#opening-hours"')" "1"
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=redirects&action=ignore_all" -d "_csrf=$(csrf_of "$WORK/response")" -d zpet=prehled
 t7200_get; expect "4.2: Ignore all from the list takes the row away" "$(t7200_row not_found)" "none"
 

@@ -45,8 +45,8 @@ check "3.2: a proposal has no door sign" 404 "/admin.php?module=settings&action=
 mcp_as "$DRAFT_TOKEN" list_pending_review '{}' > "$WORK/response"; mcp_text
 contains -q '"kind":"hidden_items"' "$WORK/text" && contains -q 'Navrh Clena (' "$WORK/text" && contains -q '"kind":"proposed_hours"' "$WORK/text" && contains -q '"admin_url":"http' "$WORK/text" \
   && echo "  ok     3.2: list_pending_review (also over a drafts-only connection) lists the hidden item and the proposal with admin links" || { echo "  CHYBA  list_pending_review"; head -c 600 "$WORK/text"; ERRORS=$((ERRORS+1)); }
-check "3.2: the dashboard shows what waits (4.2: in the list of what needs attention)" 200 "/admin.php" '<section class="pozornost"'
-grep -q 'data-kind="proposed_hours"' "$WORK/response" && grep -q 'data-kind="hidden_items"' "$WORK/response" && [ "$(grep -o 'class="pozornost"\|class="prehled-poptavky"\|class="dlazdice' "$WORK/response" | head -1)" = 'class="pozornost"' ] \
+check "3.2: the dashboard shows what waits (4.2: in the list Waiting for you)" 200 "/admin.php" '<section class="pozornost"'
+grep -q 'data-kind="proposed_hours"' "$WORK/response" && grep -q 'data-kind="hidden_items"' "$WORK/response" && [ "$(grep -o 'class="pozornost"\|class="prehled-navstevy"\|class="prehled-odkazy"' "$WORK/response" | head -1)" = 'class="pozornost"' ] \
   && echo "  ok     3.2: the list has a row for the proposal and the hidden item" || { echo "  CHYBA  what needs attention: rows"; ERRORS=$((ERRORS+1)); }
 # a person applies the proposal in the admin – then the site uses it; another one is discarded
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=business"
