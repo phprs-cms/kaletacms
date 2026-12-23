@@ -44,7 +44,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <p class="hlaska"><?= e($copyBuild ? t('Translate “%s” into %s – the page starts as a copy of the original; replace the texts and publish.', $translationOf, $languageName)
     : t('Translate “%s” into %s – the text below is a copy of the original; replace it and publish.', $translationOf, $languageName)) ?></p>
 <?php endif ?>
-<form class="formular" method="post" action="<?= e($module->url('save')) ?>" data-koncept="stranka-<?= (int) $page['ids'] ?>">
+<form class="formular" method="post" action="<?= e($module->url('save')) ?>" data-koncept="stranka-<?= (int) $page['ids'] ?>"<?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.1: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="ids" value="<?= (int) $page['ids'] ?>">
 <?php if ($copyBuild): ?>

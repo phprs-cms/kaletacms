@@ -9,7 +9,7 @@
 $error = fn (string $field): string => isset($errors[$field]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$field])) . '</span>' : '';
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to overview')) ?></a></p>
-<form class="formular" method="post" action="<?= e($module->url('save')) ?>">
+<form class="formular" method="post" action="<?= e($module->url('save')) ?>"<?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.1: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idt" value="<?= (int) $category['idt'] ?>">
 <div class="radek">

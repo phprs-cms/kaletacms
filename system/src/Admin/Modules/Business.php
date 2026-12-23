@@ -52,6 +52,18 @@ final class Business extends SettingsForm
         return parent::actionSave();
     }
 
+    /** 4.3.1: "Add closed day" is a button of the same form – the hours and the details typed beside it are saved with the closed day. */
+    protected function actionHoursAdd(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->back();
+        }
+        $error = $this->addException();
+        $this->app->session->flash($error === null ? 'ok' : 'chyba', $error ?? 'The exception is saved.');
+
+        return parent::actionSave();
+    }
+
     protected function tab(string $tab): string
     {
         return 'company';

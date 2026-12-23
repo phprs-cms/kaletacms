@@ -30,7 +30,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if (!empty($draftOnServer)): ?>
 <script type="application/json" id="koncept-server"><?= json_encode(['cas' => strtotime($draftOnServer['cas']) * 1000, 'pole' => json_decode($draftOnServer['data'], true)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif ?>
-<form class="formular formular-clanek" method="post" action="<?= e($module->url('save')) ?>" data-koncept="novinka-<?= (int) $newsItem['idc'] ?>" data-koncept-url="<?= e($module->url('draft')) ?>"<?= $assistant ? ' data-asistent="' . e($module->url('assistant')) . '"' : '' ?>>
+<form class="formular formular-clanek" method="post" action="<?= e($module->url('save')) ?>" data-koncept="novinka-<?= (int) $newsItem['idc'] ?>" data-koncept-url="<?= e($module->url('draft')) ?>"<?= $assistant ? ' data-asistent="' . e($module->url('assistant')) . '"' : '' ?><?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.1: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idc" value="<?= (int) $newsItem['idc'] ?>">
 
