@@ -243,9 +243,13 @@ final class RequestChanges
     /** Every write of a status or a note of any request, oldest first – only in the sessions that ran since this request exists. @return list<array<string, mixed>> */
     private function statusRows(string $since): array
     {
-        return array_map(fn (array $r): array => ['request' => (int) (((array) json_decode((string) $r['row_key'], true))['id'] ?? 0)] + $r,
+        // the ids first: a query that names before_row or after_row reads these large texts of every row it looks at, not only of the requests
+        $ids = array_column($this->db->all("SELECT j.id FROM {agent_journal} j JOIN {agent_sessions} s ON s.id = j.session_id
+            WHERE GREATEST(s.started_at, s.last_at) >= ? AND j.tbl = 'requests' AND j.untracked IS NULL", [$since ?: '2000-01-01']), 'id');
+
+        return $ids === [] ? [] : array_map(fn (array $r): array => ['request' => (int) (((array) json_decode((string) $r['row_key'], true))['id'] ?? 0)] + $r,
             $this->db->all("SELECT j.id, j.session_id, j.call_no, j.row_key, s.connection, JSON_UNQUOTE(JSON_EXTRACT(j.before_row, '$.status')) AS was, JSON_UNQUOTE(JSON_EXTRACT(j.after_row, '$.status')) AS now
-                FROM {agent_journal} j JOIN {agent_sessions} s ON s.id = j.session_id WHERE GREATEST(s.started_at, s.last_at) >= ? AND j.tbl = 'requests' AND j.untracked IS NULL ORDER BY j.id", [$since ?: '2000-01-01']));
+                FROM {agent_journal} j JOIN {agent_sessions} s ON s.id = j.session_id WHERE j.id IN (" . implode(', ', array_map(intval(...), $ids)) . ') ORDER BY j.id'));
     }
 
     /**
