@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.3.1 – enquiries at a glance and nothing lost (in preparation)
+## 4.3.1 – enquiries at a glance and nothing lost (23 December 2026)
 
 From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
 unchanged.
