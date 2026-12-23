@@ -76,7 +76,7 @@ final class Enquiries extends Module
         return $this->db->one('SELECT ' . $columns . ' FROM {poptavky} WHERE idp = ? AND ' . $this->visibleHere(), [$idp]);
     }
 
-    /** 3.24: open enquiries (new or read) handled by the user, spam left out – the "Assigned to me" tile on the Dashboard. */
+    /** 3.24: open enquiries (new or read) handled by the user, spam left out. */
     public static function countAssigned(\Kaleta\Core\Db $db, int $userId): int
     {
         return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM, [$userId]) : 0;

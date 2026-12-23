@@ -2,7 +2,7 @@
 export default async (t) => {
   const { page, step, visit, sql } = t;
 
-  await step('4.2 dashboard: at 390 px the attention rows and the header buttons are 44 px high, nothing scrolls sideways; Tab goes through the list to the enquiries', async () => {
+  await step('4.2 dashboard: at 390 px the rows of the list, the quick buttons and the short links are 44 px high, nothing scrolls sideways; Tab goes through the list to the enquiries', async () => {
     sql(`INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES (NOW() - INTERVAL 73 HOUR, 'T7200', 't7200@example.com', '[["Name","Maximilian Oberhauser-Schwarzenberger T7200"],["Message","${'A long message that needs more than two lines on a phone. '.repeat(6)}"]]', 0);
       INSERT INTO ka_nenalezeno (cesta, pocet, naposledy) VALUES ('t7200-old', 9, NOW()) ON DUPLICATE KEY UPDATE pocet = 9, ignorovano = NULL, naposledy = NOW()`);
     try {
@@ -12,11 +12,11 @@ export default async (t) => {
         await visit('/admin.php');
         const seen = await page.evaluate(() => ({
           wide: document.documentElement.scrollWidth - innerWidth,
-          low: [...document.querySelectorAll('.pozornost-radek, .prehled-hlavicka .navigace')].filter((el) => el.getBoundingClientRect().height < 44).length,
+          low: [...document.querySelectorAll('.pozornost-radek, .prehled-rychle .navigace, .prehled-odkazy li')].filter((el) => el.getBoundingClientRect().height < 44).length,
           rows: document.querySelectorAll('.pozornost-radek').length,
-          message: (() => { const el = document.querySelector('.prehled-poptavky .nova .prehled-poptavky-text'); return el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight); })(),
+          message: (() => { const el = document.querySelector('.prehled-odkazy li a'); return el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight); })(), // 4.5.0: one line
         }));
-        if (seen.wide > 0 || seen.low > 0 || seen.rows < 2 || seen.message > 2.2) { throw new Error(`${colorScheme}: ${JSON.stringify(seen)}`); }
+        if (seen.wide > 0 || seen.low > 0 || seen.rows < 2 || seen.message > 1.2) { throw new Error(`${colorScheme}: ${JSON.stringify(seen)}`); }
       }
       await page.locator('[data-kind="not_found"] a').focus();
       await page.keyboard.press('Tab');

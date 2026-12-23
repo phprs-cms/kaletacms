@@ -32,11 +32,11 @@ export default async (t) => {
     const item = sql('SELECT CONCAT(idk, ",", idp) FROM ka_kolekce_polozky WHERE smazano IS NULL ORDER BY idp LIMIT 1').trim().split(',');
     await visit(`/admin.php?module=collections&action=item&id=${item[0]}&item=${item[1]}`);
     if ((await page.locator(`[data-owner-field] select option[value="${colleague}"]`).textContent()).trim() !== 'Browser Colleague') { throw new Error('the item form does not offer the colleague'); }
-    // the dashboard tile for a user with Enquiries
+    // the dashboard says it in the row that counts the enquiry (4.5.0)
     sql(`INSERT INTO ka_poptavky (datum, formular, email, data, stav, prirazeno) VALUES (NOW(), 'B324 form', 'x-b324@example.com', '[]', 1, ${admin})`);
     await visit('/admin.php');
-    const tile = page.locator('a.dlazdice-polozka[href*="status=moje"]');
-    if ((await tile.locator('span').textContent()).trim() !== 'Assigned to me' || !/^\d+$/.test((await tile.locator('strong').textContent()).trim())) { throw new Error(`the tile says “${await tile.textContent()}”`); }
+    const row = page.locator('.pozornost [data-kind="unanswered"]');
+    if (!/Enquiries waiting for your answer: \d+\s.*\d+ assigned to you/s.test(await row.textContent())) { throw new Error(`the row says “${await row.textContent()}”`); }
     // Draft by: a draft whose last autosave was the colleague's – the list and the builder name her, the top bar stays one line
     // (a draft that differs from the published build – 4.2.0: About us of a new site is built)
     sql(`UPDATE ka_stranky SET stavba_koncept = '{"v":1,"deti":[]}', zmeneno = NOW() - INTERVAL 2 HOUR WHERE ids = ${pageId};

@@ -19,12 +19,12 @@ Návod pro toho, kdo web spravuje: od instalace přes builder stránek až po na
 
 Administrace je na adrese `/admin.php`.
 
-**Přehled.** První obrazovka po přihlášení. Nahoře je to, kvůli čemu se nejčastěji přichází: **Změnit text na stránce**,
-**Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web** – na úzké obrazovce až pod **Zeptejte se Clauda**, které je vždy první. **Vyžaduje vaši pozornost** je jediný seznam toho, co
-čeká na člověka: nejdřív problémy, pak nové poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), a koncepty ke kontrole, nakonec
-připomínky, třeba adresy, které návštěvníci nenašli. Když nic nečeká, řekne to jeden řádek s poslední zálohou, verzí a návštěvností. Následují poslední
-poptávky – kdo píše a co – a dlaždice jen u sekcí, kde něco čeká; pod nimi návštěvy za posledních 14 dní a co se naposledy
-upravovalo. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
+**Přehled.** První obrazovka po přihlášení má jeden sloupec. První je vždy **Zeptejte se Clauda** a hned pod ním to, kvůli čemu se
+nejčastěji přichází: **Změnit text na stránce**, **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Čeká na vás** je
+jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá, nové
+poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), koncepty a ostatní. Vidět je osm řádků, zbytek otevře
+**Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm dní
+s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
