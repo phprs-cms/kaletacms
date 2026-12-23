@@ -351,7 +351,9 @@ final class Collections extends Module
         $data = KolekceObsahu::sanitizeData($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $errors);
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 150);
         // the slug is unique within a language: a translation of the item can have the same one (/compare/wordpress, /de/compare/wordpress)
-        $language = Language::column($this->app->settings(), $r->post('jazyk'));
+        // 4.3.1: an item of a version that is switched off keeps its language – the form does not show it
+        $language = Language::columnFromForm($this->app->settings(), array_key_exists('jazyk', $_POST) ? $r->post('jazyk') : null,
+            $idp > 0 ? $this->db->value('SELECT jazyk FROM {kolekce_polozky} WHERE idp = ? AND idk = ?', [$idp, $k['idk']]) : null);
         // 3.7: never a category's address – a given one is refused, one made from the name gets a number
         $storedSlug = $idp > 0 ? (string) $this->db->value('SELECT seo_link FROM {kolekce_polozky} WHERE idp = ? AND idk = ?', [$idp, $k['idk']]) : '';
         if ($r->post('seo_link') !== '' && $seo !== $storedSlug && CategoryTree::slugIsCategory($this->db, (int) $k['idk'], $seo, $language)) {

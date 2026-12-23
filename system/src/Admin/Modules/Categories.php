@@ -81,14 +81,16 @@ final class Categories extends Module
             $description = $r->post('popis'); // only shown again in the form (escaped), never saved
             $descriptionError = $e->localized();
         }
+        // 4.3.1: a category of a version that is switched off keeps its language (its news follow it) and its original
+        $kept = $id > 0 ? $this->db->one('SELECT jazyk, preklad_z FROM {kategorie} WHERE idt = ?', [$id]) : null;
         $data = [
             'nazev' => $r->post('nazev'),
             'seo_link' => slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $r->post('nazev'), 110),
             'popis' => $description,
             'hodnost' => max(0, min(65535, $r->postInt('hodnost', 100))),
-            'jazyk' => \Kaleta\Core\Language::column($this->app->settings(), $r->post('jazyk')),
+            'jazyk' => \Kaleta\Core\Language::columnFromForm($this->app->settings(), array_key_exists('jazyk', $_POST) ? $r->post('jazyk') : null, $kept['jazyk'] ?? null),
         ];
-        $data['preklad_z'] = self::original($this->db, $data['jazyk'], $r->postInt('preklad_z'), $id);
+        $data['preklad_z'] = self::original($this->db, $data['jazyk'], array_key_exists('preklad_z', $_POST) ? $r->postInt('preklad_z') : (int) ($kept['preklad_z'] ?? 0), $id);
         $clash = self::newsClash($this->db, $id, $data['jazyk']);
         if ($data['nazev'] === '' || $descriptionError !== null || $clash) {
             return $this->form(['idt' => $id] + $data, array_filter(['nazev' => $data['nazev'] === '' ? 'Fill in the category name.' : null, 'popis' => $descriptionError,
