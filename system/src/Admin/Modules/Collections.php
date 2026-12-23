@@ -360,8 +360,12 @@ final class Collections extends Module
             return $this->back(CategoryTree::itemSlugRefusal($seo), 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
         }
         $seo = CategoryTree::freeItemSlug($this->db, (int) $k['idk'], $language, $seo, $idp, $storedSlug);
+        // 4.3.1: the untouched number offered for another language than the one chosen in the form is counted again for this one
+        $order = $r->postInt('poradi');
+        [$offered, $offeredFor] = explode('|', $r->post('order_offered') . '|', 3);
+        $order = $idp === 0 && $offered === (string) $order && $offeredFor !== $language ? KolekceObsahu::nextOrder($this->db, (int) $k['idk'], $language) : $order;
         $row = ['idk' => $k['idk'], 'nazev' => $name, 'seo_link' => $seo, 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE),
-            'poradi' => max(-9999, min(9999, $r->postInt('poradi'))), 'jazyk' => $language, 'zmeneno' => date('Y-m-d H:i:s'),
+            'poradi' => max(-9999, min(9999, $order)), 'jazyk' => $language, 'zmeneno' => date('Y-m-d H:i:s'),
             'valid_until' => \Kaleta\Core\Validity::date($r->post('valid_until')), 'review_by' => \Kaleta\Core\Validity::date($r->post('review_by'))] // 2.10
             + KolekceObsahu::pageFields($_POST, $r->postBool('zobrazit'));
         if ($k['detail']) {

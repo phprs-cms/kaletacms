@@ -72,7 +72,7 @@ $movedFields = $tab === 'general' ? array_map(fn (string $to): string => $module
 </form>
 <?php endif ?>
 <?php $proof ??= null; $proofPasskey = $proof !== null && $proof['passkeyOnly'] && !$proof['fresh']; // 3.35 review M3: "Confirm with your passkey" (views/admin/settings/proof.php) ?>
-<form class="formular" method="post" action="<?= e($module->url('save')) ?>"<?= $proofPasskey ? ' data-klice="' . e($app->url('admin.php?action=account')) . '"' : '' ?>>
+<form class="formular" method="post" action="<?= e($module->url('save')) ?>"<?= $proofPasskey ? ' data-klice="' . e($app->url('admin.php?action=account')) . '"' : '' ?><?= $invalidFields !== [] || ($tab === 'company' && $app->session->get('hours_exception_draft') !== null) ? ' data-unsaved-changed' : '' /* 4.3.1: something came back refused, it is not saved yet */ ?>>
 <?php /* the first submit button in the form determines what Enter does: save the settings (not a backup, an update check or a test e-mail) */ ?>
 <button type="submit" class="vychozi-odeslani" tabindex="-1" aria-hidden="true"><?= e(t('Save settings')) ?></button>
 <?= $csrf ?>

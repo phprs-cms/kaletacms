@@ -711,7 +711,7 @@ table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
 .radek-vice-menu form { display: block; margin: 0; }
 .radek-vice-menu :is(a, button, .napoveda) { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 500 14px/1.35 var(--pismo); text-align: start; text-decoration: none; }
 .radek-vice-menu button { cursor: pointer; }
-.radek-vice-menu .napoveda { color: var(--text-slaby); }
+.radek-vice-menu .napoveda { color: var(--text-slaby); overflow-wrap: anywhere; }
 .radek-vice-menu button.nebezpecne { color: var(--chyba); }
 .radek-vice-menu :is(a, button):hover { background: var(--akcent-svetly); }
 .radek-vice-menu button.nebezpecne:hover { background: var(--chyba-podklad); }

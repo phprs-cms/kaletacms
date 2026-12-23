@@ -87,6 +87,16 @@ export default async (t) => {
       await visit('/admin.php?module=business').catch(() => {});
       await go(page.locator('#proposed-hours').getByRole('button', { name: 'Discard' }));
       same('discarded at once', days(), 0);
+      // what came back refused is not saved: the question is asked although nothing was typed since
+      sql(`INSERT INTO ka_hours_exceptions (date_from, date_to, closed, hours, note, notice_days, proposed, created_at) VALUES ('${day}', '${day}', 1, '', 'B7350T', 7, 0, NOW())`);
+      await visit('/admin.php?module=business');
+      await page.fill('#exception_from', '2020-01-01');
+      await page.fill('#exception_note', 'typed');
+      await go(page.getByRole('button', { name: 'Add closed day' }));
+      same('refused and typed again', [await page.inputValue('#exception_from'), await page.inputValue('#exception_note')], ['2020-01-01', 'typed']);
+      await row.getByRole('button', { name: 'Delete' }).click();
+      await dialog.locator('[data-ne]').click();
+      same('asked after a refusal', [days(), await page.inputValue('#exception_note')], [1, 'typed']);
     } finally {
       sql(`DELETE FROM ka_hours_exceptions WHERE note = 'B7350T'; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('company_hours', '${before}')`);
     }

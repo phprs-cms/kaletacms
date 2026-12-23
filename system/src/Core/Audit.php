@@ -143,12 +143,12 @@ final class Audit
             }
             $titles[$p['jazyk'] . '|' . mb_strtolower(trim($p['seo_titulek'] !== '' ? (string) $p['seo_titulek'] : (string) $p['titulek']))][] = [$where, $edit, $url, $target];
         }
-        foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.seo_link, p.seo_titulek, p.popis, p.data, p.jazyk, k.seo_link AS kolekce, k.pole, k.nazev AS kolekce_nazev FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.detail = 1 AND p.zobrazit = 1 AND p.noindex = 0 AND p.smazano IS NULL') as $p) {
+        foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.seo_link, p.seo_titulek, p.popis, p.data, p.jazyk, k.seo_link AS kolekce, k.pole, k.schema_org, k.nazev AS kolekce_nazev FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE k.detail = 1 AND p.zobrazit = 1 AND p.noindex = 0 AND p.smazano IS NULL') as $p) {
             $where = t('Item “%s” (%s)', $p['nazev'], $p['kolekce_nazev']);
             $edit = 'admin.php?module=collections&action=item&id=' . (int) $p['idk'] . '&item=' . (int) $p['idp'];
             $url = ($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $p['kolekce'] . '/' . $p['seo_link'];
             $target = ['collection' => (string) $p['kolekce'], 'item' => (int) $p['idp']];
-            if (trim((string) $p['popis']) === '' && !$this->hasLongerText((string) $p['data'], (string) $p['pole'])) {
+            if (trim((string) $p['popis']) === '' && ItemDescription::derived(json_decode((string) $p['pole'], true) ?: [], json_decode((string) $p['data'], true) ?: [], (string) $p['schema_org']) === '') {
                 $this->add('description', $where, t('No description for search engines and no longer text to take one from.'), $edit, $url, $target);
             }
             $titles[$p['jazyk'] . '|' . mb_strtolower(trim($p['seo_titulek'] !== '' ? (string) $p['seo_titulek'] : (string) $p['nazev']))][] = [$where, $edit, $url, $target];
@@ -797,18 +797,6 @@ final class Audit
     }
 
     /* ---------- helpers ---------- */
-
-    private function hasLongerText(string $data, string $fields): bool
-    {
-        $values = json_decode($data, true) ?: [];
-        foreach (json_decode($fields, true) ?: [] as $f) {
-            if (in_array($f['typ'] ?? '', ['radky', 'html'], true) && trim(strip_tags((string) ($values[$f['klic']] ?? ''))) !== '') {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /** A public URL of the app (with the base path) as a path inside the site. */
     private function relative(string $url): string

@@ -838,9 +838,7 @@ final class Collections
             $value = trim(html_entity_decode(strip_tags($values[$key][0] ?? ''), ENT_QUOTES | ENT_HTML5));
             $address = match (true) {
                 $scheme === 'mailto:' => str_contains($value, '@') ? $scheme . $value : '',
-                // two numbers in one field would dial a third one; a number has 15 digits at most (E.164)
-                preg_match('/[,;\n]/', $value) === 1 || strlen((string) preg_replace('/\D/', '', $value)) > 15 => '',
-                default => Elements\StoreLocator::telHref($value),
+                default => Elements\StoreLocator::telHref(self::onlyNumber($value)),
             };
             if ($address === '') {
                 return $inside;
@@ -851,22 +849,42 @@ final class Collections
     }
 
     /**
+     * The one phone number of a value, '' when there is none or more digits than one number has: an extension, opening hours or
+     * a second number would be dialled with it. "+44 (0)20 …" is dialled without the zero in brackets; 15 digits at most (E.164).
+     */
+    private static function onlyNumber(string $value): string
+    {
+        $value = (string) preg_replace('/^(\D*(?:\+|00)[\d\h]*)\(0\)/u', '$1', $value);
+        $found = preg_match_all('/(?:\+?\h*\d{0,3}\h*\(\h*\d{1,5}\h*\)|\+?\h*\d)[\d\h.\-]*/u', $value, $numbers);
+
+        return $found === 1 && strlen((string) preg_replace('/\D/', '', $numbers[0][0])) <= 15 ? $numbers[0][0] : '';
+    }
+
+    /**
      * Item template until the administrator edits it in the builder: heading, image and all fields one below another. 3.56: a
      * text line ("Label: value") and a longer text show only when their field is filled – no label over nothing, no empty
-     * block in the column's gap; an image and a button already print nothing when empty.
+     * block in the column's gap; an image and a button already print nothing when empty. 4.3.1: the phone and the e-mail (by the
+     * collection's structured data) are links.
      */
     public static function defaultTemplate(array $collection): array
     {
         $n = Build::fresh(...);
         $children = [['znacka' => 'h1'] + $n('nadpis', ['text' => '{{nazev}}'])];
+        $schema = (array) ((json_decode((string) ($collection['schema_org'] ?? ''), true) ?: [])['pole'] ?? []);
         foreach ($collection['pole'] as $p) {
+            $tag = '{{' . $p['klic'] . '}}';
+            $value = match ($p['klic']) {
+                $schema['telephone'] ?? null => '<a href="tel:' . $tag . '">' . $tag . '</a>',
+                $schema['email'] ?? null => '<a href="mailto:' . $tag . '">' . $tag . '</a>',
+                default => $tag,
+            };
             $whenFilled = ['podminky' => ['vyplneno' => [$p['klic']]]];
             $children[] = match ($p['typ']) {
                 'obrazek' => $n('obrazek', ['src' => '{{' . $p['klic'] . '}}', 'alt' => '{{nazev}}']),
                 'odkaz' => $n('tlacitko', ['text' => $p['popisek'], 'odkaz' => '{{' . $p['klic'] . '}}', 'varianta' => 'obrys']),
                 'soubor' => $n('tlacitko', ['text' => $p['popisek'] . ' ({{' . $p['klic'] . '_name}})', 'odkaz' => '{{' . $p['klic'] . '}}', 'varianta' => 'obrys']),
                 'html', 'radky' => $whenFilled + $n('text', ['html' => '{{' . $p['klic'] . '}}']),
-                default => $whenFilled + $n('text', ['html' => '<p><strong>' . e($p['popisek']) . ':</strong> {{' . $p['klic'] . '}}</p>']),
+                default => $whenFilled + $n('text', ['html' => '<p><strong>' . e($p['popisek']) . ':</strong> ' . $value . '</p>']),
             };
         }
 

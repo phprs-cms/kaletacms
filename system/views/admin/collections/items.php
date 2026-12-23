@@ -31,7 +31,7 @@
  * @var array{id: int, title: string, path: string, url: string, visible: bool, in_menu: ?bool}|null $listingPage the page that lists the collection (3.20, C5); null = none, or no right to pages
  */
 ?>
-<p class="navigace-radek"><a class="tl" href="<?= e($module->url('item', ['id' => $k['idk']])) ?>"><?= e(t('Add item')) ?></a>
+<p class="navigace-radek"><a class="tl" href="<?= e($module->url('item', array_filter(['id' => $k['idk'], 'language' => $language]))) ?>"><?= e(t('Add item')) ?></a>
 	<a class="navigace" href="<?= e($module->url('import', ['id' => $k['idk']])) ?>"><?= e(t('Import from CSV or JSON')) ?></a>
 <?php if (Kaleta\Builder\Geocoding::fields($k) !== null): /* 4.0.14: positions from the addresses */ ?>
 	<a class="navigace" href="<?= e($module->url('positions', ['id' => $k['idk']])) ?>"><?= e(t('Positions from addresses')) ?></a>
@@ -131,7 +131,7 @@
 <?= $app->view->render('admin/empty', ['icon' => 'kolekce', 'heading' => t('The collection is empty.'),
     // 3.20 (C5): with a listing page the advice is to fill and publish that page, not to build a second list
     'text' => $listingPage !== null ? t('Add the first item – the page %s lists the items; publish it when they are ready.', $listingPage['path']) : t('Add the first item – then put it on the site with the Collection list element in the builder.'),
-    'action' => [$module->url('item', ['id' => $k['idk']]), t('Add item')]]) ?>
+    'action' => [$module->url('item', array_filter(['id' => $k['idk'], 'language' => $language])), t('Add item')]]) ?>
 <?php elseif ($items === []): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'kolekce', 'heading' => t('Nothing matches the filter.'), 'text' => t('Try another word or clear the filter.'), 'action' => [$module->url('items', ['id' => $k['idk']]), t('Clear filter')]]) ?>
 <?php else:

@@ -31,7 +31,8 @@ unchanged.
 - A card with a photo, a map, a video, a form or social network icons no longer disappears from the site when the opening hours are empty.
 - robots.txt now closes only the search page itself, so pages such as /hledani-uniku-vody or /search-engine-optimisation can be crawled by search engines.
 - A job page with only one salary figure shows it without a stray dash.
-- Phone numbers and e-mails on the pages of people and branches are links to call or write in newly created collections.
+- Phone numbers and e-mails are links to call or write on the pages of people, unless you built the item template yourself, and on the
+  pages of newly created branches collections. A number with an extension, opening hours or a second number stays plain text.
 - The page of a branch describes itself in search results by its note and address instead of its opening hours.
 - The breadcrumb data of collection items no longer contains a level without an address when the collection has no visible list page.
 - A long e-mail or web address in a text breaks into lines instead of making the page scroll sideways on a small phone.

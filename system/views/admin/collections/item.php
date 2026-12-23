@@ -86,6 +86,7 @@ $readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::
 <?php else: ?>
 <input type="hidden" name="seo_link" value="<?= e($p['seo_link']) ?>">
 <?php endif ?>
+<?php if ((int) $p['idp'] === 0): /* 4.3.1: the number is offered for this language; choosing another one takes its own (actionSaveItem) */ ?><input type="hidden" name="order_offered" value="<?= (int) $p['poradi'] ?>|<?= e($p['jazyk']) ?>"><?php endif ?>
 <div class="radek"><label for="poradi"><?= e(t('Order')) ?></label><div><input class="textpole" type="number" id="poradi" name="poradi" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999"><span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></div></div>
 <?php if ($mayPublish): ?>
 <div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div class="volby"><label><input type="checkbox" name="zobrazit" value="1"<?= $p['zobrazit'] ? ' checked' : '' ?>> <?= e(t('published on the site')) ?></label><br>
