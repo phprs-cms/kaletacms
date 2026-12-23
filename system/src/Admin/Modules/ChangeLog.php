@@ -96,7 +96,14 @@ final class ChangeLog extends Module
             $left[$changed ? 'changed' : 'blocked'][] = ($changed ? JournalNames::current($this->db, $c['table'], $c['key']) : null) ?? $names[$id] ?? JournalNames::name($c['table'], $c['key'], []);
             unset($names[$id]);
         }
-        $this->app->session->set('undo_result', array_map(fn (array $list): array => array_values(array_unique($list)), $left + ['untracked' => array_map(JournalNames::untracked(...), $result['untracked'])]));
+        // a deleted file never comes back: it is told by its name instead of the journal's note about "a file"
+        $untracked = array_map(JournalNames::untracked(...), array_filter($result['untracked'], fn (string $note): bool => !str_starts_with($note, 'media: ' . \Kaleta\Core\AgentJournal::FILE_GONE)));
+        foreach ($result['gone'] as $key) {
+            $id = JournalNames::id('media', $key);
+            $untracked[] = t('%s – deleted from the disk for good', $names[$id] ?? JournalNames::name('media', $key, []));
+            unset($names[$id]);
+        }
+        $this->app->session->set('undo_result', array_map(fn (array $list): array => array_values(array_unique($list)), $left + ['untracked' => $untracked]));
         $names = array_values(array_unique($names));
         $names = array_values(array_diff($names, [t(JournalNames::OTHER)])) ?: $names; // the versions follow what is named
         $shown = implode(', ', array_slice($names, 0, 8));

@@ -198,7 +198,7 @@ final class Requests extends Module
         return $this->back('The status is saved.', 'detail', ['id' => $id]);
     }
 
-    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it. */
+    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it – or closes one whose changes were taken back. */
     protected function actionReviewed(): Response
     {
         $id = $this->request->postInt('id');
@@ -208,7 +208,7 @@ final class Requests extends Module
         }
 
         return Inbox::confirm($this->app, $request, $this->person())
-            ? $this->back('The request is confirmed and done.', 'detail', ['id' => $id])
+            ? $this->back($request['state'] === 'undone' ? 'The request is closed.' : 'The request is confirmed and done.', 'detail', ['id' => $id])
             : $this->back('This request does not wait for a review.', 'detail', ['id' => $id], 'info');
     }
 

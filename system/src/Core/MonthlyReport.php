@@ -369,7 +369,7 @@ final class MonthlyReport
     {
         // 4.3.3: a request whose changes were taken back was not handled – it waits for a person
         $done = "FROM {requests} r WHERE r.status IN ('done', 'declined') AND r.done_at >= ? AND r.done_at < ? AND " . Requests::stateSql() . " <> 'undone'";
-        $open = "FROM {requests} WHERE status IN ('new', 'in_progress') AND created_at < ?";
+        $open = 'FROM {requests} r WHERE ' . self::openRequests() . ' AND r.created_at < ?';
         $row = static fn (array $r): array => ['title' => (string) $r['title'], 'status' => (string) $r['status'], 'created' => self::iso($r['created_at']), 'done' => self::iso($r['done_at'] ?? null) ?? ''];
 
         return [
@@ -379,6 +379,12 @@ final class MonthlyReport
             'open' => array_map($row, $db->all('SELECT title, status, created_at, NULL AS done_at ' . $open . ' ORDER BY created_at LIMIT ' . self::LIST_LIMIT, [$to])),
             'open_count' => (int) $db->value('SELECT COUNT(*) ' . $open, [$to]),
         ];
+    }
+
+    /** The requests r that wait for Claude, or for a person because their changes were taken back (4.3.3). */
+    private static function openRequests(): string
+    {
+        return "(r.status IN ('new', 'in_progress') OR " . Requests::stateSql() . " = 'undone')";
     }
 
     /**
@@ -485,7 +491,7 @@ final class MonthlyReport
     {
         $db = $app->db();
         $open = [
-            'requests' => Extensions::isEnabled($app->settings(), 'claude') ? (int) $db->value("SELECT COUNT(*) FROM {requests} WHERE status IN ('new', 'in_progress')") : 0,
+            'requests' => Extensions::isEnabled($app->settings(), 'claude') ? (int) $db->value('SELECT COUNT(*) FROM {requests} r WHERE ' . self::openRequests()) : 0,
             'page_drafts' => (int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE stavba_koncept IS NOT NULL AND smazano IS NULL' . UntouchedDrafts::without(UntouchedDrafts::pages($db))),
             'part_drafts' => count(UntouchedDrafts::waitingParts($db, $app->settings())),
             'news_drafts' => Extensions::isEnabled($app->settings(), 'novinky') ? (int) $db->value('SELECT COUNT(*) FROM {novinky} WHERE visible = 0 AND smazano IS NULL') : 0,

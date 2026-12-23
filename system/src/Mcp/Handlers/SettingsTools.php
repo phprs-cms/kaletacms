@@ -437,7 +437,7 @@ trait SettingsTools
             throw new \InvalidArgumentException('Undoing needs confirm=true – only when the user asked for it.');
         }
 
-        return \Kaleta\Core\AgentJournal::undo($this->app, (int) ($a['id'] ?? 0), ($a['force'] ?? false) === true)
+        return array_diff_key(\Kaleta\Core\AgentJournal::undo($this->app, (int) ($a['id'] ?? 0), ($a['force'] ?? false) === true), ['gone' => true])
             + ['note' => 'Tell the user what was put back, and list any rows left as they are (conflicts, each with its reason) and writes undo could not follow (untracked).'];
     }
 

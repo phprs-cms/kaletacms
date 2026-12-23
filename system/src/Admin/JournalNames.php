@@ -91,12 +91,9 @@ final class JournalNames
         return $row === null ? null : self::name($table, $key, $row);
     }
 
-    /** A write the journal could not follow ("media: the file was removed from the disk (delete_media)") in words. */
+    /** A write the journal could not follow ("kolekce: 2 items … (delete_collection)") in words. */
     public static function untracked(string $note): string
     {
-        [$table, $why] = explode(': ', $note, 2) + ['', ''];
-        $kind = t(self::KINDS[$table][0] ?? self::OTHER);
-
-        return str_starts_with($why, AgentJournal::FILE_GONE) ? t('%s – deleted from the disk for good', $kind) : t('%s – changed or deleted in a way that cannot be taken back', $kind);
+        return t('%s – changed or deleted in a way that cannot be taken back', t(self::KINDS[explode(':', $note, 2)[0]][0] ?? self::OTHER));
     }
 }

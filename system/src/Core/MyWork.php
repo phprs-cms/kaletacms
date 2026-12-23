@@ -14,7 +14,7 @@ namespace Kaleta\Core;
  *  - pages and collection items they are responsible for (owner_id) whose "review by" date is within REVIEW_DAYS or
  *    past, that have unpublished changes (a page's draft build, a hidden item changed lately) or unresolved comments on
  *    the draft (pages);
- *  - their requests to Claude where Claude wrote last (an answer or a question waits for them);
+ *  - their requests to Claude where Claude wrote last (an answer or a question waits for them), and those whose changes were taken back (4.3.3);
  *  - their open tasks (3.27, Core\Tasks), first on the screen, grouped overdue / today / upcoming / later – for everyone,
  *    no section needed. The tile and the badge count the overdue ones and today's (counts()).
  *  - (3.31) the open deals they are responsible for (Core\Deals::forOwner), by expected close – with the pipeline section;
@@ -218,9 +218,10 @@ final class MyWork
             case 'quotes_expiring':
                 return Quotes::forMyWork($db, $list, $userId, self::LIMIT); // 3.44: the quotes tables are read only by Core\Quotes (unit 2800)
             case 'requests':
-                // the person's own requests where the last message is Claude's; a finished or declined one only for REQUEST_DAYS
+                // the person's own requests where the last message is Claude's, or whose changes were taken back (4.3.3: to send again or close);
+                // a finished, declined or undone one only for REQUEST_DAYS
                 $rows = $db->all("SELECT r.id, r.title, r.status, " . Requests::stateSql() . " AS state, r.updated_at FROM {requests} r WHERE r.author_id = ? AND (r.status IN ('new', 'in_progress') OR r.done_at >= ?)"
-                    . " AND (SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id AND m.sender <> 'finished' ORDER BY m.id DESC LIMIT 1) = 'claude' ORDER BY r.updated_at DESC" . $limit,
+                    . " AND ((SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id AND m.sender NOT IN ('finished', 'session') ORDER BY m.id DESC LIMIT 1) = 'claude' OR " . Requests::stateSql() . " = 'undone') ORDER BY r.updated_at DESC" . $limit,
                     [$userId, Clock::at('-' . self::REQUEST_DAYS . ' days')]);
 
                 return array_map(fn (array $r): array => ['kind' => 'request', 'id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'],
