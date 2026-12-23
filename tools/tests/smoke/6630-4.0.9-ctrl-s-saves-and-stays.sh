@@ -28,5 +28,5 @@ S6630_K=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 's6630'")
 sq "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, datum, zobrazit, poradi) VALUES ($S6630_K, 'Item S6630', 'item-s6630', '{}', '$(site_time)', 1, 10)"
 S6630_P=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE idk = $S6630_K")
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=collections&action=item&id=$S6630_K&item=$S6630_P"
-expect "4.0.9 Ctrl+S: a collection item – only Save and continue of the item form, not a version's Restore form" "$(s6630_buttons)" "button:po_ulozeni=zustat:enabled:Control+S Meta+S:formular/save_item"
+expect "4.0.9 Ctrl+S: a collection item – only Save and continue of the item form, not a version's Restore form" "$(s6630_buttons)" "button:po_ulozeni=zustat:enabled:Control+S Meta+S:formular/save_item&id=$S6630_K" # 4.3.2: the address names the collection
 sq "DELETE FROM ka_kolekce_polozky WHERE idk = $S6630_K; DELETE FROM ka_kolekce WHERE idk = $S6630_K"
