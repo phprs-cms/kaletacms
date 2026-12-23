@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
 
@@ -160,6 +161,7 @@ final class News extends Module
         }
         $done = 0;
         $skipped = 0;
+        $publish = []; // published together after the loop (Core\PublishOne)
         $clashes = 0; // 3.9: with slugs per language a news item cannot move where another one of that version has its slug
         foreach ($ids as $id) {
             $newsItem = $this->load($id);
@@ -171,22 +173,26 @@ final class News extends Module
                 $clashes++;
                 continue;
             }
+            if ($action === 'vydat') {
+                $publish[$id] = null;
+                continue;
+            }
             $now = date('Y-m-d H:i:s');
             match ($action) {
-                'vydat' => $this->db->update('novinky', ['visible' => 1, 'zmeneno' => $now], ['idc' => $id]),
                 'koncept' => $this->db->update('novinky', ['visible' => 0, 'zmeneno' => $now], ['idc' => $id]),
                 // a translation stays linked to its original only in another language version
                 'kategorie' => $this->db->update('novinky', ['tema' => (int) $category['idt'], 'jazyk' => $category['jazyk'], 'preklad_z' => $category['jazyk'] === '' ? null : $newsItem['preklad_z'], 'zmeneno' => $now], ['idc' => $id]),
                 default => $this->db->update('novinky', ['smazano' => $now, 'visible' => 0], ['idc' => $id]),
             };
-            \Kaleta\Core\ChangeLog::write($this->app, 'news', 'bulk ' . ['vydat' => 'published', 'koncept' => 'back to draft', 'kategorie' => 'category', 'kos' => 'moved to trash'][$action], mb_substr($newsItem['titulek'], 0, 80));
+            \Kaleta\Core\ChangeLog::write($this->app, 'news', 'bulk ' . ['koncept' => 'back to draft', 'kategorie' => 'category', 'kos' => 'moved to trash'][$action], mb_substr($newsItem['titulek'], 0, 80));
             $done++;
         }
+        $results = array_column(PublishOne::many($this->app, 'news', $publish), 'result');
+        $busy = count(array_keys($results, 'changed', true)); // somebody was saving it at that moment
+        $skipped += $busy;
+        $done += count($results) - $busy; // one that is already published counts, but is not published again
         if ($done > 0) {
             \Kaleta\Core\PageCache::clear();
-            if ($action === 'vydat') {
-                \Kaleta\Core\Notifications::process($this->app); // newly published news items are announced (webhook, IndexNow)
-            }
         }
         $message = match ($action) {
             'vydat' => t('News items published: %d.', $done), 'koncept' => t('News items back as drafts: %d.', $done),

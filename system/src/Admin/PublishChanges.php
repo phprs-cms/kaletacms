@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin;
 
-use Kaleta\Builder\Build;
-use Kaleta\Builder\SampleContent;
 use Kaleta\Core\ChangeLog;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\Response;
 use Kaleta\Core\UntouchedDrafts;
 
@@ -17,7 +16,7 @@ use Kaleta\Core\UntouchedDrafts;
 trait PublishChanges
 {
     /**
-     * "Publish the changes": publishes the draft of each selected page exactly as the builder does (publishBuild – the
+     * "Publish the changes": publishes the draft of each selected page exactly as the builder does (Core\PublishOne – the
      * guards, versions, change log and cache). A page is left out and named when there is nothing to publish, when somebody
      * changed the draft after the list was opened, or when a guard refuses it.
      *
@@ -35,30 +34,20 @@ trait PublishChanges
         $live = $hidden = $samples = $nothing = $changed = $refused = [];
         foreach ($selected as $value) {
             [$id, $version] = explode(':', $value, 2) + [1 => ''];
-            $id = (int) $id;
-            $page = $this->loadPage($id);
-            if ($page === null || $page['stavba_koncept'] === null || UntouchedDrafts::pages($this->db, [$id]) !== []) {
-                $title = $page['titulek'] ?? $this->db->value('SELECT titulek FROM {stranky} WHERE ids = ?', [$id]);
-                if ($title !== null) {
-                    $nothing[] = (string) $title;
-                }
-                continue;
+            $result = PublishOne::publish($this->app, 'page', (int) $id, $version);
+            $title = $result['title'];
+            if ($title === '') {
+                continue; // no such page
             }
-            if (!hash_equals(substr(hash('sha256', $page['stavba_koncept']), 0, 16), $version)) {
-                $changed[] = $page['titulek'];
-                continue;
-            }
-            if ($this->publishBuild($this->buildTarget($page)) !== null) {
-                $refused[] = $page['titulek'];
-                continue;
-            }
-            if ($this->loadPage($id)['zobrazit'] ?? false) {
-                $live[] = $page['titulek'];
-            } else {
-                $hidden[] = $page['titulek'];
-            }
-            if (SampleContent::find(Build::fromJson($page['stavba_koncept']) ?? []) !== []) {
-                $samples[] = $page['titulek'];
+            match ($result['result']) {
+                'live' => $live[] = $title,
+                'hidden' => $hidden[] = $title,
+                'changed' => $changed[] = $title,
+                'refused' => $refused[] = $title,
+                default => $nothing[] = $title,
+            };
+            if ($result['samples']) {
+                $samples[] = $title;
             }
         }
         $message = implode(' ', array_filter([

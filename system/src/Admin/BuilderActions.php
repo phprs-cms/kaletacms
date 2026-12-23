@@ -7,6 +7,7 @@ namespace Kaleta\Admin;
 use Kaleta\Core\ChangeLog;
 use Kaleta\Core\Language;
 use Kaleta\Core\Preview;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\Response;
 use Kaleta\Builder\DesignSystem;
 use Kaleta\Builder\Library;
@@ -352,12 +353,7 @@ trait BuilderActions
         try {
             $this->publishTarget($target);
         } catch (\DomainException $e) {
-            return match ($e->getMessage()) {
-                Publisher::APPLICATION_FORM_REFUSED => t('Only a user who may open Applications can remove or replace a job application form. Nothing was published; your changes stay saved as a draft.'),
-                Publisher::APPLICATION_RECIPIENTS_REFUSED => t('Only a user who may open Applications can change the recipients of a job application form. Nothing was published; your changes stay saved as a draft.'),
-                Publisher::APPLICATION_FORM_SHADOWED => t('Only a user who may open Applications can hide a job application form or add another form with a file field beside it. Nothing was published; your changes stay saved as a draft.'),
-                default => throw $e,
-            };
+            return PublishOne::refusal($e);
         }
         ChangeLog::write($this->app, static::IDENT, 'build published', mb_substr($target['titulek'], 0, 80));
 

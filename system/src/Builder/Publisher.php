@@ -373,6 +373,13 @@ final class Publisher
     /** Page: the content without the layout is saved into the text – search, llms.txt, the API and the return to text draw on it. */
     public static function page(App $app, array $page): void
     {
+        self::writePage($app, $page);
+        self::pageWritten($app, (int) $page['ids'], (string) ($page['stavba_koncept'] ?? $page['stavba']));
+    }
+
+    /** The first half of page(): the guard and the rows. Core\PublishOne runs it in a transaction with the page locked. */
+    public static function writePage(App $app, array $page): void
+    {
         self::guard($page, $app);
         $new = $page['stavba_koncept'] ?? $page['stavba'];
         self::version($app, ['ids' => $page['ids']], $page['stavba'], $new, $page['zmeneno'] ?? null);
@@ -391,9 +398,20 @@ final class Publisher
         $now = date('Y-m-d H:i:s');
         $app->db()->run('UPDATE {stranky} SET zobrazit = 1, show_on_publish = 0, zverejnit_od = NULL WHERE ids = ? AND show_on_publish = 1 AND smazano IS NULL AND (zverejnit_od IS NULL OR zverejnit_od <= ?)', [$page['ids'], $now]);
         $app->db()->run('UPDATE {stranky} SET show_on_publish = 0 WHERE ids = ? AND show_on_publish = 1 AND zverejnit_od > ?', [$page['ids'], $now]);
-        \Kaleta\Core\SearchIndex::page($app->db(), (int) $page['ids']); // 3.53 (A4): searchable with the next request
-        \Kaleta\Core\MediaStaging::promoteBuild($app->db(), (string) $new); // 3.15: its waiting files and those of its classes (N315-1)
+    }
+
+    /** The second half of page(), never inside a transaction: files are moved and that cannot be rolled back. */
+    public static function pageWritten(App $app, int $ids, string $build): void
+    {
+        \Kaleta\Core\SearchIndex::page($app->db(), $ids); // 3.53 (A4): searchable with the next request
+        \Kaleta\Core\MediaStaging::promoteBuild($app->db(), $build); // 3.15: its waiting files and those of its classes (N315-1)
         \Kaleta\Core\PageCache::clear();
+    }
+
+    /** Does the build still hold sample texts or [placeholders]? */
+    public static function hasSamples(string $build): bool
+    {
+        return SampleContent::find(Build::fromJson($build) ?? []) !== [];
     }
 
     /** The previous title and text of a page to its text versions (the last 30) – the admin, MCP and the first build. */

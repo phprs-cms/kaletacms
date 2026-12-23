@@ -52,7 +52,8 @@ trait HoursActions
     /** Applies an exception Claude proposed (3.2): from now on the site uses it. */
     protected function actionHoursApply(): Response
     {
-        if ($this->request->isPost() && \Kaleta\Core\Hours::apply($this->app, $this->request->postInt('exception'))) {
+        $id = $this->request->postInt('exception');
+        if ($this->request->isPost() && \Kaleta\Core\PublishOne::many($this->app, 'hours', [$id => null])[$id]['result'] === 'live') {
             return $this->back('The exception is applied.', '', ['tab' => 'company']);
         }
 

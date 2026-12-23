@@ -172,7 +172,7 @@ final class AgentJournal
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private static function withoutDerived(string $table, array $row): array
+    public static function withoutDerived(string $table, array $row): array
     {
         if (isset(self::DERIVED[$table])) {
             unset($row[self::DERIVED[$table]]);

@@ -8,6 +8,7 @@ use Kaleta\Admin\Module;
 use Kaleta\Admin\BuilderActions;
 use Kaleta\Core\Language;
 use Kaleta\Core\Notices;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\Response;
 use Kaleta\Builder\Collections as KolekceObsahu;
 use Kaleta\Builder\ItemImport;
@@ -502,7 +503,7 @@ final class Collections extends Module
         $language = Language::column($this->app->settings(), $this->request->post('jazyk'));
         $done = 0;
         $skipped = 0;
-        $published = [];
+        $publish = []; // published together after the loop (Core\PublishOne)
         $mayPublish = $this->app->auth()->canPublish();
         if (!$mayPublish && $action === 'zobrazit') {
             return $this->back(self::LIVE_ITEM_REFUSAL, 'items', ['id' => $idk], 'chyba'); // 3.35 (N107)
@@ -516,20 +517,25 @@ final class Collections extends Module
                 $skipped++;
                 continue;
             }
+            if ($action === 'zobrazit') {
+                $publish[$idp] = null;
+                $this->db->update('kolekce_polozky', ['zverejnit_od' => null], ['idp' => $idp, 'zobrazit' => 1]); // an import can leave a date on a visible item
+                continue;
+            }
             $now = date('Y-m-d H:i:s');
             match ($action) {
-                'zobrazit' => $this->db->update('kolekce_polozky', ['zobrazit' => 1, 'zverejnit_od' => null, 'zmeneno' => $now], ['idp' => $idp]),
                 'skryt' => $this->db->update('kolekce_polozky', ['zobrazit' => 0, 'zmeneno' => $now], ['idp' => $idp]),
                 'jazyk' => $this->db->update('kolekce_polozky', ['jazyk' => $language, 'zmeneno' => $now], ['idp' => $idp]),
                 default => self::trashItem($this->db, $idp, $idk),
             };
-            if ($action === 'zobrazit' && (int) $p['zobrazit'] === 0) {
-                $published[] = $idp;
-            }
-            \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'bulk ' . ['zobrazit' => 'shown', 'skryt' => 'hidden', 'jazyk' => 'language ' . ($language ?: 'default'), 'kos' => 'moved to trash'][$action], mb_substr($k['seo_link'] . ': ' . $p['nazev'], 0, 80));
+            \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'bulk ' . ['skryt' => 'hidden', 'jazyk' => 'language ' . ($language ?: 'default'), 'kos' => 'moved to trash'][$action], mb_substr($k['seo_link'] . ': ' . $p['nazev'], 0, 80));
             $done++;
         }
-        $shown = CategoryTree::showForItems($this->db, $published, $this->app); // 3.12: the first published items show their hidden categories
+        $results = PublishOne::many($this->app, 'item', $publish);
+        $busy = count(array_keys(array_column($results, 'result'), 'changed', true)); // somebody was saving it at that moment
+        $skipped += $busy;
+        $done += count($results) - $busy; // one that is already on the site counts, but is not published again
+        $shown = ['shown' => max([[], ...array_column($results, 'categories')]), 'waiting' => max([[], ...array_column($results, 'waiting')])]; // every published item has the same lists, the others none
         if ($done > 0) {
             \Kaleta\Core\PageCache::clear();
         }
