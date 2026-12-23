@@ -126,7 +126,7 @@ $trash = $filter['status'] === 'kos';
 	<td class="vypis-stav"><span class="stitek stitek-<?= !$c['visible'] ? 'koncept' : ($live ? 'vydano' : 'plan') ?>"><?= e(t(!$c['visible'] ? 'koncept' : ($live ? 'vydáno' : 'naplánováno'))) ?></span></td>
 <?php endif ?>
 	<td class="akce"><?php // 4.2: the headline opens the editor, one visible action leads to the site, the rest is under ⋯ ?>
-		<a href="<?= e($app->url('novinky/' . $c['seo_link'] . ($live ? '' : '?preview=1'))) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View' : 'Preview')) ?></a>
+		<a href="<?= e($app->newsItemUrl((string) $c['seo_link'], (string) $c['jazyk']) . ($live ? '' : '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View' : 'Preview')) ?></a>
 		<button class="radek-vice" type="button" popovertarget="vice-novinka-<?= (int) $c['idc'] ?>" aria-label="<?= e(t('More actions for %s', $c['titulek'])) ?>">⋯</button>
 		<div class="radek-vice-menu" id="vice-novinka-<?= (int) $c['idc'] ?>" popover>
 <?php if ((int) $c['social_open'] > 0): // social post drafts not posted yet (2.13) ?>
