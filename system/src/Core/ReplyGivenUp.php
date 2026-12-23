@@ -11,7 +11,7 @@ namespace Kaleta\Core;
  *  - Whoever sent it gets a notification (Inbox kind KIND); when they can no longer open the record, the responsible person;
  *    else nobody (the event mail.failed stays). Over MCP the sender is the user the connection belongs to.
  *  - The enquiry goes back from resolved to in progress, but only when that reply is the last thing that happened to it. A
- *    quote keeps its status.
+ *    quote keeps its status. 4.3.3: either way the enquiry waits for our answer again (EnquiryWaiting::undelivered).
  *
  * The queue records one event mail.failed per message it gives up on – never for one that was withdrawn, whose link expired
  * or that a restore stopped. CURSOR is the last of those events handled here: it moves in the same transaction as the
@@ -102,6 +102,7 @@ final class ReplyGivenUp
                 $db->run('UPDATE {poptavky} SET stav = 1, waiting_since = NULL WHERE idp = ?', [$idp]);
                 ChangeLog::system($db, 'enquiries', 'reopened', '#' . $idp . ' (the reply could not be delivered)');
             }
+            EnquiryWaiting::undelivered($db, $idp, $reply['at']);
 
             return self::tell($app, 'enquiry:' . $idp, [$reply['by_id'], (int) $enquiry['prirazeno']], fn (int $user): bool => Assignment::allowed($db, 'enquiry', $user));
         }
@@ -116,6 +117,7 @@ final class ReplyGivenUp
         foreach (self::recordsQueued($db, 'quote.sent', 'quote', $queuedAt) as $id) {
             $people = Quotes::peopleOfMail($db, $id, $mailId);
             if ($people !== null) {
+                Quotes::undelivered($db, $id);
                 return self::tell($app, 'quote:' . $id, $people, fn (int $user): bool => Quotes::mayOpen($db, $app->settings(), $user));
             }
         }

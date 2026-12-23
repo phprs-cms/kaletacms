@@ -20,6 +20,7 @@ g6130_back() { sq "UPDATE ka_poptavky SET replies = JSON_SET(replies, CONCAT('\$
 g6130_mail_of() { sq "SELECT JSON_EXTRACT(replies, CONCAT('\$[', JSON_LENGTH(replies) - 1, '].mail')) FROM ka_poptavky WHERE idp = $1"; }
 g6130_last() { sq "UPDATE ka_posta SET pokusu = 4, dalsi_pokus = '$(site_time '-1 minute')' WHERE idp = $1" > /dev/null; }
 g6130_bells() { sq "SELECT IFNULL(GROUP_CONCAT(user_id ORDER BY id), 'nobody') FROM ka_notifications WHERE id > $G6130_NOTE AND kind = 'reply_failed' AND target = '$1'"; }
+g6130_waits() { app_db_php 'echo (int) $db->value("SELECT COUNT(*) FROM {poptavky} WHERE idp = ? AND " . Kaleta\Admin\Modules\Enquiries::unansweredCondition(), [(int) $a[0]]);' "$1"; } # 4.3.3: in Waiting for your answer
 g6130_state() { sq "SELECT stav FROM ka_poptavky WHERE idp = $1"; }
 
 # a failure from before the update: older than two days, its reply the last thing on a resolved enquiry – history
@@ -36,6 +37,7 @@ g6130_back "$G6130_A"; g6130_last "$(g6130_mail_of "$G6130_A")"; run_job mail > 
 expect "4.0.4: given up on – its sender gets one notification, the enquiry is in progress again and the change log says Kaleta did it" \
   "$(g6130_bells "enquiry:$G6130_A")|$(g6130_state "$G6130_A")|$(sq "SELECT CONCAT_WS('|', COUNT(*), MAX(jmeno), MAX(popis)) FROM ka_protokol WHERE idp > $G6130_LOG AND akce = 'reopened' AND popis LIKE '#$G6130_A %'")" \
   "$G6130_ADMIN|1|1|Kaleta|#$G6130_A (the reply could not be delivered)"
+expect "4.3.3: … and it waits for our answer again" "$(g6130_waits "$G6130_A")" "1"
 sq "UPDATE ka_poptavky SET stav = 2 WHERE idp = $G6130_A" > /dev/null; run_job mail > /dev/null
 expect "4.0.4: the next run neither rings nor reopens it again" "$(g6130_bells "enquiry:$G6130_A")|$(g6130_state "$G6130_A")" "$G6130_ADMIN|2"
 # 4.0.8: the texts no longer say "customer" (an applicant gets them too) – read from the Czech administration dictionary, whatever it says
@@ -90,6 +92,9 @@ G6130_F=$(g6130_enquiry odmitnout-f-g6130@example.com); g6130_reply "$G6130_F" -
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=enquiries"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=enquiries&action=bulk" -d "_csrf=$(csrf)" -d "oznacene[]=$G6130_F" -d provest=vyrizeno
 G6130_BEFORE=$(g6130_state "$G6130_F"); g6130_given_up "$(g6130_mail_of "$G6130_F")"; run_job mail > /dev/null
 expect "4.0.4: … and so does one resolved from the list" "$G6130_BEFORE|$(g6130_bells "enquiry:$G6130_F")|$(g6130_state "$G6130_F")" "2|$G6130_ADMIN|2"
+G6130_I=$(g6130_enquiry odmitnout-i-g6130@example.com); g6130_reply "$G6130_I" -d after=open; g6130_back "$G6130_I"
+G6130_BEFORE=$(g6130_waits "$G6130_I"); g6130_given_up "$(g6130_mail_of "$G6130_I")"; run_job mail > /dev/null
+expect "4.3.3: a reply left Still open – answered while it is in the queue, waiting for us once it was given up on" "$G6130_BEFORE|$(g6130_state "$G6130_I")|$(g6130_waits "$G6130_I")" "0|1|1"
 # "resolve" and "delete the selected ones" on other enquiries say nothing of this one
 G6130_H=$(g6130_enquiry odmitnout-h-g6130@example.com); g6130_reply "$G6130_H"; g6130_back "$G6130_H"; G6130_X=$(g6130_enquiry x-g6130@example.com); G6130_Y=$(g6130_enquiry y-g6130@example.com)
 for n in "$G6130_X vyrizeno" "$G6130_Y smazat"; do
@@ -105,7 +110,7 @@ G6130_TOKEN=$(api_token 6 "$G6130_OWNER" g6130 all); G6130_E=$(g6130_enquiry odm
 mcp_call "$G6130_TOKEN" reply_to_enquiry "{\"id\":$G6130_E,\"text\":\"Hello from Claude\",\"confirm\":true}" > "$WORK/response"
 g6130_back "$G6130_E"; g6130_given_up "$(g6130_mail_of "$G6130_E")"; run_job mail > /dev/null
 expect "4.0.4: a reply sent by Claude – the user of the connection is told, the enquiry is open again" \
-  "$(sq "SELECT JSON_UNQUOTE(JSON_EXTRACT(replies, '\$[0].via')) FROM ka_poptavky WHERE idp = $G6130_E")|$(g6130_bells "enquiry:$G6130_E")|$(g6130_state "$G6130_E")" "mcp|$G6130_OWNER|1"
+  "$(sq "SELECT JSON_UNQUOTE(JSON_EXTRACT(replies, '\$[1].via')) FROM ka_poptavky WHERE idp = $G6130_E")|$(g6130_bells "enquiry:$G6130_E")|$(g6130_state "$G6130_E")" "mcp|$G6130_OWNER|1"
 
 # six runs at the same moment: each of the four messages rings once
 G6130_SET=""; for n in 1 2 3 4; do e=$(g6130_enquiry odmitnout-p-g6130@example.com); g6130_reply "$e"; g6130_back "$e"; G6130_SET="$G6130_SET $e"; done
@@ -130,7 +135,7 @@ expect "4.0.4: a process that dies while giving up leaves the message in the que
   "$G6130_BEFORE|$(sq "SELECT COUNT(*) FROM ka_events WHERE id > $G6130_EVENT AND type = 'mail.failed' AND data = '{\"mail\":$G6130_M}'")|$(g6130_bells "enquiry:$G6130_E")|$(g6130_state "$G6130_E")" "5 1|1|$G6130_ADMIN|1"
 
 # quotes: the same notification, the status stays; a withdrawn one tells nobody
-g6130_quote() { local id; id=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Customer G6130", "email" => "odmitnout-q-g6130@example.com"], "title" => "Quote G6130", "lines" => [["name" => "Work", "quantity" => "1", "unit" => "h", "unit_price" => "100", "vat_rate" => "21"]], "valid_days" => 21], (int) $a[0])["id"];' "$G6130_ADMIN")
+g6130_quote() { local id; id=$(app_db_php 'echo Kaleta\Core\Quotes::save($app, null, ["customer" => ["name" => "Customer G6130", "email" => "odmitnout-q-g6130@example.com"], "enquiry_id" => (int) ($a[1] ?? 0), "title" => "Quote G6130", "lines" => [["name" => "Work", "quantity" => "1", "unit" => "h", "unit_price" => "100", "vat_rate" => "21"]], "valid_days" => 21], (int) $a[0])["id"];' "$G6130_ADMIN" "${1:-0}")
   curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=quotes&action=send&id=$id"; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=quotes&action=send" -d "_csrf=$(csrf)" -d "id=$id" --data-urlencode "subject=Quote {number}" --data-urlencode "message=Hello" -d other_address=1
   echo "$id"; }
 G6130_Q1=$(g6130_quote); G6130_Q2=$(g6130_quote)
@@ -138,6 +143,10 @@ G6130_M1=$(sq "SELECT IFNULL(sent_mail, 0) FROM ka_quotes WHERE id = $G6130_Q1")
 g6130_last "$G6130_M1"; g6130_given_up "$G6130_M2"; sq "UPDATE ka_quotes SET token_hash = NULL WHERE id = $G6130_Q2" > /dev/null; run_job mail > /dev/null; run_job mail > /dev/null
 expect "4.0.4: a quote the queue gave up on tells its sender once and stays sent; a withdrawn one tells nobody" \
   "$([ "$G6130_M1" -gt 0 ] && echo queued)|$(g6130_bells "quote:$G6130_Q1")|$(g6130_bells "quote:$G6130_Q2")|$(sq "SELECT GROUP_CONCAT(status) FROM ka_quotes WHERE id IN ($G6130_Q1, $G6130_Q2)")" "queued|$G6130_ADMIN|nobody|sent,sent"
+
+G6130_J=$(g6130_enquiry odmitnout-q-g6130@example.com); sq "UPDATE ka_poptavky SET stav = 1 WHERE idp = $G6130_J" > /dev/null; G6130_Q1=$(g6130_quote "$G6130_J"); G6130_BEFORE=$(g6130_waits "$G6130_J")
+sq "UPDATE ka_quotes SET sent_at = '$(site_time '-1 hour')' WHERE id = $G6130_Q1" > /dev/null; g6130_last "$(sq "SELECT IFNULL(sent_mail, 0) FROM ka_quotes WHERE id = $G6130_Q1")"; run_job mail > /dev/null; run_job mail > /dev/null
+expect "4.3.3: a quote made from an enquiry answers it; given up on, the enquiry waits for us again" "$G6130_BEFORE|$(sq "SELECT enquiry_id FROM ka_quotes WHERE id = $G6130_Q1")|$(g6130_waits "$G6130_J")" "0|$G6130_J|1"
 
 sq "DELETE FROM ka_notifications WHERE id > $G6130_NOTE; DELETE FROM ka_quote_lines WHERE quote_id > $G6130_QUOTE; DELETE FROM ka_quotes WHERE id > $G6130_QUOTE; DELETE FROM ka_comments WHERE id > $G6130_COMMENT; DELETE FROM ka_poptavky WHERE idp > $G6130_ENQ;
   DELETE FROM ka_posta WHERE idp > $G6130_MAIL; DELETE FROM ka_events WHERE id > $G6130_EVENT; DELETE FROM ka_protokol WHERE idp > $G6130_LOG; DELETE FROM ka_api_tokeny WHERE nazev = 'g6130'; DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN ($G6130_OWNER, $G6130_NONE);

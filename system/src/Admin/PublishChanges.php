@@ -64,6 +64,7 @@ trait PublishChanges
         $message = implode(' ', array_filter([
             $live !== [] ? t('The changes are on the site: %s.', self::names($live)) : '',
             $hidden !== [] ? t('Published, but the page itself is still hidden: %s.', self::names($hidden)) : '',
+            $live !== [] && $this->showsDraftLook() ? t($this->app->auth()->isAdmin() ? 'The changed look is still a draft – publish it in Site appearance.' : 'The changed look is still a draft – an administrator publishes it.') : '', // as the builder's Publish says
             $samples !== [] ? t('Sample texts or [placeholders] are still in: %s.', self::names($samples)) : '',
             $changed !== [] ? t('Left out, somebody has changed it since you opened the list: %s.', self::names($changed)) : '',
             $nothing !== [] ? t('Left out, there is nothing to publish: %s.', self::names($nothing)) : '',

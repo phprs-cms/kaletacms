@@ -82,6 +82,24 @@ final class Quotes
         return $quote !== null ? [(int) $quote['sent_by'], (int) $quote['owner_id']] : null;
     }
 
+    /** 4.3.3: the e-mail with this quote never reached the customer – the enquiry it was made from waits for us again. */
+    public static function undelivered(Db $db, int $id): void
+    {
+        $quote = $db->one('SELECT enquiry_id, sent_at FROM {quotes} WHERE id = ? AND enquiry_id IS NOT NULL', [$id]);
+        if ($quote !== null) {
+            EnquiryWaiting::undelivered($db, (int) $quote['enquiry_id'], (string) $quote['sent_at']);
+        }
+    }
+
+    /** 4.3.3: a quote made from the enquiry (a row of ka_poptavky) went out since it has been our turn – it is the answer (SQL). */
+    public const string ANSWERS_ENQUIRY = 'EXISTS (SELECT 1 FROM {quotes} q WHERE q.enquiry_id = {poptavky}.idp AND q.sent_at >= CAST(' . EnquiryWaiting::OUR_TURN_SINCE . ' AS DATETIME))';
+
+    /** 4.3.3: was a quote made from this enquiry sent after that moment? */
+    public static function sentForEnquiryAfter(Db $db, int $idp, string $at): bool
+    {
+        return $db->value('SELECT 1 FROM {quotes} WHERE enquiry_id = ? AND sent_at > ? LIMIT 1', [$idp, $at]) !== null;
+    }
+
     /** The admin address of a quote (relative) – Admin\Modules\Quotes, action detail. */
     public static function adminPath(int $id): string
     {

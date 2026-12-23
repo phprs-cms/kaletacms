@@ -24,6 +24,7 @@ $n6Exempt = [
         'SELECT idp, zdroj FROM {poptavky} WHERE idp = ?' => 'the rule on an enquiry the form has just stored'],
     'src/Core/Contacts.php' => ['SELECT p.idp, p.datum, p.formular, c.id, c.summary FROM {poptavky} p' => 'the first-contact line of the expiring enquiries the retention chose'],
     'src/Core/EnquiryWaiting.php' => ['SELECT stav, prirazeno, anonymizovano, waiting_since FROM {poptavky} WHERE idp = ?' => 'marking an enquiry its caller found visible as waiting for the customer (3.55)',
+        'SELECT replies FROM {poptavky} WHERE idp = ?' => 'the replies its caller changes – the enquiry waits for us again (4.3.3)',
         'SELECT stav, anonymizovano FROM {poptavky} WHERE idp = ?' => 'why that mark wrote nothing – resolved or anonymised meanwhile (3.55 review)'],
     'src/Core/Assignment.php' => ['SELECT formular FROM {poptavky} WHERE idp = ?' => 'the form name of an enquiry its caller just assigned'],
     'src/Admin/Modules/Enquiries.php' => [

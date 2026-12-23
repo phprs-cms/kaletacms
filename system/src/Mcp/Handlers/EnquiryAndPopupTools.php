@@ -101,7 +101,7 @@ trait EnquiryAndPopupTools
         $limit = max(1, min(50, (int) ($a['limit'] ?? 20)));
         $statusNames = array_flip($statuses);
 
-        $rows = $db->all('SELECT idp, datum, formular, stranka, tema, vstup, odkud, kampan, email, stav, kategorie, priorita, navrh_odpovedi, triaged_by, data, prirazeno, waiting_since, (stav < 2 AND email <> \'\' AND anonymizovano IS NULL AND (replies IS NULL OR replies IN (\'\', \'[]\'))) AS unanswered FROM {poptavky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY idp DESC LIMIT ' . $limit, $params);
+        $rows = $db->all('SELECT idp, datum, formular, stranka, tema, vstup, odkud, kampan, email, stav, kategorie, priorita, navrh_odpovedi, triaged_by, data, prirazeno, waiting_since, (email <> \'\' AND anonymizovano IS NULL AND ' . \Kaleta\Core\MyWork::UNANSWERED . ') AS unanswered FROM {poptavky} WHERE ' . implode(' AND ', $whereParts) . ' ORDER BY idp DESC LIMIT ' . $limit, $params);
         // 3.49 A: how many saved replies get_email_signature brings – once, on the first enquiry still waiting for an answer
         $savedReplies = array_filter(array_column($rows, 'unanswered')) !== [] ? \Kaleta\Core\SavedReplies::count($db) : 0;
         $firstUnanswered = $savedReplies > 0 ? (int) (array_values(array_filter($rows, fn (array $p): bool => (bool) $p['unanswered']))[0]['idp'] ?? 0) : 0;
@@ -218,7 +218,7 @@ trait EnquiryAndPopupTools
             if ($selfAssign > 0) {
                 $changes['assignee'] = true; // the rule of a reply: who marks it handles it, when nobody did
             }
-        } elseif ($waiting === false && \Kaleta\Core\EnquiryWaiting::clear($db, $id)) {
+        } elseif ($waiting === false && \Kaleta\Core\EnquiryWaiting::customerAnswered($db, $id)) {
             $changes['waiting'] = true;
         }
         if ($triage !== null) {

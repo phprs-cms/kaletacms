@@ -39,8 +39,8 @@ check('[source-pin] 3.32 (U27/U41): RecordTitle – who (name, else company, els
 
 $a332MyWork = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/MyWork.php');
 check('[source-pin] 3.32 (R1): My work keeps an unassigned enquiry until it is answered (a reply in replies) or resolved – read or not', [
-    Kaleta\Core\MyWork::UNANSWERED, str_contains($a332MyWork, "'prirazeno IS NULL AND ' . self::UNANSWERED"), str_contains($a332MyWork, 'prirazeno IS NULL AND stav = 0')],
-    ["stav < 2 AND (replies IS NULL OR replies IN ('', '[]'))", true, false]);
+    str_starts_with(Kaleta\Core\MyWork::UNANSWERED, "stav < 2 AND (replies IS NULL OR replies IN ('', '[]') OR "), str_contains($a332MyWork, "'prirazeno IS NULL AND ' . self::UNANSWERED"), str_contains($a332MyWork, 'prirazeno IS NULL AND stav = 0')],
+    [true, true, false]);
 
 $a332Deals = (string) file_get_contents(KALETA_SYSTEM . '/src/Core/Deals.php');
 $a332Pipeline = (string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Modules/Pipeline.php');

@@ -49,19 +49,19 @@ final class Enquiries extends Module
      */
     public static function waiting(\Kaleta\Core\Db $db, ?\Kaleta\Core\Settings $settings = null, string $which = 'stav = 0'): array
     {
-        $row = $db->one('SELECT COUNT(*) AS n, MIN(datum) AS oldest FROM {poptavky} WHERE ' . $which . ' AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
+        $row = $db->one('SELECT COUNT(*) AS n, MIN(' . \Kaleta\Core\EnquiryWaiting::OUR_TURN_SINCE . ') AS oldest FROM {poptavky} WHERE ' . $which . ' AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings));
 
         return ['count' => (int) ($row['n'] ?? 0), 'oldest' => $row['oldest'] ?? null];
     }
 
     /**
-     * 4.3.3: enquiries somebody opened and nobody answered (MyWork::UNANSWERED), from the last 30 days – the list
+     * 4.3.3: enquiries somebody opened that wait for our answer (MyWork::UNANSWERED), for no longer than 30 days – the list
      * status=unanswered and its row on the Dashboard. Not the new ones (they have their own row), nor those waiting for the
      * customer or without the person's data.
      */
     public static function unansweredCondition(): string
     {
-        return 'stav = 1 AND ' . \Kaleta\Core\MyWork::UNANSWERED . " AND waiting_since IS NULL AND anonymizovano IS NULL AND datum >= '" . \Kaleta\Core\Clock::at('-' . \Kaleta\Core\MyWork::UNASSIGNED_DAYS . ' days') . "'";
+        return 'stav = 1 AND ' . \Kaleta\Core\MyWork::UNANSWERED . " AND waiting_since IS NULL AND anonymizovano IS NULL AND " . \Kaleta\Core\EnquiryWaiting::OUR_TURN_SINCE . " >= '" . \Kaleta\Core\Clock::at('-' . \Kaleta\Core\MyWork::UNASSIGNED_DAYS . ' days') . "'";
     }
 
     /** visible() for the signed-in person (never a moved twin). */
@@ -136,7 +136,7 @@ final class Enquiries extends Module
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
         // 4.3.1: Mine shows first what the dashboard tile counts (countAssigned) – the open ones
-        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'unanswered' => 'datum, idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
+        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'unanswered' => \Kaleta\Core\EnquiryWaiting::OUR_TURN_SINCE . ', idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
         $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . $order . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
         $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'unanswered', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
@@ -658,7 +658,7 @@ final class Enquiries extends Module
 
             return $this->back('The enquiry waits for the customer.', 'detail', ['id' => $idp]);
         }
-        \Kaleta\Core\EnquiryWaiting::clear($this->db, $idp);
+        \Kaleta\Core\EnquiryWaiting::customerAnswered($this->db, $idp);
         \Kaleta\Core\ChangeLog::write($this->app, self::IDENT, 'customer answered', '#' . $idp);
 
         return $this->back('No longer waiting – the enquiry is back in To do.', 'detail', ['id' => $idp]);

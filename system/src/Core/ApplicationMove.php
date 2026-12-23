@@ -170,7 +170,7 @@ final class ApplicationMove
                         'name' => mb_substr($people['name'], 0, 150), 'email' => mb_substr($email, 0, 190), 'email_norm' => PersonalData::normalise($email), 'phone' => mb_substr($people['phone'], 0, 40),
                         'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE), 'attachments' => ApplicationFiles::encodeAttachments($app->settings(), $files), 'attachment_paths' => ApplicationFiles::paths($files),
                         'status' => self::statusFromEnquiry((int) $e['stav']), 'status_at' => (string) $e['datum'], 'assignee_id' => $e['prirazeno'] !== null ? (int) $e['prirazeno'] : null,
-                        'replies' => $e['replies'], 'late' => $position['late'] ? 1 : 0, 'last_activity_at' => $activity, 'source_enquiry_id' => $idp,
+                        'replies' => EnquiryWaiting::withReturned($e['replies'], null), 'late' => $position['late'] ? 1 : 0, 'last_activity_at' => $activity, 'source_enquiry_id' => $idp,
                         'source_contact_id' => $e['contact_id'] !== null ? (int) $e['contact_id'] : null, 'moved_at' => $now,
                     ]);
                     $target = Applications::target($id);

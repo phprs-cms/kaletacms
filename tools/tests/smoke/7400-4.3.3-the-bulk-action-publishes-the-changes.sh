@@ -76,6 +76,15 @@ S7400_MANY=(); for i in 1 2 3 4 5 6 7; do S7400_MANY+=("$(s7400_new "many$i" 0 "
 s7400_bulk admin hidden zobrazit "${S7400_MANY[@]}"
 expect "4.3.3: a long list of names is cut" "$(s7400_has 'S7400 many4, S7400 many5 and 2 more.')" "yes"
 
+# review: the draft look is not published with the page – the message says so, as the builder's Publish does
+S7400_LOOK=$(sq "SELECT HEX(hodnota) FROM ka_nastaveni WHERE promenna = 'look_draft'")
+S7400_L=$(s7400_new look 1 "$(s7400_build Old)" "$(s7400_build 'New look')"); sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('look_draft', '')" > /dev/null
+s7400_bulk admin draft publish_changes "$S7400_L"; S7400_SAID=$(s7400_says | grep -c 'look is still a draft' || true)
+sq "UPDATE ka_stranky SET stavba_koncept = '$(s7400_build 'New look 2')' WHERE ids = $S7400_L; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('look_draft', '{\"design_system\":{\"barvy\":{}}}')" > /dev/null
+s7400_bulk admin draft publish_changes "$S7400_L"
+expect "4.3.3: with a draft look the message says that the look is not on the site yet; without one it does not" "$S7400_SAID|$(s7400_has 'on the site: S7400 look. The changed look is still a draft – publish it in Site appearance.')" "0|yes"
+if [ -n "$S7400_LOOK" ]; then sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('look_draft', UNHEX('$S7400_LOOK'))" > /dev/null; else sq "DELETE FROM ka_nastaveni WHERE promenna = 'look_draft'" > /dev/null; fi
+
 sq "DELETE FROM ka_stavba_revize WHERE ids IN (SELECT ids FROM ka_stranky WHERE seo_link LIKE 's7400-%'); DELETE FROM ka_stranky WHERE seo_link LIKE 's7400-%';
   DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN (SELECT idu FROM ka_uzivatele WHERE user LIKE 's7400-%'); DELETE FROM ka_uzivatele WHERE user LIKE 's7400-%'" > /dev/null
 features --exact "$S7400_FEATURES"; rm -f "$WORK"/s7400*.jar "$WORK"/s7400*.html "$WORK"/web/storage/cache/stranky/*.html

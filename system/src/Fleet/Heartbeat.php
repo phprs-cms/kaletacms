@@ -494,7 +494,7 @@ final class Heartbeat
         $notSpam = \Kaleta\Core\EnquiryVisibility::NOT_SPAM;
         $month = Clock::at('first day of this month midnight');
         $count = fn (string $sql, array $params = []): ?int => self::part(fn (): int => (int) $db->value($sql, $params));
-        $noReply = "(replies IS NULL OR replies = '' OR replies = '[]')";
+        $noReply = "(replies IS NULL OR replies NOT LIKE '%{%')"; // not one reply in the list – 4.3.3: EnquiryWaiting::RETURNED alone is none
 
         return [
             'enquiries_this_week' => $enquiries ? $count('SELECT COUNT(*) FROM {poptavky} WHERE datum > ? AND ' . $notSpam, [Clock::at('-7 days')]) : null,

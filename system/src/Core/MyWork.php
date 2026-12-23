@@ -48,8 +48,10 @@ final class MyWork
      * An enquiry not answered yet (3.32, R1): not resolved (stav < 2) and no reply sent from Kaleta (ka_poptavky.replies –
      * Core\EnquiryReply writes every reply there, queued ones too). Read or not does not matter. A reply sent from someone's
      * own mail program is not known – marking the enquiry resolved, or choosing a responsible person, takes it off the list.
+     * 4.3.3: a quote sent from the enquiry is an answer too; and an answered enquiry is back when the customer answered or
+     * our e-mail was not delivered (EnquiryWaiting::RETURNED).
      */
-    public const string UNANSWERED = "stav < 2 AND (replies IS NULL OR replies IN ('', '[]'))";
+    public const string UNANSWERED = "stav < 2 AND (replies IS NULL OR replies IN ('', '[]') OR " . EnquiryWaiting::RETURNED . ') AND NOT ' . Quotes::ANSWERS_ENQUIRY;
 
     /**
      * 3.32 (review): an unassigned, unanswered enquiry is listed while it is new (stav = 0) or arrived within this many
@@ -155,7 +157,7 @@ final class MyWork
                 // spam left out of both, as in the Enquiries list and the dashboard tiles (N324-5)
                 // 3.32 (R1): "nobody handles it yet" = nobody assigned and not answered (UNANSWERED), whatever the read state –
                 // opening an enquiry is not handling it – while it is new or arrived within UNASSIGNED_DAYS (3.32 review)
-                $where = ($list === 'assigned' ? 'prirazeno = ? AND stav < 2' : 'prirazeno IS NULL AND ' . self::UNANSWERED . ' AND (stav = 0 OR datum >= ?)') . ' AND ' . EnquiryVisibility::NOT_SPAM;
+                $where = ($list === 'assigned' ? 'prirazeno = ? AND stav < 2' : 'prirazeno IS NULL AND ' . self::UNANSWERED . ' AND (stav = 0 OR ' . EnquiryWaiting::OUR_TURN_SINCE . ' >= ?)') . ' AND ' . EnquiryVisibility::NOT_SPAM;
                 // 3.34 second review N6: never a moved twin
                 $rows = $db->all('SELECT idp, datum, formular, tema, zdroj, email, data, anonymizovano, stav, priorita, waiting_since FROM {poptavky} WHERE ' . $where
                     . ' AND ' . EnquiryVisibility::visible($db, $app->settings(), $app->auth()->hasModule(Applications::SECTION)) . ' ORDER BY idp DESC' . $limit,

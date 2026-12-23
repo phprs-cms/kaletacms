@@ -142,6 +142,10 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   zapnutý a nejde o formulář uchazeče (`Form::newsConsentText`, totéž pro vykreslení i server). Zaškrtnutí jen pošle potvrzovací e-mail – obě
   cesty přihlášení (prvek Newsletter i formulář) jdou přes `Subscription::request` (double opt-in; z formuláře nic adrese z registru a nejvýš
   jeden e-mail za 7 dní) a uloží doklad `consent_text|consent_source|consent_element` z publikované stavby (Odběratelé, CSV, export osobních údajů).
+- **Čeká na vaši odpověď (4.3.3):** záložka Poptávek, řádek nástěnky i nepřidělené poptávky v Moje práce mají jednu podmínku `MyWork::UNANSWERED` –
+  bez odpovědi z Kalety a bez odeslané nabídky z poptávky (`Quotes::ANSWERS_ENQUIRY`), nebo je znovu řada na nás: **Zákazník odpověděl** a e-mail,
+  který pošta vzdala (`ReplyGivenUp`). Ten okamžik stojí před odpověďmi v `ka_poptavky.replies` (`["2026-12-21 10:00:00", {odpověď}, …]`,
+  `EnquiryWaiting::RETURNED`), další odpověď ho smaže; dny i hranice 30 dnů běží od `EnquiryWaiting::OUR_TURN_SINCE`.
 - **Čeká na zákazníka (3.55, migrace 0143, `Core\EnquiryWaiting`):** `ka_poptavky.waiting_since` (NULL = nečeká, jinak od kdy, čas webu).
   Jediný význam „čeká“ je `EnquiryWaiting::OPEN` (`stav < 2 AND waiting_since IS NOT NULL`) – vyřízený řádek se značkou nikdy neukáže.
   Nastaví ho volba **Po odeslání** odpovědi (`after` = resolved | waiting | open; `keep_open=1` bez `after` = open) jen u opravdu odeslaného

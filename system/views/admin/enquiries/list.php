@@ -60,7 +60,7 @@ foreach (['' => 'Všechny', 'otevrene' => 'To do'] + ($unanswered > 0 || $filter
 </form>
 <br>
 <?php if ($filter === 'unanswered' && $enquiries !== []): ?>
-<p class="smltxt"><?= e(t('Enquiries from the last 30 days that were read but have no answer. Kaleta does not see replies from your own mail program – tick the enquiries you have answered there and mark them as resolved.')) ?></p>
+<p class="smltxt"><?= e(t('Read enquiries that have waited for your answer for up to 30 days: nobody has replied, the customer has answered again, or your e-mail was not delivered. Kaleta does not see replies from your own mail program – tick the enquiries you have answered there and mark them as resolved.')) ?></p>
 <?php endif ?>
 <?php if ($enquiries === [] && ($search !== '' || $filter !== '' || $kind !== '')): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'poptavky', 'heading' => t('No enquiry matches the filter.'), 'text' => t('Try another word or status.'), 'action' => [$module->url(), t('Clear filter')]]) ?>

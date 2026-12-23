@@ -22,6 +22,17 @@ final class EnquiryWaiting
     public const string OPEN = 'stav < 2 AND waiting_since IS NOT NULL';
 
     /**
+     * 4.3.3: the answer is ours again although something was sent – the customer answered ("Customer answered"), or our last
+     * e-mail never reached them (Core\ReplyGivenUp). The moment stands before the replies in ka_poptavky.replies:
+     * ["2026-12-21 10:00:00", {reply}, …]. EnquiryReply::decode() reads only the replies, so the next reply, which stores
+     * the decoded list, takes the moment away. A mark at the start is found without reading the texts of the replies.
+     */
+    public const string RETURNED = "replies LIKE '[\"%'";
+
+    /** Since when the enquiry has been waiting for us: that moment, otherwise when it came (SQL, a text or a DATETIME). */
+    public const string OUR_TURN_SINCE = 'IF(' . self::RETURNED . ', SUBSTRING(replies, 3, 19), datum)';
+
+    /**
      * Marks the enquiry as waiting for the customer. A repeated call keeps the first date (update_enquiry stays
      * idempotent) unless $restart – a new reply sent with "Waiting" counts the days from that message again.
      * Like a reply, it moves a new enquiry to read and gives one nobody handles to the person who marks it.
@@ -71,6 +82,42 @@ final class EnquiryWaiting
     public static function clear(Db $db, int $idp): bool
     {
         return $db->run('UPDATE {poptavky} SET waiting_since = NULL WHERE idp = ? AND waiting_since IS NOT NULL', [$idp])->rowCount() > 0;
+    }
+
+    /** 4.3.3: ends the waiting because the customer answered: from now on the enquiry waits for us. True when it was waiting. */
+    public static function customerAnswered(Db $db, int $idp): bool
+    {
+        return $db->transaction(function (Db $db) use ($idp): bool {
+            $row = $db->one('SELECT replies FROM {poptavky} WHERE idp = ? AND waiting_since IS NOT NULL AND anonymizovano IS NULL FOR UPDATE', [$idp]);
+            if ($row === null) {
+                return self::clear($db, $idp);
+            }
+
+            return $db->run('UPDATE {poptavky} SET waiting_since = NULL, replies = ? WHERE idp = ?', [self::withReturned($row['replies'], Clock::now()), $idp])->rowCount() > 0;
+        });
+    }
+
+    /**
+     * 4.3.3: the reply or the quote sent at $sentAt never reached the customer (Core\ReplyGivenUp) – the enquiry waits for us
+     * again, unless something was sent after it. Call it inside a transaction.
+     */
+    public static function undelivered(Db $db, int $idp, string $sentAt): void
+    {
+        $row = $db->one('SELECT replies FROM {poptavky} WHERE idp = ? AND anonymizovano IS NULL FOR UPDATE', [$idp]);
+        if ($row === null || Quotes::sentForEnquiryAfter($db, $idp, $sentAt)
+            || array_filter(EnquiryReply::decode($row['replies']), fn (array $reply): bool => $reply['at'] > $sentAt) !== []) {
+            return;
+        }
+        $db->run('UPDATE {poptavky} SET replies = ? WHERE idp = ?', [self::withReturned($row['replies'], Clock::now()), $idp]);
+    }
+
+    /** The stored replies with the moment of RETURNED before them; null takes it away (an enquiry that moves to Applications). */
+    public static function withReturned(?string $replies, ?string $at): ?string
+    {
+        $list = json_decode((string) $replies, true);
+        $list = [...($at !== null ? [$at] : []), ...array_values(array_filter(is_array($list) ? $list : [], is_array(...)))];
+
+        return $list !== [] ? (string) json_encode($list, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : null;
     }
 
     /**

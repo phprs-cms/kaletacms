@@ -461,9 +461,10 @@ choice: a reply sent as *Still open*, a reply by Claude or one that waits in the
 again once the e-mail has gone. A waiting enquiry is still open: the dashboard, My work and the reports count it as
 before (the menu badge shows new enquiries only, so marking a new one takes it off the badge, as a reply does), and marking one that nobody handles makes you responsible for it, as a reply does. Waiting
 does not hold an enquiry against its retention period.
-**Waiting for your answer (4.3.3)** is a tab with the enquiries of the last 30 days that were read but have no answer, the
-longest waiting first; the Dashboard shows how many there are. A reply, the mark *waiting for the customer*, resolving the
-enquiry or sorting it as spam takes it off. What you answered from your own mail program, tick there and mark as resolved.
+**Waiting for your answer (4.3.3)** is a tab with the read enquiries that have waited for you for up to 30 days, the longest
+waiting first; the Dashboard shows how many there are. Nobody has replied yet, you clicked **Customer answered**, or your
+reply or quote could not be delivered – then the 30 days count from that moment. A reply, a quote sent from the enquiry, the
+mark *waiting for the customer*, resolving the enquiry or sorting it as spam takes it off. What you answered from your own mail program, tick there and mark as resolved.
 
 **Files on a record (3.49).** On a customer, company, deal or quote page, **Link a file** links an internal file to it – the
 price sheet of a deal, the contract of a customer. Everyone sees only the files of folders that are for them; the file's
