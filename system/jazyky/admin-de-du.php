@@ -1635,6 +1635,6 @@ return [
     'If you cannot come, please contact us.' => 'Falls du nicht kommen kannst, kontaktiere uns bitte.',
     'Needs your attention' => 'Braucht deine Aufmerksamkeit',
     'Untick it when you are open at different times.' => 'Haken entfernen, wenn du nur zu anderen Zeiten geöffnet hast.',
-    'Added right away. If you changed anything else on this page, save it first.' => 'Wird sofort hinzugefügt. Wenn du auf dieser Seite noch etwas geändert hast, speichere es zuerst.',
     'Another version of this quote is in force: %1$s (%2$s). Only one can be – revise that one instead.' => 'Eine andere Version dieses Angebots ist gültig: %1$s (%2$s). Es kann nur eine gültig sein – überarbeite stattdessen diese.',
+    'This day is already over – check the year.' => 'Dieser Tag ist bereits vorbei – prüfe das Jahr.',
 ];

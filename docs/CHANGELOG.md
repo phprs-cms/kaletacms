@@ -4,6 +4,38 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.3.1 – enquiries at a glance and nothing lost (in preparation)
+
+From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
+unchanged.
+
+**Enquiries**
+
+- The list of enquiries shows each enquiry on one line with its message once, and everything else about it is in the ⋯ menu, where you can also mark it as resolved.
+- The kind of enquiry is now a select next to the search, so the filters take one row.
+- Resolved enquiries no longer have an orange warning stripe, and new ones stand out with a bold name.
+- Enquiries > Mine lists the open enquiries first and the resolved ones after them.
+- On a phone, a long column name in a list no longer runs out of its card, and the jobs in System status show the name beside the value instead of over it.
+
+**Nothing typed is lost**
+
+- Collection items filtered by a language can be put in order by dragging, just like the whole list.
+- A new collection item goes to the end of a list you have put in order by hand; lists sorted by name stay as they were.
+- A closed day that is already over, for example with last year's date, is refused with an explanation instead of being saved out of sight.
+- Saving a page, a news category or a collection item while its language version is switched off no longer moves it to the main language.
+- Add closed day on Business details also saves the other changes on the page, removing or applying a closed day asks first if something is not saved, and a page, news item or category that could not be saved warns you before you leave it.
+- View and Preview of a news item open it in its own language, also when two languages share the same address.
+
+**The public site**
+
+- A card with a photo, a map, a video, a form or social network icons no longer disappears from the site when the opening hours are empty.
+- robots.txt now closes only the search page itself, so pages such as /hledani-uniku-vody or /search-engine-optimisation can be crawled by search engines.
+- A job page with only one salary figure shows it without a stray dash.
+- Phone numbers and e-mails on the pages of people and branches are links to call or write in newly created collections.
+- The page of a branch describes itself in search results by its note and address instead of its opening hours.
+- The breadcrumb data of collection items no longer contains a level without an address when the collection has no visible list page.
+- A long e-mail or web address in a text breaks into lines instead of making the page scroll sideways on a small phone.
+
 ## 4.3.0 – easier everyday work (23 December 2026)
 
 From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
