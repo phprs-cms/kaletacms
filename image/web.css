@@ -98,7 +98,7 @@ figure.galerie figcaption { grid-column: 1 / -1; }
 :where(.text, .ka-text) pre { overflow-x: auto; padding: 14px 16px; background: rgb(128 128 128 / 0.12); font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 :where(.text, .ka-text) :not(pre) > code { padding: 1px 5px; background: rgb(128 128 128 / 0.14); font-size: 0.9em; overflow-wrap: anywhere; }
 :where(.text, .ka-text, .perex) :is(iframe, video, embed, object) { max-width: 100%; }
-:where(.text, .perex) { overflow-wrap: break-word; }
+:where(.text, .ka-text, .perex) { overflow-wrap: break-word; }
 
 /* visible focus for keyboard navigation - shared by all layouts, a layout may override it */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--ka-akcent, #1f4fe0); outline-offset: 2px; }
