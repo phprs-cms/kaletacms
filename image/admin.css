@@ -132,6 +132,7 @@ body:not(.login) {
 	grid-template-rows: var(--vyska-listy) 1fr;
 	min-height: 100vh;
 	background: var(--bok);
+	--okraj: max(28px, (100% - 8px - var(--sirka-obsahu)) / 2); /* from the edge of the panel to the content, the same in the bar */
 }
 .menu-obal {
 	grid-column: 1;
@@ -255,12 +256,12 @@ body:has(.menu-pocet) .menu-prepinac::after {
    is in the name of the link too) */
 .menu-claude { margin-top: 14px; }
 .menu-claude + li:not(.menu-sekce) { margin-top: 14px; }
-.menu-claude-hlava { display: flex; align-items: center; gap: 4px; }
-.menu .menu-claude-hlava a { width: auto; min-height: 30px; padding-block: 4px; font-size: inherit; color: inherit; }
+.menu-claude-hlava { display: flex; flex-wrap: wrap; align-items: center; } /* in a longer language New request takes a line of its own */
+.menu .menu-claude-hlava a { flex: 1 0 auto; gap: 6px; width: auto; min-height: 30px; padding: 4px 0 4px 10px; font-size: inherit; color: inherit; white-space: nowrap; }
 .menu .menu-claude-hlava a:is(:hover, [aria-current]) { color: var(--text); }
 .menu .menu-claude-hlava a[aria-current] { background: var(--plocha); font-weight: 600; }
-.menu-claude-hlava .menu-pocet { margin-left: -4px; }
-.menu-novy { margin-inline-start: auto; }
+.menu-claude-hlava .menu-pocet { margin-left: 0; }
+.menu .menu-claude-hlava .menu-novy { flex: none; padding-inline: 10px; }
 .menu-tecka { flex: none; width: 8px; height: 8px; margin-inline: 5px 6px; border-radius: 50%; }
 .menu-tecka-ceka { background: var(--signal); }
 .menu-pozadavek-nazev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -320,13 +321,6 @@ body:has(.menu-pocet) .menu-prepinac::after {
 	.menu-skupiny > summary.menu-skupina::after { transition: transform .15s; }
 }
 
-@media print { /* the content with its heading, without the frame */
-	body:not(.login) { display: block; background: none; }
-	.menu-obal, .preskocit, .lista-nastroje, .horni-lista .navod-odkaz { display: none; }
-	.horni-lista { position: static; background: none; }
-	.horni-lista::before { content: none; }
-	.obsah { border: 0; }
-}
 /* the bar: a panel with rounded top corners on the colour of the menu, so nothing shows round the corners while the content
    scrolls under it. Its height is fixed – two lines of a heading fit in */
 .horni-lista {
@@ -340,7 +334,7 @@ body:has(.menu-pocet) .menu-prepinac::after {
 	gap: 12px;
 	height: var(--vyska-listy);
 	margin-right: 8px;
-	padding: 8px 16px 0 33px; /* the heading above the left edge of the content and its border */
+	padding: 8px calc(var(--okraj) - 8px) 0 var(--okraj); /* the heading above the left edge of the content, the last icon near its right one */
 	background: var(--bok);
 }
 .horni-lista::before {
@@ -432,7 +426,14 @@ body:has(.menu-pocet) .menu-prepinac::after {
 	border-radius: 0 0 12px 12px;
 	background: var(--podklad);
 	/* 4.0.5: as wide as the window up to --sirka-obsahu, then centred beside the menu – the same edges on every screen */
-	padding: 28px max(32px, (100% - var(--sirka-obsahu)) / 2) 60px;
+	padding: 28px calc(var(--okraj) - 1px) 60px;
+}
+@media print { /* the content with its heading, without the frame */
+	body:not(.login) { display: block; background: none; }
+	.menu-obal, .preskocit, .lista-nastroje, .horni-lista .navod-odkaz { display: none; }
+	.horni-lista { position: static; background: none; }
+	.horni-lista::before { content: none; }
+	.obsah { border: 0; }
 }
 h1 {
 	margin: 0 0 20px;
@@ -1159,7 +1160,7 @@ body.login {
 	.navod-text, .claude-stav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.claude-stav-tecka { width: 12px; height: 12px; }
 	/* 4.5.0: the menu is a sheet from the left over the page (image/admin.js) */
-	.menu-obal { display: none; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw); height: auto; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--bok); overscroll-behavior: contain; }
+	.menu-obal { display: none; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw); height: auto; align-self: stretch; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--bok); overscroll-behavior: contain; }
 	.menu :is(a, button, summary), .menu .menu-claude-hlava a { min-height: 44px; }
 	body.menu-otevrene { overflow: hidden; }
 	.menu-otevrene .menu-obal { display: flex; }
@@ -1562,7 +1563,7 @@ label.galerie-vyfotit { display: none; }
 
 /* "Vzhled webu" (Site appearance): the form on the left, a live preview of the home page on the right */
 .vzhled { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (min-width: 861px) { .obsah:has(.vzhled) { padding-right: 32px; } } /* the preview runs on to the edge of the window; the left edge stays as on the other screens */
+@media (min-width: 861px) { .obsah:has(.vzhled) { padding-right: 27px; } } /* the preview runs on to the edge of the window; the left edge stays as on the other screens */
 .vzhled-formular { max-width: none; }
 .vzhled-formular .radek { grid-template-columns: 110px minmax(0, 1fr); }
 .vzhled-formular select { max-width: 100%; }
@@ -2668,7 +2669,7 @@ html:has(.ulozit-pruh) { scroll-padding-bottom: 140px; } /* the next field with 
 
 /* 4.4.0: a request to Claude – the conversation with the list of changes and the reply box at hand; beside it from 1100 px the
    preview of the chosen draft, on a smaller screen the two are tabs (image/admin.js; without it one is under the other) */
-.obsah:has(> .zadost-s-nahledem) { padding-inline: 32px; }
+body:has(.zadost-s-nahledem) { --okraj: 28px; }
 .zadost { max-width: 760px; }
 .zadost-s-nahledem { max-width: none; }
 .zadost-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 20px; }
@@ -2762,7 +2763,6 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
 	.zmena-volba input { margin: 13px 12px; }
 }
 @media (max-width: 640px) {
-	.obsah:has(> .zadost-s-nahledem) { padding-inline: 16px; }
 	.zadost-odpoved-pole { display: flex; align-items: end; gap: 8px; padding: 6px; } /* one row: room for the conversation */
 	.zadost-odpoved textarea { flex: 1; min-width: 0; padding: 10px 8px; }
 	.zadost-odpoved-pole > div { margin: 0; }

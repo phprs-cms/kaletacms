@@ -10,8 +10,8 @@ export default async (t) => {
     const main = document.querySelector('.obsah'), box = main.getBoundingClientRect(), css = getComputedStyle(main);
     const width = (q) => Math.round(Math.max(0, ...[...main.querySelectorAll(q)].map((e) => e.getBoundingClientRect().width)));
     return {
-      left: Math.round(box.left + parseFloat(css.paddingLeft)), right: Math.round(box.right - parseFloat(css.paddingRight)), start: Math.round(box.left), end: Math.round(box.right),
-      title: Math.round(main.querySelector('h1').getBoundingClientRect().left), list: width('.tab-obal'), form: width('.formular'), input: width('.formular .textpole'),
+      left: Math.round(box.left + main.clientLeft + parseFloat(css.paddingLeft)), right: Math.round(box.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight)), start: Math.round(box.left), end: Math.round(box.right),
+      title: Math.round(document.querySelector('h1').getBoundingClientRect().left), list: width('.tab-obal'), form: width('.formular'), input: width('.formular .textpole'),
       // a row of links aligned to the right ends at the right edge; a search field and a paragraph do not run across the screen
       links: Math.round(main.querySelector('.hlava-odkazy a:last-of-type')?.getBoundingClientRect().right ?? 0), search: width('input[type="search"]'), text: width('p:not([class])'),
       over: document.documentElement.scrollWidth - window.innerWidth,
@@ -51,7 +51,7 @@ export default async (t) => {
           if (Math.abs((m.left - m.start) - (m.end - m.right)) > 1 || m.right - m.left > 1256) { throw new Error(`${name} at ${width} px: margins ${m.left - m.start} and ${m.end - m.right} px, content ${m.right - m.left} px`); }
         }
       }
-      if (laptop.left !== 288 || laptop.right !== 1408 || laptop.form !== 860) { throw new Error(`1440 px changed: ${JSON.stringify(laptop)}`); }
+      if (laptop.left !== 284 || laptop.right !== 1404 || laptop.form !== 860) { throw new Error(`1440 px changed: ${JSON.stringify(laptop)}`); }
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });
     }

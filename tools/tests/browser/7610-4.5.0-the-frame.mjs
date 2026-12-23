@@ -48,8 +48,9 @@ export default async (t) => {
           for (const [name, url, title] of [['long', `?module=requests&action=detail&id=${long}`, longTitle], ['settings', '?module=settings', ''], ['add-on', '?module=addons&action=page&p=hello.settings', 'Hello settings']]) {
             await visit(`/admin.php${url}`);
             const at = `${language} ${width} ${name}`; const s = await bar(page);
-            if (language !== 'cs') { await shoot(page, `${name}-${language}-${width}`); }
+            await shoot(page, `${name}-${language}-${width}`);
             same(`${at}: nothing crosses or scrolls sideways`, [s.apart, s.wide <= 0, s.headings], [true, true, 1]);
+            if (width > 860) { same(`${at}: Ask Claude and New request are whole and inside the menu`, await page.locator('.menu-claude-hlava').evaluate((e) => e.scrollWidth <= e.clientWidth && [...e.children].every((a) => a.getBoundingClientRect().height <= 32)), true); }
             if (title) { same(`${at}: the whole heading`, s.whole, title); }
             same(`${at}: the tools`, s.tools, ['claude-stav', 'zvonek', 'tema-prepinac']);
             same(`${at}: lines of the heading`, name === 'long' ? s.lines : s.lines === 1 || width === 1100, name === 'long' ? (width > 860 ? 2 : 1) : true);
@@ -130,6 +131,8 @@ export default async (t) => {
     same('a wider window', await page.evaluate(() => document.querySelector('.obsah').inert), false);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('.menu-prepinac').click();
+    await page.locator('.menu-logout button').scrollIntoViewIfNeeded();
+    same('the sheet scrolls to its last item', await page.locator('.menu-logout button').evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('button') === b; }), true);
     same('rows to tap', await page.locator('.menu-obal :is(a, button, summary)').evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.matches('.znacka') && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 300)).map((e) => e.textContent.trim())), []);
     await page.keyboard.press('Escape');
   });

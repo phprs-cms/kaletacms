@@ -28,7 +28,7 @@ page() {
 # headings <label>: the page in page.html has exactly one h1 and its headings do not skip a level (the builder's pre-publish check)
 headings() {
   local msg; msg=$(php -r 'require $argv[2] . "/system/bootstrap.php"; $d = Dom\HTMLDocument::createFromString(file_get_contents($argv[1]), LIBXML_NOERROR);
-    $h = array_map(fn ($e) => (int) $e->tagName[1], iterator_to_array($d->querySelectorAll("main h1, main h2, main h3, main h4, main h5, main h6")));
+    $h = array_map(fn ($e) => (int) $e->tagName[1], iterator_to_array($d->querySelectorAll("h1, main h2, main h3, main h4, main h5, main h6")));
     $single = count(array_keys($h, 1)); if ($single !== 1) { echo "$single h1"; exit; }
     foreach ($h as $i => $u) { if ($i > 0 && $u > $h[$i - 1] + 1) { echo "h", $h[$i - 1], " → h", $u; exit; } }' -- "$WORK/page.html" "$ROOT")
   [ -z "$msg" ] || fail "$1: headings ($msg)"

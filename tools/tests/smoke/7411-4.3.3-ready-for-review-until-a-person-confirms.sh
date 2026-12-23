@@ -19,7 +19,7 @@ s7411_post reply "$S7411_R" --data-urlencode "text=Díky, podívám se."
 expect "4.3.3 review: a reply is no confirmation – since 4.4.0 it returns the request to Claude" "$(s7411_state "$S7411_R")" "in_progress"
 mcp update_request "{\"id\":$S7411_R,\"status\":\"done\"}" > /dev/null
 # s7411_tab <state>: is the request on this tab of the list
-s7411_tab() { admin_page "module=requests&status=$1" > /dev/null; grep -c "action=detail&amp;id=$S7411_R\"" "$WORK/response" || true; }
+s7411_tab() { admin_page "module=requests&status=$1" > /dev/null; sed -n '/<main /,$p' "$WORK/response" | grep -c "action=detail&amp;id=$S7411_R\"" || true; }
 expect "4.3.3 review: the tab Ready for review has it, the tab Done has not" "$(s7411_tab review)|$(s7411_tab done)" "1|0"
 admin_page "module=requests&action=detail&id=$S7411_R" > /dev/null; expect "4.3.3 review: the request has one button that ends it" "$(grep -c 'module=requests&amp;action=reviewed"' "$WORK/response")" "1"
 s7411_post reviewed "$S7411_R"

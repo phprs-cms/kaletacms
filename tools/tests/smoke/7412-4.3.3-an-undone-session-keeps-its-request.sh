@@ -21,7 +21,7 @@ expect "4.3.3 undo: the result names the page taken back and the page left alone
 mcp list_requests '{}' > "$WORK/response"; mcp_text; expect "4.3.3 undo: Claude's list of open requests leaves it out" "$(grep -c "\"id\":$S7412_R," "$WORK/text" || true)" "0"
 S7412_TEXT=$(sq "SELECT CHAR_LENGTH(text) FROM ka_request_messages WHERE request_id = $S7412_R AND sender = 'undo'")
 # its requester finds it: in My work, on its own tab, and the monthly report counts it as open
-s7412_mine() { admin_page "module=my_work" > /dev/null; grep -c "action=detail&amp;id=$1\"" "$WORK/response" || true; }
+s7412_mine() { admin_page "module=my_work" > /dev/null; sed -n '/<main /,$p' "$WORK/response" | grep -c "action=detail&amp;id=$1\"" || true; }
 s7412_open() { boot_php '$m = new ReflectionMethod(Kaleta\Core\MonthlyReport::class, "requests"); $r = $m->invoke(null, $app->db(), date("Y-m-01 00:00:00", time() - 40 * 86400), date("Y-m-01 00:00:00", time() + 40 * 86400)); echo $r["open_count"] - count(array_filter($app->db()->all("SELECT status FROM {requests}"), fn ($q) => in_array($q["status"], ["new", "in_progress"], true))), "|", $r["created"] - $r["open_count"] - $r["done_count"];'; }
 expect "4.3.3 undo: the request waits in My work of its author and is open in the monthly report" "$(s7412_mine "$S7412_R")|$(s7412_open | cut -d'|' -f1)" "1|1"
 # with the tick the rest comes back too – the request is not touched again, only its message no longer says that something stayed
