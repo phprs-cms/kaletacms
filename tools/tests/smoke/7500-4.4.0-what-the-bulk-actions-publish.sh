@@ -23,11 +23,12 @@ s7500_news_row() { sq "SELECT CONCAT(visible, '|', zmeneno = '$S7500_OLD', '|', 
 s7500_news_bulk() { local who="$1" action="$2" id ids=(); shift 2; for id in "$@"; do ids+=(-d "smaz[]=$id"); done; s7500_send "$who" module=news news bulk -d "provest=$action" "${ids[@]}"; }
 S7500_N1=$(s7500_news draft "$S7500_OLD" 0 NULL); S7500_N2=$(s7500_news later "$S7500_LATER" 0 NULL); S7500_N3=$(s7500_news live "$S7500_OLD" 1 "'$S7500_OLD'"); S7500_N4=$(s7500_news trashed "$S7500_OLD" 0 NULL)
 sq "UPDATE ka_novinky SET smazano = '$S7500_OLD' WHERE idc = $S7500_N4" > /dev/null
-curl -s -o /dev/null "$B/novinky"; curl -s -o "$WORK/s7500-site.html" "$B/novinky" # in the page cache without the draft
+S7500_LIST="$B/novinky/kategorie/s7500" # the category, not all the news: the items of other tests would push this one to another page
+curl -s -o /dev/null "$S7500_LIST"; curl -s -o "$WORK/s7500-site.html" "$S7500_LIST" # in the page cache without the draft
 s7500_mark; s7500_news_bulk editor vydat "$S7500_N1" "$S7500_N2" "$S7500_N4"
 expect "4.4.0: published news go out and are announced, one with a future date only waits for it, one in the trash is left" "$(s7500_news_row "$S7500_N1") $(s7500_news_row "$S7500_N2") $(s7500_news_row "$S7500_N4")" "1|0|1 1|0|0 0|1|0"
 expect "4.4.0: … the message and the change log" "$(s7500_says)|$(s7500_log)" "ok: News items published: 2. Skipped: 1 (no permission).|news bulk published S7500 draft, news bulk published S7500 later"
-expect "4.4.0: … a visitor sees the item at once, the scheduled one not" "$(grep -c 'S7500 draft' "$WORK/s7500-site.html" || true)|$(curl -s "$B/novinky" | grep -c 'S7500 draft' | sed 's/[1-9][0-9]*/yes/')|$(curl -s "$B/novinky" | grep -c 'S7500 later' || true)" "0|yes|0"
+expect "4.4.0: … a visitor sees the item at once, the scheduled one not" "$(grep -c 'S7500 draft' "$WORK/s7500-site.html" || true)|$(curl -s "$S7500_LIST" | grep -c 'S7500 draft' | sed 's/[1-9][0-9]*/yes/')|$(curl -s "$S7500_LIST" | grep -c 'S7500 later' || true)" "0|yes|0"
 S7500_N5=$(s7500_news next "$S7500_OLD" 0 NULL); s7500_mark; s7500_news_bulk editor vydat "$S7500_N3" "$S7500_N5"
 expect "4.4.0: an item already published is counted as before" "$(s7500_says)|$(s7500_news_row "$S7500_N5")" "ok: News items published: 2.|1|0|1"
 expect "4.4.0: … but it is not published again: no new edit time, no row in the change log" "$(s7500_news_row "$S7500_N3")|$(s7500_log)" "1|1|1|news bulk published S7500 next"

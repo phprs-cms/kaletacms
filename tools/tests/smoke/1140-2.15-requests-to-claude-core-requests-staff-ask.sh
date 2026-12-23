@@ -32,6 +32,8 @@ mcp update_request "{\"id\":$REQ_ID,\"status\":\"done\",\"note\":\"Ceník je v k
 contains -q '"requester_notified":true' "$WORK/text" && echo "  ok     requests: done – the result says the requester was notified" || { echo "  CHYBA  update_request done"; head -c 300 "$WORK/text"; ERRORS=$((ERRORS+1)); }
 expect "requests: done with the web link only, the requester got the note by e-mail" \
   "$(sq "SELECT CONCAT(r.status, '|', r.done_at IS NOT NULL, '|', (SELECT links LIKE '%$B/sluzby%' AND links NOT LIKE '%javascript%' FROM ka_request_messages WHERE request_id = r.id AND sender = 'claude' ORDER BY id DESC LIMIT 1), '|', (SELECT COUNT(*) FROM ka_posta WHERE komu = 'recepce@example.cz' AND predmet LIKE '%Nový ceník na stránku Služby%')) FROM ka_requests r WHERE r.id = $REQ_ID")" "done|1|1|1"
+mcp list_requests '{"status":"open"}' > "$WORK/response"; mcp_text
+contains -q "\"id\":$REQ_ID," "$WORK/text" && { echo "  CHYBA  a done request is listed among the open ones"; ERRORS=$((ERRORS+1)); } || echo "  ok     requests: a done request is not among the open ones"
 # the requester reads the note and the link in the detail and replies; Claude reads the reply with the request
 code=$(curl -s -b "$JAR_REQ" -c "$JAR_REQ" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=requests&action=detail&id=$REQ_ID")
 [ "$code" = 200 ] && grep -q 'Ceník je v konceptu stránky Služby.' "$WORK/response" && grep -q "href=\"$B/sluzby\"" "$WORK/response" && grep -q 'cenik-f19' "$WORK/response" && echo "  ok     requests: the requester's detail shows Claude's note, the draft link and the attachment" || { echo "  CHYBA  request detail: kód $code"; ERRORS=$((ERRORS+1)); }
@@ -40,7 +42,7 @@ curl -s -b "$JAR_REQ" -c "$JAR_REQ" -o /dev/null -X POST "$B/admin.php?module=re
 mcp list_requests "{\"id\":$REQ_ID}" > "$WORK/response"; mcp_text
 contains -q '"from":"person","name":"Recepce","text":"Díky, zveřejním to."' "$WORK/text" && echo "  ok     requests: the reply is in the conversation Claude reads" || { echo "  CHYBA  request reply"; head -c 400 "$WORK/text"; ERRORS=$((ERRORS+1)); }
 mcp list_requests '{"status":"open"}' > "$WORK/response"; mcp_text
-contains -q "\"id\":$REQ_ID," "$WORK/text" && { echo "  CHYBA  a done request is listed among the open ones"; ERRORS=$((ERRORS+1)); } || echo "  ok     requests: a done request is not among the open ones"
+contains -q "\"id\":$REQ_ID," "$WORK/text" && echo "  ok     requests: the reply puts the done request among the open ones again (4.4.0)" || { echo "  CHYBA  a done request with a new reply is not among the open ones"; ERRORS=$((ERRORS+1)); }
 # a drafts-only connection answers requests (it only writes notes about drafts) but still cannot publish
 mcp_as "$DRAFT_TOKEN" update_request "{\"id\":$REQ_ID,\"status\":\"in_progress\",\"note\":\"Reopened by a drafts connection\"}" > "$WORK/response"
 expect "requests: a drafts-only connection reopens the request with a note" "$(sq "SELECT CONCAT(status, '|', (SELECT COUNT(*) FROM ka_request_messages WHERE request_id = $REQ_ID AND text = 'Reopened by a drafts connection')) FROM ka_requests WHERE id = $REQ_ID")" "in_progress|1"
