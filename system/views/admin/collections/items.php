@@ -15,6 +15,7 @@
  * @var list<array<string, mixed>> $choiceFields the choice fields of the collection – each one is a filter
  * @var array<string, string> $fieldFilter field key => selected option
  * @var bool $filtered some filter is on
+ * @var bool $orderFiltered a filter leaves out rows of the order (4.3.1: a language does not – it is an order of its own)
  * @var string $search words searched in the name, the address and the fields (3.52, A6)
  * @var int $total items that match the filter, on all pages
  * @var int $pageNumber
@@ -178,8 +179,8 @@
 </tbody>
 </table>
 </div>
-<?php if ($orderFields > 0): /* 4.0.1: the fields of the Order column carry form="poradi-polozek", so the rows keep their own small forms; 4.3: data-reorder – handles for dragging (image/admin.js), whole = every item is on this page */ ?>
-<form id="poradi-polozek" class="hromadne" method="post" action="<?= e($module->url('save_order', $listQuery + ($pageNumber > 1 ? ['page' => $pageNumber] : []))) ?>" data-unsaved data-reorder="<?= $filtered ? 'filtered' : ($pageCount > 1 ? 'paged' : 'whole') ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
+<?php if ($orderFields > 0): /* 4.0.1: the fields of the Order column carry form="poradi-polozek", so the rows keep their own small forms; 4.3: data-reorder – handles for dragging (image/admin.js), whole = every item is on this page, or every item of the language chosen (4.3.1) */ ?>
+<form id="poradi-polozek" class="hromadne" method="post" action="<?= e($module->url('save_order', $listQuery + ($pageNumber > 1 ? ['page' => $pageNumber] : []))) ?>" data-unsaved data-reorder="<?= $orderFiltered ? 'filtered' : ($pageCount > 1 ? 'paged' : 'whole') ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
 	<button class="navigace" type="submit"><?= e(t('Save order')) ?></button> <span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></form>
 <?php endif ?>
 <?= $app->view->render('admin/paging', ['module' => $module, 'action' => 'items', 'page' => $pageNumber, 'pages' => $pageCount, 'query' => $listQuery]) ?>

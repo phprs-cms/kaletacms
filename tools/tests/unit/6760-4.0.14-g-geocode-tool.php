@@ -48,5 +48,5 @@ check('4.0.14 no KALETA_GEOCODER test switch – the fake Nominatim is reached t
 
 // the tool and the screen live in their own traits: the two large files they belong to did not grow
 check('4.0.14 Admin\Modules\Collections and Mcp\Handlers\CollectionTools did not grow (the screen and the tool are traits of their own)', [
-    count(file(KALETA_SYSTEM . '/src/Admin/Modules/Collections.php') ?: []) <= 1067, count(file(KALETA_SYSTEM . '/src/Mcp/Handlers/CollectionTools.php') ?: []) <= 809],
-    [true, true]); // 4.1.7: + 4 lines – "Nothing is selected" in the bulk action
+    count(file(KALETA_SYSTEM . '/src/Admin/Modules/Collections.php') ?: []) <= 1069, count(file(KALETA_SYSTEM . '/src/Mcp/Handlers/CollectionTools.php') ?: []) <= 809],
+    [true, true]); // 4.1.7: + 4 lines – "Nothing is selected" in the bulk action; 4.3.1: + 2 – orderFiltered

@@ -223,7 +223,9 @@ final class Collections extends Module
 
         return $this->view('items', $k['nazev'], ['k' => $k, 'languages' => Language::additional($this->app->settings()), 'siteLanguages' => $siteLanguages, 'language' => $language,
             'categories' => $categories, 'category' => $category, 'choiceFields' => $choiceFields, 'fieldFilter' => $fieldFilter,
-            'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search, 'total' => $total, 'pageNumber' => $pageNumber, 'pageCount' => (int) ceil($total / self::ITEMS_PER_PAGE),
+            'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search,
+            'orderFiltered' => $category > 0 || $fieldFilter !== [] || $mine || $search !== '', // 4.3.1: a language is a whole order of its own
+            'total' => $total, 'pageNumber' => $pageNumber, 'pageCount' => (int) ceil($total / self::ITEMS_PER_PAGE),
             'trash' => $trash, 'noticeBoard' => Notices::isNotices($k), 'inTrash' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NOT NULL', [$k['idk']]),
             'mine' => $mine, 'mineCount' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL AND owner_id = ?', [$k['idk'], $me]),
             // 3.20 (C5): the page that lists the collection (a preset makes it hidden) – its state, builder, publishing and the menu
