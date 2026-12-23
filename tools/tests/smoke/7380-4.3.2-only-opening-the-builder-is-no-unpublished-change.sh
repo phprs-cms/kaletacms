@@ -72,9 +72,17 @@ s7380_part() { local out; out=$(s7380_delta); s7380_get "?module=parts"
   echo "$out mcp:$(mcp list_site_parts '{}' | php -r '$r = json_decode(stream_get_contents(STDIN), true); echo count(array_filter(json_decode($r["result"]["content"][0]["text"], true), fn ($p) => !empty($p["unsaved_changes"])));')"; }
 s7380_word() { s7380_post "module=parts&action=build_save&type=$1&language=$2" --data-urlencode "stavba=$(sq "SELECT REPLACE(stavba_koncept, '\"zaklad\":{\"odsazeni_y\":\"$3\"', '\"zaklad\":{\"odsazeni_y\":\"$4\"') FROM ka_casti WHERE typ = '$1' AND jazyk = '$2'")"; }
 s7380_get "?module=parts&action=builder&type=paticka&language=en" # before the default language has one
-for t in hlavicka paticka novinka vypis nenalezeno; do for l in "" en; do s7380_get "?module=parts&action=builder&type=$t&language=$l"; done; done
-expect "4.3.2: every part opened in both languages and left – nothing waits" "$(sq "SELECT COUNT(*) FROM ka_casti WHERE stavba_koncept IS NOT NULL") $(s7380_part)" "10 0 0 list:0 mcp:0"
+for t in hlavicka paticka vypis nenalezeno; do for l in "" en; do s7380_get "?module=parts&action=builder&type=$t&language=$l"; done; done
+expect "4.3.2: every part opened in both languages and left – nothing waits" "$(sq "SELECT COUNT(*) FROM ka_casti WHERE stavba_koncept IS NOT NULL") $(s7380_part)" "8 0 0 list:0 mcp:0"
 expect "4.3.2: … nor does list_pending_review name them" "$(mcp list_pending_review '{}' | grep -c part_drafts)" 0
+# the article wrapper: its template says the same as the default design, so it always counts – also one applied before 4.3.2 or imported, without a history
+s7380_post "module=parts&action=apply_template&type=novinka&language=" -d sablona=s-vyzvou; sq "DELETE FROM ka_stavba_revize WHERE cast LIKE 'draft%novinka:%'" > /dev/null
+expect "4.3.2: the template of the article wrapper counts without a history too" "$(s7380_part)" "0 1 list:1 mcp:1"
+sq "DELETE FROM ka_casti WHERE typ = 'novinka'" > /dev/null
+# a published default part without a version in the history: its English copy stays untouched when the default one gets a draft
+sq "UPDATE ka_casti SET stavba = stavba_koncept, stavba_koncept = NULL WHERE typ = 'vypis' AND jazyk = ''; UPDATE ka_casti e JOIN ka_casti d ON d.typ = e.typ AND d.jazyk = '' SET e.stavba_koncept = d.stavba WHERE e.typ = 'vypis' AND e.jazyk = 'en'; UPDATE ka_casti SET stavba_koncept = REPLACE(stavba, '\"bez_zahlavi\":false', '\"bez_zahlavi\":true') WHERE typ = 'vypis' AND jazyk = ''" > /dev/null
+expect "4.3.2: only the changed default part waits, not its untouched copy" "$(s7380_part)" "0 1 list:1 mcp:1"
+sq "DELETE FROM ka_casti WHERE typ = 'vypis'" > /dev/null
 s7380_word hlavicka en s m
 expect "4.3.2: one change in the English header – one part waits" "$(s7380_part)" "0 1 list:1 mcp:1"
 s7380_word hlavicka "" s l

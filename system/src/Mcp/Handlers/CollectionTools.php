@@ -437,7 +437,7 @@ trait CollectionTools
             \Kaleta\Builder\CollectionAddresses::saveItem($db, $collection, $previous, $row); // 4.1.5: a changed address redirects
             $idp = (int) $previous['idp'];
         } else {
-            $row += ['idk' => $collection['idk'], 'datum' => date('Y-m-d H:i:s'), 'zobrazit' => 0];
+            $row += ['idk' => $collection['idk'], 'datum' => date('Y-m-d H:i:s'), 'zobrazit' => 0, 'poradi' => $row['poradi'] ?? Collections::nextOrder($db, (int) $collection['idk'], (string) ($row['jazyk'] ?? ''))]; // 4.3.2: at the end of a list ordered by hand
             $idp = $db->insert('kolekce_polozky', $row);
             \Kaleta\Core\Slug::fromId($db, 'kolekce_polozky', $idp); // a name with nothing to transliterate: item-<id>
         }

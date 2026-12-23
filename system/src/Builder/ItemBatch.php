@@ -343,9 +343,16 @@ final class ItemBatch
         $db = $app->db();
         $draftsOnly = (bool) ($options['drafts_only'] ?? false);
         $written = false;
+        $nextOrder = []; // 4.3.2: language => the number of the next new item without one; counted once, a list ordered by hand goes on by 10
         foreach ($plan as &$entry) {
             if (!in_array($entry['status'], ['added', 'changed'], true)) {
                 continue;
+            }
+            if ($entry['previous'] === null && !isset($entry['row']['poradi'])) {
+                $language = (string) ($entry['row']['jazyk'] ?? '');
+                $order = $nextOrder[$language] ??= Collections::nextOrder($db, (int) $collection['idk'], $language);
+                $entry['row']['poradi'] = $order;
+                $nextOrder[$language] = $order === 100 ? 100 : min(self::MAX_ORDER, $order + 10);
             }
             try {
                 $entry['id'] = (int) $db->transaction(function () use ($app, $db, $collection, $entry, $draftsOnly): int {

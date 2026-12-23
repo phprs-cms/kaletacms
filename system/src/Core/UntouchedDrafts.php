@@ -17,6 +17,12 @@ use Kaleta\Builder\SiteParts;
  */
 final class UntouchedDrafts
 {
+    /**
+     * The end of the JSON Build::fromText writes: the empty keys of the last element, of its container and of the section. Not a
+     * character more – the content before it had other keys in older releases (before 3.58), whose drafts are still there.
+     */
+    public const string STARTING_END = '"styl":[],"tridy":[],"deti":[]}]}]}';
+
     /** The draft of a site part that waits: it says something else than the published build (byte for byte, so a change of case counts). */
     public const string PART_WAITS = '(stavba_koncept IS NOT NULL AND (stavba IS NULL OR CAST(stavba_koncept AS BINARY) <> CAST(stavba AS BINARY)))';
 
@@ -34,7 +40,7 @@ final class UntouchedDrafts
         if ($ids === []) {
             return [];
         }
-        $end = substr(Build::toJson(Build::fromText('', '')), -40);
+        $end = self::STARTING_END;
         $out = [];
         foreach ($db->all('SELECT ids, titulek, text, stavba_koncept FROM {stranky} WHERE stavba IS NULL AND stavba_koncept IS NOT NULL AND RIGHT(stavba_koncept, ' . strlen($end) . ') = ?'
             . ($ids !== null ? ' AND ids IN (' . implode(', ', array_map(intval(...), $ids)) . ')' : ''), [$end]) as $page) {
@@ -61,6 +67,9 @@ final class UntouchedDrafts
      * of the default language's part. Never a variant – somebody made it. A saved draft is in the draft history
      * exactly as it is, a template too (SiteParts::applyTemplate).
      *
+     * The article wrapper with the default design always counts: its template "with a call to action" says the same, templates
+     * applied before 4.3.2 or brought in by an import have no history, and publishing it changes every article.
+     *
      * @return list<string> "type:language", the key of the part (SiteParts::versionKey)
      */
     public static function parts(Db $db, Settings $settings): array
@@ -69,14 +78,16 @@ final class UntouchedDrafts
         $same = 'EXISTS (SELECT 1 FROM {stavba_revize} r WHERE r.cast IN (%s) AND CAST(r.stavba AS BINARY) = CAST(c.stavba_koncept AS BINARY))';
         foreach ($db->all('SELECT c.typ, c.jazyk, c.stavba_koncept, '
             // the copy of an older version of the default language's part
-            . sprintf($same, "CONCAT(c.typ, ':'), CONCAT('draft:', c.typ, ':'), CONCAT('draft~mcp:', c.typ, ':')") . " AS copied FROM {casti} c WHERE c.stavba IS NULL AND c.stavba_koncept IS NOT NULL AND c.varianta = ''"
+            . '(' . sprintf($same, "CONCAT(c.typ, ':'), CONCAT('draft:', c.typ, ':'), CONCAT('draft~mcp:', c.typ, ':')")
+            // … or of its published build, while that part has a newer draft
+            . " OR EXISTS (SELECT 1 FROM {casti} d WHERE d.typ = c.typ AND d.jazyk = '' AND d.varianta = '' AND CAST(d.stavba AS BINARY) = CAST(c.stavba_koncept AS BINARY))) AS copied FROM {casti} c WHERE c.stavba IS NULL AND c.stavba_koncept IS NOT NULL AND c.varianta = ''"
             . ' AND NOT ' . sprintf($same, "CONCAT('draft:', c.typ, ':', c.jazyk), CONCAT('draft~mcp:', c.typ, ':', c.jazyk)")) as $part) {
             $type = (string) $part['typ'];
             $column = (string) $part['jazyk'];
             $draft = self::plain(Build::fromJson($part['stavba_koncept']));
             $language = Language::ofContent($settings, $column);
-            if (($column !== '' && $part['copied']) || $draft === self::plain(SiteParts::defaults($type, $language))
-                || $draft === self::plain(Build::fromJson(SiteParts::initialDraft($db, $type, $column, $language)))) {
+            $default = $draft === self::plain(SiteParts::defaults($type, $language));
+            if ($default ? $type !== 'novinka' : ($column !== '' && $part['copied']) || $draft === self::plain(Build::fromJson(SiteParts::initialDraft($db, $type, $column, $language)))) {
                 $out[] = SiteParts::versionKey($type, $column);
             }
         }

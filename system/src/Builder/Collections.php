@@ -978,7 +978,7 @@ final class Collections
     }
 
     /**
-     * The order number offered to a new item in the form (4.3.1): after the last one when the items of the language are put in
+     * The order number of a new item that brings none – offered in the form (4.3.1), given by an import and MCP (4.3.2): after the last one when the items of the language are put in
      * order by hand (most of them have a number of their own), otherwise the default 100 – a list sorted by name, also one with
      * a few items put first or last, takes the new item in by its name.
      */

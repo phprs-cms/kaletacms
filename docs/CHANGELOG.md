@@ -16,6 +16,8 @@ unchanged; the counts of unpublished drafts it returns are more accurate.
 - When an item is saved but a field had an invalid value, the message also shows what you had typed there.
 - A collection with more than 100 items that share an order number has a new button, Number the items in this order. It gives them
   10, 20, 30… without changing the order on the site, and you can then arrange them by dragging.
+- A new item from an import or from Claude that brings no order number goes to the end of a list you have put in order by hand, as
+  one added in the form does. Lists sorted by name stay as they were.
 
 **Dashboard**
 

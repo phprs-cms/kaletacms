@@ -38,6 +38,15 @@ expect "4.3.2: the other language, the trash, the time of the last edit and the 
 s7371_post '' -X POST -d "_csrf=$S7371_CSRF" -d "idk=$S7371_K" > /dev/null
 expect "4.3.2: nothing left to number – no button, no second row in the log" "$(s7371_page '')|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE akce = 'number_items'")" "0|1"
 
+# a new item without an order number goes to the end – by Claude one at a time, in a batch (the import writes the same way) and one with its own number as told
+mcp save_collection_item '{"collection":"s7371","name":"Aaa one"}' > /dev/null
+mcp save_collection_items '{"collection":"s7371","items":[{"name":"Aaa two"},{"name":"Aaa three"},{"name":"Aaa own","order":7},{"name":"Aaa vier","language":"de"},{"name":"Aaa funf","language":"de"}]}' > /dev/null
+expect "4.3.2: new items without a number follow the last one of their language" "$(sq "SELECT GROUP_CONCAT(CONCAT(nazev, '=', poradi) ORDER BY idp) FROM ka_kolekce_polozky WHERE idk = $S7371_K AND nazev LIKE 'Aaa %'")" "Aaa one=1320,Aaa two=1330,Aaa three=1340,Aaa own=7,Aaa vier=13,Aaa funf=23"
+sq "DELETE FROM ka_kolekce_polozky WHERE idk = $S7371_K AND nazev LIKE 'Aaa %'; UPDATE ka_kolekce_polozky SET poradi = 100 WHERE idk = $S7371_K AND jazyk = '' AND smazano IS NULL" > /dev/null
+mcp save_collection_item '{"collection":"s7371","name":"Aaa by name"}' > /dev/null
+expect "4.3.2: a list sorted by name takes the new item in by its name" "$(sq "SELECT poradi FROM ka_kolekce_polozky WHERE idk = $S7371_K AND nazev = 'Aaa by name'")" 100
+sq "DELETE FROM ka_kolekce_polozky WHERE idk = $S7371_K AND nazev = 'Aaa by name'" > /dev/null
+
 # each language by its own alphabet: German sorts Chata before Hrad, Czech after it
 sq "UPDATE ka_kolekce_polozky SET poradi = 100, jazyk = IF(idp DIV 10 MOD 2, 'de', '') WHERE idk = $S7371_K AND smazano IS NULL AND seo_link LIKE 'i-%'" > /dev/null
 S7371_SITE=$(s7371_site); s7371_post '' -X POST -d "_csrf=$S7371_CSRF" -d "idk=$S7371_K" > /dev/null
