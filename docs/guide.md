@@ -852,7 +852,9 @@ site even when asked, and the site audit checks that they are saved before a han
 **Ask Claude.** Claude → Ask Claude is for colleagues who do not use Claude themselves: they write a request in plain words
 (“add the new opening hours to the contact page”), and the request waits until a connected Claude picks it up – when
 somebody asks it to, or on a scheduled run. Claude works in drafts and writes back what it did; the request shows its state
-and the answer, and the person who asked gets an e-mail when it is done. The same box is on the Dashboard; without a connection it
+and the answer. When Claude finishes, the request is **Ready for review** (4.3.3): the person who asked gets an e-mail, the
+dashboard and the console remind of it for 14 days, and **Mark as reviewed** in the request ends that – only then it is **Done**. A
+request a person closes themselves is done at once. The same box is on the Dashboard; without a connection it
 saves the request for later.
 
 **Settings over the connection.** Besides the site name and company details, Claude can switch extensions and language
@@ -875,7 +877,9 @@ account (on a phone as a dot; the words are there for screen readers), and it le
 Without a connection **Ask Claude** says so before you write: the button becomes **Save for later**, a saved request
 waits until someone connects Claude, and so do the page's "Ask Claude to translate it" and the blueprint request. When
 requests are picked up only when someone asks Claude, the box says so with the time of the last call; when a scheduled run
-does it, the box says when it runs next. The **Requests** list has the same line at the top and highlights a new request
+does it, the box says when it runs next. After sending, and in every request that is still new, **Open Claude with request
+#…** copies one sentence that names the request and the site and opens Claude, where you paste it (4.3.3); with a scheduled run the
+message says when it picks the request up instead. The **Requests** list has the same line at the top and highlights a new request
 that has waited over 48 hours while nothing picks it up. **Claude settings** open with the state, the last call, how
 requests are picked up, when the first connection ends and what to do next. **System status** warns when new requests wait
 and Claude is not connected or the scheduled run does not run, and when a connection ends within 14 days; `get_health`
@@ -1362,8 +1366,10 @@ or an item's history. Claude reads the log with `list_changes`.
 
 **Undoing a Claude session.** Changes one Claude connection makes in a row form a **session** (Change log → Claude
 sessions). **Undo** puts back everything the session changed – pages, builds and drafts, news, collection items, menus,
-settings, the look – as it was before. Rows a person or another session changed afterwards are left as they are and listed;
-undo again with *Also overwrite later changes* to put them back too. Sessions are kept for a limited number of days, shown
+settings, the look – as it was before, and says by name what it took back. What a person or another session changed afterwards is left as it is and listed;
+a request the session answered keeps its conversation, says who took the changes back and shows **Changes taken back** – no scheduled run
+picks it up until a person chooses **Send to Claude again** (4.3.3). Undo again with
+*Also overwrite later changes* to take the listed rest back too. Sessions are kept for a limited number of days, shown
 on the screen.
 
 ## 22. Claude's notebook, scheduled runs, blueprints and connections

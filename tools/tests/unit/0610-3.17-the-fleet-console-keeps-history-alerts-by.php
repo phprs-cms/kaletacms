@@ -115,7 +115,7 @@ $digest317 = Digest::compose($digestData317, $reportSettings(['site_name' => 'Ag
 $digestTitles317 = Digest::compose($digestData317, $reportSettings(['site_name' => 'Agency console']), 'https://console.example', true);
 check('3.17: the digest – by customer, what needs attention and what waits as counts, the week\'s outages, uptime and updates, plain links; request titles only when turned on; nothing with "@"', [
     $digest317[0], str_contains($digest317[1], '1 of 2 sites need attention.'), str_contains($digest317[1], '== Sites without a customer =='), str_contains($digest317[1], '== Pekárna Novák =='),
-    str_contains($digest317[1], 'Needs attention: does not answer, enquiries waiting'), str_contains($digest317[1], 'Waiting: 2 enquiries waiting, 1 requests open, 3 done requests to review, 2 waiting for review'),
+    str_contains($digest317[1], 'Needs attention: does not answer, enquiries waiting'), str_contains($digest317[1], 'Waiting: 2 enquiries waiting, 1 requests open, 3 requests ready for review, 2 waiting for review'),
     str_contains($digest317[1], 'Uptime of the week: 98.50 % · 1 outages, 150 minutes down'), str_contains($digest317[1], 'Updated to 3.17.0'), str_contains($digest317[1], 'Waiting: 1 bookings to confirm'),
     str_contains($digest317[1], 'https://console.example/admin.php?module=fleet&action=detail&id=7'), str_contains($digest317[1], 'https://bakery.example/admin.php'),
     str_contains($digest317[1], 'New price list'), str_contains($digestTitles317[1], '    · New price list'), str_contains($digest317[1] . $digestTitles317[1], '@'),

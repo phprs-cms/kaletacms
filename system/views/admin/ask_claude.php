@@ -2,13 +2,13 @@
 /**
  * "Ask Claude" on the dashboard (3.1, Core\AskClaude): one box whose text becomes a request for Claude (Requests), with
  * attachments; example requests that fill the box (admin.js); whether a scheduled run picks requests up; the person's
- * latest requests. "Copy for the Claude app" copies the text with the site's address and opens Claude in a new tab.
+ * latest requests. For a text nobody wants to save as a request a link copies it with the site's address and opens Claude.
  *
  * 3.18: how a request written now reaches Claude (Core\ClaudeConnection, views/admin/claude_notice.php). 4.2: shown only with
  * a connection – a request that waits for one is written in Requests.
  *
  * @var Kaleta\Core\App $app
- * @var array{status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
+ * @var array{status: array<string, mixed>, examples: array<string, string>, recent: list<array{id: int, title: string, status: string, state: string, updated_at: string}>, routine: ?array{cadence: string, day: int, time: string, next_due: ?string}, prompt: string, admin: bool} $ask
  */
 use Kaleta\Core\Requests;
 
@@ -27,7 +27,7 @@ $requestsUrl = fn (string $action = '', array $params = []): string => $app->url
 		<div class="ask-claude-tlacitka">
 			<button class="tl" type="submit"><?= e(t('Send to Claude')) ?></button>
 			<label class="ask-claude-soubory"><span><?= e(t('Attach files')) ?></span> <input type="file" name="prilohy[]" multiple></label>
-			<a class="navigace" href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy for the Claude app')) ?></a>
+			<a class="navigace" href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy the text and open Claude, without saving')) ?></a>
 		</div>
 	</form>
 <?php if ($ask['examples'] !== []): ?>
@@ -45,7 +45,7 @@ $requestsUrl = fn (string $action = '', array $params = []): string => $app->url
 	<ul class="ask-claude-moje">
 <?php foreach ($ask['recent'] as $r): ?>
 		<li><a href="<?= e($requestsUrl('detail', ['id' => $r['id']])) ?>"><?= e($r['title']) ?></a>
-			<span class="stitek<?= match ($r['status']) { 'done' => ' stitek-vydano', 'new' => ' stitek-koncept', 'declined' => ' stitek-chyba', default => '' } ?>"><?= e(t(Requests::STATUSES[$r['status']] ?? $r['status'])) ?></span>
+			<?= $app->view->render('admin/requests/state', ['state' => $r['state']]) ?>
 			<span class="smltxt"><?= e(format_date($r['updated_at'], true)) ?></span></li>
 <?php endforeach ?>
 	</ul>

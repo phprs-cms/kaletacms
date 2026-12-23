@@ -10,8 +10,8 @@ namespace Kaleta\Core;
  * person asking it). Example requests show what Claude can do; they depend on the sections the person may open.
  *
  * Deliberately not a chat: the site never runs Claude itself and holds no Anthropic key (decided on 3 October 2026). The
- * box is a front door to the requests inbox; "Copy for the Claude app" puts the text with the site's address on the
- * clipboard for people who want to work with Claude right away in the Claude app.
+ * box is a front door to the requests inbox; a saved request nobody picks up by itself leads to Claude (requestPrompt, 4.3.3),
+ * and "Copy the text and open Claude, without saving" is for people who want no request at all.
  */
 final class AskClaude
 {
@@ -99,14 +99,31 @@ final class AskClaude
     }
 
     /**
+     * 4.3.3: the sentence that asks Claude for one saved request – its number, its title and the site, so Claude uses the
+     * right connector. Null when the request is gone.
+     */
+    public static function requestPrompt(App $app, int $id): ?string
+    {
+        $title = $app->db()->value('SELECT title FROM {requests} WHERE id = ?', [$id]);
+
+        return $title === null ? null : t('On my Kaleta site %s (use its connector), do request #%d “%s” as drafts and answer it there – do not publish anything.', self::siteUrl($app), $id, (string) $title);
+    }
+
+    /** The address of the site as Claude's connector knows it, without a slash at the end. */
+    public static function siteUrl(App $app): string
+    {
+        return rtrim(rtrim($app->settings()->get('site_url') ?: $app->request->origin(), '/') . rtrim($app->url(''), '/'), '/');
+    }
+
+    /**
      * The person's own latest requests for the box.
      *
-     * @return list<array{id: int, title: string, status: string, updated_at: string}>
+     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string}> state = a key of Requests::STATES (4.3.3)
      */
     public static function recent(Db $db, int $userId, int $limit = self::RECENT): array
     {
-        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'updated_at' => (string) $r['updated_at']],
-            $db->all('SELECT id, title, status, updated_at FROM {requests} WHERE author_id = ? ORDER BY id DESC LIMIT ' . max(1, min(20, $limit)), [$userId]));
+        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']],
+            $db->all('SELECT r.id, r.title, r.status, ' . Requests::stateSql() . ' AS state, r.updated_at FROM {requests} r WHERE r.author_id = ? ORDER BY r.id DESC LIMIT ' . max(1, min(20, $limit)), [$userId]));
     }
 
     /**

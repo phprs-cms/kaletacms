@@ -19,12 +19,27 @@ namespace Kaleta\Core;
  *    their Media uploads (the column attachments, ids of ka_media).
  *  - Administrators hear about a new request by e-mail – the subject and the title, nothing else; the requester hears
  *    by e-mail when it is marked done, with Claude's note. The event request.created is recorded.
+ *  - "Done" has two halves (4.3.3): Claude marks a request done when its drafts are ready – the administration shows that as
+ *    "Ready for review" – and only a person's confirmation makes it "Done". The status stored, and the one over MCP, is done in
+ *    both; who finished it is a mark, a row of request_messages without a text (MARKS) that never shows in the conversation.
+ *  - A request survives the undo of the Claude session that answered it (4.3.3, sessionUndone()): its conversation stays with a
+ *    message about the undo, and it waits as "Changes taken back" (stored as declined, so no run picks it up) until a person
+ *    sends it again.
  *  - Not in the site export: a request is work for the team, not content of the site.
  */
 final class Requests
 {
     /** Status => label (admin texts, translated with t()). */
     public const array STATUSES = ['new' => 'New', 'in_progress' => 'In progress', 'done' => 'Done', 'declined' => 'Declined'];
+
+    /** What the administration shows (4.3.3, stateSql()): the statuses, with "done" split by whether a person confirmed it and "declined" by whether the changes were taken back. */
+    public const array STATES = ['new' => 'New', 'in_progress' => 'In progress', 'review' => 'Ready for review', 'done' => 'Done', 'declined' => 'Declined', 'undone' => 'Changes taken back'];
+
+    /** The marks in request_messages.sender: Claude finished the request, a person confirmed or closed it. */
+    private const array MARKS = ['finished', 'reviewed'];
+
+    /** Senders of messages that decide the state too: the session was undone, a person sent the request again. */
+    private const array TURNS = ['undo', 'again'];
 
     /** From a status => the statuses it may move to. A done or declined request is reopened into "in progress". */
     public const array TRANSITIONS = ['new' => ['in_progress', 'done', 'declined'], 'in_progress' => ['done', 'declined'], 'done' => ['in_progress'], 'declined' => ['in_progress']];
@@ -128,15 +143,32 @@ final class Requests
     }
 
     /**
+     * The state of a request {requests} r in SQL (4.3.3) – a key of STATES. The last mark decides: Claude's "finished" waits for
+     * a review, a person's "reviewed" is done. A request finished before 4.3.3 has no mark: within PendingReview::REQUEST_DAYS it
+     * waits when Claude's note was written together with the status (a person closed it later than that), older ones are done.
+     * A declined one whose last mark or turn is the undo of its session had its changes taken back.
+     */
+    public static function stateSql(): string
+    {
+        $last = "(SELECT m.sender = '%s' FROM {request_messages} m WHERE m.request_id = r.id AND m.sender IN ('" . implode("', '", [...self::MARKS, ...self::TURNS]) . "') ORDER BY m.id DESC LIMIT 1)";
+
+        return "(CASE WHEN r.status = 'done' AND COALESCE(" . sprintf($last, 'finished') . ','
+            . " r.done_at >= '" . Clock::at('-' . PendingReview::REQUEST_DAYS . ' days') . "' AND EXISTS (SELECT 1 FROM {request_messages} m WHERE m.request_id = r.id AND m.sender = 'claude' AND m.created_at BETWEEN r.done_at - INTERVAL 10 SECOND AND r.done_at))"
+            . " THEN 'review' WHEN r.status = 'declined' AND " . sprintf($last, 'undo') . " THEN 'undone' ELSE r.status END)";
+    }
+
+    /**
      * Requests, open first (new, in progress, done, declined), newest first within a status.
      *
-     * @return list<array<string, mixed>> rows with author (name) and attachment ids decoded
+     * @param bool $byState 4.3.3: $status is a key of STATES and the order is theirs (the administration); else the stored status (MCP)
+     * @return list<array<string, mixed>> rows with author (name), state and attachment ids decoded
      */
-    public static function all(App $app, string $status = '', int $limit = 100): array
+    public static function all(App $app, string $status = '', int $limit = 100, bool $byState = false): array
     {
-        $where = isset(self::STATUSES[$status]) ? 'WHERE r.status = ?' : '';
-        $rows = $app->db()->all("SELECT r.*, IF(u.jmeno = '' OR u.jmeno IS NULL, IFNULL(u.user, ''), u.jmeno) AS author FROM {requests} r LEFT JOIN {uzivatele} u ON u.idu = r.author_id {$where}"
-            . ' ORDER BY FIELD(r.status, ' . implode(', ', array_map(fn (string $s): string => "'" . $s . "'", array_keys(self::ORDER))) . '), r.id DESC LIMIT ' . max(1, min(500, $limit)), isset(self::STATUSES[$status]) ? [$status] : []);
+        [$column, $known] = $byState ? [self::stateSql(), self::STATES] : ['r.status', self::ORDER];
+        $where = isset($known[$status]) ? 'WHERE ' . $column . ' = ?' : '';
+        $rows = $app->db()->all('SELECT r.*, ' . self::stateSql() . " AS state, IF(u.jmeno = '' OR u.jmeno IS NULL, IFNULL(u.user, ''), u.jmeno) AS author FROM {requests} r LEFT JOIN {uzivatele} u ON u.idu = r.author_id {$where}"
+            . ' ORDER BY FIELD(' . $column . ', ' . implode(', ', array_map(fn (string $s): string => "'" . $s . "'", array_keys($known))) . '), r.id DESC LIMIT ' . max(1, min(500, $limit)), isset($known[$status]) ? [$status] : []);
 
         return array_map(fn (array $row): array => self::decode($app->settings(), $row), $rows);
     }
@@ -144,7 +176,7 @@ final class Requests
     /** @return array<string, mixed>|null the request with its author's name */
     public static function get(App $app, int $id): ?array
     {
-        $row = $app->db()->one("SELECT r.*, IF(u.jmeno = '' OR u.jmeno IS NULL, IFNULL(u.user, ''), u.jmeno) AS author, u.email AS author_email, u.jazyk AS author_language, u.register AS author_register FROM {requests} r LEFT JOIN {uzivatele} u ON u.idu = r.author_id WHERE r.id = ?", [$id]);
+        $row = $app->db()->one('SELECT r.*, ' . self::stateSql() . " AS state, IF(u.jmeno = '' OR u.jmeno IS NULL, IFNULL(u.user, ''), u.jmeno) AS author, u.email AS author_email, u.jazyk AS author_language, u.register AS author_register FROM {requests} r LEFT JOIN {uzivatele} u ON u.idu = r.author_id WHERE r.id = ?", [$id]);
 
         return $row === null ? null : self::decode($app->settings(), $row);
     }
@@ -311,7 +343,7 @@ final class Requests
     {
         return array_map(fn (array $m): array => ['id' => (int) $m['id'], 'sender' => (string) $m['sender'], 'sender_name' => (string) $m['sender_name'], 'text' => (string) $m['text'],
             'links' => self::cleanLinks(json_decode((string) ($m['links'] ?? ''), true)), 'created_at' => (string) $m['created_at']],
-            $db->all('SELECT id, sender, sender_name, text, links, created_at FROM {request_messages} WHERE request_id = ? ORDER BY id', [$requestId]));
+            $db->all('SELECT id, sender, sender_name, text, links, created_at FROM {request_messages} WHERE request_id = ? AND sender NOT IN (\'' . implode("', '", self::MARKS) . '\') ORDER BY id', [$requestId]));
     }
 
     /**
@@ -373,11 +405,13 @@ final class Requests
     /**
      * Moves a request to another status (TRANSITIONS); the same status is left alone. False when the move is not allowed.
      * Marking it done e-mails the requester the note given (or Claude's last one) – unless the requester did it themselves.
+     * 4.3.3: $by says whose hand it was – Claude's "done" waits for a review, a person's is final (STATES).
      * The change log entry comes from the caller (the admin kernel logs every POST, the MCP server every write tool).
      *
      * @param array<string, mixed> $request from get()
+     * @param 'claude'|'person' $by
      */
-    public static function setStatus(App $app, array $request, string $status, string $note = '', bool $notify = true): bool
+    public static function setStatus(App $app, array $request, string $status, string $note = '', bool $notify = true, string $by = 'person', string $byName = ''): bool
     {
         if ($status === $request['status']) {
             return true;
@@ -387,12 +421,84 @@ final class Requests
         }
         $now = Clock::now();
         $app->db()->update('requests', ['status' => $status, 'updated_at' => $now, 'done_at' => in_array($status, ['done', 'declined'], true) ? $now : null], ['id' => $request['id']]);
+        if (in_array($status, ['done', 'declined'], true)) {
+            self::mark($app->db(), (int) $request['id'], $by === 'claude' ? 'finished' : 'reviewed', $byName);
+        }
         if ($status === 'done' && $notify) {
             $notes = array_filter(self::messages($app->db(), (int) $request['id']), fn (array $m): bool => $m['sender'] === 'claude' && $m['text'] !== '');
-            self::notifyRequester($app, $request, $note !== '' ? $note : (string) (end($notes)['text'] ?? ''));
+            self::notifyRequester($app, $request, $note !== '' ? $note : (string) (end($notes)['text'] ?? ''), $by === 'claude');
         }
 
         return true;
+    }
+
+    /**
+     * A person confirms what Claude finished (4.3.3): the request is done and no longer waits anywhere. False when it does not
+     * wait for a review.
+     *
+     * @param array<string, mixed> $request from get()
+     */
+    public static function confirm(App $app, array $request, string $name): bool
+    {
+        if (($request['state'] ?? '') !== 'review') {
+            return false;
+        }
+        self::mark($app->db(), (int) $request['id'], 'reviewed', $name);
+        $app->db()->update('requests', ['updated_at' => Clock::now()], ['id' => $request['id']]);
+
+        return true;
+    }
+
+    /** Who confirmed the request and when – null for one that waits or was finished before 4.3.3. @return array{name: string, at: string}|null */
+    public static function reviewed(Db $db, int $id): ?array
+    {
+        $row = $db->one('SELECT sender, sender_name, created_at FROM {request_messages} WHERE request_id = ? AND sender IN (\'' . implode("', '", self::MARKS) . '\') ORDER BY id DESC LIMIT 1', [$id]);
+
+        return $row !== null && $row['sender'] === 'reviewed' ? ['name' => (string) $row['sender_name'], 'at' => (string) $row['created_at']] : null;
+    }
+
+    /**
+     * The Claude session that answered these requests was undone (4.3.3, Core\AgentJournal): each gets a message that says so –
+     * when and by whom are the message's own – and one still as the session left it waits as "Changes taken back", out of
+     * Claude's open requests. A request a person moved on since (reopened, sent again) keeps its status.
+     *
+     * @param array<int, array{status: string, done_at: ?string}|null> $requests id => the row as the session left it (null: only a note was written)
+     */
+    public static function sessionUndone(App $app, array $requests, string $name, bool $someLeft): void
+    {
+        $db = $app->db();
+        foreach ($requests as $id => $after) {
+            $now = $db->one('SELECT status, done_at FROM {requests} WHERE id = ?', [$id]);
+            if ($now === null) {
+                continue;
+            }
+            $untouched = $after === null ? in_array($now['status'], ['new', 'in_progress'], true)
+                : $now['status'] === $after['status'] && (string) $now['done_at'] === (string) $after['done_at'];
+            $db->insert('request_messages', ['request_id' => $id, 'sender' => $untouched ? 'undo' : 'person', 'sender_name' => mb_substr($name, 0, 190), 'links' => null, 'created_at' => Clock::now(),
+                'text' => t('The changes Claude made in the session that answered this request were taken back.') . ($someLeft ? ' ' . t('Some of them stayed, because somebody changed them later.') : '')]);
+            $db->update('requests', ['updated_at' => Clock::now()] + ($untouched ? ['status' => 'declined', 'done_at' => Clock::now()] : []), ['id' => $id]);
+        }
+    }
+
+    /**
+     * A person sends a request whose changes were taken back to Claude again (4.3.3): new, with its whole conversation.
+     *
+     * @param array<string, mixed> $request from get()
+     */
+    public static function sendAgain(App $app, array $request, string $name): bool
+    {
+        if (($request['state'] ?? '') !== 'undone') {
+            return false;
+        }
+        $app->db()->insert('request_messages', ['request_id' => $request['id'], 'sender' => 'again', 'sender_name' => mb_substr($name, 0, 190), 'text' => t('Sent to Claude again.'), 'links' => null, 'created_at' => Clock::now()]);
+        $app->db()->update('requests', ['status' => 'new', 'done_at' => null, 'updated_at' => Clock::now()], ['id' => $request['id']]);
+
+        return true;
+    }
+
+    private static function mark(Db $db, int $id, string $mark, string $name): void
+    {
+        $db->insert('request_messages', ['request_id' => $id, 'sender' => $mark, 'sender_name' => mb_substr($name, 0, 190), 'text' => '', 'links' => null, 'created_at' => Clock::now()]);
     }
 
     /** The administration address of a request, absolute – for e-mails. */
@@ -414,11 +520,12 @@ final class Requests
     }
 
     /**
-     * "Your request is done" to the requester, with Claude's note – in the language of their administration.
+     * To the requester, with Claude's note, in the language of their administration: "ready for review" when Claude finished
+     * the request, "done" when a colleague closed it (4.3.3).
      *
      * @param array<string, mixed> $request from get() (author_email, author_language)
      */
-    public static function notifyRequester(App $app, array $request, string $note): void
+    public static function notifyRequester(App $app, array $request, string $note, bool $toReview = true): void
     {
         $email = (string) ($request['author_email'] ?? '');
         if ($email === '') {
@@ -426,9 +533,11 @@ final class Requests
         }
         $s = $app->settings();
         $url = self::adminUrl($app, (int) $request['id']);
-        Language::runWith((string) ($request['author_language'] ?? '') ?: Language::defaults($s), function () use ($s, $email, $request, $note, $url): void {
-            Mail::send($s, $email, t('Your request is done: %s', (string) $request['title']),
-                t('Your request “%s” is marked done.', (string) $request['title']) . ($note !== '' ? "\n\n" . $note : '') . "\n\n" . t('The drafts wait for your review in the administration – nothing was published by itself.') . "\n" . $url . "\n");
+        Language::runWith((string) ($request['author_language'] ?? '') ?: Language::defaults($s), function () use ($s, $email, $request, $note, $toReview, $url): void {
+            $title = (string) $request['title'];
+            Mail::send($s, $email, $toReview ? t('Your request is ready for review: %s', $title) : t('Your request is done: %s', $title),
+                ($toReview ? t('Claude finished your request “%s”.', $title) : t('Your request “%s” is marked done.', $title)) . ($note !== '' ? "\n\n" . $note : '') . "\n\n"
+                    . ($toReview ? t('Look at the result in the administration and confirm it there – drafts are published by a person, never by themselves.') . "\n" : '') . $url . "\n");
         }, 'admin-', Language::normalizeRegister((string) ($request['author_register'] ?? '')));
     }
 }

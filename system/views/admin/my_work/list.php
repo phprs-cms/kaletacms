@@ -213,7 +213,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php foreach ($rows as $r): ?>
 <tr>
 	<td><a href="<?= e($app->url($r['url'])) ?>"><?= e($r['title']) ?></a></td>
-	<td><span class="stitek"><?= e(t(Kaleta\Core\Requests::STATUSES[$r['status']] ?? $r['status'])) ?></span></td>
+	<td><span class="stitek"><?= e(t(Kaleta\Core\Requests::STATES[$r['state']] ?? $r['state'])) ?></span></td>
 	<td class="cislo"><?= e(format_date($r['date'], true)) ?></td>
 </tr>
 <?php endforeach ?>

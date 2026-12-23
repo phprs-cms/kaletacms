@@ -9,7 +9,7 @@
  * @var array<string, class-string<Kaleta\Admin\Module>> $modules
  * @var string $active
  * @var array<string, mixed>|null $user
- * @var list<array{typ:string, text:string}> $flashes
+ * @var list<array{typ:string, text:string, request?:int}> $flashes
  * @var bool $gated  3.19: the user is held at the required two-factor gate (no menu, no palette)
  */
 $icon = require __DIR__ . '/icons.php';
@@ -160,7 +160,8 @@ foreach (Kaleta\Admin\MenuGroups::groups($modules) as $menuGroup):
 </div>
 <?php endif ?>
 <?php foreach ($flashes as $message): ?>
-<p class="hlaska hlaska-<?= e($message['typ']) ?>" role="status"><?= Kaleta\Admin\MenuPaths::links($app->url('admin.php'), t($message['text']), array_keys($modules)) ?></p>
+<p class="hlaska hlaska-<?= e($message['typ']) ?>" role="status"><?= Kaleta\Admin\MenuPaths::links($app->url('admin.php'), t($message['text']), array_keys($modules)) ?><?php
+if (($message['request'] ?? 0) > 0 && ($claudePrompt = Kaleta\Core\AskClaude::requestPrompt($app, (int) $message['request'])) !== null): // 4.3.3: the sent request leads to Claude ?><?= $app->view->render('admin/open_claude', ['id' => (int) $message['request'], 'prompt' => $claudePrompt]) ?><?php endif ?></p>
 <?php endforeach ?>
 <?php
 // a draft look waits until it is published or discarded – not at the two-factor gate (N3183-2); 3.23: a user

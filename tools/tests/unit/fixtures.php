@@ -95,7 +95,7 @@ function unit_admin_parity(): array
             'positions' => $readOnly, 'positions_run' => 'geocode_collection_items', 'positions_save' => 'save_collection_item'],
         // 2.15: requests to Claude – staff write them in the admin (not over MCP: a request is what a person asks Claude), Claude reads and answers them
         'requests' => ['list' => 'list_requests', 'new' => $readOnly, 'save' => 'admin: a request is written by a person for Claude – Claude reads it with list_requests', 'detail' => 'list_requests',
-            'reply' => 'admin: the requester answers Claude in the request; Claude answers with update_request', 'status' => 'update_request',
+            'reply' => 'admin: the requester answers Claude in the request; Claude answers with update_request', 'status' => 'update_request', 'reviewed' => 'admin: only a person confirms what Claude finished', 'again' => 'admin: a request whose changes were taken back goes to Claude again only by a person',
             'file' => 'admin: a colleague downloads a private attachment; Claude sees it in list_requests (files) and places it with update_request place_files'],
         'enquiries' => ['list' => $readOnly, 'detail' => $readOnly, 'csv' => $readOnly, 'attachment' => $readOnly, 'note' => 'update_enquiry', 'status' => 'update_enquiry', 'waiting' => 'update_enquiry', 'triage' => 'update_enquiry', 'testimonial' => 'request_testimonial', 'reply' => 'reply_to_enquiry', 'personal' => 'erase_personal_data',
             'bulk' => 'update_enquiry', 'delete' => 'delete_enquiry', 'settings' => 'admin: how long enquiries are kept',

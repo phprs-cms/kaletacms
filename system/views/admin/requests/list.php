@@ -1,12 +1,12 @@
 <?php
 /**
- * Requests to Claude (2.15): the team's inbox – open requests first (new, in progress), then done and declined.
+ * Requests to Claude (2.15): the team's inbox – open requests first (new, in progress), then those ready for review, done and declined (4.3.3: Requests::STATES).
  *
  * @var Kaleta\Core\App $app
  * @var Kaleta\Admin\Modules\Requests $module
  * @var string $csrf
  * @var list<array<string, mixed>> $requests with 'author' and decoded 'attachments'
- * @var string $status the filter ('' = all)
+ * @var string $status the filter, a key of Requests::STATES ('' = all)
  * @var int $open new and in progress together
  * @var array{state: string, last_call: ?string, pickup: ?string, stalled_since: ?string} $claude whether requests reach Claude now (3.18)
  * @var array{cadence: string, day: int, time: string, next_due: ?string}|null $routine the scheduled run that picks them up
@@ -17,13 +17,12 @@ use Kaleta\Core\Requests;
 // 3.18: a new request that waits over WAIT_HOURS while nothing picks requests up is highlighted
 $overdue = ClaudeConnection::blocked($claude) ? date('Y-m-d H:i:s', time() - ClaudeConnection::WAIT_HOURS * 3600) : null;
 
-$tag = fn (string $status): string => '<span class="stitek' . match ($status) { 'done' => ' stitek-vydano', 'new' => ' stitek-koncept', 'declined' => ' stitek-chyba', default => '' } . '">' . e(t(Requests::STATUSES[$status] ?? $status)) . '</span>';
 ?>
 <p class="hlaska"><?= e(t('Write what should change on the site – "change the opening hours on Monday", "add this PDF to the price list" – and Claude does it as drafts the next time it works on the site. Its notes and the links to the drafts appear in the request; a person reviews and publishes them.')) ?></p>
 <?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude, 'routine' => $routine, 'class' => 'requests-stav']) ?>
 <p><a class="tl" href="<?= e($module->url('new')) ?>"><?= e(t('New request')) ?></a></p>
 <nav class="zalozky" aria-label="<?= e(t('Request status')) ?>">
-<?php foreach (['' => t('Všechny')] + array_map('t', Requests::STATUSES) as $key => $name): ?>
+<?php foreach (['' => t('Všechny')] + array_map('t', Requests::STATES) as $key => $name): ?>
 	<a href="<?= e($module->url('', array_filter(['status' => $key]))) ?>"<?= $status === $key ? ' class="aktivni" aria-current="true"' : '' ?>><?= e($name) ?></a>
 <?php endforeach ?>
 </nav>
@@ -41,7 +40,7 @@ $tag = fn (string $status): string => '<span class="stitek' . match ($status) { 
 <tr<?= in_array($r['status'], ['done', 'declined'], true) ? ' class="nevydany"' : ($late ? ' class="ceka-dlouho"' : '') ?>>
 	<td><a href="<?= e($module->url('detail', ['id' => (int) $r['id']])) ?>"><strong><?= e((string) $r['title']) ?></strong></a><?= $late ? ' <span class="stitek stitek-chyba">' . e(t('waiting over %d hours', ClaudeConnection::WAIT_HOURS)) . '</span>' : '' ?><?php $attached = count($r['files']) + count(array_filter($r['attachments'], fn (int $ido): bool => !in_array($ido, array_column($r['files'], 'media'), true))); ?><?= $attached > 0 ? ' <span class="smltxt">(' . e(t('Attachments: %d', $attached)) . ')</span>' : '' ?><br><span class="smltxt"><?= e(mb_strimwidth((string) $r['text'], 0, 120, '…')) ?></span></td>
 	<td><?= e((string) $r['author']) ?></td>
-	<td><?= $tag((string) $r['status']) ?></td>
+	<td><?= $app->view->render('admin/requests/state', ['state' => (string) $r['state']]) ?></td>
 	<td><?= e(format_date((string) $r['created_at'], true)) ?></td>
 	<td><?= e(format_date((string) $r['updated_at'], true)) ?></td>
 </tr>

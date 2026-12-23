@@ -25,9 +25,9 @@ final class Requests extends Module
     protected function actionList(): Response
     {
         $status = $this->request->get('status');
-        $status = isset(Inbox::STATUSES[$status]) ? $status : '';
+        $status = isset(Inbox::STATES[$status]) ? $status : '';
 
-        return $this->view('list', 'Ask Claude', ['requests' => Inbox::all($this->app, $status, 300), 'status' => $status,
+        return $this->view('list', 'Ask Claude', ['requests' => Inbox::all($this->app, $status, 300, true), 'status' => $status,
             'open' => (int) $this->db->value("SELECT COUNT(*) FROM {requests} WHERE status IN ('new', 'in_progress')"),
             // 3.18: whether the requests reach Claude now (Core\ClaudeConnection) and the scheduled run that picks them up
             'claude' => $this->claude(), 'routine' => \Kaleta\Core\AskClaude::routine($this->db)]);
@@ -87,12 +87,15 @@ final class Requests extends Module
         $claude = $this->claude();
         $waits = \Kaleta\Core\ClaudeConnection::blocked($claude);
         if ($fromDashboard) {
+            $next = $claude['pickup'] === 'automatic' ? (\Kaleta\Core\AskClaude::routine($this->db)['next_due'] ?? null) : null;
+
             return $this->toDashboard(match (true) {
                 !\Kaleta\Core\ClaudeConnection::reachable($claude) => t('Saved as request #%d – it waits until someone connects Claude to the site.', $id),
                 $claude['pickup'] === 'stalled' => t('Saved as request #%d – it waits: the scheduled run that picks up requests is not running.', $id),
                 $claude['pickup'] === 'manual' => t('Saved as request #%d. Claude picks it up the next time someone asks it in the Claude app; its notes appear in the request.', $id),
+                $next !== null => t('Sent to Claude as request #%d. The scheduled run picks it up (next: %s) and does it as drafts; its notes appear in the request.', $id, format_date($next, true)),
                 default => t('Sent to Claude as request #%d. Claude does it as drafts the next time it works on the site; its notes appear in the request.', $id),
-            }, $waits ? 'varovani' : 'ok');
+            }, $waits ? 'varovani' : 'ok', $this->leadsToClaude($claude) ? $id : 0);
         }
 
         return $this->back(match (true) {
@@ -113,9 +116,19 @@ final class Requests extends Module
         return \Kaleta\Core\ClaudeConnection::status($this->db, $this->app->settings(), true);
     }
 
-    private function toDashboard(string $message, string $type = 'ok'): Response
+    /**
+     * 4.3.3: does a new request need a person to open Claude – connected, but no scheduled run picks requests up?
+     *
+     * @param array{state: string, pickup: ?string} $claude
+     */
+    private function leadsToClaude(array $claude): bool
     {
-        $this->app->session->flash($type, $message);
+        return \Kaleta\Core\ClaudeConnection::reachable($claude) && $claude['pickup'] !== 'automatic';
+    }
+
+    private function toDashboard(string $message, string $type = 'ok', int $request = 0): Response
+    {
+        $this->app->session->flash($type, $message, $request);
 
         return Response::redirect($this->app->url('admin.php'));
     }
@@ -127,10 +140,13 @@ final class Requests extends Module
             return $this->error('The request does not exist.', 404);
         }
 
+        $claude = $this->claude();
+
         return $this->view('detail', t('Request #%d', (int) $request['id']), [
-            'r' => $request, 'claude' => $this->claude(), 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
+            'r' => $request, 'claude' => $claude, 'routine' => \Kaleta\Core\AskClaude::routine($this->db),
+            'prompt' => $request['status'] === 'new' && $this->leadsToClaude($claude) ? \Kaleta\Core\AskClaude::requestPrompt($this->app, (int) $request['id']) : null, 'about' => Inbox::describeAbout($this->app, (string) $request['about']), 'attachments' => Inbox::attachments($this->app, $request['attachments']),
             'files' => Inbox::filesOut($request['files']),
-            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(),
+            'messages' => Inbox::messages($this->db, (int) $request['id']), 'mine' => (int) $request['author_id'] === $this->app->auth()->id(), 'reviewed' => Inbox::reviewed($this->db, (int) $request['id']),
         ]);
     }
 
@@ -159,8 +175,7 @@ final class Requests extends Module
         if ($request === null) {
             return $this->back();
         }
-        $user = $this->app->auth()->user();
-        if (!Inbox::addMessage($this->app, $id, 'person', (string) (($user['jmeno'] ?? '') !== '' ? $user['jmeno'] : ($user['user'] ?? '')), $this->request->post('text'))) {
+        if (!Inbox::addMessage($this->app, $id, 'person', $this->person(), $this->request->post('text'))) {
             return $this->back('Write the reply first.', 'detail', ['id' => $id], 'chyba');
         }
 
@@ -176,10 +191,46 @@ final class Requests extends Module
             return $this->back();
         }
         // the requester closing their own request needs no e-mail about it
-        if (!Inbox::setStatus($this->app, $request, $this->request->post('status'), '', (int) $request['author_id'] !== $this->app->auth()->id())) {
+        if (!Inbox::setStatus($this->app, $request, $this->request->post('status'), '', (int) $request['author_id'] !== $this->app->auth()->id(), 'person', $this->person())) {
             return $this->back('This status change is not possible.', 'detail', ['id' => $id], 'chyba');
         }
 
         return $this->back('The status is saved.', 'detail', ['id' => $id]);
+    }
+
+    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it. */
+    protected function actionReviewed(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+
+        return Inbox::confirm($this->app, $request, $this->person())
+            ? $this->back('The request is confirmed and done.', 'detail', ['id' => $id])
+            : $this->back('This request does not wait for a review.', 'detail', ['id' => $id], 'info');
+    }
+
+    /** 4.3.3: a person sends a request whose changes were taken back to Claude again. */
+    protected function actionAgain(): Response
+    {
+        $id = $this->request->postInt('id');
+        $request = $this->request->isPost() ? Inbox::get($this->app, $id) : null;
+        if ($request === null) {
+            return $this->back();
+        }
+
+        return Inbox::sendAgain($this->app, $request, $this->person())
+            ? $this->back('The request is new again.', 'detail', ['id' => $id])
+            : $this->back('This status change is not possible.', 'detail', ['id' => $id], 'chyba');
+    }
+
+    /** The name of the signed-in person as the conversation shows it. */
+    private function person(): string
+    {
+        $user = $this->app->auth()->user();
+
+        return (string) (($user['jmeno'] ?? '') !== '' ? $user['jmeno'] : ($user['user'] ?? ''));
     }
 }

@@ -645,8 +645,8 @@
 		var below = activeItem.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
 		if (below > 0) { sidebar.scrollTop += below + 48; }
 	}
-	// "Ask Claude" on the dashboard (3.1): an example request fills the box (to be changed before sending); "Copy for the
-	// Claude app" copies the text with the site's address and lets the link open Claude in a new tab
+	// "Ask Claude" on the dashboard (3.1): an example request fills the box (to be changed before sending); the link
+	// beside the button copies the text with the site's address without saving it and opens Claude in a new tab
 	var askText = document.getElementById('ask-claude-text');
 	if (askText) {
 		document.querySelectorAll('[data-ask-claude-example]').forEach(function (example) {
@@ -666,6 +666,20 @@
 			});
 		}
 	}
+	// 4.3.3: "Open Claude with request #1" copies the sentence shown under it; when the clipboard is refused, the sentence is selected
+	document.querySelectorAll('[data-open-claude]').forEach(function (link) {
+		link.addEventListener('click', function () {
+			var sentence = document.querySelector(link.getAttribute('data-open-claude'));
+			if (!sentence) { return; }
+			var select = function () {
+				var range = document.createRange(); range.selectNodeContents(sentence);
+				var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+			};
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(sentence.textContent.trim()).then(function () { link.textContent = link.getAttribute('data-copied'); }, select);
+			} else { select(); }
+		});
+	});
 	// imports in batches: the progress form submits itself (each submission is one batch) until the work is done
 	// 3.44 (U71): My work → Summary shows the chosen period at once (the Show button stays for use without JavaScript)
 	var summaryPeriod = document.querySelector('form[data-team-summary-period] select[name="period"]');

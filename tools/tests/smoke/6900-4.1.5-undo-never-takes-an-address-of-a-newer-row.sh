@@ -47,5 +47,5 @@ sq "INSERT INTO ka_kategorie (nazev, seo_link, popis) VALUES ('T6900 third', 't6
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=changelog&action=sessions"
 curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=changelog&action=undo" -d "_csrf=$(csrf)" -d "id=$(sq "SELECT MAX(id) FROM ka_agent_sessions")"
 expect "4.1.5: Claude sessions in the administration names the row that could not be put back, not a later change" \
-  "$(grep -c "{&quot;idt&quot;:$T6900_NEWER}" "$WORK/response")|$(grep -c 'data-undo="blocked"' "$WORK/response")|$(grep -c 'data-undo="changed"' "$WORK/response")" "1|1|0"
+  "$(grep -A1 'data-undo="blocked"' "$WORK/response" | grep -c 'Kategorie .*T6900 fairs')|$(grep -c 'data-undo="blocked"' "$WORK/response")|$(grep -c 'data-undo="changed"' "$WORK/response")" "1|1|0"
 sq "DELETE FROM ka_novinky WHERE seo_link = 't6900-news'; DELETE FROM ka_kategorie WHERE nazev LIKE 'T6900 %'"; claude_session_new
