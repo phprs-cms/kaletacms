@@ -4,6 +4,34 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.3.3 – the administration says how things really are (date to be set)
+
+From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. The MCP
+tools are the same.
+
+**Pages**
+
+- Publishing several pages at once from the tab Unpublished changes now really publishes their changes. The message names the pages
+  that went live and those that were left out.
+- In the other tabs of Pages the action is called Show on the site. It only makes hidden pages visible and says when a page still has
+  unpublished changes.
+
+**Dashboard**
+
+- Enquiries that were read but not answered in the last 30 days have their own row, which leads to a list of exactly these. Those you
+  answered from your own mail program can be marked as resolved there.
+- On a phone and in narrower windows Ask Claude is always the first block, and the quick buttons follow it.
+
+**Requests to Claude**
+
+- After you send a request, the message and the request itself offer a button that copies one sentence about it and opens Claude. If a
+  scheduled run picks requests up, the message says when.
+- A request that Claude finished is shown as Ready for review. It becomes Done when a person confirms it with one button, which also
+  ends the reminder on the dashboard.
+- Undoing a Claude session keeps Claude's messages in the request. The request says who took the changes back and when, and waits until
+  you send it to Claude again.
+- The result of an undo names the pages and other content that went back, and says what stayed because somebody changed it later.
+
 ## 4.3.2 – refused forms keep what you typed (23 December 2026)
 
 From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. The MCP
