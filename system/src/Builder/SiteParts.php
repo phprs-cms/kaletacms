@@ -214,16 +214,20 @@ final class SiteParts
     /**
      * A ready-made template (PartTemplates) into the part's draft: the published version stays until publishing, and a
      * part that does not exist yet is created with the template as its draft. Returns false for an unknown template.
+     * The draft history keeps the template and the draft it replaces (4.3.2): some templates are the default design, and
+     * without the entry a chosen one would look like a part somebody only opened (Core\UntouchedDrafts::parts).
      *
      * @param list<string> $extensions
      */
-    public static function applyTemplate(Db $db, string $type, string $language, string $variant, string $key, string $contentLanguage, array $extensions): bool
+    public static function applyTemplate(\Kaleta\Core\App $app, string $type, string $language, string $variant, string $key, string $contentLanguage, array $extensions): bool
     {
         $build = PartTemplates::build($type, $key, $contentLanguage, $extensions);
         if ($build === null) {
             return false;
         }
-        if (self::row($db, $type, $language, $variant) === null) {
+        $db = $app->db();
+        $row = self::row($db, $type, $language, $variant);
+        if ($row === null) {
             if ($variant !== '') {
                 return false;
             }
@@ -231,6 +235,7 @@ final class SiteParts
         } else {
             $db->update('casti', ['stavba_koncept' => Build::toJson($build)], ['typ' => $type, 'jazyk' => $language, 'varianta' => $variant]);
         }
+        DraftHistory::record($app, ['cast' => self::versionKey($type, $language, $variant)], Build::toJson($build), $row['stavba_koncept'] ?? null, true);
 
         return true;
     }

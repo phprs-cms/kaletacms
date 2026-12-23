@@ -566,9 +566,11 @@ final class Kernel
         // recently edited content: pages, news and collection items together; a page with a build opens in the builder (4.0.1)
         $edited = [];
         if (isset($modules['pages'])) {
-            foreach ($db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept, stavba IS NOT NULL OR stavba_koncept IS NOT NULL AS builder FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 6') as $r) {
+            $pages = $db->all('SELECT ids, titulek, zmeneno, zobrazit, stavba_koncept IS NOT NULL AS koncept, stavba IS NOT NULL OR stavba_koncept IS NOT NULL AS builder FROM {stranky} WHERE smazano IS NULL AND zmeneno IS NOT NULL ORDER BY zmeneno DESC LIMIT 6');
+            $untouched = \Kaleta\Core\UntouchedDrafts::pages($db, array_map(intval(...), array_column($pages, 'ids'))); // 4.3.2: only opened in the builder
+            foreach ($pages as $r) {
                 $edited[] = ['druh' => t('Page'), 'titulek' => $r['titulek'], 'kdy' => (string) $r['zmeneno'], 'url' => $this->app->url('admin.php?module=pages&action=' . ($r['builder'] ? 'builder' : 'edit') . '&id=' . (int) $r['ids']),
-                    'stav' => !$r['zobrazit'] ? t('hidden') : ($r['koncept'] ? t('unpublished changes') : '')];
+                    'stav' => !$r['zobrazit'] ? t('hidden') : ($r['koncept'] && !in_array((int) $r['ids'], $untouched, true) ? t('unpublished changes') : '')];
             }
         }
         if (isset($modules['news'])) {

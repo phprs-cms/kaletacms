@@ -113,7 +113,7 @@ final class PendingReview
 
                 return [(int) $db->value('SELECT COUNT(*) ' . $where, $since), self::URLS['requests_done'], $titles($db->all('SELECT r.title ' . $where . ' ORDER BY r.done_at DESC' . $limit, $since), 'title')];
             case 'page_drafts':
-                $where = 'FROM {stranky} WHERE stavba_koncept IS NOT NULL AND smazano IS NULL';
+                $where = 'FROM {stranky} WHERE stavba_koncept IS NOT NULL AND smazano IS NULL' . UntouchedDrafts::without(UntouchedDrafts::pages($db)); // 4.3.2: only drafts somebody worked on
                 $rows = $db->all('SELECT ids, titulek, zmeneno, 1 AS stavba_koncept ' . $where . ' ORDER BY zmeneno DESC' . $limit);
                 $authors = DraftAttribution::forPages($db, $rows); // 3.24 (N-U6): who made each draft
 
@@ -162,7 +162,7 @@ final class PendingReview
 
                 return [count($proposed), self::URLS['proposed_hours'], array_map(Hours::describe(...), $proposed)];
             case 'part_drafts':
-                $rows = $db->all('SELECT typ, jazyk, varianta, nazev FROM {casti} WHERE stavba_koncept IS NOT NULL ORDER BY zmeneno DESC');
+                $rows = UntouchedDrafts::waitingParts($db, $app->settings());
 
                 return [count($rows), self::URLS['part_drafts'], array_map(fn (array $r): string => t(\Kaleta\Builder\SiteParts::TYPES[$r['typ']][0] ?? (string) $r['typ'])
                     . ($r['varianta'] !== '' ? ' – ' . ($r['nazev'] !== '' ? $r['nazev'] : $r['varianta']) : '') . ($r['jazyk'] !== '' ? ' (' . strtoupper((string) $r['jazyk']) . ')' : ''), $rows)];

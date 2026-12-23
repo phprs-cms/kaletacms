@@ -368,11 +368,13 @@ trait BuilderTools
             throw new \DomainException('Site parts are for administrators and users with the Appearance area.');
         }
 
+        $untouched = \Kaleta\Core\UntouchedDrafts::parts($db, $this->app->settings()); // 4.3.2: only opened in the builder
+
         return array_map(fn (array $r): array => ['cast' => $r['typ'], 'jazyk' => $r['jazyk'], 'varianta' => $r['varianta'], 'nazev' => $r['varianta'] !== '' ? $r['nazev'] : SiteParts::TYPES[$r['typ']][0] ?? $r['typ'],
             'stranky' => $r['varianta'] !== '' ? array_map('intval', json_decode((string) $r['stranky'], true) ?: []) : null]
             + ($r['varianta'] !== '' ? SiteParts::sanitizeRules(json_decode((string) ($r['pravidla'] ?? ''), true)) : []) // 3.6: kinds of content
-            + ['publikovana' => (bool) $r['publikovana'], 'neulozene_zmeny' => (bool) $r['zmeny']],
-            $db->all('SELECT typ, jazyk, varianta, nazev, stranky, pravidla, stavba IS NOT NULL AS publikovana, stavba_koncept IS NOT NULL AND (stavba IS NULL OR stavba_koncept <> stavba) AS zmeny FROM {casti} ORDER BY typ, jazyk, varianta'));
+            + ['publikovana' => (bool) $r['publikovana'], 'neulozene_zmeny' => $r['zmeny'] && !in_array(SiteParts::versionKey((string) $r['typ'], (string) $r['jazyk'], (string) $r['varianta']), $untouched, true)],
+            $db->all('SELECT typ, jazyk, varianta, nazev, stranky, pravidla, stavba IS NOT NULL AS publikovana, ' . \Kaleta\Core\UntouchedDrafts::PART_WAITS . ' AS zmeny FROM {casti} ORDER BY typ, jazyk, varianta'));
     }
 
     /** save_part_variant (uloz_variantu) */
@@ -442,7 +444,7 @@ trait BuilderTools
         }
         $language = in_array($a['language'] ?? '', Language::additional($this->app->settings()), true) ? (string) $a['language'] : '';
         $variant = (string) ($a['variant'] ?? '');
-        if (!SiteParts::applyTemplate($db, $type, $language, $variant, (string) ($a['template'] ?? ''), Language::ofContent($this->app->settings(), $language), \Kaleta\Core\Extensions::enabled($this->app->settings()))) {
+        if (!SiteParts::applyTemplate($this->app, $type, $language, $variant, (string) ($a['template'] ?? ''), Language::ofContent($this->app->settings(), $language), \Kaleta\Core\Extensions::enabled($this->app->settings()))) {
             throw new \InvalidArgumentException('Unknown template or variant – builder_schema lists part_templates, list_site_parts the variants.');
         }
         $target = $this->loadBuildTarget(['cast' => $type, 'jazyk' => $language, 'varianta' => $variant]);

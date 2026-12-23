@@ -485,8 +485,8 @@ final class MonthlyReport
         $db = $app->db();
         $open = [
             'requests' => Extensions::isEnabled($app->settings(), 'claude') ? (int) $db->value("SELECT COUNT(*) FROM {requests} WHERE status IN ('new', 'in_progress')") : 0,
-            'page_drafts' => (int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE stavba_koncept IS NOT NULL AND smazano IS NULL'),
-            'part_drafts' => (int) $db->value('SELECT COUNT(*) FROM {casti} WHERE stavba_koncept IS NOT NULL'),
+            'page_drafts' => (int) $db->value('SELECT COUNT(*) FROM {stranky} WHERE stavba_koncept IS NOT NULL AND smazano IS NULL' . UntouchedDrafts::without(UntouchedDrafts::pages($db))),
+            'part_drafts' => count(UntouchedDrafts::waitingParts($db, $app->settings())),
             'news_drafts' => Extensions::isEnabled($app->settings(), 'novinky') ? (int) $db->value('SELECT COUNT(*) FROM {novinky} WHERE visible = 0 AND smazano IS NULL') : 0,
             'look_draft' => (int) Look::hasDraft($app->settings()),
             'staged_files' => MediaStaging::count($db),

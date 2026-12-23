@@ -35,8 +35,10 @@ final class SiteParts extends Module
         $languages = array_merge([''], Language::additional($siteSettings));
         $rows = [];
         $variants = [];
-        foreach ($this->db->all('SELECT typ, jazyk, varianta, nazev, stranky, pravidla, stavba IS NOT NULL AS publikovana, stavba_koncept IS NOT NULL AND (stavba IS NULL OR stavba_koncept <> stavba) AS zmeny, zmeneno FROM {casti} ORDER BY ' . $this->db->sortText('nazev')) as $r) {
+        $untouched = \Kaleta\Core\UntouchedDrafts::parts($this->db, $siteSettings); // 4.3.2: only opened in the builder
+        foreach ($this->db->all('SELECT typ, jazyk, varianta, nazev, stranky, pravidla, stavba IS NOT NULL AS publikovana, ' . \Kaleta\Core\UntouchedDrafts::PART_WAITS . ' AS zmeny, zmeneno FROM {casti} ORDER BY ' . $this->db->sortText('nazev')) as $r) {
             if ($r['varianta'] === '') {
+                $r['zmeny'] = $r['zmeny'] && !in_array($r['typ'] . ':' . $r['jazyk'], $untouched, true);
                 $rows[$r['typ'] . ':' . $r['jazyk']] = $r;
             } else {
                 $variants[$r['typ'] . ':' . $r['jazyk']][] = $r;
@@ -101,7 +103,7 @@ final class SiteParts extends Module
     {
         [$type, $language, $variant] = $this->readPartParams();
         if (!$this->request->isPost() || $type === null
-            || !CastiWebu::applyTemplate($this->db, $type, $language, $variant, $this->request->post('sablona'), $this->contentLanguage($language), \Kaleta\Core\Extensions::enabled($this->app->settings()))) {
+            || !CastiWebu::applyTemplate($this->app, $type, $language, $variant, $this->request->post('sablona'), $this->contentLanguage($language), \Kaleta\Core\Extensions::enabled($this->app->settings()))) {
             return $this->back('The template could not be used.', '', [], 'chyba');
         }
         $this->app->session->flash('ok', 'The template is in the draft – adjust it and publish; until then visitors see the published version.');

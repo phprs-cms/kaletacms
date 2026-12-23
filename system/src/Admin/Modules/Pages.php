@@ -38,7 +38,8 @@ final class Pages extends Module
      * The status tabs of the list (3.20, C1) – query status=<key>, English like every query value; 'kos' is the trash from
      * before and keeps working. The conditions are the ones the dashboard tiles count by (Admin\Kernel::desktop), so a
      * tile leads to a list with the same number of rows. "Unpublished changes" = a builder draft waiting next to the
-     * published build, which is what the badge in the list and the tile mean.
+     * published build, which is what the badge in the list and the tile mean – a draft made only by opening the builder is
+     * none (4.3.2, Core\UntouchedDrafts), so statusCondition takes the SQL that leaves those pages out.
      */
     public const array STATUSES = [
         'published' => 'zobrazit = 1 AND smazano IS NULL',
@@ -57,9 +58,9 @@ final class Pages extends Module
     public const string REBUILT = 'rebuilt';
 
     /** The WHERE of a status tab; '' and an unknown value are "All" – every page that is not in the trash. */
-    public static function statusCondition(string $status): string
+    public static function statusCondition(string $status, string $withoutUntouched = ''): string
     {
-        return self::STATUSES[$status] ?? 'smazano IS NULL';
+        return (self::STATUSES[$status] ?? 'smazano IS NULL') . ($status === 'draft' ? $withoutUntouched : '');
     }
 
     /**
@@ -95,10 +96,12 @@ final class Pages extends Module
         $me = $this->app->auth()->id();
         // 3.24: Mine = the pages I am the responsible person for (owner_id), outside the trash
         $waiting = $trash ? [] : \Kaleta\Core\ImportLayout::pending($this->db); // 3.33: imported pages whose layout waits to be rebuilt
+        $untouched = \Kaleta\Core\UntouchedDrafts::pages($this->db);
+        $withoutUntouched = \Kaleta\Core\UntouchedDrafts::without($untouched);
         $where = [match ($status) {
             self::MINE => 'owner_id = ' . $me . ' AND smazano IS NULL',
             self::LAYOUT => $waiting === [] ? '0 = 1' : 'ids IN (' . implode(', ', array_keys($waiting)) . ')', // pending() already leaves out the trash
-            default => self::statusCondition($status),
+            default => self::statusCondition($status, $withoutUntouched),
         }];
         $params = [];
         if ($column !== null) {
@@ -123,7 +126,7 @@ final class Pages extends Module
         $editors = array_values(array_unique(array_filter(array_map('intval', array_column($pages, 'zmenil')))));
         $names = $editors === [] ? [] : array_column($this->db->all('SELECT idu, IF(jmeno = \'\', user, jmeno) AS jmeno FROM {uzivatele} WHERE idu IN (' . implode(', ', array_fill(0, count($editors), '?')) . ')', $editors), 'jmeno', 'idu');
         // the count of every tab, in one query (the whole site, not the language or search filter – the tiles on the dashboard count the same way)
-        $row = $this->db->one('SELECT SUM(smazano IS NULL) AS all_pages, SUM(owner_id = ' . $me . ' AND smazano IS NULL) AS mine, ' . implode(', ', array_map(fn (string $condition, string $key): string => 'SUM(' . $condition . ') AS `' . $key . '`', self::STATUSES, array_keys(self::STATUSES))) . ' FROM {stranky}') ?? [];
+        $row = $this->db->one('SELECT SUM(smazano IS NULL) AS all_pages, SUM(owner_id = ' . $me . ' AND smazano IS NULL) AS mine, ' . implode(', ', array_map(fn (string $key): string => 'SUM(' . self::statusCondition($key, $withoutUntouched) . ') AS `' . $key . '`', array_keys(self::STATUSES))) . ' FROM {stranky}') ?? [];
         $counts = ['' => (int) ($row['all_pages'] ?? 0), self::MINE => (int) ($row['mine'] ?? 0), self::LAYOUT => count($trash ? \Kaleta\Core\ImportLayout::pending($this->db) : $waiting)];
         foreach (array_keys(self::STATUSES) as $key) {
             $counts[$key] = (int) ($row[$key] ?? 0);
@@ -135,6 +138,7 @@ final class Pages extends Module
             'drafts' => $trash ? [] : \Kaleta\Core\DraftAttribution::forPages($this->db, $pages), // 3.24 (N-U6): who made each draft and when
             'comments' => $trash ? [] : \Kaleta\Core\DraftComments::unresolvedCounts($this->db), // unresolved comments from shared previews (2.15)
             'waiting' => $waiting,
+            'untouched' => $untouched, // 4.3.2: only opened in the builder – no "unpublished changes"
             'inTrash' => $counts['kos'] ?? 0,
         ]);
     }
@@ -933,6 +937,7 @@ final class Pages extends Module
 
         // 3.11 (UX310-4): a new translation says so in its heading – "Translation: Garden design → Português (Brasil)"
         return $this->view('form', $page['ids'] ? 'Edit page' : ($translationOf !== null ? t('Translation: %s → %s', $translationOf, $languageName) : 'New page'), [
+            'untouched' => $page['ids'] && \Kaleta\Core\UntouchedDrafts::pages($this->db, [(int) $page['ids']]) !== [], // 4.3.2: a draft made only by opening the builder
             'page' => $page, 'errors' => $errors, 'translationOf' => $translationOf, 'languageName' => $languageName,
             // possible parent pages: the same language, not the page itself nor its subpages
             'parents' => array_values(array_filter($this->db->all('SELECT ids, titulek, seo_link FROM {stranky} WHERE jazyk = ? AND smazano IS NULL AND ids <> ? ORDER BY seo_link', [$language, (int) $page['ids']]),
