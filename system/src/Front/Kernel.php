@@ -2078,7 +2078,7 @@ final class Kernel
             setcookie('ka_nahled', '', ['expires' => 1, 'path' => $cookiePath, 'httponly' => true, 'samesite' => 'Lax']);
             unset($_COOKIE['ka_nahled']);
         }
-        $key = $r->get('preview_key') !== '' ? $r->get('preview_key') : (string) ($_COOKIE['ka_nahled'] ?? '');
+        $key = $r->get('preview_key') !== '' ? $r->get('preview_key') : ($this->isFramed() ? '' : (string) ($_COOKIE['ka_nahled'] ?? ''));
         if ($key !== '' && \Kaleta\Core\Preview::verify($this->app->db(), $this->app->settings(), 'web', $key)) {
             $this->sitePreview = true;
             if ($r->get('preview_key') === $key && !headers_sent()) {
@@ -2096,6 +2096,16 @@ final class Kernel
         if ($this->sitePreview || $r->get('build') === 'koncept' || $r->get('preview') === 'vzhled' || preg_match('#^/_(popup|komponenta)/#', $r->path()) === 1) {
             Csp::start();
         }
+    }
+
+    /**
+     * 4.4.0: the preview beside a request in the administration (?framed=1, views/admin/requests/preview.php). "On the website
+     * now" never shows drafts there, whatever whole-site preview this browser has open, and the frame is only looked at: no
+     * editor's pill, cookie bar, marketing code or pop-up. Without a signed-in person the parameter does nothing.
+     */
+    private function isFramed(): bool
+    {
+        return $this->app->request->get('framed') === '1' && $this->app->auth()->user() !== null;
     }
 
     /** Draft instead of the published build: the builder and single previews (?build=koncept), or the whole-site preview. */
@@ -2359,7 +2369,8 @@ final class Kernel
             $meta['noindex'] = true; // the preview of drafts is never indexed nor cached
         }
         [$content, $parts, $meta] = $this->siteParts($content, $meta, $languageSwitcher, $pathForParts);
-        $popups = (string) ($meta['popupy'] ?? '');
+        $framed = $this->isFramed();
+        $popups = $framed ? '' : (string) ($meta['popupy'] ?? '');
         $commentWidget = (string) ($meta['komentare'] ?? ''); // the comment widget of a shared preview (2.15)
         unset($meta['popupy'], $meta['komentare']);
         $html = $this->view->render('base', [
@@ -2371,8 +2382,8 @@ final class Kernel
             'hlava' => $seo->head($title, $meta + ['jazyky' => $languages], $newsItem) . (empty($meta['soukroma']) ? \Kaleta\Extension\Registry::applyFilter('head', '') : ''),
             // a private page (meta soukroma, the whistleblowing channel) carries no marketing code, cookie bar or pop-up; the
             // accessibility toolbar for visitors (2.14) is off by default and tracks nothing
-            'pata' => (empty($meta['soukroma']) ? $seo->foot() . $popups : '') . ($siteSettings->bool('accessibility_toolbar') ? $this->view->render('pristupnost') : '')
-                . $this->editorPill()
+            'pata' => (empty($meta['soukroma']) && !$framed ? $seo->foot() . $popups : '') . ($siteSettings->bool('accessibility_toolbar') ? $this->view->render('pristupnost') : '')
+                . ($framed ? '' : $this->editorPill())
                 . $commentWidget . (empty($meta['soukroma']) ? \Kaleta\Extension\Registry::applyFilter('footer', '') : ''),
             'menu' => $this->menu('hlavni'),
             'menu_paticka' => $this->menu('paticka'),
