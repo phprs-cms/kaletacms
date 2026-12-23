@@ -26,6 +26,7 @@ final class Collections extends Module
     use BuilderActions {
         actionBuilder as protected openBuilder;
     }
+    use \Kaleta\Admin\CollectionForms; // 4.3.2: the item form and the collection form, also after a refused save
     use \Kaleta\Admin\CommentActions; // 3.26: the team's thread in the item form
     use \Kaleta\Admin\TaskActions, \Kaleta\Admin\PositionActions; // 3.27: the item's tasks in its form; 4.0.14: positions of items from their addresses
 
@@ -106,16 +107,16 @@ final class Collections extends Module
 
     protected function actionNew(): Response
     {
-        return $this->admin() ?? $this->view('form', 'New collection', ['k' => ['idk' => 0, 'nazev' => '', 'seo_link' => '', 'detail' => 0, 'admin_menu' => 1, 'icon' => null, 'pole' => [
+        return $this->admin() ?? $this->collectionForm(['idk' => 0, 'nazev' => '', 'seo_link' => '', 'detail' => 0, 'admin_menu' => 1, 'icon' => null, 'pole' => [
             ['klic' => '', 'popisek' => t('Description'), 'typ' => 'radky'], ['klic' => '', 'popisek' => t('Image'), 'typ' => 'obrazek'],
-        ]], 'otherCollections' => $this->otherCollections(0)]);
+        ]]);
     }
 
     protected function actionEdit(): Response
     {
         $k = KolekceObsahu::byId($this->db, $this->request->getInt('id'));
 
-        return $this->admin() ?? ($k === null ? $this->error('The collection does not exist.', 404) : $this->view('form', $k['nazev'], ['k' => $k, 'otherCollections' => $this->otherCollections((int) $k['idk'])]));
+        return $this->admin() ?? ($k === null ? $this->error('The collection does not exist.', 404) : $this->collectionForm($k));
     }
 
     protected function actionSave(): Response
@@ -127,20 +128,21 @@ final class Collections extends Module
         $id = $r->postInt('idk');
         $previous = $id > 0 ? KolekceObsahu::byId($this->db, $id) : null;
         $name = mb_substr(trim($r->post('nazev')), 0, 100);
-        if ($name === '') {
-            return $this->back('The collection needs a name.', $id > 0 ? 'edit' : 'new', $id > 0 ? ['id' => $id] : [], 'chyba');
-        }
+        $errors = $name === '' ? ['nazev' => 'The collection needs a name.'] : [];
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 110);
         // an unchanged slug stays, also one a later release reserved (3.7)
-        if ($seo !== ($previous['seo_link'] ?? null) && (in_array($seo, Routes::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->db))
+        if ($name . $r->post('seo_link') !== '' && $seo !== ($previous['seo_link'] ?? null) && (in_array($seo, Routes::RESERVED_SLUGS, true) || isset(Language::AVAILABLE[$seo]) || \Kaleta\Core\Routes::isNewsSlug($seo, $this->db))
             || $this->db->value('SELECT idk FROM {kolekce} WHERE seo_link = ? AND idk <> ?', [$seo, $id]) !== null) {
-            return $this->back(t('The address “%s” is already used by the system or another collection.', $seo), $id > 0 ? 'edit' : 'new', $id > 0 ? ['id' => $id] : [], 'chyba');
+            $errors['seo_link'] = t('The address “%s” is already used by the system or another collection.', $seo);
         }
         // the key of an existing field does not change (item values are stored under it); new fields get it from the label
         $field = KolekceObsahu::sanitizeFields(is_array($_POST['pole'] ?? null) ? array_values($_POST['pole']) : []);
         $redirect = KolekceObsahu::cleanRedirect($r->post('hidden_redirect'));
         if ($redirect === null) {
-            return $this->back('The redirect of hidden items must be an address on the site (/team) or https://…', $id > 0 ? 'edit' : 'new', $id > 0 ? ['id' => $id] : [], 'chyba');
+            $errors['hidden_redirect'] = 'The redirect of hidden items must be an address on the site (/team) or https://…';
+        }
+        if ($errors !== []) {
+            return $this->refusedCollection($previous, $errors); // 4.3.2
         }
         $data = ['nazev' => $name, 'seo_link' => $seo, 'detail' => $r->postBool('detail') ? 1 : 0, 'admin_menu' => $r->postBool('admin_menu') ? 1 : 0,
             'icon' => KolekceObsahu::icon($r->post('icon')), 'hidden_redirect' => $redirect, 'pole' => (string) json_encode($field, JSON_UNESCAPED_UNICODE), 'zmeneno' => date('Y-m-d H:i:s')];
@@ -320,19 +322,7 @@ final class Collections extends Module
         }
         $p['data'] = json_decode((string) $p['data'], true) ?: [];
 
-        return $this->view('item', $p['nazev'] !== '' ? $p['nazev'] : t('New item'), ['k' => $k, 'p' => $p,
-            // 3.7: the categories to tick, with the names of the item's language
-            'categories' => CategoryTree::choices($this->db, (int) $k['idk'], (string) $p['jazyk']), 'assigned' => $assigned,
-            'versions' => $p['idp'] > 0 ? \Kaleta\Builder\Publisher::listAll($this->db, ['cast' => 'polozka:' . (int) $p['idp']]) : [],
-            'owners' => \Kaleta\Core\Assignment::candidates($this->db, 'item', (int) ($p['owner_id'] ?? 0)), // 3.24: the responsible person
-            'thread' => $p['idp'] > 0 ? $this->commentThread(\Kaleta\Core\Comments::item((int) $p['idp']), ['idk' => (int) $k['idk'], 'idp' => (int) $p['idp']]) : null, // 3.26
-            // 3.27: the item's tasks, with one click for its review date
-            'tasks' => $p['idp'] > 0 ? $this->taskPanel(\Kaleta\Core\Comments::item((int) $p['idp']), ['idk' => (int) $k['idk'], 'idp' => (int) $p['idp']],
-                ['review' => ($p['review_by'] ?? null) ? (string) $p['review_by'] : null, 'title' => (string) $p['nazev']]) : null,
-            // the audit trail of a notice (2.11, Core\Notices), newest first
-            'noticeLog' => $p['idp'] > 0 && Notices::isNotices($k) ? array_reverse(Notices::entries($this->db, (int) $k['idk'], (int) $p['idp'])) : [],
-            // 3.38: the box "Internal prices" – only with the feature and the section Quotes, by its own query (null = no box)
-            'internalPrices' => \Kaleta\Admin\Modules\Quotes::itemBox($this->app, (int) $p['idp'])]);
+        return $this->itemForm($k, $p, $assigned);
     }
 
     protected function actionSaveItem(): Response
@@ -344,11 +334,9 @@ final class Collections extends Module
         }
         $idp = $r->postInt('idp');
         $name = mb_substr(trim($r->post('nazev')), 0, 200);
-        if ($name === '') {
-            return $this->back('The item needs a name.', 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
-        }
-        $errors = [];
-        $data = KolekceObsahu::sanitizeData($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $errors);
+        $errors = $name === '' ? ['nazev' => 'The item needs a name.'] : []; // 4.3.2: a refused save returns the form as typed
+        $dropped = [];
+        $data = KolekceObsahu::sanitizeData($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $dropped);
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 150);
         // the slug is unique within a language: a translation of the item can have the same one (/compare/wordpress, /de/compare/wordpress)
         // 4.3.1: an item of a version that is switched off keeps its language – the form does not show it
@@ -357,7 +345,7 @@ final class Collections extends Module
         // 3.7: never a category's address – a given one is refused, one made from the name gets a number
         $storedSlug = $idp > 0 ? (string) $this->db->value('SELECT seo_link FROM {kolekce_polozky} WHERE idp = ? AND idk = ?', [$idp, $k['idk']]) : '';
         if ($r->post('seo_link') !== '' && $seo !== $storedSlug && CategoryTree::slugIsCategory($this->db, (int) $k['idk'], $seo, $language)) {
-            return $this->back(CategoryTree::itemSlugRefusal($seo), 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
+            $errors['seo_link'] = CategoryTree::itemSlugRefusal($seo);
         }
         $seo = CategoryTree::freeItemSlug($this->db, (int) $k['idk'], $language, $seo, $idp, $storedSlug);
         // 4.3.1: the untouched number offered for another language than the one chosen in the form is counted again for this one
@@ -372,15 +360,15 @@ final class Collections extends Module
             // 3.22 (C13): the canonical address of the item page (the field is in the form only for a collection with item pages)
             $canonical = \Kaleta\Core\CanonicalUrl::clean($r->post('canonical_url'));
             if ($canonical === null) {
-                return $this->back(\Kaleta\Core\CanonicalUrl::REFUSAL, 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
+                $errors['canonical_url'] = \Kaleta\Core\CanonicalUrl::REFUSAL;
             }
             $row['canonical_url'] = $canonical;
         }
         $previous = $idp > 0 ? $this->db->one('SELECT * FROM {kolekce_polozky} WHERE idp = ? AND idk = ? AND smazano IS NULL', [$idp, $k['idk']]) : null;
         // 3.35 (N107): without the permission to publish (an author-level role) an item is prepared hidden – a new one stays
         // hidden, one on the site (or scheduled) is not changed; an editor publishes it
-        if ($idp > 0 && ($refusal = $this->requirePublish($previous ?? ['zobrazit' => 1])) !== null) {
-            return $refusal;
+        if ($idp > 0 && $this->requirePublish($previous ?? ['zobrazit' => 1]) !== null) {
+            return $this->refusedItem($k, $previous, $language, $data, $dropped, ['' => self::LIVE_ITEM_REFUSAL]);
         }
         if (!$this->app->auth()->canPublish()) {
             $row['zobrazit'] = 0;
@@ -388,7 +376,10 @@ final class Collections extends Module
         }
         // a notice that is (or was) on the board cannot be hidden (2.11, Core\Notices)
         if (Notices::refusesHiding($k, $data, (bool) $row['zobrazit'])) {
-            return $this->back(t(Notices::REFUSAL_HIDE), 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
+            $errors['zobrazit'] = Notices::REFUSAL_HIDE;
+        }
+        if ($errors !== []) {
+            return $this->refusedItem($k, $previous, $language, $data, $dropped, $errors);
         }
         // 3.24: the responsible person – only when the form has the field; a new item starts with nobody unless chosen
         $storedOwner = ($previous['owner_id'] ?? null) === null ? null : (int) $previous['owner_id'];
@@ -413,9 +404,9 @@ final class Collections extends Module
         $shown = (bool) $row['zobrazit'] && (int) ($previous['zobrazit'] ?? 0) === 0 ? CategoryTree::showForItems($this->db, [$idp], $this->app) : ['shown' => [], 'waiting' => []];
         Notices::recordSave($this->app, $k, $previous, $row, $idp);
         \Kaleta\Core\PageCache::clear();
-        if ($errors !== []) {
+        if ($dropped !== []) {
             \Kaleta\Core\ChangeLog::changedAnyway(); // the item is saved: the save is logged although the message is an error (3.23.1)
-            return $this->back(t('The item is saved, but these fields had an invalid value and were left empty: %s', implode(', ', $errors)), 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
+            return $this->back(t('The item is saved, but these fields had an invalid value and were left empty: %s', implode(', ', $this->droppedValues($dropped))), 'item', ['id' => $k['idk'], 'item' => $idp], 'chyba');
         }
 
         // 3.44 (N168 b): an item whose address is its code in the price list – a changed address is said out loud

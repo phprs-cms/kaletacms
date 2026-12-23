@@ -7,6 +7,8 @@
  * @var string $csrf
  * @var array<string, mixed> $k
  * @var array<string, mixed> $p
+ * @var array<string, mixed> $stored  the stored item; the same as $p unless a refused save shows typed values (4.3.2)
+ * @var array<string, string> $errors  field => message of a refused save
  * @var list<array{idr: int, datum: string, kdo: ?string}> $versions  earlier versions of the item (1.9)
  * @var list<array<string, mixed>> $noticeLog  the audit trail of a notice (2.11, Core\Notices), newest first
  * @var list<array{id: int, parent_id: ?int, name: string, visible: bool}> $categories  the collection's categories to tick (3.7)
@@ -21,16 +23,17 @@ $languages = Language::additional($app->settings());
 $contentDir = Language::dirAttribute(Language::ofContent($app->settings(), (string) $p['jazyk'])); // an item of a right-to-left version (Arabic)
 // 3.35 (N107): a role that does not publish prepares hidden items; one on the site (or scheduled) it only reads
 $mayPublish = $app->auth()->canPublish();
-$readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::isDraft($p);
+$readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::isDraft($stored);
+$error = fn (string $field): string => isset($errors[$field]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$field])) . '</span>' : '';
 ?>
 <?php if ($readOnly): ?>
 <p class="hlaska hlaska-info"><?= e(t('This item is on the site (or scheduled to be published) – only an editor or administrator changes it.')) ?></p>
 <?php endif ?>
-<form class="formular" method="post" action="<?= e($module->url('save_item')) ?>">
+<form class="formular" method="post" action="<?= e($module->url('save_item', ['id' => (int) $k['idk']])) ?>"<?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.2: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
 <input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>">
-<div class="radek"><label for="nazev"><?= e(t('Název')) ?></label><div><input class="textpole siroke" id="nazev" name="nazev" value="<?= e($p['nazev']) ?>" maxlength="200" required<?= $contentDir ?>></div></div>
+<div class="radek"><label for="nazev"><?= e(t('Název')) ?></label><div><input class="textpole siroke" id="nazev" name="nazev" value="<?= e($p['nazev']) ?>" maxlength="200" required<?= $contentDir ?>><?= $error('nazev') ?></div></div>
 <?php foreach ($k['pole'] as $field): $h = (string) ($p['data'][$field['klic']] ?? ''); $id = 'pole-' . $field['klic']; $displayName = 'data[' . $field['klic'] . ']'; ?>
 <div class="radek<?= $field['typ'] === 'html' ? ' pres-celou' : '' ?>">
 	<label for="<?= e($id) ?>"><?= e($field['popisek']) ?></label>
@@ -67,29 +70,29 @@ $readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::
 	<span class="napoveda"><?= e(t('The item is listed on the pages of the ticked categories (a top-level category page also lists the items of its subcategories).')) ?> <a href="<?= e($module->url('categories', ['id' => $k['idk']])) ?>"><?= e(t('Manage categories')) ?></a></span></div></div>
 <?php endif ?>
 <?php if ($k['detail']): ?>
-<details class="pokrocile"<?= $p['popis'] !== '' || $p['seo_titulek'] !== '' || $p['obrazek'] !== '' || $p['noindex'] || (string) ($p['canonical_url'] ?? '') !== '' ? ' open' : '' ?>>
+<details class="pokrocile"<?= $p['popis'] !== '' || $p['seo_titulek'] !== '' || $p['obrazek'] !== '' || $p['noindex'] || (string) ($p['canonical_url'] ?? '') !== '' || isset($errors['canonical_url']) ? ' open' : '' ?>>
 <summary><?= e(t('Search engines and sharing')) ?></summary>
 <div class="radek"><label for="seo_titulek"><?= e(t('Search engine title')) ?></label><div><input class="textpole siroke" id="seo_titulek" name="seo_titulek" value="<?= e($p['seo_titulek']) ?>" maxlength="200" placeholder="<?= e(t('empty = the item name')) ?>"></div></div>
 <div class="radek"><label for="popis"><?= e(t('Search engine description')) ?></label><div><input class="textpole siroke" id="popis" name="popis" value="<?= e($p['popis']) ?>" maxlength="300">
 	<span class="napoveda"><?= e(t('One or two sentences for search results (up to 160 characters). Empty = the beginning of the first longer text field.')) ?></span></div></div>
 <div class="radek"><label for="obrazek"><?= e(t('Sharing image')) ?></label><div><input class="textpole siroke" id="obrazek" name="obrazek" value="<?= e($p['obrazek']) ?>" maxlength="255" placeholder="<?= e(t('empty = the first image field')) ?>" data-obrazek>
 	<span class="napoveda"><?= e(t('Shown when the link is shared on Facebook, LinkedIn or Teams (ideally 1200 × 630 px).')) ?></span></div></div>
-<?= $app->view->render('admin/canonical_field', ['value' => (string) ($p['canonical_url'] ?? ''), 'error' => '', 'hint' => t('Empty = this item page. Fill it in only when the item copies a page that is the original: search engines then show the original.')]) ?>
+<?= $app->view->render('admin/canonical_field', ['value' => (string) ($p['canonical_url'] ?? ''), 'error' => $error('canonical_url'), 'hint' => t('Empty = this item page. Fill it in only when the item copies a page that is the original: search engines then show the original.')]) ?>
 <div class="radek"><span class="popisek"><?= e(t('Options')) ?></span><div class="volby"><label><input type="checkbox" name="noindex" value="1"<?= $p['noindex'] ? ' checked' : '' ?>> <?= e(t('Hide from search engines (noindex)')) ?></label>
 	<span class="napoveda"><?= e(t('The item page stays reachable, but it is left out of search engines, the sitemap, llms.txt and site search.')) ?></span></div></div>
 </details>
 <?php endif ?>
-<details class="pokrocile"<?= ($p['zverejnit_od'] ?? null) !== null || ($p['valid_until'] ?? null) !== null || ($p['review_by'] ?? null) !== null ? ' open' : '' ?>>
+<details class="pokrocile"<?= ($p['zverejnit_od'] ?? null) !== null || ($p['valid_until'] ?? null) !== null || ($p['review_by'] ?? null) !== null || isset($errors['seo_link']) || isset($errors['zobrazit']) ? ' open' : '' ?>>
 <summary><?= e(t('Address, order and visibility')) ?></summary>
 <?php if ($k['detail']): ?>
-<div class="radek"><label for="seo_link"><?= e(t('URL')) ?></label><div><input class="textpole" id="seo_link" name="seo_link" value="<?= e($p['seo_link']) ?>" maxlength="150"><span class="napoveda">/<?= e($k['seo_link']) ?>/…</span></div></div>
+<div class="radek"><label for="seo_link"><?= e(t('URL')) ?></label><div><input class="textpole" id="seo_link" name="seo_link" value="<?= e($p['seo_link']) ?>" maxlength="150"><?= $error('seo_link') ?><span class="napoveda">/<?= e($k['seo_link']) ?>/…</span></div></div>
 <?php else: ?>
 <input type="hidden" name="seo_link" value="<?= e($p['seo_link']) ?>">
 <?php endif ?>
-<?php if ((int) $p['idp'] === 0): /* 4.3.1: the number is offered for this language; choosing another one takes its own (actionSaveItem) */ ?><input type="hidden" name="order_offered" value="<?= (int) $p['poradi'] ?>|<?= e($p['jazyk']) ?>"><?php endif ?>
+<?php if ((int) $p['idp'] === 0): /* 4.3.1: the number is offered for this language; choosing another one takes its own (actionSaveItem) */ ?><input type="hidden" name="order_offered" value="<?= e($p['order_offered'] ?? (int) $p['poradi'] . '|' . $p['jazyk']) ?>"><?php endif ?>
 <div class="radek"><label for="poradi"><?= e(t('Order')) ?></label><div><input class="textpole" type="number" id="poradi" name="poradi" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999"><span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></div></div>
 <?php if ($mayPublish): ?>
-<div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div class="volby"><label><input type="checkbox" name="zobrazit" value="1"<?= $p['zobrazit'] ? ' checked' : '' ?>> <?= e(t('published on the site')) ?></label><br>
+<div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div class="volby"><label><input type="checkbox" name="zobrazit" value="1"<?= $p['zobrazit'] ? ' checked' : '' ?>> <?= e(t('published on the site')) ?></label><?= $error('zobrazit') ?><br>
 	<span class="napoveda" data-aktivni-kdyz="zobrazit="><label for="zverejnit_od"><?= e(t('Publish the hidden item automatically at:')) ?></label> <input class="textpole" type="datetime-local" id="zverejnit_od" name="zverejnit_od" value="<?= e(($p['zverejnit_od'] ?? null) ? date('Y-m-d\TH:i', strtotime($p['zverejnit_od'])) : '') ?>"></span></div></div>
 <?php else: ?>
 <div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div><span class="napoveda"><?= e(t('The item stays hidden until an editor or administrator publishes it.')) ?></span></div></div>
@@ -117,7 +120,7 @@ $readOnly = !$mayPublish && $p['idp'] > 0 && !Kaleta\Admin\Modules\Collections::
 <p class="tlacitka"><?php if (!$readOnly): ?><input class="tl" type="submit" value="<?= e(t('Save item')) ?>">
 	<button class="navigace" type="submit" name="po_ulozeni" value="dalsi"><?= e(t('Save and add another')) ?></button>
 	<button class="navigace" type="submit" name="po_ulozeni" value="zustat" data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save and continue')) ?></button>
-	<?php endif ?><?php if ($k['detail'] && $p['idp'] > 0 && $p['zobrazit']): ?><a class="navigace" href="<?= e($app->url(($p['jazyk'] !== '' ? $p['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $p['seo_link'])) ?>" target="_blank" rel="noopener" data-item-on-site><?= e(t('View on site')) ?></a>
+	<?php endif ?><?php if ($k['detail'] && $p['idp'] > 0 && $stored['zobrazit']): ?><a class="navigace" href="<?= e($app->url(($stored['jazyk'] !== '' ? $stored['jazyk'] . '/' : '') . $k['seo_link'] . '/' . $stored['seo_link'])) ?>" target="_blank" rel="noopener" data-item-on-site><?= e(t('View on site')) ?></a>
 	<?php endif ?><a class="navigace" href="<?= e($module->url('items', ['id' => $k['idk']])) ?>"><?= e(t('Back')) ?></a><?php if ($p['idp'] > 0 && Kaleta\Builder\EmailSignature::isPeople($k)): ?>
 	<a class="navigace" href="<?= e($module->url('signature', ['id' => (int) $k['idk'], 'item' => (int) $p['idp']])) ?>"><?= e(t('E-mail signature')) ?></a><?php endif ?></p>
 </form>

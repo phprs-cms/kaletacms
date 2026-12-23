@@ -6,6 +6,7 @@
  * @var Kaleta\Admin\Modules\Collections $module
  * @var string $csrf
  * @var array<string, mixed> $k
+ * @var array<string, string> $errors field => message of a refused save (4.3.2)
  * @var array<string, string> $otherCollections other collections for item links (2.10): address => name
  */
 use Kaleta\Builder\CollectionSchema;
@@ -13,6 +14,8 @@ use Kaleta\Builder\Collections;
 
 $field = array_merge($k['pole'], array_fill(0, 3, ['klic' => '', 'popisek' => '', 'typ' => 'text']));
 $schema = CollectionSchema::of($k) ?? ['typ' => '', 'pole' => [], 'mena' => ''];
+$schema['mena'] = $k['typed_currency'] ?? $schema['mena'];
+$error = fn (string $name): string => isset($errors[$name]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$name])) . '</span>' : '';
 // every property once, with the types that have it (the form shows only the rows of the chosen type)
 $properties = [];
 foreach (CollectionSchema::TYPES as $type => [, $props]) {
@@ -22,11 +25,11 @@ foreach (CollectionSchema::TYPES as $type => [, $props]) {
     }
 }
 ?>
-<form class="formular" method="post" action="<?= e($module->url('save')) ?>" data-prepinac="schema[typ]">
+<form class="formular" method="post" action="<?= e($module->url('save', $k['idk'] > 0 ? ['id' => (int) $k['idk']] : [])) ?>" data-prepinac="schema[typ]"<?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.2: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
-<div class="radek"><label for="nazev"><?= e(t('Collection name')) ?></label><div><input class="textpole siroke" id="nazev" name="nazev" value="<?= e($k['nazev']) ?>" maxlength="100" required placeholder="<?= e(t('e.g. Testimonials, Team, Products')) ?>"></div></div>
-<div class="radek"><label for="seo_link"><?= e(t('URL')) ?></label><div><input class="textpole" id="seo_link" name="seo_link" value="<?= e($k['seo_link']) ?>" maxlength="110"><span class="napoveda"><?= e(t('From the name if left empty. Item pages will then be at /address/item-name.')) ?></span></div></div>
+<div class="radek"><label for="nazev"><?= e(t('Collection name')) ?></label><div><input class="textpole siroke" id="nazev" name="nazev" value="<?= e($k['nazev']) ?>" maxlength="100" required placeholder="<?= e(t('e.g. Testimonials, Team, Products')) ?>"><?= $error('nazev') ?></div></div>
+<div class="radek"><label for="seo_link"><?= e(t('URL')) ?></label><div><input class="textpole" id="seo_link" name="seo_link" value="<?= e($k['seo_link']) ?>" maxlength="110"><?= $error('seo_link') ?><span class="napoveda"><?= e(t('From the name if left empty. Item pages will then be at /address/item-name.')) ?></span></div></div>
 <div class="radek"><span class="popisek"><?= e(t('Item pages')) ?></span><div class="volby"><label><input type="checkbox" name="detail" value="1"<?= $k['detail'] ? ' checked' : '' ?>> <?= e(t('each item has its own page (detail)')) ?></label>
 <span class="napoveda"><?= e(t('Design the detail page in the builder (Detail template). Without a detail page, items are just cards in the list.')) ?></span></div></div>
 <div class="radek"><span class="popisek"><?= e(t('Admin menu')) ?></span><div class="volby"><label><input type="checkbox" name="admin_menu" value="1"<?= ($k['admin_menu'] ?? 1) ? ' checked' : '' ?>> <?= e(t('Show in the admin menu')) ?></label>
@@ -59,7 +62,7 @@ $iconTile = static fn (string $iconKey): string => '<label><input type="radio" n
 </details>
 </div>
 <span class="napoveda"><?= e(t('Shown next to the collection in the admin menu and in the list of collections – visitors never see it.')) ?></span></div></div>
-<div class="radek"><label for="hidden_redirect"><?= e(t('Hidden items redirect to')) ?></label><div><input class="textpole" id="hidden_redirect" name="hidden_redirect" value="<?= e((string) ($k['hidden_redirect'] ?? '')) ?>" maxlength="255" placeholder="/<?= e($k['seo_link'] !== '' ? $k['seo_link'] : 'team') ?>">
+<div class="radek"><label for="hidden_redirect"><?= e(t('Hidden items redirect to')) ?></label><div><input class="textpole" id="hidden_redirect" name="hidden_redirect" value="<?= e((string) ($k['hidden_redirect'] ?? '')) ?>" maxlength="255" placeholder="/<?= e($k['seo_link'] !== '' ? $k['seo_link'] : 'team') ?>"><?= $error('hidden_redirect') ?>
 <span class="napoveda"><?= e(t('When an item is hidden or deleted – a person who left, a product no longer sold – its page leads here (301) instead of “page not found”. Empty = page not found.')) ?></span></div></div>
 <fieldset>
 <legend><?= e(t('Item fields')) ?></legend>
@@ -108,8 +111,8 @@ $iconTile = static fn (string $iconKey): string => '<label><input type="radio" n
 <?php foreach ($properties as $property => [$label, $types]): ?>
 <div class="radek" data-pro="<?= e(implode(' ', $types)) ?>"><label for="schema-<?= e($property) ?>"><?= e(t($label)) ?></label><div><select id="schema-<?= e($property) ?>" name="schema[pole][<?= e($property) ?>]">
 	<option value=""><?= e(t('– none –')) ?></option>
-<?php foreach ($k['pole'] as $f): ?>
-	<option value="<?= e($f['klic']) ?>"<?= ($schema['pole'][$property] ?? '') === $f['klic'] ? ' selected' : '' ?>><?= e($f['popisek']) ?></option>
+<?php foreach (array_filter($k['pole'], fn (array $f): bool => $f['klic'] !== '') as $f): /* a new field has no key before it is saved */ ?>
+	<option value="<?= e($f['klic']) ?>"<?= ($schema['pole'][$property] ?? '') === $f['klic'] ? ' selected' : '' ?>><?= e($f['popisek'] !== '' ? $f['popisek'] : $f['klic']) ?></option>
 <?php endforeach ?>
 </select></div></div>
 <?php endforeach ?>
