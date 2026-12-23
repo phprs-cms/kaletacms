@@ -79,6 +79,9 @@ final class Seo
         };
     }
 
+    /** The search page and nothing else (4.3.1): a rule is a prefix, so a bare "/search" closed /search-engine-optimisation too. */
+    private const array SEARCH_RULES = ['Disallow: /hledani$', 'Disallow: /hledani?', 'Disallow: /hledani/', 'Disallow: /search$', 'Disallow: /search?', 'Disallow: /search/'];
+
     public function robotsTxt(): string
     {
         $s = $this->app->settings();
@@ -88,7 +91,7 @@ final class Seo
         if (!$s->bool('indexing')) {
             return "# Indexing of the site is switched off in Settings.\nUser-agent: *\nDisallow: /\n";
         }
-        $rows = ['User-agent: *', 'Disallow: /admin.php', 'Disallow: /hledani', 'Disallow: /search', 'Disallow: /*?preview=', ...array_map(fn (string $old): string => 'Disallow: /*?' . $old . '=', \Kaleta\Core\Request::LEGACY_QUERY['preview']), 'Disallow: /quote/', '']; // the old name still opens a preview
+        $rows = ['User-agent: *', 'Disallow: /admin.php', ...self::SEARCH_RULES, 'Disallow: /*?preview=', ...array_map(fn (string $old): string => 'Disallow: /*?' . $old . '=', \Kaleta\Core\Request::LEGACY_QUERY['preview']), 'Disallow: /quote/', '']; // the old name still opens a preview
         $blocked = self::blockedAiBots($s->get('ai_crawlers'));
         if ($blocked !== []) {
             array_push($rows, ...array_map(fn (string $bot): string => 'User-agent: ' . $bot, $blocked), ...['Disallow: /', '']);
