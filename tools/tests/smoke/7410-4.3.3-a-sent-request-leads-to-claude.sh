@@ -19,7 +19,7 @@ expect "4.3.3 sent: a request Claude works on has no such button" "$(sq "SELECT 
 sq "INSERT INTO ka_agent_schedules (name, task, text, cadence, day, time, active, next_due, created_at) VALUES ('S7410', 'requests', '', 'daily', 1, '07:00', 1, '$(site_time '+1 day' 'Y-m-d 07:00:00')', '$(site_time)')" > /dev/null
 S7410_B=$(s7410_send "S7410 druhý."); admin_page "" > /dev/null
 expect "4.3.3 scheduled run: the message says when the run picks the request up and leads nowhere else" "$(grep -c 'data-open-claude' "$WORK/response" || true)|$(grep 'class="hlaska hlaska-ok"' "$WORK/response" | grep -c '7:00')" "0|1"
-admin_page "module=requests&action=detail&id=$S7410_B" > /dev/null; expect "4.3.3 scheduled run: the new request says the same" "$(grep -c 'data-open-claude' "$WORK/response" || true)|$(grep 'class="smltxt' "$WORK/response" | grep -c '7:00')" "0|1"
+admin_page "module=requests&action=detail&id=$S7410_B" > /dev/null; expect "4.3.3 scheduled run: the new request says the same" "$(grep -c 'data-open-claude' "$WORK/response" || true)|$(grep -v '<time ' "$WORK/response" | grep 'class="smltxt' | grep -c "$(site_time '+1 day' 'Y').* 0*7:00")" "0|1"
 # the run does not run: the request waits, so the way to Claude is back
 sq "INSERT INTO ka_agent_runs (schedule_id, due_at, finished_at, status) SELECT id, '$(site_time '-2 hours')', '$(site_time '-1 hour')', 'missed' FROM ka_agent_schedules WHERE name = 'S7410'" > /dev/null
 admin_page "module=requests&action=detail&id=$S7410_B" > /dev/null; expect "4.3.3 a stopped run: the button is offered" "$(grep -c 'data-open-claude' "$WORK/response" || true)" "1"
