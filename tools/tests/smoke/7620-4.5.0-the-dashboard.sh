@@ -12,7 +12,7 @@ s7620_user() { sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin
   rm -f "$WORK/jar-$1"; curl -s -c "$WORK/jar-$1" -o "$WORK/response2" "$B/admin.php"; curl -s -b "$WORK/jar-$1" -c "$WORK/jar-$1" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf_of "$WORK/response2")" -d "user=$1" --data-urlencode "password=$PASSWORD"; }
 s7620_user s7620-shop 1 "SELECT 'enquiries' AS ident"; s7620_user s7620-author 0 "SELECT 'news' AS ident"
 S7620_SHOP=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 's7620-shop'"); S7620_AUTHOR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 's7620-author'")
-s7620_get() { admin_page_as module=dashboard "${1:-$JAR}" > /dev/null; }
+s7620_get() { admin_page_as '' "${1:-$JAR}" > /dev/null; }
 # s7620_rows [open|all]: kind[=count] of the rows, those before "Show more" or all
 s7620_rows() { php -r '$h = (string) file_get_contents($argv[1]); preg_match("#<section class=\"pozornost\".*?</section>#s", $h, $m); $h = $m[0] ?? ""; $h = $argv[2] === "open" ? explode("<details>", $h)[0] : $h;
   preg_match_all("#<li class=\"pozornost-radek [^>]*data-kind=\"([a-z_]+)\".*?</li>#s", $h, $m); echo implode(" ", array_map(fn ($r, $k) => $k . (preg_match("#<strong>([^<]*)</strong></a>#", $r, $n) ? "=" . $n[1] : ""), $m[0], $m[1]));' -- "$WORK/response" "${1:-all}"; }
