@@ -29,7 +29,10 @@ trait HoursActions
         $typed = ['from' => $this->request->post('exception_from'), 'to' => $this->request->post('exception_to'),
             'closed' => $this->request->postBool('exception_closed'), 'hours' => $this->request->post('exception_hours'), 'note' => $this->request->post('exception_note'),
             'notice_days' => $this->request->postInt('exception_notice', 7)];
-        $error = \Kaleta\Core\Hours::save($this->app, $typed);
+        // 4.3.1: a day that is over (the old year left in the date in January) would be saved and shown nowhere
+        $last = $typed['to'] !== '' ? $typed['to'] : $typed['from'];
+        $over = preg_match('/^\d{4}-\d{2}-\d{2}$/', $last) === 1 && $last < \Kaleta\Core\Clock::today();
+        $error = $over ? 'This day is already over – check the year.' : \Kaleta\Core\Hours::save($this->app, $typed);
         if ($error !== null) { // the form shows it again once (settings/company.php)
             $this->app->session->set('hours_exception_draft', ['hours' => mb_substr($typed['hours'], 0, 100), 'note' => mb_substr($typed['note'], 0, 150)] + $typed);
         }
