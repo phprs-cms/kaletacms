@@ -53,7 +53,7 @@ export default async (t) => {
     }
   });
 
-  await step('4.1.7: an enquiry on a phone is a short card with its text, its status and the tick in the corner', async () => {
+  await step('4.1.7: an enquiry on a phone is a short card with its text, its status and the tick beside the name', async () => {
     const text = 'Good morning, we would like an offer for a fitted kitchen of about three by two metres, when could you come to measure it? '.repeat(2).trim();
     const id = sql(`INSERT INTO ka_poptavky (datum, formular, stranka, email, data, stav) VALUES (NOW(), 'Contact form', '/contact', 'b7083@example.com', '[["Name","Jane B7083"],["E-mail","b7083@example.com"],["Message","${text}"]]', 0); SELECT LAST_INSERT_ID();`).trim();
     const ctx = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, locale: 'en-GB' });
@@ -68,7 +68,7 @@ export default async (t) => {
           const box = (el) => el.getBoundingClientRect();
           const content = tr.querySelector('[data-enquiry-text]'), tick = tr.querySelector('input[type="checkbox"]');
           const center = [box(tick).left + box(tick).width / 2, box(tick).top + box(tick).height / 2];
-          return { height: box(tr).height, text: content.textContent, textHeight: box(content).height, corner: box(tr).right - box(tick).right < 30 && box(tick).top - box(tr).top < 30,
+          return { height: box(tr).height, text: content.textContent, textHeight: box(content).height, corner: box(tick).left - box(tr).left < 30 && box(tick).top - box(tr).top < 30,
             hit: document.elementFromPoint(...center) === tick, wide: document.documentElement.scrollWidth > window.innerWidth + 1, status: !!tr.querySelector('.stitek') };
         });
         if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7083-${colorScheme}.png` }); }

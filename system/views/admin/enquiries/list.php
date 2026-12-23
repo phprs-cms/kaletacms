@@ -25,7 +25,6 @@
 use Kaleta\Admin\Modules\Enquiries;
 
 $stageLabels = array_column($stages, 'label', 'key');
-$stageKinds = array_column($stages, 'kind', 'key');
 
 $pageCount = (int) ceil($total / $perPage);
 // a ticked consent is stored as "yes" in the site language – the preview says what it is (3.11, UX310-25)
@@ -40,16 +39,16 @@ $preview = function (string $data, array $shown) use ($yes): string {
 ?>
 <nav class="zalozky" aria-label="<?= e(t('Enquiry status')) ?>">
 <?php foreach (['' => 'Všechny', 'otevrene' => 'To do', 'waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
-	<a href="<?= e($module->url('', array_filter(['status' => $key, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= $key === 'waiting' && $waiting > 0 ? ' (' . $waiting . ')' : '' ?></a>
-<?php endforeach ?>
-</nav>
-<nav class="zalozky" aria-label="<?= e(t('Kind')) ?>">
-<?php foreach (['' => t('All kinds'), '-' => t('Not sorted')] + array_map('t', Kaleta\Core\Triage::CATEGORIES) as $key => $name): ?>
-	<a href="<?= e($module->url('', array_filter(['status' => $filter, 'category' => $key, 'search' => $search]))) ?>"<?= $kind === $key ? ' class="aktivni" aria-current="true"' : '' ?>><?= e($name) ?><?= $key === 'spam' && $spam > 0 ? ' (' . $spam . ')' : '' ?></a>
+	<a href="<?= e($module->url('', array_filter(['status' => $key, 'category' => $kind, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= $key === 'waiting' && $waiting > 0 ? ' (' . $waiting . ')' : '' ?></a>
 <?php endforeach ?>
 </nav>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt">
-	<input type="hidden" name="module" value="enquiries"><input type="hidden" name="status" value="<?= e($filter) ?>"><?= $kind !== '' ? '<input type="hidden" name="category" value="' . e($kind) . '">' : '' /* 3.52: the search stays within the kind */ ?>
+	<input type="hidden" name="module" value="enquiries"><input type="hidden" name="status" value="<?= e($filter) ?>">
+	<label><?= e(t('Kind')) ?>: <select name="category" data-odeslat-pri-zmene>
+<?php foreach (['' => t('All kinds'), '-' => t('Not sorted')] + array_map('t', Kaleta\Core\Triage::CATEGORIES) as $key => $name): ?>
+		<option value="<?= e($key) ?>"<?= $kind === $key ? ' selected' : '' ?>><?= e($name) ?><?= $key === 'spam' && $spam > 0 ? ' (' . $spam . ')' : '' ?></option>
+<?php endforeach ?>
+	</select></label>
 	<label><?= e(t('Search (name, e-mail, text):')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label>
 	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
 <?php if ($search !== ''): ?>
@@ -62,24 +61,45 @@ $preview = function (string $data, array $shown) use ($yes): string {
 <?php elseif ($enquiries === []): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'poptavky', 'heading' => t('No enquiries yet.'), 'text' => t('Add a Form element in the page builder (or the ready-made Enquiry form section) – submitted messages will appear here and arrive by e-mail.'), 'action' => [$app->url('admin.php?module=pages'), t('Open pages')]]) ?>
 <?php else: ?>
-<form method="post" action="<?= e($module->url('bulk')) ?>">
+<?php foreach ([1, 2] as $state): // Reopen and Mark as resolved in the row menus, outside the form of the selected ones ?>
+<form method="post" id="poptavka-stav-<?= $state ?>" action="<?= e($module->url('status')) ?>"><?= $csrf ?><input type="hidden" name="stav" value="<?= $state ?>"></form>
+<?php endforeach ?>
+<form method="post" id="hromadne" action="<?= e($module->url('bulk')) ?>">
 <?= $csrf ?>
 <div class="tab-obal">
-<table class="vypis vypis-husty">
-<thead><tr><th scope="col"><?= e(t('Date')) ?></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Form')) ?></th><th scope="col"><?= e(t('Content')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="stred"><?= e(t('Select')) ?></th></tr></thead>
+<table class="vypis vypis-strucny vypis-poptavky"<?= $search !== '' ? ' data-hledani' : '' ?>>
+<thead><tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Content')) ?></th><th scope="col" class="vypis-navic"><?= e(t('Responsible person')) ?></th><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="cislo"><?= e(t('Date')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
 <tbody>
-<?php foreach ($enquiries as $p): ?>
+<?php foreach ($enquiries as $p):
+    $id = (int) $p['idp']; $state = (int) $p['stav']; $url = $module->url('detail', ['id' => $id]);
+    $who = Kaleta\Core\RecordTitle::enquiryWho($p); $email = trim((string) $p['email']);
+    $text = Kaleta\Core\RecordTitle::enquiryParts($p)['message'];
+    $all = $preview((string) $p['data'], [$who, $email]);
+    if ($text === '' || count(search_marks($all, $search)) > count(search_marks($text, $search))) { $text = $all; } // no message, or the searched word is in another field of the form
+    $name = $who !== '' ? '<bdi>' . mark_words($who, $search) . '</bdi>' : '<span class="napoveda">' . e(t('(no name)')) . '</span>';
+    $name = $state === 0 ? '<strong>' . $name . '</strong>' : $name; // 4.3.1: a new enquiry stands out, a resolved one carries no warning stripe
+    $topic = (string) ($p['tema'] ?? ''); $topicLink = $topic !== '' && Kaleta\Front\Forms::isSafePage((string) $p['stranka']);
+    // what the row has no room for: the form, the e-mail, the kind, the topic of a page that has no link, and who handles it (a narrow screen has no such column)
+    $note = array_filter([bdi($p['formular']), $email !== '' ? bdi($email) : '', $p['kategorie'] !== '' ? e(t(Kaleta\Core\Triage::CATEGORIES[$p['kategorie']] ?? $p['kategorie'])) : '',
+        $topic !== '' && !$topicLink ? e(t('Topic')) . ': ' . bdi($topic) : '', isset($users[(int) $p['prirazeno']]) ? e(t('Responsible person')) . ': ' . bdi($users[(int) $p['prirazeno']]) : '']); ?>
 <tr>
-	<td><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= e(format_date($p['datum'], true)) ?></a></td>
-	<?php /* 3.32 (U27): who wrote it and what about – the form's topic stays in the next column */ $who = Kaleta\Core\RecordTitle::enquiryWho($p); $what = Kaleta\Core\RecordTitle::enquiryWhat($p);
-	$name = $who !== '' ? '<bdi>' . mark_words($who, $search) . '</bdi>' : '<span class="napoveda">' . e(t('(no name)')) . '</span>';
-	$name = (int) $p['stav'] === 0 ? '<strong>' . $name . '</strong>' : $name; /* 4.3.1: a new enquiry stands out, a resolved one carries no warning stripe */ ?>
-	<td data-enquiry-name><a href="<?= e($module->url('detail', ['id' => $p['idp']])) ?>"><?= $name ?></a><?= $what !== '' ? '<br><small>' . bdi($what) . '</small>' : '' ?></td>
-	<td><?= bdi($p['formular']) ?><?= ($p['tema'] ?? '') !== '' ? '<br><small>' . e(t('Topic')) . ': ' . (Kaleta\Front\Forms::isSafePage((string) $p['stranka']) ? '<a href="' . e($p['stranka']) . '" target="_blank" rel="noopener">' . bdi($p['tema']) . '</a>' : bdi($p['tema'])) . '</small>' : '' ?><?= $p['email'] !== '' ? '<br><small><bdi>' . mark_words((string) $p['email'], $search) . '</bdi></small>' : '' ?><?= $p['kategorie'] !== '' ? '<br><span class="stitek">' . e(t(Kaleta\Core\Triage::CATEGORIES[$p['kategorie']] ?? $p['kategorie'])) . '</span>' : '' ?><?= (int) $p['priorita'] === 3 ? ' <span class="stitek stitek-koncept">' . e(t('urgent')) . '</span>' : '' ?></td>
-	<?php $text = $preview((string) $p['data'], [$who, trim((string) $p['email'])]); /* 3.32: no empty link when the form carried no text (axe link-name) */ ?>
-	<td data-enquiry-text><?= $text !== '' ? '<a href="' . e($module->url('detail', ['id' => $p['idp']])) . '"><bdi>' . mark_snippet($text, $search) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>
-	<td><span class="stitek<?= (int) $p['stav'] === 0 ? ' stitek-koncept' : ((int) $p['stav'] === 2 ? ' stitek-vydano' : '') ?>"><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span><?= Kaleta\Core\EnquiryWaiting::waits($p) ? ' <span class="stitek" data-enquiry-waiting>' . e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) . '</span>' : '' /* 3.55 */ ?><?= $p['prirazeno'] && isset($users[(int) $p['prirazeno']]) ? '<br><small>' . e($users[(int) $p['prirazeno']]) . '</small>' : '' ?><?php if (isset($deals[(int) $p['idp']])): $deal = $deals[(int) $p['idp']]; $dealKind = $stageKinds[$deal['stage']] ?? 'open'; /* 3.31 */ ?><br><a class="stitek obchod-odznak<?= $dealKind === 'won' ? ' stitek-vydano' : ($dealKind === 'lost' ? ' stitek-chyba' : '') ?>" href="<?= e($app->url(Kaleta\Core\Deals::adminPath($deal['id']))) ?>" data-enquiry-deal="<?= (int) $deal['id'] ?>"><?= e(t('Deal: %s', $stageLabels[$deal['stage']] ?? $deal['stage'])) ?></a><?php endif ?></td>
-	<td class="stred"><input type="checkbox" name="oznacene[]" value="<?= (int) $p['idp'] ?>" aria-label="<?= e(t('Select')) ?>: #<?= (int) $p['idp'] ?>"></td>
+	<td><input type="checkbox" name="oznacene[]" form="hromadne" value="<?= $id ?>" aria-label="<?= e(t('Select')) ?>: #<?= $id ?>"></td>
+	<td class="vypis-nazev" data-enquiry-name><a href="<?= e($url) ?>"><?= $name ?></a><?= $search !== '' && $email !== $who && search_marks($email, $search) !== [] ? '<br><small><bdi>' . mark_words($email, $search) . '</bdi></small>' : '' ?></td>
+	<td class="vypis-zprava" data-enquiry-text><?= $text !== '' ? '<a href="' . e($url) . '"><bdi>' . mark_snippet($text, $search, $search !== '' ? 60 : 200) . '</bdi></a>' : '<span class="napoveda">—</span>' ?></td>
+	<td class="vypis-navic"><?= e($users[(int) $p['prirazeno']] ?? '') ?></td>
+	<td class="vypis-stav"><?= Kaleta\Core\EnquiryWaiting::waits($p) ? '<span class="stitek" data-enquiry-waiting>' . e(Kaleta\Core\EnquiryWaiting::label((string) $p['waiting_since'])) . '</span>' : '<span class="stitek' . ($state === 0 ? ' stitek-koncept' : ($state === 2 ? ' stitek-vydano' : '')) . '">' . e(t(Enquiries::STATUSES[$state])) . '</span>' ?><?= (int) $p['priorita'] === 3 && $state < 2 ? ' <span class="stitek stitek-chyba">' . e(t('urgent')) . '</span>' : '' ?></td>
+	<td class="cislo vypis-kdy"><?= e(format_date($p['datum'], true)) ?></td>
+	<td class="akce"><button class="radek-vice" type="button" popovertarget="vice-poptavka-<?= $id ?>" aria-label="<?= e(t('More actions for %s', $who !== '' ? $who : '#' . $id)) ?>">⋯</button>
+		<div class="radek-vice-menu" id="vice-poptavka-<?= $id ?>" popover>
+			<span class="napoveda"><span><?= implode(' · ', $note) ?></span></span>
+			<button type="submit" form="poptavka-stav-<?= $state === 2 ? 1 : 2 ?>" name="idp" value="<?= $id ?>"><?= e(t($state === 2 ? 'Reopen' : 'Mark as resolved')) ?></button>
+<?php if (isset($deals[$id])): $deal = $deals[$id]; ?>
+			<a href="<?= e($app->url(Kaleta\Core\Deals::adminPath($deal['id']))) ?>" data-enquiry-deal="<?= (int) $deal['id'] ?>"><?= e(t('Deal: %s', $stageLabels[$deal['stage']] ?? $deal['stage'])) ?></a>
+<?php endif ?>
+<?php if ($topicLink): ?>
+			<a href="<?= e($p['stranka']) ?>" target="_blank" rel="noopener"><span><?= e(t('Topic')) ?>: <?= bdi($topic) ?></span></a>
+<?php endif ?>
+		</div></td>
 </tr>
 <?php endforeach ?>
 </tbody>

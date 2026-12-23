@@ -11,7 +11,7 @@ mcp update_enquiry "{\"id\":$TRIAGE_ID,\"category\":\"nonsense\"}" > "$WORK/resp
 contains -q 'category must be one of' "$WORK/response" && echo "  ok     triage: an unknown kind is refused" || { echo "  CHYBA  neznámá kategorie"; ERRORS=$((ERRORS+1)); }
 mcp list_enquiries '{"limit":50}' > "$WORK/response"
 contains -q 'draft_reply' "$WORK/response" && ! contains -q 'first page of Google' "$WORK/response" && echo "  ok     triage: list_enquiries carries the triage and leaves spam out" || { echo "  CHYBA  list_enquiries a spam"; ERRORS=$((ERRORS+1)); }
-check "triage: the admin list leaves spam out" 200 "/admin.php?module=enquiries" "category=spam"
+check "triage: the admin list leaves spam out" 200 "/admin.php?module=enquiries" '<option value="spam">'
 ! grep -q 'first page of Google' "$WORK/response" && echo "  ok     triage: spam is not in the default list" || { echo "  CHYBA  spam v seznamu"; ERRORS=$((ERRORS+1)); }
 check "triage: the detail has the kind, the priority and the draft in the e-mail reply" 200 "/admin.php?module=enquiries&action=detail&id=$TRIAGE_ID" 'body=Dobr%C3%BD%20den'
 TRIAGE_CSRF=$(csrf)

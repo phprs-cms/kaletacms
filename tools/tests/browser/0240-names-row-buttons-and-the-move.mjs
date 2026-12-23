@@ -17,7 +17,8 @@ export default async (t) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await visit('/admin.php?module=enquiries');
       const cell = page.locator(`td[data-enquiry-name]:has(a[href*="id=${enquiry}"])`);
-      if (!/Olivia Hart A332\s*We need 40 custom brackets for…/.test(await cell.innerText())) { throw new Error(`the Who cell says: ${await cell.innerText()}`); }
+      const message = await page.locator(`tr:has(a[href*="id=${enquiry}"]) td[data-enquiry-text]`).innerText(); // 4.3.1: the message has its own column
+      if ((await cell.innerText()).trim() !== 'Olivia Hart A332' || !message.startsWith('We need 40 custom brackets for a new hall')) { throw new Error(`the row says: ${await cell.innerText()} / ${message}`); }
       await visit(`/admin.php?module=enquiries&action=detail&id=${enquiry}`);
       if (!/Olivia Hart A332 – We need 40 custom brackets for…/.test(await page.title())) { throw new Error(`the page title is ${await page.title()}`); }
       if ((await page.locator('select[data-reply-follow-up] option').count()) !== 4) { throw new Error('the reply form does not offer the follow-up'); }

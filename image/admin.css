@@ -678,16 +678,6 @@ table.vypis td a {
 	table.vypis-karty td.akce-radek:nth-child(2)::before { display: none; }
 	table.vypis-karty tr.nevydany td:first-child { box-shadow: none; }
 	table.vypis-karty tr.nevydany { box-shadow: inset 3px 0 0 var(--varovani); }
-	/* 4.1.7: the enquiries – no column of labels, so that more of them fit on one screen; the text in two lines, the tick in the corner */
-	table.vypis-karty.vypis-husty td { min-height: 0; padding: 1px 14px; }
-	table.vypis-karty.vypis-husty td::before { display: none; }
-	table.vypis-karty.vypis-husty tr { position: relative; padding: 8px 0; }
-	table.vypis-karty.vypis-husty tr > :first-child { padding-right: 48px; font-size: 13px; font-weight: 400; }
-	table.vypis-karty.vypis-husty td[data-enquiry-name] { font-size: 15px; font-weight: 600; }
-	table.vypis-karty.vypis-husty td[data-enquiry-name] :is(br, small) { display: none; } /* the beginning of the text or the topic – both are in the next lines */
-	table.vypis-karty.vypis-husty td[data-enquiry-text] > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-	table.vypis-karty.vypis-husty td.stred { position: absolute; top: 0; right: 0; padding: 0; }
-	table.vypis-karty.vypis-husty td.stred input { margin: 14px; }
 	/* 4.1.0: the totals of a pre-order (a footer with one label and one amount per row) have no column labels – one line per row, the label left and the amount right */
 	table.vypis-karty.vypis-soucty tfoot { display: block; }
 	table.vypis-karty.vypis-soucty tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
@@ -760,6 +750,30 @@ table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
 	table.vypis-karty.vypis-strucny td.akce > .radek-vice { width: 44px; height: 40px; margin-inline-start: auto; border-color: var(--linka-pole); }
 	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin: 0; }
 	.radek-vice-menu :is(a, button, .napoveda) { min-height: 44px; font-size: 15px; }
+}
+/* 4.3.1: the enquiries – one line per enquiry, the message takes the room that is left; a search shows a short piece around the word, whole */
+table.vypis-poptavky td.vypis-zprava > a { overflow-wrap: anywhere; color: inherit; font-weight: 400; text-decoration: none; }
+table.vypis-poptavky:not([data-hledani]) td.vypis-zprava > a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+@media (min-width: 641px) {
+	table.vypis.vypis-poptavky td.vypis-nazev { min-width: 150px; max-width: 240px; overflow-wrap: anywhere; }
+	table.vypis.vypis-poptavky td.vypis-zprava { width: 100%; min-width: 160px; }
+	table.vypis.vypis-poptavky :is(th, td) { padding-inline: 10px; }
+	table.vypis.vypis-poptavky :is(td.vypis-stav, td.vypis-kdy) { white-space: nowrap; }
+	@container vypis (min-width: 1040px) { table.vypis.vypis-poptavky td.vypis-nazev { min-width: 190px; } }
+	@container vypis (max-width: 880px) { /* a small window: how long an enquiry waits takes two lines and the message gets two as well */
+		table.vypis.vypis-poptavky:not([data-hledani]) td.vypis-zprava > a { -webkit-line-clamp: 2; line-clamp: 2; }
+		table.vypis.vypis-poptavky td.vypis-zprava { min-width: 140px; }
+		table.vypis.vypis-poptavky td [data-enquiry-waiting] { width: max-content; max-width: 130px; border-radius: 12px; white-space: normal; }
+	}
+}
+@media (max-width: 640px) { /* the message in two lines under the name, then the date and the menu */
+	table.vypis-karty.vypis-poptavky.vypis-strucny td.vypis-zprava { grid-column: 2 / -1; margin-top: 2px; }
+	table.vypis-karty.vypis-poptavky.vypis-strucny td.vypis-zprava::before { display: none; }
+	table.vypis-karty.vypis-poptavky:not([data-hledani]) td.vypis-zprava > a { -webkit-line-clamp: 2; line-clamp: 2; }
+	table.vypis-karty.vypis-poptavky.vypis-strucny td [data-enquiry-waiting] { max-width: 130px; border-radius: 12px; white-space: normal; }
+	table.vypis-karty.vypis-poptavky.vypis-strucny td.vypis-kdy { grid-row: 3; grid-column: 2 / 4; }
+	table.vypis-karty.vypis-poptavky.vypis-strucny td.vypis-kdy::before { content: none; }
+	table.vypis-karty.vypis-poptavky.vypis-strucny td.vypis-nazev ~ td.akce { grid-row: 3; grid-column: 4; margin-top: 4px; justify-content: end; }
 }
 .tab-obal + p.stred,
 form > p.stred {
@@ -2199,7 +2213,6 @@ table.flotila-prace tfoot th, table.flotila-prace tfoot td { border-top: 2px sol
 .obchody-box-seznam { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .obchody-box-seznam li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; }
 .obchody-box .tlacitka, .obchod-box form { margin: 0; }
-a.obchod-odznak { display: inline-block; margin-top: 4px; text-decoration: none; }
 /* 3.48 B (U31): the stages move with two 40 px arrow buttons instead of order numbers */
 .etapa-posun { display: inline-flex; gap: 4px; }
 table.vypis .etapa-posun button.navigace { min-width: 40px; min-height: 40px; padding: 0 8px; } /* above the 32 px row actions of table.vypis */

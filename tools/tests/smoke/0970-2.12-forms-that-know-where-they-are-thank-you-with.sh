@@ -12,7 +12,7 @@ location=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$B/formular" -d "z
 case "$location" in *result=ok*) echo "  ok     topic: the form on the page was sent";; *) echo "  CHYBA  form F7: $location"; ERRORS=$((ERRORS+1));; esac
 F7_IDP=$(sq "SELECT MAX(idp) FROM ka_poptavky WHERE zdroj = 'stranka:$PAGE_F7'")
 expect "topic: on a page the topic is the page title – what was posted for it is ignored" "$(sq "SELECT tema FROM ka_poptavky WHERE idp = $F7_IDP")" "Koupelny F7"
-check "topic: the Enquiries list shows it with a link to the page" 200 "/admin.php?module=enquiries" 'Téma: <a href="/koupelny-f7"'
+check "topic: the menu of the enquiry in the list links to the page" 200 "/admin.php?module=enquiries" '<a href="/koupelny-f7" target="_blank" rel="noopener"><span>Téma: '
 check "topic: the enquiry detail shows it" 200 "/admin.php?module=enquiries&action=detail&id=$F7_IDP" '<dt>Téma</dt><dd><a href="/koupelny-f7"'
 mcp list_enquiries '{"limit":1}' > "$WORK/response"
 expect "MCP: list_enquiries has about" "$(mcp_value 0 about)" "Koupelny F7"
