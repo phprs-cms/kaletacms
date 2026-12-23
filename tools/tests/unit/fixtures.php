@@ -83,6 +83,7 @@ function unit_admin_parity(): array
             'restore_item' => 'restore_from_trash', 'delete_item_permanently' => 'admin: the trash empties itself after 30 days', 'duplicate_item' => 'admin: a copy of an item – Claude saves a new one',
             'restore_item_version' => 'restore_item_version', 'signature' => 'get_email_signature', 'notice_log' => 'list_notice_log', 'bulk_items' => 'save_collection_item',
             'save_order' => 'save_collection_item', // 4.0.1: the order typed in the list – Claude sends the order of each item
+            'number_items' => 'save_collection_item', // 4.3.2: 10, 20, 30… for a long list – Claude sends the same numbers with the items
             // 3.7: the CSV/JSON import of items – the same rows Claude sends with save_collection_items (dry_run = the preview)
             'import' => $readOnly, 'import_preview' => $readOnly, 'import_upload' => 'save_collection_items', 'import_map' => 'save_collection_items',
             'import_progress' => 'save_collection_items', 'import_delete' => 'admin: removing the record of an import',

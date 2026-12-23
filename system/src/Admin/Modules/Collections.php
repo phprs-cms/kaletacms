@@ -27,6 +27,7 @@ final class Collections extends Module
         actionBuilder as protected openBuilder;
     }
     use \Kaleta\Admin\CollectionForms; // 4.3.2: the item form and the collection form, also after a refused save
+    use \Kaleta\Admin\ItemNumbering; // 4.3.2: Number the items in this order
     use \Kaleta\Admin\CommentActions; // 3.26: the team's thread in the item form
     use \Kaleta\Admin\TaskActions, \Kaleta\Admin\PositionActions; // 3.27: the item's tasks in its form; 4.0.14: positions of items from their addresses
 
@@ -222,11 +223,14 @@ final class Collections extends Module
         }
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE ' . $where, $params);
         $pageNumber = $this->pageNumber($total, self::ITEMS_PER_PAGE);
+        $orderFiltered = $category > 0 || $fieldFilter !== [] || $mine || $search !== ''; // 4.3.1: a language is a whole order of its own
 
         return $this->view('items', $k['nazev'], ['k' => $k, 'languages' => Language::additional($this->app->settings()), 'siteLanguages' => $siteLanguages, 'language' => $language,
             'categories' => $categories, 'category' => $category, 'choiceFields' => $choiceFields, 'fieldFilter' => $fieldFilter,
             'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search,
-            'orderFiltered' => $category > 0 || $fieldFilter !== [] || $mine || $search !== '', // 4.3.1: a language is a whole order of its own
+            'orderFiltered' => $orderFiltered,
+            // 4.3.2: on one page repeated numbers are put right by dragging, on more the button numbers them all
+            'numberable' => !$trash && !$orderFiltered && $total > self::ITEMS_PER_PAGE && $this->app->auth()->canPublish() && $this->repeatedNumbers((int) $k['idk'], $column) !== [],
             'total' => $total, 'pageNumber' => $pageNumber, 'pageCount' => (int) ceil($total / self::ITEMS_PER_PAGE),
             'trash' => $trash, 'noticeBoard' => Notices::isNotices($k), 'inTrash' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NOT NULL', [$k['idk']]),
             'mine' => $mine, 'mineCount' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL AND owner_id = ?', [$k['idk'], $me]),
@@ -451,12 +455,7 @@ final class Collections extends Module
                 $changed++;
             }
         }
-        $list = ['id' => $k['idk']];
-        foreach (['status', 'language', 'category', ...array_map(fn (array $f): string => 'field_' . $f['klic'], $k['pole']), 'search', 'page'] as $name) {
-            if ($this->request->get($name) !== '') {
-                $list[$name] = $this->request->get($name);
-            }
-        }
+        $list = $this->orderList($k);
         if ($changed === 0) {
             return $this->back('No order number was changed.', 'items', $list, 'chyba'); // as the bulk actions: nothing done, nothing logged
         }
