@@ -18,6 +18,7 @@ use Kaleta\Core\Facts;
 use Kaleta\Core\Hours;
 use Kaleta\Core\Look;
 use Kaleta\Core\Preview;
+use Kaleta\Core\PublishOne;
 use Kaleta\Core\SearchIndex;
 use Kaleta\Core\UntouchedDrafts;
 
@@ -109,12 +110,14 @@ final class RequestChanges
      * hold other work); none = the journal knows nothing of it. A row's title says what it is and its name (Page “Price list”),
      * without a name when the person may not open it. does = what publishing will do (drafts only): live, hidden (the page stays
      * hidden), scheduled (at), elsewhere (published on its own screen, edit). A row without a fingerprint is nothing to tick.
+     * name and type = the title apart (name is empty when there is none to show).
+     * waits = a person still has to do something with the draft; false for one that appears by itself at its date.
      * shows = hidden categories that appear together with a collection item.
      *
      * @param array<string, mixed> $request from Requests::get()
      * @return array{scope: 'request'|'session'|'none', public: list<array<string, mixed>>, drafts: list<array<string, mixed>>, note: list<string>, sessions: list<int>}
-     *         a row: array{kind: string, id: int, title: string, what: 'deleted'|'trashed'|'address'|'created'|'changed'|'draft', before: string, after: string, does: 'live'|'hidden'|'scheduled'|'elsewhere'|'',
-     *         at: ?string, fingerprint: ?string, older: bool, since: bool, may_open: bool, may_publish: bool, preview: ?string, live: ?string, edit: string, shows: list<string>}
+     *         a row: array{kind: string, id: int, title: string, name: string, type: string, what: 'deleted'|'trashed'|'address'|'created'|'changed'|'draft', before: string, after: string, does: 'live'|'hidden'|'scheduled'|'elsewhere'|'',
+     *         at: ?string, fingerprint: ?string, older: bool, since: bool, may_open: bool, may_publish: bool, waits: bool, preview: ?string, live: ?string, edit: string, shows: list<string>}
      */
     public static function of(App $app, array $request): array
     {
@@ -134,9 +137,8 @@ final class RequestChanges
 
             return ['scope' => 'none', 'public' => [], 'drafts' => [], 'note' => $note, 'sessions' => []];
         }
-        if ($turn['scope'] === 'session') {
-            $note[] = t('The list may also hold other work Claude did at that time.');
-        } else {
+        $note[] = t('The list may also hold other work Claude did at that time.'); // two chats over one connection cannot be told apart
+        if ($turn['scope'] === 'request') {
             // one connection has one session at a time, so its sessions between the two are the following ones
             $turn['sessions'] = array_map(intval(...), array_column($this->db->all('SELECT id FROM {agent_sessions} WHERE connection = ? AND id BETWEEN ? AND ? ORDER BY id',
                 [$turn['connection'], min($turn['sessions']), max($turn['sessions'])]), 'id'));
@@ -329,8 +331,10 @@ final class RequestChanges
         }
         [$kind, $section, $fields] = self::RECORDS[$table];
         $open = $this->mayOpen($table, $section, $now ?? $before);
-        $row = ['kind' => $kind, 'id' => (int) (count($r['key']) === 1 || isset($r['key']['category_id']) || isset($r['key']['idk']) ? array_values($r['key'])[0] : 0), 'title' => JournalNames::name(self::TITLES[$table] ?? $table, $r['key'], $open ? $this->named($table, $now ?? $before) : []),
-            'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => false, 'may_open' => $open, 'may_publish' => false,
+        $named = $open ? $this->named($table, $now ?? $before) : [];
+        [$type, $name] = JournalNames::parts(self::TITLES[$table] ?? $table, $r['key'], $named);
+        $row = ['kind' => $kind, 'id' => (int) (count($r['key']) === 1 || isset($r['key']['category_id']) || isset($r['key']['idk']) ? array_values($r['key'])[0] : 0), 'title' => JournalNames::name(self::TITLES[$table] ?? $table, $r['key'], $named), 'name' => $kind === 'hours' ? $type : $name, 'type' => $kind === 'hours' ? '' : $type, // the days stand in the row itself
+            'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => false, 'may_open' => $open, 'may_publish' => false, 'waits' => false,
             'preview' => null, 'live' => null, 'edit' => $open ? $this->editAddress($table, $now ?? $before, $now !== null) : '', 'shows' => [], 'from' => ''];
         if ($now === null || ($now['smazano'] ?? null) !== null) {
             if ($table === 'hours_exceptions' && (int) $before['proposed'] === 1) {
@@ -387,7 +391,7 @@ final class RequestChanges
                 $row['live'] = $published && $this->mayLink($table) ? $this->liveAddress($table, $now) : null;
             }
             $rows['public'] = $row;
-        } elseif ($draft === null) {
+        } elseif ($draft === null && ($table !== 'hours_exceptions' || $now['date_to'] >= Clock::today())) { // proposed hours that are over are proposed no more
             $rows['drafts'] = $this->draftOfRecord($table, $row, $before, $now);
         }
 
@@ -406,6 +410,7 @@ final class RequestChanges
     private function draftOfBuild(string $table, array $row, ?array $before, array $after, array $now): ?array
     {
         $row['what'] = 'draft';
+        $row['waits'] = true;
         $row['since'] = ($after['stavba_koncept'] ?? null) !== $now['stavba_koncept'];
         $row['older'] = ($before['stavba_koncept'] ?? null) !== null && $before['stavba_koncept'] !== $before['stavba']
             && !($before['stavba'] === null && str_ends_with((string) $before['stavba_koncept'], UntouchedDrafts::STARTING_END));
@@ -421,7 +426,7 @@ final class RequestChanges
 
             return ['does' => 'elsewhere'] + $row;
         }
-        $fingerprint = $this->fingerprint('page', (int) $now['ids']);
+        $fingerprint = PublishOne::fingerprint($this->db, 'page', (int) $now['ids']);
         if ($fingerprint === null) {
             return null;
         }
@@ -464,22 +469,20 @@ final class RequestChanges
         if ($row['may_open']) {
             $row['preview'] = $this->previewAddress($table, $now);
         }
-        // a published news item with a future date and an item with one appear by themselves
-        $waits = match ($table) {
-            'novinky' => (int) $now['visible'] === 0, 'kolekce_polozky' => !$scheduled, 'hours_exceptions' => true, default => false,
-        };
-        if ($table === 'kolekce_polozky' && $waits && $row['may_open']) {
+        // a published news item with a future date, an item and a hidden page with one appear by themselves
+        $row['waits'] = !$scheduled || ($table === 'novinky' && (int) $now['visible'] === 0);
+        if ($table === 'kolekce_polozky' && $row['may_open']) {
             $row['shows'] = $this->hiddenCategories((int) $now['idp']);
         }
 
-        return $waits ? $this->ticked($row, $this->fingerprint($row['kind'], $row['id'])) : $row;
+        return in_array($row['kind'], ['news', 'item', 'hours'], true) ? $this->ticked($row, PublishOne::fingerprint($this->db, $row['kind'], $row['id'])) : $row;
     }
 
     /** The fingerprint and the tick, for whoever may see and publish it. @param array<string, mixed> $row @return array<string, mixed> */
     private function ticked(array $row, ?string $fingerprint): array
     {
         $row['fingerprint'] = $row['may_open'] ? $fingerprint : null;
-        $row['may_publish'] = $row['fingerprint'] !== null && $this->mayPublish($row['kind']);
+        $row['may_publish'] = $row['fingerprint'] !== null && PublishOne::may($this->app, $row['kind']);
 
         return $row;
     }
@@ -499,8 +502,8 @@ final class RequestChanges
         if ($name === CollectionCategories::REVIEW_SETTING) {
             return []; // which categories wait for a review – the site's own list
         }
-        $row = ['kind' => 'settings', 'id' => 0, 'title' => t('Settings'), 'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => $is !== $now,
-            'may_open' => false, 'may_publish' => false, 'preview' => null, 'live' => null, 'edit' => '', 'shows' => [], 'from' => ''];
+        $row = ['kind' => 'settings', 'id' => 0, 'title' => t('Settings'), 'name' => '', 'type' => '', 'what' => 'changed', 'before' => '', 'after' => '', 'does' => '', 'at' => null, 'fingerprint' => null, 'older' => false, 'since' => $is !== $now,
+            'may_open' => false, 'may_publish' => false, 'waits' => false, 'preview' => null, 'live' => null, 'edit' => '', 'shows' => [], 'from' => ''];
         if ($name === 'look_draft') {
             if ($now === '' || !Look::hasDraft($this->app->settings())) {
                 return []; // published or discarded since
@@ -510,7 +513,7 @@ final class RequestChanges
             $open = $onlyMenus ? $this->app->auth()->hasAppearanceArea() : $this->app->auth()->isAdmin();
             $text = !$open ? '' : ($onlyMenus ? implode("\n", array_map(Look::menuChangeText(...), Look::menuChanges($this->app))) : implode("\n", Look::summary($this->db, $this->app->settings())));
 
-            return ['drafts' => ['kind' => $onlyMenus ? 'menu' : 'look', 'title' => t($onlyMenus ? 'Menus' : 'Site appearance'), 'what' => 'draft', 'does' => 'elsewhere', 'older' => !in_array($was, ['', '[]', '{}'], true),
+            return ['drafts' => ['kind' => $onlyMenus ? 'menu' : 'look', 'title' => t($onlyMenus ? 'Menus' : 'Site appearance'), 'what' => 'draft', 'does' => 'elsewhere', 'waits' => true, 'older' => !in_array($was, ['', '[]', '{}'], true),
                 'may_open' => $open, 'after' => self::short($text), 'edit' => $open ? 'admin.php?module=' . ($onlyMenus ? 'menu' : 'appearance') : ''] + $row];
         }
         if ($name === 'design_system') {
@@ -523,7 +526,7 @@ final class RequestChanges
         $label = Facts::BUILT_IN[$name] ?? ($name === 'company_hours' ? 'Opening hours' : null);
 
         return ['public' => ['kind' => $company ? 'company' : 'settings', 'may_open' => $open, 'edit' => $open ? 'admin.php?module=' . ($company ? 'business' : 'settings') : '',
-            'title' => $open && $label !== null ? t('%s “%s”', t($company ? 'Business details' : 'Settings'), t($label)) : t($company ? 'Business details' : 'Settings'),
+            'title' => $open && $label !== null ? t('%s “%s”', t($company ? 'Business details' : 'Settings'), t($label)) : t($company ? 'Business details' : 'Settings'), 'name' => $open && $label !== null ? t($label) : '', 'type' => t($company ? 'Business details' : 'Settings'),
             // a setting without a name for people would show a code, so only the row tells it
             'before' => $open && $label !== null ? self::short($was) : '', 'after' => $open && $label !== null ? self::short($is) : ''] + $row];
     }
@@ -650,7 +653,8 @@ final class RequestChanges
      */
     private static function passages(string $was, string $is): array
     {
-        [$a, $b] = [Diff::paragraphs($was), Diff::paragraphs($is)];
+        $cells = fn (string $html): string => str_replace(['</td>', '</th>'], [' </td>', ' </th>'], $html); // "Rate 720", not "Rate720"
+        [$a, $b] = [Diff::paragraphs($cells($was)), Diff::paragraphs($cells($is))];
         [$gone, $new] = [implode(' ', array_diff($a, $b)), implode(' ', array_diff($b, $a))];
 
         if ($a === [] && $b === []) {
@@ -832,27 +836,5 @@ final class RequestChanges
             FROM {collection_item_categories} ic JOIN {collection_categories} c ON c.id = ic.category_id WHERE ic.idp = ? AND c.visible = 0
             AND NOT EXISTS (SELECT 1 FROM {collection_item_categories} oc JOIN {kolekce_polozky} o ON o.idp = oc.idp WHERE oc.category_id = c.id AND o.zobrazit = 1 AND o.smazano IS NULL) ORDER BY c.id", [$idp]),
             fn (array $r): bool => !in_array((int) $r['id'], $waiting, true))));
-    }
-
-    /* ---------- the shared publishing step (Core\PublishOne) ---------- */
-
-    /** Once Core\PublishOne is there: return PublishOne::may($this->app, $kind); */
-    private function mayPublish(string $kind): bool
-    {
-        return $this->app->auth()->canPublish() && $this->app->auth()->hasModule(['page' => 'pages', 'news' => 'news', 'item' => 'collections', 'hours' => 'business'][$kind] ?? 'admin');
-    }
-
-    /** Once Core\PublishOne is there: return PublishOne::fingerprint($this->db, $kind, $id); */
-    private function fingerprint(string $kind, int $id): ?string
-    {
-        if ($kind === 'page') {
-            $draft = $this->db->value('SELECT stavba_koncept FROM {stranky} WHERE ids = ? AND smazano IS NULL', [$id]);
-
-            return $draft === null || UntouchedDrafts::pages($this->db, [$id]) !== [] ? null : substr(hash('sha256', (string) $draft), 0, 16);
-        }
-        [$table, $where] = ['news' => ['novinky', 'idc = ? AND visible = 0 AND smazano IS NULL'], 'item' => ['kolekce_polozky', 'idp = ? AND zobrazit = 0 AND smazano IS NULL'], 'hours' => ['hours_exceptions', 'id = ? AND proposed = 1']][$kind];
-        $row = $this->db->one('SELECT * FROM {' . $table . '} WHERE ' . $where, [$id]);
-
-        return $row === null ? null : substr(hash('sha256', (string) json_encode(AgentJournal::withoutStamps($table, $row))), 0, 16);
     }
 }

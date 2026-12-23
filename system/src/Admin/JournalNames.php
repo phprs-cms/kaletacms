@@ -58,6 +58,20 @@ final class JournalNames
      */
     public static function name(string $table, array $key, array $row): string
     {
+        [$kind, $name] = self::parts($table, $key, $row);
+
+        return $name !== '' ? t('%s “%s”', $kind, $name) : $kind;
+    }
+
+    /**
+     * What the row is and its name apart – a list of changes shows the name first (4.4.0).
+     *
+     * @param array<string, mixed> $key
+     * @param array<string, mixed> $row the row as the journal keeps it
+     * @return array{string, string}
+     */
+    public static function parts(string $table, array $key, array $row): array
+    {
         [$kind, $column] = self::KINDS[$table] ?? [self::OTHER, ''];
         if ($table === 'nastaveni' && in_array($key['promenna'] ?? '', self::LOOK, true)) {
             $kind = 'Site appearance';
@@ -73,7 +87,7 @@ final class JournalNames
             $name = format_date($name);
         }
 
-        return $name !== '' ? t('%s “%s”', t($kind), $name) : t($kind);
+        return [t($kind), $name];
     }
 
     /**

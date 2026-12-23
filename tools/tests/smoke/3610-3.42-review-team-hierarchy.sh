@@ -5,9 +5,8 @@ sq "INSERT INTO ka_uzivatele (user, password, jmeno, email, admin, notify_email)
     ('deputy-342f', 'x', 'Dan Deputy', 'deputy342f@example.cz', 1, 'off'), ('sales-342f', 'x', 'Sam Sales', 'sales342f@example.cz', 1, 'off'),
     ('manager-342f', 'x', 'Mia Manager', 'manager342f@example.cz', 1, 'off'), ('sales2-342f', 'x', 'Sue Sales', 'sales2342f@example.cz', 1, 'off'),
     ('gone-342f', 'x', 'Gil Gone', 'gone342f@example.cz', 1, 'off')" > /dev/null
-r342f_id() { sq "SELECT idu FROM ka_uzivatele WHERE user = '$1'"; }
-R342F_AWAY=$(r342f_id away-342f); R342F_DEPUTY=$(r342f_id deputy-342f); R342F_SALES=$(r342f_id sales-342f); R342F_MANAGER=$(r342f_id manager-342f)
-R342F_SALES2=$(r342f_id sales2-342f); R342F_GONE=$(r342f_id gone-342f)
+R342F_AWAY=$(user_id away-342f); R342F_DEPUTY=$(user_id deputy-342f); R342F_SALES=$(user_id sales-342f); R342F_MANAGER=$(user_id manager-342f)
+R342F_SALES2=$(user_id sales2-342f); R342F_GONE=$(user_id gone-342f)
 sq "UPDATE ka_uzivatele SET reports_to = $R342F_MANAGER WHERE idu = $R342F_SALES; UPDATE ka_uzivatele SET reports_to = $R342F_GONE WHERE idu = $R342F_SALES2;
     UPDATE ka_uzivatele SET blokovat = 1 WHERE idu = $R342F_GONE; DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN ($R342F_DEPUTY, $R342F_MANAGER);
     INSERT INTO ka_absences (user_id, starts_on, ends_on, deputy_id, reason, created_at) VALUES ($R342F_AWAY, '$(site_date now)', '$(site_date '+3 days')', $R342F_DEPUTY, 'holiday', '$(site_time)')" > /dev/null

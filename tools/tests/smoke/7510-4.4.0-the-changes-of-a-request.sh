@@ -3,7 +3,6 @@ S7510_ADMIN=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'admin'")
 S7510_FULL=$(api_token 7 "$S7510_ADMIN" "S7510 full" all); S7510_DRAFTS=$(api_token 8 "$S7510_ADMIN" "S7510 drafts" all)
 sq "UPDATE ka_api_tokeny SET access = 'drafts' WHERE nazev = 'S7510 drafts'" > /dev/null
 s7510_request() { sq "INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, status) VALUES ('$(site_time '-1 day')', '$(site_time '-1 day')', $S7510_ADMIN, 'S7510 $1', 'x', 'new'); SELECT LAST_INSERT_ID();"; }
-s7510_page() { sq "SET sql_mode = ''; INSERT INTO ka_stranky (titulek, seo_link, text, zobrazit) VALUES ('$1', '$2', '<p>Old text of $2</p>', ${3:-1}); SELECT LAST_INSERT_ID();"; }
 s7510_as() { mcp_call "$1" "$2" "$3" > "$WORK/response"; mcp_text; } # <token> <tool> <json>
 s7510_state() { s7510_as "$1" update_request "{\"id\":$2,\"status\":\"$3\",\"note\":\"${4:-Note.}\"}"; } # <token> <request> <status> [note]
 s7510_title() { s7510_as "$1" update_page "{\"id\":$2,\"title\":\"$3\"}"; }
@@ -15,7 +14,7 @@ s7510() { boot_php_args '$app->auth()->signInAs($app->db()->one("SELECT * FROM {
   if (($argv[3] ?? "") !== "") { eval($argv[3]); } else { echo $c["scope"], count($c["sessions"]), " ", implode(" ", array_map($row, $c["public"])), "#", implode(" ", array_map($row, $c["drafts"])); }' "$1" "${2:-$S7510_ADMIN}" "${3:-}"; }
 
 # one session, a connection with full access: the title of a visible page is public at once
-S7510_P=$(s7510_page "S7510 Ceník" s7510-cenik); S7510_Q=$(s7510_page "S7510 Kontakt" s7510-kontakt); S7510_R=$(s7510_request "ceník")
+S7510_P=$(page_new "S7510 Ceník" s7510-cenik); S7510_Q=$(page_new "S7510 Kontakt" s7510-kontakt); S7510_R=$(s7510_request "ceník")
 claude_session_new; s7510_title "$S7510_FULL" "$S7510_Q" "Before the request"
 s7510_state "$S7510_FULL" "$S7510_R" in_progress; s7510_title "$S7510_FULL" "$S7510_P" "First title"; s7510_title "$S7510_FULL" "$S7510_P" "Prices 2027"; s7510_state "$S7510_FULL" "$S7510_R" "done"
 s7510_title "$S7510_FULL" "$S7510_Q" "After the request"
@@ -23,7 +22,7 @@ expect "4.4.0 changes: one session – only what lies between the start and the 
 expect "4.4.0 changes: the first value before, the last one after, the name in words, the page and its editing" \
   "$(s7510 "$S7510_R" "" '$r = $c["public"][0]; echo str_contains($r["before"], "S7510 Ceník"), str_contains($r["after"], "Prices 2027"), str_contains($r["title"], "“Prices 2027”"), "|", $r["id"], "|", str_ends_with(rtrim((string) $r["live"], "/"), "/s7510-cenik"), "|", str_contains($r["edit"], "module=pages&action=edit&id=" . $r["id"]), "|", var_export($r["fingerprint"], true), var_export($r["preview"], true);')" \
   "111|$S7510_P|1|1|NULLNULL"
-expect "4.4.0 changes: the list says what is never in it" "$(s7510 "$S7510_R" "" 'echo count($c["note"]), str_contains($c["note"][0], "quotes") || $c["note"][0] !== "" ? "yes" : "";')" "1yes"
+expect "4.4.0 changes: the list says what is never in it" "$(s7510 "$S7510_R" "" 'echo count($c["note"]), str_contains($c["note"][0], "quotes") || $c["note"][0] !== "" ? "yes" : "";')" "2yes"
 # a page with a public title and a draft layout: two rows in two groups
 S7510_R2=$(s7510_request "dvě řádky")
 s7510_state "$S7510_FULL" "$S7510_R2" in_progress
@@ -97,7 +96,7 @@ sq "UPDATE ka_uzivatele SET admin = 0 WHERE idu = $S7510_E" > /dev/null
 expect "4.4.0 changes: a person who does not publish sees the page but has nothing to tick" "$(s7510 "$S7510_D" "$S7510_E" 'echo implode("", array_map(fn ($r) => (int) $r["may_publish"], $c["drafts"])), $c["drafts"][0]["after"] !== "" ? "text" : "";')" "0000text"
 
 # deleted, trashed and re-addressed records come first, whatever the order of the work
-S7510_T=$(s7510_page "S7510 Do koše" s7510-kos); S7510_H=$(sq "SELECT id FROM ka_hours_exceptions WHERE note = 'S7510 holiday'"); sq "UPDATE ka_hours_exceptions SET proposed = 0 WHERE id = $S7510_H" > /dev/null
+S7510_T=$(page_new "S7510 Do koše" s7510-kos); S7510_H=$(sq "SELECT id FROM ka_hours_exceptions WHERE note = 'S7510 holiday'"); sq "UPDATE ka_hours_exceptions SET proposed = 0 WHERE id = $S7510_H" > /dev/null
 S7510_X=$(s7510_request "mazání"); claude_session_new; s7510_state "$S7510_FULL" "$S7510_X" in_progress
 s7510_title "$S7510_FULL" "$S7510_P" "Changed first"; s7510_as "$S7510_FULL" update_page "{\"id\":$S7510_Q,\"slug\":\"s7510-novy-kontakt\"}"
 s7510_as "$S7510_FULL" trash_page "{\"id\":$S7510_T}"; s7510_as "$S7510_FULL" delete_hours_exception "{\"id\":$S7510_H,\"confirm\":true}"; s7510_state "$S7510_FULL" "$S7510_X" "done"
@@ -125,7 +124,7 @@ s7510_as "$S7510_FULL" save_fact '{"key":"s7510_years","label":"S7510 Years","va
 s7510_as "$S7510_FULL" write_notebook '{"title":"S7510 note","text":"For the next person."}'; s7510_state "$S7510_FULL" "$S7510_L" "done"
 expect "4.4.0 changes: a scheduled run – a fact and the phone are public, the look and a component wait on their own screens" "$(s7510 "$S7510_L")" "request1 fact/created/ company/changed/#look/draft/elsewhere component/draft/elsewhere"
 expect "4.4.0 changes: the look and the phone are told in words with the link to their screen, the notebook is named under the list" \
-  "$(s7510 "$S7510_L" "" '[$f, $p] = $c["public"]; [$l, $m] = $c["drafts"]; echo str_contains($f["after"], "25"), $p["after"] === "+420 111 222 751" ? 1 : 0, str_contains($p["edit"], "module=business"), str_contains($l["after"], "#123456"), str_contains($l["edit"], "module=appearance"), str_contains($m["edit"], "module=components"), str_contains($m["after"], "Boxed"), "|", count($c["note"]), str_contains($c["note"][1], t("Notebook"));')" "1111111|21"
+  "$(s7510 "$S7510_L" "" '[$f, $p] = $c["public"]; [$l, $m] = $c["drafts"]; echo str_contains($f["after"], "25"), $p["after"] === "+420 111 222 751" ? 1 : 0, str_contains($p["edit"], "module=business"), str_contains($l["after"], "#123456"), str_contains($l["edit"], "module=appearance"), str_contains($m["edit"], "module=components"), str_contains($m["after"], "Boxed"), "|", count($c["note"]), str_contains($c["note"][2], t("Notebook"));')" "1111111|31"
 expect "4.4.0 changes: an editor of pages sees none of their values" "$(s7510 "$S7510_L" "$S7510_E" 'foreach ([...$c["public"], ...$c["drafts"]] as $r) { echo (int) $r["may_open"], $r["before"], $r["after"], $r["edit"], str_contains($r["title"], "S7510") ? "NAME" : ""; }')" "0000"
 # a component nobody published shows its draft on the pages it is placed on – so it is public
 sq "UPDATE ka_stranky SET stavba = '{\"v\":1,\"deti\":[{\"id\":\"k1\",\"typ\":\"komponenta\",\"znacka\":\"div\",\"obsah\":{\"komponenta\":\"$S7510_BOX\"}}]}' WHERE ids = $S7510_Q" > /dev/null

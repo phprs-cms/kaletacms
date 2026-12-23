@@ -177,6 +177,9 @@ c9_sign_in() { rm -f "$WORK/jar-$1"; sq "DELETE FROM ka_kontrola_ip WHERE typ = 
 c9_code() { curl -s -b "$WORK/jar-$1" -c "$WORK/jar-$1" -o "$WORK/response" -w '%{http_code}' "$B$2"; }
 mail_queue_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"' Kaleta\Core\Mail::processQueue($app->settings(), 50);'); }
 text_json() { php -r '$v = json_decode((string) file_get_contents($argv[1]), true); foreach (explode(".", $argv[2]) as $k) { $v = is_array($v) ? ($v[$k] ?? null) : null; } echo is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : (is_bool($v) ? ($v ? "true" : "false") : (string) $v);' -- "$WORK/text" "$1"; }
+# the number of a user by the name; a new page with a text (4.4.0: <title> <address> [visible]) – prints its number
+user_id() { sq "SELECT idu FROM ka_uzivatele WHERE user = '$1'"; }
+page_new() { sq "SET sql_mode = ''; INSERT INTO ka_stranky (titulek, seo_link, text, zobrazit) VALUES ('$1', '$2', '<p>Old text of $2</p>', ${3:-1}); SELECT LAST_INSERT_ID();"; }
 api_token() { local t="kaleta_$(printf "$1%.0s" $(seq 1 48))"; sq "INSERT INTO ka_api_tokeny (idu, nazev, access, tool_set, otisk, vytvoren) VALUES ($2, '$3', 'full', '$4', '$(php -r 'echo hash("sha256", $argv[1]);' -- "$t")', '$(site_time)')" > /dev/null; echo "$t"; }
 login_jar() { local jar="$WORK/jar-$1"; rm -f "$jar"; curl -s -c "$jar" -o "$WORK/response" "$B/admin.php"; curl -s -b "$jar" -c "$jar" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$(csrf)" -d "user=$1" --data-urlencode "password=$PASSWORD"; echo "$jar"; }
 boot_php() { (cd "$WORK/web" && php -r 'require "system/bootstrap.php"; $app = Kaleta\Core\App::boot(); $app->applyTimezone(); '"$1"); }
