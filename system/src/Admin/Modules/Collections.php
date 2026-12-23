@@ -706,12 +706,9 @@ final class Collections extends Module
         }
         $language = in_array($this->request->get('language'), Language::additional($this->app->settings()), true) ? $this->request->get('language') : '';
         $category ??= ['id' => 0, 'idk' => (int) $k['idk'], 'parent_id' => $this->request->getInt('parent') ?: null, 'image' => '', 'sort_order' => 100, 'visible' => true, 'texts' => []];
-        $parents = array_values(array_filter(CategoryTree::tree($this->db, (int) $k['idk'], ''), fn (array $c): bool => $c['parent_id'] === null && $c['id'] !== $category['id']));
         $texts = $category['texts'][$language] ?? ['name' => '', 'slug' => '', 'description' => '', 'seo_title' => '', 'seo_description' => ''];
-        $heading = $texts['name'] !== '' ? $texts['name'] : ($category['texts']['']['name'] ?? t('New category'));
 
-        return $this->view('category', $heading . ($language !== '' ? ' (' . strtoupper($language) . ')' : ''), ['k' => $k, 'category' => $category, 'language' => $language, 'texts' => $texts, 'parents' => $parents,
-            'hasChildren' => $category['id'] > 0 && $this->db->value('SELECT 1 FROM {collection_categories} WHERE parent_id = ? LIMIT 1', [$category['id']]) !== null]);
+        return $this->categoryForm($k, $category, $language, $texts);
     }
 
     protected function actionSaveCategory(): Response
@@ -727,7 +724,7 @@ final class Collections extends Module
         // hidden ones are changed
         $mayPublish = $this->app->auth()->canPublish();
         if (!$mayPublish && $id > 0 && (CategoryTree::byId($this->db, $id)['visible'] ?? true)) {
-            return $this->back(self::LIVE_CATEGORY_REFUSAL, 'categories', ['id' => $k['idk']], 'chyba');
+            return $this->refusedCategory($k, $id, $language, self::LIVE_CATEGORY_REFUSAL);
         }
         try {
             $id = CategoryTree::save($this->db, (int) $k['idk'], $id > 0 ? $id : null, $language, [
@@ -736,7 +733,7 @@ final class Collections extends Module
                 'parent_id' => $r->postInt('parent_id'), 'visible' => $mayPublish && $r->postBool('visible'),
             ]);
         } catch (\InvalidArgumentException $e) {
-            return $this->back($e->getMessage(), 'category', ['id' => $k['idk']] + ($id > 0 ? ['category' => $id] : []) + ($language !== '' ? ['language' => $language] : []), 'chyba');
+            return $this->refusedCategory($k, $id, $language, $e->getMessage());
         }
         CategoryTree::markReview($this->app->settings(), $id, !$this->app->auth()->canPublish()); // a person who may publish has reviewed it (N312-3)
         \Kaleta\Core\ChangeLog::write($this->app, 'collections', 'category saved', mb_substr($k['seo_link'] . ': ' . $r->post('name'), 0, 80));

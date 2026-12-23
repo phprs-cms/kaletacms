@@ -9598,4 +9598,7 @@ return [
     'This day is already over – check the year.' => 'Tento den už uplynul – zkontrolujte rok.',
     'Added right away; the other changes on this page are saved with it.' => 'Přidá se hned a ostatní změny na této stránce se uloží s ním.',
     'You have changes on this page that are not saved yet. Continue without them?' => 'Na této stránce máte změny, které ještě nejsou uložené. Pokračovat bez nich?',
+    'Number the items in this order' => 'Očíslovat položky v tomto pořadí',
+    'All items get their own number: 10, 20, 30… The order on the site stays as it is. A new item then goes to the end of the list, no longer to its place by name.' => 'Každá položka dostane vlastní číslo: 10, 20, 30… Pořadí na webu zůstane, jak je. Nová položka se pak zařadí na konec seznamu, ne už podle názvu.',
+    'More than %d items of one language cannot be numbered this way – no number was changed.' => 'Více než %d položek jednoho jazyka takto očíslovat nejde – žádné číslo se nezměnilo.',
 ];

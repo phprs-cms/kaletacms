@@ -4,6 +4,24 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.3.2 – refused forms keep what you typed (date to be set)
+
+From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is
+unchanged; the counts of unpublished drafts it returns are more accurate.
+
+**Collections**
+
+- When an item, a category or the settings of a collection cannot be saved, the form comes back with everything you typed and says
+  what to correct.
+- When an item is saved but a field had an invalid value, the message also shows what you had typed there.
+- A collection with more than 100 items that share an order number has a new button, Number the items in this order. It gives them
+  10, 20, 30… without changing the order on the site, and you can then arrange them by dragging.
+
+**Dashboard**
+
+- Opening a page or a site part in the builder and leaving without a change is no longer reported as unpublished changes on the
+  dashboard, in the lists, in My work or in the monthly report.
+
 ## 4.3.1 – enquiries at a glance and nothing lost (23 December 2026)
 
 From any 4.x release it installs like any update, in one step. No migration (**database 149**); the minimum stays **PHP 8.3**. MCP is

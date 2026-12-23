@@ -9839,4 +9839,7 @@ return [
     'This day is already over – check the year.' => 'Dieser Tag ist bereits vorbei – prüfen Sie das Jahr.',
     'Added right away; the other changes on this page are saved with it.' => 'Wird sofort hinzugefügt; die anderen Änderungen auf dieser Seite werden mitgespeichert.',
     'You have changes on this page that are not saved yet. Continue without them?' => 'Auf dieser Seite gibt es noch nicht gespeicherte Änderungen. Ohne sie fortfahren?',
+    'Number the items in this order' => 'Einträge in dieser Reihenfolge nummerieren',
+    'All items get their own number: 10, 20, 30… The order on the site stays as it is. A new item then goes to the end of the list, no longer to its place by name.' => 'Jeder Eintrag erhält eine eigene Nummer: 10, 20, 30… Die Reihenfolge auf der Website bleibt, wie sie ist. Ein neuer Eintrag kommt danach ans Ende der Liste, nicht mehr an seinen Platz nach dem Namen.',
+    'More than %d items of one language cannot be numbered this way – no number was changed.' => 'Mehr als %d Einträge einer Sprache lassen sich so nicht nummerieren – es wurde keine Nummer geändert.',
 ];

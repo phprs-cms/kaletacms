@@ -9856,4 +9856,7 @@ return [
     'This day is already over – check the year.' => 'Este día ya ha pasado: compruebe el año.',
     'Added right away; the other changes on this page are saved with it.' => 'Se añade al momento; los demás cambios de esta página se guardan a la vez.',
     'You have changes on this page that are not saved yet. Continue without them?' => 'Hay cambios en esta página que aún no se han guardado. ¿Continuar sin ellos?',
+    'Number the items in this order' => 'Numerar los elementos en este orden',
+    'All items get their own number: 10, 20, 30… The order on the site stays as it is. A new item then goes to the end of the list, no longer to its place by name.' => 'Cada elemento recibe su propio número: 10, 20, 30… El orden en el sitio no cambia. Un elemento nuevo irá después al final de la lista, ya no a su lugar por nombre.',
+    'More than %d items of one language cannot be numbered this way – no number was changed.' => 'No se pueden numerar así más de %d elementos de un idioma: no se cambió ningún número.',
 ];

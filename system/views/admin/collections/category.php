@@ -10,6 +10,7 @@
  * @var string $language the language of the texts being edited ('' = the default)
  * @var array{name: string, slug: string, description: string, seo_title: string, seo_description: string} $texts
  * @var list<array<string, mixed>> $parents top-level categories it can go under
+ * @var bool $refused the answer to a refused save, with what was typed (4.3.2)
  * @var bool $hasChildren it has subcategories (so it stays a top-level category)
  */
 use Kaleta\Core\Language;
@@ -29,7 +30,7 @@ foreach ($parents as $parent) {
 <?php endforeach ?>
 </nav>
 <?php endif ?>
-<form class="formular" method="post" action="<?= e($module->url('save_category')) ?>">
+<form class="formular" method="post" action="<?= e($module->url('save_category', ['id' => (int) $k['idk']])) ?>"<?= $refused ? ' data-unsaved-changed' : '' /* 4.3.2: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>">
 <input type="hidden" name="id" value="<?= (int) $category['id'] ?>">

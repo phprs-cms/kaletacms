@@ -106,6 +106,38 @@ trait CollectionForms
     }
 
     /**
+     * @param array<string, mixed> $k the collection
+     * @param array<string, mixed> $category as CollectionCategories::byId gives it, id 0 = a new one
+     * @param array<string, string> $texts the texts of $language the form shows
+     */
+    private function categoryForm(array $k, array $category, string $language, array $texts, bool $refused = false): Response
+    {
+        $parents = array_values(array_filter(CollectionCategories::tree($this->db, (int) $k['idk'], ''), fn (array $c): bool => $c['parent_id'] === null && $c['id'] !== $category['id']));
+        $heading = (string) ($category['texts'][$language]['name'] ?? $category['texts']['']['name'] ?? t('New category'));
+
+        return $this->view('category', $heading . ($language !== '' ? ' (' . strtoupper($language) . ')' : ''), ['k' => $k, 'category' => $category, 'language' => $language, 'texts' => $texts, 'parents' => $parents, 'refused' => $refused,
+            'hasChildren' => $category['id'] > 0 && $this->db->value('SELECT 1 FROM {collection_categories} WHERE parent_id = ? LIMIT 1', [$category['id']]) !== null]);
+    }
+
+    /** A refused save of a category: the form with what was typed; the number of a category of another collection opens nothing of it. */
+    private function refusedCategory(array $k, int $id, string $language, string $message): Response
+    {
+        $r = $this->request;
+        $stored = $id > 0 ? CollectionCategories::byId($this->db, $id) : null;
+        $stored = $stored !== null && $stored['idk'] === (int) $k['idk'] ? $stored : ['id' => 0, 'idk' => (int) $k['idk'], 'texts' => []];
+        $description = mb_substr($r->post('description'), 0, 100000);
+        try {
+            $description = \Kaleta\Core\HtmlLimits::guard(fn (): string => \Kaleta\Core\WpContent::safeHtml($description));
+        } catch (\Kaleta\Core\HtmlTooLarge) { // too large to clean: back as it was typed, escaped in the form
+        }
+        $this->app->session->flash('chyba', $message);
+
+        return $this->categoryForm($k, ['parent_id' => $r->postInt('parent_id') ?: null, 'image' => mb_substr($r->post('image'), 0, 255), 'sort_order' => $r->postInt('sort_order'), 'visible' => $r->postBool('visible')] + $stored, $language,
+            ['name' => mb_substr($r->post('name'), 0, 200), 'slug' => mb_substr($r->post('slug'), 0, 160), 'description' => $description,
+                'seo_title' => mb_substr($r->post('seo_title'), 0, 200), 'seo_description' => mb_substr($r->post('seo_description'), 0, 300)], true);
+    }
+
+    /**
      * The fields a saved item lost to an invalid value, each with the start of what was typed, so it can be corrected.
      *
      * @param array<string, string> $dropped field key => label (Collections::sanitizeData)
