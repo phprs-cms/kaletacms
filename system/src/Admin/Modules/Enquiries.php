@@ -124,7 +124,9 @@ final class Enquiries extends Module
         $whereParts = 'WHERE ' . implode(' AND ', $conditions) . ' AND ' . $this->visibleHere(); // never empty: spam is left out unless asked for
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
-        $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . ($filter === 'waiting' ? 'waiting_since, idp' : 'idp DESC') . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
+        // 4.3.1: Mine shows first what the dashboard tile counts (countAssigned) – the open ones
+        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
+        $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . $order . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
         $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
         $deals = isset($this->kernel->modules()[Pipeline::IDENT]) ? \Kaleta\Core\Deals::forEnquiries($this->db, array_map('intval', array_column($rows, 'idp'))) : [];

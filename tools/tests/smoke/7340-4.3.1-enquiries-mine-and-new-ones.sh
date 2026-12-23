@@ -8,4 +8,8 @@ s7340_order() { grep -o "action=detail&amp;id=[0-9]*\"" "$WORK/response" | grep 
 admin_page "module=enquiries&search=s7340" > /dev/null
 expect "4.3.1: the name of a new enquiry is bold, of a resolved one not; no row has the stripe of hidden records" \
   "$(s7340_row "$S7340_NEW" | grep -c '<strong><bdi>Fresh')|$(s7340_row "$S7340_DONE" | grep -c '<strong>')|$(grep -c 'class="nevydany"' "$WORK/response")" "1|0|0"
+admin_page "module=enquiries&status=moje&search=s7340" > /dev/null
+expect "4.3.1: Mine lists the open enquiries first, the newest of them on top, then the resolved one" "$(s7340_order)" "$S7340_NEW $S7340_OPEN $S7340_DONE "
+admin_page "module=enquiries&search=s7340" > /dev/null
+expect "4.3.1: … All stays in the order they came" "$(s7340_order)" "$S7340_DONE $S7340_NEW $S7340_OPEN "
 sq "DELETE FROM ka_poptavky WHERE formular = 'S7340'" > /dev/null
