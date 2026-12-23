@@ -367,7 +367,9 @@ final class Pages extends Module
         if ($id > 0 && ($refusal = $this->requirePublishPermission($this->db->one('SELECT zobrazit FROM {stranky} WHERE ids = ?', [$id]) ?? ['zobrazit' => 1])) !== null) {
             return $refusal;
         }
-        $language = \Kaleta\Core\Language::column($this->app->settings(), $r->post('jazyk'));
+        // 4.3.1: a page of a version that is switched off keeps its language and its original – the form does not show them
+        $kept = $id > 0 ? $this->db->one('SELECT jazyk, preklad_z FROM {stranky} WHERE ids = ?', [$id]) : null;
+        $language = \Kaleta\Core\Language::columnFromForm($this->app->settings(), array_key_exists('jazyk', $_POST) ? $r->post('jazyk') : null, $kept['jazyk'] ?? null);
         // parent page: the same language, not the page itself nor its subpage (otherwise a cycle would form)
         $custom = $id > 0 ? (string) $this->db->value('SELECT seo_link FROM {stranky} WHERE ids = ?', [$id]) : '';
         $parent = $r->postInt('nadrazena') > 0 ? $this->db->one('SELECT ids, seo_link FROM {stranky} WHERE ids = ? AND ids <> ? AND jazyk = ? AND smazano IS NULL', [$r->postInt('nadrazena'), $id, $language]) : null;
@@ -433,7 +435,7 @@ final class Pages extends Module
             $data['zobrazit'] = 0; // without the permission to publish the page stays hidden, an editor publishes it
             $data['zverejnit_od'] = null;
         }
-        $data['preklad_z'] = $data['jazyk'] === '' ? null : ($this->db->value("SELECT ids FROM {stranky} WHERE ids = ? AND jazyk = '' AND ids <> ?", [$r->postInt('preklad_z'), $id]) ?: null);
+        $data['preklad_z'] = $data['jazyk'] === '' ? null : ($this->db->value("SELECT ids FROM {stranky} WHERE ids = ? AND jazyk = '' AND ids <> ?", [array_key_exists('preklad_z', $_POST) ? $r->postInt('preklad_z') : (int) ($kept['preklad_z'] ?? 0), $id]) ?: null);
         // a page with nothing to show yet stays hidden until its build is published (3.5): a template, the builder, or no text
         $stored = $id > 0 ? $this->db->one('SELECT zobrazit, stavba, valid_until, heslo_hash FROM {stranky} WHERE ids = ?', [$id]) : null;
         // 3.50.1 review: hiding a page with a published application form needs Applications – also an earlier "true until"

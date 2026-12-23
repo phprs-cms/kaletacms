@@ -28,7 +28,7 @@ $field('company_hours', 'Regular week', 'radky', 'One day or range of days per l
 <?php foreach ($hoursExceptions as $ex): ?>
 	<tr><td><?= e(Kaleta\Core\Hours::describe($ex)) ?></td><td class="smltxt"><?= $ex['notice_days'] > 0 ? e(t('notice %d days ahead', $ex['notice_days'])) : e(t('no notice')) ?></td>
 		<td class="akce"><a class="navigace" href="<?= e($module->url('hours_sign', ['exception' => $ex['id']])) ?>" target="_blank" rel="noopener"><?= e(t('Door sign')) ?></a>
-			<button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('hours_delete')) ?>" name="exception" value="<?= (int) $ex['id'] ?>"><?= e(t('Delete')) ?></button></td></tr>
+			<button class="navigace nebezpecne" type="submit" formaction="<?= e($module->url('hours_delete')) ?>" name="exception" value="<?= (int) $ex['id'] ?>" data-confirm-unsaved="<?= e(t('You have changes on this page that are not saved yet. Continue without them?')) ?>"><?= e(t('Delete')) ?></button></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
 <?php elseif ($hoursProposed === []): ?>
@@ -50,7 +50,7 @@ $app->session->remove('hours_exception_draft');
 <div class="radek"><label for="exception_notice"><?= e(t('Announce on the site')) ?></label><div><input class="textpole" type="number" min="0" max="60" id="exception_notice" name="exception_notice" value="<?= (int) $typedDay['notice_days'] ?>"> <?= e(t('days ahead')) ?>
 <span class="napoveda"><?= e(t('0 = no notice bar.')) ?></span></div></div>
 <div class="radek"><span class="popisek"></span><div><button class="navigace" type="submit" formaction="<?= e($module->url('hours_add')) ?>"><?= e(t('Add closed day')) ?></button>
-<span class="napoveda"><?= e(t('Added right away. If you changed anything else on this page, save it first.')) ?></span></div></div>
+<span class="napoveda"><?= e(t('Added right away; the other changes on this page are saved with it.')) ?></span></div></div>
 </fieldset>
 <fieldset id="address" tabindex="-1">
 <legend><?= e(t('Address and contact')) ?></legend>

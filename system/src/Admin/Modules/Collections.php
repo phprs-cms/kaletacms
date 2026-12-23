@@ -223,7 +223,9 @@ final class Collections extends Module
 
         return $this->view('items', $k['nazev'], ['k' => $k, 'languages' => Language::additional($this->app->settings()), 'siteLanguages' => $siteLanguages, 'language' => $language,
             'categories' => $categories, 'category' => $category, 'choiceFields' => $choiceFields, 'fieldFilter' => $fieldFilter,
-            'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search, 'total' => $total, 'pageNumber' => $pageNumber, 'pageCount' => (int) ceil($total / self::ITEMS_PER_PAGE),
+            'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search,
+            'orderFiltered' => $category > 0 || $fieldFilter !== [] || $mine || $search !== '', // 4.3.1: a language is a whole order of its own
+            'total' => $total, 'pageNumber' => $pageNumber, 'pageCount' => (int) ceil($total / self::ITEMS_PER_PAGE),
             'trash' => $trash, 'noticeBoard' => Notices::isNotices($k), 'inTrash' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NOT NULL', [$k['idk']]),
             'mine' => $mine, 'mineCount' => (int) $this->db->value('SELECT COUNT(*) FROM {kolekce_polozky} WHERE idk = ? AND smazano IS NULL AND owner_id = ?', [$k['idk'], $me]),
             // 3.20 (C5): the page that lists the collection (a preset makes it hidden) – its state, builder, publishing and the menu
@@ -312,7 +314,7 @@ final class Collections extends Module
             // a new translation from the translation overview (2.14): the original's values, hidden, in the chosen language with the same address
             $language = Language::column($this->app->settings(), $this->request->get('language'));
             $original = $language !== '' ? $this->db->one("SELECT * FROM {kolekce_polozky} WHERE idp = ? AND idk = ? AND jazyk = '' AND smazano IS NULL", [$this->request->getInt('original'), $k['idk']]) : null;
-            $p = ['idp' => 0, 'nazev' => $original['nazev'] ?? '', 'seo_link' => $original['seo_link'] ?? '', 'data' => $original['data'] ?? '{}', 'poradi' => $original['poradi'] ?? 100, 'zobrazit' => $original === null ? 1 : 0,
+            $p = ['idp' => 0, 'nazev' => $original['nazev'] ?? '', 'seo_link' => $original['seo_link'] ?? '', 'data' => $original['data'] ?? '{}', 'poradi' => $original['poradi'] ?? \Kaleta\Builder\Collections::nextOrder($this->db, (int) $k['idk'], $language), 'zobrazit' => $original === null ? 1 : 0,
                 'jazyk' => $language, 'datum' => date('Y-m-d H:i:s'), 'seo_titulek' => '', 'popis' => '', 'obrazek' => $original['obrazek'] ?? '', 'noindex' => 0, 'zverejnit_od' => null, 'valid_until' => null, 'review_by' => null];
             $assigned = $original !== null ? CategoryTree::ofItem($this->db, (int) $original['idp']) : ($this->request->getInt('category') > 0 ? [$this->request->getInt('category')] : []);
         }
@@ -349,7 +351,9 @@ final class Collections extends Module
         $data = KolekceObsahu::sanitizeData($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $errors);
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 150);
         // the slug is unique within a language: a translation of the item can have the same one (/compare/wordpress, /de/compare/wordpress)
-        $language = Language::column($this->app->settings(), $r->post('jazyk'));
+        // 4.3.1: an item of a version that is switched off keeps its language – the form does not show it
+        $language = Language::columnFromForm($this->app->settings(), array_key_exists('jazyk', $_POST) ? $r->post('jazyk') : null,
+            $idp > 0 ? $this->db->value('SELECT jazyk FROM {kolekce_polozky} WHERE idp = ? AND idk = ?', [$idp, $k['idk']]) : null);
         // 3.7: never a category's address – a given one is refused, one made from the name gets a number
         $storedSlug = $idp > 0 ? (string) $this->db->value('SELECT seo_link FROM {kolekce_polozky} WHERE idp = ? AND idk = ?', [$idp, $k['idk']]) : '';
         if ($r->post('seo_link') !== '' && $seo !== $storedSlug && CategoryTree::slugIsCategory($this->db, (int) $k['idk'], $seo, $language)) {

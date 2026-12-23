@@ -30,7 +30,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if (!empty($draftOnServer)): ?>
 <script type="application/json" id="koncept-server"><?= json_encode(['cas' => strtotime($draftOnServer['cas']) * 1000, 'pole' => json_decode($draftOnServer['data'], true)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif ?>
-<form class="formular formular-clanek" method="post" action="<?= e($module->url('save')) ?>" data-koncept="novinka-<?= (int) $newsItem['idc'] ?>" data-koncept-url="<?= e($module->url('draft')) ?>"<?= $assistant ? ' data-asistent="' . e($module->url('assistant')) . '"' : '' ?>>
+<form class="formular formular-clanek" method="post" action="<?= e($module->url('save')) ?>" data-koncept="novinka-<?= (int) $newsItem['idc'] ?>" data-koncept-url="<?= e($module->url('draft')) ?>"<?= $assistant ? ' data-asistent="' . e($module->url('assistant')) . '"' : '' ?><?= $errors !== [] ? ' data-unsaved-changed' : '' /* 4.3.1: refused, not saved yet – leaving asks */ ?>>
 <?= $csrf ?>
 <input type="hidden" name="idc" value="<?= (int) $newsItem['idc'] ?>">
 
@@ -93,7 +93,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 	<button class="tl" type="submit" name="po_ulozeni" value="vypis"<?= $readOnly ? ' disabled' : '' ?>><?= e(t('Save')) ?></button>
 	<button class="tl" type="submit" name="po_ulozeni" value="zustat"<?= $readOnly ? ' disabled' : '' ?> data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save and continue')) ?></button>
 <?php if ($newsItem['idc']): ?>
-	<a class="navigace" href="<?= e($module->app()->url('novinky/' . $newsItem['seo_link'] . '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t('Preview')) ?></a>
+	<a class="navigace" href="<?= e($module->app()->newsItemUrl((string) $newsItem['seo_link'], (string) ($newsItem['jazyk'] ?? '')) . '?preview=1') ?>" target="_blank" rel="noopener"><?= e(t('Preview')) ?></a>
 <?php endif ?>
 </p>
 </fieldset>

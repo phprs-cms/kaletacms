@@ -64,11 +64,13 @@
 	});
 
 	// Confirmation of irreversible actions: data-potvrdit="text" on a form or a button.
+	// 4.3.1: data-confirm-unsaved="text" on a button that reloads the page without saving the form – asks only when the form has unsaved changes.
 	// A custom dialog instead of window.confirm(), which embedded browsers (e.g. in apps) silently suppress.
 	var confirmDialog = null;
 	document.addEventListener('submit', function (e) {
 		var form = e.target, button = e.submitter;
-		var text = (button && button.getAttribute('data-potvrdit')) || form.getAttribute('data-potvrdit');
+		var text = (button && button.getAttribute('data-potvrdit')) || form.getAttribute('data-potvrdit')
+			|| (button && form.kaletaChanged && button.getAttribute('data-confirm-unsaved'));
 		if (!text || form.potvrzeno) { return; }
 		// 4.1.7: an action on the selected rows with nothing ticked needs no confirmation – the server says that nothing is selected
 		if (((button && button.hasAttribute('data-needs-selection')) || form.hasAttribute('data-needs-selection'))

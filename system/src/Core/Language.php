@@ -472,4 +472,17 @@ final class Language
     {
         return $code === self::defaults($s) || !in_array($code, self::additional($s), true) ? '' : $code;
     }
+
+    /**
+     * Value of the "jazyk" column for a record saved by a form (4.3.1). A form cannot show the language of a record whose version
+     * is switched off: it has no language field at all, or offers only the other languages and sends the default one – the record
+     * then keeps its language. A language chosen in the form counts; a new record ($stored null) is as column().
+     */
+    public static function columnFromForm(Settings $s, ?string $posted, ?string $stored): string
+    {
+        $column = self::column($s, (string) $posted);
+        $off = $stored !== null && $stored !== '' && $stored !== self::defaults($s) && !in_array($stored, self::additional($s), true);
+
+        return $column === '' && ($off || ($posted === null && $stored !== null && $stored !== self::defaults($s))) ? (string) $stored : $column;
+    }
 }
