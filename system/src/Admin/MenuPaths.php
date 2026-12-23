@@ -54,6 +54,7 @@ final class MenuPaths
         [['Enquiries'], 'enquiries', 'module=enquiries'],
         [['Workspace', 'Bookings'], 'bookings', 'module=bookings'], // 3.49 B: the absence flash
         [['Workspace', 'Pre-orders'], 'preorders', 'module=preorders'], // 4.1.0
+        [['Pages', 'Unpublished changes'], 'pages', 'module=pages&status=draft'], // 4.3.3
         [['Pages'], 'pages', 'module=pages'],
         [['Users', 'Roles'], 'roles', 'module=roles'],
         [['Users', 'Departments'], 'users', 'module=users&action=departments'], // 3.42

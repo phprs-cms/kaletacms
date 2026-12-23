@@ -88,7 +88,7 @@ if ($tabs !== []): ?>
     $built = $s['stavba'] !== null || $s['stavba_koncept'] !== null;
     $siteUrl = $app->url($url($s)) . ($s['zobrazit'] ? '' : '?build=koncept'); ?>
 <tr<?= $s['zobrazit'] ? '' : ' class="nevydany"' ?>>
-	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $s['ids'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $s['titulek'])) ?>"></td>
+	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $s['ids'] . (isset($s['verze']) ? ':' . e($s['verze']) : '') /* 4.3.3: the draft that is shown */ ?>" form="hromadne" aria-label="<?= e(t('Select %s', $s['titulek'])) ?>"></td>
 	<td class="vypis-nazev"><?= !empty($s['uroven']) ? '<span class="odsazeni-stromu" style="padding-inline-start:' . ((int) $s['uroven'] - 1) * 1.2 . 'em">↳ </span>' : '' ?><a href="<?= e($module->url('edit', ['id' => $s['ids']])) ?>"><bdi><?= mark_words((string) $s['titulek'], $search) ?></bdi></a><?= (int) $s['ids'] === $home ? ' <span class="stitek">' . e(t('home')) . '</span>' : '' ?><?= $built ? ' <span class="stitek stitek-vydano">' . e(t('builder')) . '</span>' : '' ?><?= $s['stavba_koncept'] !== null && !in_array((int) $s['ids'], $untouched, true) ? ' <span class="stitek stitek-koncept" title="' . e(t('The builder has changes that are not on the site yet.')) . '">' . e(t('unpublished changes')) . '</span>' : '' ?><?= isset($waiting[(int) $s['ids']]) ? ' <span class="stitek stitek-koncept" data-layout-not-rebuilt="' . (int) $s['ids'] . '" title="' . e(t('An imported page: its build is still the imported text. Rebuild its layout in the builder or ask Claude – the label goes with the first change.')) . '">' . e(t('layout not rebuilt yet')) . '</span>' : '' /* 3.33 */ ?><?= isset($drafts[(int) $s['ids']]) ? ' <span class="smltxt" data-draft-by>' . e(Kaleta\Core\DraftAttribution::label($drafts[(int) $s['ids']])) . '</span>' : '' /* 3.24 (N-U6) */ ?><?= $s['noindex'] ? ' <span class="stitek">noindex</span>' : '' ?><?= $s['zverejnit_od'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Publishes automatically')) . '">' . e(t('from %s', format_date($s['zverejnit_od'], true))) . '</span>' : '' ?><?= $s['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($s['valid_until']))) . '</span>' : '' ?><?= $s['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($s['review_by']))) . '</span>' : '' ?><?= !empty($comments[(int) $s['ids']]) ? ' <a class="stitek stitek-koncept" href="' . e($module->url('builder', ['id' => $s['ids']])) . '" title="' . e(t('Comments from people with a preview link, waiting in the builder.')) . '">' . e(t('Comments: %d', $comments[(int) $s['ids']])) . '</a>' : '' ?></td>
 	<td class="vypis-adresa"><a href="<?= e($siteUrl) ?>" target="_blank" rel="noopener"<?= $s['zobrazit'] ? '' : ' title="' . e(t('Preview hidden page')) . '"' ?>>/<?= e($url($s)) ?></a></td>
 <?php if ($siteLanguages !== []): // language version (3.20, C11) ?>
@@ -126,6 +126,13 @@ if ($tabs !== []): ?>
 </tbody>
 </table>
 </div>
-<?= $app->view->render('admin/bulk_actions', ['csrf' => $csrf, 'action' => $module->url('bulk'), 'siteLanguages' => $siteLanguages, 'actions' => [
-    'zobrazit' => t('Publish'), 'skryt' => t('Hide'), 'kos' => t('Move to trash')] + ($waiting !== [] ? [$module::REBUILT => t('Layout done')] : [])]) ?>
+<?php
+// 4.3.3: publishing the changes and making a hidden page visible are two things – each tab offers the one it is about, and only to those who may publish
+$publish = !$app->auth()->canPublish() ? [] : ($status === 'draft' ? [$module::PUBLISH_CHANGES => t('Publish the changes')] : ['zobrazit' => t('Show on the site')]);
+?>
+<?= $app->view->render('admin/bulk_actions', ['csrf' => $csrf, 'action' => $module->url('bulk'), 'siteLanguages' => $siteLanguages, 'actions' => $publish + ['skryt' => t('Hide'), 'kos' => t('Move to trash')] + ($waiting !== [] ? [$module::REBUILT => t('Layout done')] : []),
+    'confirm' => [
+        $module::PUBLISH_CHANGES => t('Publish the changes of the selected pages? Visitors see them right away. The version that is on the site now stays in the versions of the page.'),
+        'zobrazit' => t('Make the selected hidden pages visible on the site? Unpublished changes stay unpublished.'),
+    ]]) ?>
 <?php endif ?>

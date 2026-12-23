@@ -123,6 +123,8 @@ form, saved as a draft or published; pictures, links, forms and the layout wait 
   **Share** creates a link to the draft for a colleague or client: it opens without signing in, is valid for 1–7 days and is not indexed by search engines.
   If someone else edits the page meanwhile, the editor offers to load the newer version or overwrite it. Before publishing,
   a **check** flags buttons without links, images without descriptions, a missing main heading and low text contrast.
+  Several pages at once: **Pages → Unpublished changes**, tick them and choose **Publish the changes**. In the other tabs
+  **Show on the site** only makes hidden pages visible – it publishes no changes.
 - **More elements:** icon, photo gallery with a viewer, tabs, accordion, carousel, map (loads only after a click),
   breadcrumbs, **counter**, **progress bars**, star **rating**, **countdown**, **social networks**, **search**,
   **back-to-top button** and **newsletter sign-up**. The **search** element is a field with a button or an **icon** that

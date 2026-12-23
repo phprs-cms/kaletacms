@@ -23,6 +23,7 @@ final class Pages extends Module
         actionBuilder as protected openBuilder;
     }
     use \Kaleta\Admin\PageTextsActions; // 4.0.7: the texts of a built page as a form for a phone
+    use \Kaleta\Admin\PublishChanges; // 4.3.3: publishing the changes of the selected pages
     use \Kaleta\Admin\CommentActions; // 3.26: the team's thread in the page settings and the Team tab of the builder
     use \Kaleta\Admin\TaskActions; // 3.27: the page's tasks in its settings
 
@@ -56,6 +57,9 @@ final class Pages extends Module
 
     /** 3.36: the bulk action (and the row button) that takes imported pages off that tab – Core\ImportLayout::markRebuilt. */
     public const string REBUILT = 'rebuilt';
+
+    /** 4.3.3: the bulk action of the tab Unpublished changes – the builder's Publish on each selected page. */
+    public const string PUBLISH_CHANGES = 'publish_changes';
 
     /** The WHERE of a status tab; '' and an unknown value are "All" – every page that is not in the trash. */
     public static function statusCondition(string $status, string $withoutUntouched = ''): string
@@ -115,7 +119,9 @@ final class Pages extends Module
             array_push($params, ...$words);
         }
 
-        $pages = $this->db->all('SELECT ' . self::listColumns($this->db) . ' FROM {stranky} WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . self::listOrder($trash, $this->db->sortText('titulek')), $params);
+        // 4.3.3: the draft each row shows, so that the bulk action publishes no other (MySQL 9.6 has no MD5)
+        $version = $status === 'draft' ? ', LEFT(SHA2(stavba_koncept, 256), 16) AS verze' : '';
+        $pages = $this->db->all('SELECT ' . self::listColumns($this->db) . $version . ' FROM {stranky} WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . self::listOrder($trash, $this->db->sortText('titulek')), $params);
 
         // column "V navigaci" (In navigation): with a custom menu by the menu items (the page or a link to its URL), otherwise the flag v_menu
         foreach ($pages as &$s) {
@@ -239,13 +245,19 @@ final class Pages extends Module
         ]);
     }
 
-    /** Actions the list does with ticked pages (2.14): show, hide, language version, trash. Each page is checked as if edited alone. */
+    /**
+     * Actions the list does with ticked pages (2.14): show, hide, language version, trash, and publishing the changes (4.3.3).
+     * Each page is checked as if edited alone.
+     */
     protected function actionBulk(): Response
     {
         if (!$this->request->isPost()) {
             return $this->back();
         }
         $action = $this->request->post('provest');
+        if ($action === self::PUBLISH_CHANGES) {
+            return $this->publishChanges($this->request->postList('oznacene'));
+        }
         if (!in_array($action, ['zobrazit', 'skryt', 'jazyk', 'kos', self::REBUILT], true)) {
             return $this->back('Unknown action.', '', [], 'chyba');
         }
@@ -260,12 +272,24 @@ final class Pages extends Module
         $skipped = 0;
         $locked = 0; // 3.50.1 review: pages with a job application form, taken off the site only by someone with Applications
         $clashes = 0; // 3.9: with slugs per language a page cannot move where another page of that version has its slug
+        $visible = 0; // 4.3.3: "Show on the site" leaves pages that are there as they are – not edited, not logged, not counted
+        $shown = $drafts = [];
         foreach ($ids as $id) {
             $page = $this->loadPage($id);
             // authors may only touch hidden pages and never publish; the home page stays visible and out of the trash
             if ($page === null || (!$auth->canPublish() && ($page['zobrazit'] || $action === 'zobrazit')) || ($id === $home && in_array($action, ['skryt', 'kos'], true))) {
                 $skipped++;
                 continue;
+            }
+            if ($action === 'zobrazit') {
+                if ($page['stavba_koncept'] !== null && \Kaleta\Core\UntouchedDrafts::pages($this->db, [$id]) === []) {
+                    $drafts[] = $page['titulek'];
+                }
+                if ($page['zobrazit']) {
+                    $visible++;
+                    continue;
+                }
+                $shown[] = $page['titulek'];
             }
             if ($action === 'skryt' && $page['zobrazit']) { // 3.50.1 review: a page with an application form (the trash checks it in PageTrash)
                 try {
@@ -303,9 +327,12 @@ final class Pages extends Module
         if ($done > 0 && $action !== self::REBUILT) {
             \Kaleta\Core\PageCache::clear();
         }
+        if ($action === 'zobrazit') {
+            return $this->shownAnswer($shown, $visible, $skipped, $drafts);
+        }
         $message = match ($action) {
             self::REBUILT => t('Pages taken off the list of layouts to rebuild: %d.', $done),
-            'zobrazit' => t('Pages published: %d.', $done), 'skryt' => t('Pages hidden: %d.', $done),
+            'skryt' => t('Pages hidden: %d.', $done),
             'jazyk' => t('Pages moved to the language version: %d.', $done), default => t('Pages moved to the trash: %d.', $done),
         };
 
@@ -632,7 +659,13 @@ final class Pages extends Module
     {
         $page = $this->loadPage($this->request->getInt('id'));
 
-        return $page === null ? null : [
+        return $page === null ? null : $this->buildTarget($page);
+    }
+
+    /** @param array<string, mixed> $page row of ka_stranky @return array<string, mixed> what BuilderActions works with */
+    private function buildTarget(array $page): array
+    {
+        return [
             'radek' => $page, 'stavba' => $page['stavba'], 'koncept' => $page['stavba_koncept'], 'jazyk' => $this->contentLanguage($page['jazyk']),
             'titulek' => $page['titulek'], 'revize' => ['ids' => (int) $page['ids']], 'parametry' => ['id' => (int) $page['ids']],
         ];

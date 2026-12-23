@@ -8,6 +8,7 @@
  * @var array<string, string> $actions  value => label (zobrazit, skryt, kos…)
  * @var list<string> $siteLanguages  [] = a single-language site
  * @var array<int, string>|null $categories  idt => name (news)
+ * @var array<string, string>|null $confirm  value => what the confirmation of this action asks (4.3.3); otherwise the general question
  * @var array<string, string>|null $hidden  extra hidden fields (idk of a collection)
  */
 use Kaleta\Core\Language;
@@ -20,7 +21,7 @@ use Kaleta\Core\Language;
 	<label><?= e(t('With selected:')) ?>
 	<select name="provest">
 <?php foreach ($actions as $value => $label): ?>
-		<option value="<?= e($value) ?>"><?= e($label) ?></option>
+		<option value="<?= e($value) ?>"<?= isset($confirm[$value]) ? ' data-potvrdit="' . e($confirm[$value]) . '"' : '' ?>><?= e($label) ?></option>
 <?php endforeach ?>
 <?php if (($categories ?? []) !== []): ?>
 		<option value="kategorie"><?= e(t('Category…')) ?></option>

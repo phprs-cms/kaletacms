@@ -113,6 +113,8 @@ uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozlo�
   **Sdílet** vytvoří odkaz na koncept pro kolegu nebo klienta: otevře se bez přihlášení, platí 1–7 dní a vyhledávače ho neindexují.
   Když stránku mezitím upraví někdo jiný, editor nabídne načíst novější verzi, nebo ji přepsat. Před publikováním
   **Kontrola** upozorní na tlačítka bez odkazu, obrázky bez popisu, chybějící hlavní nadpis a slabý kontrast textu.
+  Více stránek najednou: v **Stránky → Nepublikované změny** je zaškrtněte a zvolte **Publikovat změny**. V ostatních
+  záložkách volba **Zobrazit na webu** jen zviditelní skryté stránky, změny nepublikuje.
 - **Prvky navíc:** ikona, galerie s prohlížečkou fotek, záložky, akordeon, karusel, mapa (načte se až po klepnutí),
   drobečková navigace, **počítadlo**, **ukazatele průběhu**, **hodnocení** hvězdičkami, **odpočet**, **sociální sítě**,
   **vyhledávání**, **tlačítko nahoru** a **odběr novinek**. Prvek **vyhledávání** je pole s tlačítkem nebo **ikona**,

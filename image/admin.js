@@ -69,7 +69,9 @@
 	var confirmDialog = null;
 	document.addEventListener('submit', function (e) {
 		var form = e.target, button = e.submitter;
-		var text = (button && button.getAttribute('data-potvrdit')) || form.getAttribute('data-potvrdit')
+		// 4.3.3: a bulk action may ask its own question – data-potvrdit on the chosen <option> of the select "provest"
+		var choice = form.querySelector('select[name="provest"] option[data-potvrdit]:checked');
+		var text = (button && button.getAttribute('data-potvrdit')) || (choice && choice.getAttribute('data-potvrdit')) || form.getAttribute('data-potvrdit')
 			|| (button && form.kaletaChanged && button.getAttribute('data-confirm-unsaved'));
 		if (!text || form.potvrzeno) { return; }
 		// 4.1.7: an action on the selected rows with nothing ticked needs no confirmation – the server says that nothing is selected
@@ -85,7 +87,7 @@
 		}
 		confirmDialog.querySelector('p').textContent = text;
 		// the confirming button says what it does ("Delete", "Disconnect") and is red for a dangerous action (3.1.1)
-		var yes = confirmDialog.querySelector('[data-ano]'), label = button && button.tagName === 'BUTTON' ? button.textContent.trim() : '';
+		var yes = confirmDialog.querySelector('[data-ano]'), label = choice ? choice.textContent.trim() : button && button.tagName === 'BUTTON' ? button.textContent.trim() : '';
 		yes.textContent = label !== '' && label.length <= 40 ? label : T('Yes, do it');
 		yes.classList.toggle('tl-nebezpecne', !!(button && button.classList.contains('nebezpecne')));
 		confirmDialog.querySelector('[data-ano]').onclick = function () {
