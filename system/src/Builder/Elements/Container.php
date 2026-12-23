@@ -76,9 +76,15 @@ final class Container extends Element
         return self::onlyHeadings($children) ? null : $children;
     }
 
+    /** Nothing but headings (a decorative icon does not count). 4.3.1: a photo, a map, a video, a form or a social network icon (a link with a label) is content. */
     private static function onlyHeadings(string $html): bool
     {
-        return trim(strip_tags((string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $html))) === '';
+        if (preg_match('#<(?:img|picture|video|audio|iframe|object|form|input)\b#i', $html) === 1) {
+            return false;
+        }
+        $html = (string) preg_replace('#<(h[1-6])\b.*?</\1>#s', '', $html);
+
+        return preg_match('#<a\b[^>]*\saria-label="#', $html) !== 1 && trim(strip_tags($html)) === '';
     }
 
     public static function render(array $p, string $a, string $children, Context $k): string
