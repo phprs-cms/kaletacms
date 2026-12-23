@@ -181,7 +181,7 @@
 		var showMenu = function (open) {
 			document.body.classList.toggle('menu-otevrene', open);
 			toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-			document.querySelectorAll('.preskocit, .horni-lista, .obsah').forEach(function (el) { el.inert = open; });
+			document.querySelectorAll('.preskocit,.horni-lista,.obsah').forEach(function (el) { el.inert = open; });
 			(open ? sheetClose : toggle).focus();
 		};
 		toggle.addEventListener('click', function () { showMenu(true); });
