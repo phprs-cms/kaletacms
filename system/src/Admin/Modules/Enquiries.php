@@ -27,6 +27,12 @@ final class Enquiries extends Module
     public const array STATUSES = [0 => 'new', 1 => 'read', 2 => 'resolved']; // 3.55: English dictionary keys (the Czech ones before)
     private const int PER_PAGE = 50;
 
+    /** The tabs of the list: status in the address => name (an English dictionary key). */
+    public const array TABS = ['' => 'Všechny', 'otevrene' => 'To do', 'unanswered' => 'Waiting for your answer', 'waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'];
+
+    /** 4.6.0: how many enquiries stand beside the open one, that one included. */
+    public const int BESIDE = 25;
+
     /** The text columns a search of enquiries looks in, besides the form data (3.52, A2) – the admin list and MCP list_enquiries. */
     public const array SEARCH_COLUMNS = ['email', 'formular', 'poznamka', 'tema', 'stranka'];
 
@@ -117,43 +123,13 @@ final class Enquiries extends Module
     protected function actionList(): Response
     {
         // T1 (Q5): the retention of enquiries and applications runs in the daily clean-up job (Notifications::purgePersonalData), never on this GET
-        $filter = $this->request->get('status');
-        // 3.55: To do is our move – an enquiry waiting for the customer has its own tab (Core\EnquiryWaiting), oldest wait first
-        $conditions = match ($filter) {
-            'otevrene' => ['stav < 2 AND waiting_since IS NULL'],
-            'waiting' => [\Kaleta\Core\EnquiryWaiting::OPEN],
-            'unanswered' => [self::unansweredCondition()],
-            'vyrizene' => ['stav = 2'],
-            'moje' => ['prirazeno = ' . (int) $this->app->auth()->id()],
-            default => [],
-        };
-        $params = [];
-        // the kind from triage (2.12): spam stays out of the list unless asked for; '-' = not sorted yet
-        $kind = $this->request->get('category');
-        if ($kind === '-') {
-            $conditions[] = "kategorie = ''";
-        } elseif (isset(\Kaleta\Core\Triage::CATEGORIES[$kind])) {
-            $conditions[] = 'kategorie = ?';
-            $params[] = $kind;
-        } else {
-            $kind = '';
-            $conditions[] = EnquiryVisibility::NOT_SPAM;
-        }
-        $search = mb_substr(trim($this->request->get('search')), 0, 100);
-        if ($search !== '') {
-            // 3.52 (A2): every word in the sender, the form, its topic and page, the note or the form data (JSON, as stored
-            // since 2.x with the letters themselves and before with \uXXXX – Db::likeJson), without regard to diacritics
-            [$sql, $words] = \Kaleta\Core\Db::likeWords(self::SEARCH_COLUMNS, $search, ['data']);
-            $conditions[] = $sql;
-            array_push($params, ...$words);
-        }
-        $whereParts = 'WHERE ' . implode(' AND ', $conditions) . ' AND ' . $this->visibleHere(); // never empty: spam is left out unless asked for
+        [$filter, $kind, $search] = self::listFilter($this->request->get('status'), $this->request->get('category'), $this->request->get('search'));
+        [$condition, $params, $order] = $this->listCondition($filter, $kind, $search);
+        $whereParts = 'WHERE ' . $condition . ' AND ' . $this->visibleHere();
         $total = (int) $this->db->value('SELECT COUNT(*) FROM {poptavky} ' . $whereParts, $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
-        // 4.3.1: Mine shows first what the dashboard tile counts (countAssigned) – the open ones
-        $order = match ($filter) { 'waiting' => 'waiting_since, idp', 'unanswered' => \Kaleta\Core\EnquiryWaiting::OUR_TURN_SINCE . ', idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' };
         $rows = $this->db->all('SELECT idp, datum, formular, stranka, tema, zdroj, email, stav, kategorie, priorita, data, prirazeno, anonymizovano, waiting_since FROM {poptavky} ' . $whereParts . ' ORDER BY ' . $order . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
-        $this->rememberFilter(['status' => in_array($filter, ['otevrene', 'waiting', 'unanswered', 'vyrizene', 'moje'], true) ? $filter : '', 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
+        $this->rememberFilter(['status' => $filter, 'category' => $kind, 'search' => $search, 'page' => $pageNumber > 1 ? $pageNumber : 0]);
         // 3.31: the deal each enquiry became – a small badge for whoever may open the Pipeline
         $deals = isset($this->kernel->modules()[Pipeline::IDENT]) ? \Kaleta\Core\Deals::forEnquiries($this->db, array_map('intval', array_column($rows, 'idp'))) : [];
 
@@ -173,6 +149,74 @@ final class Enquiries extends Module
         ]);
     }
 
+    /** @return array{0: string, 1: string, 2: string} the tab, the kind and the search of the list; what the list does not know is empty */
+    private static function listFilter(string $status, string $kind, string $search): array
+    {
+        return [isset(self::TABS[$status]) ? $status : '', $kind === '-' || isset(\Kaleta\Core\Triage::CATEGORIES[$kind]) ? $kind : '', mb_substr(trim($search), 0, 100)];
+    }
+
+    /**
+     * Which enquiries the list shows and in which order – for the list and for the column beside an open enquiry (4.6.0).
+     *
+     * @param string $kind a key of Triage::CATEGORIES, '-' = not sorted yet, '' = all but spam
+     * @return array{0: string, 1: list<string>, 2: string} the condition (never empty), its parameters and ORDER BY
+     */
+    private function listCondition(string $status, string $kind, string $search): array
+    {
+        // 3.55: To do is our move – an enquiry waiting for the customer has its own tab (Core\EnquiryWaiting), oldest wait first
+        $conditions = match ($status) {
+            'otevrene' => ['stav < 2 AND waiting_since IS NULL'],
+            'waiting' => [\Kaleta\Core\EnquiryWaiting::OPEN],
+            'unanswered' => [self::unansweredCondition()],
+            'vyrizene' => ['stav = 2'],
+            'moje' => ['prirazeno = ' . (int) $this->app->auth()->id()],
+            default => [],
+        };
+        $params = [];
+        // the kind from triage (2.12): spam stays out of the list unless asked for
+        if ($kind === '-') {
+            $conditions[] = "kategorie = ''";
+        } elseif ($kind !== '') {
+            $conditions[] = 'kategorie = ?';
+            $params[] = $kind;
+        } else {
+            $conditions[] = EnquiryVisibility::NOT_SPAM;
+        }
+        if ($search !== '') {
+            // 3.52 (A2): every word in the sender, the form, its topic and page, the note or the form data (JSON, as stored
+            // since 2.x with the letters themselves and before with \uXXXX – Db::likeJson), without regard to diacritics
+            [$sql, $words] = \Kaleta\Core\Db::likeWords(self::SEARCH_COLUMNS, $search, ['data']);
+            $conditions[] = $sql;
+            array_push($params, ...$words);
+        }
+
+        return [implode(' AND ', $conditions), $params,
+            // 4.3.1: Mine shows first what the dashboard tile counts (countAssigned) – the open ones
+            match ($status) { 'waiting' => 'waiting_since, idp', 'unanswered' => \Kaleta\Core\EnquiryWaiting::OUR_TURN_SINCE . ', idp', 'moje' => 'stav = 2, idp DESC', default => 'idp DESC' }];
+    }
+
+    /**
+     * 4.6.0: the list beside an open enquiry – BESIDE rows around it, of the list the person came from (rememberedFilter()).
+     * An enquiry that left the list since (it was read, answered or resolved) stands first and keeps its neighbours. One query.
+     *
+     * @return array{name: string, total: int, rows: list<array<string, mixed>>}
+     */
+    private function beside(int $idp): array
+    {
+        $filter = $this->rememberedFilter();
+        [$status, $kind, $search] = self::listFilter((string) ($filter['status'] ?? ''), (string) ($filter['category'] ?? ''), (string) ($filter['search'] ?? ''));
+        [$condition, $params, $order] = $this->listCondition($status, $kind, $search);
+        $rows = $this->db->all('WITH around AS (SELECT idp, (' . $condition . ') AS listed, ROW_NUMBER() OVER (ORDER BY ' . $order . ') AS place FROM {poptavky} WHERE ((' . $condition . ') OR idp = ?) AND ' . $this->visibleHere() . '),
+            spot AS (SELECT MAX(IF(idp = ?, place, 0)) AS place, COUNT(*) AS n, SUM(listed) AS total FROM around),
+            near AS (SELECT a.idp, a.listed, a.place, s.total FROM spot s JOIN around a ON a.place + ' . intdiv(self::BESIDE, 2) . ' >= s.place OR a.place + ' . self::BESIDE . ' > s.n ORDER BY a.place LIMIT ' . self::BESIDE . ')
+            SELECT p.idp, p.datum, p.formular, p.tema, p.zdroj, p.email, p.stav, p.data, p.anonymizovano, n.listed, n.total FROM near n JOIN {poptavky} p ON p.idp = n.idp ORDER BY n.place',
+            [...$params, ...$params, $idp, $idp]);
+        usort($rows, fn (array $a, array $b): int => (int) $a['listed'] <=> (int) $b['listed']); // only the open one can be out of the list
+        $name = array_filter([$status !== '' ? t(self::TABS[$status]) : '', $kind === '-' ? t('Not sorted') : ($kind !== '' ? t(\Kaleta\Core\Triage::CATEGORIES[$kind]) : ''), $search !== '' ? '“' . $search . '”' : '']);
+
+        return ['name' => $name !== [] ? implode(' · ', $name) : t('All enquiries'), 'total' => (int) ($rows[0]['total'] ?? 0), 'rows' => $rows];
+    }
+
     protected function actionDetail(): Response
     {
         $p = $this->findVisible($this->request->getInt('id'), '*');
@@ -186,6 +230,7 @@ final class Enquiries extends Module
 
         // 3.32 (U27): the page is titled by who and what (Core\RecordTitle), the number stays in the breadcrumb of the form
         return $this->view('detail', \Kaleta\Core\RecordTitle::enquiry($p), ['p' => $p, 'data' => json_decode((string) $p['data'], true) ?: [],
+            'beside' => $this->beside((int) $p['idp']),
             'testimonials' => \Kaleta\Core\Testimonials::ofEnquiry($this->db, (int) $p['idp']),
             // 3.20 (C2): the form and the page the enquiry came from, as links into the builder and the page settings
             'origin' => \Kaleta\Admin\EnquiryOrigin::resolve($this->app, $p),

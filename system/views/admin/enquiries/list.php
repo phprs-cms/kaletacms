@@ -41,7 +41,7 @@ $preview = function (string $data, array $shown) use ($yes): string {
 <nav class="zalozky" aria-label="<?= e(t('Enquiry status')) ?>">
 <?php // 4.3.3: the tab the Dashboard leads to is there only when it has rows or is open
 $counted = ['waiting' => $waiting, 'unanswered' => $unanswered];
-foreach (['' => 'Všechny', 'otevrene' => 'To do'] + ($unanswered > 0 || $filter === 'unanswered' ? ['unanswered' => 'Waiting for your answer'] : []) + ['waiting' => 'Waiting for the customer', 'moje' => 'Mine', 'vyrizene' => 'Resolved'] as $key => $name): ?>
+foreach (array_diff_key(Enquiries::TABS, $unanswered > 0 || $filter === 'unanswered' ? [] : ['unanswered' => 1]) as $key => $name): ?>
 	<a href="<?= e($module->url('', array_filter(['status' => $key, 'category' => $kind, 'search' => $search]))) ?>"<?= $filter === $key ? ' class="aktivni" aria-current="true"' : '' ?><?= $key === 'waiting' ? ' data-tab-waiting' : '' ?>><?= e(t($name)) ?><?= ($counted[$key] ?? 0) > 0 ? ' (' . $counted[$key] . ')' : '' ?></a>
 <?php endforeach ?>
 </nav>
