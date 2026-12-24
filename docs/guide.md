@@ -43,6 +43,11 @@ shows what you opened recently on this sign-in. The **lists** search the same wa
 a name in the form an enquiry, phone digits ("777-123") a customer; the list says **Found: N**, marks the words and keeps
 the search on every page. Claude searches the same records with `search`, with your rights.
 
+**Asking Claude from where you are (4.6.0).** Every page, news item and collection item has **Ask Claude** – beside its action, or in the ⋯
+menu where there is less room. It opens a new request that already says what it is about. The last row of the quick search, **Ask
+Claude: …**, opens a new request with the text you typed. Nothing is saved until you save it; without a title the first sentence is used,
+and a request that could not be saved comes back as you typed it – only attachments have to be chosen again.
+
 **Features.** Administration → Features switches the built-in parts of Kaleta on and off – News, Forms and enquiries,
 Customers, Pipeline, Quotes, Bookings, Newsletter, Statistics, language versions, the writing assistant, the Claude
 connection and others. A switched-off feature disappears from the menu, its elements are no longer offered in the builder
@@ -444,6 +449,11 @@ in the admin, the notification email, the CSV and the webhook, without cookies. 
 contain personal data, so they are deleted automatically after a set number of months (24 by default). Every retention period –
 enquiries, job applications, customers, quotes, bookings, whistleblowing cases, consent records – is set in one place,
 **Settings → Privacy and cookies → How long data is kept**; a shorter period is confirmed on its own screen first.
+
+**The list beside an enquiry (4.6.0).** In a window from about 1200 px an open enquiry has on its left the list you came from – the same
+tab, kind, search and order. A dot marks a new one; only clicking an enquiry opens it and marks it as read. One you have just answered or
+resolved stays there until you go on, and the name above the column leads back to the full list. On a narrower window and on a phone the
+enquiry stands alone. Printing gives what the visitor sent and the conversation.
 
 **Replying (3.49).** A reply goes from the site with your own e-mail as Reply-To and your signature under it. **Saved
 replies** (Enquiries → Saved replies, administrators and editors) are your firm's texts, one tab per language version of

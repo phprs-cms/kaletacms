@@ -4,6 +4,26 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.6.0 – Ask Claude where you work, enquiries beside their list (date to be set)
+
+A request to Claude can start at the thing it is about, and an open enquiry keeps the list next to it. Installs in one step from any
+earlier 4.x. No database change (still 149); the MCP tools are the same.
+
+**Ask Claude**
+- "Ask Claude" at every page, news item and collection item opens a new request that already says what it is about – beside the row's
+  action, or in its ⋯ menu where there is less room.
+- The quick search (Ctrl K, ⌘K) ends with "Ask Claude: …" and what you typed; it opens a new request with that text. Nothing is saved until
+  you save it, and Enter chooses it only when nothing was found.
+- A request needs no title; its first sentence is used.
+- A request that could not be saved comes back as you typed it. Only attachments have to be chosen again.
+
+**Enquiries**
+- In a window from about 1200 px an open enquiry has on its left the list you came from: the same tab, kind, search and order. A dot marks
+  a new enquiry, and only clicking one opens it and marks it as read.
+- An enquiry you have just answered or resolved stays in the list until you go on.
+- On a usual laptop the handling, the customer, the deal and the tasks are now below the conversation; on a wide monitor they stay beside it.
+- Printing an enquiry gives what the visitor sent and the conversation, nothing else.
+
 ## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (date to be set)
 
 The administration opens with the request to Claude and with what waits for you. Installs in one step from any earlier 4.x. No database
