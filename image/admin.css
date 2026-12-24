@@ -2736,3 +2736,34 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
 	.zadost-odpoved, .zmeny-tlacitka { position: static; }
 	html:has(.zadost-odpoved) { scroll-padding-bottom: 20px; }
 }
+
+/* 4.6.0: an open enquiry with its list on the left, where the content has room for both (a window from about 1200 px); elsewhere
+   the list is not there at all. The list follows the enquiry in the page: a screen reader and Tab come to the enquiry first. */
+.poptavka-obal { container: poptavka / inline-size; }
+.poptavka-otevrena { min-width: 0; }
+.poptavky-vedle { display: none; }
+@container poptavka (min-width: 860px) {
+	.poptavka-seznam { display: grid; grid-template-columns: clamp(15rem, 26cqi, 20rem) minmax(0, 1fr); gap: 0 28px; }
+	.poptavka-otevrena { grid-area: 1 / 2; }
+	.poptavky-vedle { grid-area: 1 / 1; align-self: start; position: sticky; top: calc(var(--vyska-listy) + 28px); display: flex; flex-direction: column; max-height: calc(100dvh - var(--vyska-listy) - 44px); }
+}
+.poptavky-vedle h2 { margin: 0; padding: 0 12px 10px; border-bottom: 1px solid var(--linka); overflow-wrap: anywhere; }
+.poptavky-vedle h2 span { color: var(--text-slaby); font-weight: 400; }
+.poptavky-vedle p { margin: 0; padding: 10px 12px 0; border-top: 1px solid var(--linka); }
+.poptavky-vedle ul { position: relative; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.poptavky-vedle li + li { border-top: 1px solid var(--linka); }
+.poptavky-vedle li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 11px 12px; color: var(--text); font-size: 14px; text-decoration: none; }
+.poptavky-vedle li a:hover { background: var(--plocha); }
+.poptavky-vedle li a:focus-visible { outline-offset: -2px; }
+.poptavky-vedle li a[aria-current] { background: var(--akcent-svetly); }
+.poptavky-vedle li :is(strong, a > span:last-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poptavky-vedle li strong { font-weight: 500; }
+.poptavky-vedle .nova strong { font-weight: 700; }
+.poptavky-vedle .nova strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: var(--signal); }
+.poptavky-vedle li time, .poptavky-vedle li a > span:last-child { color: var(--text-slaby); font-size: 13px; }
+.poptavky-vedle li a > span:last-child { grid-column: 1 / -1; }
+.poptavky-vedle li a[aria-current] :is(time, span) { color: var(--text); }
+@media print { /* the enquiry only – what they sent and the conversation: no list, no buttons, no reply form and no handling */
+	.poptavka-seznam, .poptavka-otevrena .zaznam { display: block; }
+	.poptavky-vedle, .poptavka-otevrena :is(.zaznam-lista, .zaznam-bok, .zaznam-panel:has(#reply), .poptavka-poznamka) { display: none; }
+}

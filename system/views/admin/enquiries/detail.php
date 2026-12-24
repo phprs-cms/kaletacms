@@ -11,6 +11,7 @@
  * @var list<array<string, mixed>> $testimonials testimonial requests of this enquiry (2.12)
  * @var string $csrf
  * @var array<string, mixed> $p
+ * @var array{name: string, total: int, rows: list<array<string, mixed>>} $beside the list the person came from, around this enquiry (4.6.0, Enquiries::beside)
  * @var list<array{0:string, 1:string, 2?:string}> $data  [label, value, attachment path]
  * @var array<int, string> $users
  * @var array{form: string, kind: string, title: string, builder: string, settings: ?string}|null $origin the form and what carries it, with admin links (3.20, C2)
@@ -45,9 +46,12 @@ $canReply = $p['email'] !== '' && ($p['anonymizovano'] ?? null) === null;
 // the fields above it already show is not printed twice – its panel is then where #thread leads
 $conversation = Kaleta\Core\EnquiryThread::entries($p, $replies, $notes);
 $showConversation = trim((string) ($p['poznamka'] ?? '')) !== '' || !Kaleta\Core\EnquiryThread::repeatsFields($conversation, $data);
+$listUrl = $module->url('', $filter = $module->rememberedFilter());
 ?>
+<div class="poptavka-obal"><div class="poptavka-seznam">
+<div class="poptavka-otevrena">
 <div class="zaznam-lista" data-record-bar>
-<a class="navigace" href="<?= e($module->url('', $filter = $module->rememberedFilter())) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
+<a class="navigace" href="<?= e($listUrl) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
 <div class="zaznam-akce">
 	<span class="stitek<?= (int) $p['stav'] === 2 ? ' stitek-vydano' : '' ?>" data-record-state><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span>
 <?php if ($waits): ?>
@@ -311,4 +315,19 @@ if ($testimonialFits): ?>
 </dl>
 </section>
 </div>
+</div></div>
+</div>
+<?php /* 4.6.0: the list beside the enquiry – after it in the page, on its left on the screen; where both do not fit it is not there (image/admin.css) */ ?>
+<nav class="poptavky-vedle" aria-labelledby="enquiries-beside" data-enquiries-beside>
+<h2 id="enquiries-beside"><a href="<?= e($listUrl) ?>"><?= bdi($beside['name']) ?></a> <span>(<?= e(format_count($beside['total'])) ?>)</span></h2>
+<ul>
+<?php foreach ($beside['rows'] as $row): ['who' => $who, 'message' => $message] = Kaleta\Core\RecordTitle::enquiryParts($row); $open = (int) $row['idp'] === (int) $p['idp']; $new = (int) $row['stav'] === 0; ?>
+	<li<?= $new ? ' class="nova"' : '' ?>><a href="<?= e($module->url('detail', ['id' => (int) $row['idp']])) ?>"<?= $open ? ' aria-current="page"' : '' ?>><strong><?= bdi($who) ?></strong><?= $new ? ' <span class="navod-skryte">(' . e(t('new')) . ')</span>' : '' ?>
+		<time datetime="<?= e(substr((string) $row['datum'], 0, 10)) ?>"><?= e(str_starts_with((string) $row['datum'], Kaleta\Core\Clock::today()) ? substr((string) $row['datum'], 11, 5) : format_date($row['datum'])) ?></time><?= $message !== '' ? ' <span>' . bdi($message) . '</span>' : '' ?></a></li>
+<?php endforeach ?>
+</ul>
+<?php if (count($beside['rows']) < $beside['total']): ?>
+<p><a href="<?= e($listUrl) ?>"><?= e(t('Open the list')) ?></a></p>
+<?php endif ?>
+</nav>
 </div></div>

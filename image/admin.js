@@ -2160,4 +2160,24 @@
 		if (openTab === 1 && narrowScreen.matches) { window.addEventListener('load', function () { setTimeout(function () { requestScreen.scrollIntoView(); }, 0); }); } // the tabs stay in view, not only the preview
 	}
 
+	// 4.6.0: the list beside an open enquiry – the open one stands where it was when the person clicked it, else it comes into
+	// view; only the column scrolls, never the page
+	var besideList = document.querySelector('[data-enquiries-beside] ul');
+	var besideOpen = besideList && besideList.querySelector('[aria-current]');
+	if (besideOpen) {
+		var besideKey = 'kaleta-poptavky-vedle';
+		var besidePlaces = {};
+		try { besidePlaces = JSON.parse(sessionStorage.getItem(besideKey) || '{}') || {}; } catch (e) { /* private mode */ }
+		var besidePlace = besidePlaces[besideOpen.getAttribute('href')];
+		besideList.scrollTop = besideOpen.offsetTop - (typeof besidePlace === 'number' ? besidePlace : (besideList.clientHeight - besideOpen.offsetHeight) / 2);
+		window.addEventListener('pagehide', function () {
+			var places = {}, height = besideList.clientHeight;
+			besideList.querySelectorAll('a').forEach(function (link) {
+				var top = link.offsetTop - besideList.scrollTop;
+				if (top < height && top + link.offsetHeight > 0) { places[link.getAttribute('href')] = Math.max(0, Math.min(top, height - link.offsetHeight)); } // in view, a cut one whole
+			});
+			try { sessionStorage.setItem(besideKey, JSON.stringify(places)); } catch (e) { /* private mode */ }
+		});
+	}
+
 })();
