@@ -27,7 +27,7 @@ $trash = $filter['status'] === 'kos';
 
 <nav class="zalozky" aria-label="<?= e(t('News status')) ?>">
 <?php foreach (['' => 'Všechny', 'vydane' => 'Vydané', 'plan' => 'Scheduled', 'koncepty' => 'Drafts'] as $key => $name): ?>
-	<a href="<?= e($module->url('', array_filter(['status' => $key, 'search' => $filter['search']]))) ?>"<?= $filter['status'] === $key ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t($name)) ?></a>
+	<a href="<?= e($module->url('', array_filter(['status' => $key, 'search' => $filter['search']]))) ?>"<?= $filter['status'] === $key ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t($name)) ?> (<?= $counts[$key ?: 'all'] ?>)</a>
 <?php endforeach ?>
 <?php if ($toPublish > 0 || $filter['status'] === 'ke_vydani'): ?>
 	<a href="<?= e($module->url('', array_filter(['status' => 'ke_vydani', 'search' => $filter['search']]))) ?>"<?= $filter['status'] === 'ke_vydani' ? ' class="aktivni" aria-current="true"' : '' ?>><?= e(t('Awaiting publication')) ?> (<?= $toPublish ?>)</a>
@@ -60,7 +60,7 @@ $trash = $filter['status'] === 'kos';
 	</label>
 <?php endif ?>
 	<label><?= e(t('Search:')) ?> <input class="textpole" type="search" name="search" value="<?= e($filter['search']) ?>" size="20"></label>
-	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 	<?= $filter['search'] !== '' ? '<span data-found>' . e(t('Found: %s', format_count($total))) . '</span>' : '(' . e(t('Total:')) . ' ' . format_count($total) . ')' ?>
 </form>
 <br>

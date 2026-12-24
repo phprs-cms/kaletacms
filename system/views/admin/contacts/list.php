@@ -56,7 +56,7 @@ $filtered = $search !== '' || $ownerKey !== '' || $activity !== '' || $company >
 		<option value="<?= e($key) ?>"<?= $sort === $key ? ' selected' : '' ?>><?= e(t($label)) ?></option>
 <?php endforeach ?>
 	</select></label>
-	<p class="zakaznici-filtr-tlacitka"><button class="tl" type="submit"><?= e(t('Filter')) ?></button><?php if ($filtered): ?> <a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Clear filter')) ?></a><?php endif ?></p>
+	<p class="zakaznici-filtr-tlacitka"><button class="navigace" type="submit"><?= e(t('Filter')) ?></button><?php if ($filtered): ?> <a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Clear filter')) ?></a><?php endif ?></p>
 </form>
 <?php if ($result['rows'] === [] && $filtered): ?>
 <?= $app->view->render('admin/empty', ['icon' => 'zakaznici', 'heading' => t('No customer matches the filter.'), 'text' => t('Try another word or clear the filter.'), 'action' => [$module->url(), t('Clear filter')]]) ?>

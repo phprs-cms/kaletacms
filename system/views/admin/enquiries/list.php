@@ -53,7 +53,7 @@ foreach (array_diff_key(Enquiries::TABS, $unanswered > 0 || $filter === 'unanswe
 <?php endforeach ?>
 	</select></label>
 	<label><?= e(t('Search (name, e-mail, text):')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label>
-	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 <?php if ($search !== ''): ?>
 	<span data-found><?= e(t('Found: %s', format_count($total))) ?></span>
 <?php endif ?>

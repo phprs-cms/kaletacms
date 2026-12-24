@@ -53,7 +53,7 @@ $field = function (string $name, string $value, string $label, string $extra = '
 <?php endif ?>
 	<label class="zakaznici-hledat"><span><?= e(t('Search')) ?></span> <input class="textpole" type="search" name="search" value="<?= e($filter['search']) ?>" placeholder="<?= e(t('Product name or code')) ?>"></label>
 	<label><input type="checkbox" name="missing" value="1"<?= $filter['missing'] ? ' checked' : '' ?>> <?= e(t('Without a price')) ?></label>
-	<button class="tl" type="submit"><?= e(t('Filter')) ?></button>
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 </form>
 
 <?php if ($import !== null): ?>

@@ -62,7 +62,7 @@ export default async (t) => {
       await visit('/admin.php');
       await chip('Claude connected', 'active');
       if (width === 390) { await fits('dashboard'); }
-      if (!(await page.locator('.claude-stav .claude-stav-kdy').textContent()).includes('last call')) { throw new Error('the last call is not in the chip'); }
+      if (!(await page.locator('.claude-stav a, a.claude-stav').first().getAttribute('title')).includes('last call') || await page.locator('.claude-stav-kdy').count()) { throw new Error('the last call is not in the tooltip of the chip only'); } // 4.6.1
       await shot(`dashboard-active-${label}`);
       await visit('/admin.php?module=requests');
       await shot(`requests-status-active-${label}`);

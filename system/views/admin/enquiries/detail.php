@@ -170,7 +170,8 @@ $mentionsJson = (string) json_encode(array_values(array_filter($thread['mentiona
 	    $hasSignature => t('Sent from the site’s address; when the customer answers, it comes to you (%s). Your e-mail signature from My account is added below the text.', $replyTo),
 	    default => t('Sent from the site’s address; when the customer answers, it comes to you (%s). You have no e-mail signature yet, so the reply goes without one – see My account → My e-mail signature.', $replyTo),
 	}) ?></p>
-<?php /* 4.2.0: what rarely changes is folded on a phone and named in one line (image/admin.js keeps it true); from 900 px the options are
+	<p class="tlacitka"><button class="tl" type="submit"><?= e(t('Send reply')) ?></button> <a class="navigace" href="<?= $mailto ?>"><?= e(t('Reply from your own mail program')) ?></a></p>
+<?php /* 4.6.1: Send stands right under the text, what rarely changes below it. 4.2.0: that is folded on a phone and named in one line (image/admin.js keeps it true); from 900 px the options are
        always shown (image/admin.css .odpoved-moznosti). Open when there is something to look at: a refused or prefilled reply, files, a waiting enquiry */
 $subject = $replyDraft['subject'] ?? Kaleta\Core\EnquiryReply::subject($p);
 $optionsOpen = $replyDraft !== null || trim($subject) === '' || $attachments['chosen'] !== [] || $waits; ?>
@@ -208,7 +209,6 @@ $optionsOpen = $replyDraft !== null || trim($subject) === '' || $attachments['ch
 <?php endforeach ?>
 	</select> <span class="napoveda"><?= e(t('Adds a task for you in My work about this enquiry.')) ?></span></div></div>
 	</details>
-	<p class="tlacitka"><button class="tl" type="submit"><?= e(t('Send reply')) ?></button> <a class="navigace" href="<?= $mailto ?>"><?= e(t('Reply from your own mail program')) ?></a></p>
 </form>
 <?php endif ?>
 </section>

@@ -22,7 +22,7 @@ use Kaleta\Core\Notebook;
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt">
 	<input type="hidden" name="module" value="notebook"><input type="hidden" name="topic" value="<?= e($topic) ?>">
 	<label><?= e(t('Search (title, text):')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label>
-	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 </form>
 <p><a class="tl" href="<?= e($module->url('edit', array_filter(['topic' => $topic]))) ?>"><?= e(t('New note')) ?></a></p>
 <?php if ($notes === [] && ($search !== '' || $topic !== '')): ?>

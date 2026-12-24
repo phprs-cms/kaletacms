@@ -48,8 +48,8 @@ sq "UPDATE ka_uzivatele SET totp_tajemstvi = '$TOTP318' WHERE user = 'admin'" > 
 curl -s -X POST "$B/mcp" -H "Authorization: Bearer $ACC318" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' > /dev/null
 expect "3.18: a call stamps the access and the refresh row" "$(sq "SELECT CONCAT(druh, ':', pouzit IS NOT NULL) FROM ka_api_tokeny WHERE klient = '$CLIENT318' ORDER BY druh")" "$(printf 'obnova:1\npristup:1')"
 expect "3.18: after the call the header says connected" "$(chip318)" "active|Claude připojený"
-grep -q '<span class="claude-stav-kdy"> – poslední volání ' "$WORK/response" && grep -q '<button class="tl" type="submit">Poslat Claudovi</button>' "$WORK/response" && grep -q 'Pustí se do nich, když mu o to někdo řekne v aplikaci Claude\.' "$WORK/response" && ! grep -q 'claude-upozorneni' "$WORK/response" \
-  && echo "  ok     3.18: the last call is shown in the bar, Ask Claude sends again and says in a quiet line that Claude starts when someone asks it" || { echo "  CHYBA  3.18: connected dashboard"; ERRORS=$((ERRORS+1)); }
+grep -q 'title="Claude připojený – poslední volání [^"]*" data-claude-stav="active"' "$WORK/response" && ! grep -q 'claude-stav-kdy' "$WORK/response" && grep -q '<button class="tl" type="submit">Poslat Claudovi</button>' "$WORK/response" && grep -q 'Pustí se do nich, když mu o to někdo řekne v aplikaci Claude\.' "$WORK/response" && ! grep -q 'claude-upozorneni' "$WORK/response" \
+  && echo "  ok     3.18: the last call is in the tooltip of the bar (4.6.1), Ask Claude sends again and says in a quiet line that Claude starts when someone asks it" || { echo "  CHYBA  3.18: connected dashboard"; ERRORS=$((ERRORS+1)); }
 # the stamp is written at most once a minute
 sq "UPDATE ka_api_tokeny SET pouzit = '$(site_time '-30 seconds')' WHERE klient = '$CLIENT318' AND druh = 'obnova'" > /dev/null
 curl -s -X POST "$B/mcp" -H "Authorization: Bearer $ACC318" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' > /dev/null

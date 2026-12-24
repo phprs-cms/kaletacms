@@ -82,6 +82,9 @@ final class News extends Module
             }
         }
         $cond = implode(' AND ', $where);
+        // 4.6.1: the count of every tab as in Pages – all the news of this person, not the other filters
+        $counts = $this->db->one('SELECT COUNT(*) AS `all`, SUM(' . $statusConditions['vydane'] . ') AS vydane, SUM(' . $statusConditions['plan'] . ') AS plan, SUM(' . $statusConditions['koncepty'] . ') AS koncepty
+            FROM {novinky} c WHERE c.smazano IS NULL' . $auth->articleScope('c.'), [$now = \Kaleta\Core\Clock::now(), $now]) ?? [];
 
         $total = (int) $this->db->value("SELECT COUNT(*) FROM {novinky} c WHERE {$cond}", $params);
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
@@ -106,6 +109,7 @@ final class News extends Module
             'category' => Categories::listAll($this->db),
             'filter' => ['category' => $colorScheme, 'language' => $language, 'search' => $search, 'status' => isset($statusConditions[$state]) || $inTrash ? $state : ''],
             'inTrash' => (int) $this->db->value('SELECT COUNT(*) FROM {novinky} c WHERE c.smazano IS NOT NULL' . $auth->articleScope('c.')),
+            'counts' => array_map(intval(...), $counts),
             'toPublish' => self::countAwaitingPublication($this->app),
             'siteLanguages' => $siteLanguages,
         ]);

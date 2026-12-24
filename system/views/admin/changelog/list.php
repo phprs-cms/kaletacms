@@ -56,7 +56,7 @@ foreach (['update' => 'aktualizuj', 'automatic' => 'automaticky', 'duplicate' =>
 <?php endforeach ?>
 	</select></label>
 	<label><?= e(t('Search:')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="18"></label>
-	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 	<?= $search !== '' ? '<span data-found>' . e(t('Found: %s', format_count($total))) . '</span>' : '(' . e(t('Total:')) . ' ' . format_count($total) . ')' ?>
 </form>
 <?php if ($records === []): // 3.50.1 (UX-l3): an empty state – nothing matches the filter, or nothing logged yet ?>

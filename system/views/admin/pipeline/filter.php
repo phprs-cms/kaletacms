@@ -55,7 +55,7 @@ $clear = $filter['view'] === 'list' ? $module->url('', ['view' => 'list']) : $mo
 	</select></label>
 <?php endif ?>
 	<label><input type="checkbox" name="next" value="none"<?= $filter['next'] === 'none' ? ' checked' : '' ?> data-pipeline-no-next> <span><?= e(t('No next step')) ?></span></label>
-	<p class="zakaznici-filtr-tlacitka"><button class="tl" type="submit"><?= e(t('Filter')) ?></button><?php if ($filtered): ?> <a class="navigace" href="<?= e($clear) ?>"><?= e(t('Clear filter')) ?></a><?php endif ?></p>
+	<p class="zakaznici-filtr-tlacitka"><button class="navigace" type="submit"><?= e(t('Filter')) ?></button><?php if ($filtered): ?> <a class="navigace" href="<?= e($clear) ?>"><?= e(t('Clear filter')) ?></a><?php endif ?></p>
 </form>
 <?php if ($filter['contact'] > 0): ?>
 <p class="obchody-zuzeni" data-pipeline-contact="<?= $filter['contact'] ?>"><?= e(t('Deals of the customer %s', $contactName)) ?> · <a href="<?= e($module->url('', array_diff_key(Pipeline::query($filter), ['contact' => 1]))) ?>"><?= e(t('Show everyone’s')) ?></a></p>

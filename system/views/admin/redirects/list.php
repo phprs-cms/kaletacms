@@ -30,7 +30,7 @@ $path = fn (string $a): string => preg_match('#^https?://#i', $a) ? $a : '/' . $
 <p class="tlacitka"><input class="tl" type="submit" value="<?= e(t($u !== null ? 'Save changes' : 'Add redirect')) ?>"><?= $u !== null ? ' <a class="navigace" href="' . e($module->url()) . '">' . e(t('Cancel')) . '</a>' : '' ?></p>
 </form>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt"><input type="hidden" name="module" value="redirects">
-	<label><?= e(t('Address contains:')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label> <input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<label><?= e(t('Address contains:')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label> <button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 	<?= $search !== '' ? '<span data-found>' . e(t('Found: %s', format_count($total))) . '</span> <a href="' . e($module->url()) . '">' . e(t('Clear filter')) . '</a>' : '(' . e(t('Total:')) . ' ' . format_count($total) . ')' ?></form>
 <p class="smltxt"><?= e(t('A redirect is only used when nothing exists at the old address. It is created automatically when the address of a page, news item or category changes.')) ?></p>
 <?php if ($records === [] && $search !== ''): /* 3.52 (A8): a search without a match is not "no redirects yet" */ ?>

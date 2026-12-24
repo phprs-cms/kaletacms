@@ -123,7 +123,7 @@
 	</label>
 <?php endforeach ?>
 	<label><?= e(t('Search:')) ?> <input class="textpole" type="search" name="search" value="<?= e($search) ?>" size="24"></label>
-	<input class="tl" type="submit" value="<?= e(t('Filter')) ?>">
+	<button class="navigace" type="submit"><?= e(t('Filter')) ?></button>
 <?php if ($filtered): ?>
 	<span data-found><?= e(t('Found: %s', format_count($total))) ?></span>
 	<a href="<?= e($module->url('items', ['id' => $k['idk']])) ?>"><?= e(t('Clear filter')) ?></a>
@@ -165,7 +165,7 @@
 		<?= $ask('item:' . (int) $p['idp'], (string) $p['nazev']) ?>
 
 <?php if ($itemUrl !== null): ?>
-		<a href="<?= e($itemUrl) ?>" target="_blank" rel="noopener"><?= e(t('Show')) ?></a>
+		<a href="<?= e($itemUrl) ?>" target="_blank" rel="noopener"><?= e(t('View')) ?></a>
 <?php endif ?>
 		<button class="radek-vice" type="button" popovertarget="vice-polozka-<?= (int) $p['idp'] ?>" aria-label="<?= e(t('More actions for %s', $p['nazev'])) ?>">⋯</button>
 		<div class="radek-vice-menu" id="vice-polozka-<?= (int) $p['idp'] ?>" popover>

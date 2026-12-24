@@ -21,4 +21,4 @@ $when = fn (?string $moment): string => $moment !== null ? format_date($moment, 
     default => ['idle', t('Claude idle'), $claude['last_call'] !== null ? t('last call %s', $when($claude['last_call'])) : t('no call yet')],
 };
 ?>
-<a class="claude-stav claude-stav-<?= e($kind) ?>" href="<?= e($url) ?>" title="<?= e($label . ($detail !== '' ? ' – ' . $detail : '')) ?>" data-claude-stav="<?= e($claude['state']) ?>"><span class="claude-stav-tecka" aria-hidden="true"></span><span class="claude-stav-text"><?= e($label) ?><?php if ($detail !== ''): ?><span class="claude-stav-kdy"> – <?= e($detail) ?></span><?php endif ?></span></a>
+<a class="claude-stav claude-stav-<?= e($kind) ?>" href="<?= e($url) ?>" title="<?= e($label . ($detail !== '' ? ' – ' . $detail : '')) ?>" data-claude-stav="<?= e($claude['state']) ?>"><span class="claude-stav-tecka" aria-hidden="true"></span><span class="claude-stav-text"><?= e($label) ?><?php if ($detail !== '' && $kind !== 'active'): // 4.6.1: when everything is in order the moment is in the tooltip only ?><span class="claude-stav-kdy"> – <?= e($detail) ?></span><?php endif ?></span></a>
