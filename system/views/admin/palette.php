@@ -8,6 +8,8 @@
  * @var list<array{id: int, name: string}> $collections  every collection (Modules\Collections::menuCollections), [] without the section
  * @var bool $builder  4.3: in the builder pages open in the builder and image/stavitel.js saves the draft before leaving
  * @var array{n: string, u: string, b: string}|null $page  4.3: the page open in the builder (name, settings, builder); null = another target
+
+ * 4.6.0: the last row of the list is "Ask Claude: <the typed text>" for whoever has the requests (data-paleta-ask, the icon in the template)
  */
 $inBuilder = $builder ?? false;
 $statements = [];
@@ -52,9 +54,10 @@ foreach ($statements as &$statement) {
 }
 unset($statement);
 ?>
-<dialog class="paleta" id="paleta" aria-label="<?= e(t('Quick search and commands')) ?>" data-csrf="<?= e($app->session->csrfToken()) ?>" data-paleta-hledat="<?= e($app->url('admin.php?action=palette_search')) /* 3.52 (A4): every kind of record in one answer */ ?>" data-paleta-prihlaseni="<?= (int) $app->auth()->id() ?>:<?= (int) $app->session->get('login_at', 0) /* 3.52 review: "Recently opened" belongs to this account and sign-in */ ?>"<?= $inBuilder ? ' data-paleta-builder="' . e((string) json_encode($page ?? new stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"' : '' ?>>
+<dialog class="paleta" id="paleta" aria-label="<?= e(t('Quick search and commands')) ?>" data-csrf="<?= e($app->session->csrfToken()) ?>" data-paleta-hledat="<?= e($app->url('admin.php?action=palette_search')) /* 3.52 (A4): every kind of record in one answer */ ?>" data-paleta-prihlaseni="<?= (int) $app->auth()->id() ?>:<?= (int) $app->session->get('login_at', 0) /* 3.52 review: "Recently opened" belongs to this account and sign-in */ ?>"<?= $inBuilder ? ' data-paleta-builder="' . e((string) json_encode($page ?? new stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"' : '' ?><?= Kaleta\Admin\MenuRequests::shown($modules) ? ' data-paleta-ask="' . e($adminUrl('module=requests&action=new')) . '"' : '' ?>>
 	<input class="paleta-pole" type="search" autocomplete="off" spellcheck="false" placeholder="<?= e(t('Where do you want to go? Type the name of a section, action, page or news item…')) ?>" aria-label="<?= e(t('Quick search and commands')) ?>" aria-controls="paleta-seznam">
 	<ul class="paleta-seznam" id="paleta-seznam" role="listbox" aria-label="<?= e(t('Quick search and commands')) ?>"></ul>
 	<p class="paleta-napoveda"><kbd>↑</kbd> <kbd>↓</kbd> <?= e(t('select')) ?> · <kbd>Enter</kbd> <?= e(t('open')) ?><?php if ($inBuilder): ?> · <kbd>Shift</kbd> <kbd>Enter</kbd> <?= e(t('Page settings')) ?><?php endif ?> · <kbd>Esc</kbd> <?= e(t('close')) ?></p>
+	<template><?= (require __DIR__ . '/icons.php')('komentare') ?></template>
 	<script type="application/json" id="paleta-data"><?= json_encode($statements, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </dialog>

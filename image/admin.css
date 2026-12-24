@@ -757,6 +757,16 @@ table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
 .radek-vice-menu button.nebezpecne { color: var(--chyba); }
 .radek-vice-menu :is(a, button):hover { background: var(--akcent-svetly); }
 .radek-vice-menu button.nebezpecne:hover { background: var(--chyba-podklad); }
+/* 4.6.0: "Ask Claude" of a row is in the page twice – in the ⋯ menu, and beside the first action where the row has room for it; one is never shown (nor read) */
+table.vypis.vypis-strucny td.akce > .zeptat-se { display: none; gap: 6px; margin-inline-end: 8px; }
+.zeptat-se svg { flex: none; width: 16px; height: 16px; }
+.radek-vice-menu .zeptat-se { gap: 8px; }
+@media (min-width: 641px) {
+	@container vypis (min-width: 1040px) {
+		table.vypis.vypis-strucny td.akce > .zeptat-se { display: inline-flex; }
+		.radek-vice-menu .zeptat-se { display: none; }
+	}
+}
 @supports (position-area: block-end span-inline-start) { /* without it the browser's own place stays: the middle of the window */
 	.radek-vice-menu { inset: auto; margin: 4px 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-block; }
 }
@@ -795,6 +805,11 @@ table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
 	table.vypis-karty.vypis-strucny td.akce > .radek-vice { width: 44px; height: 40px; margin-inline-start: auto; border-color: var(--linka-pole); }
 	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin: 0; }
 	.radek-vice-menu :is(a, button, .napoveda) { min-height: 44px; font-size: 15px; }
+}
+/* 4.6.0: a phone has room beside the action only for the short words of English and German, and not beside the order field */
+@media (min-width: 390px) and (max-width: 640px) {
+	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(> td.vypis-poradi)) td.akce > .zeptat-se { display: inline-flex; flex: none; margin: 0; padding-inline: 10px; }
+	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(> td.vypis-poradi)) .radek-vice-menu .zeptat-se { display: none; }
 }
 /* 4.3.1: the enquiries – one line per enquiry, the message takes the room that is left; a search shows a short piece around the word, whole */
 table.vypis-poptavky td.vypis-zprava > a { overflow-wrap: anywhere; color: inherit; font-weight: 400; text-decoration: none; }
@@ -914,6 +929,7 @@ form.stred.smltxt .tl {
 	font-weight: 600;
 	color: var(--chyba);
 }
+.req-about-name { margin: 0 0 16px; overflow-wrap: anywhere; }
 .formular .volby {
 	padding-top: 8px;
 }
@@ -1456,6 +1472,9 @@ body.login {
 .paleta-seznam small { flex: none; color: var(--text-slaby); font-size: 12px; }
 .paleta-seznam a[aria-selected="true"] { background: var(--akcent); color: var(--na-akcentu); }
 .paleta-seznam a[aria-selected="true"] small { color: inherit; opacity: 0.8; }
+.paleta-seznam a.paleta-ask { justify-content: flex-start; align-items: center; gap: 8px; }
+.paleta-ask svg { flex: none; width: 16px; height: 16px; }
+.paleta-ask span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paleta-nic { padding: 14px 12px; color: var(--text-slaby); }
 /* 3.52 (A5): the heading of a kind of record (Pages, Customers…) and of "Recently opened" */
 .paleta-skupina { padding: 10px 12px 4px; color: var(--text-slaby); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }

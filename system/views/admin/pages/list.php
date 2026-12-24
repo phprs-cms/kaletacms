@@ -13,6 +13,7 @@
  * @var array<int, int> $comments  unresolved comments from shared previews per page id (2.15)
  * @var array<int, array{by: string, at: string}> $drafts  who made each draft and when (3.24, N-U6, Core\DraftAttribution)
  * @var array<int, true> $waiting  imported pages whose build is still the imported text (3.33, Core\ImportLayout)
+ * @var array<string, class-string<Kaleta\Admin\Module>> $modules what the person may open (4.6.0, ask_link.php)
  */
 $home = $app->settings()->int('home_page');
 $defaultLanguage = \Kaleta\Core\Language::defaults($app->settings());
@@ -79,7 +80,7 @@ if ($tabs !== []): ?>
 </tbody>
 </table>
 </div>
-<?php else: ?>
+<?php else: $ask = (require dirname(__DIR__) . '/ask_link.php')($app, $modules); // 4.6.0 ?>
 <div class="tab-obal">
 <table class="vypis vypis-strucny">
 <thead><tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Název')) ?></th><th scope="col"><?= e(t('URL')) ?></th><?= $siteLanguages !== [] ? '<th scope="col">' . e(t('Language')) . '</th>' : '' ?><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="vypis-navic"><?= e(t('In navigation')) ?></th><th scope="col"><?= e(t('Edited')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
@@ -97,8 +98,10 @@ if ($tabs !== []): ?>
 	<td class="vypis-stav"><span class="stitek stitek-<?= $s['zobrazit'] ? 'vydano' : 'koncept' ?>"<?= !empty($s['show_on_publish']) ? ' title="' . e(t('Hidden until it has content: it goes on the site, and into the navigation, when you publish it in the builder or add text.')) . '"' : '' ?>><?= e(t($s['zobrazit'] ? 'zveřejněná' : (!empty($s['show_on_publish']) ? 'hidden until published' : 'skrytá'))) ?></span></td>
 	<td class="vypis-navic"><?= e(t($s['v_menu'] ? 'Yes' : 'No')) ?></td>
 	<td class="cislo vypis-kdy"><?php // when and who edited last (3.20, C11); empty = never ?><?= $s['zmeneno'] ? e(format_date($s['zmeneno'], true)) . (isset($editors[(int) $s['zmenil']]) ? '<br><span class="smltxt">' . bdi($editors[(int) $s['zmenil']]) . '</span>' : '') : '' ?></td>
-	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯ – a row is one line
-    if ($built): // 4.0.7: on a phone the builder has no room, the texts have their form ?>
+	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯ – a row is one line; 4.6.0: before it Ask Claude ?>
+		<?= $ask('page:' . (int) $s['ids'], (string) $s['titulek']) ?>
+
+<?php if ($built): // 4.0.7: on a phone the builder has no room, the texts have their form ?>
 		<a class="jen-telefon" href="<?= e($module->url('texts', ['id' => $s['ids']])) ?>"><?= e(t('Change the texts')) ?></a>
 		<a class="jen-pocitac" href="<?= e($module->url('builder', ['id' => $s['ids']])) ?>"><?= e(t('Builder')) ?></a>
 <?php else: ?>
@@ -106,6 +109,8 @@ if ($tabs !== []): ?>
 <?php endif ?>
 		<button class="radek-vice" type="button" popovertarget="vice-stranka-<?= (int) $s['ids'] ?>" aria-label="<?= e(t('More actions for %s', $s['titulek'])) ?>">⋯</button>
 		<div class="radek-vice-menu" id="vice-stranka-<?= (int) $s['ids'] ?>" popover>
+			<?= $ask('page:' . (int) $s['ids'], (string) $s['titulek'], 'zeptat-se') ?>
+
 			<a href="<?= e($siteUrl) ?>" target="_blank" rel="noopener"><?= e(t($s['zobrazit'] ? 'View on site' : 'Preview')) ?></a>
 <?php if ($built): ?>
 			<a href="<?= e($module->url('edit', ['id' => $s['ids']])) ?>"><?= e(t('Settings')) ?></a>

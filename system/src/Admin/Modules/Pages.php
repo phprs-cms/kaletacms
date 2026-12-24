@@ -139,7 +139,7 @@ final class Pages extends Module
         }
 
         return $this->view('list', 'Pages', [
-            'pages' => $trash || $search !== '' ? $pages : self::sortAsTree($pages),
+            'pages' => $trash || $search !== '' ? $pages : self::sortAsTree($pages), 'modules' => $this->kernel->modules(),
             'trash' => $trash, 'status' => $status, 'counts' => $counts, 'editors' => $names, 'search' => $search, 'siteLanguages' => $siteLanguages, 'language' => $language,
             'drafts' => $trash ? [] : \Kaleta\Core\DraftAttribution::forPages($this->db, $pages), // 3.24 (N-U6): who made each draft and when
             'comments' => $trash ? [] : \Kaleta\Core\DraftComments::unresolvedCounts($this->db), // unresolved comments from shared previews (2.15)

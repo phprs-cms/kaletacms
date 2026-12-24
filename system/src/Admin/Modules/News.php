@@ -99,7 +99,7 @@ final class News extends Module
         );
 
         return $this->view('list', 'News', [
-            'news' => $news,
+            'news' => $news, 'modules' => $this->kernel->modules(),
             'total' => $total,
             'pageNumber' => $pageNumber,
             'pageCount' => max(1, (int) ceil($total / self::PER_PAGE)),
