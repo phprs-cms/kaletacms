@@ -11,7 +11,7 @@ earlier 4.x. No database change (still 149); the MCP tools are the same.
 
 **Ask Claude**
 - "Ask Claude" at every page, news item and collection item opens a new request that already says what it is about – beside the row's
-  action (its icon alone where there is less room, and on a phone) or in its ⋯ menu.
+  action (in Pages, on a phone and where there is less room its icon alone) or in its ⋯ menu.
 - The quick search (Ctrl K, ⌘K) ends with "Ask Claude: …" and what you typed; it opens a new request with that text. Nothing is saved until
   you save it, and Enter chooses it only when nothing was found.
 - A request needs no title; its first sentence is used.
@@ -31,7 +31,7 @@ earlier 4.x. No database change (still 149); the MCP tools are the same.
 **Forms**
 - The button for choosing a file looks like the other buttons.
 
-## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (date to be set)
+## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (24 December 2026)
 
 The administration opens with the request to Claude and with what waits for you. Installs in one step from any earlier 4.x. No database
 change (still 149); the MCP tools are the same.
