@@ -185,6 +185,9 @@ final class Kernel
         return true;
     }
 
+    /** @var list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string}>|null what the dashboard read, for the menu beside it */
+    private ?array $waitingRequests = null;
+
     public function __construct(public readonly App $app)
     {
     }
@@ -514,6 +517,7 @@ final class Kernel
             'active' => $app->request->get('module'),
             'user' => $app->auth()->user(),
             'flashes' => $app->session->takeFlashes(),
+            'waitingRequests' => $this->waitingRequests,
         ]), $status);
     }
 
@@ -531,8 +535,8 @@ final class Kernel
         $modules = $this->modules();
         $admin = $this->app->auth()->isAdmin();
         $stats = Extensions::isEnabled($this->app->settings(), 'statistika') && isset($modules['stats']);
-        // visits of 14 days (own measurement without cookies)
-        $visits = $stats ? array_map(intval(...), $db->pairs('SELECT den, navstevy FROM {stat_dny} WHERE den > ?', [\Kaleta\Core\Clock::day('-14 days')])) : [];
+        // visits of 14 whole days and today (own measurement without cookies)
+        $visits = $stats ? array_map(intval(...), $db->pairs('SELECT den, navstevy FROM {stat_dny} WHERE den > ?', [\Kaleta\Core\Clock::day('-15 days')])) : [];
         $badge = function (string $ident) use ($modules): int { // the number the menu shows there; as in the menu, an error is no number
             try {
                 return isset($modules[$ident]) ? $modules[$ident]::badge($this->app) : 0;
@@ -548,7 +552,8 @@ final class Kernel
             'pending' => \Kaleta\Core\PendingReview::all($this->app, $modules),
             // only addresses that still end in 404 and nobody ignored (Core\NotFound cleans the rest up)
             'not_found' => isset($modules['redirects']) ? count(\Kaleta\Core\NotFound::pending($this->app)) : 0,
-            'requests' => isset($modules['requests']) ? self::waitingRequests($db, $userId) : null,
+            // 4.5.0: read once for the menu too (page()); where the menu has no section (the public demo), neither has the list
+            'requests' => $this->waitingRequests = MenuRequests::shown($modules) ? self::waitingRequests($db, $userId) : [],
             'news_awaiting' => isset($modules['news']) ? Modules\News::countAwaitingPublication($this->app) : 0,
             // 4.0.6: the booking requests the Bookings screen lists as waiting; the pre-orders of today; reports nobody has confirmed
             'bookings' => $badge('bookings'),
@@ -654,10 +659,7 @@ final class Kernel
     private static function waitingRequests(\Kaleta\Core\Db $db, int $userId): ?array
     {
         try {
-            $requests = \Kaleta\Core\Requests::waiting($db, $userId);
-            $words = RequestState::of($db, $requests);
-
-            return array_map(fn (array $r): array => $r + ['words' => $words[$r['id']]['words']], $requests);
+            return array_map(fn (array $r): array => $r + ['words' => RequestState::waiting($r['state'])], \Kaleta\Core\Requests::waiting($db, $userId));
         } catch (\Throwable $e) {
             \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
 

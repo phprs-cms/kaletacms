@@ -17,9 +17,6 @@ final class MenuRequests
 {
     public const int LIMIT = 5;
 
-    /** How many waiting requests are read – and so the most the count says (the menu writes 99+). */
-    private const int READ = 100;
-
     /** @param array<string, class-string<Module>> $modules the modules the person may open (without the Claude feature there are no requests) */
     public static function shown(array $modules): bool
     {
@@ -29,15 +26,16 @@ final class MenuRequests
     /**
      * What waits is decided by Requests::waiting() alone, as on the dashboard – the menu and the dashboard name the same ones.
      *
+     * @param list<array<string, mixed>>|null $waiting what the dashboard has already read; null = read it here
      * @return array{items: list<array{id: int, title: string, words: string, waiting: bool}>, waiting: int}
      */
-    public static function read(Db $db, int $userId): array
+    public static function read(Db $db, int $userId, ?array $waiting = null): array
     {
-        $waiting = Requests::waiting($db, $userId, self::READ);
+        $waiting ??= Requests::waiting($db, $userId);
         $missing = self::LIMIT - count($waiting);
         $rows = 'SELECT r.id, r.title, ' . Requests::stateSql() . ' AS state FROM {requests} r';
-        $open = $missing <= 0 ? [] : $db->all("SELECT * FROM ({$rows}) q WHERE state IN ('new', 'in_progress')"
-            . ($waiting === [] ? '' : ' AND id NOT IN (' . implode(', ', array_column($waiting, 'id')) . ')') . ' ORDER BY id DESC LIMIT ' . $missing);
+        $open = $missing <= 0 ? [] : $db->all($rows . " WHERE r.status IN ('new', 'in_progress')"
+            . ($waiting === [] ? '' : ' AND r.id NOT IN (' . implode(', ', array_column($waiting, 'id')) . ')') . ' ORDER BY r.id DESC LIMIT ' . $missing);
 
         return self::pick($waiting, $waiting !== [] || $open !== [] ? $open : $db->all($rows . ' ORDER BY r.id DESC LIMIT ' . self::LIMIT));
     }
@@ -50,8 +48,7 @@ final class MenuRequests
     public static function pick(array $waiting, array $others): array
     {
         $item = static fn (array $r, bool $waits): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'],
-            // an open request waits for a person only because Claude wrote last
-            'words' => RequestState::short((string) $r['state'], $waits && in_array($r['state'], ['new', 'in_progress'], true)), 'waiting' => $waits];
+            'words' => $waits ? RequestState::waiting((string) $r['state']) : RequestState::short((string) $r['state']), 'waiting' => $waits];
         $items = [...array_map(fn (array $r): array => $item($r, true), $waiting), ...array_map(fn (array $r): array => $item($r, false), $others)];
 
         return ['items' => array_slice($items, 0, self::LIMIT), 'waiting' => count($waiting)];

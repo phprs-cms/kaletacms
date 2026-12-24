@@ -25,8 +25,19 @@ S7620_REVIEW=$(s7620_request "ceník <b>" "done" "$S7620_SHOP" finished); S7620_
 s7620_get
 s7620_request_row() { php -r '$h = strstr((string) file_get_contents($argv[1]), "<main"); foreach (explode("<li ", $h) as $r) { if (str_contains($r, "module=requests&amp;action=detail&amp;id=$argv[2]\"")) { preg_match("#<a [^>]*>(.*?)</a>#s", $r, $t); preg_match("#data-request-state=\"([a-z_]+)\">([^<]*)<#", $r, $s); echo strip_tags($t[1]), "|", $s[1] ?? "", "|", $s[2] ?? ""; } }' -- "$WORK/response" "$1"; }
 expect "4.5.0 list: a request ready for review and a question from Claude are rows with their name and state; one that waits for Claude is not" \
-  "$(s7620_request_row "$S7620_REVIEW")|$(s7620_request_row "$S7620_ASKS")|$(s7620_request_row "$S7620_NEW")" "S7620 ceník &lt;b&gt;|review|Připraveno ke kontrole|S7620 otázka|in_progress|Claude vám píše|"
+  "$(s7620_request_row "$S7620_REVIEW")|$(s7620_request_row "$S7620_ASKS")|$(s7620_request_row "$S7620_NEW")" "S7620 ceník &lt;b&gt;|review|Připraveno ke kontrole|S7620 otázka|in_progress|Claude vám napsal|"
 expect "4.5.0 list: … and no row counts them once more" "$(s7620_rows | tr ' ' '\n' | grep -c '^request$')|$(s7620_rows | grep -c requests_done || true)" "2|0"
+# the session in which Claude asked is undone: the note about it answers nobody, so the question still waits; the same for a message
+# Claude adds after a person confirmed the request
+app_db_php 'Kaleta\Core\Requests::sessionUndone($app, ['"$S7620_ASKS"' => null], 987654, "Admin", false);' > /dev/null
+S7620_AFTER=$(s7620_request "dodatek" "done" "$S7620_ADMIN" finished); sq "INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) VALUES ($S7620_AFTER, 'reviewed', 'x', '', '$(site_time)')" > /dev/null
+s7620_get; expect "4.5.0 list: a confirmed request does not wait" "$(s7620_request_row "$S7620_AFTER")" ""
+sq "INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) VALUES ($S7620_AFTER, 'claude', 'Claude', 'ještě jedna věc', '$(site_time)')" > /dev/null
+s7620_get; expect "4.5.0 list: a question stays after its session was undone, and a message after the confirmation waits too – the menu counts them" \
+  "$(s7620_request_row "$S7620_ASKS")|$(s7620_request_row "$S7620_AFTER")|$(grep -c 'čeká na vás: 3<' "$WORK/response")" "S7620 otázka|in_progress|Claude vám napsal|S7620 dodatek|done|Claude vám napsal|1"
+admin_page "module=requests" > /dev/null; expect "4.5.0 list: the list of requests says the same words" "$(grep -c 'data-request-state="[a-z_]*">Claude vám napsal<' "$WORK/response")" "2"
+sq "UPDATE ka_requests SET done_at = '$(site_time '-20 days')' WHERE id = $S7620_AFTER" > /dev/null; s7620_get; expect "4.5.0 list: … for two weeks" "$(s7620_request_row "$S7620_AFTER")" ""
+sq "DELETE FROM ka_requests WHERE id = $S7620_AFTER" > /dev/null
 s7620_get "$WORK/jar-s7620-shop"; expect "4.5.0 list: a person without the Requests section sees none and has no Ask Claude box; the quick buttons lead" \
   "$(s7620_rows | grep -c request || true)|$(grep -c 'ask-claude-nadpis' "$WORK/response" || true)|$(grep -oE 'class="(ask-claude|navigace-radek prehled-rychle|pozornost|pozornost-klid)"' "$WORK/response" | head -1)" '0|0|class="navigace-radek prehled-rychle"'
 expect "4.5.0: one heading of the page, drawn by the frame, and one copy of the quick buttons" "$(grep -c '<h1' "$WORK/response")|$(grep -c 'module=business#opening-hours"\|prehled-rychle' "$WORK/response")" "1|1"
@@ -39,6 +50,10 @@ expect "4.5.0 list: each enquiry is counted once – mine are said in the rows t
   "$(s7620_rows | tr ' ' '\n' | grep -E '^(enquiries|unanswered|assigned_other)=' | tr '\n' ' ')|$(grep -c 'přiděleno vám: 1' "$WORK/response")|$(grep -A3 'data-kind="enquiries"' "$WORK/response" | grep -c 'nejstarší')|$(grep -o 'module=enquiries"[^>]*>.*menu-pocet" aria-hidden="true">[0-9]*' "$WORK/response" | grep -o '[0-9]*$')" "enquiries=3 unanswered=2 assigned_other=1 |2|1|3"
 expect "4.5.0 links: at most three enquiries and three edited things, one line each" "$(php -r 'preg_match_all("#<section aria-labelledby=\"prehled-(poptavky|upravene)-nadpis\">(.*?)</section>#s", (string) file_get_contents($argv[1]), $m); echo implode(" ", array_map(fn ($s) => substr_count($s, "<li>"), $m[2]));' -- "$WORK/response")" "3 3"
 
+# a moved twin (an application holds the same enquiry) is in no list, so it is in no count of mine either
+S7620_TWIN=$(sq "SELECT idp FROM ka_poptavky WHERE formular = 'S7620' AND email = 'f@example.cz'"); sq "INSERT INTO ka_applications (source_enquiry_id, received_at, name, status, data, status_at, last_activity_at) SELECT idp, datum, 'S7620', 'new', '[]', datum, datum FROM ka_poptavky WHERE idp = $S7620_TWIN" > /dev/null
+s7620_get; expect "4.5.0 list: an enquiry that moved to Applications does not count as mine" "$(s7620_rows | grep -c assigned_other || true)" "0"; sq "DELETE FROM ka_applications WHERE name = 'S7620' AND source_enquiry_id = $S7620_TWIN" > /dev/null
+
 # drafts of a news author: told apart in the row of the drafts; the author has a row for their own
 sq "INSERT INTO ka_novinky (titulek, seo_link, uvod, text, tema, autor, datum, visible, zmeneno) SELECT CONCAT('S7620 koncept ', n), CONCAT('s7620-', n), '', '', (SELECT MIN(idt) FROM ka_kategorie), IF(n = 1, $S7620_ADMIN, $S7620_AUTHOR), '$(site_time)', 0, '$(site_time)' FROM (SELECT 1 AS n UNION SELECT 2 UNION SELECT 3) x" > /dev/null
 s7620_get; expect "4.5.0 list: drafts of news authors are part of the drafts to publish, not one more row" "$(s7620_rows | tr ' ' '\n' | grep news)|$(grep -c 'od autorů, čeká na vydání: 2' "$WORK/response")" "news_drafts=3|1"
@@ -50,13 +65,17 @@ s7620_get; S7620_ALL=$(s7620_rows | wc -w | tr -d ' ')
 expect "4.5.0 list: eight rows are open, the rest is behind Show more, with their number" "$(s7620_rows open | wc -w | tr -d ' ')|$(grep -o '<summary>Zobrazit další: [0-9]*' "$WORK/response" | grep -o '[0-9]*$')" "8|$((S7620_ALL - 8))"
 expect "4.5.0 list: five requests stand before the enquiries, the other two at the very end" "$(s7620_rows | sed 's/=[0-9]*//g' | grep -o 'request request request request request enquiries')|$(s7620_rows | grep -c 'my_work.* request request$\|[a-z_0-9=]* request request$')|$(s7620_rows | tr ' ' '\n' | grep -c '^request$')" "request request request request request enquiries|1|7"
 
+# more than twenty: one row leads to the others, with the number the menu has less those named
+sq "INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, status, done_at) SELECT '$(site_time)', '$(site_time '-1 day')', $S7620_ADMIN, 'S7620 mnoho', 'x', 'done', '$(site_time)' FROM ka_nastaveni LIMIT 20; INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) SELECT id, 'finished', 'x', '', '$(site_time)' FROM ka_requests WHERE title = 'S7620 mnoho'" > /dev/null
+s7620_get; expect "4.5.0 list: twenty requests by name, then one row to the rest; together as many as the menu says" "$(s7620_rows | tr ' ' '\n' | grep -c '^request$')|$(s7620_rows | grep -o 'requests_more=.*')|$(grep -c 'čeká na vás: 27<' "$WORK/response")" "20|requests_more=7|1"
+
 # visits: seven days against the seven before
 s7620_visits() { s7620_get; grep -o '<p class="prehled-navstevy">[^<]*' "$WORK/response" | sed 's/.*>//;s/ $//' || true; }
-sq "INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES ('$(site_date '-30 days')', 5, 5), ('$(site_date '-9 days')', 30, 30), ('$(site_date '-7 days')', 10, 10), ('$(site_date '-6 days')', 40, 40), ('$(site_date today)', 38, 38)" > /dev/null
+sq "INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES ('$(site_date '-30 days')', 5, 5), ('$(site_date '-14 days')', 30, 30), ('$(site_date '-8 days')', 10, 10), ('$(site_date '-7 days')', 40, 40), ('$(site_date '-1 day')', 38, 38), ('$(site_date today)', 3, 3)" > /dev/null
 expect "4.5.0 visits: one line with the difference from the week before, no chart" "$(s7620_visits)|$(grep -c '<svg viewBox="0 0 280 70"' "$WORK/response" || true)|$(grep -c 'prehled-navstevy.*module=stats"' "$WORK/response")" "Návštěvy za posledních 7 dní: 78, o 38 více než v předchozích 7 dnech|0|1"
 sq "INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('stats_confirmed_since', '$(site_date '-3 days')')" > /dev/null
 expect "4.5.0 visits: nothing is compared across the start of browser-confirmed counting" "$(s7620_visits)" "Návštěvy za posledních 7 dní: 78"
-sq "DELETE FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'; DELETE FROM ka_stat_dny WHERE den < '$(site_date '-6 days')'" > /dev/null; expect "4.5.0 visits: … nor with an empty week before" "$(s7620_visits)" "Návštěvy za posledních 7 dní: 78"
+sq "DELETE FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'; DELETE FROM ka_stat_dny WHERE den < '$(site_date '-7 days')'" > /dev/null; expect "4.5.0 visits: … nor with an empty week before" "$(s7620_visits)" "Návštěvy za posledních 7 dní: 78"
 features novinky,poptavky,presmerovani,claude; expect "4.5.0 visits: no line with Statistics off" "$(s7620_visits)" ""
 
 # confirmed and dealt with: the rows go

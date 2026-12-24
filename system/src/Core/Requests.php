@@ -41,6 +41,9 @@ final class Requests
     /** Senders of messages that decide the state too: the session was undone, a person sent the request again. (A "session" only tells that a session was undone.) */
     private const array TURNS = ['undo', 'again'];
 
+    /** So many waiting requests are read at most (4.5.0) – the menu writes 99+, the Dashboard leads to their list. */
+    public const int WAITING_LIMIT = 100;
+
     /** From a status => the statuses it may move to. A done or declined request is reopened into "in progress". */
     public const array TRANSITIONS = ['new' => ['in_progress', 'done', 'declined'], 'in_progress' => ['done', 'declined'], 'done' => ['in_progress'], 'declined' => ['in_progress']];
 
@@ -176,17 +179,21 @@ final class Requests
     /**
      * 4.5.0: the requests that wait for a person, the last change first – ready for review, or open with a message from
      * Claude as the last one (everybody's: the section is one inbox), and the person's own that Claude declined with a
-     * message or whose changes were taken back, for PendingReview::REQUEST_DAYS days as in My work.
+     * message, wrote to after it was done, or whose changes were taken back, for PendingReview::REQUEST_DAYS days as in My work.
+     * The note about an undone session ('session') answers nobody, so it never ends the waiting.
      *
      * @return list<array{id: int, title: string, status: string, state: string, updated_at: string}>
      */
-    public static function waiting(Db $db, int $userId, int $limit = 50): array
+    public static function waiting(Db $db, int $userId): array
     {
-        $last = '(SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id%s ORDER BY m.id DESC LIMIT 1)';
-        $rows = $db->all("SELECT * FROM (SELECT r.id, r.title, r.status, r.updated_at, r.author_id, r.done_at, " . self::stateSql() . ' AS state FROM {requests} r) r'
-            . " WHERE state = 'review' OR (status IN ('new', 'in_progress') AND " . sprintf($last, '') . " = 'claude')"
-            . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR (status = 'declined' AND " . sprintf($last, " AND m.sender NOT IN ('finished', 'session')") . " = 'claude')))"
-            . ' ORDER BY updated_at DESC, id DESC LIMIT ' . max(1, min(500, $limit)), [$userId, Clock::at('-' . PendingReview::REQUEST_DAYS . ' days')]);
+        $last = "(SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id AND m.sender NOT IN (%s) ORDER BY m.id DESC LIMIT 1) = 'claude'";
+        $since = Clock::at('-' . PendingReview::REQUEST_DAYS . ' days');
+        // it runs on every screen: the state is worked out only for requests that can wait, not for every one ever written
+        $rows = $db->all('SELECT * FROM (SELECT r.id, r.title, r.status, r.updated_at, r.author_id, r.done_at, ' . self::stateSql() . ' AS state FROM {requests} r'
+            . " WHERE r.status IN ('new', 'in_progress') OR r.done_at >= ? OR (r.status = 'done' AND r.id IN (SELECT f.request_id FROM {request_messages} f WHERE f.sender = 'finished'))) r"
+            . " WHERE state = 'review' OR (status IN ('new', 'in_progress') AND " . sprintf($last, "'session'") . ')'
+            . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR " . sprintf($last, "'finished', 'session'") . '))'
+            . ' ORDER BY updated_at DESC, id DESC LIMIT ' . self::WAITING_LIMIT, [$since, $userId, $since]);
 
         return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']], $rows);
     }

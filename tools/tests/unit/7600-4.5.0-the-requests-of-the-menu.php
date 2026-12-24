@@ -15,4 +15,10 @@ check('4.5.0 menu: the state in words says who is on the move, never that Claude
     fn (array $i): array => [$i['words'], $i['waiting']], [...$t7600::pick($t7600Waiting, [])['items'], ...$t7600::pick([], [...$t7600Open, $t7600Row(1, 'done')])['items']]),
     [[t('Ready for review'), true], [t('Claude wrote to you'), true], [t('Claude wrote to you'), true], [t('Changes taken back'), true], [t('Waiting for Claude'), false],
         [t('Waiting for Claude'), false], [t('Done'), false]]);
+check('4.5.0 menu: a request that is done and waits again – Claude wrote after it was confirmed', $t7600::pick([$t7600Row(3, 'done')], [])['items'][0]['words'], t('Claude wrote to you'));
 check('4.5.0 menu: no section without the right to the requests', [$t7600::shown(['pages' => Kaleta\Admin\Modules\Pages::class]), $t7600::shown(['requests' => Kaleta\Admin\Modules\Requests::class])], [false, true]);
+Kaleta\Core\Demo::configure(['user' => 'demo', 'password' => 'demo']);
+$t7600Demo = $t7600::shown(['requests' => Kaleta\Admin\Modules\Requests::class]);
+Kaleta\Core\Demo::configure(null);
+check('[source-pin] 4.5.0: the public demo has neither the section nor the requests in the list of the dashboard – one rule for both', [$t7600Demo,
+    str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Kernel.php'), 'MenuRequests::shown($modules) ? self::waitingRequests($db, $userId) : []')], [false, true]);

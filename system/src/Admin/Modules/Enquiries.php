@@ -76,10 +76,10 @@ final class Enquiries extends Module
         return $this->db->one('SELECT ' . $columns . ' FROM {poptavky} WHERE idp = ? AND ' . $this->visibleHere(), [$idp]);
     }
 
-    /** 3.24: open enquiries (new or read) handled by the user, spam left out. */
-    public static function countAssigned(\Kaleta\Core\Db $db, int $userId): int
+    /** 3.24: open enquiries (new or read) handled by the user, spam left out – and never a moved twin, which no list shows (4.5.0). */
+    public static function countAssigned(\Kaleta\Core\Db $db, int $userId, ?\Kaleta\Core\Settings $settings = null): int
     {
-        return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM, [$userId]) : 0;
+        return $userId > 0 ? (int) $db->value('SELECT COUNT(*) FROM {poptavky} WHERE prirazeno = ? AND stav < 2 AND ' . EnquiryVisibility::NOT_SPAM . EnquiryVisibility::stillMoving($db, $settings), [$userId]) : 0;
     }
 
     /**
@@ -90,7 +90,7 @@ final class Enquiries extends Module
      */
     public static function assignedParts(\Kaleta\Core\Db $db, \Kaleta\Core\Settings $settings, int $userId): array
     {
-        $total = self::countAssigned($db, $userId);
+        $total = self::countAssigned($db, $userId, $settings);
         [$new, $unanswered] = $total === 0 ? [0, 0]
             : array_map(fn (string $which): int => self::waiting($db, $settings, 'prirazeno = ' . $userId . ' AND ' . $which)['count'], ['stav = 0', self::unansweredCondition()]);
 

@@ -240,26 +240,26 @@ final class Stats
     }
 
     /**
-     * 4.5.0: the visits of the last seven days (today is one of them) and how they differ from the seven before – "412 visits in the
-     * last 7 days, 38 more than the 7 days before"; '' without any. Nothing is compared when the older week has no visits or
+     * 4.5.0: the visits of the last seven whole days and how they differ from the seven before – "412 visits in the last 7 days,
+     * 38 more than the 7 days before"; '' without any. Today is left out: a day that has just begun would read as a fall. Nothing is compared when the older week has no visits or
      * was not counted whole, or when browser-confirmed counting started inside the two weeks (spansSwitch).
      *
-     * @param array<string, int> $days day ('Y-m-d') => visits, the last 14 days
+     * @param array<string, int> $days day ('Y-m-d') => visits, the 14 days before $today (today may be there too)
      * @param string|null $first the first day the site counted visits
      * @param string|null $confirmedSince confirmedSince()
      */
     public static function lastWeek(array $days, string $today, ?string $first, ?string $confirmedSince): string
     {
-        if ($days === []) {
+        $day = fn (int $back): string => date('Y-m-d', strtotime($today . ' -' . $back . ' days'));
+        $week = $day(7);
+        $from = $day(14);
+        $last = array_sum(array_filter($days, fn (string $d): bool => $d >= $week && $d < $today, ARRAY_FILTER_USE_KEY));
+        $before = array_sum(array_filter($days, fn (string $d): bool => $d >= $from && $d < $week, ARRAY_FILTER_USE_KEY));
+        if ($last + $before === 0) {
             return '';
         }
-        $day = fn (int $back): string => date('Y-m-d', strtotime($today . ' -' . $back . ' days'));
-        $week = $day(6);
-        $from = $day(13);
-        $last = array_sum(array_filter($days, fn (string $d): bool => $d >= $week, ARRAY_FILTER_USE_KEY));
-        $before = array_sum(array_filter($days, fn (string $d): bool => $d >= $from && $d < $week, ARRAY_FILTER_USE_KEY));
         $text = $last === 1 ? t('1 visit in the last 7 days') : t('%s visits in the last 7 days', format_count($last));
-        if ($before === 0 || $first === null || $first > $from || self::spansSwitch($confirmedSince, $from, $today)) {
+        if ($before === 0 || $first === null || $first > $from || self::spansSwitch($confirmedSince, $from, $day(1))) {
             return $text;
         }
 

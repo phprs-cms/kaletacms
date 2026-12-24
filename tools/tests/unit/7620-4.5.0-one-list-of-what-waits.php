@@ -29,13 +29,21 @@ check('4.5.0: news of authors is part of the drafts to publish – said there, a
 check('4.5.0: "Everything is all right" only when no count waits either', array_map(fn (array $f): int => count(Attention::of($f, $a450Now)['calm']), [['requests' => []], ['assigned' => ['new' => 0, 'unanswered' => 0, 'other' => 0]], ['bookings' => 1], ['my_work' => 1], ['news_drafts' => 1], ['requests' => [$a450Request(1)]]]),
     [1, 1, 0, 0, 0, 0]);
 
-// the line about visits: seven days with today, against the seven before
-$a450Days = fn (int $last, int $before): array => ['2026-12-23' => $last, '2026-12-17' => 1, '2026-12-16' => $before, '2026-12-10' => 1];
+$a450Many = fn (int $n): array => $a450Rows(['requests' => array_map($a450Request, range(1, $n))]);
+check('4.5.0: twenty requests have a row of their own, the others are one row that leads to the list – without a number when more may wait than were read', [
+    count($a450Many(20)), count($a450Many(25)), $a450Many(25)[20]['kind'], $a450Many(25)[20]['count'], $a450Many(25)[20]['url'], count($a450Many(Kaleta\Core\Requests::WAITING_LIMIT)), isset($a450Many(Kaleta\Core\Requests::WAITING_LIMIT)[20]['count'])],
+    [20, 21, 'requests_more', 5, 'admin.php?module=requests', 21, false]);
+
+// the line about visits: seven whole days against the seven before; today has only begun
+$a450Days = fn (int $last, int $before): array => ['2026-12-23' => 5, '2026-12-22' => $last, '2026-12-16' => 1, '2026-12-15' => $before, '2026-12-09' => 1];
 $a450Visits = fn (array $days, ?string $first = '2026-01-01', ?string $confirmed = null): string => Kaleta\Front\Stats::lastWeek($days, '2026-12-23', $first, $confirmed);
 $a450Week = t('%s visits in the last 7 days', '412');
 check('4.5.0: the visits of a week and how they differ from the week before', [$a450Visits($a450Days(411, 373)), $a450Visits($a450Days(411, 431)), $a450Visits($a450Days(411, 411))],
     [$a450Week . ', ' . t('%s more than the 7 days before', '38'), $a450Week . ', ' . t('%s fewer than the 7 days before', '20'), $a450Week . ', ' . t('as many as the 7 days before')]);
 check('4.5.0: nothing is compared when the older week is empty or was not counted whole, or when browser-confirmed counting started inside the 14 days', [
-    $a450Visits(['2026-12-23' => 412]), $a450Visits($a450Days(411, 373), '2026-12-11'), $a450Visits($a450Days(411, 373), '2026-12-10') !== $a450Week,
-    $a450Visits($a450Days(411, 373), '2026-01-01', '2026-12-20'), $a450Visits($a450Days(411, 373), '2026-01-01', '2026-12-10') !== $a450Week, $a450Visits([]), $a450Visits(['2026-12-23' => 1])],
+    $a450Visits(['2026-12-22' => 412]), $a450Visits($a450Days(411, 373), '2026-12-10'), $a450Visits($a450Days(411, 373), '2026-12-09') !== $a450Week,
+    $a450Visits($a450Days(411, 373), '2026-01-01', '2026-12-20'), $a450Visits($a450Days(411, 373), '2026-01-01', '2026-12-09') !== $a450Week, $a450Visits([]), $a450Visits(['2026-12-22' => 1])],
     [$a450Week, $a450Week, true, $a450Week, true, '', t('1 visit in the last 7 days')]);
+$a450Steady = array_fill_keys(array_map(fn (int $i): string => date('Y-m-d', strtotime('2026-12-23 -' . $i . ' days')), range(1, 14)), 100);
+check('4.5.0: a day that has only begun never reads as a fall, nor is it a week of its own', [$a450Visits(['2026-12-23' => 5] + $a450Steady), $a450Visits(['2026-12-23' => 5])],
+    [t('%s visits in the last 7 days', '700') . ', ' . t('as many as the 7 days before'), '']);

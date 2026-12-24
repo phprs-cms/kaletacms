@@ -27,6 +27,9 @@ final class Attention
     /** So many requests stand before the enquiries and drafts; the rest come after everything else. */
     public const int REQUESTS_FIRST = 5;
 
+    /** So many requests have a row with their name; the others are one row that leads to the list of requests. */
+    public const int REQUESTS_NAMED = 20;
+
     /**
      * Facts (each one missing or null = not known, or not for this person):
      *  - restore_failed (bool): an earlier update left files of two versions behind (Updater::restoreFailed);
@@ -118,7 +121,11 @@ final class Attention
         $count('preorders', t('Pre-orders for today'), 'admin.php?module=preorders');
         $count('whistleblowing', t('New whistleblowing reports'), 'admin.php?module=whistleblowing');
         $count('my_work', t('Also in My work'), 'admin.php?module=my_work');
-        array_push($rows, ...array_slice($requests, self::REQUESTS_FIRST));
+        array_push($rows, ...array_slice($requests, self::REQUESTS_FIRST, self::REQUESTS_NAMED - self::REQUESTS_FIRST));
+        if (count($requests) > self::REQUESTS_NAMED) { // without a number when there may be more of them than were read
+            $rows[] = ['state' => 'neutral', 'kind' => 'requests_more', 'url' => 'admin.php?module=requests', 'text' => t('More requests waiting for you')]
+                + (count($requests) < Requests::WAITING_LIMIT ? ['count' => count($requests) - self::REQUESTS_NAMED] : []);
+        }
         if ($rows !== [] || !empty($facts['security_update'])) {
             return ['rows' => $rows, 'calm' => [], 'recommendations' => 0];
         }

@@ -39,7 +39,7 @@ final class MyWork extends Module
             return $count;
         }
 
-        return $count + Enquiries::countAssigned($app->db(), $app->auth()->id());
+        return $count + Enquiries::countAssigned($app->db(), $app->auth()->id(), $app->settings());
     }
 
     protected function actionList(): Response

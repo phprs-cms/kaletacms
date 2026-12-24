@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin;
 
+use Kaleta\Core\Clock;
 use Kaleta\Core\Db;
+use Kaleta\Core\PendingReview;
 use Kaleta\Core\Requests;
 
 /**
@@ -24,6 +26,12 @@ final class RequestState
         };
     }
 
+    /** A request of Requests::waiting() – one that is open or done waits for a person only because Claude wrote last. */
+    public static function waiting(string $state): string
+    {
+        return self::short($state, in_array($state, ['new', 'in_progress', 'done'], true));
+    }
+
     /**
      * @param list<array<string, mixed>> $requests from Requests::all() or get()
      * @return array<int, array{words: string, reason: string}> request id => its words, and why it was declined
@@ -31,9 +39,11 @@ final class RequestState
     public static function of(Db $db, array $requests): array
     {
         $out = $talk = [];
+        $since = Clock::at('-' . PendingReview::REQUEST_DAYS . ' days');
         foreach ($requests as $r) {
             $out[(int) $r['id']] = ['words' => self::short((string) $r['state']), 'reason' => ''];
-            if (in_array($r['state'], ['new', 'in_progress', 'declined'], true)) {
+            // 4.5.0: a done one too while it may wait again (Requests::waiting) – Claude can write after it was confirmed
+            if (in_array($r['state'], ['new', 'in_progress', 'declined'], true) || ($r['state'] === 'done' && (string) ($r['done_at'] ?? '') >= $since)) {
                 $talk[(int) $r['id']] = ['state' => (string) $r['state'], 'last' => '', 'claude' => [], 'reopened' => '', 'reason' => '', 'by' => ''];
             }
         }
@@ -44,6 +54,9 @@ final class RequestState
             $id = (int) $m['request_id'];
             if (in_array($m['sender'], [...Requests::MARKS, 'undo', 'again'], true)) { // what follows an end or a return is a new turn
                 $talk[$id] = ['last' => '', 'claude' => [], 'reopened' => (string) $m['created_at'], 'by' => (string) $m['sender']] + $talk[$id];
+                continue;
+            }
+            if ($m['sender'] === 'session') { // the note about an undone session is nobody's word
                 continue;
             }
             $talk[$id]['last'] = (string) $m['sender'];
@@ -58,8 +71,8 @@ final class RequestState
                 $out[$id]['reason'] = $one['by'] === 'finished' ? $one['reason'] : ''; // a person who declined it gave none
             } elseif ($one['last'] === 'claude') {
                 $out[$id]['words'] = self::short($one['state'], true);
-            } elseif ($one['state'] === 'new') {
-                continue; // nobody took it up yet
+            } elseif (in_array($one['state'], ['new', 'done'], true)) {
+                continue; // nobody took it up yet, or it is over
             } elseif ($one['claude'] !== []) {
                 $out[$id]['words'] = t('Claude started on %s', format_date($one['claude'][0], true));
             } else {
