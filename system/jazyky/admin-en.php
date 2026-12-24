@@ -190,7 +190,6 @@ return [
     'prolnutí' => 'fade',
     'přiblížení' => 'zoom in',
     'naplánovaná' => 'scheduled',
-    'Druh' => 'Type',
     'dobrovolné' => 'optional',
     'Role' => 'Roles',
     'Uživatelů' => 'Users',

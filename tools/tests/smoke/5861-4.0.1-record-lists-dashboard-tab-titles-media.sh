@@ -18,9 +18,11 @@ u5861_id() { sq "SELECT ids FROM ka_stranky WHERE seo_link = '$1'"; }
 U5861_TEXT=$(u5861_id text-5861); U5861_BUILD=$(u5861_id build-5861); U5861_DRAFT=$(u5861_id draft-5861)
 U5861_IDK=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'houses-5861'"); U5861_IDP=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE seo_link = 'item-5861'")
 
+# 4.5.0: the last three – first the items, then (the items left aside) the pages
 u5861_get ''
 expect "4.0.1 dashboard: Recently edited lists a live and a hidden collection item with the collection as its type, never one in the trash" \
-  "$(grep -c "module=collections&amp;action=item&amp;id=$U5861_IDK&amp;item=$U5861_IDP\">Item 5861</a>" "$WORK/response")|$(grep -c '>Hidden item 5861</a> <span class="stitek stitek-koncept">' "$WORK/response")|$(grep -c '<td>Houses 5861</td>' "$WORK/response")|$(grep -c 'Trashed item 5861' "$WORK/response")" "1|1|2|0"
+  "$(grep -c "module=collections&amp;action=item&amp;id=$U5861_IDK&amp;item=$U5861_IDP\"><bdi>Item 5861</bdi></a>" "$WORK/response")|$(grep -A1 '<bdi>Hidden item 5861</bdi></a>' "$WORK/response" | grep -c 'Houses 5861 · skrytá')|$(grep -c '<span class="smltxt">Houses 5861 · ' "$WORK/response")|$(grep -c 'Trashed item 5861' "$WORK/response")" "1|1|2|0"
+sq "UPDATE ka_kolekce_polozky SET smazano = '$U5861_AT' WHERE seo_link IN ('item-5861', 'hidden-item-5861')" > /dev/null; u5861_get ''; sq "UPDATE ka_kolekce_polozky SET smazano = NULL WHERE seo_link IN ('item-5861', 'hidden-item-5861')" > /dev/null
 expect "4.0.1 dashboard: a page with a build or a draft build opens in the builder, a text page in its form" \
   "$(grep -c "module=pages&amp;action=builder&amp;id=$U5861_BUILD\">" "$WORK/response")|$(grep -c "module=pages&amp;action=builder&amp;id=$U5861_DRAFT\">" "$WORK/response")|$(grep -c "module=pages&amp;action=edit&amp;id=$U5861_TEXT\">" "$WORK/response")" "1|1|1"
 

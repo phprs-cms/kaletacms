@@ -63,7 +63,6 @@ return [
     'datum' => 'dátum',
     'číslo' => 'číslo',
     'naplánovaná' => 'naplánovaná',
-    'Druh' => 'Druh',
     'dobrovolné' => 'dobrovoľné',
     'Typ' => 'Typ',
     'hodin' => 'hodín',

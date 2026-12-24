@@ -103,16 +103,19 @@ final class MyWork
     }
 
     /**
-     * How many rows the lists have together (the dashboard tile), without the lists in $skip – the Dashboard counts the
-     * enquiries assigned to the person in its own tile "Assigned to me", so its My work tile leaves 'assigned' out.
+     * How many rows the lists have together (the dashboard), without the lists in $skip – the Dashboard says the enquiries,
+     * booking requests, requests to Claude and drafts in rows of their own and leaves them out here.
      *
      * @param array<string, string> $modules
-     * @param list<string> $skip list keys (LISTS) not counted
+     * @param list<string> $skip list keys (LISTS) not counted; 4.5.0: 'drafts' = pages and items only for their review date
      */
     public static function count(App $app, array $modules, int $userId, array $skip = []): int
     {
         $tasks = Tasks::counts($app->db(), $userId); // 3.27: of the tasks only what is due – overdue and today's
         $lists = self::lists($app, $modules, $userId, $skip); // a skipped list is not queried
+        foreach (in_array('drafts', $skip, true) ? ['pages', 'items'] : [] as $list) {
+            $lists[$list] = array_filter($lists[$list] ?? [], fn (array $r): bool => array_intersect(['overdue', 'review'], $r['reasons']) !== []);
+        }
         // 3.31: of the open deals only those whose expected close has passed
         $deals = in_array('deals', $skip, true) ? 0 : count(array_filter($lists['deals'] ?? [], fn (array $d): bool => (bool) ($d['overdue'] ?? false)));
         // 4.0.8: of the interviews only those starting by the end of tomorrow

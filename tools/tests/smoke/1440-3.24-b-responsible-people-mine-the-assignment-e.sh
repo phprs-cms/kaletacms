@@ -69,8 +69,9 @@ expect "3.24 (B): Handled by e-mails the new person once – the form and the li
 b324_note "$B324_JANA"; b324_note "$B324_ADMIN"
 expect "3.24 (B): unchanged – nothing; taking it oneself – nothing" "$(( $(b324_mails jana-b324@example.com) - B324_BEFORE ))|$(sq "SELECT COUNT(*) FROM ka_posta WHERE predmet LIKE '%Formulář B324%'")" "1|1"
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php"
-expect "3.24 (B): the dashboard tile Assigned to me counts my open enquiries (spam left out) and leads to Mine" \
-  "$(grep -o "<a class=\"dlazdice-polozka\" href=\"/admin.php?module=enquiries&amp;status=moje\"><strong>[0-9]*</strong><span>Přiděleno mně</span>" "$WORK/response" | grep -o '<strong>[0-9]*' | sed 's/<strong>//')" \
+# 4.5.0: one list – mine among the new and the unanswered ones are said in those rows, the rest has a row that leads to Mine
+expect "3.24 (B): the dashboard counts my open enquiries (spam left out), each once" \
+  "$({ grep -o '<span class="smltxt">[^<]*přiděleno vám: [0-9]*' "$WORK/response" || true; grep -o 'status=moje">Další poptávky přidělené vám: <strong>[0-9]*' "$WORK/response" || true; } | sed 's/.*[^0-9]//' | paste -sd+ - | bc)" \
   "$(sq "SELECT COUNT(*) FROM ka_poptavky WHERE prirazeno = $B324_ADMIN AND stav < 2 AND kategorie <> 'spam'")"
 # a collection item: the responsible person in the item form, its e-mail, the Mine tab of the items
 B324_IDK=$(sq "SELECT idk FROM ka_kolekce ORDER BY idk LIMIT 1"); B324_KNAME=$(sq "SELECT nazev FROM ka_kolekce WHERE idk = $B324_IDK")

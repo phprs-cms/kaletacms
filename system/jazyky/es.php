@@ -83,7 +83,6 @@ return [
     'datum' => 'fecha',
     'číslo' => 'número',
     'naplánovaná' => 'programada',
-    'Druh' => 'Tipo',
     'dobrovolné' => 'opcional',
     'Typ' => 'Tipo',
     'hodin' => 'horas',

@@ -20,6 +20,9 @@ S7600_ASKS=$(s7600_new "Dotaz" in_progress claude); S7600_READY=$(s7600_new "Ke 
 s7600_as s7600-editor "?module=requests&action=detail&id=$S7600_ASKS" > /dev/null
 expect "4.5.0 menu: those that wait for a person first with a dot, then the newest open ones, five at most; the open one is marked" "$(s7600_menu "$WORK/response")" \
   "2 | !Ke kontrole: Ready for review | !*Dotaz: Claude wrote to you | Nový 4: Waiting for Claude | Nový 3: Waiting for Claude | Nový 2: Waiting for Claude"
+s7600_as s7600-editor "" > /dev/null; expect "4.5.0: the dashboard names the same waiting requests in the same order as the menu, in the same words" \
+  "$(perl -0ne 'my ($m) = m{<main.*?</main>}s ? $& : ""; print join(",", $m =~ /module=requests&amp;action=detail&amp;id=(\d+)/g)' "$WORK/response")|$(perl -0ne 'print m{<main.*?</main>}s && $& =~ /Claude wrote to you/ && $& =~ /Ready for review/ ? 1 : 0' "$WORK/response")" "$S7600_READY,$S7600_ASKS|1"
+s7600_as s7600-editor "?module=requests&action=detail&id=$S7600_ASKS" > /dev/null
 expect "4.5.0 frame: a request has one h1 with its title, in the bar, and one current item of the menu" "$(grep -o '<h1' "$WORK/response" | wc -l | tr -d ' ')|$(perl -0ne 'print m{<header class="horni-lista">.*?<h1>Dotaz</h1>.*?</header>}s ? 1 : 0' "$WORK/response")|$(perl -0ne 'print scalar(() = (m{<ul class="menu".*?</nav>}s ? $& : "") =~ /aria-current/g)' "$WORK/response")" "1|1|1"
 s7600_as s7600-editor "?module=requests" > /dev/null; expect "4.5.0 menu: the list has the count of the menu – and the requests are in the menu once" \
   "$(grep -o 'data-request-state="review"' "$WORK/response" | wc -l | tr -d ' ')|$(perl -0ne 'print m{<ul class="menu".*?</nav>}s ? scalar(() = $& =~ m{module=requests"}g) : "?"' "$WORK/response")" "1|2"
@@ -27,7 +30,7 @@ expect "4.5.0 menu: a news author has no section" "$(s7600_as s7600-author "?mod
 admin_page "module=tags" > /dev/null; expect "4.5.0 menu: for an administrator the group Claude keeps its settings, the requests are not in it" "$(perl -0ne 'print m{data-menu-skupina="claude".*?</details>}s ? ($& =~ /module=claude_settings"/ ? 1 : 0) . "|" . ($& =~ /module=requests/ ? 1 : 0) : "?"' "$WORK/response")" "1|0"
 features -claude; s7600_as s7600-editor "?module=pages" > /dev/null; expect "4.5.0 menu: no section while Claude is switched off" "$(s7600_menu "$WORK/response")|$(grep -c 'module=requests' "$WORK/response" || true)" "none|0"; features +claude
 sq "RENAME TABLE ka_requests TO ka_requests_s7600" > /dev/null
-expect "4.5.0 frame: an error while reading the requests breaks no page, the way to them stays and the log knows" "$(s7600_as s7600-editor "?module=pages&action=new")|$(s7600_menu "$WORK/response")|$(grep -c 'ka_requests.*MenuRequests' "$WORK/web/storage/log/chyby.log")" "200|0|1"
+expect "4.5.0 frame: an error while reading the requests breaks no page, the way to them stays and the log knows" "$(s7600_as s7600-editor "?module=pages&action=new")|$(s7600_menu "$WORK/response")|$(grep -c 'ka_requests.*Requests' "$WORK/web/storage/log/chyby.log")" "200|0|1"
 sed -i.bak "/ka_requests' doesn't exist/d" "$WORK/web/storage/log/chyby.log"; rm -f "$WORK/web/storage/log/chyby.log.bak"
 sq "RENAME TABLE ka_requests_s7600 TO ka_requests" > /dev/null
 for u in '' '?module=pages' '?module=media' '?module=settings' '?action=account' '?action=inbox' '?module=users' '?module=status'; do printf '%s ' "$(curl -s -b "$JAR" "$B/admin.php$u" | grep -o '<h1' | wc -l | tr -d ' ')"; done > "$WORK/s7600"

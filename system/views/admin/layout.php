@@ -45,7 +45,7 @@ if ($user !== null && (isset($modules['requests']) || isset($modules['claude_set
 // 4.5.0: the requests to Claude in the menu (Admin\MenuRequests); an error leaves the section with its links only
 $menuRequests = null;
 if (Kaleta\Admin\MenuRequests::shown($modules)) {
-    try { $menuRequests = Kaleta\Admin\MenuRequests::read($app->db()); } catch (\Throwable $e) {
+    try { $menuRequests = Kaleta\Admin\MenuRequests::read($app->db(), (int) ($user['idu'] ?? 0)); } catch (\Throwable $e) {
         Kaleta\Core\ErrorLog::write(Kaleta\Core\ErrorLog::exception($e));
         $menuRequests = ['items' => [], 'waiting' => 0];
     }

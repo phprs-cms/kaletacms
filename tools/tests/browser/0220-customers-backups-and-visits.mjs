@@ -228,20 +228,13 @@ export default async (t) => {
     if (await page.locator('.graf-sloupec.graf-zacatek').count() !== 1) { throw new Error('the first day of browser-confirmed counting is not marked on the chart'); }
     if (SHOTS) { await page.screenshot({ path: `${SHOTS}/329-stats-confirmed.png`, fullPage: true }); }
   });
-  // 3.29.1: the dashboard's chart of 14 days says it too – the day marked with a line, its bar's label and the note of Statistics
-  await step('3.29.1 the dashboard chart marks the day browser-confirmed counting started and says why the visits dropped', async () => {
+  // 3.29.1: the dashboard says nothing misleading – 4.5.0: one line with the visits of a week, compared with nothing while
+  // browser-confirmed counting started inside the two weeks; the chart with the marked day is on Statistics
+  await step('3.29.1, 4.5.0 the dashboard says the visits of a week without a comparison across the start of browser-confirmed counting', async () => {
+    sql("INSERT IGNORE INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 20 DAY, 1, 1), (CURDATE() - INTERVAL 8 DAY, 9, 9)");
     await visit('/admin.php');
-    const chart = page.locator('.prehled-graf');
-    await chart.waitFor();
-    const note = chart.locator('[data-stats-confirmed]');
-    if (!/only visits confirmed by a visitor’s browser are counted/.test(await note.innerText())) { throw new Error(`the dashboard note says: ${await note.innerText()}`); }
-    const line = chart.locator('line.prehled-zacatek');
-    if (await line.count() !== 1) { throw new Error(`${await line.count()} marked days on the dashboard chart`); }
-    const day = await line.getAttribute('data-stats-confirmed-day');
-    if (day !== sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'").trim()) { throw new Error(`the chart marks ${day}`); }
-    if (await chart.locator('rect[aria-label*="only visits confirmed by a browser count from this day"]').count() !== 1) { throw new Error('the marked day\'s bar does not say it'); }
-    const stroke = await line.evaluate((el) => getComputedStyle(el).stroke);
-    if (!stroke || stroke === 'none') { throw new Error('the marker line is not drawn'); }
-    if (SHOTS) { await chart.screenshot({ path: `${SHOTS}/3291-dashboard-confirmed.png` }); }
+    const line = page.locator('.prehled-navstevy');
+    if (!/^\s*[\d,]+ visits? in the last 7 days\s+Statistics\s*$/.test(await line.textContent())) { throw new Error(`the dashboard says: ${await line.textContent()}`); }
+    if (SHOTS) { await line.screenshot({ path: `${SHOTS}/3291-dashboard-confirmed.png` }); }
   });
 };

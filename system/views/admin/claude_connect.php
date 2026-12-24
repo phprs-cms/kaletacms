@@ -9,7 +9,7 @@
  */
 ?>
 <?php // 3.32 (U36, U37): one line for whoever did not set the site up (non-administrators) – it opens on a click ?>
-<details class="ask-claude pripojit-claude" id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis"<?= $connect['admin'] ? ' open' : '' ?>>
+<details class="pripojit-claude" id="pripojit-claude" aria-labelledby="pripojit-claude-nadpis"<?= $connect['admin'] ? ' open' : '' ?>>
 	<summary><h2 id="pripojit-claude-nadpis"><?= e(t('Connect Claude')) ?></h2></summary>
 <?php if ($connect['admin']): ?>
 	<form class="pruvodce-skryt" method="post" action="<?= e($app->url('admin.php?action=hide_first_steps')) ?>"><?= $app->session->csrfField() ?><input type="hidden" name="list" value="claude"><button class="navigace" type="submit" aria-label="<?= e(t('Not now') . ': ' . t('Connect Claude')) ?>"><?= e(t('Not now')) ?></button></form>

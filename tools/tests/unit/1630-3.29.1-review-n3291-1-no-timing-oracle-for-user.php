@@ -89,11 +89,11 @@ check('[source-pin] 3.32 (U36, A2): after sign-in only a person without content 
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/layout.php'), "\$lookHere = \$onDashboard || (isset(\$modules[\$active]) && \$modules[\$active]::GROUP === 'Appearance');"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/src/Admin/Kernel.php'), "self::landsOnMyWork(\$this->app->auth()->isAdmin(), \$this->modules()) ? 'admin.php?module=my_work' : 'admin.php'"),
 ], [true, false, false, false, false, true, true]);
-// 3.32 (U37): the dashboard leads with the site's numbers; Connect Claude, First steps and the examples fold to one line
+// 3.32 (U37): the dashboard leads with what waits (4.5.0: one list, no tiles); Connect Claude, First steps and the examples fold to one line
 $u37Dash = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/dashboard.php');
 $u37Connect = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/claude_connect.php');
-check('[source-pin] 3.32 (U37), 4.2: what needs attention, the latest enquiries and the tiles come before the onboarding blocks, which are details (Connect Claude open for administrators, First steps while a step is left)', [
-    strpos($u37Dash, '<div class="dlazdice prehled-dlazdice">') < strpos($u37Dash, "render('admin/claude_connect'"), strpos($u37Dash, '<section class="pozornost"') < strpos($u37Dash, '<section class="prehled-poptavky"') && strpos($u37Dash, '<section class="prehled-poptavky"') < strpos($u37Dash, '<div class="dlazdice prehled-dlazdice">'),
+check('[source-pin] 3.32 (U37), 4.5.0: what waits, the visits and the short links come before the onboarding blocks, which are details (Connect Claude open for administrators, First steps while a step is left)', [
+    strpos($u37Dash, '<div class="prehled-odkazy">') < strpos($u37Dash, "render('admin/claude_connect'"), strpos($u37Dash, '<section class="pozornost"') < strpos($u37Dash, '<p class="prehled-navstevy">') && strpos($u37Dash, '<p class="prehled-navstevy">') < strpos($u37Dash, '<div class="prehled-odkazy">'),
     // 3.45: the lists of first steps are one partial (views/admin/first_steps.php) – the website's, the office's and the quotes'
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/first_steps.php'), "<?= \$finished < count(\$steps) ? ' open' : '' ?>"), str_contains($u37Connect, "<?= \$connect['admin'] ? ' open' : '' ?>"),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/ask_claude.php'), '<details class="ask-claude-priklady-obal"><summary>'),
@@ -107,7 +107,7 @@ check('[source-pin] 3.32 (U46, U47, U49, U50): focusable scrollers, the cookie l
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/list.php'), "<input type=\"checkbox\" aria-labelledby=\"' . e(\$key) . '-popisek\" name=\"' . e(\$key) . '\" value=\"1\"'"),
     substr_count((string) file_get_contents(KALETA_SYSTEM . '/views/admin/fleet/alerts.php'), '-popisek"'),
     str_contains((string) file_get_contents(KALETA_SYSTEM . '/views/admin/stats/list.php'), 'role="group" aria-label="<?= e(t(\'Bar chart of page views by day\')) ?>" aria-describedby="graf-souhrn"'),
-    substr_count((string) file_get_contents(KALETA_SYSTEM . '/views/admin/dashboard.php'), 'role="img"'),
+    substr_count((string) file_get_contents(KALETA_SYSTEM . '/views/admin/stats/list.php'), 'data-tip="<?= e($dayLabel) ?>" role="img"'), // 4.5.0: the dashboard has no chart
 ], [true, true, true, 4, true, 1]);
 // 3.32 (U48): System status lists the problems first and folds the all-green groups; every check stays
 $u48 = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/settings/health.php');

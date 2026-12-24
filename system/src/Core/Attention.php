@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Kaleta\Core;
 
 /**
- * What needs a person on the dashboard (4.2), in one list: problems, then new and unanswered enquiries and the drafts that wait
- * (Core\PendingReview), then reminders. When nothing does, one calm line with what is known to be in order.
+ * "Waiting for you" on the dashboard (4.2, one list since 4.5.0): problems and reminders, then the requests to Claude that
+ * wait for a person, new and unanswered enquiries, the drafts (Core\PendingReview) and every other count of the sections the
+ * person may open – nothing twice. When nothing waits, one calm line with what is known to be in order.
  *
  * Admin\Kernel::desktop gathers the facts, of() only orders and words them – no database, no settings. Addresses are
  * relative to the site.
  *
  * 4.2.2: a count stands after its words ("New enquiries: 1") – right for every number in every language.
  *
- * @phpstan-type Row array{state: 'error'|'warning'|'neutral', kind: string, text: string, url: string, count?: int, title?: string, details?: string, action?: string, action_label?: string}
+ * @phpstan-type Row array{state: 'error'|'warning'|'neutral', kind: string, text: string, url: string, count?: int, title?: string, details?: string, chip?: array{state: string, words: string}, action?: string, action_label?: string}
  */
 final class Attention
 {
@@ -23,20 +24,27 @@ final class Attention
     /** New and unanswered enquiries say how long the oldest one has waited from this many days on. */
     public const int WAITING_DAYS = 2;
 
+    /** So many requests stand before the enquiries and drafts; the rest come after everything else. */
+    public const int REQUESTS_FIRST = 5;
+
     /**
      * Facts (each one missing or null = not known, or not for this person):
      *  - restore_failed (bool): an earlier update left files of two versions behind (Updater::restoreFailed);
      *  - health (list of the rows of Health::checks): administrators only;
+     *  - requests (list of Requests::waiting with their words, Admin\RequestState); null = not read, their number from pending stays;
      *  - enquiries (int), oldest (?string): new enquiries and the date of the oldest;
      *  - unanswered (int), unanswered_oldest (?string): enquiries that were read but not answered (4.3.3);
-     *  - pending (list of PendingReview::all);
+     *  - assigned ({new, unanswered, other}): the open enquiries this person handles – part of the two counts above, and the rest;
+     *  - pending (list of PendingReview::all); news_awaiting (int): how many of its news drafts are of news authors;
+     *  - news_drafts (int): a news author's own drafts, which pending leaves out;
+     *  - bookings, preorders, whistleblowing (int): what the menu counts there;
+     *  - my_work (int): what else My work has – tasks, quotes, reviews that are due;
      *  - not_found (int): addresses that keep ending with "page not found";
      *  - backup (int): when the last backup was made (Unix time, 0 = never);
      *  - update ({version, days}): a release that has waited long enough for a reminder;
      *  - security_update (bool): a security release waits – the message above the page says so, so nothing here is "all right";
      *  - up_to_date (bool): the update source says there is nothing newer;
-     *  - instructions (string): who changed the instructions for Claude;
-     *  - visits (int): visits in 14 days.
+     *  - instructions (string): who changed the instructions for Claude.
      *
      * @param array<string, mixed> $facts
      * @return array{rows: list<Row>, calm: list<string>, recommendations: int} calm and recommendations are filled only without rows
@@ -56,19 +64,6 @@ final class Attention
         $problems = count(array_filter($health, fn (array $r): bool => $r['stav'] === 'chyba' && !($restoreFailed && $r['nazev'] === t('Update rollback'))));
         if ($problems > 0) {
             $rows[] = ['state' => 'error', 'kind' => 'health', 'url' => 'admin.php?module=status', 'count' => $problems, 'text' => t('Problems in System status to fix')];
-        }
-        if (($facts['enquiries'] ?? 0) > 0) {
-            $rows[] = ['state' => 'neutral', 'kind' => 'enquiries', 'url' => 'admin.php?module=enquiries', 'count' => (int) $facts['enquiries'],
-                'text' => t('New enquiries'), 'details' => self::waited($facts['oldest'] ?? null, $now)];
-        }
-        if (($facts['unanswered'] ?? 0) > 0) {
-            $rows[] = ['state' => 'neutral', 'kind' => 'unanswered', 'url' => 'admin.php?module=enquiries&status=unanswered', 'count' => (int) $facts['unanswered'],
-                'text' => t('Enquiries waiting for your answer'), 'details' => self::waited($facts['unanswered_oldest'] ?? null, $now)];
-        }
-        foreach ($facts['pending'] ?? [] as $p) {
-            $rows[] = ['state' => 'neutral', 'kind' => $p['kind'], 'count' => $p['count'], 'text' => t($p['label']), 'details' => self::examples($p),
-                // the tab of the Pages list that holds exactly these pages
-                'url' => $p['kind'] === 'page_drafts' ? 'admin.php?module=pages&status=draft' : $p['url']];
         }
         if (($facts['not_found'] ?? 0) > 0) {
             $rows[] = ['state' => 'warning', 'kind' => 'not_found', 'url' => 'admin.php?module=redirects#nenalezeno', 'count' => (int) $facts['not_found'],
@@ -92,6 +87,38 @@ final class Attention
                 'text' => trim(t('The instructions for Claude changed – check them.') . ' ' . $facts['instructions']),
                 'action' => 'admin.php?module=claude_settings&action=instructions_seen', 'action_label' => t('Dismiss')];
         }
+        $requests = array_map(fn (array $r): array => ['state' => 'neutral', 'kind' => 'request', 'url' => 'admin.php?module=requests&action=detail&id=' . $r['id'], 'text' => $r['title'],
+            'details' => t('Request #%d', $r['id']) . ' · ' . format_date($r['updated_at'], true), 'chip' => ['state' => $r['state'], 'words' => $r['words']]], $facts['requests'] ?? []);
+        array_push($rows, ...array_slice($requests, 0, self::REQUESTS_FIRST));
+        $mine = fn (string $which): string => ($facts['assigned'][$which] ?? 0) > 0 ? t('%d assigned to you', $facts['assigned'][$which]) : '';
+        $facts['assigned_other'] = $facts['assigned']['other'] ?? 0;
+        $count = function (string $kind, string $text, string $url, string ...$details) use (&$rows, $facts): void {
+            if (($facts[$kind] ?? 0) > 0) {
+                $rows[] = ['state' => 'neutral', 'kind' => $kind, 'url' => $url, 'count' => (int) $facts[$kind], 'text' => $text, 'details' => implode(' · ', array_filter($details))];
+            }
+        };
+        $count('enquiries', t('New enquiries'), 'admin.php?module=enquiries', self::waited($facts['oldest'] ?? null, $now), $mine('new'));
+        $count('unanswered', t('Enquiries waiting for your answer'), 'admin.php?module=enquiries&status=unanswered', self::waited($facts['unanswered_oldest'] ?? null, $now), $mine('unanswered'));
+        $authors = (int) ($facts['news_awaiting'] ?? 0);
+        foreach ($facts['pending'] ?? [] as $p) {
+            if ($p['kind'] === 'requests_done' && isset($facts['requests'])) {
+                continue; // each one is a row above
+            }
+            $rows[] = ['state' => 'neutral', 'kind' => $p['kind'], 'count' => $p['count'], 'text' => t($p['label']),
+                'details' => implode(' · ', array_filter([self::examples($p), $p['kind'] === 'news_drafts' && $authors > 0 ? t('from authors, awaiting publication: %d', $authors) : ''])),
+                'url' => match (true) {
+                    $p['kind'] === 'page_drafts' => 'admin.php?module=pages&status=draft', // the tab of the Pages list that holds exactly these pages
+                    $p['kind'] === 'news_drafts' && $authors >= $p['count'] => 'admin.php?module=news&status=ke_vydani',
+                    default => $p['url'],
+                }];
+        }
+        $count('news_drafts', t('News drafts'), 'admin.php?module=news&status=koncepty');
+        $count('assigned_other', t('Other enquiries assigned to you'), 'admin.php?module=enquiries&status=moje');
+        $count('bookings', t('Booking requests waiting'), 'admin.php?module=bookings&status=pending&view=vse');
+        $count('preorders', t('Pre-orders for today'), 'admin.php?module=preorders');
+        $count('whistleblowing', t('New whistleblowing reports'), 'admin.php?module=whistleblowing');
+        $count('my_work', t('Also in My work'), 'admin.php?module=my_work');
+        array_push($rows, ...array_slice($requests, self::REQUESTS_FIRST));
         if ($rows !== [] || !empty($facts['security_update'])) {
             return ['rows' => $rows, 'calm' => [], 'recommendations' => 0];
         }
@@ -100,7 +127,6 @@ final class Attention
             t('Everything is all right.'),
             $backup !== null ? t('Last backup %s', self::date($backup)) : null,
             !empty($facts['up_to_date']) ? t('Kaleta %s is up to date', KALETA_VERSION) : null,
-            ($facts['visits'] ?? 0) > 0 ? t('visits in 14 days: %s', format_count((int) $facts['visits'])) : null,
         ], is_string(...))),
             // the backup and the update speak for themselves: as rows above, or in the calm line
             'recommendations' => count(array_filter($health, fn (array $r): bool => $r['stav'] === 'varovani' && !in_array($r['nazev'], [t('Database backup'), t('Updates')], true)))];

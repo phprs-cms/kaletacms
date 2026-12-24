@@ -173,6 +173,24 @@ final class Requests
         return array_map(fn (array $row): array => self::decode($app->settings(), $row), $rows);
     }
 
+    /**
+     * 4.5.0: the requests that wait for a person, the last change first – ready for review, or open with a message from
+     * Claude as the last one (everybody's: the section is one inbox), and the person's own that Claude declined with a
+     * message or whose changes were taken back, for PendingReview::REQUEST_DAYS days as in My work.
+     *
+     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string}>
+     */
+    public static function waiting(Db $db, int $userId, int $limit = 50): array
+    {
+        $last = '(SELECT m.sender FROM {request_messages} m WHERE m.request_id = r.id%s ORDER BY m.id DESC LIMIT 1)';
+        $rows = $db->all("SELECT * FROM (SELECT r.id, r.title, r.status, r.updated_at, r.author_id, r.done_at, " . self::stateSql() . ' AS state FROM {requests} r) r'
+            . " WHERE state = 'review' OR (status IN ('new', 'in_progress') AND " . sprintf($last, '') . " = 'claude')"
+            . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR (status = 'declined' AND " . sprintf($last, " AND m.sender NOT IN ('finished', 'session')") . " = 'claude')))"
+            . ' ORDER BY updated_at DESC, id DESC LIMIT ' . max(1, min(500, $limit)), [$userId, Clock::at('-' . PendingReview::REQUEST_DAYS . ' days')]);
+
+        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']], $rows);
+    }
+
     /** @return array<string, mixed>|null the request with its author's name */
     public static function get(App $app, int $id): ?array
     {

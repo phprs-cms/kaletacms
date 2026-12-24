@@ -41,9 +41,6 @@ final class AskClaude
     /** The longest title made from the text of a request. */
     public const int TITLE_LENGTH = 80;
 
-    /** How many of the person's own requests the box lists. */
-    public const int RECENT = 5;
-
     /**
      * The examples the person can use: those whose module they may open (the module list of Admin\Kernel::modules()).
      *
@@ -113,17 +110,6 @@ final class AskClaude
     public static function siteUrl(App $app): string
     {
         return rtrim(rtrim($app->settings()->get('site_url') ?: $app->request->origin(), '/') . rtrim($app->url(''), '/'), '/');
-    }
-
-    /**
-     * The person's own latest requests for the box.
-     *
-     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string}> state = a key of Requests::STATES (4.3.3)
-     */
-    public static function recent(Db $db, int $userId, int $limit = self::RECENT): array
-    {
-        return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']],
-            $db->all('SELECT r.id, r.title, r.status, ' . Requests::stateSql() . ' AS state, r.updated_at FROM {requests} r WHERE r.author_id = ? ORDER BY r.id DESC LIMIT ' . max(1, min(20, $limit)), [$userId]));
     }
 
     /**

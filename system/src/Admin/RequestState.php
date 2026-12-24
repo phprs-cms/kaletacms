@@ -33,7 +33,7 @@ final class RequestState
         $out = $talk = [];
         foreach ($requests as $r) {
             $out[(int) $r['id']] = ['words' => self::short((string) $r['state']), 'reason' => ''];
-            if (in_array($r['state'], ['in_progress', 'declined'], true)) {
+            if (in_array($r['state'], ['new', 'in_progress', 'declined'], true)) {
                 $talk[(int) $r['id']] = ['state' => (string) $r['state'], 'last' => '', 'claude' => [], 'reopened' => '', 'reason' => '', 'by' => ''];
             }
         }
@@ -58,6 +58,8 @@ final class RequestState
                 $out[$id]['reason'] = $one['by'] === 'finished' ? $one['reason'] : ''; // a person who declined it gave none
             } elseif ($one['last'] === 'claude') {
                 $out[$id]['words'] = self::short($one['state'], true);
+            } elseif ($one['state'] === 'new') {
+                continue; // nobody took it up yet
             } elseif ($one['claude'] !== []) {
                 $out[$id]['words'] = t('Claude started on %s', format_date($one['claude'][0], true));
             } else {

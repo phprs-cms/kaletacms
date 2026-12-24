@@ -1015,20 +1015,7 @@ input[type="radio"] {
 
 /* block editing (the canvas with zones is in editor.css) */
 
-/* dashboard (home screen) */
-
-.prehled-hlavicka {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: center;
-	gap: 12px;
-	margin-bottom: 20px;
-}
-.prehled-hlavicka h1 {
-	margin: 0;
-}
-/* number tiles: dashboard, stats, newsletter */
+/* number tiles: stats, newsletter, imports */
 /* Income: four source cards side by side, stacked on a narrower screen */
 
 .dlazdice {
@@ -1081,20 +1068,6 @@ a.dlazdice-polozka { color: var(--text); text-decoration: none; transition: bord
 .kolekce-nazev { display: inline-flex; align-items: center; gap: 8px; }
 .kolekce-nazev .ikona { flex: none; width: 18px; height: 18px; opacity: .8; }
 a.dlazdice-polozka:hover { border-color: var(--akcent); }
-.prehled-hlavicka .navigace-radek { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-/* 4.3.3: with Ask Claude on the dashboard the quick buttons are written twice – beside the title, and after the box where the
-   title has no room for them; the other one is not displayed, so the keyboard and a screen reader meet them once and in the
-   order they are seen. The widths are what the title and the buttons need in one line; German has the longest texts. */
-.prehled-uvod { container: prehled-uvod / inline-size; }
-.prehled-uvod > .navigace-radek { display: none; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
-@container prehled-uvod (max-width: 999.98px) {
-	.prehled-uvod > .navigace-radek { display: flex; }
-	.prehled-uvod .prehled-hlavicka .navigace-radek { display: none; }
-}
-@container prehled-uvod (max-width: 1119.98px) {
-	.prehled-uvod > .navigace-radek:where(:lang(de)) { display: flex; }
-	.prehled-uvod .prehled-hlavicka .navigace-radek:where(:lang(de)) { display: none; }
-}
 
 /* sign-in */
 
@@ -1265,27 +1238,27 @@ body.login {
 }
 
 /* ---------- first steps after installation (dashboard) ---------- */
-.pruvodce { position: relative; margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
-.pruvodce-hlava { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 0; padding-right: 90px; }
+.pruvodce, .pripojit-claude { position: relative; margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
+.pruvodce-hlava { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 0; padding-right: 128px; }
 .pruvodce[open] .pruvodce-hlava { margin-bottom: 12px; }
 .pruvodce-skryt { position: absolute; top: 12px; right: 16px; }
 /* 3.32 (U37): onboarding blocks fold to one line – a details whose summary is the block's heading */
-.pruvodce > summary, .pripojit-claude > summary, .ask-claude-priklady-obal > summary { cursor: pointer; list-style: none; }
-.pruvodce > summary::-webkit-details-marker, .pripojit-claude > summary::-webkit-details-marker, .ask-claude-priklady-obal > summary::-webkit-details-marker { display: none; }
+.pruvodce > summary, .pripojit-claude > summary, .ask-claude-priklady-obal > summary, .pozornost summary { cursor: pointer; list-style: none; }
+.pruvodce > summary::-webkit-details-marker, .pripojit-claude > summary::-webkit-details-marker, .ask-claude-priklady-obal > summary::-webkit-details-marker, .pozornost summary::-webkit-details-marker { display: none; }
 .pruvodce > summary h2::before, .pripojit-claude > summary h2::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--text-slaby); transition: transform 0.12s; }
 .pruvodce[open] > summary h2::before, .pripojit-claude[open] > summary h2::before { transform: rotate(90deg); }
-.pripojit-claude { position: relative; }
 .pripojit-claude > summary { padding-right: 110px; }
-.pripojit-claude > summary h2 { display: inline; }
+.pripojit-claude > summary h2 { display: inline; margin: 0; font-size: 16px; }
 .pripojit-claude[open] > summary { margin-bottom: 12px; }
-.ask-claude-priklady-obal { margin-top: 14px; }
-.ask-claude-priklady-obal > summary { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 500; color: var(--text); }
-.ask-claude-priklady-obal > summary::before { content: "▸ "; white-space: pre; }
-.ask-claude-priklady-obal[open] > summary::before { content: "▾ "; }
+.ask-claude-priklady-obal { margin-top: 6px; }
+:is(.ask-claude-priklady-obal, .pozornost) summary { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 500; color: var(--text); }
+:is(.ask-claude-priklady-obal, .pozornost) summary::before { content: "▸ "; white-space: pre; }
+:is(.ask-claude-priklady-obal, .pozornost details)[open] summary::before { content: "▾ "; }
 .pruvodce-hlava h2 { margin: 0; font-size: 16px; }
-.pruvodce-hlava small { margin-left: 6px; font-weight: 400; color: var(--text-slaby); }
+.pruvodce-hlava small { display: inline-block; margin-left: 6px; white-space: nowrap; font-weight: 400; color: var(--text-slaby); }
 .pruvodce-kroky { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: krok; }
 .pruvodce-kroky li { counter-increment: krok; }
+.pruvodce-kroky a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 4 4; } /* German names of steps are wider than a column of the dashboard */
 .pruvodce-kroky a, .pruvodce-kroky button { display: grid; align-content: start; gap: 3px; height: 100%; padding: 12px 14px 12px 44px; position: relative; border: 1px solid var(--linka); border-radius: 8px; color: inherit; text-decoration: none; }
 .pruvodce-kroky a::before, .pruvodce-kroky button::before { content: counter(krok); position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--akcent); color: var(--akcent); font-size: 12px; font-weight: 600; }
 .pruvodce-kroky a:hover, .pruvodce-kroky button:hover { border-color: var(--akcent); }
@@ -1308,24 +1281,24 @@ body.login {
 .panel-sbaleny > :not(summary) { margin-left: 18px; margin-right: 18px; }
 /* the tabs of a hub (3.2, Admin\Hubs) sit above the screen's own content */
 .zalozky-hub { margin-bottom: 18px; }
-/* "Ask Claude" on the dashboard (3.1): the box, example requests as pills, the person's latest requests */
-.ask-claude { margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
-.ask-claude h2 { margin: 0 0 4px; font-size: 16px; }
-.ask-claude h3 { margin: 14px 0 6px; font-size: 14px; }
-.ask-claude > .smltxt { margin: 0 0 10px; }
-.ask-claude textarea { width: 100%; min-height: 76px; resize: vertical; }
-.ask-claude-tlacitka { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
-.ask-claude-soubory { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--text-slaby); }
+/* "Ask Claude" on the dashboard (3.1, 4.5.0): the box with the button in it, below it what happens then and example requests as pills */
+.ask-claude { margin: 0 0 16px; }
+.ask-claude h2 { margin: 0 0 14px; font-size: clamp(26px, 4vw, 32px); line-height: 1.15; letter-spacing: -0.02em; }
+.ask-claude form { padding: 10px; border: 1px solid var(--linka-pole); border-radius: 14px; background: var(--plocha); }
+.ask-claude form:has(textarea:focus-visible) { border-color: var(--fokus); outline: 1px solid var(--fokus); }
+.ask-claude textarea { display: block; width: 100%; min-height: 76px; padding: 6px 8px; border: 0; outline: 0; background: none; box-shadow: none; font-size: 16px; resize: vertical; }
+.ask-claude-tlacitka { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 6px; }
+.ask-claude-tlacitka .tl { margin-inline-start: auto; }
+.ask-claude-soubory { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-inline-start: 8px; font-size: 13px; color: var(--text-slaby); }
 .ask-claude-soubory input { max-width: 100%; font-size: 13px; }
-.ask-claude-tlacitka [data-ask-claude-copy] { margin-left: auto; }
+.ask-claude-soubory input::file-selector-button { min-height: 32px; margin-inline-end: 8px; padding: 0 12px; border: 1px solid var(--linka-pole); border-radius: 8px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.ask-claude > .smltxt { margin: 10px 0 0; font-size: 13px; }
+.ask-claude .ask-claude-kdy { margin: 10px 0 0; }
+.ask-claude-odkazy { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; font-size: 13px; }
 .ask-claude .ask-claude-zkuste { margin: 8px 0 8px; }
 .ask-claude-priklady { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ask-claude-priklad { padding: 6px 12px; border: 1px solid var(--linka-pole); border-radius: 999px; background: var(--podklad); color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; transition: border-color .15s; }
+.ask-claude-priklad { padding: 6px 12px; border: 1px solid var(--linka-pole); border-radius: 999px; background: var(--plocha); color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; transition: border-color .15s; }
 .ask-claude-priklad:hover, .ask-claude-priklad:focus-visible { border-color: var(--akcent); }
-.ask-claude .ask-claude-kdy { margin: 0 0 10px; }
-.ask-claude-moje { margin: 0; padding: 0; list-style: none; }
-.ask-claude-moje li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--linka); }
-.ask-claude-moje li:first-child { border-top: 0; }
 /* 4.3.3: the button that opens Claude with a saved request, the sentence it copies and who else may do it */
 .otevrit-claude { display: grid; justify-items: start; gap: 8px; font-weight: 400; overflow-wrap: anywhere; }
 .hlaska-ok > .otevrit-claude, .hlaska-varovani > .otevrit-claude { margin-top: 10px; }
@@ -1347,8 +1320,6 @@ body.login {
 .pripojit-claude li { margin: 4px 0; }
 .pripojit-claude .hlaska { margin: 10px 0; }
 @media (max-width: 720px) {
-	.ask-claude { padding: 14px; }
-	.ask-claude-tlacitka [data-ask-claude-copy] { margin-left: 0; }
 	/* four examples are enough on a phone; the box stays short */
 	.ask-claude-priklady li:nth-child(n+5) { display: none; }
 	.ask-claude-priklad { border-radius: 14px; }
@@ -1360,69 +1331,51 @@ body.login {
 [data-seznam="pripnute"] li { counter-increment: poradi; }
 [data-seznam="pripnute"] li::before { content: counter(poradi); flex: none; width: 22px; text-align: center; font-weight: 600; color: var(--akcent); }
 
-/* ---------- dashboard: what needs attention, the latest enquiries, the tiles (4.2, views/admin/dashboard.php) ---------- */
-.pozornost { margin: 0 0 24px; padding: 16px 20px 8px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
-.pozornost h2, .prehled-poptavky h2 { margin: 0; font-size: 16px; }
-.pozornost ul, .prehled-poptavky ul { margin: 0; padding: 0; list-style: none; }
-.pozornost li, .prehled-poptavky li { max-width: none; }
-.pozornost ul { margin-top: 6px; }
-.pozornost-radek { display: flex; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--linka); }
-.pozornost-radek:first-child { border-top: 0; }
+/* ---------- the dashboard (4.2, 4.5.0, views/admin/dashboard.php): one narrow column ---------- */
+.prehled { max-width: 700px; margin-inline: auto; }
+.prehled .pruvodce-kroky { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); grid-auto-rows: auto; }
+.prehled-rychle { gap: 6px; margin: 0 0 32px; }
+.pozornost { margin: 0 0 28px; }
+.prehled :is(.pozornost, .prehled-odkazy) h2 { margin: 0 0 6px; font-size: 16px; }
+.pozornost ul, .prehled-odkazy ul { margin: 0; padding: 0; list-style: none; }
+.pozornost li, .prehled-odkazy li { max-width: none; }
+.pozornost-radek { display: flex; align-items: center; gap: 4px 12px; min-height: 48px; padding: 9px 0; border-top: 1px solid var(--linka); }
 .pozornost-ikona { flex: none; width: 20px; }
 .pozornost-ikona .ikona { display: block; width: 20px; height: 20px; }
 .pozornost-text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .pozornost-text > a { color: var(--text); font-weight: 600; text-decoration: none; }
 .pozornost-text > a:hover { text-decoration: underline; }
 .pozornost-text strong { font-variant-numeric: tabular-nums; }
-.pozornost-text > .smltxt { margin-left: 8px; }
+.pozornost-text > .smltxt { display: block; }
+.pozornost-radek > .stitek { flex: none; max-width: 100%; }
 .pozornost-error .pozornost-ikona, .pozornost-error .pozornost-text > a { color: var(--chyba); }
 .pozornost-warning .pozornost-ikona, .pozornost-warning .pozornost-text > a { color: var(--varovani-text); }
+.pozornost summary { min-height: 44px; }
 .pozornost-klid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 24px; font-size: 14px; color: var(--text-slaby); }
 .pozornost-klid > .ikona { flex: none; width: 22px; height: 22px; color: var(--ok); }
 .pozornost-klid strong { font-size: 15px; font-weight: 600; color: var(--text); }
 .pozornost-klid strong ~ *::before { content: "·"; display: inline-block; margin-right: 10px; color: var(--text-slaby); }
-.prehled-poptavky { margin: 0 0 24px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); overflow: hidden; }
-.prehled-poptavky-hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 16px 20px 10px; }
-.prehled-poptavky-hlava a { font-size: 14px; }
-.prehled-poptavky li { border-top: 1px solid var(--linka); }
-.prehled-poptavky li > a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 20px; border-inline-start: 3px solid transparent; padding-inline-start: 17px; color: var(--text); text-decoration: none; }
-.prehled-poptavky li > a:hover { background: var(--podklad); }
-.prehled-poptavky li > a:focus-visible { outline-offset: -3px; }
-.prehled-poptavky .nova > a { border-inline-start-color: var(--akcent); }
-.prehled-poptavky .nova .prehled-poptavky-kdo { font-weight: 700; }
-.prehled-poptavky-kdo { min-width: 0; overflow-wrap: anywhere; }
-.prehled-poptavky time { margin-inline-start: auto; white-space: nowrap; }
-.prehled-poptavky-text { display: -webkit-box; flex: 0 0 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.prehled-upravene { margin-bottom: 24px; }
-.prehled-upravene h2 { margin-top: 0; }
-.prehled-dlazdice { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 24px; }
+.prehled-navstevy { margin: 0 0 28px; }
+.prehled-odkazy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px 32px; margin: 0 0 28px; }
+.prehled-odkazy section { min-width: 0; }
+.prehled-odkazy li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--linka); }
+.prehled-odkazy li > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); text-decoration: none; }
+.prehled-odkazy li > a:hover { text-decoration: underline; }
+.prehled-odkazy li > a:focus-visible { outline-offset: -2px; }
+.prehled-odkazy li > .smltxt { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prehled-odkazy p { margin: 8px 0 0; font-size: 13px; }
 @media (max-width: 640px) {
-	:is(.prehled-hlavicka, .prehled-uvod) > .navigace-radek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-	:is(.prehled-hlavicka, .prehled-uvod) > .navigace-radek .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; white-space: normal; }
-	.pozornost { padding: 14px 14px 6px; }
-	.pozornost-radek { flex-wrap: wrap; align-items: flex-start; padding: 11px 0; }
+	.prehled-rychle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.prehled-rychle .navigace { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; text-align: center; }
+	.pozornost-radek { flex-wrap: wrap; }
+	.pozornost-text { flex-basis: calc(100% - 32px); }
+	.pozornost-neutral .pozornost-text { flex-basis: 100%; }
+	.pozornost-radek form { margin-left: 32px; }
 	.pozornost-klid { display: grid; grid-template-columns: 22px minmax(0, 1fr); }
 	.pozornost-klid > :not(.ikona) { grid-column: 2; }
 	.pozornost-klid strong ~ *::before { content: none; }
-	.pozornost-text { flex-basis: calc(100% - 32px); }
-	.pozornost-neutral .pozornost-text { flex-basis: 100%; }
-	.pozornost-text > .smltxt { display: block; margin-left: 0; }
-	.pozornost-radek form { margin-left: 32px; }
-	.prehled-poptavky-hlava { padding: 14px 14px 8px; }
-	.prehled-poptavky li > a { padding-inline: 11px 14px; }
-	.prehled-dlazdice { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-	.prehled-dlazdice .dlazdice-polozka { padding: 10px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 4 4; }
-	.pruvodce-kroky a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 4 4; } /* German names of steps are wider than half a phone */
+	.prehled-odkazy li { min-height: 44px; align-items: center; }
 }
-
-/* ---------- dashboard: traffic chart ---------- */
-.prehled-graf { margin: 0 0 24px; padding: 16px 20px 10px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
-.prehled-graf h2 { margin: 0 0 10px; font-size: 15px; }
-.prehled-graf h2 small { margin-left: 8px; font-weight: 400; color: var(--text-slaby); }
-.prehled-graf svg { display: block; width: 100%; height: 90px; }
-.prehled-graf rect { fill: var(--akcent); opacity: 0.85; }
-.prehled-graf rect:hover { opacity: 1; }
-.prehled-graf .prehled-zacatek { stroke: var(--text); stroke-width: 2; } /* 3.29.1: the first day of browser-confirmed counting (as .graf-zacatek on Statistics) */
 
 /* empty state of a listing (views/admin/empty.php) */
 .prazdny-stav {
