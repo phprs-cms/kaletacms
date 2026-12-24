@@ -370,3 +370,4 @@ enquiry_state() { sq "SELECT CONCAT_WS('|', stav, IFNULL(prirazeno, '-'), IF(wai
 # the HTTP code an anonymous visitor gets for a path
 stage_upload() { mcp_as "$DRAFT_TOKEN" upload_file "{\"filename\":\"$1\",\"data\":\"$2\"}" > "$WORK/response"; mcp_text; grep -o "media/[0-9]*/[0-9]*/${1%.*}-[a-f0-9]*\.${1##*.}" "$WORK/text" | head -1 || true; }
 anon_code() { curl -s -o /dev/null -w '%{http_code}' "$B/$1"; }
+request_shown_state() { admin_page "module=requests&action=detail&id=$1" > /dev/null; { grep -o 'data-request-state="[a-z_]*"' "$WORK/response" || true; } | head -1 | cut -d'"' -f2; } # <request>: the state its screen says

@@ -185,7 +185,7 @@ final class Kernel
         return true;
     }
 
-    /** @var list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string}>|null what the dashboard read, for the menu beside it */
+    /** @var list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string, todo: string}>|null what the dashboard read, for the menu beside it */
     private ?array $waitingRequests = null;
 
     public function __construct(public readonly App $app)
@@ -654,12 +654,12 @@ final class Kernel
      * The requests to Claude that wait for a person, with their state in words (4.5.0). An error is logged and leaves the
      * dashboard with their number only (Core\PendingReview), never without the page.
      *
-     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string}>|null
+     * @return list<array{id: int, title: string, status: string, state: string, updated_at: string, words: string, todo: string}>|null
      */
     private static function waitingRequests(\Kaleta\Core\Db $db, int $userId): ?array
     {
         try {
-            return array_map(fn (array $r): array => $r + ['words' => RequestState::waiting($r['state'])], \Kaleta\Core\Requests::waiting($db, $userId));
+            return array_map(fn (array $r): array => $r + ['words' => RequestState::waiting($r['state']), 'todo' => RequestState::todo($r['state'])], \Kaleta\Core\Requests::waiting($db, $userId));
         } catch (\Throwable $e) {
             \Kaleta\Core\ErrorLog::write(\Kaleta\Core\ErrorLog::exception($e));
 

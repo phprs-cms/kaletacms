@@ -29,6 +29,7 @@ use Kaleta\Core\Requests;
 
 $id = (int) $r['id'];
 $moves = $r['state'] === 'undone' ? [] : (Requests::TRANSITIONS[$r['status']] ?? []);
+$ended = in_array($r['state'], Requests::ENDED, true); // 4.6.1: the reply box sends it to Claude again
 $hasChanges = $changes['public'] !== [] || $changes['drafts'] !== [];
 // the changes stand under Claude's last note; a reply written after it follows them
 $last = null;
@@ -57,6 +58,7 @@ $changesHtml = $app->view->render('admin/requests/changes', ['app' => $app, 'mod
 <details class="zadost-udaje">
 	<summary><?= e(t('Request #%d', $id)) ?> · <?= e((string) $r['author']) ?></summary>
 	<dl class="poptavka">
+		<dt><?= e(t('Title')) ?></dt><dd><?= bdi((string) $r['title']) ?></dd>
 		<dt><?= e(t('Author')) ?></dt><dd><?= e((string) $r['author']) ?> · <span class="smltxt"><?= e(format_date((string) $r['created_at'], true)) ?></span></dd>
 		<dt><?= e(t('Status')) ?></dt><dd><?= e($words['words']) ?><?= $r['done_at'] !== null ? ' <span class="smltxt">' . e(format_date((string) $r['done_at'], true)) . '</span>' : '' ?>
 <?php if ($r['state'] === 'done' && $reviewed !== null && $reviewed['name'] !== ''): ?> <span class="smltxt">· <?= e(t('confirmed by %s on %s', $reviewed['name'], format_date($reviewed['at'], true))) ?></span><?php endif ?></dd>
@@ -117,20 +119,20 @@ $elsewhere = array_filter($waiting, fn (array $row): bool => !$row['may_publish'
 	<button class="<?= $waiting !== [] ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Mark as reviewed')) ?></button>
 </form>
 <?php endif ?>
-<?php if ($r['state'] === 'undone'): // 4.3.3: the session that answered it was undone ?>
-<form class="zadost-konec" method="post" action="<?= e($module->url('again')) ?>">
+<?php if ($r['state'] === 'undone' || ($r['state'] === 'declined' && $reviewed === null)): // it ended without a result; the reply box sends it again (4.6.1) ?>
+<form class="zadost-konec" method="post" action="<?= e($module->url('reviewed')) ?>">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>">
-	<p><?= e(t('The changes made for this request were taken back. Claude does not pick it up again by itself – first add a reply below saying what should be different, then send it again.')) ?></p>
-	<p class="navigace-radek"><button class="tl" type="submit"><?= e(t('Send to Claude again')) ?></button> <button class="navigace" type="submit" formaction="<?= e($module->url('reviewed')) ?>"><?= e(t('Close the request')) ?></button></p>
+	<p><?= e($r['state'] === 'undone' ? t('The changes made for this request were taken back. Write below what should be different and send it to Claude again, or close it.') : t('Claude did not do this request. Write below what should be different and send it to Claude again, or close it.')) ?></p>
+	<button class="navigace" type="submit"><?= e(t('Close the request')) ?></button>
 </form>
 <?php endif ?>
 </div>
-<form class="zadost-odpoved" method="post" action="<?= e($module->url('reply')) ?>" data-unsaved="text" data-keep-text="request-<?= $id ?>-reply">
+<form class="zadost-odpoved<?= $ended ? ' zadost-odpoved-znovu' : '' ?>" method="post" action="<?= e($module->url($ended ? 'again' : 'reply')) ?>" data-unsaved="text" data-keep-text="request-<?= $id ?>-reply">
 	<?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>">
 	<div class="zadost-odpoved-pole">
 	<label class="navod-skryte" for="req-reply"><?= e(t('Reply to Claude')) ?></label>
-	<textarea id="req-reply" name="text" rows="2" maxlength="<?= Requests::MAX_MESSAGE ?>" placeholder="<?= e(t('Reply to Claude')) ?>" aria-describedby="req-reply-help" required></textarea>
-	<div><p class="smltxt" id="req-reply-help"><?= e($r['status'] === 'declined' ? t('Claude reads the reply only when the request is sent to it again.') : t('Claude reads the reply with the request the next time it works on the site.')) ?></p> <button class="<?= $hasChanges ? 'navigace' : 'tl' ?>" type="submit"><?= e(t('Send')) ?></button></div>
+	<textarea id="req-reply" name="text" rows="2" maxlength="<?= Requests::MAX_MESSAGE ?>" placeholder="<?= e(t('Reply to Claude')) ?>" aria-describedby="req-reply-help"<?= $ended ? '' : ' required' ?>></textarea>
+	<div><p class="smltxt" id="req-reply-help"><?= e($ended ? t('Claude takes the request up again and reads what you write here.') : t('Claude reads the reply with the request the next time it works on the site.')) ?></p> <button class="<?= $hasChanges ? 'navigace' : 'tl' ?>" type="submit"><?= e($ended ? t('Send to Claude again') : t('Send')) ?></button></div>
 	</div>
 </form>
 </section>

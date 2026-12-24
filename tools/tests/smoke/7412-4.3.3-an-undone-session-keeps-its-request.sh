@@ -4,7 +4,6 @@ s7412_request() { sq "INSERT INTO ka_requests (created_at, updated_at, author_id
 s7412_page() { sq "SET sql_mode = ''; INSERT INTO ka_stranky (titulek, seo_link, zobrazit) VALUES ('$1', '$2', 0); SELECT LAST_INSERT_ID();"; }
 s7412_undo() { admin_page "module=changelog&action=sessions" > /dev/null; curl -s -L -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=changelog&action=undo" -d "_csrf=$(csrf)" -d "id=$1" ${2:+-d force=1}; }
 s7412_row() { sq "SELECT CONCAT(status, '|', (SELECT COUNT(*) FROM ka_request_messages m WHERE m.request_id = r.id AND m.sender = 'claude' AND text <> ''), '|', (SELECT COUNT(*) FROM ka_request_messages m WHERE m.request_id = r.id AND m.sender IN ('undo', 'person'))) FROM ka_requests r WHERE id = $1"; }
-s7412_state() { admin_page "module=requests&action=detail&id=$1" > /dev/null; { grep -o 'data-request-state="[a-z_]*"' "$WORK/response" || true; } | head -1 | cut -d'"' -f2; }
 S7412_R=$(s7412_request "ceník"); S7412_P=$(s7412_page "S7412 Ceník" s7412-cenik); S7412_Q=$(s7412_page "S7412 Kontakt" s7412-kontakt)
 claude_session_new
 mcp update_request "{\"id\":$S7412_R,\"status\":\"in_progress\",\"note\":\"Beru si to.\"}" > /dev/null
@@ -14,7 +13,7 @@ S7412_S=$(sq "SELECT MAX(id) FROM ka_agent_sessions"); claude_session_new
 sq "UPDATE ka_stranky SET titulek = 'S7412 Kontakt od člověka' WHERE ids = $S7412_Q" > /dev/null
 s7412_undo "$S7412_S"; cp "$WORK/response" "$WORK/s7412-result"
 expect "4.3.3 undo: the page is back, the page a person changed stays" "$(sq "SELECT GROUP_CONCAT(titulek ORDER BY ids) FROM ka_stranky WHERE ids IN ($S7412_P, $S7412_Q)")" "S7412 Ceník,S7412 Kontakt od člověka"
-expect "4.3.3 undo: Claude's notes stay, a message says the changes were taken back, the request is not open again" "$(s7412_row "$S7412_R")|$(s7412_state "$S7412_R")" "declined|2|1|undone"
+expect "4.3.3 undo: Claude's notes stay, a message says the changes were taken back, the request is not open again" "$(s7412_row "$S7412_R")|$(request_shown_state "$S7412_R")" "declined|2|1|undone"
 expect "4.3.3 undo: the message names the person" "$(sq "SELECT m.sender_name = COALESCE(NULLIF(u.jmeno, ''), u.user) AND m.text <> '' FROM ka_request_messages m, ka_uzivatele u WHERE m.request_id = $S7412_R AND m.sender = 'undo' AND u.idu = $S7412_ADMIN")" "1"
 expect "4.3.3 undo: the result names the page taken back and the page left alone, no table and no key" \
   "$(grep 'class="hlaska hlaska-ok"' "$WORK/s7412-result" | grep -c 'S7412 Ceník')|$(tr -d '\n' < "$WORK/s7412-result" | grep -o 'data-undo="changed".*</ul>' | grep -c 'S7412 Kontakt od člověka')|$(grep -c 'stranky {\|&quot;ids&quot;' "$WORK/s7412-result" || true)" "1|1|0"
@@ -29,7 +28,7 @@ s7412_undo "$S7412_S" force; expect "4.3.3 undo: the second undo takes the rest 
 expect "4.3.3 undo: the message is brought up to date" "$([ "$(sq "SELECT CHAR_LENGTH(text) FROM ka_request_messages WHERE request_id = $S7412_R AND sender = 'undo'")" -lt "$S7412_TEXT" ] && echo shorter)" "shorter"
 # a person sends it again
 admin_page "module=requests&action=detail&id=$S7412_R" > /dev/null; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=again" -d "_csrf=$(csrf)" -d "id=$S7412_R"
-mcp list_requests '{}' > "$WORK/response"; mcp_text; expect "4.3.3 undo: a person sends it to Claude again – new, open, with the whole conversation" "$(s7412_state "$S7412_R")|$(grep -c "\"id\":$S7412_R," "$WORK/text" || true)|$(s7412_row "$S7412_R")" "new|1|new|2|1"
+mcp list_requests '{}' > "$WORK/response"; mcp_text; expect "4.3.3 undo: a person sends it to Claude again – new, open, with the whole conversation" "$(request_shown_state "$S7412_R")|$(grep -c "\"id\":$S7412_R," "$WORK/text" || true)|$(s7412_row "$S7412_R")" "new|1|new|2|1"
 # undone over MCP: the same shape, no row of the request in it; a request sent again meanwhile is left as it is
 S7412_T=$(s7412_request "druhý"); claude_session_new; mcp update_page "{\"id\":$S7412_P,\"title\":\"Price by Claude\"}" > /dev/null; mcp update_request "{\"id\":$S7412_T,\"status\":\"done\",\"note\":\"Hotovo.\"}" > /dev/null
 sq "UPDATE ka_requests SET status = 'in_progress', done_at = NULL WHERE id = $S7412_T" > /dev/null; claude_undo
@@ -47,15 +46,15 @@ admin_page "module=changelog&action=sessions" > /dev/null; expect "4.3.3 undo: a
 S7412_ASK=$(s7412_request "dotaz"); S7412_NO=$(s7412_request "nejde"); S7412_YES=$(s7412_request "hotový"); claude_session_new; mcp update_page "{\"id\":$S7412_P,\"title\":\"Another price by Claude\"}" > /dev/null
 mcp update_request "{\"id\":$S7412_ASK,\"status\":\"in_progress\",\"note\":\"Který den?\"}" > /dev/null; mcp update_request "{\"id\":$S7412_NO,\"status\":\"declined\",\"note\":\"To nejde.\"}" > /dev/null
 mcp update_request "{\"id\":$S7412_YES,\"status\":\"done\",\"note\":\"Hotovo.\"}" > /dev/null; claude_undo
-expect "4.3.3 undo: a request Claude asked about stays in progress, a declined one declined, the finished one waits" "$(s7412_state "$S7412_ASK") $(s7412_state "$S7412_NO") $(s7412_state "$S7412_YES")" "in_progress declined undone"
+expect "4.3.3 undo: a request Claude asked about stays in progress, a declined one declined, the finished one waits" "$(request_shown_state "$S7412_ASK") $(request_shown_state "$S7412_NO") $(request_shown_state "$S7412_YES")" "in_progress declined undone"
 expect "4.3.3 undo: both have a message that does not speak of changes to them, and the question still waits for its author" \
   "$(sq "SELECT COUNT(DISTINCT text) FROM ka_request_messages WHERE request_id IN ($S7412_ASK, $S7412_NO, $S7412_YES) AND sender IN ('session', 'undo')")|$(sq "SELECT COUNT(*) FROM ka_request_messages WHERE request_id IN ($S7412_ASK, $S7412_NO) AND sender = 'session'")|$(s7412_mine "$S7412_ASK")" "2|2|1"
 # the person closes it instead of sending it again
-admin_page "module=requests&action=detail&id=$S7412_YES" > /dev/null; S7412_CLOSE=$(grep -c 'formaction="[^"]*action=reviewed"' "$WORK/response" || true); curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=reviewed" -d "_csrf=$(csrf)" -d "id=$S7412_YES"
-expect "4.3.3 undo: closed by a person it is declined and waits nowhere" "$S7412_CLOSE|$(s7412_state "$S7412_YES")|$(s7412_mine "$S7412_YES")" "1|declined|0"
+admin_page "module=requests&action=detail&id=$S7412_YES" > /dev/null; S7412_CLOSE=$(grep -c 'action="[^"]*action=reviewed"' "$WORK/response" || true); curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=requests&action=reviewed" -d "_csrf=$(csrf)" -d "id=$S7412_YES"
+expect "4.3.3 undo: closed by a person it is declined and waits nowhere" "$S7412_CLOSE|$(request_shown_state "$S7412_YES")|$(s7412_mine "$S7412_YES")" "1|declined|0"
 # a session that wrote only into requests: nothing went back, so they stay as they are
 S7412_N=$(s7412_request "jen odpověď"); claude_session_new; mcp update_request "{\"id\":$S7412_N,\"status\":\"done\",\"note\":\"Už to tam je.\"}" > /dev/null; claude_undo
-expect "4.3.3 undo: an undo that put nothing back leaves the request alone" "$(text_json restored)|$(text_json removed)|$(s7412_row "$S7412_N")|$(s7412_state "$S7412_N")" "0|0|done|1|0|review"
+expect "4.3.3 undo: an undo that put nothing back leaves the request alone" "$(text_json restored)|$(text_json removed)|$(s7412_row "$S7412_N")|$(request_shown_state "$S7412_N")" "0|0|done|1|0|review"
 sq "UPDATE ka_stranky SET titulek = 'S7412 Ceník' WHERE ids = $S7412_P" > /dev/null
 # a file deleted for good is named among what did not come back, never as taken back
 claude_session_new; mcp upload_file "{\"filename\":\"s7412-team.png\",\"data\":\"$PNG\"}" > /dev/null; S7412_M=$(sq "SELECT MAX(ido) FROM ka_media WHERE obr_poloha LIKE '%s7412-team%'"); sq "UPDATE ka_media SET nazev = 'S7412 tým' WHERE ido = $S7412_M" > /dev/null

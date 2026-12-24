@@ -41,6 +41,9 @@ final class Requests
     /** Senders of messages that decide the state too: the session was undone, a person sent the request again. (A "session" only tells that a session was undone.) */
     private const array TURNS = ['undo', 'again'];
 
+    /** 4.6.1: states without a result – a person sends such a request again or closes it. */
+    public const array ENDED = ['undone', 'declined'];
+
     /** So many waiting requests are read at most (4.5.0) – the menu writes 99+, the Dashboard leads to their list. */
     public const int WAITING_LIMIT = 100;
 
@@ -177,7 +180,7 @@ final class Requests
     }
 
     /**
-     * 4.5.0: the requests that wait for a person, the last change first – ready for review, or open with a message from
+     * 4.5.0: the requests that wait for a person, the last change first and those without a result (ENDED) last – ready for review, or open with a message from
      * Claude as the last one (everybody's: the section is one inbox), and the person's own that Claude declined with a
      * message, wrote to after it was done, or whose changes were taken back, for PendingReview::REQUEST_DAYS days as in My work.
      * The note about an undone session ('session') answers nobody, so it never ends the waiting.
@@ -195,7 +198,7 @@ final class Requests
             . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR " . sprintf($last, "'finished', 'session'")
             // a done one only by a message written after it was closed: one closed before 4.3.3 has no mark of the person after Claude's note
             . " AND (status <> 'done' OR EXISTS (SELECT 1 FROM {request_messages} m WHERE m.request_id = r.id AND m.sender = 'claude' AND m.created_at > r.done_at))))"
-            . ' ORDER BY updated_at DESC, id DESC LIMIT ' . self::WAITING_LIMIT, [$since, $userId, $since]);
+            . " ORDER BY state IN ('" . implode("', '", self::ENDED) . "'), updated_at DESC, id DESC LIMIT " . self::WAITING_LIMIT, [$since, $userId, $since]);
 
         return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']], $rows);
     }
@@ -461,13 +464,14 @@ final class Requests
 
     /**
      * A person confirms what Claude finished (4.3.3): the request is done and no longer waits anywhere. One whose changes were
-     * taken back is closed the same way – declined. False when it waits for neither.
+     * taken back is closed the same way – declined – and so is one Claude declined (4.6.1). False when it waits for neither.
      *
      * @param array<string, mixed> $request from get()
      */
     public static function confirm(App $app, array $request, string $name): bool
     {
-        if (!in_array($request['state'] ?? '', ['review', 'undone'], true)) {
+        $state = $request['state'] ?? '';
+        if (!in_array($state, ['review', 'undone', 'declined'], true) || ($state === 'declined' && self::reviewed($app->db(), (int) $request['id']) !== null)) {
             return false;
         }
         self::mark($app->db(), (int) $request['id'], 'reviewed', $name);
@@ -516,13 +520,13 @@ final class Requests
     }
 
     /**
-     * A person sends a request whose changes were taken back to Claude again (4.3.3): new, with its whole conversation.
+     * A person sends a request whose changes were taken back, or a declined one (4.6.1), to Claude again (4.3.3): new, with its whole conversation.
      *
      * @param array<string, mixed> $request from get()
      */
     public static function sendAgain(App $app, array $request, string $name): bool
     {
-        if (($request['state'] ?? '') !== 'undone') {
+        if (!in_array($request['state'] ?? '', self::ENDED, true)) {
             return false;
         }
         $app->db()->insert('request_messages', ['request_id' => $request['id'], 'sender' => 'again', 'sender_name' => mb_substr($name, 0, 190), 'text' => t('Sent to Claude again.'), 'links' => null, 'created_at' => Clock::now()]);

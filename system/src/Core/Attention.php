@@ -34,7 +34,7 @@ final class Attention
      * Facts (each one missing or null = not known, or not for this person):
      *  - restore_failed (bool): an earlier update left files of two versions behind (Updater::restoreFailed);
      *  - health (list of the rows of Health::checks): administrators only;
-     *  - requests (list of Requests::waiting with their words, Admin\RequestState); null = not read, their number from pending stays;
+     *  - requests (list of Requests::waiting with their words and what to do, Admin\RequestState); null = not read, their number from pending stays;
      *  - enquiries (int), oldest (?string): new enquiries and the date of the oldest;
      *  - unanswered (int), unanswered_oldest (?string): enquiries that were read but not answered (4.3.3);
      *  - assigned ({new, unanswered, other}): the open enquiries this person handles – part of the two counts above, and the rest;
@@ -91,7 +91,7 @@ final class Attention
                 'action' => 'admin.php?module=claude_settings&action=instructions_seen', 'action_label' => t('Dismiss')];
         }
         $requests = array_map(fn (array $r): array => ['state' => 'neutral', 'kind' => 'request', 'url' => 'admin.php?module=requests&action=detail&id=' . $r['id'], 'text' => $r['title'],
-            'details' => t('Request #%d', $r['id']) . ' · ' . format_date($r['updated_at'], true), 'chip' => ['state' => $r['state'], 'words' => $r['words']]], $facts['requests'] ?? []);
+            'details' => $r['todo'] . ' · ' . format_date($r['updated_at'], true), 'chip' => ['state' => $r['state'], 'words' => $r['words']]], $facts['requests'] ?? []);
         array_push($rows, ...array_slice($requests, 0, self::REQUESTS_FIRST));
         $mine = fn (string $which): string => ($facts['assigned'][$which] ?? 0) > 0 ? t('%d assigned to you', $facts['assigned'][$which]) : '';
         $facts['assigned_other'] = $facts['assigned']['other'] ?? 0;
@@ -147,14 +147,10 @@ final class Attention
         return $days >= self::WAITING_DAYS ? t('the oldest has waited %d days', $days) : '';
     }
 
-    /** The examples of a kind of PendingReview – "Home (Draft by Jana, 21:05) · Contact …" (3.24, N-U6). */
+    /** The examples of a kind of PendingReview by name – who made a draft and when is in its list (4.6.1). */
     private static function examples(array $p): string
     {
-        $examples = isset($p['drafted_by'])
-            ? array_map(fn (array $d): string => $d['by'] !== null ? $d['title'] . ' (' . DraftAttribution::label(['by' => $d['by'], 'at' => (string) $d['at']]) . ')' : $d['title'], $p['drafted_by'])
-            : $p['examples'];
-
-        return implode(' · ', $examples) . ($examples !== [] && $p['count'] > count($p['examples']) && $p['kind'] !== 'draft_comments' ? ' …' : '');
+        return implode(' · ', $p['examples']) . ($p['examples'] !== [] && $p['count'] > count($p['examples']) && $p['kind'] !== 'draft_comments' ? ' …' : '');
     }
 
     private static function date(int $time): string

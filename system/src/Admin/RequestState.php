@@ -32,6 +32,17 @@ final class RequestState
         return self::short($state, in_array($state, ['new', 'in_progress', 'done'], true));
     }
 
+    /** 4.6.1: what a person does with a request of Requests::waiting() – the second line on the dashboard. */
+    public static function todo(string $state): string
+    {
+        return match ($state) {
+            'review' => t('Check what Claude did'),
+            'declined' => t('Read why, then send it again or close it'),
+            'undone' => t('Send it again or close it'),
+            default => t('Read the message and reply'),
+        };
+    }
+
     /**
      * @param list<array<string, mixed>> $requests from Requests::all() or get()
      * @return array<int, array{words: string, reason: string}> request id => its words, and why it was declined

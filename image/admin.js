@@ -145,10 +145,12 @@
 		}
 		signedOutDialog.showModal();
 	};
-	document.addEventListener('submit', function (e) { // 4.6.0: a request to Claude (data-check-sign-in) asks every time – its whole text would be lost
+	// 4.6.1: a form with something typed in it (kaletaChanged, the guarded forms below) and a request to Claude (data-check-sign-in)
+	// ask every time – what was typed would be lost.
+	document.addEventListener('submit', function (e) {
 		var form = e.target, button = e.submitter;
 		if (e.defaultPrevented || form.kaletaTokenValid || !form.requestSubmit || (form.getAttribute('method') || '').toLowerCase() !== 'post'
-			|| !form.querySelector('input[name="_csrf"]') || (Date.now() - tokenChecked < tokenTrusted && !form.hasAttribute('data-check-sign-in'))) { return; }
+			|| !form.querySelector('input[name="_csrf"]') || (Date.now() - tokenChecked < tokenTrusted && !form.kaletaChanged && !form.hasAttribute('data-check-sign-in'))) { return; }
 		e.preventDefault();
 		if (form.kaletaTokenAsked) { return; } // a second press while the server is being asked
 		form.kaletaTokenAsked = true;
@@ -176,7 +178,7 @@
 	// The bar has room for a line or two (4.5.0): a name of the screen it cuts stands whole at the top of the content. A reader
 	// has it in the heading already.
 	var heading = document.querySelector('.horni-lista h1'), content = document.getElementById('obsah');
-	if (heading && content) {
+	if (heading && content && !content.querySelector('[data-request-screen]')) { // 4.6.1: a request says its title in its details
 		var whole = document.createElement('p');
 		whole.className = 'nazev-cely'; whole.dir = 'auto'; whole.setAttribute('aria-hidden', 'true');
 		whole.textContent = heading.textContent;

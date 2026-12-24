@@ -6,7 +6,7 @@ use Kaleta\Core\Attention;
 
 /* ---------- 4.5.0: one list "Waiting for you" on the dashboard and the line about visits (Front\Stats::lastWeek) ---------- */
 $a450Now = strtotime('2026-12-23 12:00:00');
-$a450Request = fn (int $id): array => ['id' => $id, 'title' => 'Request ' . $id, 'state' => 'review', 'words' => 'Ready for review', 'updated_at' => '2026-12-22 09:30:00'];
+$a450Request = fn (int $id): array => ['id' => $id, 'title' => 'Request ' . $id, 'state' => 'review', 'words' => 'Ready for review', 'todo' => 'Check what Claude did', 'updated_at' => '2026-12-22 09:30:00'];
 $a450Pending = fn (string $kind, int $count, array $examples = []): array => ['kind' => $kind, 'label' => $kind === 'news_drafts' ? 'News drafts to publish' : 'Pages with unpublished changes', 'count' => $count, 'url' => 'admin.php?x=' . $kind, 'examples' => $examples];
 $a450Rows = fn (array $facts): array => Attention::of($facts, $a450Now)['rows'];
 $a450Kinds = fn (array $facts): array => array_column($a450Rows($facts), 'kind');
@@ -19,7 +19,7 @@ check('4.5.0: the order – problems and warnings, five requests by name, enquir
     ['health', 'not_found', 'backup', 'request', 'request', 'request', 'request', 'request', 'enquiries', 'unanswered', 'page_drafts', 'news_drafts', 'assigned_other', 'bookings', 'preorders', 'whistleblowing', 'my_work', 'request', 'request']);
 $a450By = array_column($a450Rows($a450All), null, 'kind');
 check('4.5.0: a request is a row with its name, its state in words and a link to it; the kind of the list for Claude is not counted once more', [$a450By['request']['text'], $a450By['request']['chip'], $a450By['request']['url'], $a450By['request']['details'], isset($a450By['request']['count'])],
-    ['Request 7', ['state' => 'review', 'words' => 'Ready for review'], 'admin.php?module=requests&action=detail&id=7', t('Request #%d', 7) . ' · ' . format_date('2026-12-22 09:30:00', true), false]);
+    ['Request 7', ['state' => 'review', 'words' => 'Ready for review'], 'admin.php?module=requests&action=detail&id=7', 'Check what Claude did · ' . format_date('2026-12-22 09:30:00', true), false]);
 check('4.5.0: when the requests could not be read, their number from the list for Claude stays', $a450Kinds(['pending' => [$a450Pending('requests_done', 9)]]), ['requests_done']);
 check('4.5.0: enquiries of mine are said in the rows that count them; only the others have a row, which leads to Mine', [$a450By['enquiries']['details'], $a450By['unanswered']['details'], $a450By['assigned_other']['count'], $a450By['assigned_other']['url']],
     [t('the oldest has waited %d days', 5) . ' · ' . t('%d assigned to you', 1), t('%d assigned to you', 2), 4, 'admin.php?module=enquiries&status=moje']);

@@ -48,6 +48,12 @@ final class Requests extends Module
             'claude' => $this->claude(), 'routine' => \Kaleta\Core\AskClaude::routine($this->db)]);
     }
 
+    /** 4.6.1: one request and a new one have their own way back – the tabs of the Claude section stand over the list only. */
+    protected function hubTabs(): string
+    {
+        return in_array($this->request->get('action'), ['', 'list'], true) ? parent::hubTabs() : '';
+    }
+
     /**
      * The form of a new request. 4.6.0: it can start filled in – with the record it is about (?about=page:12, "Ask Claude" at a
      * row) or, by POST, with a text (the search window). Neither saves anything, and the text is never in an address.
@@ -70,12 +76,13 @@ final class Requests extends Module
         }
         $typed += ['title' => '', 'text' => '', 'about' => '', 'about_url' => ''];
         $typed['text'] = mb_substr($typed['text'], 0, Inbox::MAX_TEXT);
+        $modules = $this->kernel->modules(); // 4.6.1: only the sections and records the person may open, as in aboutTitle()
 
         return $this->view('new', 'New request', [
             'typed' => $typed, 'errors' => $errors, 'aboutTitle' => $this->aboutTitle($typed['about']),
-            'pages' => $this->db->pairs('SELECT ids, titulek FROM {stranky} WHERE smazano IS NULL ORDER BY ' . $this->db->sortText('titulek')),
-            'news' => \Kaleta\Core\Extensions::isEnabled($this->app->settings(), 'novinky') ? $this->db->pairs('SELECT idc, titulek FROM {novinky} WHERE smazano IS NULL ORDER BY datum DESC LIMIT 100') : [],
-            'items' => $this->db->pairs('SELECT p.idp, CONCAT(k.nazev, \' – \', p.nazev) FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY ' . $this->db->sortText('k.nazev') . ', ' . $this->db->sortText('p.nazev') . ' LIMIT 300'),
+            'pages' => isset($modules['pages']) ? $this->db->pairs('SELECT ids, titulek FROM {stranky} WHERE smazano IS NULL ORDER BY ' . $this->db->sortText('titulek')) : [],
+            'news' => isset($modules['news']) ? $this->db->pairs('SELECT idc, titulek FROM {novinky} WHERE smazano IS NULL' . $this->app->auth()->articleScope() . ' ORDER BY datum DESC LIMIT 100') : [],
+            'items' => isset($modules['collections']) ? $this->db->pairs('SELECT p.idp, CONCAT(k.nazev, \' – \', p.nazev) FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY ' . $this->db->sortText('k.nazev') . ', ' . $this->db->sortText('p.nazev') . ' LIMIT 300') : [],
             'maxAttachments' => Inbox::MAX_ATTACHMENTS, 'limit' => \Kaleta\Core\Files::limitText(),
             'claude' => $this->claude(), // 3.18
         ]);
@@ -450,7 +457,7 @@ final class Requests extends Module
         return $this->back($undone ? self::undoneMessage(self::told($names)) : '', 'detail', ['id' => $id]);
     }
 
-    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it – or closes one whose changes were taken back. */
+    /** 4.3.3: a person confirms what Claude finished – only then the request is done, and the dashboard stops reminding of it – or closes one whose changes were taken back or that Claude declined (4.6.1). */
     protected function actionReviewed(): Response
     {
         $id = $this->request->postInt('id');
@@ -460,11 +467,14 @@ final class Requests extends Module
         }
 
         return Inbox::confirm($this->app, $request, $this->person())
-            ? $this->back($request['state'] === 'undone' ? 'The request is closed.' : 'The request is confirmed and done.', 'detail', ['id' => $id])
+            ? $this->back($request['state'] !== 'review' ? 'The request is closed.' : 'The request is confirmed and done.', 'detail', ['id' => $id])
             : $this->back('This request does not wait for a review.', 'detail', ['id' => $id], 'info');
     }
 
-    /** 4.3.3: a person sends a request whose changes were taken back to Claude again. */
+    /**
+     * 4.3.3: a person sends a request whose changes were taken back to Claude again. 4.6.1: with what is written in the reply
+     * box, in one step, and a declined one too. Somebody was faster and it is open already: the reply is added to it.
+     */
     protected function actionAgain(): Response
     {
         $id = $this->request->postInt('id');
@@ -472,9 +482,14 @@ final class Requests extends Module
         if ($request === null) {
             return $this->back();
         }
+        $replied = trim($this->request->post('text')) !== '';
+        if ($replied && !in_array($request['state'], Inbox::ENDED, true)) {
+            return $this->actionReply();
+        }
+        $replied = $replied && Inbox::addMessage($this->app, $id, 'person', $this->person(), $this->request->post('text'));
 
         return Inbox::sendAgain($this->app, $request, $this->person())
-            ? $this->back('The request is new again.', 'detail', ['id' => $id])
+            ? $this->back($replied ? 'Sent to Claude again with your reply.' : 'Sent to Claude again.', 'detail', ['id' => $id])
             : $this->back('This status change is not possible.', 'detail', ['id' => $id], 'chyba');
     }
 
