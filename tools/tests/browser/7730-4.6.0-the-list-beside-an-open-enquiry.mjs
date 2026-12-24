@@ -28,6 +28,8 @@ export default async (t) => {
     }
     ctx = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1440, height: 900 }, locale: 'en-GB', bypassCSP: true });
     p = await ctx.newPage(); watch(p);
+    // 14 was answered, 15 has a person
+    sql(`SET NAMES utf8mb4; UPDATE ka_poptavky SET poznamka = 'Offer sent on Monday', replies = '${JSON.stringify([{ at: '2026-12-01 10:00:00', by: 'Tester', by_id: 1, to: 'p14@example.com', subject: 'Re: Contact', text: 'Yes, we can.', via: 'admin', status: 'sent', files: [] }])}' WHERE idp = 14; UPDATE ka_poptavky SET prirazeno = 1 WHERE idp = 15`);
   });
   try {
     await step('4.6.0 enquiries: the list beside the enquiry at 1440 and 1280 px, the detail alone at 1100, 390 and 320 px – light, dark, cs, de, axe', async () => {
@@ -42,6 +44,8 @@ export default async (t) => {
           const s = await look();
           same(`${width} ${colorScheme}`, [s.shown, s.beside, s.wide <= 0, s.page, s.replyFirst, s.cut], [both, both, true, 0, true, 0]);
           if (width === 1920) { same('1920: handling and customer beside the conversation', s.columns, true); }
+          // beside the list the bar names the responsible person instead of a second way back to the list
+          same(`${width} ${colorScheme}: way back, responsible person`, [await p.locator('[data-record-bar] > a').first().isVisible(), await p.locator('[data-record-responsible]').isVisible()], [!both, both]);
           if (both) { same(`${width} ${colorScheme}: the open one is in view, the column ends in the window`, [s.inList, s.room >= 0, s.inner <= 0], [true, true, true]); }
           same(`${width} ${colorScheme}: in the accessibility tree`, await p.getByRole('navigation', { name: 'To do (30)' }).count(), both ? 1 : 0);
           const found = await axeViolations(p, `an enquiry ${width} ${colorScheme}`);
@@ -59,6 +63,19 @@ export default async (t) => {
       sql("UPDATE ka_uzivatele SET jazyk = 'en' WHERE user = 'admin'");
     });
 
+    await step('4.6.0 enquiries: the person in the bar leads to Handling below the conversation', async () => {
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.goto(detail(14));
+      const person = p.locator('[data-record-responsible]');
+      same('nobody', (await person.textContent()).trim(), 'Nobody is responsible');
+      await p.goto(detail(15));
+      const name = sql("SELECT IF(jmeno = '', user, jmeno) FROM ka_uzivatele WHERE idu = 1").trim();
+      same('somebody', [(await person.textContent()).trim(), await person.getAttribute('aria-label')], [name, `Responsible person: ${name}`]);
+      await person.click();
+      await p.waitForFunction(() => { const bar = document.querySelector('[data-record-bar]').getBoundingClientRect(), select = document.getElementById('prirazeno').getBoundingClientRect(), head = document.getElementById('enquiry-handling').getBoundingClientRect(); return head.top >= bar.bottom && select.bottom <= innerHeight; });
+      await shoot('handling-1280');
+    });
+
     await step('4.6.0 enquiries: going through the list – the clicked row stays where it was, one that is done stands first, only a click opens one', async () => {
       await p.setViewportSize({ width: 1440, height: 700 });
       await p.goto(detail(15));
@@ -71,7 +88,7 @@ export default async (t) => {
       same(`the clicked row (${before} -> ${s.at})`, [/id=10$/.test(p.url()), s.page, Math.abs(s.at - before) <= 8], [true, 0, true]);
       same('10 was new, nothing else was opened', Number(sql('SELECT COUNT(*) FROM ka_poptavky WHERE stav = 0')), unread - 1);
       await go(() => p.locator('[data-record-status] button').click());
-      await p.goto(detail(10)); // resolving leads to the list, the person comes back
+      same('resolved: still the same enquiry, it can be reopened', [/action=detail&id=10$/.test(p.url()), await p.locator('.hlaska[role="status"]').first().textContent().then((m) => m.includes('The enquiry is resolved.')), (await p.locator('[data-record-status] button').textContent()).trim()], [true, true, 'Reopen']);
       s = await look();
       same('resolved: first in the list, in view', [await p.locator(`${list} li a`).first().getAttribute('aria-current'), s.inList, await p.locator(`${list} h2`).textContent()], ['page', true, 'To do (29)']);
       await shoot('resolved-1440');
@@ -98,6 +115,16 @@ export default async (t) => {
       same('left', /id=14$/.test(p.url()), true);
       await p.emulateMedia({ media: 'print' });
       same('print', await p.evaluate(() => ['[data-enquiries-beside]', '[data-record-bar]', '[data-reply-form]', '[data-note-form]', '.zaznam-bok', '[data-enquiry-fields]'].map((q) => document.querySelector(q).checkVisibility())), [false, false, false, false, false, true]);
+      same('print: the text of a sent reply, folded on the screen, and the internal summary; no page furniture', await p.evaluate(() => ['[data-thread-item="reply"] .odpoved-text', '[data-thread-item="summary"]', '.menu-prepinac', '.navod-odkaz', '.verze', '.hlaska', '.reference-zadost'].map((q) => [...document.querySelectorAll(q)].some((e) => e.checkVisibility({ contentVisibilityAuto: true })))), [true, true, false, false, false, false, false]);
+      same('… folded on the screen', await p.locator('[data-thread-item="reply"] details').evaluate((d) => d.open), false);
+      for (const [colorScheme, chosen] of [['dark', null], ['dark', 'tmavy'], ['light', 'tmavy']]) {
+        await p.emulateMedia({ media: 'print', colorScheme });
+        await p.evaluate((c) => (c ? document.documentElement.setAttribute('data-tema', c) : document.documentElement.removeAttribute('data-tema')), chosen);
+        same(`print from the dark mode (${colorScheme}, ${chosen})`, await p.evaluate(() => { const lum = (c) => c.match(/[\d.]+/g).slice(0, 3).reduce((a, b) => a + Number(b), 0) / 3; return [lum(getComputedStyle(document.querySelector('[data-enquiry-fields] dd')).color) < 80, lum(getComputedStyle(document.querySelector('[data-enquiry-fields] dt')).color) < 130, getComputedStyle(document.documentElement).colorScheme]; }), [true, true, 'light']);
+      }
+      await shoot('print-from-dark');
+      if (SHOTS) { await p.pdf({ path: `${SHOTS}/b-print.pdf`, format: 'A4' }); }
+      await p.emulateMedia({ media: 'print', colorScheme: 'light' }); await p.evaluate(() => document.documentElement.removeAttribute('data-tema'));
       await shoot('print'); await p.emulateMedia({ media: null });
       const plain = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
       try {

@@ -23,30 +23,32 @@ export default async (t) => {
   const form = async () => { await page.waitForURL(/module=requests&action=new$/); await page.locator('#req-text').waitFor(); return page.locator('#req-text').inputValue(); };
 
   try {
-    await step('4.6.0 rows: one Ask Claude per row – beside the action or in the ⋯ menu – in en, cs, de and es from 1440 to 360 px, the rows as high as before, nothing sideways', async () => {
+    await step('4.6.0 rows: one Ask Claude per row – a quiet link beside the action, in the ⋯ menu when it has no room, its icon on a phone – in en, cs, de and es from 1440 to 320 px, the rows as high as before, nothing sideways', async () => {
       try {
         for (const [lang, [label, about]] of Object.entries(words)) {
           as(lang);
-          for (const [width, height] of [[1440, 900], [1365, 800], [1100, 800], [390, 844], [360, 740]]) {
+          for (const [width, height] of [[1440, 900], [1365, 800], [1100, 800], [390, 844], [360, 740], [320, 640]]) {
             await page.setViewportSize({ width, height });
             for (const [name, url, record] of lists) {
               await visit(url);
               const at = `${lang} ${width} ${name}`, row = page.locator('table.vypis-strucny tbody tr', { has: page.locator(`a[href$="about=${record}"]`) });
               if ((lang === 'en' || lang === 'cs') && [1440, 1100, 390].includes(width)) { await shoot(page, `${name}-${lang}-${width}-light`); }
               const link = row.getByRole('link', { name: about(`B7710 ${long}`), exact: true }), beside = await link.count();
-              const inMenu = width === 1100 || width === 360 || (width === 390 && (name !== 'news' || lang === 'cs' || lang === 'es'));
+              const inMenu = width === 1100;
               same(`${at}: beside the action`, beside, inMenu ? 0 : 1);
               const box = await row.locator('td.akce').evaluate((td) => { const r = td.getBoundingClientRect(), seen = [...td.children].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
                 return { inside: seen.every((b) => b.left >= r.left - 1 && b.right <= r.right + 1), line: seen.every((b) => Math.abs(b.top + b.height / 2 - seen[0].top - seen[0].height / 2) < 3), row: Math.round(td.parentElement.getBoundingClientRect().height), name: Math.round(td.parentElement.querySelector('.vypis-nazev > a').getBoundingClientRect().height), wide: document.documentElement.scrollWidth - innerWidth }; });
-              same(`${at}: the actions stand on one line inside the row, nothing scrolls sideways`, [box.inside || (width === 360 && name === 'items'), box.line, box.wide <= 0], [true, true, true]); // the order field and a long “Show” did not fit 360 px before
-              if (width <= 640 && name !== 'items') { same(`${at}: ⋯ is wide enough for a finger`, Math.round((await row.locator('.radek-vice').boundingBox()).width), 44); }
+              same(`${at}: the actions stand on one line inside the row, nothing scrolls sideways`, [box.inside, box.line, box.wide <= 0], [true, true, true]);
+              if (!inMenu) { same(`${at}: quiet beside the row's own action`, await link.evaluate((a) => { const s = getComputedStyle(a); return [s.fontWeight, s.color !== getComputedStyle(document.body).color]; }), ['400', true]); }
+              if (width <= 640) { const b = await link.boundingBox(); same(`${at}: the icon alone, for a finger`, [Math.round(b.width), b.height >= 40, await link.locator('span').isVisible()], [44, true, false]); }
+              if (width === 320 && (lang === 'en' || lang === 'de')) { await shoot(page, `${name}-${lang}-320-light`); }
+              if (width <= 640) { same(`${at}: ⋯ is wide enough for a finger`, Math.round((await row.locator('.radek-vice').boundingBox()).width), 44); }
               if (width > 640 && box.row > Math.max(52, box.name + 30)) { throw new Error(`${at}: the row is ${box.row} px high, its name ${box.name}`); }
               await row.locator('.radek-vice').click();
               same(`${at}: once, menu open`, await link.count(), 1);
               same(`${at}: its words`, (await link.textContent()).trim(), label);
               if (inMenu) { same(`${at}: the first of the menu`, await row.locator('.radek-vice-menu').evaluate((m) => [...m.children].find((e) => e.checkVisibility()).classList.contains('zeptat-se')), true); }
-              if (width === 390 && lang === 'en' && name === 'pages') { same('a page without a build has room', await page.getByRole('link', { name: 'Ask Claude about B7710 Contact', exact: true }).count(), 1); }
-              if (lang === 'cs' && inMenu && width !== 360) { await shoot(page, `${name}-menu-${width}-light`); }
+              if (lang === 'cs' && inMenu) { await shoot(page, `${name}-menu-${width}-light`); }
               await page.keyboard.press('Escape');
             }
           }
@@ -64,6 +66,7 @@ export default async (t) => {
             for (const [name, url] of [...lists, ['form', `/admin.php?module=requests&action=new&about=page:${built}`]]) {
               await p.goto(BASE + url, { waitUntil: 'networkidle' });
               if (scheme === 'dark' || name === 'form') { await shoot(p, `${name}-en-${width}-${scheme}`); }
+              if (name === 'form') { same(`the button for files looks like the others at ${width} px`, await p.locator('input[type="file"]').first().evaluate((i) => { const s = getComputedStyle(i, '::file-selector-button'); return [s.borderRadius, s.minHeight]; }), ['6px', width === 390 ? '44px' : '36px']); await p.locator('input[type="file"]').first().scrollIntoViewIfNeeded(); await shoot(p, `form-files-${width}-${scheme}`); }
               const found = await axeViolations(p, `4.6.0 ${name} ${width} ${scheme}`);
               if (found.length) { throw new Error(found.join(', ')); }
             }
@@ -124,6 +127,34 @@ export default async (t) => {
       await page.keyboard.press('Escape');
     });
 
+    await step('4.6.0 signed out in another tab: the typed text stays – in the search window of the administration and of the builder and in the form (the box of the Dashboard: 7630)', async () => {
+      const ctx = await browser.newContext({ storageState: await context.storageState(), locale: 'en-GB', viewport: { width: 1440, height: 900 } }), p = await ctx.newPage(); watch(p);
+      p.on('dialog', (d) => d.accept());
+      const cookies = await ctx.cookies(), gone = p.locator('dialog[data-signed-out-dialog][open]');
+      const refused = async (what, held, text) => { await gone.waitFor(); same(`${what}: the text stays`, await p.locator(held).inputValue(), text); await gone.locator('button').click(); same(`${what}: back at it`, [await p.locator(held).isVisible(), await p.locator(held).inputValue()], [true, text]); await ctx.addCookies(cookies); };
+      try {
+        for (const [what, url] of [['the administration', '/admin.php?module=pages'], ['the builder', `/admin.php?module=pages&action=builder&id=${built}`]]) {
+          const text = `b7710 change the opening hours in ${what}`;
+          await p.goto(BASE + url, { waitUntil: 'networkidle' });
+          await p.keyboard.press('Control+k');
+          await p.locator('.paleta-pole').fill(text);
+          await p.locator('.paleta-ask[aria-selected="true"]').waitFor();
+          await ctx.clearCookies();
+          await p.locator('.paleta-ask').click();
+          await refused(what, '.paleta-pole', text);
+          await p.locator('.paleta-ask').click(); // signed in again
+          await p.waitForURL(/module=requests&action=new$/);
+          same(`${what}: signed in again, the text goes on`, await p.locator('#req-text').inputValue(), text);
+        }
+        await p.fill('#req-text', 'B7710 signed out while writing.');
+        await ctx.clearCookies();
+        await p.locator('form.formular button[type="submit"]').click();
+        await refused('the form', '#req-text', 'B7710 signed out while writing.');
+        await Promise.all([p.waitForURL(/action=detail/), p.locator('form.formular button[type="submit"]').click()]);
+        same('saved once', sql("SELECT COUNT(*) FROM ka_requests WHERE title = 'B7710 signed out while writing.'").trim(), '1');
+      } finally { await ctx.close(); }
+    });
+
     await step('4.6.0 search window: a real result goes first; ↑ from the first row reaches Ask Claude; a long text is cut to the eye only', async () => {
       await visit('/admin.php');
       await openPalette();
@@ -131,6 +162,15 @@ export default async (t) => {
       await options.filter({ hasText: /^B7710 Contact/ }).waitFor();
       same('the page is chosen, Ask Claude is last', [(await chosen())[0], await last.textContent()], ['B7710 Contact', 'Ask Claude: B7710 Contact']);
       await shoot(page, 'palette-found-en-1440-light');
+      // under a long list the row stays in sight, and no chosen row hides behind it
+      await field.fill('er');
+      const over = () => page.evaluate(() => { const list = document.getElementById('paleta-seznam'), box = list.getBoundingClientRect(), ask = list.querySelector('.paleta-ask').getBoundingClientRect(), on = list.querySelector('[aria-selected="true"]').getBoundingClientRect(); return [list.scrollHeight > list.clientHeight, ask.bottom <= box.bottom + 1 && ask.top >= box.top, on.bottom <= ask.top + 1 || on.top === ask.top]; });
+      await page.waitForFunction(() => document.querySelectorAll('.paleta-seznam a').length > 8);
+      for (let i = 0; i < 9; i++) { same(`a long list, ${i}× ↓`, await over(), [true, true, true]); await page.keyboard.press('ArrowDown'); }
+      await shoot(page, 'palette-long-list-en-1440-light');
+      await field.fill('B7710 Contact');
+      await options.filter({ hasText: /^B7710 Contact/ }).waitFor();
+      await page.waitForFunction(() => document.querySelector('.paleta-seznam [aria-selected="true"]')?.textContent.startsWith('B7710 Contact'));
       await page.keyboard.press('ArrowUp');
       same('↑', await chosen(), ['Ask Claude: B7710 Contact']);
       await page.keyboard.press('ArrowDown');

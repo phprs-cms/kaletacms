@@ -695,7 +695,10 @@ final class Enquiries extends Module
             self::setStatus($this->db, $row, isset(self::STATUSES[$state]) ? $state : 1);
         }
 
-        return $this->back($this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.', '', $this->rememberedFilter());
+        $message = $this->request->postInt('stav') === 2 ? 'The enquiry is resolved.' : 'The enquiry is open again.';
+
+        return $row !== null && $this->request->post('from') === 'detail' // 4.6.0: from the open enquiry the person stays on it, as after a reply
+            ? $this->back($message, 'detail', ['id' => (int) $row['idp']]) : $this->back($message, '', $this->rememberedFilter());
     }
 
     /**

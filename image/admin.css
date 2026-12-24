@@ -54,8 +54,10 @@ html { scroll-padding-top: calc(var(--vyska-listy) + 26px); }
 /* the manual choice also sets the browser's own colours (buttons, fields, scrollbars): with the system in dark mode and the
    admin switched to light, a button without its own colour was white text on a white surface (3.18.1) */
 :root[data-tema="svetly"] { color-scheme: light; }
-:root[data-tema="tmavy"] { color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
+/* 4.6.0: both dark blocks are for the screen – paper is white, a print always has the light colours */
+@media screen { :root[data-tema="tmavy"] { color-scheme: dark; } }
+@media print { :root { color-scheme: light; } }
+@media screen and (prefers-color-scheme: dark) {
 	:root:not([data-tema="svetly"]) {
 		--podklad: #121212;
 		--bok: #0A0A0A;
@@ -77,25 +79,27 @@ html { scroll-padding-top: calc(var(--vyska-listy) + 26px); }
 		--fokus: #FF4F2E;
 	}
 }
-:root[data-tema="tmavy"] {
-	--podklad: #121212;
-	--bok: #0A0A0A;
-	--plocha: #1C1C1B;
-	--linka: #33322F;
-	--linka-pole: #4A4843;
-	--text: #F6F4EE;
-	--text-slaby: #B8B5AD;
-	--akcent: #F6F4EE;
-	--akcent-tmavy: #FFFFFF;
-	--akcent-svetly: #2A2926;
-	--chyba: #FF8A80;
-	--chyba-podklad: #3A1B19;
-	--ok: #6CE9A6;
-	--ok-podklad: #10291D;
-	--varovani-text: #FDB022;
-	--predavka-text: #B69CFF;
-	--na-akcentu: #121212;
-	--fokus: #FF4F2E;
+@media screen {
+	:root[data-tema="tmavy"] {
+		--podklad: #121212;
+		--bok: #0A0A0A;
+		--plocha: #1C1C1B;
+		--linka: #33322F;
+		--linka-pole: #4A4843;
+		--text: #F6F4EE;
+		--text-slaby: #B8B5AD;
+		--akcent: #F6F4EE;
+		--akcent-tmavy: #FFFFFF;
+		--akcent-svetly: #2A2926;
+		--chyba: #FF8A80;
+		--chyba-podklad: #3A1B19;
+		--ok: #6CE9A6;
+		--ok-podklad: #10291D;
+		--varovani-text: #FDB022;
+		--predavka-text: #B69CFF;
+		--na-akcentu: #121212;
+		--fokus: #FF4F2E;
+	}
 }
 
 * {
@@ -435,7 +439,7 @@ body:not(.login) {
 }
 @media print { /* the content with its heading, without the frame */
 	body:not(.login) { display: block; background: none; }
-	.menu-obal, .preskocit, .lista-nastroje, .horni-lista .navod-odkaz { display: none; }
+	.menu-obal, .preskocit, .lista-nastroje, body .horni-lista :is(.menu-prepinac, .navod-odkaz), .verze { display: none; }
 	.horni-lista { position: static; background: none; }
 	.horni-lista::before { content: none; }
 	.obsah { border: 0; }
@@ -541,6 +545,10 @@ label.navigace:hover {
 }
 /* file via a button: the field is only visually hidden so it can be chosen with the keyboard; the button shows the focus */
 label.navigace input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+input[type="file"] { max-width: 100%; }
+input[type="file"]::file-selector-button { min-height: 36px; margin-inline-end: 10px; padding: 6px 14px; border: 1px solid var(--linka-pole); border-radius: 6px; background: var(--plocha); color: var(--text); font: 600 14px/1.4 var(--pismo); cursor: pointer; }
+input[type="file"]::file-selector-button:hover { border-color: var(--text-slaby); }
+@media (max-width: 640px) { input[type="file"]::file-selector-button { min-height: 44px; } }
 label.navigace:focus-within { outline: 3px solid var(--akcent); outline-offset: 2px; }
 /* 3.32 (U35): row actions of the lists (Done, Tomorrow, Duplicate, Delete…) are 32 px high on a desktop and 40 px on a
    touch screen or a phone, 8 px apart – the axe target size and a finger both fit */
@@ -758,7 +766,8 @@ table.vypis.vypis-strucny td.akce > .radek-vice { margin-block: 0; }
 .radek-vice-menu :is(a, button):hover { background: var(--akcent-svetly); }
 .radek-vice-menu button.nebezpecne:hover { background: var(--chyba-podklad); }
 /* 4.6.0: "Ask Claude" of a row is in the page twice – in the ⋯ menu, and beside the first action where the row has room for it; one is never shown (nor read) */
-table.vypis.vypis-strucny td.akce > .zeptat-se { display: none; gap: 6px; margin-inline-end: 8px; }
+table.vypis.vypis-strucny td.akce > .zeptat-se { display: none; gap: 6px; margin-inline-end: 4px; border-color: transparent; background: none; color: var(--text-slaby); font-weight: 400; } /* quieter than the row's own action */
+table.vypis.vypis-strucny td.akce > .zeptat-se:is(:hover, :focus-visible) { border-color: var(--linka-pole); background: var(--plocha); color: var(--text); }
 .zeptat-se svg { flex: none; width: 16px; height: 16px; }
 .radek-vice-menu .zeptat-se { gap: 8px; }
 @media (min-width: 641px) {
@@ -802,14 +811,18 @@ table.vypis.vypis-strucny td.akce > .zeptat-se { display: none; gap: 6px; margin
 	table.vypis-karty.vypis-strucny td.vypis-poradi .textpole { min-height: 40px; }
 	table.vypis-karty.vypis-strucny td.akce > :is(a, .radek-vice) { margin: 0; }
 	table.vypis-karty.vypis-strucny td.akce > a { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 6px 14px; border: 1px solid var(--linka-pole); border-radius: 6px; font-size: 14px; text-decoration: none; }
-	table.vypis-karty.vypis-strucny td.akce > .radek-vice { width: 44px; height: 40px; margin-inline-start: auto; border-color: var(--linka-pole); }
+	table.vypis-karty.vypis-strucny td.akce > .radek-vice { flex: none; width: 44px; height: 40px; margin-inline-start: auto; border-color: var(--linka-pole); }
 	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin: 0; }
 	.radek-vice-menu :is(a, button, .napoveda) { min-height: 44px; font-size: 15px; }
 }
-/* 4.6.0: a phone has room beside the action only for the short words of English and German, and not beside the order field or “Change the texts” */
-@media (min-width: 390px) and (max-width: 640px) {
-	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(td.vypis-poradi, .jen-telefon)) td.akce > .zeptat-se { display: inline-flex; flex: none; margin: 0; padding-inline: 10px; }
-	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(td.vypis-poradi, .jen-telefon)) .radek-vice-menu .zeptat-se { display: none; }
+@media (max-width: 640px) { /* 4.6.0: on a phone Ask Claude is its icon, in every row and language; its name is in aria-label */
+	table.vypis-karty.vypis-strucny td.akce > .zeptat-se { display: inline-flex; flex: none; width: 44px; margin: 0; padding: 0; border-color: var(--linka-pole); }
+	table.vypis-karty.vypis-strucny td.akce > .zeptat-se > span, table.vypis-karty.vypis-strucny .radek-vice-menu .zeptat-se { display: none; }
+}
+@media (max-width: 440px) { /* no room beside the order field, and little beside a longer action */
+	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce { grid-row: 4; grid-column: 2 / -1; justify-content: start; }
+	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin-inline-start: auto; }
+	table.vypis-karty.vypis-strucny td.akce > a { min-width: 0; padding-inline: 10px; white-space: normal; }
 }
 /* 4.3.1: the enquiries – one line per enquiry, the message takes the room that is left; a search shows a short piece around the word, whole */
 table.vypis-poptavky td.vypis-zprava > a { overflow-wrap: anywhere; color: inherit; font-weight: 400; text-decoration: none; }
@@ -1473,6 +1486,8 @@ body.login {
 .paleta-seznam a[aria-selected="true"] { background: var(--akcent); color: var(--na-akcentu); }
 .paleta-seznam a[aria-selected="true"] small { color: inherit; opacity: 0.8; }
 .paleta-seznam a.paleta-ask { justify-content: flex-start; align-items: center; gap: 8px; }
+.paleta-seznam li:has(> .paleta-ask) { position: sticky; bottom: -6px; margin: 0 -6px -6px; padding: 6px; border-top: 1px solid var(--linka); background: var(--plocha); } /* in sight under a long list */
+.paleta-seznam:has(.paleta-ask) { scroll-padding-bottom: 60px; }
 .paleta-ask svg { flex: none; width: 16px; height: 16px; }
 .paleta-ask span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paleta-nic { padding: 14px 12px; color: var(--text-slaby); }
@@ -2328,7 +2343,7 @@ table.vypis-stav tr:target { background: var(--akcent-svetly); }
 	.zaznam-bok, .zaznam-fakta-prvni > .zaznam-bok { order: 0; margin: 0; }
 }
 .zaznam-hlavni > :first-child, .zaznam-hlavni > :first-child > h2:first-child, .zaznam-panel > h2:first-child, .zaznam-bok > .ukoly > h2:first-child { margin-top: 0; }
-.zaznam :is(#thread, #reply, #timeline, #history, #lines, #line-sets, #tasks, #quotes, #move), table.nabidka-radky tr[id] { scroll-margin-top: 50px; } /* the sticky bar of the record, on top of html's scroll-padding */
+.zaznam :is(#thread, #reply, #handling, #timeline, #history, #lines, #line-sets, #tasks, #quotes, #move), table.nabidka-radky tr[id] { scroll-margin-top: 50px; } /* the sticky bar of the record, on top of html's scroll-padding */
 .zaznam-panel { min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid var(--linka); border-radius: var(--radius); background: var(--plocha); }
 .zaznam-panel > h2 { margin: 0 0 10px; font-size: 15px; }
 .zaznam-panel > :last-child { margin-bottom: 0; }
@@ -2760,10 +2775,15 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
    the list is not there at all. The list follows the enquiry in the page: a screen reader and Tab come to the enquiry first. */
 .poptavka-obal { container: poptavka / inline-size; }
 .poptavka-otevrena { min-width: 0; }
-.poptavky-vedle { display: none; }
+.poptavky-vedle, .poptavka-odpovedny { display: none; }
 @container poptavka (min-width: 860px) {
 	.poptavka-seznam { display: grid; grid-template-columns: clamp(15rem, 26cqi, 20rem) minmax(0, 1fr); gap: 0 28px; }
 	.poptavka-otevrena { grid-area: 1 / 2; }
+	/* the name above the list leads back to it; in the bar stands who handles the enquiry – a link to Handling, which is below the conversation */
+	.zaznam-lista > .poptavka-zpet { display: none; }
+	.zaznam-lista > .poptavka-odpovedny { display: inline-flex; align-items: center; gap: 7px; flex: 1 1 7rem; min-width: 0; max-width: max-content; min-height: 40px; margin-inline-end: auto; color: var(--text); font-size: 14px; }
+	.poptavka-odpovedny svg { flex: none; width: 18px; height: 18px; }
+	.poptavka-odpovedny span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.poptavky-vedle { grid-area: 1 / 1; align-self: start; position: sticky; top: calc(var(--vyska-listy) + 28px); display: flex; flex-direction: column; max-height: calc(100dvh - var(--vyska-listy) - 44px); }
 }
 .poptavky-vedle h2 { margin: 0; padding: 0 12px 10px; border-bottom: 1px solid var(--linka); overflow-wrap: anywhere; }
@@ -2782,7 +2802,8 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
 .poptavky-vedle li time, .poptavky-vedle li a > span:last-child { color: var(--text-slaby); font-size: 13px; }
 .poptavky-vedle li a > span:last-child { grid-column: 1 / -1; }
 .poptavky-vedle li a[aria-current] :is(time, span) { color: var(--text); }
-@media print { /* the enquiry only – what they sent and the conversation: no list, no buttons, no reply form and no handling */
+@media print { /* the enquiry only – what they sent and the whole conversation: no list, no buttons, no forms, no messages and no handling */
 	.poptavka-seznam, .poptavka-otevrena .zaznam { display: block; }
-	.poptavky-vedle, .poptavka-otevrena :is(.zaznam-lista, .zaznam-bok, .zaznam-panel:has(#reply), .poptavka-poznamka) { display: none; }
+	.poptavky-vedle, .poptavka-otevrena :is(.zaznam-lista, .zaznam-bok, .zaznam-panel:has(#reply), .poptavka-poznamka, .reference-zadost, .komentar-akce, [data-task-follow-up]), body:has(.poptavka-otevrena) .hlaska { display: none; }
+	[data-thread-item="reply"] > details::details-content { content-visibility: visible; block-size: auto; } /* a sent reply is folded on the screen */
 }

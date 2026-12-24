@@ -28,10 +28,9 @@ export default async (t) => {
       await is('#nova-poznamka', 'Half a note', 'after the handling was saved');
       if (!(await p.locator('#nova-poznamka').isVisible())) { throw new Error('the half-written note came back hidden in its closed block'); }
       await go(() => p.locator('[data-record-status] button').click());
-      await open();
       await is('#nova-poznamka', 'Half a note', 'after the enquiry was resolved');
       if (asked) { throw new Error('the browser asked although the text is kept'); }
-      await p.locator('[data-record-bar] > a').click();
+      await p.locator('[data-record-bar] > .poptavka-zpet').click();
       await go(() => p.locator('dialog[data-unsaved-dialog][open] [data-unsaved-leave]').click());
       await open();
       await is('#nova-poznamka', '', 'after leaving without saving');

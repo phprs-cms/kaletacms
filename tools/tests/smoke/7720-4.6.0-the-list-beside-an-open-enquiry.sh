@@ -37,6 +37,14 @@ s7720_get '&search=%3Cb%3E' > /dev/null; s7720_open 1; expect "4.6.0: … with a
 s7720_get '&category=spam' > /dev/null; s7720_open 6; expect "4.6.0: spam when it was asked for" "$(s7720_beside)" "Spam (1)|6*"
 s7720_get '' > /dev/null; s7720_open 6; expect "4.6.0: … opened by its address it brings no other spam and does not count" "$(s7720_beside)" "All enquiries (6)|6* 7 5 4 3 2 1"
 
+# resolved from the open enquiry the person stays on it, from the list they stay in the list
+s7720_status() { curl -s -b "$WORK/s7720-admin.jar" -c "$WORK/s7720-admin.jar" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=enquiries&action=status" -d "_csrf=$(csrf)" -d "idp=$1" -d "stav=$2" ${3:+-d "from=$3"} | sed 's/.*module=enquiries//'; }
+s7720_get '&status=otevrene' > /dev/null; s7720_open 1; S7720_STAY=$(s7720_status 1 2 detail); s7720_open 1
+S7720_SAID=$(grep -c 'The enquiry is resolved.' "$WORK/response")$(grep -c '>Reopen</button>' "$WORK/response"); S7720_AGAIN=$(s7720_status 1 1 detail); s7720_open 1; S7720_FROM=$(s7720_status 1 2); s7720_get '' > /dev/null
+sq "UPDATE ka_poptavky SET stav = 1 WHERE idp = 1" > /dev/null
+expect "4.6.0: resolved and opened again on the enquiry – both stay there; from the list back to its tab" "$S7720_STAY|$S7720_SAID|$S7720_AGAIN|$S7720_FROM" "&action=detail&id=1|11|&action=detail&id=1|&status=otevrene"
+s7720_open 4; expect "4.6.0: the bar names the responsible person and leads to Handling" "$(grep -c 'href="#handling" data-record-responsible aria-label="Responsible person: S7720"' "$WORK/response")$(grep -c 'id="handling"' "$WORK/response")" "11"
+
 expect "4.6.0: a person without Enquiries gets no detail and no list" "$(s7720_get '&action=detail&id=4' pages)|$(s7720_beside)" "403|none"
 sq "INSERT INTO ka_applications (id, received_at, status_at, last_activity_at, data, source_enquiry_id) SELECT 7720, datum, datum, datum, '[]', idp FROM ka_poptavky WHERE idp = 5" > /dev/null
 s7720_open 4; expect "4.6.0: an enquiry moved to Applications is not in the column" "$(s7720_beside)" "All enquiries (5)|7 4* 3 2 1"; sq "DELETE FROM ka_applications WHERE id = 7720" > /dev/null

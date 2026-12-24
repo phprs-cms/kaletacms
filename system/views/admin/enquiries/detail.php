@@ -51,7 +51,10 @@ $listUrl = $module->url('', $filter = $module->rememberedFilter());
 <div class="poptavka-obal"><div class="poptavka-seznam">
 <div class="poptavka-otevrena">
 <div class="zaznam-lista" data-record-bar>
-<a class="navigace" href="<?= e($listUrl) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
+<a class="navigace poptavka-zpet" href="<?= e($listUrl) ?>">← <?= e($filter === [] ? t('All enquiries') : t('Back to the list')) ?></a>
+<?php /* 4.6.0: beside the list, where Handling is below the conversation, the bar says who handles the enquiry (image/admin.css) */
+$responsible = $users[(int) ($p['prirazeno'] ?? 0)] ?? ''; ?>
+<a class="poptavka-odpovedny" href="#handling" data-record-responsible<?= $responsible !== '' ? ' aria-label="' . e(t('Responsible person: %s', $responsible)) . '"' : '' ?>><?= (require dirname(__DIR__) . '/icons.php')('ucet') ?><span><?= $responsible !== '' ? bdi($responsible) : e(t('Nobody is responsible')) ?></span></a>
 <div class="zaznam-akce">
 	<span class="stitek<?= (int) $p['stav'] === 2 ? ' stitek-vydano' : '' ?>" data-record-state><?= e(t(Enquiries::STATUSES[(int) $p['stav']])) ?></span>
 <?php if ($waits): ?>
@@ -68,7 +71,7 @@ if ($callLink !== ''): /* 4.1.7: the phone of the linked customer, as in Custome
 <?php if ($bookUrl !== null): ?>
 	<a class="navigace" href="<?= e($bookUrl) ?>" data-record-book><?= e(t('Book an appointment')) ?></a>
 <?php endif ?>
-	<form method="post" action="<?= e($module->url('status')) ?>" data-record-status><?= $csrf ?><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><input type="hidden" name="stav" value="<?= (int) $p['stav'] === 2 ? 1 : 2 ?>"><button class="<?= (int) $p['stav'] === 2 ? 'navigace' : 'tl' ?>" type="submit"><?= e(t((int) $p['stav'] === 2 ? 'Reopen' : 'Označit jako vyřízenou')) ?></button></form>
+	<form method="post" action="<?= e($module->url('status')) ?>" data-record-status><?= $csrf ?><input type="hidden" name="from" value="detail"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><input type="hidden" name="stav" value="<?= (int) $p['stav'] === 2 ? 1 : 2 ?>"><button class="<?= (int) $p['stav'] === 2 ? 'navigace' : 'tl' ?>" type="submit"><?= e(t((int) $p['stav'] === 2 ? 'Reopen' : 'Označit jako vyřízenou')) ?></button></form>
 	<details class="zaznam-vice" data-zavrit-mimo data-record-more><summary><?= e(t('More')) ?></summary><div class="zaznam-vice-menu">
 <?php if (!$waits && (int) $p['stav'] !== 2 && ($p['anonymizovano'] ?? null) === null): /* 3.55: answered from the worker's own mail program */ ?>
 		<form method="post" action="<?= e($module->url('waiting')) ?>" data-record-wait><?= $csrf ?><?= $waitingIdp ?><input type="hidden" name="waiting" value="1"><button class="navigace" type="submit"><?= e(t('Wait for the customer')) ?></button></form>
