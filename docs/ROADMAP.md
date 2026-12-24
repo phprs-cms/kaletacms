@@ -16,6 +16,7 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 | 4.3.3 | Released 23 December 2026: the administration says how things really are – bulk publishing that publishes, enquiries that wait for an answer, requests to Claude from sending to review and undo. |
 | 4.4.0 | Released 23 December 2026: a request to Claude is one screen – the conversation, what Claude changed and a preview, with publishing right there. |
 | 4.5.0 | Released 24 December 2026: a calmer menu with the requests to Claude, one top bar on every screen and a Dashboard in one column. |
+| 4.6.0 | Released 24 December 2026: Ask Claude at every page, news item and collection item and in the quick search, and an open enquiry with its list beside it. |
 | Later in 4.x | The unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
 
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for

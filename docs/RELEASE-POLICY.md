@@ -38,6 +38,9 @@ straight to the latest one.
 **4.4.x after 4.5.0:** since 24 December 2026 the same again: fixes come as 4.5.x releases, and a site on any earlier 4.x updates
 straight to the latest one.
 
+**4.5.x after 4.6.0:** since 24 December 2026 the same again: fixes come as 4.6.x releases, and a site on any earlier 4.x updates
+straight to the latest one.
+
 **3.x after 4.0:** 3.61 is the final 3.x release. Since 16 December 2026 it is no longer supported: no further 3.61.x
 release, not even a security fix. Sites on 3.x update to 4.x (see [Major versions](#major-versions)).
 

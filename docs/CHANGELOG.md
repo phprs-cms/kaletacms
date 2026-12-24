@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.6.0 – Ask Claude where you work, enquiries beside their list (date to be set)
+## 4.6.0 – Ask Claude where you work, enquiries beside their list (24 December 2026)
 
 A request to Claude can start at the thing it is about, and an open enquiry keeps the list next to it. Installs in one step from any
 earlier 4.x. No database change (still 149); the MCP tools are the same.
