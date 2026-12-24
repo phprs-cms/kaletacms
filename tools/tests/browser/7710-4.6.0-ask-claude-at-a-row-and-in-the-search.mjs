@@ -56,28 +56,22 @@ export default async (t) => {
       } finally { as('en'); await page.setViewportSize({ width: 1440, height: 900 }); }
     });
 
-    await step('4.6.0 rows: the words only where a name keeps its room – an icon with a tooltip on a narrower screen and beside the Language column', async () => {
-      const keys = "'extensions', 'additional_languages'", quote = (v) => (v || '').replace(/\\/g, '\\\\').replace(/'/g, "''");
-      const saved = sql(`SELECT promenna, hodnota FROM ka_nastaveni WHERE promenna IN (${keys})`).split('\n').filter(Boolean).map((l) => l.split('\t'));
-      const set = (key, value) => sql(`INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('${key}', '${quote(value)}') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)`);
-      const extensions = (saved.find(([k]) => k === 'extensions') || ['', ''])[1].split(',').filter((x) => x && x !== 'jazyky');
-      const hours = add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, stavba, stavba_koncept) VALUES ('b7710-kitchens', 'B7710 Kitchens to measure and a pantry', '', 1, 0, NOW(), 1, '${build}', '${build.replace('Start', 'Draft')}')`);
+    await step('4.6.0 rows: the words only where a name keeps its room – in Pages the icon with a tooltip, so a page with the labels of its draft stays on two lines', async () => {
+      const draft = add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, review_by, stavba, stavba_koncept) VALUES ('b7710-drafted', 'B7710 Contact us', '', 1, 0, NOW(), 1, CURDATE() + INTERVAL 40 DAY, '${build}', '${build.replace('Start', 'Draft')}')`);
+      add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, show_on_publish, stavba, stavba_koncept) VALUES ('b7710-waiting', 'B7710 Prices', '', 0, 0, NOW(), 1, 1, NULL, '${build}')`);
       try {
-        for (const [languages, width, wordsShown] of [[false, 1440, true], [false, 1366, false], [true, 1440, false], [true, 1366, false]]) {
-          set('extensions', [...extensions, ...(languages ? ['jazyky'] : [])].join(','));
-          set('additional_languages', languages ? 'de' : '');
+        for (const [width, tallest] of [[1440, 52], [1366, 0], [1720, 52]]) {
           await page.setViewportSize({ width, height: 900 });
-          await visit(lists[0][1]);
-          const at = `${languages ? 'two languages' : 'one language'} ${width}`, row = page.locator('table.vypis-strucny tbody tr', { has: page.locator(`a[href$="about=page:${hours}"]`) });
-          same(`${at}: the Language column`, await row.locator('td.vypis-jazyk').count(), languages ? 1 : 0);
-          const link = row.locator('td.akce > .zeptat-se');
-          same(`${at}: beside the action, its words, its tooltip`, [await link.isVisible(), await link.locator('span').isVisible(), await link.getAttribute('title')], [true, wordsShown, 'Ask Claude about B7710 Kitchens to measure and a pantry']);
-          const tall = Math.round((await row.boundingBox()).height);
-          if (width >= 1440 && tall > 52) { throw new Error(`${at}: the row is ${tall} px high, at most 52 expected`); }
+          for (const [name, url, record] of [['pages', lists[0][1], `page:${draft}`], lists[1], lists[2]]) {
+            await visit(url);
+            const row = page.locator('table.vypis-strucny tbody tr', { has: page.locator(`a[href$="about=${record}"]`) }), link = row.locator('td.akce > .zeptat-se');
+            same(`${name} ${width}: beside the action, its words, its tooltip`, [await link.isVisible(), await link.locator('span').isVisible(), (await link.getAttribute('title')).startsWith('Ask Claude about B7710')], [true, name !== 'pages' && width >= 1440, true]);
+            const tall = Math.round((await row.boundingBox()).height);
+            if (name === 'pages' && tallest && tall > tallest) { throw new Error(`${name} ${width}: the row is ${tall} px high, at most ${tallest} expected`); }
+          }
         }
       } finally {
-        sql(`DELETE FROM ka_nastaveni WHERE promenna IN (${keys}); DELETE FROM ka_stranky WHERE ids = ${hours}`);
-        for (const [k, v] of saved) { set(k, v); }
+        sql("DELETE FROM ka_stranky WHERE seo_link IN ('b7710-drafted', 'b7710-waiting')");
         await page.setViewportSize({ width: 1440, height: 900 });
       }
     });

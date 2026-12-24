@@ -776,9 +776,9 @@ table.vypis.vypis-strucny td.akce > .zeptat-se:is(:hover, :focus-visible) { bord
 		table.vypis.vypis-strucny td.akce > .zeptat-se > span { display: none; }
 		.radek-vice-menu .zeptat-se { display: none; }
 	}
-	@container vypis (min-width: 1100px) { /* the Language column of Pages takes the room of the words */
-		table.vypis.vypis-strucny tr:not(:has(td.vypis-jazyk)) td.akce > .zeptat-se { width: auto; padding-inline: 10px; }
-		table.vypis.vypis-strucny tr:not(:has(td.vypis-jazyk)) td.akce > .zeptat-se > span { display: inline; }
+	@container vypis (min-width: 1100px) { /* not in Pages (.vypis-adresa): after a page's name stand the labels of its draft, which need the room */
+		table.vypis.vypis-strucny tr:not(:has(td.vypis-adresa)) td.akce > .zeptat-se { width: auto; padding-inline: 10px; }
+		table.vypis.vypis-strucny tr:not(:has(td.vypis-adresa)) td.akce > .zeptat-se > span { display: inline; }
 	}
 }
 @supports (position-area: block-end span-inline-start) { /* without it the browser's own place stays: the middle of the window */
