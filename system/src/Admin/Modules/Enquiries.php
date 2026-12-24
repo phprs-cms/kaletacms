@@ -206,11 +206,11 @@ final class Enquiries extends Module
         $filter = $this->rememberedFilter();
         [$status, $kind, $search] = self::listFilter((string) ($filter['status'] ?? ''), (string) ($filter['category'] ?? ''), (string) ($filter['search'] ?? ''));
         [$condition, $params, $order] = $this->listCondition($status, $kind, $search);
-        $rows = $this->db->all('WITH around AS (SELECT idp, (' . $condition . ') AS listed, ROW_NUMBER() OVER (ORDER BY ' . $order . ') AS place FROM {poptavky} WHERE ((' . $condition . ') OR idp = ?) AND ' . $this->visibleHere() . ')
-            SELECT p.idp, p.datum, p.formular, p.tema, p.zdroj, p.email, p.stav, p.data, p.anonymizovano, a.listed, (SELECT SUM(listed) FROM around) AS total
-            FROM around a JOIN {poptavky} p ON p.idp = a.idp
-            WHERE a.place + ' . intdiv(self::BESIDE, 2) . ' >= (SELECT place FROM around WHERE idp = ?) OR a.place + ' . self::BESIDE . ' > (SELECT COUNT(*) FROM around)
-            ORDER BY a.place LIMIT ' . self::BESIDE, [...$params, ...$params, $idp, $idp]);
+        $rows = $this->db->all('WITH around AS (SELECT idp, (' . $condition . ') AS listed, ROW_NUMBER() OVER (ORDER BY ' . $order . ') AS place FROM {poptavky} WHERE ((' . $condition . ') OR idp = ?) AND ' . $this->visibleHere() . '),
+            spot AS (SELECT MAX(IF(idp = ?, place, 0)) AS place, COUNT(*) AS n, SUM(listed) AS total FROM around),
+            near AS (SELECT a.idp, a.listed, a.place, s.total FROM spot s JOIN around a ON a.place + ' . intdiv(self::BESIDE, 2) . ' >= s.place OR a.place + ' . self::BESIDE . ' > s.n ORDER BY a.place LIMIT ' . self::BESIDE . ')
+            SELECT p.idp, p.datum, p.formular, p.tema, p.zdroj, p.email, p.stav, p.data, p.anonymizovano, n.listed, n.total FROM near n JOIN {poptavky} p ON p.idp = n.idp ORDER BY n.place',
+            [...$params, ...$params, $idp, $idp]);
         usort($rows, fn (array $a, array $b): int => (int) $a['listed'] <=> (int) $b['listed']); // only the open one can be out of the list
         $name = array_filter([$status !== '' ? t(self::TABS[$status]) : '', $kind === '-' ? t('Not sorted') : ($kind !== '' ? t(\Kaleta\Core\Triage::CATEGORIES[$kind]) : ''), $search !== '' ? '“' . $search . '”' : '']);
 
