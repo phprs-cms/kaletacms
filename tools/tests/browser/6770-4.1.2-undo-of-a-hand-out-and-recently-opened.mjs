@@ -69,7 +69,7 @@ export default async (t) => {
     const open = async (tab, word) => {
       await tab.keyboard.press('Control+k');
       await tab.locator('.paleta-pole').fill(word);
-      await tab.locator('.paleta-seznam a', { hasText: word }).first().waitFor();
+      await tab.locator('.paleta-seznam a:not(.paleta-ask)', { hasText: word }).first().waitFor();
       await Promise.all([tab.waitForNavigation({ waitUntil: 'networkidle' }), tab.keyboard.press('Enter')]);
     };
     try {

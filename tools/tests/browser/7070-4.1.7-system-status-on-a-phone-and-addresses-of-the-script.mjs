@@ -39,7 +39,7 @@ export default async (t) => {
       await page.keyboard.press('Control+k');
       await page.locator('.paleta-pole').fill('zz7064');
       await page.locator('#paleta [role="option"]', { hasText: 'zz7064 good' }).waitFor({ timeout: 5000 });
-      const offered = await page.locator('#paleta [role="option"]').allInnerTexts();
+      const offered = await page.locator('#paleta [role="option"]:not(.paleta-ask)').allInnerTexts();
       if (offered.length !== 1) { throw new Error(`offered: ${offered.join(' | ')}`); }
       await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
       if (!page.url().endsWith('/admin.php?module=pages')) { throw new Error(`opened ${page.url()}`); }
