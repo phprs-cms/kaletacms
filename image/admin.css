@@ -696,9 +696,12 @@ table.vypis td a {
 	table.vypis td.vypis-nazev { min-width: 220px; }
 	table.vypis td.vypis-adresa { min-width: 120px; overflow-wrap: anywhere; }
 	/* 4.6.1: one line – the whole address and the whole note about a draft are in their tooltips */
-	table.vypis.vypis-strucny td.vypis-adresa { max-width: min(190px, 15cqi); }
-	table.vypis.vypis-strucny :is(td.vypis-adresa > a, [data-draft-by]) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	table.vypis.vypis-strucny [data-draft-by] { max-width: min(210px, 17cqi); margin-inline-start: auto; }
+	table.vypis.vypis-strucny td.vypis-adresa { width: 16%; }
+	table.vypis.vypis-strucny :is(td.vypis-adresa > a, [data-draft-by]) { display: block; contain: inline-size; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* contained: a long one never widens the table */
+	table.vypis.vypis-strucny [data-draft-by] { min-width: 150px; }
+	/* "hidden until published": two lines, not the room of the actions */
+	table.vypis.vypis-strucny td.vypis-stav:has(.stitek[title]) { min-width: 145px; }
+	table.vypis.vypis-strucny td.vypis-stav .stitek[title] { white-space: normal; }
 	.tab-obal:has(> table.vypis td.akce) { container: vypis / inline-size; }
 	@container vypis (max-width: 1180px) {
 		table.vypis td.akce { white-space: normal; }

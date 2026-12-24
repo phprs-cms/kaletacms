@@ -22,6 +22,7 @@ export default async (t) => {
       const id = add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, stavba, stavba_koncept) VALUES ('b7750-${slug}', 'B7750 ${name}', '', 1, 0, NOW(), ${admin}, '${build}', ${draft ? `'${build.replace('Start', 'Draft')}'` : 'NULL'})`);
       if (draft) { sql(`INSERT INTO ka_protokol (cas, kdo, jmeno, modul, akce, popis) VALUES (NOW() + INTERVAL 1 SECOND, ${admin}, 'Maximiliana Oberhauser-Schwarzenbergerova', 'pages', 'draft edited', '#${id} B7750')`); }
     }
+    add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, show_on_publish, stavba_koncept) VALUES ('b7750-waiting', 'B7750 Kitchens and wardrobes', '', 0, 1, NOW(), ${admin}, 1, '${build}')`); // the longest status, in German most of all
     for (let i = 1; i <= 6; i++) {
       add(`INSERT INTO ka_requests (created_at, updated_at, author_id, title, text, status, done_at) VALUES (NOW(), NOW() - INTERVAL ${i} MINUTE, ${admin}, 'B7750 request ${i} about the photographs of the workshop', 'x', 'done', NOW())`);
       sql(`INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) SELECT MAX(id), 'finished', 'Claude', '', NOW() FROM ka_requests`);
@@ -71,7 +72,7 @@ export default async (t) => {
       speak('en');
     });
 
-    await step('4.6.1 Pages: the address and the note about a draft take one line – a row is as high as its name and labels, at most two lines where the name fits one', async () => {
+    await step('4.6.1 Pages: the address and the note about a draft take one line – a row is as high as its name and labels, at most two lines where the name fits one, and the actions stay in view', async () => {
       for (const code of ['en', 'cs', 'de', 'es']) {
         speak(code);
         for (const width of [1720, 1440, 1280, 1024]) {
@@ -82,6 +83,8 @@ export default async (t) => {
             const note = r.querySelector('[data-draft-by]'), address = r.querySelector('td.vypis-adresa > a');
             return { name: r.querySelector('.vypis-nazev a').textContent.trim(), nameLines: new Set([...r.querySelector('.vypis-nazev a').getClientRects()].map((b) => Math.round(b.top))).size, tall: Math.round(r.getBoundingClientRect().height), title: lines(r.querySelector('.vypis-nazev')), address: address ? address.getBoundingClientRect().height : 0, note: note ? note.getBoundingClientRect().height : 0, whole: !address || address.title.includes(address.textContent.trim()), told: !note || note.closest('td').title.includes(note.textContent) };
           }));
+          const over = await p.locator('table.vypis-strucny').evaluate((t) => { const b = t.closest('.tab-obal'); return b.scrollWidth - b.clientWidth; });
+          if (width >= 1440 && over > 0) { throw new Error(`${code} ${width}: the actions are ${over} px out of the table`); }
           for (const r of rows) {
             if (r.address > 26 || r.note > 24 || !r.whole || !r.told || r.tall > Math.max(52, r.title + 20)) { throw new Error(`${code} ${width}: ${JSON.stringify(r)}`); }
             if (r.nameLines === 1 && r.tall > 52) { throw new Error(`${code} ${width}: three lines – ${JSON.stringify(r)}`); }
