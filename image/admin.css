@@ -2810,6 +2810,7 @@ html:has(.zadost-odpoved) { scroll-padding-bottom: 170px; } /* the next field wi
 	.poptavka-otevrena { grid-area: 1 / 2; }
 	/* the name above the list leads back to it; in the bar stands who handles the enquiry – a link to Handling, which is below the conversation */
 	.zaznam-lista > .poptavka-zpet { display: none; }
+	.poptavka-otevrena .zaznam-akce { display: contents; } /* 4.6.1: the person, the states and the buttons share the lines – two at most in the usual windows */
 	.zaznam-lista > .poptavka-odpovedny { display: inline-flex; align-items: center; gap: 7px; flex: 1 1 7rem; min-width: 0; max-width: max-content; min-height: 40px; margin-inline-end: auto; color: var(--text); font-size: 14px; }
 	.poptavka-odpovedny svg { flex: none; width: 18px; height: 18px; }
 	.poptavka-odpovedny span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

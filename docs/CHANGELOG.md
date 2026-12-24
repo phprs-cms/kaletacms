@@ -21,6 +21,7 @@ next. Installs in one step from any earlier 4.x. No database change (still 149);
 - Signed out in another tab: every form that watches for unsaved changes – an enquiry reply, a customer, a task, a page, a news item and others –
   now keeps what you typed and offers to sign in in a new tab, as a request to Claude already did.
 - In an enquiry "Send reply" stands right under the text, in view on a usual computer screen. The subject, saved replies and attachments are below it.
+- The bar of an enquiry beside its list takes one line less when it has many buttons.
 
 **Lists, menu and phone**
 - Rows in Pages are lower: the address takes one line (whole in its tooltip), and who made a draft

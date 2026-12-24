@@ -63,6 +63,23 @@ export default async (t) => {
       sql("UPDATE ka_uzivatele SET jazyk = 'en' WHERE user = 'admin'");
     });
 
+    await step('4.6.1 enquiries: the bar with every button – a known customer with a phone, waiting for them – takes two lines beside the list', async () => {
+      const contact = Number(sql("INSERT INTO ka_contacts (name, email, phone, created_at, updated_at) VALUES ('B7730 customer', 'p13@example.com', '+420 604 734 013', NOW(), NOW()); SELECT LAST_INSERT_ID()").trim());
+      sql(`UPDATE ka_poptavky SET contact_id = ${contact}, waiting_since = NOW() - INTERVAL 2 DAY, stav = 1 WHERE idp = 13`);
+      try {
+        for (const code of ['en', 'cs', 'de', 'es']) {
+          sql(`UPDATE ka_uzivatele SET jazyk = '${code}' WHERE user = 'admin'`);
+          await p.setViewportSize({ width: 1440, height: 900 });
+          await p.goto(detail(13));
+          const bar = await p.locator('[data-record-bar]').evaluate((b) => { const seen = [...b.querySelectorAll('a, button, summary, .stitek')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()), area = b.getBoundingClientRect();
+            return { tall: Math.round(area.height), call: !!b.querySelector('[data-record-call]'), inside: seen.every((r) => r.left >= area.left - 1 && r.right <= area.right + 1) }; });
+          await shoot(`bar-${code}-1440`);
+          same(`${code}: the call button, inside the bar`, [bar.call, bar.inside], [true, true]);
+          if (bar.tall > 112) { throw new Error(`${code}: the bar is ${bar.tall} px high – more than two lines`); }
+        }
+      } finally { sql(`UPDATE ka_uzivatele SET jazyk = 'en' WHERE user = 'admin'; UPDATE ka_poptavky SET contact_id = NULL, waiting_since = NULL, stav = 0 WHERE idp = 13; DELETE FROM ka_contacts WHERE id = ${contact}`); }
+    });
+
     await step('4.6.0 enquiries: the person in the bar leads to Handling below the conversation', async () => {
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.goto(detail(14));
