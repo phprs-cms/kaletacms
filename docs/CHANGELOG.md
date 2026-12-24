@@ -27,8 +27,7 @@ next. Installs in one step from any earlier 4.x. No database change (still 149);
 - Rows in Pages are lower: the address takes one line (whole in its tooltip), and who made a draft
   stands under the date – Claude first, when it was Claude.
 - News shows the number of items in every tab, as Pages does. The link to the public page is called View everywhere, and Filter is the same quiet button in every list.
-- In a low window the menu shows three requests and tighter rows. The closed Workspace group with new enquiries stays in view at the lower
-  edge of the menu, on a phone too.
+- In a low window the menu shows three requests and tighter rows.
 - The top bar says just "Claude connected"; the time of the last call is in its tooltip.
 - Ask Claude, Menu and System status no longer scroll sideways on a small phone (320 px).
 

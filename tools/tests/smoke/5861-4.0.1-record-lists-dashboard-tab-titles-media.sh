@@ -30,7 +30,7 @@ u5861_get 'module=pages&search=5861'
 U5861_LABELS=""; for id in "$U5861_TEXT" "$U5861_BUILD" "$U5861_DRAFT"; do
   row=$(u5861_row "class=\"vypis-nazev\"><a href=\"$(sed -n 's/.*href="\([^"]*admin\.php\)?module=pages.*/\1/p' "$WORK/response" | head -1)?module=pages&amp;action=edit&amp;id=$id\"")
   U5861_LABELS="$U5861_LABELS$(printf '%s' "$row" | grep -c 'stitek-vydano' || true)$(printf '%s' "$row" | grep -c 'stitek-koncept' || true) "; done
-expect "4.0.1 Pages: without reading the builds the list still labels them – none, the builder, the builder with unpublished changes" "$U5861_LABELS" "00 10 11 "
+expect "4.0.1 Pages: without reading the builds the list still labels them – none, the builder, unpublished changes alone (4.6.1: one label)" "$U5861_LABELS" "00 10 01 "
 
 u5861_get "module=pages&action=edit&id=$U5861_TEXT"; U5861_T1=$(u5861_title); U5861_H1=$(grep -c '<h1>[^<]*5861' "$WORK/response" || true)
 u5861_get "module=pages&action=new"; U5861_T2=$(u5861_title)

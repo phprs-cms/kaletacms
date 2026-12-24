@@ -83,7 +83,7 @@ export default async (t) => {
           const rows = await p.locator('table.vypis-strucny tbody tr').evaluateAll((list) => list.map((r) => {
             const lines = (e) => { const range = document.createRange(); range.selectNodeContents(e); return Math.round(range.getBoundingClientRect().height); };
             const note = r.querySelector('[data-draft-by]'), address = r.querySelector('td.vypis-adresa > a');
-            return { name: r.querySelector('.vypis-nazev a').textContent.trim(), nameLines: new Set([...r.querySelector('.vypis-nazev a').getClientRects()].map((b) => Math.round(b.top))).size, tall: Math.round(r.getBoundingClientRect().height), title: lines(r.querySelector('.vypis-nazev')), address: address ? address.getBoundingClientRect().height : 0, note: note ? note.getBoundingClientRect().height : 0, whole: !address || address.title.includes(address.textContent.trim()), told: !note || note.closest('td').title.includes(note.textContent.split(' · ').pop()) };
+            return { name: r.querySelector('.vypis-nazev a').textContent.trim(), nameLines: new Set([...r.querySelector('.vypis-nazev a').getClientRects()].map((b) => Math.round(b.top))).size, tall: Math.round(r.getBoundingClientRect().height), title: lines(r.querySelector('.vypis-nazev')), address: address ? address.getBoundingClientRect().height : 0, note: note ? note.getBoundingClientRect().height : 0, whole: !address || address.title.includes(address.textContent.trim()), told: !note || note.closest('td').title.includes(note.textContent.replace(/^[^:]*: /, '').split(' · ').pop()) };
           }));
           const over = await p.locator('table.vypis-strucny').evaluate((t) => { const b = t.closest('.tab-obal'); return b.scrollWidth - b.clientWidth; });
           const [said, cut] = await p.locator('tr', { hasText: 'How we work' }).locator('[data-draft-by]').evaluate((e) => [e.textContent, e.scrollWidth - e.clientWidth]);
@@ -107,21 +107,6 @@ export default async (t) => {
       same('1440×900', await seen(), [3, true]);
       await p.setViewportSize({ width: 1440, height: 1100 }); same('1440×1100', await seen(), [5, true]);
       await p.setViewportSize({ width: 1440, height: 900 });
-      sql(`INSERT INTO ka_poptavky (datum, formular, email, data, stav) VALUES (NOW(), 'B7750', 'b7750@example.com', '[["Name","Petra Novakova"],["Message","Do you repair chairs?"]]', 0)`);
-      for (const code of ['en', 'cs', 'de', 'es']) { // the closed group with the count stays at the edge of the menu, whatever is above it
-        speak(code);
-        for (const [width, height] of [[1366, 768], [1280, 720], [390, 844], [390, 640]]) {
-          await p.setViewportSize({ width, height }); await open('?module=pages');
-          await p.evaluate(() => { document.querySelector('[data-menu-skupina="workspace"]').open = false; });
-          if (width < 861) { await p.locator('.menu-prepinac').click(); }
-          const at = await p.evaluate(() => { const group = document.querySelector('[data-menu-skupina="workspace"]'), count = group.querySelector('.menu-pocet').getBoundingClientRect(), foot = document.querySelector('.menu-pata').getBoundingClientRect(), top = document.elementFromPoint(count.left + count.width / 2, count.top + count.height / 2);
-            return [count.bottom <= foot.top, group.contains(top)]; });
-          same(`${code} ${width}×${height}: the count of new enquiries is in view`, at, [true, true]);
-          if (code === 'de') { await shoot(`menu-${width}-${height}`); }
-        }
-      }
-      speak('en');
-      await p.setViewportSize({ width: 1440, height: 900 }); await open('?module=pages');
       const fifth = await p.locator('.menu-pozadavek a').nth(4).getAttribute('href');
       await p.goto(new URL(fifth, BASE).href, { waitUntil: 'networkidle' });
       same('the open one stays', [(await seen())[0], await p.locator('.menu-pozadavek.aktivni').isVisible()], [4, true]);

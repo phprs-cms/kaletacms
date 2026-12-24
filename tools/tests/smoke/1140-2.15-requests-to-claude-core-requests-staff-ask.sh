@@ -8,7 +8,7 @@ JAR_REQ="$WORK/jar-requests"
 REQ_CSRF=$(curl -s -c "$JAR_REQ" "$B/admin.php" | grep -o 'name="_csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//')
 curl -s -b "$JAR_REQ" -c "$JAR_REQ" -o /dev/null -X POST "$B/admin.php" -d "_csrf=$REQ_CSRF" -d user=recepce --data-urlencode "password=$PASSWORD"
 code=$(curl -s -b "$JAR_REQ" -c "$JAR_REQ" -o "$WORK/response" -w '%{http_code}' "$B/admin.php?module=requests&action=new"); expect "requests: the staff user opens the form" "$code" 200
-grep -q 'name="prilohy\[\]"' "$WORK/response" && grep -q 'value="page:1"' "$WORK/response" && echo "  ok     requests: the form offers attachments and the pages to choose from" || { echo "  CHYBA  request form"; ERRORS=$((ERRORS+1)); }
+grep -q 'name="prilohy\[\]"' "$WORK/response" && ! grep -q 'value="page:' "$WORK/response" && grep -q 'name="about_url"' "$WORK/response" && echo "  ok     requests: the form offers attachments and an address; pages to choose from only with the Pages section (4.6.1)" || { echo "  CHYBA  request form"; ERRORS=$((ERRORS+1)); }
 REQ_CSRF=$(csrf)
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n' > "$WORK/cenik-f19.pdf"
 REQ_URL=$(curl -s -b "$JAR_REQ" -c "$JAR_REQ" -o /dev/null -w '%{redirect_url}' -X POST "$B/admin.php?module=requests&action=save" -F "_csrf=$REQ_CSRF" -F "title=Nový ceník na stránku Služby" -F "text=Prosím nahraďte starý ceník přiloženým PDF." -F "about=page:1" -F "about_url=" -F "prilohy[]=@$WORK/cenik-f19.pdf;type=application/pdf")

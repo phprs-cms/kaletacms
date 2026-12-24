@@ -43,7 +43,7 @@ expect "3.27: the review task – \"Zkontrolovat: <title>\" for me on the review
   "Zkontrolovat: Stránka B327/$B327_ADMIN/$B327_ADMIN/$B327_REVIEW 09:00:00/-/open/-|1|0|1"
 setting page_cache "$B327_CACHE"
 check "3.27: the person list offers Jana (Pages), not Petr (news only)" 200 "/admin.php?$B327_PAGE_SCREEN" 'data-task-add'
-sed -n '/data-task-add>/,/<\/form>/p' "$WORK/response" > "$WORK/b327-form"
+sed -n '/data-task-add[ >]/,/<\/form>/p' "$WORK/response" > "$WORK/b327-form"
 expect "3.27: … me chosen by default" "$(grep -c "<option value=\"$B327_JANA\">Jana B327</option>" "$WORK/b327-form")|$(grep -c "<option value=\"$B327_PETR\"" "$WORK/b327-form")|$(grep -c "<option value=\"$B327_ADMIN\" selected>" "$WORK/b327-form")" "1|0|1"
 b327_task "$JAR" pages "$B327_PAGE_SCREEN" -d "ids=$B327_PAGE" -d op=add --data-urlencode "title=Ceník pro Janu" -d "assignee_id=$B327_JANA" -d due_quick=tomorrow -d due_time=14:30 -d remind=1h > /dev/null
 B327_T3=$(sq "SELECT MAX(id) FROM ka_tasks WHERE target = 'page:$B327_PAGE'")
@@ -128,7 +128,7 @@ expect "3.27: the item's task is deleted, logged; a GET of the action redirects 
   "0|1|302|1"
 # My work: "New task" – the same form, a task about nothing, for me by default or for any active colleague (even without Pages)
 check "3.27: My work has New task with the shared form" 200 "/admin.php?module=my_work" 'data-new-task'
-sed -n '/data-task-add>/,/<\/form>/p' "$WORK/response" > "$WORK/b327-form"
+sed -n '/data-task-add[ >]/,/<\/form>/p' "$WORK/response" > "$WORK/b327-form"
 expect "3.27: … no record fields, me by default, Petr offered too (a task about nothing may go to any active colleague)" \
   "$(grep -c 'name="\(idp\|ids\|idk\)"' "$WORK/b327-form")|$(grep -c "<option value=\"$B327_ADMIN\" selected>" "$WORK/b327-form")|$(grep -c "<option value=\"$B327_PETR\">" "$WORK/b327-form")" "0|1|1"
 REDIRECT=$(b327_task "$JAR" my_work "module=my_work" -d op=add --data-urlencode "title=Objednat papír B327" -d due_quick=week)
