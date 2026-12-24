@@ -40,8 +40,8 @@ v tomto přihlášení naposledy otevřeli. Stejně hledají i **seznamy**: slov
 poptávku, číslice telefonu („777-123“) zákazníka; seznam ukáže **Nalezeno: N**, hledaná slova zvýrazní a hledání drží
 na každé straně. Claude hledá stejné záznamy nástrojem `search`, s vašimi právy.
 
-**Požadavek na Clauda odkudkoli (4.6.0).** U každé stránky, novinky a položky kolekce je **Zeptejte se Clauda** – vedle akce řádku, nebo
-v nabídce ⋯, když není dost místa. Otevře nový požadavek, který už ví, čeho se týká. Poslední řádek rychlého hledání **Zeptejte se Clauda: …**
+**Požadavek na Clauda odkudkoli (4.6.0).** U každé stránky, novinky a položky kolekce je **Zeptejte se Clauda** – vedle akce řádku,
+v nabídce ⋯, když není dost místa, a na telefonu jako ikona. Otevře nový požadavek, který už ví, čeho se týká. Poslední řádek rychlého hledání **Zeptejte se Clauda: …**
 otevře nový požadavek s textem, který jste napsali. Nic se neuloží, dokud požadavek neuložíte; bez názvu se použije první věta
 a neuložený požadavek se vrátí tak, jak jste ho napsali – znovu se vybírají jen přílohy.
 
@@ -420,8 +420,9 @@ poptávky, žádosti o práci, zákazníci, nabídky, rezervace, oznámení, zá
 
 **Seznam vedle poptávky (4.6.0).** V okně širokém aspoň asi 1200 px má otevřená poptávka vlevo seznam, ze kterého jste přišli – stejnou
 záložku, druh, hledání i pořadí. Tečka značí novou; poptávku otevře a označí jako přečtenou jen kliknutí. Ta, kterou jste právě zodpověděli
-nebo vyřídili, v seznamu zůstane, dokud nepřejdete jinam, a název nad sloupcem vede zpět na celý seznam. V užším okně a na telefonu
-je poptávka sama. Tisk obsahuje, co návštěvník poslal, a konverzaci.
+nebo vyřídili, v seznamu zůstane, dokud nepřejdete jinam, a název nad sloupcem vede zpět na celý seznam. Lišta nahoře jmenuje
+odpovědnou osobu; kliknutí na jméno vede k vyřizování. V užším okně a na telefonu je poptávka sama. Tisk obsahuje, co návštěvník poslal,
+a celou konverzaci – i vaše **interní poznámky**, takže se podívejte, než papír dáte zákazníkovi.
 
 **Odpovídání (3.49).** Odpověď odchází z webu s vaším e-mailem pro odpověď (Reply-To) a s vaším podpisem. **Uložené
 odpovědi** (Poptávky → Uložené odpovědi, správci a editoři) jsou texty vaší firmy, záložka pro každou jazykovou verzi webu:

@@ -11,18 +11,25 @@ earlier 4.x. No database change (still 149); the MCP tools are the same.
 
 **Ask Claude**
 - "Ask Claude" at every page, news item and collection item opens a new request that already says what it is about – beside the row's
-  action, or in its ⋯ menu where there is less room.
+  action, in its ⋯ menu where there is less room, and as an icon on a phone.
 - The quick search (Ctrl K, ⌘K) ends with "Ask Claude: …" and what you typed; it opens a new request with that text. Nothing is saved until
   you save it, and Enter chooses it only when nothing was found.
 - A request needs no title; its first sentence is used.
 - A request that could not be saved comes back as you typed it. Only attachments have to be chosen again.
+- When you have been signed out meanwhile, what you typed for Claude stays on the page until you sign in again.
 
 **Enquiries**
 - In a window from about 1200 px an open enquiry has on its left the list you came from: the same tab, kind, search and order. A dot marks
   a new enquiry, and only clicking one opens it and marks it as read.
-- An enquiry you have just answered or resolved stays in the list until you go on.
-- On a usual laptop the handling, the customer, the deal and the tasks are now below the conversation; on a wide monitor they stay beside it.
-- Printing an enquiry gives what the visitor sent and the conversation, nothing else.
+- An enquiry you have just answered or resolved stays open and in the list until you go on. Marking it as resolved no longer leads
+  away to the list.
+- On a usual laptop the handling, the customer, the deal and the tasks are now below the conversation; on a wide monitor they stay beside it. The bar at
+  the top names the responsible person; click the name to get to the handling.
+- Printing an enquiry gives what the visitor sent and the whole conversation with the texts of your replies and your internal notes, nothing
+  else. The print is dark on white also from the dark mode, in the whole administration.
+
+**Forms**
+- The button for choosing a file looks like the other buttons.
 
 ## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (date to be set)
 

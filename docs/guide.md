@@ -43,8 +43,8 @@ shows what you opened recently on this sign-in. The **lists** search the same wa
 a name in the form an enquiry, phone digits ("777-123") a customer; the list says **Found: N**, marks the words and keeps
 the search on every page. Claude searches the same records with `search`, with your rights.
 
-**Asking Claude from where you are (4.6.0).** Every page, news item and collection item has **Ask Claude** – beside its action, or in the ⋯
-menu where there is less room. It opens a new request that already says what it is about. The last row of the quick search, **Ask
+**Asking Claude from where you are (4.6.0).** Every page, news item and collection item has **Ask Claude** – beside its action, in the ⋯
+menu where there is less room, as an icon on a phone. It opens a new request that already says what it is about. The last row of the quick search, **Ask
 Claude: …**, opens a new request with the text you typed. Nothing is saved until you save it; without a title the first sentence is used,
 and a request that could not be saved comes back as you typed it – only attachments have to be chosen again.
 
@@ -452,8 +452,9 @@ enquiries, job applications, customers, quotes, bookings, whistleblowing cases, 
 
 **The list beside an enquiry (4.6.0).** In a window from about 1200 px an open enquiry has on its left the list you came from – the same
 tab, kind, search and order. A dot marks a new one; only clicking an enquiry opens it and marks it as read. One you have just answered or
-resolved stays there until you go on, and the name above the column leads back to the full list. On a narrower window and on a phone the
-enquiry stands alone. Printing gives what the visitor sent and the conversation.
+resolved stays there until you go on, and the name above the column leads back to the full list. The bar at the top names the
+responsible person; a click on the name leads to Handling. On a narrower window and on a phone the enquiry stands alone. Printing gives
+what the visitor sent and the whole conversation – also your **internal notes**, so look before you hand the paper to a customer.
 
 **Replying (3.49).** A reply goes from the site with your own e-mail as Reply-To and your signature under it. **Saved
 replies** (Enquiries → Saved replies, administrators and editors) are your firm's texts, one tab per language version of
