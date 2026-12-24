@@ -11,7 +11,7 @@ expect "4.2.0: every page row has one ⋯ button and one menu" "$(grep -c 'class
 expect "4.2.0: no id is used twice on the Pages list" "$(grep -o ' id="[^"]*"' "$WORK/response" | sort | uniq -d | head -1)" ""
 l7230_row "$L7230_TEXT" > "$WORK/row7230"
 expect "4.2.0: a text page – its form as the visible action, the menu has the builder, a subpage, Duplicate and the trash" \
-  "$(grep -c "<td class=\"akce\">[[:space:]]*<a href=\"[^\"]*action=edit&amp;id=$L7230_TEXT\">" "$WORK/row7230")|$(grep -c "action=builder&amp;id=$L7230_TEXT\">" "$WORK/row7230")|$(grep -c "action=new&amp;parent=$L7230_TEXT\"" "$WORK/row7230")|$(grep -c 'action=duplicate">' "$WORK/row7230")|$(grep -c 'action=delete" data-potvrdit="[^"]*">.*<button class="nebezpecne" type="submit">' "$WORK/row7230")" "1|1|1|1|1"
+  "$(grep -c "^[[:space:]]*<a href=\"[^\"]*action=edit&amp;id=$L7230_TEXT\">" "$WORK/row7230")|$(grep -c "action=builder&amp;id=$L7230_TEXT\">" "$WORK/row7230")|$(grep -c "action=new&amp;parent=$L7230_TEXT\"" "$WORK/row7230")|$(grep -c 'action=duplicate">' "$WORK/row7230")|$(grep -c 'action=delete" data-potvrdit="[^"]*">.*<button class="nebezpecne" type="submit">' "$WORK/row7230")" "1|1|1|1|1"
 l7230_row "$L7230_HOME" > "$WORK/row7230"
 expect "4.2.0: the home page (built) – the texts on a phone, the builder on a computer, the settings in the menu, never the trash" \
   "$(grep -c 'class="jen-telefon" href="[^"]*action=texts' "$WORK/row7230")|$(grep -c 'class="jen-pocitac" href="[^"]*action=builder' "$WORK/row7230")|$(grep -c "^[[:space:]]*<a href=\"[^\"]*action=edit&amp;id=$L7230_HOME\">" "$WORK/row7230")|$(grep -c 'action=delete"' "$WORK/row7230")" "1|1|1|0"
