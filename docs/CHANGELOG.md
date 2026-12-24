@@ -4,6 +4,31 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.6.1 – what you typed stays, and the lists agree (date to be set)
+
+A second look at the new administration: small things that lost a text, hid a button or looked different from one screen to the
+next. Installs in one step from any earlier 4.x. No database change (still 149); the MCP tools are the same.
+
+**Requests to Claude**
+- When the changes were taken back, "Send to Claude again" now sends the reply you have just typed with the request, in one step.
+- A request that Claude declined can be sent again or closed in the same way. Until now it stayed in the list for two weeks.
+- "Waiting for you" and the menu put requests ready for review and Claude's questions above declined and taken back ones, and the
+  Dashboard says under each what to do. Pages with unpublished changes are there by name only.
+- "It is about" on a new request offers only pages, news and items you may open; a news author sees their own news.
+- A request starts right under the top bar: the tabs of the Claude section stand over the list only, and the title is there once.
+
+**Forms**
+- Signed out in another tab: every form that watches for unsaved changes – an enquiry reply, a customer, a page, a news item and others –
+  now keeps what you typed and offers to sign in in a new tab, as a request to Claude already did.
+- In an enquiry "Send reply" stands right under the text, in view on a usual computer screen. The subject, saved replies and attachments are below it.
+
+**Lists, menu and phone**
+- Rows in Pages are lower: the address takes one line (whole in its tooltip), and who made a draft stands under the date.
+- News shows the number of items in every tab, as Pages does. The link to the public page is called View everywhere, and Filter is the same quiet button in every list.
+- In a low window the menu shows three requests and tighter rows, so that the new enquiries stay in view.
+- The top bar says just "Claude connected"; the time of the last call is in its tooltip.
+- Ask Claude, Menu and System status no longer scroll sideways on a small phone (320 px).
+
 ## 4.6.0 – Ask Claude where you work, enquiries beside their list (24 December 2026)
 
 A request to Claude can start at the thing it is about, and an open enquiry keeps the list next to it. Installs in one step from any

@@ -19,7 +19,7 @@ Návod pro toho, kdo web spravuje: od instalace přes builder stránek až po na
 
 Administrace je na adrese `/admin.php`.
 
-**Menu a horní lišta (4.5.0).** Levé menu začíná Přehledem, hledáním a oddílem **Zeptejte se Clauda**: nejvýš pět požadavků, první jsou
+**Menu a horní lišta (4.5.0).** Levé menu začíná Přehledem, hledáním a oddílem **Zeptejte se Clauda**: nejvýš pět požadavků (v nízkém okně tři, aby zůstaly vidět poptávky), první jsou
 ty, které čekají na vás, s tečkou, a k nim nový požadavek a odkaz na všechny. Pak jdou skupiny – po přihlášení je otevřený jen Obsah –
 a dole jsou stále vidět zobrazení webu, váš účet a odhlášení. Horní lišta má vlevo název obrazovky (dlouhý je celý nahoře v obsahu) a vpravo stav napojení Clauda, upozornění a
 přepínač světlého a tmavého vzhledu. Na telefonu menu otevře tlačítko v liště.
@@ -27,7 +27,7 @@ přepínač světlého a tmavého vzhledu. Na telefonu menu otevře tlačítko v
 **Přehled.** První obrazovka po přihlášení má jeden sloupec. První je vždy **Zeptejte se Clauda** a hned pod ním to, kvůli čemu se
 nejčastěji přichází: **Změnit text na stránce**, **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. Řádek pod rámečkem říká,
 kdy se Claude do požadavků pustí; **Příklady a další možnosti** otevřou příklady a odkaz, který text jen zkopíruje pro aplikaci Claude. **Čeká na vás** je
-jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá, nové
+jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá (u každého stojí, co s ním; odmítnuté a vrácené jsou poslední), nové
 poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), koncepty a ostatní. Jménem je v něm nejvýš dvacet požadavků, k dalším vede jeden řádek. Vidět je osm řádků, zbytek otevře
 **Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm celých dní (dnešek se ještě nepočítá)
 s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
@@ -841,14 +841,14 @@ telefonu jako tečku; slova jsou tam pro čtečky obrazovky) a vede do **Nastave
 
 | V horní liště | Co to znamená | Co udělat |
 |---|---|---|
-| **Claude připojený** (zelená tečka) | Napojení existuje a Claude web za posledních 7 dní volal; vedle je čas posledního volání. | Nic. |
+| **Claude připojený** (zelená tečka) | Napojení existuje a Claude web za posledních 7 dní volal; čas posledního volání je v bublině. | Nic. |
 | **Claude nečinný** (oranžová) | Napojení existuje, ale Claude 7 dní nevolal – nebo ještě vůbec. | Zeptejte se Clauda na něco o webu, nebo nastavte naplánovaný běh. |
 | **Claude: požadavky čekají** (oranžová) | Naplánovaný běh, který vyřizuje požadavky, poslední běh zmeškal nebo nedokončil, nebo má přes 6 hodin zpoždění, a nové požadavky čekají. Když nic nečeká, stojí tam **plánovaný běh se zastavil**. | Zkontrolujte rutinu v Claudovi (Naplánované běhy). |
 | **Claude nepřipojený** (červený kroužek) | Žádné platné napojení – nikdo ho nevytvořil, všechna byla zrušena nebo vypršela. | Připojte Clauda (adresu najdete v Nastavení Clauda). |
 
 Bez napojení to **Zeptejte se Clauda** řekne dřív, než začnete psát: tlačítko se změní na **Uložit na později**, uložený
 požadavek počká, dokud někdo Clauda nepřipojí, a stejně tak „Požádat Clauda o překlad“ u stránky a požadavek na šablonu
-oboru. Když se požadavky vyřizují, jen když se někdo zeptá Clauda, rámeček to řekne (čas posledního volání je v horní liště); když je
+oboru. Když se požadavky vyřizují, jen když se někdo zeptá Clauda, rámeček to řekne (čas posledního volání je v bublině v horní liště); když je
 vyřizuje naplánovaný běh, řekne, kdy poběží příště. Po odeslání a u každého požadavku, který je ještě nový, zkopíruje **Otevřít
 Clauda s požadavkem č. …** jednu větu s požadavkem a webem a otevře Clauda, kam ji vložíte (4.3.3); s naplánovaným během místo toho
 zpráva řekne, kdy si požadavek vyzvedne. Výpis **Požadavky** má stejný řádek nahoře a zvýrazní nový požadavek,
@@ -1320,7 +1320,7 @@ Clauda). **Vrátit** vrátí všechno, co relace změnila – stránky, stavby a
 nastavení, vzhled – do stavu před ní a jménem vypíše, co vrátilo. Co potom změnil člověk nebo jiná relace, zůstane, jak je, a vypíše se;
 vrácení s volbou *Přepsat i pozdější změny* vrátí i to. Požadavku, který relace vyřizovala, zůstane celá konverzace, přibude v ní, kdo
 změny vrátil, a má stav **Změny vráceny** – naplánovaný běh si ho nevezme, dokud ho člověk nepošle tlačítkem **Poslat Claudovi znovu**
-(4.3.3). Relace se drží omezený počet dní, který obrazovka uvádí.
+(4.3.3), které zároveň pošle, co je napsané v poli pro odpověď; **Uzavřít požadavek** ho ukončí. Stejně jde znovu poslat nebo uzavřít požadavek, který Claude odmítl (4.6.1). Relace se drží omezený počet dní, který obrazovka uvádí.
 
 ## 22. Zápisník Clauda, naplánované běhy, oborové plány a integrace
 

@@ -22,7 +22,7 @@ For whoever runs the site: from installation through the page builder to connect
 The admin is at `/admin.php`.
 
 **The menu and the top bar (4.5.0).** The left menu begins with the Dashboard, the search and **Ask Claude**: up to five requests, those
-that wait for you first and marked with a dot, with **New request** and all of them. Then come the groups – after signing in only
+that wait for you first and marked with a dot (three in a low window, so that the enquiries stay in view), with **New request** and all of them. Then come the groups – after signing in only
 Content is open. **View site**, your account and **Sign out** stay in view at the bottom. The bar at the top has the name of the screen (a
 long one stands whole at the top of the content) and, on the right, the state of the Claude connection, the notifications and the switch between light and dark. On a phone the menu opens with the button in the bar.
 
@@ -30,7 +30,7 @@ long one stands whole at the top of the content) and, on the right, the state of
 usual reasons for a visit: **Change a text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**.
 Under the box one line says when Claude starts; **Examples and other ways** opens examples and a link that copies the text for the
 Claude app without saving it. **Waiting for you** is the one list of what waits for a person: problems first, then requests to Claude ready for review or with a
-message from Claude, new enquiries and those **waiting for your answer** – with how long the oldest has waited – drafts to review and
+message from Claude – each says what to do, and declined or taken back ones stand last –, new enquiries and those **waiting for your answer** – with how long the oldest has waited – drafts to review and
 reminders. At most twenty requests are there by name, the others behind one row. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
 about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently. **First steps** lead a new
 site through its set-up until every step is done; the office has its own list.
@@ -888,14 +888,14 @@ account (on a phone as a dot; the words are there for screen readers), and it le
 
 | In the top bar | What it means | What to do |
 |---|---|---|
-| **Claude connected** (green dot) | A connection exists and Claude called the site in the last 7 days; the time of the last call is next to it. | Nothing. |
+| **Claude connected** (green dot) | A connection exists and Claude called the site in the last 7 days; the time of the last call is in its tooltip. | Nothing. |
 | **Claude idle** (amber) | A connection exists, but Claude has not called for 7 days – or not at all yet. | Ask Claude something about the site, or set up a scheduled run. |
 | **Claude: requests wait** (amber) | The scheduled run that picks up requests missed or failed its last run, or is more than 6 hours late, and new requests wait. With nothing waiting it says **scheduled run stopped**. | Check the routine in Claude (Scheduled runs). |
 | **Claude not connected** (red ring) | No valid connection – none was made, all were revoked or have expired. | Connect Claude (Claude settings shows the address). |
 
 Without a connection **Ask Claude** says so before you write: the button becomes **Save for later**, a saved request
 waits until someone connects Claude, and so do the page's "Ask Claude to translate it" and the blueprint request. When
-requests are picked up only when someone asks Claude, the box says so (the time of the last call is in the top bar); when a scheduled run
+requests are picked up only when someone asks Claude, the box says so (the time of the last call is in the tooltip in the top bar); when a scheduled run
 does it, the box says when it runs next. After sending, and in every request that is still new, **Open Claude with request
 #…** copies one sentence that names the request and the site and opens Claude, where you paste it (4.3.3); with a scheduled run the
 message says when it picks the request up instead. The **Requests** list has the same line at the top and highlights a new request
@@ -1387,7 +1387,7 @@ or an item's history. Claude reads the log with `list_changes`.
 sessions). **Undo** puts back everything the session changed – pages, builds and drafts, news, collection items, menus,
 settings, the look – as it was before, and says by name what it took back. What a person or another session changed afterwards is left as it is and listed;
 a request the session finished keeps its conversation, says who took the changes back and shows **Changes taken back** – no scheduled run
-picks it up until a person chooses **Send to Claude again**; **Close the request** ends it. Until then it is in *My work* of its author for 14 days
+picks it up until a person chooses **Send to Claude again**, which also sends what is written in the reply box; **Close the request** ends it. A request Claude declined offers the same two (4.6.1). Until then it is in *My work* of its author for 14 days
 and among the open requests of the monthly report (4.3.3). Undo again with
 *Also overwrite later changes* to take the listed rest back too. Sessions are kept for a limited number of days, shown
 on the screen.
