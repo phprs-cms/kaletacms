@@ -2901,4 +2901,5 @@ window.KALETA_PREKLAD = {
 	"You are still on this page.": "Sie sind weiterhin auf dieser Seite.",
 	"Go to another page (Ctrl+K)": "Zu einer anderen Seite wechseln (Strg+K)",
 	"Go to another page or section": "Zu einer anderen Seite oder einem anderen Bereich wechseln",
+	"Ask Claude: %s": "Claude fragen: %s",
 };

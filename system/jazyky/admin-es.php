@@ -9973,4 +9973,8 @@ return [
     'Set up a scheduled run' => 'Configurar una ejecución programada',
     'Examples and other ways' => 'Ejemplos y otras formas',
     'Other ways' => 'Otras formas',
+    'Ask Claude about %s' => 'Preguntar a Claude sobre «%s»',
+    'Title (optional)' => 'Título (opcional)',
+    'Without a title, the first sentence of the request is used.' => 'Sin título se usa la primera frase del encargo.',
+    'Nothing was saved. If the request has attachments, choose them again.' => 'No se ha guardado nada. Si el encargo lleva archivos adjuntos, vuelve a elegirlos.',
 ];

@@ -81,7 +81,6 @@ $groups = array_filter(array_replace(array_fill_keys(array_keys(Blueprint::GROUP
 <?php $claude = Kaleta\Core\ClaudeConnection::status($app->db(), $app->settings()); // 3.18: without a connection the request waits – said before it is saved ?>
 <form class="formular" method="post" action="<?= e($app->url('admin.php?module=requests&action=save')) ?>"><?= $csrf ?>
 <?= Kaleta\Core\ClaudeConnection::blocked($claude) ? $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude]) : '' ?>
-<input type="hidden" name="quick" value="1">
 <div class="radek"><label for="blueprint-request"><?= e(t('Request for Claude')) ?></label><div><textarea class="textpole siroke" id="blueprint-request" name="text" rows="3" required><?= e(t('Make a blueprint for our kind of business. We are … (what we do and for whom). Ask me what you need to know.')) ?></textarea></div></div>
 <p><button class="navigace" type="submit"><?= e(Kaleta\Core\ClaudeConnection::reachable($claude) ? t('Send to Claude') : t('Save for later')) ?></button></p>
 </form>

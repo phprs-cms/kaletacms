@@ -48,15 +48,63 @@ final class Requests extends Module
             'claude' => $this->claude(), 'routine' => \Kaleta\Core\AskClaude::routine($this->db)]);
     }
 
+    /**
+     * The form of a new request. 4.6.0: it can start filled in – with the record it is about (?about=page:12, "Ask Claude" at a
+     * row) or, by POST, with a text (the search window). Neither saves anything, and the text is never in an address.
+     */
     protected function actionNew(): Response
     {
+        $about = Inbox::cleanAbout($this->request->get('about'));
+
+        return $this->form(['text' => $this->request->post('text'), 'about' => $this->aboutTitle($about) !== null ? $about : '']);
+    }
+
+    /**
+     * @param array<string, string> $typed title, text, about and about_url to show
+     * @param array<string, string> $errors field => why the request was not saved
+     */
+    private function form(array $typed, array $errors = []): Response
+    {
+        foreach ($errors as $message) {
+            $this->app->session->flash('chyba', $message);
+        }
+        $typed += ['title' => '', 'text' => '', 'about' => '', 'about_url' => ''];
+        $typed['text'] = mb_substr($typed['text'], 0, Inbox::MAX_TEXT);
+
         return $this->view('new', 'New request', [
+            'typed' => $typed, 'errors' => $errors, 'aboutTitle' => $this->aboutTitle($typed['about']),
             'pages' => $this->db->pairs('SELECT ids, titulek FROM {stranky} WHERE smazano IS NULL ORDER BY ' . $this->db->sortText('titulek')),
             'news' => \Kaleta\Core\Extensions::isEnabled($this->app->settings(), 'novinky') ? $this->db->pairs('SELECT idc, titulek FROM {novinky} WHERE smazano IS NULL ORDER BY datum DESC LIMIT 100') : [],
             'items' => $this->db->pairs('SELECT p.idp, CONCAT(k.nazev, \' – \', p.nazev) FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL ORDER BY ' . $this->db->sortText('k.nazev') . ', ' . $this->db->sortText('p.nazev') . ' LIMIT 300'),
             'maxAttachments' => Inbox::MAX_ATTACHMENTS, 'limit' => \Kaleta\Core\Files::limitText(),
             'claude' => $this->claude(), // 3.18
         ]);
+    }
+
+    /** The name of the page, news item or collection item a request is about; null when it is in the trash, unknown, or not this person's. */
+    private function aboutTitle(string $about): ?string
+    {
+        [$type, $id] = explode(':', $about, 2) + ['', ''];
+        $modules = $this->kernel->modules();
+        $title = match (true) {
+            $type === 'page' && isset($modules['pages']) => $this->db->value('SELECT titulek FROM {stranky} WHERE smazano IS NULL AND ids = ?', [(int) $id]),
+            $type === 'news' && isset($modules['news']) => $this->db->value('SELECT titulek FROM {novinky} WHERE smazano IS NULL AND idc = ?' . $this->app->auth()->articleScope(), [(int) $id]),
+            $type === 'item' && isset($modules['collections']) => $this->db->value('SELECT CONCAT(k.nazev, \' – \', p.nazev) FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL AND p.idp = ?', [(int) $id]),
+            default => null,
+        };
+
+        return is_string($title) ? $title : null;
+    }
+
+    /**
+     * A refused request: the form again with everything typed, and what to correct. Rendered here, never redirected – the text
+     * stays out of addresses and the session. Only the attachments have to be chosen again.
+     */
+    private function refused(string $field, string $message): Response
+    {
+        $r = $this->request;
+
+        return $this->form(['title' => $r->post('title'), 'text' => $r->post('text'), 'about' => Inbox::cleanAbout($r->post('about')), 'about_url' => $r->post('about_url')], [$field => $message]);
     }
 
     /**
@@ -68,17 +116,12 @@ final class Requests extends Module
         if (!$this->request->isPost()) {
             return $this->back();
         }
-        // "Ask Claude" on the dashboard (3.1) sends only the text: the title is its first sentence, and the person goes
-        // back to the dashboard, where the request is listed under their requests
+        // from "Ask Claude" on the dashboard (3.1) the person goes back there, where the request is listed under their requests
         $fromDashboard = $this->request->post('from') === 'dashboard';
-        $title = $this->request->post('quick') === '1' && trim($this->request->post('title')) === ''
-            ? \Kaleta\Core\AskClaude::title($this->request->post('text')) : $this->request->post('title');
-        if (trim($title) === '' || trim($this->request->post('text')) === '') {
-            // checked before the uploads, so a request sent back for its text leaves no stray files in Media
-            $message = trim($this->request->post('text')) === '' ? 'Write what should change.' : 'Give the request a title.';
-
-            return $fromDashboard ? $this->toDashboard($message, 'chyba') : $this->back($message, 'new', [], 'chyba');
+        if ($this->request->post('text') === '') { // checked before the uploads, so a request sent back for its text leaves no stray files
+            return $this->refused('text', 'Write what should change.');
         }
+        $title = $this->request->post('title') ?: \Kaleta\Core\AskClaude::title($this->request->post('text')); // 4.6.0: no title = the first sentence
         $files = [];
         foreach (array_slice($this->request->fileList('prilohy'), 0, Inbox::MAX_ATTACHMENTS) as $file) {
             $stored = Inbox::storeFile($this->app->settings(), $file);
@@ -86,9 +129,8 @@ final class Requests extends Module
                 foreach ($files as $done) {
                     @unlink((string) Inbox::filePath((string) $done['path'])); // nothing stays on the disk of a request that was not saved
                 }
-                $message = t('The attachment %s could not be saved: %s', $file['name'], t($stored));
 
-                return $fromDashboard ? $this->toDashboard($message, 'chyba') : $this->back($message, 'new', [], 'chyba');
+                return $this->refused('prilohy', t('The attachment %s could not be saved: %s', $file['name'], t($stored)));
             }
             $files[] = $stored;
         }
@@ -96,7 +138,7 @@ final class Requests extends Module
         try {
             $id = Inbox::create($this->app, $this->app->auth()->id(), $title, $this->request->post('text'), $about, [], $files);
         } catch (\DomainException $e) {
-            return $fromDashboard ? $this->toDashboard($e->getMessage(), 'chyba') : $this->back($e->getMessage(), 'new', [], 'chyba');
+            return $this->refused('text', $e->getMessage());
         }
         // nothing is "sent" while no Claude connection exists (3.5, 3.18): the message says when Claude will see the request
         $claude = $this->claude();
