@@ -34,16 +34,18 @@ export default async (t) => {
               const at = `${lang} ${width} ${name}`, row = page.locator('table.vypis-strucny tbody tr', { has: page.locator(`a[href$="about=${record}"]`) });
               if ((lang === 'en' || lang === 'cs') && [1440, 1100, 390].includes(width)) { await shoot(page, `${name}-${lang}-${width}-light`); }
               const link = row.getByRole('link', { name: about(`B7710 ${long}`), exact: true }), beside = await link.count();
-              const inMenu = width === 1100 || width === 360 || (width === 390 && (name === 'items' || lang === 'cs' || lang === 'es'));
+              const inMenu = width === 1100 || width === 360 || (width === 390 && (name !== 'news' || lang === 'cs' || lang === 'es'));
               same(`${at}: beside the action`, beside, inMenu ? 0 : 1);
               const box = await row.locator('td.akce').evaluate((td) => { const r = td.getBoundingClientRect(), seen = [...td.children].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
                 return { inside: seen.every((b) => b.left >= r.left - 1 && b.right <= r.right + 1), line: seen.every((b) => Math.abs(b.top + b.height / 2 - seen[0].top - seen[0].height / 2) < 3), row: Math.round(td.parentElement.getBoundingClientRect().height), name: Math.round(td.parentElement.querySelector('.vypis-nazev > a').getBoundingClientRect().height), wide: document.documentElement.scrollWidth - innerWidth }; });
               same(`${at}: the actions stand on one line inside the row, nothing scrolls sideways`, [box.inside || (width === 360 && name === 'items'), box.line, box.wide <= 0], [true, true, true]); // the order field and a long “Show” did not fit 360 px before
+              if (width <= 640 && name !== 'items') { same(`${at}: ⋯ is wide enough for a finger`, Math.round((await row.locator('.radek-vice').boundingBox()).width), 44); }
               if (width > 640 && box.row > Math.max(52, box.name + 30)) { throw new Error(`${at}: the row is ${box.row} px high, its name ${box.name}`); }
               await row.locator('.radek-vice').click();
               same(`${at}: once, menu open`, await link.count(), 1);
               same(`${at}: its words`, (await link.textContent()).trim(), label);
               if (inMenu) { same(`${at}: the first of the menu`, await row.locator('.radek-vice-menu').evaluate((m) => [...m.children].find((e) => e.checkVisibility()).classList.contains('zeptat-se')), true); }
+              if (width === 390 && lang === 'en' && name === 'pages') { same('a page without a build has room', await page.getByRole('link', { name: 'Ask Claude about B7710 Contact', exact: true }).count(), 1); }
               if (lang === 'cs' && inMenu && width !== 360) { await shoot(page, `${name}-menu-${width}-light`); }
               await page.keyboard.press('Escape');
             }

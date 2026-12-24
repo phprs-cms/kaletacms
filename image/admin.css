@@ -806,10 +806,10 @@ table.vypis.vypis-strucny td.akce > .zeptat-se { display: none; gap: 6px; margin
 	table.vypis-karty.vypis-strucny td.vypis-poradi ~ td.akce > .radek-vice { margin: 0; }
 	.radek-vice-menu :is(a, button, .napoveda) { min-height: 44px; font-size: 15px; }
 }
-/* 4.6.0: a phone has room beside the action only for the short words of English and German, and not beside the order field */
+/* 4.6.0: a phone has room beside the action only for the short words of English and German, and not beside the order field or “Change the texts” */
 @media (min-width: 390px) and (max-width: 640px) {
-	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(> td.vypis-poradi)) td.akce > .zeptat-se { display: inline-flex; flex: none; margin: 0; padding-inline: 10px; }
-	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(> td.vypis-poradi)) .radek-vice-menu .zeptat-se { display: none; }
+	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(td.vypis-poradi, .jen-telefon)) td.akce > .zeptat-se { display: inline-flex; flex: none; margin: 0; padding-inline: 10px; }
+	html:is(:lang(en), :lang(de)) table.vypis-karty.vypis-strucny tr:not(:has(td.vypis-poradi, .jen-telefon)) .radek-vice-menu .zeptat-se { display: none; }
 }
 /* 4.3.1: the enquiries – one line per enquiry, the message takes the room that is left; a search shows a short piece around the word, whole */
 table.vypis-poptavky td.vypis-zprava > a { overflow-wrap: anywhere; color: inherit; font-weight: 400; text-decoration: none; }
