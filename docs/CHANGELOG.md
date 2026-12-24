@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (date to be set)
+## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (24 December 2026)
 
 The administration opens with the request to Claude and with what waits for you. Installs in one step from any earlier 4.x. No database
 change (still 149); the MCP tools are the same.
