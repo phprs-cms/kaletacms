@@ -104,13 +104,13 @@ for i in 1 2; do curl -s -b "$JAR324" -c "$JAR324" -o "$WORK/response" -X POST "
   --data-urlencode "stavba={\"v\":1,\"deti\":[{\"id\":\"b324t\",\"typ\":\"text\",\"obsah\":{\"html\":\"<p>Koncept B324 $i</p>\"}}]}"; done
 expect "3.24 (B, N-U6): two autosaves by one person in one hour are one change-log line; the save answers with her name" \
   "$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'pages' AND akce = 'draft edited' AND kdo = $B324_JANA AND popis = '#$B324_PAGE Stránka B324'")|$(grep -c '"koncept":"Draft by Jana B324, [0-9][0-9]:[0-9][0-9]"' "$WORK/response")" "1|1"
-check "3.24 (B, N-U6): the Pages list says who made the draft" 200 "/admin.php?module=pages" "<span class=\"smltxt\" data-draft-by>Koncept: Jana B324, $(sq "SELECT DATE_FORMAT(cas, '%H:%i') FROM ka_protokol WHERE modul = 'pages' AND akce = 'draft edited' AND kdo = $B324_JANA ORDER BY idp DESC LIMIT 1")</span>"
+check "3.24 (B, N-U6): the Pages list says who made the draft" 200 "/admin.php?module=pages" "<span class=\"smltxt\" data-draft-by>Koncept: Jana B324</span>"
 check "3.24 (B, N-U6): … the builder's top bar too" 200 "/admin.php?module=pages&action=builder&id=$B324_PAGE" '"koncept":"Koncept: Jana B324, '
 mcp list_pending_review '{}' > "$WORK/response"; mcp_text
 grep -q '"kind":"page_drafts","label":"[^"]*","count":[0-9]*,"admin_url":"[^"]*","examples":\[[^]]*\],"drafted_by":\[{"title":"' "$WORK/text" && grep -q '"title":"Stránka B324","by":"Jana B324","at":"' "$WORK/text" \
   && echo "  ok     3.24 (B, N-U6): list_pending_review gains drafted_by, the shape stays" || { echo "  CHYBA  3.24 (B, N-U6): list_pending_review drafted_by"; head -c 600 "$WORK/text"; ERRORS=$((ERRORS+1)); }
 mcp save_build "{\"id\":$B324_PAGE,\"build\":{\"v\":1,\"children\":[{\"type\":\"text\",\"content\":{\"html\":\"<p>MCP B324</p>\"}}]}}" > /dev/null
-check "3.24 (B, N-U6): a draft saved over MCP names the person and the connection" 200 "/admin.php?module=pages" 'data-draft-by>Koncept: [^<]* přes '
+check "3.24 (B, N-U6): a draft saved over MCP names the person and the connection" 200 "/admin.php?module=pages" 'title="Koncept: [^"]* přes [^"]*".*data-draft-by>Koncept: [^<]* · '
 sq "UPDATE ka_stranky SET zmeneno = '$(site_time '+1 minute')' WHERE ids = $B324_PAGE" > /dev/null
 check "3.24 (B, N-U6): after the page was edited (or published) the old line names nobody" 200 "/admin.php?module=pages" 'Stránka B324'
 ! grep '>Stránka B324</bdi></a>' "$WORK/response" | grep -q 'data-draft-by' && echo "  ok     3.24 (B, N-U6): … no stale name" || { echo "  CHYBA  3.24 (B, N-U6): a stale draft name"; ERRORS=$((ERRORS+1)); }

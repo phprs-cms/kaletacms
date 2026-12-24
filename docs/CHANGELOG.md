@@ -18,14 +18,16 @@ next. Installs in one step from any earlier 4.x. No database change (still 149);
 - A request starts right under the top bar: the tabs of the Claude section stand over the list only, and the title is there once.
 
 **Forms**
-- Signed out in another tab: every form that watches for unsaved changes – an enquiry reply, a customer, a page, a news item and others –
+- Signed out in another tab: every form that watches for unsaved changes – an enquiry reply, a customer, a task, a page, a news item and others –
   now keeps what you typed and offers to sign in in a new tab, as a request to Claude already did.
 - In an enquiry "Send reply" stands right under the text, in view on a usual computer screen. The subject, saved replies and attachments are below it.
 
 **Lists, menu and phone**
-- Rows in Pages are lower: the address takes one line (whole in its tooltip), and who made a draft stands under the date.
+- Rows in Pages are lower: the address takes one line (whole in its tooltip), and who made a draft
+  stands under the date – Claude first, when it was Claude.
 - News shows the number of items in every tab, as Pages does. The link to the public page is called View everywhere, and Filter is the same quiet button in every list.
-- In a low window the menu shows three requests and tighter rows, so that the new enquiries stay in view.
+- In a low window the menu shows three requests and tighter rows. The closed Workspace group with new enquiries stays in view at the lower
+  edge of the menu, on a phone too.
 - The top bar says just "Claude connected"; the time of the last call is in its tooltip.
 - Ask Claude, Menu and System status no longer scroll sideways on a small phone (320 px).
 

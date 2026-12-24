@@ -47,7 +47,7 @@ final class DraftAttribution
      * stamps it too). Only pages that have a draft.
      *
      * @param list<array<string, mixed>> $pages rows with ids, zmeneno and stavba_koncept
-     * @return array<int, array{by: string, at: string}> page id => who (the name at that moment, with the Claude connection) and when
+     * @return array<int, array{by: string, at: string, name: string, via: string}> page id => who (the name at that moment, with the Claude connection) and when
      */
     public static function forPages(Db $db, array $pages): array
     {
@@ -73,7 +73,7 @@ final class DraftAttribution
             $id = (int) $m[1];
             if (isset($since[$id]) && !isset($out[$id]) && (string) $r['cas'] >= $since[$id]) {
                 $name = (string) $r['jmeno'] !== '' ? (string) $r['jmeno'] : t('(former user)');
-                $out[$id] = ['by' => (string) $r['via'] !== '' ? t('%s via %s', $name, (string) $r['via']) : $name, 'at' => (string) $r['cas']];
+                $out[$id] = ['by' => (string) $r['via'] !== '' ? t('%s via %s', $name, (string) $r['via']) : $name, 'at' => (string) $r['cas'], 'name' => $name, 'via' => (string) $r['via']];
             }
         }
 
@@ -86,5 +86,11 @@ final class DraftAttribution
         $at = (string) $author['at'];
 
         return t('Draft by %s, %s', $author['by'], substr($at, 0, 10) === date('Y-m-d') ? substr($at, 11, 5) : format_date($at, true));
+    }
+
+    /** "Draft: Claude · Jana" (4.6.1) for a narrow column: the connection first, so a cut takes the end of the name. @param array{name: string, via: string} $author */
+    public static function shortLabel(array $author): string
+    {
+        return t('Draft: %s', ($author['via'] !== '' ? $author['via'] . ' · ' : '') . $author['name']);
     }
 }

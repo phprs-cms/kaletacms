@@ -100,7 +100,7 @@ if ($tabs !== []): ?>
 <?php // when and who edited last (3.20, C11), empty = never; 4.6.1: a page with a draft says who made the draft (3.24, N-U6) in its place – beside the name it made rows three lines high
     $editor = $editors[(int) $s['zmenil']] ?? '';
     $draftBy = isset($drafts[(int) $s['ids']]) ? Kaleta\Core\DraftAttribution::label($drafts[(int) $s['ids']]) : ''; ?>
-	<td class="cislo vypis-kdy"<?= $draftBy !== '' ? ' title="' . e($draftBy . ($editor !== '' ? ' · ' . t('Edited') . ': ' . $editor : '')) . '"' : '' ?>><?= $s['zmeneno'] ? e(format_date($s['zmeneno'], true)) : '' ?><?= $draftBy !== '' ? '<br><span class="smltxt" data-draft-by>' . e($draftBy) . '</span>' : ($s['zmeneno'] && $editor !== '' ? '<br><span class="smltxt">' . bdi($editor) . '</span>' : '') ?></td>
+	<td class="cislo vypis-kdy"<?= $draftBy !== '' ? ' title="' . e($draftBy . ($editor !== '' ? ' · ' . t('Edited') . ': ' . $editor : '')) . '"' : '' ?>><?= $s['zmeneno'] ? e(format_date($s['zmeneno'], true)) : '' ?><?= $draftBy !== '' ? '<br><span class="smltxt" data-draft-by>' . e(Kaleta\Core\DraftAttribution::shortLabel($drafts[(int) $s['ids']])) . '</span>' : ($s['zmeneno'] && $editor !== '' ? '<br><span class="smltxt">' . bdi($editor) . '</span>' : '') ?></td>
 	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯ – a row is one line; 4.6.0: before it Ask Claude ?>
 		<?= $ask('page:' . (int) $s['ids'], (string) $s['titulek']) ?>
 

@@ -43,7 +43,7 @@ export default async (t) => {
     INSERT INTO ka_protokol (cas, kdo, jmeno, modul, akce, popis) VALUES (NOW() - INTERVAL 5 MINUTE, ${colleague}, 'Browser Colleague', 'pages', 'draft edited', '#${pageId} B324')`);
     await visit('/admin.php?module=pages');
     const label = (await page.locator(`tr:has(a[href$="action=edit&id=${pageId}"]) [data-draft-by]`).first().textContent()).trim();
-    if (!/^Draft by Browser Colleague, \d\d:\d\d$/.test(label)) { throw new Error(`the Pages list says “${label}”`); }
+    if (label !== 'Draft: Browser Colleague') { throw new Error(`the Pages list says “${label}”`); }
     await visit(`/admin.php?module=pages&action=builder&id=${pageId}`);
     await builderIdle();
     const bar = page.locator('.st-lista [data-draft-by]');

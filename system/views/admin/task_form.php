@@ -15,7 +15,7 @@
  */
 $prefix ??= 'ukol';
 ?>
-<form method="post" action="<?= e($action) ?>" class="ukol-novy" data-task-add>
+<form method="post" action="<?= e($action) ?>" class="ukol-novy" data-task-add data-check-sign-in>
 	<?= $csrf ?><?php foreach ($fields as $name => $value): ?><input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>"><?php endforeach ?><input type="hidden" name="op" value="add">
 	<div class="ukol-pole">
 		<div class="ukol-pole-nazev"><label for="<?= e($prefix) ?>-nazev"><?= e(t('Task')) ?></label><input class="textpole siroke" type="text" id="<?= e($prefix) ?>-nazev" name="title" maxlength="<?= Kaleta\Core\Tasks::TITLE ?>" value="<?= e($draft) ?>" required placeholder="<?= e(t('e.g. Call back about the offer')) ?>"></div>

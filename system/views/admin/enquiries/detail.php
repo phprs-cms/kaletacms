@@ -246,7 +246,7 @@ if ($testimonialFits): ?>
 <section class="zaznam-panel" id="handling" aria-labelledby="enquiry-handling" data-enquiry-handling>
 <h2 id="enquiry-handling"><?= e(t('Handling')) ?></h2>
 <?php /* 3.37 (U26): one form, one Save – who handles it and the summary (Enquiries::saveHandling) with the kind, the priority and the drafted reply (a person's triage only when it changed) */ ?>
-<form class="zaznam-formular" method="post" action="<?= e($module->url('triage')) ?>">
+<form class="zaznam-formular" method="post" action="<?= e($module->url('triage')) ?>" data-check-sign-in>
 	<?= $csrf ?><input type="hidden" name="id" value="<?= (int) $p['idp'] ?>">
 	<div class="zaznam-pole"><label for="prirazeno"><?= e(t('Responsible person')) ?></label><select id="prirazeno" name="prirazeno"><option value="0">—</option>
 <?php foreach ($users as $userId => $displayName): ?>
