@@ -103,8 +103,12 @@ contains -q '"counting":"browser_confirmed"' "$WORK/text" && contains -q "\"conf
 # across the switch is fewer bots, not fewer people (additive keys); the monthly report shows no down arrow for it
 contains -q '"counting_note":"Counting changed on' "$WORK/text" && echo "  ok     3.29.1: get_stats says a drop across the switch is fewer bots, not fewer people (counting_note)" || { echo "  CHYBA  3.29.1: get_stats counting_note"; head -c 300 "$WORK/text"; ERRORS=$((ERRORS+1)); }
 check "3.29.1: the chart of Statistics marks the day, its label says why" 200 "/admin.php?module=stats&days=7" 'od tohoto dne se počítají jen návštěvy potvrzené prohlížečem'
+# 4.5.0: the line counts whole days only – visits of two days ago and of the week before, with the switch in between
+S0580_SINCE=$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'")
+sq "INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES ('$(site_date '-2 days')', 4, 4), ('$(site_date '-9 days')', 9, 9), ('$(site_date '-20 days')', 1, 1) ON DUPLICATE KEY UPDATE navstevy = navstevy + 1; UPDATE ka_nastaveni SET hodnota = '$(site_date '-3 days')' WHERE promenna = 'stats_confirmed_since'" > /dev/null
 check "3.29.1, 4.5.0: the dashboard says the visits of the week, with a link to Statistics" 200 "/admin.php" '<p class="prehled-navstevy">Návštěvy za posledních 7 dní: '
 expect "3.29.1, 4.5.0: … and compares nothing while browser-confirmed counting started inside the two weeks" "$(grep -c 'v předchozích 7 dnech' "$WORK/response" || true)" "0"
+sq "UPDATE ka_nastaveni SET hodnota = '$S0580_SINCE' WHERE promenna = 'stats_confirmed_since'; DELETE FROM ka_stat_dny WHERE (den = '$(site_date '-2 days')' AND navstevy = 4) OR (den = '$(site_date '-9 days')' AND navstevy = 9) OR (den = '$(site_date '-20 days')' AND navstevy = 1)" > /dev/null
 # 3.29.1 (owner): after a sign-in only Content is open in the menu – the layout marks Content and names the sign-in on the menu script
 expect "3.29.1: the menu marks Content as the group open after a sign-in and tells the script which sign-in this page belongs to" \
   "$(grep -o 'data-menu-skupina="[a-z-]*"[^>]*data-menu-vychozi' "$WORK/response" | sed 's/data-menu-skupina="\([a-z-]*\)".*/\1/' | tr '\n' ' ')|$(grep -cE 'admin-menu\.js\?v=[^"]*" data-menu-prihlaseni="[1-9][0-9]{9}"' "$WORK/response")" "content |1"

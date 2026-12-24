@@ -192,7 +192,9 @@ final class Requests
         $rows = $db->all('SELECT * FROM (SELECT r.id, r.title, r.status, r.updated_at, r.author_id, r.done_at, ' . self::stateSql() . ' AS state FROM {requests} r'
             . " WHERE r.status IN ('new', 'in_progress') OR r.done_at >= ? OR (r.status = 'done' AND r.id IN (SELECT f.request_id FROM {request_messages} f WHERE f.sender = 'finished'))) r"
             . " WHERE state = 'review' OR (status IN ('new', 'in_progress') AND " . sprintf($last, "'session'") . ')'
-            . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR " . sprintf($last, "'finished', 'session'") . '))'
+            . " OR (author_id = ? AND done_at >= ? AND (state = 'undone' OR " . sprintf($last, "'finished', 'session'")
+            // a done one only by a message written after it was closed: one closed before 4.3.3 has no mark of the person after Claude's note
+            . " AND (status <> 'done' OR EXISTS (SELECT 1 FROM {request_messages} m WHERE m.request_id = r.id AND m.sender = 'claude' AND m.created_at > r.done_at))))"
             . ' ORDER BY updated_at DESC, id DESC LIMIT ' . self::WAITING_LIMIT, [$since, $userId, $since]);
 
         return array_map(fn (array $r): array => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'status' => (string) $r['status'], 'state' => (string) $r['state'], 'updated_at' => (string) $r['updated_at']], $rows);

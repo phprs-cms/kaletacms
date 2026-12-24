@@ -32,7 +32,7 @@ expect "4.5.0 list: … and no row counts them once more" "$(s7620_rows | tr ' '
 app_db_php 'Kaleta\Core\Requests::sessionUndone($app, ['"$S7620_ASKS"' => null], 987654, "Admin", false);' > /dev/null
 S7620_AFTER=$(s7620_request "dodatek" "done" "$S7620_ADMIN" finished); sq "INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) VALUES ($S7620_AFTER, 'reviewed', 'x', '', '$(site_time)')" > /dev/null
 s7620_get; expect "4.5.0 list: a confirmed request does not wait" "$(s7620_request_row "$S7620_AFTER")" ""
-sq "INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) VALUES ($S7620_AFTER, 'claude', 'Claude', 'ještě jedna věc', '$(site_time)')" > /dev/null
+sq "INSERT INTO ka_request_messages (request_id, sender, sender_name, text, created_at) VALUES ($S7620_AFTER, 'claude', 'Claude', 'ještě jedna věc', '$(site_time '+1 minute')')" > /dev/null
 s7620_get; expect "4.5.0 list: a question stays after its session was undone, and a message after the confirmation waits too – the menu counts them" \
   "$(s7620_request_row "$S7620_ASKS")|$(s7620_request_row "$S7620_AFTER")|$(grep -c 'čeká na vás: 3<' "$WORK/response")" "S7620 otázka|in_progress|Claude vám napsal|S7620 dodatek|done|Claude vám napsal|1"
 admin_page "module=requests" > /dev/null; expect "4.5.0 list: the list of requests says the same words" "$(grep -c 'data-request-state="[a-z_]*">Claude vám napsal<' "$WORK/response")" "2"

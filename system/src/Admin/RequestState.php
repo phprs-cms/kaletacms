@@ -44,7 +44,7 @@ final class RequestState
             $out[(int) $r['id']] = ['words' => self::short((string) $r['state']), 'reason' => ''];
             // 4.5.0: a done one too while it may wait again (Requests::waiting) – Claude can write after it was confirmed
             if (in_array($r['state'], ['new', 'in_progress', 'declined'], true) || ($r['state'] === 'done' && (string) ($r['done_at'] ?? '') >= $since)) {
-                $talk[(int) $r['id']] = ['state' => (string) $r['state'], 'last' => '', 'claude' => [], 'reopened' => '', 'reason' => '', 'by' => ''];
+                $talk[(int) $r['id']] = ['state' => (string) $r['state'], 'done_at' => (string) ($r['done_at'] ?? ''), 'last' => '', 'claude' => [], 'reopened' => '', 'reason' => '', 'by' => ''];
             }
         }
         if ($talk === []) {
@@ -69,7 +69,7 @@ final class RequestState
         foreach ($talk as $id => $one) {
             if ($one['state'] === 'declined') {
                 $out[$id]['reason'] = $one['by'] === 'finished' ? $one['reason'] : ''; // a person who declined it gave none
-            } elseif ($one['last'] === 'claude') {
+            } elseif ($one['last'] === 'claude' && ($one['state'] !== 'done' || end($one['claude']) > $one['done_at'])) { // as Requests::waiting()
                 $out[$id]['words'] = self::short($one['state'], true);
             } elseif (in_array($one['state'], ['new', 'done'], true)) {
                 continue; // nobody took it up yet, or it is over

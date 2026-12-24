@@ -231,10 +231,13 @@ export default async (t) => {
   // 3.29.1: the dashboard says nothing misleading – 4.5.0: one line with the visits of a week, compared with nothing while
   // browser-confirmed counting started inside the two weeks; the chart with the marked day is on Statistics
   await step('3.29.1, 4.5.0 the dashboard says the visits of a week without a comparison across the start of browser-confirmed counting', async () => {
-    sql("INSERT IGNORE INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 20 DAY, 1, 1), (CURDATE() - INTERVAL 8 DAY, 9, 9)");
+    sql("INSERT IGNORE INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 20 DAY, 1, 1), (CURDATE() - INTERVAL 9 DAY, 9, 9); INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 1 DAY, 3, 3) ON DUPLICATE KEY UPDATE navstevy = navstevy + 3");
+    const since = sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'stats_confirmed_since'").trim(); // the switch between the two weeks: today is not counted
+    sql("UPDATE ka_nastaveni SET hodnota = CURDATE() - INTERVAL 3 DAY WHERE promenna = 'stats_confirmed_since'");
     await visit('/admin.php');
     const line = page.locator('.prehled-navstevy');
     if (!/^\s*[\d,]+ visits? in the last 7 days\s+Statistics\s*$/.test(await line.textContent())) { throw new Error(`the dashboard says: ${await line.textContent()}`); }
     if (SHOTS) { await line.screenshot({ path: `${SHOTS}/3291-dashboard-confirmed.png` }); }
+    sql(`UPDATE ka_nastaveni SET hodnota = '${since}' WHERE promenna = 'stats_confirmed_since'`);
   });
 };
