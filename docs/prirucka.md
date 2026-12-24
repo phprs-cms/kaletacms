@@ -19,6 +19,11 @@ Návod pro toho, kdo web spravuje: od instalace přes builder stránek až po na
 
 Administrace je na adrese `/admin.php`.
 
+**Menu a horní lišta (4.5.0).** Levé menu začíná Přehledem, hledáním a oddílem **Zeptejte se Clauda**: nejvýš pět požadavků, první jsou
+ty, které čekají na vás, s tečkou, a k nim nový požadavek a odkaz na všechny. Pak jdou skupiny – po přihlášení je otevřený jen Obsah –
+a na konci zobrazení webu, váš účet a odhlášení. Horní lišta má vlevo název obrazovky a vpravo stav napojení Clauda, upozornění a
+přepínač světlého a tmavého vzhledu. Na telefonu menu otevře tlačítko v liště.
+
 **Přehled.** První obrazovka po přihlášení má jeden sloupec. První je vždy **Zeptejte se Clauda** a hned pod ním to, kvůli čemu se
 nejčastěji přichází: **Změnit text na stránce**, **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Čeká na vás** je
 jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá, nové

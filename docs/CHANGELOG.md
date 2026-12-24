@@ -4,6 +4,28 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
+## 4.5.0 – a calmer menu, one top bar and a Dashboard in one column (date to be set)
+
+The administration opens with the request to Claude and with what waits for you. Installs in one step from any earlier 4.x. No database
+change (still 149); the MCP tools are the same.
+
+**Menu and top bar**
+- The menu begins with the Dashboard, the search and "Ask Claude" with up to five requests – those that wait for you first, marked with
+  a dot – and a button for a new one. The groups and their folding stay; the site, your account and signing out are at the end.
+- One bar stays at the top of every screen: the name of the screen on the left; the Claude connection, the notifications and the
+  light/dark switch on the right. On a phone the connection is a dot and the menu is a panel from the left.
+
+**Dashboard**
+- One column: "Ask Claude" first, the quick buttons under it, then one list "Waiting for you" instead of tiles and separate boxes.
+- Requests ready for review or with a message from Claude stand in that list by name, the same ones as in the menu. Pre-orders for today
+  and new whistleblowing reports are in it too.
+- The first eight rows are open, the others one click away. When nothing waits, one line says so.
+- Visits are one sentence with a link to Statistics; the latest enquiries and edits are short links.
+
+**Behind it**
+- A new request in which Claude has already written says so in the list, too.
+- Every screen has exactly one main heading for screen readers.
+
 ## 4.4.0 – a request to Claude is one screen (23 December 2026)
 
 What Claude did for a request is now beside the conversation, with a preview, and can be published there. Installs in one step from any

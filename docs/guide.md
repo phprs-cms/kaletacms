@@ -21,12 +21,18 @@ For whoever runs the site: from installation through the page builder to connect
 
 The admin is at `/admin.php`.
 
-**The Dashboard.** The first screen after signing in. At the top are the usual reasons for a visit: **Change a
-text on a page**, **Opening hours and closed days**, **Write a news item** and **View site** – on a narrow screen below **Ask Claude**, which always comes first. **Needs your attention** is the one
-list of what waits for a person: problems first, then new enquiries and those **waiting for your answer** – with how long the oldest has waited – and drafts to review,
-then reminders such as addresses visitors did not find. When nothing waits, one line says so, with the last backup, the version and the visits. Then come the latest enquiries,
-who wrote and what, and boxes only for sections where something waits; below them the visits of the last 14 days and what was
-edited recently. **First steps** lead a new site through its set-up until every step is done; the office has its own list.
+**The menu and the top bar (4.5.0).** The left menu begins with the Dashboard, the search and **Ask Claude**: up to five requests, those
+that wait for you first and marked with a dot, with **New request** and all of them. Then come the groups – after signing in only
+Content is open – and at the end **View site**, your account and **Sign out**. The bar at the top has the name of the screen and, on the
+right, the state of the Claude connection, the notifications and the switch between light and dark. On a phone the menu opens with the button in the bar.
+
+**The Dashboard.** The first screen after signing in, one column from the top down. **Ask Claude** always comes first, under it the
+usual reasons for a visit: **Change a text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**.
+**Waiting for you** is the one list of what waits for a person: problems first, then requests to Claude ready for review or with a
+message from Claude, new enquiries and those **waiting for your answer** – with how long the oldest has waited – drafts to review and
+reminders. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
+about the visits of the last week and links to the latest enquiries and to what was edited recently. **First steps** lead a new
+site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
 media, enquiries, customers, deals, quotes, your tasks, job applications, internal files – together with sections,

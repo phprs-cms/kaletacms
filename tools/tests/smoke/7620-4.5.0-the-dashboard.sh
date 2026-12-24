@@ -23,7 +23,7 @@ s7620_request() { local id; id=$(sq "INSERT INTO ka_requests (created_at, update
 
 S7620_REVIEW=$(s7620_request "ceník <b>" "done" "$S7620_SHOP" finished); S7620_ASKS=$(s7620_request "otázka" in_progress "$S7620_ADMIN" claude); S7620_NEW=$(s7620_request "čeká na Clauda" new "$S7620_ADMIN")
 s7620_get
-s7620_request_row() { php -r '$h = (string) file_get_contents($argv[1]); foreach (explode("<li ", $h) as $r) { if (str_contains($r, "module=requests&amp;action=detail&amp;id=$argv[2]\"")) { preg_match("#<a [^>]*>(.*?)</a>#s", $r, $t); preg_match("#data-request-state=\"([a-z_]+)\">([^<]*)<#", $r, $s); echo strip_tags($t[1]), "|", $s[1] ?? "", "|", $s[2] ?? ""; } }' -- "$WORK/response" "$1"; }
+s7620_request_row() { php -r '$h = strstr((string) file_get_contents($argv[1]), "<main"); foreach (explode("<li ", $h) as $r) { if (str_contains($r, "module=requests&amp;action=detail&amp;id=$argv[2]\"")) { preg_match("#<a [^>]*>(.*?)</a>#s", $r, $t); preg_match("#data-request-state=\"([a-z_]+)\">([^<]*)<#", $r, $s); echo strip_tags($t[1]), "|", $s[1] ?? "", "|", $s[2] ?? ""; } }' -- "$WORK/response" "$1"; }
 expect "4.5.0 list: a request ready for review and a question from Claude are rows with their name and state; one that waits for Claude is not" \
   "$(s7620_request_row "$S7620_REVIEW")|$(s7620_request_row "$S7620_ASKS")|$(s7620_request_row "$S7620_NEW")" "S7620 ceník &lt;b&gt;|review|Připraveno ke kontrole|S7620 otázka|in_progress|Claude vám píše|"
 expect "4.5.0 list: … and no row counts them once more" "$(s7620_rows | tr ' ' '\n' | grep -c '^request$')|$(s7620_rows | grep -c requests_done || true)" "2|0"
