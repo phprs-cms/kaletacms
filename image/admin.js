@@ -691,6 +691,20 @@
 			});
 		}
 	}
+	// 4.6.0: the form of a new request says above the text what it is about – as chosen or pasted below it
+	var reqAbout = document.getElementById('req-about');
+	if (reqAbout) {
+		var reqName = document.getElementById('req-about-name'), reqUrl = reqAbout.form.elements.about_url, reqText = reqAbout.form.elements.text;
+		var showAbout = function () {
+			var name = reqUrl.value.trim() || (reqAbout.value === '' ? '' : reqAbout.selectedOptions[0].textContent);
+			reqName.hidden = name === '';
+			reqName.querySelector('strong').textContent = name;
+		};
+		reqAbout.addEventListener('change', showAbout);
+		reqUrl.addEventListener('input', showAbout);
+		showAbout(); // the browser may keep the choice after Back
+		if (reqText.autofocus) { reqText.setSelectionRange(reqText.value.length, reqText.value.length); }
+	}
 	// 4.3.3: "Open Claude with request #1" copies the sentence shown under it; when the clipboard is refused, the sentence is selected
 	document.querySelectorAll('[data-open-claude]').forEach(function (link) {
 		link.addEventListener('click', function () {
@@ -734,6 +748,7 @@
 		var popupState = ''; // '' | 'searching' | 'error'
 		var popupShown = []; // the rows as listed, in order (the selectable ones)
 		var popupSelected = 0;
+		var popupAskUrl = palette.getAttribute('data-paleta-ask') || ''; // 4.6.0: the form of a new request; '' = this person has no requests
 		var popupSelectedUrl = ''; // 3.52 (A5): the selection stays on its row when the answer comes, Enter never opens another one
 		var popupMoved = false; // the person moved the selection (arrows, mouse) since the last letter
 		var popupTimer = null;
@@ -812,7 +827,7 @@
 			return sections.map(function (s, i) { s.i = i; return s; }).sort(function (a, b) { return a.best - b.best || a.i - b.i; });
 		};
 		var popupSelect = function (i, scroll) {
-			popupSelected = Math.max(0, Math.min(i, popupShown.length - 1));
+			popupSelected = Math.min(i, popupShown.length - 1); // -1 = none
 			Array.prototype.forEach.call(popupList.querySelectorAll('[role="option"]'), function (option, j) { option.setAttribute('aria-selected', j === popupSelected ? 'true' : 'false'); });
 			var item = popupShown[popupSelected];
 			popupSelectedUrl = item ? item.u : '';
@@ -827,6 +842,44 @@
 			li.textContent = text;
 			popupList.appendChild(li);
 		};
+		var popupRow = function (p) {
+			var i = popupShown.length, address = popupAddress(p);
+			if (address === '') { return; } // 4.1.7: never a link out of the site or a script
+			popupShown.push(p);
+			// 3.52: the link itself is the option (axe nested-interactive: an option holds no link); the row is only layout
+			var li = document.createElement('li');
+			li.setAttribute('role', 'presentation');
+			var a = document.createElement('a');
+			a.id = 'paleta-moznost-' + i;
+			a.setAttribute('role', 'option');
+			a.href = address;
+			a.tabIndex = -1;
+			a.textContent = p.n;
+			a.addEventListener('click', function (e) {
+				if (p.p) { e.preventDefault(); popupPost(p.u, p.ask); return; } // 3.45: "New quote" is a POST
+				if (popupBuilder && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+					e.preventDefault();
+					popupGo(function () { popupRemember(p); window.location.href = address; });
+					return;
+				}
+				popupRemember(p);
+			});
+			if (p.ask) { // the whole text goes on, the row shows what fits on its line
+				var line = document.createElement('span');
+				line.textContent = p.n;
+				a.className = 'paleta-ask';
+				a.replaceChildren(palette.querySelector('template').content.cloneNode(true), line);
+			} else {
+				var s = document.createElement('small');
+				s.textContent = (p.s || '') + (popupBuilder && p.b ? (p.s ? ' · ' : '') + T('open in the builder') : '');
+				a.appendChild(s);
+			}
+			li.appendChild(a);
+			// 3.52 (A5): pointing at a row only moves the selection – the list is not drawn again under the mouse. 4.6.0: a mouse that
+			// did not move is no choice – Chrome sends mousemove also when a row appears under it
+			li.addEventListener('mousemove', function (e) { if (popupSelected !== i && (e.movementX || e.movementY)) { popupMoved = true; popupSelect(i, false); } });
+			popupList.appendChild(li);
+		};
 		var popupRender = function () {
 			popupShown = [];
 			popupList.textContent = '';
@@ -838,55 +891,31 @@
 					head.textContent = section.heading;
 					popupList.appendChild(head);
 				}
-				section.items.forEach(function (p) {
-					var i = popupShown.length, address = popupAddress(p);
-					if (address === '') { return; } // 4.1.7: never a link out of the site or a script
-					popupShown.push(p);
-					// 3.52: the link itself is the option (axe nested-interactive: an option holds no link); the row is only layout
-					var li = document.createElement('li');
-					li.setAttribute('role', 'presentation');
-					var a = document.createElement('a');
-					a.id = 'paleta-moznost-' + i;
-					a.setAttribute('role', 'option');
-					a.href = address;
-					a.tabIndex = -1;
-					a.textContent = p.n;
-					a.addEventListener('click', function (e) {
-						if (p.p) { e.preventDefault(); popupPost(p.u); return; } // 3.45: "New quote" is a POST
-						if (popupBuilder && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
-							e.preventDefault();
-							popupGo(function () { popupRemember(p); window.location.href = address; });
-							return;
-						}
-						popupRemember(p);
-					});
-					var s = document.createElement('small');
-					s.textContent = (p.s || '') + (popupBuilder && p.b ? (p.s ? ' · ' : '') + T('open in the builder') : '');
-					a.appendChild(s);
-					li.appendChild(a);
-					// 3.52 (A5): pointing at a row only moves the selection – the list is not drawn again under the mouse
-					li.addEventListener('mousemove', function () { if (popupSelected !== i) { popupMoved = true; popupSelect(i, false); } });
-					popupList.appendChild(li);
-				});
+				section.items.forEach(popupRow);
 			});
+			var found = popupShown.length, q = popupFields.value.trim();
 			if (popupState === 'searching') {
 				popupNote(T('Searching…'));
 			} else if (popupState === 'error') {
 				popupNote(T('Search is not available – reload the page.'));
-			} else if (popupShown.length === 0) {
+			} else if (found === 0) {
 				popupNote(T('Nothing like that here.'));
 			}
+			// 4.6.0: last, whatever was found – the typed text as a request to Claude; a POST, so the text is in no address
+			if (popupAskUrl !== '' && q !== '') { popupRow({ n: T('Ask Claude: %s').replace('%s', function () { return q; }), u: popupAskUrl, p: 1, ask: q }); }
 			var index = -1;
 			popupShown.forEach(function (p, i) { if (index === -1 && popupSelectedUrl !== '' && p.u === popupSelectedUrl) { index = i; } });
 			// 4.3: a name that starts with the search beats a weaker match selected before the answer came: "contact" and Enter opens Contact
 			if (index > 0 && !popupMoved) {
-				var word = popupFields.value.trim(), rank = popupRank(popupShown[0].n, word);
-				if (word !== '' && rank < 2 && rank < popupRank(popupShown[index].n, word)) { index = 0; }
+				var rank = popupRank(popupShown[0].n, q);
+				if (q !== '' && rank < 2 && rank < popupRank(popupShown[index].n, q)) { index = 0; }
 			}
-			popupSelect(index === -1 ? 0 : index, true);
+			// 4.6.0: Enter asks Claude by itself only when the search has answered and found nothing
+			popupSelect(index === -1 && (found > 0 || (popupState === '' && popupAnswered === q)) ? 0 : index, true);
 		};
 		// 3.45 (U70): a command that creates something (p: 1 in the palette data) goes as a POST form with the form token
-		var popupPost = function (url) {
+		// 4.6.0: with a text ("Ask Claude") through the check of the sign-in above: signed out, the text stays in the window
+		var popupPost = function (url, text) {
 			var form = document.createElement('form');
 			form.method = 'post';
 			form.action = sameOriginUrl(url);
@@ -895,7 +924,14 @@
 			token.name = '_csrf';
 			token.value = palette.getAttribute('data-csrf') || '';
 			form.appendChild(token);
-			popupGo(function () { document.body.appendChild(form); form.submit(); });
+			if (text) {
+				var field = document.createElement('input');
+				field.type = 'hidden';
+				field.name = 'text';
+				field.value = text;
+				form.appendChild(field);
+			}
+			popupGo(function () { document.body.appendChild(form); if (text) { form.requestSubmit(); } else { form.submit(); } });
 		};
 		// one request for every kind of record; a newer word cancels the older request (AbortController)
 		var popupFetch = function (q) {
@@ -956,12 +992,12 @@
 			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();
 				popupMoved = true;
-				popupSelect(count === 0 ? 0 : (popupSelected + (e.key === 'ArrowDown' ? 1 : count - 1)) % count, true);
+				popupSelect(count === 0 ? -1 : (e.key === 'ArrowDown' ? popupSelected + 1 : (popupSelected < 1 ? count : popupSelected) - 1) % count, true);
 			} else if (e.key === 'Enter') {
 				e.preventDefault();
 				var chosen = popupShown[popupSelected];
 				if (!chosen) { return; }
-				if (chosen.p) { popupPost(chosen.u); return; }
+				if (chosen.p) { popupPost(chosen.u, chosen.ask); return; }
 				var address = popupAddress(chosen, e.shiftKey);
 				popupGo(function () { popupRemember(chosen); window.location.href = address; });
 			}

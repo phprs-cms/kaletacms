@@ -16,7 +16,6 @@ use Kaleta\Core\Requests;
 	<h2 id="ask-claude-nadpis"><?= e(t('Ask Claude')) ?></h2>
 	<form method="post" action="<?= e($app->url('admin.php?module=requests&action=save')) ?>" enctype="multipart/form-data">
 		<?= $app->session->csrfField() ?>
-		<input type="hidden" name="quick" value="1">
 		<input type="hidden" name="from" value="dashboard">
 		<label class="navod-skryte" for="ask-claude-text"><?= e(t('What should Claude do?')) ?></label>
 		<textarea class="textbox" id="ask-claude-text" name="text" rows="3" required maxlength="<?= Requests::MAX_TEXT ?>" placeholder="<?= e(t('e.g. Add the new opening hours to the contact page')) ?>"></textarea>

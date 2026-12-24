@@ -12,6 +12,7 @@
  * @var list<string> $siteLanguages  language versions of the site (empty = the site has only one language)
  * @var int $inTrash  number of news items in the trash (within the signed-in user's scope)
  * @var int $toPublish  authors' drafts waiting to be published (seen by editors and administrators)
+ * @var array<string, class-string<Kaleta\Admin\Module>> $modules what the person may open (4.6.0, ask_link.php)
  */
 $trash = $filter['status'] === 'kos';
 ?>
@@ -103,7 +104,7 @@ $trash = $filter['status'] === 'kos';
 <?php endif ?>
 </p>
 </form>
-<?php else: ?>
+<?php else: $ask = (require dirname(__DIR__) . '/ask_link.php')($app, $modules); // 4.6.0 ?>
 <form method="post" id="hromadne" action="<?= e($module->url('delete')) ?>">
 <?= $csrf ?>
 <div class="tab-obal">
@@ -125,10 +126,14 @@ $trash = $filter['status'] === 'kos';
 <?php else: ?>
 	<td class="vypis-stav"><span class="stitek stitek-<?= !$c['visible'] ? 'koncept' : ($live ? 'vydano' : 'plan') ?>"><?= e(t(!$c['visible'] ? 'koncept' : ($live ? 'vydáno' : 'naplánováno'))) ?></span></td>
 <?php endif ?>
-	<td class="akce"><?php // 4.2: the headline opens the editor, one visible action leads to the site, the rest is under ⋯ ?>
+	<td class="akce"><?php // 4.2: the headline opens the editor, one visible action leads to the site, the rest is under ⋯; 4.6.0: before it Ask Claude ?>
+		<?= $ask('news:' . (int) $c['idc'], (string) $c['titulek']) ?>
+
 		<a href="<?= e($app->newsItemUrl((string) $c['seo_link'], (string) $c['jazyk']) . ($live ? '' : '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View' : 'Preview')) ?></a>
 		<button class="radek-vice" type="button" popovertarget="vice-novinka-<?= (int) $c['idc'] ?>" aria-label="<?= e(t('More actions for %s', $c['titulek'])) ?>">⋯</button>
 		<div class="radek-vice-menu" id="vice-novinka-<?= (int) $c['idc'] ?>" popover>
+			<?= $ask('news:' . (int) $c['idc'], (string) $c['titulek'], 'zeptat-se') ?>
+
 <?php if ((int) $c['social_open'] > 0): // social post drafts not posted yet (2.13) ?>
 			<a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>#social-posts" title="<?= e(t('Social post drafts waiting to be posted')) ?>"><?= e(t('Social posts')) ?> (<?= (int) $c['social_open'] ?>)</a>
 <?php endif ?>

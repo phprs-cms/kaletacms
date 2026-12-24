@@ -226,7 +226,7 @@ final class Collections extends Module
         $pageNumber = $this->pageNumber($total, self::ITEMS_PER_PAGE);
         $orderFiltered = $category > 0 || $fieldFilter !== [] || $mine || $search !== ''; // 4.3.1: a language is a whole order of its own
 
-        return $this->view('items', $k['nazev'], ['k' => $k, 'languages' => Language::additional($this->app->settings()), 'siteLanguages' => $siteLanguages, 'language' => $language,
+        return $this->view('items', $k['nazev'], ['k' => $k, 'modules' => $this->kernel->modules(), 'languages' => Language::additional($this->app->settings()), 'siteLanguages' => $siteLanguages, 'language' => $language,
             'categories' => $categories, 'category' => $category, 'choiceFields' => $choiceFields, 'fieldFilter' => $fieldFilter,
             'filtered' => $language !== '' || $category > 0 || $fieldFilter !== [] || $mine || $search !== '', 'search' => $search,
             'orderFiltered' => $orderFiltered,

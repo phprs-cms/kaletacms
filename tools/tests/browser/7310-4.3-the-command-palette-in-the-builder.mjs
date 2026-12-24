@@ -9,7 +9,7 @@ export default async (t) => {
   const draft = () => sql(`SELECT JSON_UNQUOTE(JSON_EXTRACT(stavba_koncept, '$.deti[0].deti[0].obsah.text')) FROM ka_stranky WHERE ids = ${one}`).trim();
   const at = (id) => new RegExp(`module=pages&id=${id}&action=builder|module=pages&action=builder&id=${id}(&|$)`);
   const palette = page.locator('dialog#paleta[open]');
-  const row = (text) => page.locator('.paleta-seznam a[role="option"]', { hasText: text }).first();
+  const row = (text) => page.locator('.paleta-seznam a[role="option"]:not(.paleta-ask)', { hasText: text }).first();
   const open = async (id = one) => { await visit('/admin.php'); await visit(`/admin.php?module=pages&action=builder&id=${id}#element=n7310`); await builderReady(); };
   const heading = () => page.locator('.st-pravy .st-pole', { hasText: 'Text' }).locator('textarea, [contenteditable], input[type="text"]').first();
   const search = async (text) => { await palette.waitFor(); await page.locator('.paleta-pole').fill(text); await row(text).waitFor(); };

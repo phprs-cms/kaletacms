@@ -1633,4 +1633,5 @@ return [
     'Other enquiries assigned to you' => 'Weitere dir zugewiesene Anfragen',
     'More requests waiting for you' => 'Weitere Aufträge, die auf dich warten',
     'Menu – something is waiting for you' => 'Menü – etwas wartet auf dich',
+    'Nothing was saved. If the request has attachments, choose them again.' => 'Es wurde nichts gespeichert. Wähle Anhänge des Auftrags bitte erneut aus.',
 ];

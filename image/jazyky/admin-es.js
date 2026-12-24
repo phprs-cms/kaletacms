@@ -2902,4 +2902,5 @@ window.KALETA_PREKLAD = {
 	"You are still on this page.": "Sigues en esta página.",
 	"Go to another page (Ctrl+K)": "Ir a otra página (Ctrl+K)",
 	"Go to another page or section": "Ir a otra página o sección",
+	"Ask Claude: %s": "Preguntar a Claude: %s",
 };

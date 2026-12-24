@@ -15,8 +15,8 @@ export default async (t) => {
     const row = page.locator('table.vypis-strucny tbody tr').first(), more = row.locator('.radek-vice');
     await row.locator('.vypis-nazev a').first().focus();
     const walked = [];
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); walked.push(await page.evaluate(() => document.activeElement.className || document.activeElement.parentElement.className)); }
-    if (walked.join('|') !== 'vypis-adresa|jen-pocitac|radek-vice') { throw new Error(`Tab walks ${walked.join(' → ')}`); }
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); walked.push(await page.evaluate(() => document.activeElement.className || document.activeElement.parentElement.className)); }
+    if (walked.join('|') !== 'vypis-adresa|navigace zeptat-se|jen-pocitac|radek-vice') { throw new Error(`Tab walks ${walked.join(' → ')}`); }
     await page.keyboard.press('Enter');
     const menu = row.locator('.radek-vice-menu');
     if (!(await menu.isVisible())) { throw new Error('Enter does not open the menu'); }

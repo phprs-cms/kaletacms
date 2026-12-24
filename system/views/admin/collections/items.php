@@ -30,6 +30,7 @@
  * @var array<int, array{0: int, 1: int}>|null $downloads  document library (2.11): idp => [downloads in 30 days, total]; null = not a library
  * @var array<int, array{0: int, 1: int}>|null $applicationCounts  a jobs collection (3.34 B): idp => [new applications, all]; null = not shown
  * @var array{id: int, title: string, path: string, url: string, visible: bool, in_menu: ?bool}|null $listingPage the page that lists the collection (3.20, C5); null = none, or no right to pages
+ * @var array<string, class-string<Kaleta\Admin\Module>> $modules what the person may open (4.6.0, ask_link.php)
  */
 ?>
 <p class="navigace-radek"><a class="tl" href="<?= e($module->url('item', array_filter(['id' => $k['idk'], 'language' => $language]))) ?>"><?= e(t('Add item')) ?></a>
@@ -141,6 +142,7 @@
         + array_combine(array_map(fn (string $key): string => 'field_' . $key, array_keys($fieldFilter)), array_values($fieldFilter)), static fn (mixed $v): bool => $v !== null && $v !== '');
     $mayPublish = $app->auth()->canPublish(); // 3.35 (N107): a role that does not publish moves hidden items only
     $orderFields = 0;
+    $ask = (require dirname(__DIR__) . '/ask_link.php')($app, $modules); // 4.6.0
     ?>
 <div class="tab-obal">
 <table class="vypis vypis-strucny">
@@ -159,12 +161,16 @@
 	<td class="cislo" data-job-applications="<?= (int) $p['idp'] ?>"><?= $jobCounts[1] > 0 ? '<a href="' . e($app->url('admin.php?module=applications&status=&job=' . (int) $p['idp'])) . '">' . format_count($jobCounts[0]) . ' / ' . format_count($jobCounts[1]) . '</a>' : '0' ?></td>
 <?php endif ?>
 	<td class="vypis-stav"><span class="stitek stitek-<?= $p['zobrazit'] ? 'vydano' : 'koncept' ?>"><?= e(t($p['zobrazit'] ? 'zveřejněná' : 'skrytá')) ?></span></td>
-	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯
-    if ($itemUrl !== null): ?>
+	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯; 4.6.0: before it Ask Claude ?>
+		<?= $ask('item:' . (int) $p['idp'], (string) $p['nazev']) ?>
+
+<?php if ($itemUrl !== null): ?>
 		<a href="<?= e($itemUrl) ?>" target="_blank" rel="noopener"><?= e(t('Show')) ?></a>
 <?php endif ?>
 		<button class="radek-vice" type="button" popovertarget="vice-polozka-<?= (int) $p['idp'] ?>" aria-label="<?= e(t('More actions for %s', $p['nazev'])) ?>">⋯</button>
 		<div class="radek-vice-menu" id="vice-polozka-<?= (int) $p['idp'] ?>" popover>
+			<?= $ask('item:' . (int) $p['idp'], (string) $p['nazev'], 'zeptat-se') ?>
+
 <?php if ($downloads !== null && $itemUrl !== null): ?>
 			<a href="<?= e($itemUrl . '/latest') ?>" title="<?= e(t('The stable address of the current file – it stays the same when a new version replaces the file.')) ?>"><?= e(t('Download')) ?></a>
 <?php endif ?>

@@ -2835,4 +2835,5 @@ window.KALETA_PREKLAD = {
 	"You are still on this page.": "Zůstáváte na této stránce.",
 	"Go to another page (Ctrl+K)": "Přejít na jinou stránku (Ctrl+K)",
 	"Go to another page or section": "Přejít na jinou stránku nebo do jiné sekce",
+	"Ask Claude: %s": "Zeptejte se Clauda: %s",
 };
