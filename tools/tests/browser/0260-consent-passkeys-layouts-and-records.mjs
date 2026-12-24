@@ -230,7 +230,9 @@ export default async (t) => {
               }
               const main = await p2.locator('.zaznam-hlavni').boundingBox();
               const side = await p2.locator('.zaznam-bok').boundingBox();
-              if (label === 'desktop' && !(side.x > main.x + main.width - 1 && Math.abs(side.y - main.y) < 40)) { throw new Error(`not two columns at 1440 (${url}, ${scheme})`); }
+              const listed = url.includes('enquiries'); // 4.6.0: at 1440 an enquiry has its list on the left and its side column below the conversation (two columns from a wider window: 7730)
+              if (label === 'desktop' && listed && !((await p2.locator('[data-enquiries-beside]').boundingBox()).x < main.x && side.y >= main.y + main.height)) { throw new Error(`the enquiry has no list on its left, or its side column is not below (${scheme})`); }
+              if (label === 'desktop' && !listed && !(side.x > main.x + main.width - 1 && Math.abs(side.y - main.y) < 40)) { throw new Error(`not two columns at 1440 (${url}, ${scheme})`); }
               if (label === 'phone' && Math.abs(side.x - main.x) > 1) { throw new Error(`not one column at 375 (${url}, ${scheme})`); }
               // the bar: at the top, its buttons a finger high; on a wide screen it stays under the top bar while scrolling
               const primary = p2.locator('[data-record-bar] :is(.tl, [data-record-status] button)').first();

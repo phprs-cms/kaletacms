@@ -13,7 +13,7 @@ export default async (t) => {
     const ul = nav.querySelector('ul'), open = nav.querySelector('[aria-current]'), shown = nav.checkVisibility();
     const o = box(open), u = box(ul), reply = box(document.querySelector('[data-reply-form]')), side = box(document.querySelector('.zaznam-bok')), main = box(document.querySelector('.poptavka-otevrena'));
     return { shown, page: window.scrollY, wide: document.documentElement.scrollWidth - innerWidth, inList: o.top >= u.top - 1 && o.bottom <= u.bottom + 1, at: Math.round(o.top - u.top), room: innerHeight - box(nav).bottom, inner: ul.scrollWidth - ul.clientWidth,
-      beside: shown && box(nav).right <= main.left, replyFirst: side.left >= reply.right || side.top >= reply.bottom, cut: [...document.querySelectorAll('.zaznam-akce > *, .zaznam-akce button')].filter((e) => e.checkVisibility() && box(e).right > main.right + 1).length };
+      beside: shown && box(nav).right <= main.left, columns: side.left >= reply.right, replyFirst: side.left >= reply.right || side.top >= reply.bottom, cut: [...document.querySelectorAll('.zaznam-akce > *, .zaznam-akce button')].filter((e) => e.checkVisibility() && box(e).right > main.right + 1).length };
   }, list);
   const go = (what) => Promise.all([p.waitForNavigation({ waitUntil: 'load' }), what()]);
 
@@ -41,6 +41,7 @@ export default async (t) => {
           await shoot(`${width}-${colorScheme}`);
           const s = await look();
           same(`${width} ${colorScheme}`, [s.shown, s.beside, s.wide <= 0, s.page, s.replyFirst, s.cut], [both, both, true, 0, true, 0]);
+          if (width === 1920) { same('1920: handling and customer beside the conversation', s.columns, true); }
           if (both) { same(`${width} ${colorScheme}: the open one is in view, the column ends in the window`, [s.inList, s.room >= 0, s.inner <= 0], [true, true, true]); }
           same(`${width} ${colorScheme}: in the accessibility tree`, await p.getByRole('navigation', { name: 'To do (30)' }).count(), both ? 1 : 0);
           const found = await axeViolations(p, `an enquiry ${width} ${colorScheme}`);
