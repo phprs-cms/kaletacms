@@ -11,19 +11,23 @@ change (still 149); the MCP tools are the same.
 
 **Menu and top bar**
 - The menu begins with the Dashboard, the search and "Ask Claude" with up to five requests – those that wait for you first, marked with
-  a dot – and a button for a new one. The groups and their folding stay; the site, your account and signing out are at the end.
+  a dot – and a button for a new one. The groups and their folding stay; the site, your account and signing out are always in view at the bottom.
 - One bar stays at the top of every screen: the name of the screen on the left; the Claude connection, the notifications and the
   light/dark switch on the right. On a phone the connection is a dot and the menu is a panel from the left.
+- A name too long for the bar stands whole at the top of the content.
 
 **Dashboard**
 - One column: "Ask Claude" first, the quick buttons under it, then one list "Waiting for you" instead of tiles and separate boxes.
+- Under the box one quiet line says when Claude starts; the examples and the way without saving are one click away. A framed warning
+  is there only when requests would wait.
 - Requests ready for review or with a message from Claude stand in that list by name, the same ones as in the menu. Pre-orders for today
   and new whistleblowing reports are in it too.
 - The first eight rows are open, the others one click away. When nothing waits, one line says so.
-- Visits are one sentence with a link to Statistics; the latest enquiries and edits are short links.
+- Visits are one sentence about seven whole days with a link to Statistics; the latest enquiries and edits are short links.
 
 **Behind it**
-- A new request in which Claude has already written says so in the list, too.
+- A new request in which Claude has already written says so in the list, too. A question from Claude keeps waiting after its session was undone.
+- The hint of a field that is switched off is readable in full contrast.
 - Every screen has exactly one main heading for screen readers.
 
 ## 4.4.0 – a request to Claude is one screen (23 December 2026)

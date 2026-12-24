@@ -23,15 +23,16 @@ The admin is at `/admin.php`.
 
 **The menu and the top bar (4.5.0).** The left menu begins with the Dashboard, the search and **Ask Claude**: up to five requests, those
 that wait for you first and marked with a dot, with **New request** and all of them. Then come the groups – after signing in only
-Content is open – and at the end **View site**, your account and **Sign out**. The bar at the top has the name of the screen and, on the
-right, the state of the Claude connection, the notifications and the switch between light and dark. On a phone the menu opens with the button in the bar.
+Content is open. **View site**, your account and **Sign out** stay in view at the bottom. The bar at the top has the name of the screen (a
+long one stands whole at the top of the content) and, on the right, the state of the Claude connection, the notifications and the switch between light and dark. On a phone the menu opens with the button in the bar.
 
 **The Dashboard.** The first screen after signing in, one column from the top down. **Ask Claude** always comes first, under it the
 usual reasons for a visit: **Change a text on a page**, **Opening hours and closed days**, **Write a news item** and **View site**.
-**Waiting for you** is the one list of what waits for a person: problems first, then requests to Claude ready for review or with a
+Under the box one line says when Claude starts; **Examples and other ways** opens examples and a link that copies the text for the
+Claude app without saving it. **Waiting for you** is the one list of what waits for a person: problems first, then requests to Claude ready for review or with a
 message from Claude, new enquiries and those **waiting for your answer** – with how long the oldest has waited – drafts to review and
-reminders. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
-about the visits of the last week and links to the latest enquiries and to what was edited recently. **First steps** lead a new
+reminders. At most twenty requests are there by name, the others behind one row. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
+about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently. **First steps** lead a new
 site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
@@ -883,7 +884,7 @@ account (on a phone as a dot; the words are there for screen readers), and it le
 
 Without a connection **Ask Claude** says so before you write: the button becomes **Save for later**, a saved request
 waits until someone connects Claude, and so do the page's "Ask Claude to translate it" and the blueprint request. When
-requests are picked up only when someone asks Claude, the box says so with the time of the last call; when a scheduled run
+requests are picked up only when someone asks Claude, the box says so (the time of the last call is in the top bar); when a scheduled run
 does it, the box says when it runs next. After sending, and in every request that is still new, **Open Claude with request
 #…** copies one sentence that names the request and the site and opens Claude, where you paste it (4.3.3); with a scheduled run the
 message says when it picks the request up instead. The **Requests** list has the same line at the top and highlights a new request

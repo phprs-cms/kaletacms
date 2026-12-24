@@ -21,14 +21,15 @@ Administrace je na adrese `/admin.php`.
 
 **Menu a horní lišta (4.5.0).** Levé menu začíná Přehledem, hledáním a oddílem **Zeptejte se Clauda**: nejvýš pět požadavků, první jsou
 ty, které čekají na vás, s tečkou, a k nim nový požadavek a odkaz na všechny. Pak jdou skupiny – po přihlášení je otevřený jen Obsah –
-a na konci zobrazení webu, váš účet a odhlášení. Horní lišta má vlevo název obrazovky a vpravo stav napojení Clauda, upozornění a
+a dole jsou stále vidět zobrazení webu, váš účet a odhlášení. Horní lišta má vlevo název obrazovky (dlouhý je celý nahoře v obsahu) a vpravo stav napojení Clauda, upozornění a
 přepínač světlého a tmavého vzhledu. Na telefonu menu otevře tlačítko v liště.
 
 **Přehled.** První obrazovka po přihlášení má jeden sloupec. První je vždy **Zeptejte se Clauda** a hned pod ním to, kvůli čemu se
-nejčastěji přichází: **Změnit text na stránce**, **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. **Čeká na vás** je
+nejčastěji přichází: **Změnit text na stránce**, **Otevírací doba a zavřené dny**, **Napsat novinku** a **Zobrazit web**. Řádek pod rámečkem říká,
+kdy se Claude do požadavků pustí; **Příklady a další možnosti** otevřou příklady a odkaz, který text jen zkopíruje pro aplikaci Claude. **Čeká na vás** je
 jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá, nové
-poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), koncepty a ostatní. Vidět je osm řádků, zbytek otevře
-**Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm dní
+poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), koncepty a ostatní. Jménem je v něm nejvýš dvacet požadavků, k dalším vede jeden řádek. Vidět je osm řádků, zbytek otevře
+**Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm celých dní (dnešek se ještě nepočítá)
 s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
@@ -836,7 +837,7 @@ telefonu jako tečku; slova jsou tam pro čtečky obrazovky) a vede do **Nastave
 
 Bez napojení to **Zeptejte se Clauda** řekne dřív, než začnete psát: tlačítko se změní na **Uložit na později**, uložený
 požadavek počká, dokud někdo Clauda nepřipojí, a stejně tak „Požádat Clauda o překlad“ u stránky a požadavek na šablonu
-oboru. Když se požadavky vyřizují, jen když se někdo zeptá Clauda, rámeček to řekne i s časem posledního volání; když je
+oboru. Když se požadavky vyřizují, jen když se někdo zeptá Clauda, rámeček to řekne (čas posledního volání je v horní liště); když je
 vyřizuje naplánovaný běh, řekne, kdy poběží příště. Po odeslání a u každého požadavku, který je ještě nový, zkopíruje **Otevřít
 Clauda s požadavkem č. …** jednu větu s požadavkem a webem a otevře Clauda, kam ji vložíte (4.3.3); s naplánovaným během místo toho
 zpráva řekne, kdy si požadavek vyzvedne. Výpis **Požadavky** má stejný řádek nahoře a zvýrazní nový požadavek,
