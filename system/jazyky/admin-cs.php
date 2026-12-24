@@ -9717,7 +9717,7 @@ return [
     'Examples and other ways' => 'Příklady a další možnosti',
     'Other ways' => 'Další možnosti',
     'Ask Claude about %s' => 'Zeptejte se Clauda na „%s“',
-    'Title (optional)' => 'Titulek (nepovinný)',
-    'Without a title, the first sentence of the request is used.' => 'Bez titulku se použije první věta požadavku.',
+    'Title (optional)' => 'Název (nepovinný)',
+    'Without a title, the first sentence of the request is used.' => 'Bez názvu se použije první věta požadavku.',
     'Nothing was saved. If the request has attachments, choose them again.' => 'Nic se neuložilo. Má-li požadavek přílohy, vyberte je znovu.',
 ];

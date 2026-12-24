@@ -118,10 +118,12 @@ final class Requests extends Module
         }
         // from "Ask Claude" on the dashboard (3.1) the person goes back there, where the request is listed under their requests
         $fromDashboard = $this->request->post('from') === 'dashboard';
-        if ($this->request->post('text') === '') { // checked before the uploads, so a request sent back for its text leaves no stray files
+        $text = mb_scrub($this->request->post('text'));
+        $firstSentence = \Kaleta\Core\AskClaude::title($text); // '' also for non-breaking spaces alone
+        if ($firstSentence === '') { // checked before the uploads, so a request sent back for its text leaves no stray files
             return $this->refused('text', 'Write what should change.');
         }
-        $title = $this->request->post('title') ?: \Kaleta\Core\AskClaude::title($this->request->post('text')); // 4.6.0: no title = the first sentence
+        $title = trim((string) preg_replace('/\s+/u', ' ', mb_scrub($this->request->post('title')))) ?: $firstSentence; // 4.6.0: no title = the first sentence
         $files = [];
         foreach (array_slice($this->request->fileList('prilohy'), 0, Inbox::MAX_ATTACHMENTS) as $file) {
             $stored = Inbox::storeFile($this->app->settings(), $file);
@@ -136,7 +138,7 @@ final class Requests extends Module
         }
         $about = $this->request->post('about_url') !== '' ? $this->request->post('about_url') : $this->request->post('about');
         try {
-            $id = Inbox::create($this->app, $this->app->auth()->id(), $title, $this->request->post('text'), $about, [], $files);
+            $id = Inbox::create($this->app, $this->app->auth()->id(), $title, $text, $about, [], $files);
         } catch (\DomainException $e) {
             return $this->refused('text', $e->getMessage());
         }

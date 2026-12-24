@@ -14,7 +14,7 @@ use Kaleta\Core\Requests;
 ?>
 <section class="ask-claude" aria-labelledby="ask-claude-nadpis">
 	<h2 id="ask-claude-nadpis"><?= e(t('Ask Claude')) ?></h2>
-	<form method="post" action="<?= e($app->url('admin.php?module=requests&action=save')) ?>" enctype="multipart/form-data">
+	<form method="post" action="<?= e($app->url('admin.php?module=requests&action=save')) ?>" enctype="multipart/form-data" data-check-sign-in>
 		<?= $app->session->csrfField() ?>
 		<input type="hidden" name="from" value="dashboard">
 		<label class="navod-skryte" for="ask-claude-text"><?= e(t('What should Claude do?')) ?></label>

@@ -107,6 +107,13 @@ export default async (t) => {
     same('the chosen files', await text('.ask-claude-vybrane'), 'price-list.pdf, photo.jpg');
     await p.fill('#ask-claude-text', 'B7630 sent from the box');
     await files.setInputFiles([]);
+    // 4.6.0: signed out in another tab – the text stays in the box until the person signs in again
+    const cookies = await p.context().cookies(), gone = p.locator('dialog[data-signed-out-dialog][open]');
+    await p.context().clearCookies();
+    await p.locator('.ask-claude button[type="submit"]').click();
+    await gone.waitFor(); await gone.locator('button').click();
+    same('signed out: the text stays in the box', await p.inputValue('#ask-claude-text'), 'B7630 sent from the box');
+    await p.context().addCookies(cookies);
     await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('.ask-claude button[type="submit"]').click()]);
     same('the message stands in the column, apart from the heading', await p.evaluate(() => { const m = document.querySelector('.obsah > .hlaska').getBoundingClientRect(), c = document.querySelector('.prehled').getBoundingClientRect(); return [Math.round(m.left - c.left), Math.round(m.width - c.width), c.top - m.bottom >= 24]; }), [0, 0, true]);
     await shot(p, 'sent-1440-light');

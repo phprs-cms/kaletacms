@@ -131,30 +131,30 @@
 			});
 		}).catch(function () { return 'unknown'; });
 	};
-	document.addEventListener('submit', function (e) {
+	var showSignedOut = function () {
+		if (!signedOutDialog) {
+			signedOutDialog = document.createElement('dialog');
+			signedOutDialog.className = 'potvrzeni';
+			signedOutDialog.setAttribute('data-signed-out-dialog', '');
+			signedOutDialog.innerHTML = '<p></p><div><a class="tl" href="admin.php" target="_blank" rel="noopener"></a> <button type="button" class="navigace"></button></div>';
+			signedOutDialog.querySelector('p').textContent = T('You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.');
+			signedOutDialog.querySelector('a').textContent = T('Sign in in a new tab');
+			signedOutDialog.querySelector('button').textContent = T('Back to the form');
+			signedOutDialog.querySelector('button').addEventListener('click', function () { signedOutDialog.close(); });
+			document.body.appendChild(signedOutDialog);
+		}
+		signedOutDialog.showModal();
+	};
+	document.addEventListener('submit', function (e) { // 4.6.0: a request to Claude (data-check-sign-in) asks every time – its whole text would be lost
 		var form = e.target, button = e.submitter;
 		if (e.defaultPrevented || form.kaletaTokenValid || !form.requestSubmit || (form.getAttribute('method') || '').toLowerCase() !== 'post'
-			|| !form.querySelector('input[name="_csrf"]') || Date.now() - tokenChecked < tokenTrusted) { return; }
+			|| !form.querySelector('input[name="_csrf"]') || (Date.now() - tokenChecked < tokenTrusted && !form.hasAttribute('data-check-sign-in'))) { return; }
 		e.preventDefault();
 		if (form.kaletaTokenAsked) { return; } // a second press while the server is being asked
 		form.kaletaTokenAsked = true;
 		refreshToken().then(function (state) {
 			form.kaletaTokenAsked = false;
-			if (state === 'signed-out') {
-				if (!signedOutDialog) {
-					signedOutDialog = document.createElement('dialog');
-					signedOutDialog.className = 'potvrzeni';
-					signedOutDialog.setAttribute('data-signed-out-dialog', '');
-					signedOutDialog.innerHTML = '<p></p><div><a class="tl" href="admin.php" target="_blank" rel="noopener"></a> <button type="button" class="navigace"></button></div>';
-					signedOutDialog.querySelector('p').textContent = T('You have been signed out. Sign in in a new tab, then come back here and save again – what you typed stays on this page.');
-					signedOutDialog.querySelector('a').textContent = T('Sign in in a new tab');
-					signedOutDialog.querySelector('button').textContent = T('Back to the form');
-					signedOutDialog.querySelector('button').addEventListener('click', function () { signedOutDialog.close(); });
-					document.body.appendChild(signedOutDialog);
-				}
-				signedOutDialog.showModal();
-				return;
-			}
+			if (state === 'signed-out') { showSignedOut(); return; }
 			// the form passes the listeners once more, its confirmation already given
 			form.kaletaTokenValid = form.potvrzeno = true;
 			form.requestSubmit(button && button.form === form ? button : undefined);
@@ -856,7 +856,8 @@
 			a.tabIndex = -1;
 			a.textContent = p.n;
 			a.addEventListener('click', function (e) {
-				if (p.p) { e.preventDefault(); popupPost(p.u, p.ask); return; } // 3.45: "New quote" is a POST
+				if (p.ask) { e.preventDefault(); popupAsk(p); return; }
+				if (p.p) { e.preventDefault(); popupPost(p.u); return; } // 3.45: "New quote" is a POST
 				if (popupBuilder && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
 					e.preventDefault();
 					popupGo(function () { popupRemember(p); window.location.href = address; });
@@ -914,7 +915,6 @@
 			popupSelect(index === -1 && (found > 0 || (popupState === '' && popupAnswered === q)) ? 0 : index, true);
 		};
 		// 3.45 (U70): a command that creates something (p: 1 in the palette data) goes as a POST form with the form token
-		// 4.6.0: with a text ("Ask Claude") through the check of the sign-in above: signed out, the text stays in the window
 		var popupPost = function (url, text) {
 			var form = document.createElement('form');
 			form.method = 'post';
@@ -931,7 +931,20 @@
 				field.value = text;
 				form.appendChild(field);
 			}
-			popupGo(function () { document.body.appendChild(form); if (text) { form.requestSubmit(); } else { form.submit(); } });
+			popupGo(function () { document.body.appendChild(form); form.submit(); });
+		};
+		// 4.6.0: "Ask Claude" asks first whether the person is still signed in – signed out, the window stays open with the text
+		var popupAsking = false;
+		var popupAsk = function (p) {
+			if (popupAsking) { return; }
+			popupAsking = true;
+			refreshToken().then(function (state) {
+				popupAsking = false;
+				if (!palette.open || popupFields.value.trim() !== p.ask) { return; } // closed or rewritten meanwhile
+				if (state === 'signed-out') { showSignedOut(); return; }
+				if (state === 'unknown') { popupState = 'error'; popupRender(); return; }
+				popupPost(p.u, p.ask);
+			});
 		};
 		// one request for every kind of record; a newer word cancels the older request (AbortController)
 		var popupFetch = function (q) {
@@ -997,7 +1010,8 @@
 				e.preventDefault();
 				var chosen = popupShown[popupSelected];
 				if (!chosen) { return; }
-				if (chosen.p) { popupPost(chosen.u, chosen.ask); return; }
+				if (chosen.ask) { popupAsk(chosen); return; }
+				if (chosen.p) { popupPost(chosen.u); return; }
 				var address = popupAddress(chosen, e.shiftKey);
 				popupGo(function () { popupRemember(chosen); window.location.href = address; });
 			}

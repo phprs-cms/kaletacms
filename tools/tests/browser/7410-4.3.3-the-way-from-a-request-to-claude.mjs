@@ -25,8 +25,7 @@ export default async (t) => {
     await context.route('https://claude.ai/**', stub);
     await visit('/admin.php');
     await page.fill('#ask-claude-text', 'B7410 change the opening hours.');
-    await page.locator('form:has(#ask-claude-text) button.tl').click();
-    await page.waitForLoadState('load');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator('form:has(#ask-claude-text) button.tl').click()]); // the form asks the server first (4.6.0)
     const id = Number(sql('SELECT MAX(id) FROM ka_requests').trim());
     const sentence = (await page.locator(`#claude-request-${id}`).textContent()).trim();
     same('the sentence', [sentence.includes(`#${id}`), sentence.includes('B7410 change the opening hours.'), sentence.includes('127.0.0.1')], [true, true, true]);

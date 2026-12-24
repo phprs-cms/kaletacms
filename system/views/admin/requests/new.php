@@ -29,7 +29,7 @@ $aboutName = $typed['about_url'] ?: ($groups[$aboutType][1][(int) $aboutId] ?? '
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>">← <?= e(t('All requests')) ?></a></p>
 <?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude]) ?>
-<form class="formular" method="post" action="<?= e($module->url('save')) ?>" enctype="multipart/form-data"<?= $typed['text'] !== '' || $errors !== [] ? ' data-unsaved-changed' : '' /* leaving it asks first */ ?>>
+<form class="formular" method="post" action="<?= e($module->url('save')) ?>" enctype="multipart/form-data" data-check-sign-in<?= $typed['text'] !== '' || $errors !== [] ? ' data-unsaved-changed' : '' /* leaving it asks first */ ?>>
 <?= $csrf ?>
 <fieldset>
 <legend><?= e(t('What should change')) ?></legend>
