@@ -21,22 +21,32 @@ use Kaleta\Core\Requests;
 		<label class="navod-skryte" for="ask-claude-text"><?= e(t('What should Claude do?')) ?></label>
 		<textarea class="textbox" id="ask-claude-text" name="text" rows="3" required maxlength="<?= Requests::MAX_TEXT ?>" placeholder="<?= e(t('e.g. Add the new opening hours to the contact page')) ?>"></textarea>
 		<div class="ask-claude-tlacitka">
-			<label class="ask-claude-soubory"><span><?= e(t('Attach files')) ?></span> <input type="file" name="prilohy[]" multiple></label>
+			<label class="navigace ask-claude-soubory"><?= e(t('Attach files')) ?><input class="navod-skryte" type="file" name="prilohy[]" multiple></label>
+			<output class="ask-claude-vybrane"></output><?php /* the names of the chosen files (admin.js) */ ?>
+
 			<button class="tl" type="submit"><?= e(t('Send to Claude')) ?></button>
 		</div>
 	</form>
-	<p class="smltxt"><?= e(t('Write what you need done on the site, as you would to a colleague. Claude does it as drafts and answers each request in Ask Claude; a person reviews and publishes.')) ?></p>
-<?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $ask['status'], 'routine' => $ask['routine'], 'class' => 'ask-claude-kdy']) ?>
-	<p class="ask-claude-odkazy"><a href="<?= e($app->url('admin.php?module=requests')) ?>"><?= e(t('All requests')) ?></a>
-		<a href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy the text and open Claude, without saving')) ?></a></p>
+<?php $claude = $ask['status']; $next = $ask['routine']['next_due'] ?? null; // 4.5.0: one quiet line; a frame only when requests would wait
+if ($claude['pickup'] === 'manual' || ($claude['pickup'] === 'automatic' && $next !== null)): ?>
+	<p class="smltxt ask-claude-kdy"><?= e(t('Claude prepares drafts for you to check.')) ?>
+<?php if ($next !== null): ?>
+		<?= e(t('It starts by itself in a scheduled run, next %s.', format_date($next, true))) ?></p>
+<?php else: ?>
+		<?= e(t('It starts when someone asks it in the Claude app.')) ?><?php if ($app->auth()->hasModule('schedules')): ?> <a href="<?= e($app->url('admin.php?module=schedules')) ?>"><?= e(t('Set up a scheduled run')) ?></a><?php endif ?></p>
+<?php endif ?>
+<?php else: ?>
+<?= $app->view->render('admin/claude_notice', ['app' => $app, 'claude' => $claude, 'routine' => $ask['routine'], 'class' => 'ask-claude-kdy']) ?>
+<?php endif ?>
+	<details class="ask-claude-priklady-obal"><summary><?= e($ask['examples'] !== [] ? t('Examples and other ways') : t('Other ways')) ?></summary>
 <?php if ($ask['examples'] !== []): ?>
-	<details class="ask-claude-priklady-obal"><summary><?= e(t('Examples')) ?></summary><?php /* 3.32 (U37): the example chips behind one line */ ?>
 	<p class="smltxt ask-claude-zkuste"><?= e(t('For example – click one, change it and send:')) ?></p>
 	<ul class="ask-claude-priklady">
 <?php foreach ($ask['examples'] as $key => $text): ?>
 		<li><button type="button" class="ask-claude-priklad" data-ask-claude-example="<?= e($key) ?>"><?= e(t($text)) ?></button></li>
 <?php endforeach ?>
 	</ul>
-	</details>
 <?php endif ?>
+	<p class="ask-claude-odkazy"><a href="https://claude.ai/new" target="_blank" rel="noopener" data-ask-claude-copy data-prompt="<?= e($ask['prompt']) ?>" data-copied="<?= e(t('Copied – paste it into Claude')) ?>"><?= e(t('Copy the text and open Claude, without saving')) ?></a></p>
+	</details>
 </section>

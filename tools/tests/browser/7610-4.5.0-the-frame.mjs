@@ -50,6 +50,9 @@ export default async (t) => {
             const at = `${language} ${width} ${name}`; const s = await bar(page);
             await shoot(page, `${name}-${language}-${width}`);
             same(`${at}: nothing crosses or scrolls sideways`, [s.apart, s.wide <= 0, s.headings], [true, true, 1]);
+            const full = await page.evaluate(() => { const h = document.querySelector('.horni-lista h1'), p = document.querySelector('.nazev-cely'); return [h.scrollHeight > h.clientHeight + 1, p ? p.textContent.trim() : '', !p || p.scrollWidth <= p.clientWidth]; });
+            same(`${at}: a name the bar cuts stands whole in the content, no other does`, [full[1], full[2]], [full[0] ? s.whole : '', true]);
+            if (name === 'long' && width <= 860) { same(`${at}: the long name is cut there`, full[0], true); }
             if (width > 860) { same(`${at}: Ask Claude and New request are whole and inside the menu`, await page.locator('.menu-claude-hlava').evaluate((e) => e.scrollWidth <= e.clientWidth && [...e.children].every((a) => a.getBoundingClientRect().height <= 32)), true); }
             if (title) { same(`${at}: the whole heading`, s.whole, title); }
             same(`${at}: the tools`, s.tools, ['claude-stav', 'zvonek', 'tema-prepinac']);
@@ -87,7 +90,7 @@ export default async (t) => {
   await step('4.5.0 menu: search, Ask Claude and the account – and the counts agree with the list of requests', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await visit(`/admin.php?module=requests&action=detail&id=${review}`);
-    const order = await page.locator('#menu > li').evaluateAll((all) => all.map((li) => li.className.split(' ')[0]));
+    const order = await page.locator('.menu-obal > .menu > li').evaluateAll((all) => all.map((li) => li.className.split(' ')[0]));
     same('the order', [order.slice(0, 4), order.slice(-3)], [['menu-prehled', 'menu-moje', 'menu-hledat', 'menu-claude'], ['menu-web', 'menu-ucet', 'menu-logout']]);
     const rows = await page.locator('.menu-pozadavek a').evaluateAll((all) => all.map((a) => [a.textContent.trim(), !!a.querySelector('.menu-tecka-ceka'), a.getAttribute('aria-current')]));
     same('the requests', rows, [['New hourly rate and Christmas closing – Ready for review', true, 'page'], ['Photos from the Brno kitchen – Claude wrote to you', true, null], [`${longTitle} – Waiting for Claude`, false, null], ['A page about the new workshop – Waiting for Claude', false, null]]);
@@ -97,15 +100,18 @@ export default async (t) => {
     await page.keyboard.press('Escape');
     same('the focus comes back to Search', await page.evaluate(() => document.activeElement.closest('li').className), 'menu-hledat');
     await Promise.all([page.waitForNavigation(), page.locator('.menu-novy').click()]);
+    same('the account and signing out are in view without scrolling, over a menu longer than the window', await page.evaluate(() => { const menu = document.getElementById('menu');
+      return [menu.scrollHeight > menu.clientHeight, menu.scrollTop, ...['.menu-web a', '.menu-ucet a', '.menu-logout button'].map((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return r.bottom <= innerHeight && document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('a, button') === e; })]; }), [true, 0, true, true, true]);
     same('a new request', [await page.locator('h1').textContent(), await page.locator('#menu [aria-current]').count(), await page.locator('.menu-novy').getAttribute('aria-current')], ['New request', 1, 'page']);
     await Promise.all([page.waitForNavigation(), page.locator('.menu-ucet a').click()]);
-    same('my account', await page.locator('#menu [aria-current="page"]').textContent(), `My account${admin[0]}`);
+    same('my account', await page.locator('.menu-obal [aria-current="page"]').textContent(), `My account${admin[0]}`);
   });
 
   await step('4.5.0 menu on a phone: the focus goes in and stays, Escape, a tap beside it, search and a wider window close it', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await visit('/admin.php?module=pages');
-    const at = () => page.evaluate(() => [document.querySelector('.menu-obal').checkVisibility(), document.activeElement.className, document.querySelector('.menu-prepinac').getAttribute('aria-expanded'), document.querySelector('.obsah').inert]);
+    const at = () => page.evaluate(() => [document.querySelector('.menu-obal').checkVisibility(), document.activeElement.classList[0], document.querySelector('.menu-prepinac').getAttribute('aria-expanded'), document.querySelector('.obsah').inert]);
+    same('the button says that something waits', [await page.locator('.menu-prepinac').getAttribute('aria-label'), await page.evaluate(() => getComputedStyle(document.querySelector('.menu-prepinac'), '::after').content)], ['Menu – something is waiting for you', '""']);
     const opened = [true, 'menu-zavrit', 'true', true], closed = [false, 'menu-prepinac', 'false', false];
     await page.locator('.menu-prepinac').focus();
     await page.keyboard.press('Enter');
@@ -135,6 +141,13 @@ export default async (t) => {
     same('the sheet scrolls to its last item', await page.locator('.menu-logout button').evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('button') === b; }), true);
     same('rows to tap', await page.locator('.menu-obal :is(a, button, summary)').evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.matches('.znacka') && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 300)).map((e) => e.textContent.trim())), []);
     await page.keyboard.press('Escape');
+    // what is painted, not what a tap hits: elementFromPoint leaves out the inert page, so it is not inert for this look
+    await visit('/admin.php?module=news&action=new');
+    await page.locator('.menu-prepinac').click();
+    await shoot(page, 'menu-over-save-390');
+    same('the sheet covers the fixed Save of a news item', await page.evaluate(() => { const bar = document.querySelector('.formular-clanek .ulozit-lista'), r = bar.getBoundingClientRect(), page_ = document.querySelector('.obsah'); page_.inert = false;
+      const at = [20, 150, 290, 380].map((x) => bar.contains(document.elementFromPoint(x, r.y + r.height / 2))); page_.inert = true; return [getComputedStyle(bar).position, r.bottom, ...at]; }), ['fixed', 844, false, false, false, false]);
+    await page.keyboard.press('Escape');
   });
 
   await step('4.5.0 frame: an editor and a news author; axe at every size in light and dark, the sheet too', async () => {
@@ -160,6 +173,15 @@ export default async (t) => {
             await shoot(p, `${user}-${width}-${colorScheme}`);
             found.push(...await axeViolations(p, `${user} ${width} ${colorScheme}`));
             if (width <= 860) { await p.locator('.menu-prepinac').click(); await shoot(p, `${user}-menu-${width}-${colorScheme}`); found.push(...await axeViolations(p, `${user} menu ${width} ${colorScheme}`)); }
+          }
+        }
+        if (user === 'admin') { // the hint of a field that is switched off is read in full contrast (Business details – Open instead)
+          await p.setViewportSize({ width: 1440, height: 900 });
+          for (const colorScheme of ['light', 'dark']) {
+            await p.emulateMedia({ colorScheme });
+            await p.goto(`${BASE}/admin.php?module=business`, { waitUntil: 'networkidle' });
+            same('a field is switched off there', await p.locator('.neaktivni .napoveda').count() > 0, true);
+            found.push(...await axeViolations(p, `business ${colorScheme}`));
           }
         }
       } finally { await ctx.close(); }

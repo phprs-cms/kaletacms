@@ -144,8 +144,7 @@ body:not(.login) {
 	flex-direction: column;
 	height: 100vh;
 	height: 100dvh;
-	overflow-y: auto;
-	padding: 0 12px 12px;
+	padding: 0 12px;
 }
 .menu-hlava {
 	display: flex;
@@ -165,6 +164,8 @@ body:not(.login) {
 .preskocit { position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 14px; border-radius: 8px; background: var(--akcent); color: var(--na-akcentu); text-decoration: none; }
 .preskocit:focus { position: fixed; top: 12px; }
 .obsah:focus { outline: none; }
+/* 4.5.0: the whole name of the screen where the bar cuts it (image/admin.js) */
+.nazev-cely { margin: 0 0 16px; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .menu {
 	list-style: none;
 	flex: 1;
@@ -231,7 +232,7 @@ body:not(.login) {
 	line-height: 18px;
 	text-align: center;
 }
-body:has(.menu-pocet) .menu-prepinac::after {
+.menu-prepinac-ceka::after {
 	content: "";
 	position: absolute;
 	top: 6px;
@@ -245,9 +246,13 @@ body:has(.menu-pocet) .menu-prepinac::after {
 .menu form {
 	margin: 0;
 }
-.menu .menu-web {
-	margin-top: auto;
-	padding-top: 18px;
+/* 4.5.0: the menu scrolls between the logo and its foot, so the site, the account and signing out are always in view; in a
+   very low window everything scrolls together */
+#menu { min-height: 0; margin-inline: -6px; padding: 0 6px 12px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 6px; }
+.menu-pata { flex: none; padding: 8px 0 12px; border-top: 1px solid var(--linka); }
+@media (max-height: 520px) {
+	.menu-obal { overflow-y: auto; }
+	#menu { flex: none; overflow: visible; }
 }
 .menu-ucet span { min-width: 0; }
 .menu-ucet small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-slaby); font-size: 13px; font-weight: 400; line-height: 1.3; }
@@ -1133,11 +1138,13 @@ body.login {
 	.navod-text, .claude-stav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.claude-stav-tecka { width: 12px; height: 12px; }
 	/* 4.5.0: the menu is a sheet from the left over the page (image/admin.js) */
-	.menu-obal { display: none; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw); height: auto; align-self: stretch; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--bok); overscroll-behavior: contain; }
+	.menu-obal { display: none; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw); height: auto; align-self: stretch; background: var(--bok); overscroll-behavior: contain; }
+	.menu-pata { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 	.menu :is(a, button, summary), .menu .menu-claude-hlava a { min-height: 44px; }
 	body.menu-otevrene { overflow: hidden; }
 	.menu-otevrene .menu-obal { display: flex; }
 	.menu-otevrene::after { content: ""; position: fixed; inset: 0; z-index: 19; background: rgb(0 0 0 / 0.5); }
+	.menu-otevrene .obsah { isolation: isolate; } /* whatever the page keeps on top (the fixed Save of a news item) stays under the sheet */
 	.obsah { grid-column: 1; margin: 0; border: 0; border-radius: 0; padding: 20px 16px 48px; }
 	.formular {
 		padding: 16px;
@@ -1287,14 +1294,14 @@ body.login {
 .ask-claude form { padding: 10px; border: 1px solid var(--linka-pole); border-radius: 14px; background: var(--plocha); }
 .ask-claude form:has(textarea:focus-visible) { border-color: var(--fokus); outline: 1px solid var(--fokus); }
 .ask-claude textarea { display: block; width: 100%; min-height: 76px; padding: 6px 8px; border: 0; outline: 0; background: none; box-shadow: none; font-size: 16px; resize: vertical; }
-.ask-claude-tlacitka { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 6px; }
+.ask-claude-tlacitka { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; }
 .ask-claude-tlacitka .tl { margin-inline-start: auto; }
-.ask-claude-soubory { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-inline-start: 8px; font-size: 13px; color: var(--text-slaby); }
-.ask-claude-soubory input { max-width: 100%; font-size: 13px; }
-.ask-claude-soubory input::file-selector-button { min-height: 32px; margin-inline-end: 8px; padding: 0 12px; border: 1px solid var(--linka-pole); border-radius: 8px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.ask-claude-soubory { position: relative; cursor: pointer; } /* the button is the label: the browser's own speaks the language of the browser */
+.ask-claude-soubory:has(:focus-visible) { outline: 2px solid var(--fokus); outline-offset: 2px; }
+.ask-claude-vybrane { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--text-slaby); }
 .ask-claude > .smltxt { margin: 10px 0 0; font-size: 13px; }
-.ask-claude .ask-claude-kdy { margin: 10px 0 0; }
-.ask-claude-odkazy { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; font-size: 13px; }
+.ask-claude > .hlaska { margin: 10px 0 0; }
+.ask-claude-odkazy { margin: 10px 0 0; font-size: 13px; }
 .ask-claude .ask-claude-zkuste { margin: 8px 0 8px; }
 .ask-claude-priklady { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ask-claude-priklad { padding: 6px 12px; border: 1px solid var(--linka-pole); border-radius: 999px; background: var(--plocha); color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; transition: border-color .15s; }
@@ -1332,7 +1339,8 @@ body.login {
 [data-seznam="pripnute"] li::before { content: counter(poradi); flex: none; width: 22px; text-align: center; font-weight: 600; color: var(--akcent); }
 
 /* ---------- the dashboard (4.2, 4.5.0, views/admin/dashboard.php): one narrow column ---------- */
-.prehled { max-width: 700px; margin-inline: auto; }
+.prehled, .obsah:has(> .prehled) > .hlaska { max-width: 700px; margin-inline: auto; }
+.obsah:has(> .prehled) > .hlaska { margin-bottom: 28px; }
 .prehled .pruvodce-kroky { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); grid-auto-rows: auto; }
 .prehled-rychle { gap: 6px; margin: 0 0 32px; }
 .pozornost { margin: 0 0 28px; }
@@ -1667,7 +1675,7 @@ label.galerie-vyfotit { display: none; }
 /* a long list of checkboxes (pages for a popup) */
 .volby-seznam { max-height: 16rem; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--linka-pole); border-radius: 6px; }
 .volby-seznam label { display: block; padding-block: 2px; }
-.neaktivni { opacity: 0.5; }
+.neaktivni :is(label, input, select, textarea):not(.neaktivni label *) { opacity: 0.5; } /* the field, never its explanation */
 .volby-jazyky label { display: block; break-inside: avoid; padding-block: 2px; }
 /* radio buttons with long labels, one per line (3.12: enquiry retention at 390 px wrapped mid-line) */
 .formular .volby-radky label { display: block; margin-right: 0; padding-block: 2px; }

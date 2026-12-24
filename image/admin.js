@@ -173,6 +173,22 @@
 		});
 	}
 
+	// The bar has room for a line or two (4.5.0): a name of the screen it cuts stands whole at the top of the content. A reader
+	// has it in the heading already.
+	var heading = document.querySelector('.horni-lista h1'), content = document.getElementById('obsah');
+	if (heading && content) {
+		var whole = document.createElement('p');
+		whole.className = 'nazev-cely'; whole.dir = 'auto'; whole.setAttribute('aria-hidden', 'true');
+		whole.textContent = heading.textContent;
+		var fitHeading = function () {
+			var cut = heading.scrollHeight > heading.clientHeight + 1;
+			if (cut !== whole.isConnected) { if (cut) { content.prepend(whole); } else { whole.remove(); } }
+		};
+		fitHeading();
+		window.addEventListener('resize', fitHeading);
+		document.fonts.ready.then(fitHeading);
+	}
+
 	// The menu on a phone (4.5.0: a sheet over the page): the focus goes in, the page behind cannot be reached; Esc, the close
 	// button, a tap beside it, the search and a window made wider close it and give the focus back to the Menu button
 	var toggle = document.querySelector('.menu-prepinac'), sidebar = document.querySelector('.menu-obal');
@@ -646,10 +662,10 @@
 		cadence.addEventListener('change', showDays); showDays();
 	}
 	// the sidebar keeps the current section in view (3.1.1): on a short screen the lower groups are below the fold
-	var activeItem = document.querySelector('.menu li.aktivni');
-	if (sidebar && activeItem && sidebar.scrollHeight > sidebar.clientHeight) {
-		var below = activeItem.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
-		if (below > 0) { sidebar.scrollTop += below + 48; }
+	var menuList = document.getElementById('menu'), activeItem = document.querySelector('#menu li.aktivni');
+	if (menuList && activeItem && menuList.scrollHeight > menuList.clientHeight) {
+		var below = activeItem.getBoundingClientRect().bottom - menuList.getBoundingClientRect().bottom;
+		if (below > 0) { menuList.scrollTop += below + 48; }
 	}
 	// "Ask Claude" on the dashboard (3.1): an example request fills the box (to be changed before sending); the link
 	// beside the button copies the text with the site's address without saving it and opens Claude in a new tab
@@ -662,6 +678,9 @@
 				askText.setSelectionRange(askText.value.length, askText.value.length);
 			});
 		});
+		var askFiles = askText.form.querySelector('input[type="file"]'), askChosen = askText.form.querySelector('.ask-claude-vybrane');
+		var showFiles = function () { askChosen.textContent = Array.prototype.map.call(askFiles.files, function (file) { return file.name; }).join(', '); };
+		askFiles.addEventListener('change', showFiles); showFiles(); // the browser may keep the choice after Back
 		var askCopy = document.querySelector('[data-ask-claude-copy]');
 		if (askCopy && navigator.clipboard && navigator.clipboard.writeText) {
 			askCopy.addEventListener('click', function () {

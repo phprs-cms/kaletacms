@@ -10,6 +10,7 @@
  * @var string $active
  * @var array<string, mixed>|null $user
  * @var list<array{typ:string, text:string, request?:int}> $flashes
+ * @var list<array<string, mixed>>|null $waitingRequests  4.5.0: the waiting requests when the dashboard has read them, else null
  * @var bool $gated  3.19: the user is held at the required two-factor gate (no menu, no palette)
  */
 $icon = require __DIR__ . '/icons.php';
@@ -45,7 +46,7 @@ if ($user !== null && (isset($modules['requests']) || isset($modules['claude_set
 // 4.5.0: the requests to Claude in the menu (Admin\MenuRequests); an error leaves the section with its links only
 $menuRequests = null;
 if (Kaleta\Admin\MenuRequests::shown($modules)) {
-    try { $menuRequests = Kaleta\Admin\MenuRequests::read($app->db(), (int) ($user['idu'] ?? 0)); } catch (\Throwable $e) {
+    try { $menuRequests = Kaleta\Admin\MenuRequests::read($app->db(), (int) ($user['idu'] ?? 0), $waitingRequests ?? null); } catch (\Throwable $e) {
         Kaleta\Core\ErrorLog::write(Kaleta\Core\ErrorLog::exception($e));
         $menuRequests = ['items' => [], 'waiting' => 0];
     }
@@ -79,9 +80,11 @@ $guide = $user !== null && $heading !== '' && !$onInbox && !$onGuide ? Kaleta\Ad
 	<ul class="menu" id="menu">
 <?php
 // 3.24: My work is the first item for everyone but administrators, who keep the Dashboard first and have My work right after it
+$somethingWaits = ($menuRequests['waiting'] ?? 0) > 0; // any count in the menu – on a phone the Menu button says so
 $myWorkItem = '';
 if (isset($modules['my_work'])) {
     try { $myWorkBadge = $modules['my_work']::badge($app); } catch (\Throwable) { $myWorkBadge = 0; }
+    $somethingWaits = $somethingWaits || $myWorkBadge > 0;
     $myWorkItem = '<li class="menu-moje' . ($active === 'my_work' ? ' aktivni' : '') . '"><a href="' . e($app->url('admin.php?module=my_work')) . '"' . ($active === 'my_work' ? ' aria-current="page"' : '') . '>' . $icon($modules['my_work']::ICON) . e(t($modules['my_work']::NAME))
         . ($myWorkBadge > 0 ? ' <span class="menu-pocet" aria-hidden="true">' . ($myWorkBadge > 99 ? '99+' : $myWorkBadge) . '</span><span class="navod-skryte"> – ' . e(t('%d assigned to you', $myWorkBadge)) . '</span>' : '') . '</a></li>' . "\n";
 }
@@ -144,6 +147,7 @@ foreach (Kaleta\Admin\MenuGroups::groups($menuRequests !== null ? array_diff_key
         $groupHtml .= $menuItem($ident, $badge);
         $groupBadge += $badge;
     }
+    $somethingWaits = $somethingWaits || $groupBadge > 0;
     if ($menuFlat): ?>
 <?= $groupHtml ?>
 <?php else: $groupHere = in_array($inMenu, $menuGroup['items'], true); ?>
@@ -153,6 +157,8 @@ foreach (Kaleta\Admin\MenuGroups::groups($menuRequests !== null ? array_diff_key
 		</ul></details></li>
 <?php endif ?>
 <?php endforeach ?>
+	</ul>
+	<ul class="menu menu-pata"><?php // always in view, however long the menu is ?>
 		<li class="menu-web"><a href="<?= e($app->url('')) ?>" target="_blank" rel="noopener"><?= $icon('web') ?><?= e(t('View site')) ?></a></li>
 		<li class="menu-ucet<?= $onAccount ? ' aktivni' : '' ?>"><a href="<?= e($app->url('admin.php?action=account')) ?>"<?= $onAccount ? ' aria-current="page"' : '' ?>><?= $icon('ucet') ?><span><?= e(t('My account')) ?><small><?= e($user['jmeno'] ?: $user['user']) ?></small></span></a></li>
 		<li class="menu-logout"><form method="post" action="<?= e($app->url('admin.php?action=logout')) ?>"><?= $app->session->csrfField() ?><button type="submit"><?= $icon('odhlasit') ?><?= e(t('Sign out')) ?></button></form></li>
@@ -163,7 +169,7 @@ foreach (Kaleta\Admin\MenuGroups::groups($menuRequests !== null ? array_diff_key
 <?php endif ?>
 </nav>
 <header class="horni-lista">
-	<button class="menu-prepinac" type="button" aria-expanded="false" aria-controls="menu" aria-label="<?= e(t('Menu')) ?>"><?= $icon('nabidka') ?></button>
+	<button class="menu-prepinac<?= $somethingWaits ? ' menu-prepinac-ceka' : '' ?>" type="button" aria-expanded="false" aria-controls="menu" aria-label="<?= e($somethingWaits ? t('Menu – something is waiting for you') : t('Menu')) ?>"><?= $icon('nabidka') ?></button>
 <?php if ($heading !== ''): ?>
 	<h1><?= e($heading) ?></h1>
 <?php endif ?>

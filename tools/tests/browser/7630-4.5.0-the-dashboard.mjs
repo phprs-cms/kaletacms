@@ -75,7 +75,7 @@ export default async (t) => {
       INSERT INTO ka_novinky (titulek, seo_link, uvod, text, tema, autor, datum, visible, zmeneno) VALUES ('Sourdough course in February', 'b7630-1', '', '', ${topic}, ${author}, NOW(), 0, NOW() - INTERVAL 30 MINUTE), ('We are looking for a baker', 'b7630-2', '', '', ${topic}, ${admin}, NOW(), 0, NOW() - INTERVAL 1 DAY);
       INSERT INTO ka_nenalezeno (cesta, pocet, naposledy) VALUES ('menu-2024.pdf', 9, NOW());
       INSERT INTO ka_tasks (title, assignee_id, created_by, due_at, created_at, updated_at) VALUES ('B7630 Call the flour supplier', ${admin}, ${admin}, NOW() - INTERVAL 1 DAY, NOW(), NOW());
-      INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 40 DAY, 50, 90), (CURDATE() - INTERVAL 9 DAY, 374, 900), (CURDATE() - INTERVAL 2 DAY, 412, 990)`);
+      INSERT INTO ka_stat_dny (den, navstevy, zobrazeni) VALUES (CURDATE() - INTERVAL 40 DAY, 50, 90), (CURDATE(), 3, 4), (CURDATE() - INTERVAL 9 DAY, 374, 900), (CURDATE() - INTERVAL 2 DAY, 412, 990)`);
     for (const [width, height] of SIZES) {
       await p.setViewportSize({ width, height });
       for (const colorScheme of ['light', 'dark']) {
@@ -94,6 +94,24 @@ export default async (t) => {
     const kinds = await p.locator('.pozornost [data-kind]').evaluateAll((rows) => rows.map((r) => r.dataset.kind));
     const requests = kinds.indexOf('request');
     if (kinds.filter((k) => k === 'request').length !== 3 || requests > kinds.indexOf('enquiries') || kinds.indexOf('not_found') > requests || !kinds.includes('my_work')) { throw new Error(`the rows are: ${kinds.join(' ')}`); }
+    // 4.5.0: one quiet line and one fold between the box and the quick buttons
+    const between = () => p.evaluate(() => Math.round(document.querySelector('.prehled-rychle').getBoundingClientRect().top - document.querySelector('.ask-claude form').getBoundingClientRect().bottom));
+    if ((await between()) > 100) { throw new Error(`${await between()} px between the box and the quick buttons`); }
+    same('the line says when Claude starts, without a frame', [await text('.ask-claude-kdy'), await p.locator('.ask-claude .hlaska').count()], ['Claude prepares drafts for you to check. It starts when someone asks it in the Claude app. Set up a scheduled run', 0]);
+    same('the examples and the copy are one click away', [await p.locator('[data-ask-claude-copy]').isVisible(), await p.locator('.ask-claude-priklady-obal summary').click().then(() => p.locator('[data-ask-claude-copy]').isVisible())], [false, true]);
+    // the button for files speaks the language of the administration, works from the keyboard and says what was chosen
+    const files = p.locator('.ask-claude input[type="file"]');
+    await p.locator('#ask-claude-text').focus(); await p.keyboard.press('Tab');
+    same('the file button', [await text('.ask-claude-soubory'), await files.evaluate((e) => e.getBoundingClientRect().width), await p.locator('.ask-claude-soubory').evaluate((e) => getComputedStyle(e).outlineStyle)], ['Attach files', 1, 'solid']);
+    await files.setInputFiles([{ name: 'price-list.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') }]);
+    same('the chosen files', await text('.ask-claude-vybrane'), 'price-list.pdf, photo.jpg');
+    await p.fill('#ask-claude-text', 'B7630 sent from the box');
+    await files.setInputFiles([]);
+    await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('.ask-claude button[type="submit"]').click()]);
+    same('the message stands in the column, apart from the heading', await p.evaluate(() => { const m = document.querySelector('.obsah > .hlaska').getBoundingClientRect(), c = document.querySelector('.prehled').getBoundingClientRect(); return [Math.round(m.left - c.left), Math.round(m.width - c.width), c.top - m.bottom >= 24]; }), [0, 0, true]);
+    await shot(p, 'sent-1440-light');
+    sql("DELETE FROM ka_requests WHERE text = 'B7630 sent from the box'");
+    await open(p);
     same('eight rows open', await p.locator('.pozornost > ul > li').count(), 8);
     const badge = await p.locator('.menu a[href$="module=enquiries"] .menu-pocet').textContent(); // the menu and the list say the same number
     same('new enquiries in the menu and in the list', [badge.trim(), await text('[data-kind="enquiries"] strong')], ['2', '2']);

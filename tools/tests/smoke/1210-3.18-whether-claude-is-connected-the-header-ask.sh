@@ -48,8 +48,8 @@ sq "UPDATE ka_uzivatele SET totp_tajemstvi = '$TOTP318' WHERE user = 'admin'" > 
 curl -s -X POST "$B/mcp" -H "Authorization: Bearer $ACC318" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' > /dev/null
 expect "3.18: a call stamps the access and the refresh row" "$(sq "SELECT CONCAT(druh, ':', pouzit IS NOT NULL) FROM ka_api_tokeny WHERE klient = '$CLIENT318' ORDER BY druh")" "$(printf 'obnova:1\npristup:1')"
 expect "3.18: after the call the header says connected" "$(chip318)" "active|Claude připojený"
-grep -q '<span class="claude-stav-kdy"> – poslední volání ' "$WORK/response" && grep -q '<button class="tl" type="submit">Poslat Claudovi</button>' "$WORK/response" && grep -q 'Claude si požadavky vezme, až se ho někdo zeptá v aplikaci Claude (poslední volání ' "$WORK/response" \
-  && echo "  ok     3.18: the last call is shown, Ask Claude sends again and says requests are read when someone asks Claude" || { echo "  CHYBA  3.18: connected dashboard"; ERRORS=$((ERRORS+1)); }
+grep -q '<span class="claude-stav-kdy"> – poslední volání ' "$WORK/response" && grep -q '<button class="tl" type="submit">Poslat Claudovi</button>' "$WORK/response" && grep -q 'Pustí se do nich, když mu o to někdo řekne v aplikaci Claude\.' "$WORK/response" && ! grep -q 'claude-upozorneni' "$WORK/response" \
+  && echo "  ok     3.18: the last call is shown in the bar, Ask Claude sends again and says in a quiet line that Claude starts when someone asks it" || { echo "  CHYBA  3.18: connected dashboard"; ERRORS=$((ERRORS+1)); }
 # the stamp is written at most once a minute
 sq "UPDATE ka_api_tokeny SET pouzit = '$(site_time '-30 seconds')' WHERE klient = '$CLIENT318' AND druh = 'obnova'" > /dev/null
 curl -s -X POST "$B/mcp" -H "Authorization: Bearer $ACC318" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' > /dev/null
@@ -96,7 +96,7 @@ SCHED318=$(sq "SELECT id FROM ka_agent_schedules WHERE name = 'Requests 318'")
 mcp_as "$ACC318" get_health '{}' > "$WORK/response"
 expect "3.18: get_health – claude_connection active, picked up automatically" "$(mcp_value claude_connection state)|$(mcp_value claude_connection pickup)|$([ -n "$(mcp_value claude_connection last_call)" ] && echo call)" "active|automatic|call"
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php"
-grep -q 'class="smltxt ask-claude-kdy">Plánovaný běh vyřizuje požadavky ' "$WORK/response" && ! grep -q 'claude-upozorneni' "$WORK/response" \
+grep -q 'Pustí se do nich sám v naplánovaném běhu, příště ' "$WORK/response" && ! grep -q 'claude-upozorneni' "$WORK/response" \
   && echo "  ok     3.18: with the scheduled run Ask Claude says when requests are picked up, no warning" || { echo "  CHYBA  3.18: automatic pickup on the dashboard"; ERRORS=$((ERRORS+1)); }
 expect "3.18: the heartbeat – active, automatic, the last call, no attention" "$(cc318)" "active|automatic|call|"
 # the scheduled run missed: stalled – requests wait

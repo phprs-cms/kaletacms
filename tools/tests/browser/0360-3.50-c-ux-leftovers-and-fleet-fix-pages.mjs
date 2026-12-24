@@ -29,8 +29,8 @@ export default async (t) => {
       INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT idu, m.ident FROM ka_uzivatele JOIN (SELECT 'pages' AS ident UNION SELECT 'media') m WHERE user = '${user}'`);
     // the end of the menu: three rows of one width, one under the other, below everything else
     const footer = (p) => p.evaluate(() => {
-      const items = [...document.querySelectorAll('#menu > li')]; const at = items.map((li) => li.getBoundingClientRect());
-      return { last: items.slice(-3).map((li) => li.className), stacked: at.every((r, i) => i === 0 || r.top >= at[i - 1].bottom),
+      const items = [...document.querySelectorAll('.menu-obal > .menu > li')]; const at = items.map((li) => li.getBoundingClientRect()); // 4.5.0: the last three are a foot that stays in view, over a long menu
+      return { last: items.slice(-3).map((li) => li.className), stacked: at.every((r, i) => i === 0 || i === at.length - 3 || r.top >= at[i - 1].bottom),
         lefts: new Set(at.map((r) => Math.round(r.left))).size, widths: new Set(at.map((r) => Math.round(r.width))).size };
     });
     for (const [who, scheme] of [[user, 'light'], [user, 'dark'], ['admin', 'light']]) {

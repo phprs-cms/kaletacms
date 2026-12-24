@@ -963,7 +963,6 @@ return [
     'Your contact for the client' => 'Dein Kontakt für den Kunden',
     'The Notebook is empty – write down the decisions for the next person: why the site is built the way it is, what the client asked for, what to watch.' => 'Das Notizbuch ist leer – halte die Entscheidungen für die nächste Person fest: warum die Website so gebaut ist, was der Kunde wollte und worauf zu achten ist.',
     'What to check before a client takes the site over. Each row links to where it is set; rows marked “for a client” matter only when you build the site for someone else.' => 'Was vor der Übergabe an einen Kunden zu prüfen ist. Jede Zeile führt dorthin, wo es eingestellt wird; Zeilen mit „für einen Kunden“ zählen nur, wenn du die Website für jemand anderen baust.',
-    'Write what you need done on the site, as you would to a colleague. Claude does it as drafts and answers each request in Ask Claude; a person reviews and publishes.' => 'Schreibe, was auf der Website zu tun ist – so, wie du es einem Kollegen schreiben würdest. Claude erledigt es als Entwürfe und antwortet auf jeden Auftrag unter „Claude fragen“; ein Mensch prüft und veröffentlicht.',
     'Unused accounts and Claude connections are only reported – switch on the automatic suspension (Settings → Security) so that leftover access closes itself.' => 'Unbenutzte Konten und Claude-Verbindungen werden nur gemeldet – schalte die automatische Aussetzung ein (Einstellungen → Sicherheit), damit vergessener Zugriff sich von selbst schließt.',
     'Your contact is not set – the client will not see whom to ask (Settings → Agency).' => 'Dein Kontakt ist nicht eingetragen – der Kunde sieht nicht, an wen er sich wenden kann (Einstellungen → Agentur).',
     'A site in several languages: each further version (e.g. /cs/…) has its own pages, categories and news, a language switcher and hreflang tags. Pick the languages in Settings → Languages.' => 'Eine Website in mehreren Sprachen: Jede weitere Version (z. B. /en/…) hat eigene Seiten, Kategorien und News, einen Sprachumschalter und hreflang-Tags. Die Sprachen wählst du unter Einstellungen → Sprachen.',
@@ -1632,4 +1631,6 @@ return [
     'This day is already over – check the year.' => 'Dieser Tag ist bereits vorbei – prüfe das Jahr.',
     '%d waiting for you' => 'warten auf dich: %d',
     'Other enquiries assigned to you' => 'Weitere dir zugewiesene Anfragen',
+    'More requests waiting for you' => 'Weitere Aufträge, die auf dich warten',
+    'Menu – something is waiting for you' => 'Menü – etwas wartet auf dich',
 ];
