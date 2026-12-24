@@ -772,8 +772,13 @@ table.vypis.vypis-strucny td.akce > .zeptat-se:is(:hover, :focus-visible) { bord
 .radek-vice-menu .zeptat-se { gap: 8px; }
 @media (min-width: 641px) {
 	@container vypis (min-width: 1040px) {
-		table.vypis.vypis-strucny td.akce > .zeptat-se { display: inline-flex; }
+		table.vypis.vypis-strucny td.akce > .zeptat-se { display: inline-flex; justify-content: center; width: 36px; padding-inline: 0; } /* its icon, so a name keeps its line; the words where the row has room for them */
+		table.vypis.vypis-strucny td.akce > .zeptat-se > span { display: none; }
 		.radek-vice-menu .zeptat-se { display: none; }
+	}
+	@container vypis (min-width: 1100px) { /* the Language column of Pages takes the room of the words */
+		table.vypis.vypis-strucny tr:not(:has(td.vypis-jazyk)) td.akce > .zeptat-se { width: auto; padding-inline: 10px; }
+		table.vypis.vypis-strucny tr:not(:has(td.vypis-jazyk)) td.akce > .zeptat-se > span { display: inline; }
 	}
 }
 @supports (position-area: block-end span-inline-start) { /* without it the browser's own place stays: the middle of the window */

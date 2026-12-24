@@ -43,8 +43,8 @@ shows what you opened recently on this sign-in. The **lists** search the same wa
 a name in the form an enquiry, phone digits ("777-123") a customer; the list says **Found: N**, marks the words and keeps
 the search on every page. Claude searches the same records with `search`, with your rights.
 
-**Asking Claude from where you are (4.6.0).** Every page, news item and collection item has **Ask Claude** – beside its action, in the ⋯
-menu where there is less room, as an icon on a phone. It opens a new request that already says what it is about. The last row of the quick search, **Ask
+**Asking Claude from where you are (4.6.0).** Every page, news item and collection item has **Ask Claude** – beside its action
+(its icon alone where there is less room, and on a phone) or in the ⋯ menu. It opens a new request that already says what it is about. The last row of the quick search, **Ask
 Claude: …**, opens a new request with the text you typed. Nothing is saved until you save it; without a title the first sentence is used,
 and a request that could not be saved comes back as you typed it – only attachments have to be chosen again.
 

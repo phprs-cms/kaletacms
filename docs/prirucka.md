@@ -40,8 +40,8 @@ v tomto přihlášení naposledy otevřeli. Stejně hledají i **seznamy**: slov
 poptávku, číslice telefonu („777-123“) zákazníka; seznam ukáže **Nalezeno: N**, hledaná slova zvýrazní a hledání drží
 na každé straně. Claude hledá stejné záznamy nástrojem `search`, s vašimi právy.
 
-**Požadavek na Clauda odkudkoli (4.6.0).** U každé stránky, novinky a položky kolekce je **Zeptejte se Clauda** – vedle akce řádku,
-v nabídce ⋯, když není dost místa, a na telefonu jako ikona. Otevře nový požadavek, který už ví, čeho se týká. Poslední řádek rychlého hledání **Zeptejte se Clauda: …**
+**Požadavek na Clauda odkudkoli (4.6.0).** U každé stránky, novinky a položky kolekce je **Zeptejte se Clauda** – vedle akce řádku
+(jen jako ikona, když je méně místa, a na telefonu), nebo v nabídce ⋯. Otevře nový požadavek, který už ví, čeho se týká. Poslední řádek rychlého hledání **Zeptejte se Clauda: …**
 otevře nový požadavek s textem, který jste napsali. Nic se neuloží, dokud požadavek neuložíte; bez názvu se použije první věta
 a neuložený požadavek se vrátí tak, jak jste ho napsali – znovu se vybírají jen přílohy.
 

@@ -11,7 +11,7 @@ earlier 4.x. No database change (still 149); the MCP tools are the same.
 
 **Ask Claude**
 - "Ask Claude" at every page, news item and collection item opens a new request that already says what it is about – beside the row's
-  action, in its ⋯ menu where there is less room, and as an icon on a phone.
+  action (its icon alone where there is less room, and on a phone) or in its ⋯ menu.
 - The quick search (Ctrl K, ⌘K) ends with "Ask Claude: …" and what you typed; it opens a new request with that text. Nothing is saved until
   you save it, and Enter chooses it only when nothing was found.
 - A request needs no title; its first sentence is used.

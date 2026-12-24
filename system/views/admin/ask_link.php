@@ -11,5 +11,5 @@ return function (App $app, array $modules): Closure {
     $icon = MenuRequests::shown($modules) ? (require __DIR__ . '/icons.php')('komentare') : '';
 
     return fn (string $about, string $title, string $class = 'navigace zeptat-se'): string => $icon === '' ? '' : '<a class="' . $class . '" href="' . e($app->url('admin.php?module=requests&action=new&about=' . $about))
-        . '" aria-label="' . e(t('Ask Claude about %s', $title)) . '">' . $icon . '<span>' . e(t('Ask Claude')) . '</span></a>';
+        . '" aria-label="' . e(t('Ask Claude about %s', $title)) . '" title="' . e(t('Ask Claude about %s', $title)) . '">' . $icon . '<span>' . e(t('Ask Claude')) . '</span></a>';
 };

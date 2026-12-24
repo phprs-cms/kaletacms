@@ -56,6 +56,32 @@ export default async (t) => {
       } finally { as('en'); await page.setViewportSize({ width: 1440, height: 900 }); }
     });
 
+    await step('4.6.0 rows: the words only where a name keeps its room – an icon with a tooltip on a narrower screen and beside the Language column', async () => {
+      const keys = "'extensions', 'additional_languages'", quote = (v) => (v || '').replace(/\\/g, '\\\\').replace(/'/g, "''");
+      const saved = sql(`SELECT promenna, hodnota FROM ka_nastaveni WHERE promenna IN (${keys})`).split('\n').filter(Boolean).map((l) => l.split('\t'));
+      const set = (key, value) => sql(`INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('${key}', '${quote(value)}') ON DUPLICATE KEY UPDATE hodnota = VALUES(hodnota)`);
+      const extensions = (saved.find(([k]) => k === 'extensions') || ['', ''])[1].split(',').filter((x) => x && x !== 'jazyky');
+      const hours = add(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, zmeneno, zmenil, stavba, stavba_koncept) VALUES ('b7710-kitchens', 'B7710 Kitchens to measure and a pantry', '', 1, 0, NOW(), 1, '${build}', '${build.replace('Start', 'Draft')}')`);
+      try {
+        for (const [languages, width, wordsShown] of [[false, 1440, true], [false, 1366, false], [true, 1440, false], [true, 1366, false]]) {
+          set('extensions', [...extensions, ...(languages ? ['jazyky'] : [])].join(','));
+          set('additional_languages', languages ? 'de' : '');
+          await page.setViewportSize({ width, height: 900 });
+          await visit(lists[0][1]);
+          const at = `${languages ? 'two languages' : 'one language'} ${width}`, row = page.locator('table.vypis-strucny tbody tr', { has: page.locator(`a[href$="about=page:${hours}"]`) });
+          same(`${at}: the Language column`, await row.locator('td.vypis-jazyk').count(), languages ? 1 : 0);
+          const link = row.locator('td.akce > .zeptat-se');
+          same(`${at}: beside the action, its words, its tooltip`, [await link.isVisible(), await link.locator('span').isVisible(), await link.getAttribute('title')], [true, wordsShown, 'Ask Claude about B7710 Kitchens to measure and a pantry']);
+          const tall = Math.round((await row.boundingBox()).height);
+          if (width >= 1440 && tall > 52) { throw new Error(`${at}: the row is ${tall} px high, at most 52 expected`); }
+        }
+      } finally {
+        sql(`DELETE FROM ka_nastaveni WHERE promenna IN (${keys}); DELETE FROM ka_stranky WHERE ids = ${hours}`);
+        for (const [k, v] of saved) { set(k, v); }
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+    });
+
     await step('4.6.0 rows: axe in light and dark, the lists and the form', async () => {
       const ctx = await browser.newContext({ storageState: await context.storageState(), bypassCSP: true, locale: 'en-GB' }), p = await ctx.newPage(); watch(p);
       try {
