@@ -1035,6 +1035,7 @@
 			});
 			editors.forEach(function (ed) { ed.obnov(); });
 			document.querySelectorAll('[data-obrazek]').forEach(function (p) { p.dispatchEvent(new Event('change')); });
+			form.dispatchEvent(new Event('change', { bubbles: true })); // what follows the choices (the button of a new page) and the guard of unsaved changes
 			tabList.remove();
 		});
 		tabList.children[1].addEventListener('click', function () { try { localStorage.removeItem(key); } catch (e) { /* nothing */ } discardOnServer(); tabList.remove(); });
@@ -1120,9 +1121,9 @@
 			pickImage(function (o) {
 				file.value = '';
 				show(o.nahled || o.url, o.url, changed);
-				// the description from Media, when the picture has none yet – as in the builder
+				// the description from Media, when the picture has none yet or only a placeholder of a ready-made layout ([Name]) – as in the builder
 				var alt = document.getElementById(file.id.replace(/-src$/, '-alt'));
-				if (alt && !alt.value && o.nazev) { alt.value = o.nazev; }
+				if (alt && /^\s*(\[[^\[\]{}<>]*\p{L}[^\[\]{}<>]*\]\s*)?$/u.test(alt.value) && o.nazev) { alt.value = o.nazev; }
 				picked.dispatchEvent(new Event('change', { bubbles: true }));
 			});
 		});

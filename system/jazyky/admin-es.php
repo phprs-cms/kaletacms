@@ -9998,4 +9998,6 @@ return [
     'The changes are saved as a draft. The site shows them after publishing.' => 'Los cambios se han guardado como borrador. El sitio los mostrará cuando se publiquen.',
     'Sections with sample texts and photos, which you replace in a simple form.' => 'Secciones con textos de ejemplo y espacios para fotos, que sustituyes en un formulario sencillo.',
     'Create the page and fill in the texts' => 'Crear la página y rellenar los textos',
+    'There is no longer a place on the page for a photo you chose.' => 'Una de las fotos elegidas ya no tiene sitio en la página.',
+    'At most %d new photos can be saved at once. Add the others after saving.' => 'Se pueden guardar como máximo %d fotos nuevas a la vez. Añade las demás después de guardar.',
 ];

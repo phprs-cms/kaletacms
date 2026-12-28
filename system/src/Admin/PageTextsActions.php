@@ -92,7 +92,7 @@ trait PageTextsActions
         $samples = [];
         if ($this->app->session->get('texts_published') === (int) $target['radek']['ids']) { // published from this form a moment ago
             $this->app->session->set('texts_published', null);
-            foreach (SampleContent::find(Build::fromJson($target['stavba']) ?? []) as $found) {
+            foreach (self::samplesOf($target) as $found) {
                 $samples[] = ['text' => $found['text'], 'field' => PageTexts::fieldOf($sections, (string) $found['id'], $found['text'])];
             }
         }
@@ -100,7 +100,7 @@ trait PageTextsActions
         return $this->view('texts', 'Texts of this page', [
             'id' => (int) $target['radek']['ids'], 'title' => $target['titulek'], 'sections' => $sections, 'all' => $all, 'version' => self::computeBuildVersion($json), 'errors' => $errors, 'conflict' => $conflict,
             'now' => $now, 'lost' => array_map(fn (array $f): string => $f[0] === 'rich' ? trim(html_entity_decode(strip_tags($f[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $f[1], array_values($lost)),
-            'samples' => $samples, 'visible' => (bool) $target['radek']['zobrazit'],
+            'lostPhoto' => $conflict && $this->photoWithoutPlace($sections), 'samples' => $samples, 'visible' => (bool) $target['radek']['zobrazit'],
             'changed' => $edited !== [] || $photos !== [], 'waiting' => $target['koncept'] !== null && $target['koncept'] !== $target['stavba'], 'author' => $e['koncept'],
             'canPublish' => $this->app->auth()->canPublish(), 'preview' => $e['adresa'] . ($target['radek']['zobrazit'] && ($target['koncept'] === null || $target['koncept'] === $target['stavba']) ? '' : '?build=koncept'),
             'dir' => Language::dirAttribute($target['jazyk']),
@@ -179,6 +179,22 @@ trait PageTextsActions
     }
 
     /**
+     * Whether a photo was chosen for a picture that is no longer in the form – the other person removed it meanwhile.
+     *
+     * @param list<array<string, mixed>> $sections
+     */
+    private function photoWithoutPlace(array $sections): bool
+    {
+        $files = $_FILES['foto']['error'] ?? null;
+        $picked = $_POST['z_medii'] ?? null;
+        $sent = array_filter(is_array($files) ? $files : [], fn (mixed $error): bool => $error !== UPLOAD_ERR_NO_FILE)
+            + array_filter(is_array($picked) ? $picked : [], fn (mixed $address): bool => $address !== '');
+        $offered = array_filter(array_merge(...array_column($sections, 'fields')), fn (array $field): bool => $field['kind'] === 'photo');
+
+        return array_diff_key($sent, array_flip(array_map(fn (array $field): string => explode('.', $field['key'])[0], $offered))) !== [];
+    }
+
+    /**
      * Puts the new photos into the build: only the address changes – the size, the link and the classes of the picture stay.
      * When one photo is refused, the files stored for the others are deleted again and nothing changes.
      *
@@ -242,6 +258,14 @@ trait PageTextsActions
         return Modules\Media::freshUrl($this->app, Files::isFile(KALETA_ROOT . '/' . $thumbnail) ? $thumbnail : $path);
     }
 
+    /** @return list<array{id: ?string, text: string}> the sample texts of the published page, the descriptions of its photos too */
+    private static function samplesOf(array $target): array
+    {
+        $build = Build::fromJson($target['stavba']) ?? [];
+
+        return [...SampleContent::find($build), ...PageTexts::samplePhotos($build)];
+    }
+
     /** The answer to a saved form: the draft is stored, "Save and publish" publishes it. */
     private function textsSaved(array $target, bool $texts, bool $photos): Response
     {
@@ -271,7 +295,7 @@ trait PageTextsActions
         // 4.7.0: sample texts that went out with the page are named in the form with links to their fields – after publishing, it blocks nothing
         $target = $this->loadBuildTarget() ?? $target;
         $visible = (bool) $target['radek']['zobrazit'];
-        if (SampleContent::find(Build::fromJson($target['stavba']) ?? []) !== []) {
+        if (self::samplesOf($target) !== []) {
             $this->app->session->set('texts_published', (int) $target['radek']['ids']);
             if ($visible) {
                 return $this->back('', 'texts', $id); // the note says that it is published

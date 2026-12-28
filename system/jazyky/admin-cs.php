@@ -9741,4 +9741,6 @@ return [
     'The changes are saved as a draft. The site shows them after publishing.' => 'Změny jsou uložené jako koncept. Na webu se ukážou po publikování.',
     'Sections with sample texts and photos, which you replace in a simple form.' => 'Sekce s ukázkovými texty a místy pro fotky, které vyměníte v jednoduchém formuláři.',
     'Create the page and fill in the texts' => 'Vytvořit stránku a doplnit texty',
+    'There is no longer a place on the page for a photo you chose.' => 'Pro vybranou fotku už na stránce není místo.',
+    'At most %d new photos can be saved at once. Add the others after saving.' => 'Najednou lze uložit nejvýše %d nových fotek. Další přidejte po uložení.',
 ];

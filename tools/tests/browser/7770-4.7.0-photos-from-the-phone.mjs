@@ -27,9 +27,17 @@ export default async (t) => {
       if (await create.innerText() !== 'Create the page and fill in the texts') { throw new Error(`the button of a layout: ${await create.innerText()}`); }
       await p.locator('#titulek').fill('Our garden B7770');
       await p.locator('input[name="sablona"][value="o-nas"]').check();
+      // a restored copy brings the choice back with everything that follows it
+      await p.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('kaleta-koncept:') && localStorage.getItem(k).includes('B7770') && localStorage.getItem(k).includes('o-nas')));
+      await p.evaluate(() => { window.onbeforeunload = null; });
+      p.once('dialog', (d) => d.accept().catch(() => {}));
+      await p.goto(`${BASE}/admin.php?module=pages&action=new`, { waitUntil: 'networkidle' });
+      await p.getByRole('button', { name: 'Restore it' }).click();
+      if (!await p.locator('#start-layout').isChecked() || await create.innerText() !== 'Create the page and fill in the texts') { throw new Error(`the button after a restore: ${await create.innerText()}`); }
       await Promise.all([p.waitForURL(/action=texts/), create.click()]);
       await p.waitForLoadState('networkidle');
       const id = Number(new URL(p.url()).searchParams.get('id'));
+      if (await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('kaleta-koncept:') && localStorage.getItem(k).includes('B7770')))) { throw new Error('the browser still offers the copy of the created page'); }
       const photo = p.locator('.texty-foto').first();
       if (!/There is no photo here yet/.test(await photo.innerText()) || await photo.locator('img').isVisible()) { throw new Error('an empty picture does not say so'); }
       for (const width of [390, 320]) { await p.setViewportSize({ width, height: 844 }); await fits(p, `the form at ${width} px`); }
@@ -109,6 +117,19 @@ export default async (t) => {
       await photo.getByRole('button', { name: 'Choose from Media' }).click();
       await p.locator('.galerie-okno[open] img').first().click();
       await p.waitForFunction(() => document.querySelector('.texty-foto input[type=hidden]').value !== '');
+      const own = await p.evaluate(async () => { // a placeholder of the layout gives way too, typed words do not
+        const other = document.querySelectorAll('.texty-foto')[1], field = other.nextElementSibling.querySelector('input'), was = field.value, now = [];
+        for (const text of ['[Name]', 'Eva [Name]']) {
+          field.value = text;
+          [...other.querySelectorAll('button')].pop().click();
+          for (let i = 0; i < 50 && !document.querySelector('.galerie-okno[open] img'); i++) { await new Promise((r) => { setTimeout(r, 100); }); }
+          document.querySelector('.galerie-okno[open] img').click();
+          await new Promise((r) => { setTimeout(r, 200); });
+          now.push(field.value);
+        }
+        return [/^\[.+\]$/.test(was), ...now].join('|');
+      });
+      if (own !== 'true|Garden with a pond|Eva [Name]') { throw new Error(`the description of the second picture: ${own}`); }
       if (before !== '' || await alt.inputValue() !== 'Garden with a pond' || !await photo.locator('img').isVisible()) { throw new Error(`picked: ${before}, ${await alt.inputValue()}`); }
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.getByRole('button', { name: 'Save draft' }).click()]);
       if (!sql(`SELECT stavba_koncept FROM ka_stranky WHERE ids = ${id}`).includes('Garden with a pond')) { throw new Error('the description from Media is not saved'); }

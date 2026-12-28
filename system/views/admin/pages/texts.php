@@ -19,6 +19,7 @@ use Kaleta\Builder\PageTexts;
  * @var bool $conflict  someone changed the draft meanwhile, nothing was saved
  * @var array<string, string> $now  after a conflict: what the other person wrote into a text edited here too
  * @var list<string> $lost  after a conflict: typed texts whose place is no longer on the page
+ * @var bool $lostPhoto  after a conflict: a photo was chosen for a picture that is no longer on the page
  * @var list<array{text: string, field: ?string}> $samples  right after publishing: the sample texts that are on the site, with their field in the form (4.7.0)
  * @var bool $visible  the page is on the site (false = hidden)
  * @var bool $changed  the form holds texts that are not saved
@@ -30,8 +31,10 @@ use Kaleta\Builder\PageTexts;
  */
 $marks = [];
 $tokens = false;
+$photos = 0;
 foreach ($sections as $section) {
     foreach ($section['fields'] as $f) {
+        $photos += (int) ($f['kind'] === 'photo');
         if (!in_array($f['kind'], ['locked', 'photo'], true)) {
             $marks[$f['key']] = $f['mark'];
             $tokens = $tokens || str_contains($f['value'], '{{');
@@ -49,6 +52,9 @@ foreach ($sections as $section) {
 <?php foreach ($lost as $text): ?>
 	<blockquote class="texty-nyni"<?= $dir ?>><?= nl2br(e($text), false) ?></blockquote>
 <?php endforeach ?>
+<?php endif ?>
+<?php if ($lostPhoto): ?>
+	<p><?= e(t('There is no longer a place on the page for a photo you chose.')) ?></p>
 <?php endif ?></div>
 <?php elseif ($errors !== []): ?>
 <p class="hlaska hlaska-chyba" role="alert"><a href="#text-<?= e(str_replace('.', '-', (string) array_key_first($errors))) ?>-pole"><?= e(t(str_ends_with((string) array_key_first($errors), '.src') ? 'Nothing was saved yet – choose another photo where it is marked.' : 'Nothing was saved yet – correct the marked texts.')) ?></a></p>
@@ -70,7 +76,7 @@ foreach ($sections as $section) {
 <?php else: ?>
 <form class="formular texty-stranky" method="post" action="<?= e($module->url('texts', ['id' => $id])) ?>" enctype="multipart/form-data" data-foto-nejvic="<?= (int) ini_get('max_file_uploads') ?>" data-unsaved<?= $changed ? ' data-unsaved-changed' : '' ?>>
 <?= $csrf ?><input type="hidden" name="verze" value="<?= e($version) ?>"><input type="hidden" name="puvodni" value="<?= e((string) json_encode($marks)) ?>">
-<noscript><p class="hlaska"><?= e(t('Texts with formatting (bold, links, lists) need JavaScript; they stay as they are.')) ?></p></noscript>
+<noscript><p class="hlaska"><?= e(t('Texts with formatting (bold, links, lists) need JavaScript; they stay as they are.')) ?><?= $photos > ($most = (int) ini_get('max_file_uploads')) ? ' ' . e(t('At most %d new photos can be saved at once. Add the others after saving.', $most)) : '' /* image/editor.js stops such a form, PHP alone drops the rest without a word */ ?></p></noscript>
 <?php foreach ($sections as $s => $section): ?>
 <section aria-labelledby="texty-<?= $s ?>">
 <h2 id="texty-<?= $s ?>"><span class="texty-poradi"><?= e(t('Section %d', $section['number'])) ?></span> <?= bdi(mb_strimwidth($section['name'], 0, 80, '…')) ?></h2>

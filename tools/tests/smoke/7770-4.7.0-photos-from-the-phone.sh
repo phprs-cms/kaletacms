@@ -31,7 +31,10 @@ expect "4.7.0 photos: an address that is not in Media is refused, also one outsi
 s7770_open; s7770_send -F "foto[fotka]=@$WORK/s7770 yard.jpg" --form-string 'texty[fotka.alt]=under <5 kg' > /dev/null
 expect "4.7.0 photos: a refused text stores no photo and asks for it again" "$(s7770_state)|$(s7770_files)|$(grep -c 'id="text-fotka-alt-chyba"' "$WORK/response")|$(grep -c 'id="text-fotka-src-chyba"' "$WORK/response")" "$S7770_BEFORE|1|1"
 s7770_open; echo stale > "$WORK/s7770-verze"; s7770_send -F "foto[fotka]=@$WORK/s7770 yard.jpg" -F publikovat=1 > /dev/null
-expect "4.7.0 photos: when someone else changed the page, no photo is stored and nothing is published" "$(s7770_state)|$(s7770_files)|$(grep -c 'class="hlaska hlaska-chyba"' "$WORK/response")" "$S7770_BEFORE|1"
+expect "4.7.0 photos: when someone else changed the page, no photo is stored and nothing is published" "$(s7770_state)|$(s7770_files)|$(grep -c 'class="hlaska hlaska-chyba"' "$WORK/response")|$(grep -c 'Pro vybranou fotku už na stránce není místo' "$WORK/response" || true)" "$S7770_BEFORE|1|0"
+s7770_gone() { s7770_open; echo stale > "$WORK/s7770-verze"; s7770_send "$@" > /dev/null; grep -c 'Pro vybranou fotku už na stránce není místo' "$WORK/response" || true; }
+expect "4.7.0 photos: … and a photo chosen for a picture the other person removed is not lost without a word" \
+  "$(s7770_gone -F "foto[pryc]=@$WORK/s7770 yard.jpg")|$(s7770_gone --form-string 'z_medii[pryc]=/media/2020/01/old-s7770.jpg')|$(s7770_gone -F 'foto[pryc]=;filename=' --form-string 'z_medii[pryc]=')|$(s7770_state)|$(s7770_files)" "1|1|0|$S7770_BEFORE"
 s7770_open; s7770_send -F "foto[neznama]=@$WORK/s7770 yard.jpg" -F "foto[nadp]=@$WORK/s7770 yard.jpg" > /dev/null
 expect "4.7.0 photos: a file for an element that is no picture of the form is ignored" "$(s7770_state)|$(s7770_files)" "$S7770_BEFORE"
 
@@ -42,14 +45,22 @@ expect "4.7.0 photos: a new photo is in Media with its thumbnail, only the draft
   "302|1|200|The yard in spring|/kontakt|1|/media/2020/01/old-s7770.jpg"
 s7770_open
 expect "4.7.0 photos: the form shows the thumbnail of the new photo" "$(grep -c "src=\"${S7770_SRC%.jpg}-nahled.jpg?v=" "$WORK/response")" 1
-s7770_send --form-string "z_medii[druha]=$S7770_SRC" --form-string "z_medii[fotka]=$S7770_SRC" -F publikovat=1 > /dev/null; s7770_open; cp "$WORK/response" "$WORK/s7770-published"
+s7770_send --form-string "z_medii[druha]=$S7770_SRC" --form-string 'texty[druha.alt]=[Jméno]' --form-string "z_medii[fotka]=$S7770_SRC" -F publikovat=1 > /dev/null; s7770_open; cp "$WORK/response" "$WORK/s7770-published"
 expect "4.7.0 photos: a picture from Media, saved and published in one step" "$(s7770_get stavba 2 src)|$(curl -s "$B/s7770" | grep -c "$S7770_SRC")" "$S7770_SRC|1"
 expect "4.7.0 sample texts: the page is published and the note names them with links to their fields" \
-  "$(sq "SELECT stavba_koncept IS NULL FROM ka_stranky WHERE ids = $S7770_P")|$(grep -c 'Na stránce zůstaly ukázkové texty: 2' "$WORK/s7770-published")|$(sed -n '/class="texty-ukazky"/,/<\/ul>/p' "$WORK/s7770-published" | grep -o 'href="#[^"]*"' | tr '\n' ' ')|$(grep -c 'id="text-ukazka-html-pole"' "$WORK/s7770-published")" \
-  '1|1|href="#text-ukazka-html-pole" href="#text-cislo-cislo-pole" |1'
+  "$(sq "SELECT stavba_koncept IS NULL FROM ka_stranky WHERE ids = $S7770_P")|$(grep -c 'Na stránce zůstaly ukázkové texty: 3' "$WORK/s7770-published")|$(sed -n '/class="texty-ukazky"/,/<\/ul>/p' "$WORK/s7770-published" | grep -o 'href="#[^"]*"' | tr '\n' ' ')|$(grep -c 'id="text-ukazka-html-pole"' "$WORK/s7770-published")" \
+  '1|1|href="#text-ukazka-html-pole" href="#text-cislo-cislo-pole" href="#text-druha-alt-pole" |1'
 s7770_open; expect "4.7.0 sample texts: the note is there once, after publishing" "$(grep -c 'class="texty-ukazky"' "$WORK/response" || true)" 0
 s7770_send --form-string 'texty[ukazka.html]=Call us at 555 0100.' --form-string 'texty[cislo.cislo]=12' -F publikovat=1 > /dev/null; s7770_open
+expect "4.7.0 sample texts: only the description of a photo is left – it is named too" "$(grep -c 'Na stránce zůstaly ukázkové texty: 1' "$WORK/response")|$(grep -c 'href="#text-druha-alt-pole">\[Jméno\]' "$WORK/response")" "1|1"
+s7770_send --form-string 'texty[druha.alt]=Our shed' -F publikovat=1 > /dev/null; s7770_open
 expect "4.7.0 sample texts: a page without them is published as before" "$(grep -c 'class="texty-ukazky"' "$WORK/response" || true)|$(grep -c 'class="hlaska hlaska-ok"' "$WORK/response")" "0|1"
+
+expect "4.7.0 photos: few pictures – no word about the limit of the server" "$(grep -c 'Najednou lze uložit nejvýše' "$WORK/response" || true)" 0
+S7770_ID="$S7770_P" app_db_php '$images = array_map(fn (int $i): array => ["id" => "f" . $i, "typ" => "obrazek", "obsah" => ["src" => "", "alt" => ""]], range(0, (int) ini_get("max_file_uploads")));
+  $db->update("stranky", ["stavba" => Kaleta\Builder\Build::toJson(Kaleta\Builder\Build::sanitize(["deti" => [["id" => "sekce", "typ" => "sekce", "deti" => $images]]])[0])], ["ids" => (int) getenv("S7770_ID")]);' > /dev/null
+s7770_open
+expect "4.7.0 photos: more pictures than files the server takes at once – said where no script can stop the form" "$(grep '<noscript>' "$WORK/response" | grep -c 'Najednou lze uložit nejvýše [0-9]* nových fotek')" 1
 
 # a new page: only the sign of the narrow screen leads to the texts
 s7770_new() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages&action=new"; TOKEN=$(csrf)

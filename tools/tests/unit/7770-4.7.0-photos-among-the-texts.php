@@ -30,4 +30,8 @@ check('4.7.0 photos: the address of a picture is never taken for a typed text', 
 check('4.7.0 sample texts: the field that holds the text, else the first one of the element; none for an element without a field',
     [PageTexts::fieldOf($sections, 'otazky', '[your number]'), PageTexts::fieldOf($sections, 'otazky', 'not there'), PageTexts::fieldOf($sections, 'kol', 'x'), PageTexts::fieldOf($sections, '', 'x')],
     ['otazky.polozky.1.odpoved', 'otazky.polozky.0.otazka', null, null]);
+$named = Build::sanitize(['deti' => [['id' => 'sek', 'typ' => 'sekce', 'deti' => [$image('clen', ['src' => '/media/2026/12/eva.jpg', 'alt' => '[Name]']), $image('bezfotky', ['src' => '', 'alt' => '[Name]']),
+    $image('hotovy', ['src' => '/media/2026/12/jan.jpg', 'alt' => 'Jan']), $image('okrasa', ['src' => '/media/2026/12/line.png', 'alt' => '[Name]', 'dekorativni' => true])]]]])[0];
+check('4.7.0 sample texts: a placeholder left as the description of a photo is one, at its field; not without a photo or at a decorative one; what MCP reports stays the same',
+    [PageTexts::samplePhotos($named), PageTexts::fieldOf(PageTexts::sections($named), 'clen', '[Name]'), Kaleta\Builder\SampleContent::find($named)], [[['id' => 'clen', 'text' => '[Name]']], 'clen.alt', []]);
 })();

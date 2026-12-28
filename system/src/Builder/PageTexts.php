@@ -260,6 +260,27 @@ final class PageTexts
         return $first;
     }
 
+    /**
+     * The own pictures with a photo whose description is still a placeholder of the library ([Name]) – screen readers read it
+     * out. In the shape of SampleContent::find(), which does not look at pictures (4.7.0).
+     *
+     * @return list<array{id: string, text: string}>
+     */
+    public static function samplePhotos(array $build): array
+    {
+        $found = [];
+        $photo = null;
+        foreach (array_merge(...array_column(self::sections($build), 'fields')) as $f) {
+            if ($f['kind'] === 'photo') {
+                $photo = $f['value'] !== '' ? explode('.', $f['key'])[0] : null;
+            } elseif ($photo !== null && $f['key'] === $photo . '.alt' && preg_match(SampleContent::PLACEHOLDER, $f['value'], $m)) {
+                $found[] = ['id' => $photo, 'text' => $m[0]];
+            }
+        }
+
+        return $found;
+    }
+
     /** The stored value under a key of sections(). */
     public static function stored(array $build, string $key): string
     {

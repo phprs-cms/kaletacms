@@ -9981,4 +9981,6 @@ return [
     'The changes are saved as a draft. The site shows them after publishing.' => 'Die Änderungen sind als Entwurf gespeichert. Die Website zeigt sie nach dem Veröffentlichen.',
     'Sections with sample texts and photos, which you replace in a simple form.' => 'Abschnitte mit Beispieltexten und Plätzen für Fotos, die Sie in einem einfachen Formular ersetzen.',
     'Create the page and fill in the texts' => 'Seite erstellen und Texte ausfüllen',
+    'There is no longer a place on the page for a photo you chose.' => 'Für ein gewähltes Foto gibt es auf der Seite keinen Platz mehr.',
+    'At most %d new photos can be saved at once. Add the others after saving.' => 'Auf einmal lassen sich höchstens %d neue Fotos speichern. Die weiteren bitte nach dem Speichern hinzufügen.',
 ];
