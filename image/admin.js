@@ -533,6 +533,27 @@
 			if (!form.contains(field)) { field.addEventListener('input', mark); field.addEventListener('change', mark); }
 		});
 	});
+	// 4.7.0: a new page on a narrow screen, where the builder has no room (the width of .jen-telefon): a text page is
+	// preselected and a ready-made layout goes on to "Texts of this page"
+	var newPage = document.querySelector('[data-nova-stranka]');
+	if (newPage) {
+		var narrow = window.matchMedia('(max-width: 719.98px)');
+		var narrowField = document.createElement('input');
+		narrowField.type = 'hidden';
+		narrowField.name = 'uzka_obrazovka';
+		newPage.append(narrowField);
+		var layout = document.getElementById('start-layout');
+		var words = Array.prototype.map.call(newPage.form.querySelectorAll('[data-na-telefonu]'), function (el) { return [el, el.textContent, el.getAttribute('data-na-telefonu')]; });
+		var fitScreen = function () {
+			narrowField.value = narrow.matches ? '1' : '';
+			words.forEach(function (w) { w[0].textContent = narrow.matches && (w[0].localName !== 'button' || layout.checked) ? w[2] : w[1]; });
+		};
+		if (narrow.matches && newPage.getAttribute('data-nova-stranka') === 'nova') { document.getElementById('start-text').checked = true; }
+		newPage.form.addEventListener('change', fitScreen);
+		newPage.form.addEventListener('submit', fitScreen); // a restored draft may hold the value of another device
+		narrow.addEventListener('change', fitScreen);
+		fitScreen();
+	}
 	if (guardedForms.length) {
 		// registered after the confirmation dialog's listener: a submit it (or another check) stopped keeps the changes marked
 		document.addEventListener('submit', function (e) {

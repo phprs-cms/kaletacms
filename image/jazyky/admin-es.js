@@ -2903,4 +2903,5 @@ window.KALETA_PREKLAD = {
 	"Go to another page (Ctrl+K)": "Ir a otra página (Ctrl+K)",
 	"Go to another page or section": "Ir a otra página o sección",
 	"Ask Claude: %s": "Preguntar a Claude: %s",
+	"Too many new photos at once. Save some of them first, then add the others.": "Demasiadas fotos nuevas a la vez. Guarda primero algunas y añade después las demás.",
 };

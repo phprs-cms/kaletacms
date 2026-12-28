@@ -22,8 +22,8 @@ s6420_state() { sq "SELECT CONCAT(stavba_koncept IS NULL, '|', SHA2(COALESCE(sta
 
 s6420_open; S6420_BEFORE=$(s6420_state); S6420_ROWS=$(sq "SELECT COALESCE(MAX(idp), 0) FROM ka_protokol")
 expect "4.0.7 texts: with nothing to publish the link leads to the page on the site" "$(grep -c 'href="/s6420" target' "$WORK/response")" 1
-expect "4.0.7 texts: every text of the page with its label, a formatted one for the editor, no link address among the fields" \
-  "$(grep -c '<label for="text-' "$WORK/response")|$(grep -o 'data-editor="[a-z]*"' "$WORK/response" | sort | uniq -c | tr -s ' \n' ' ')|$(grep -c 'name="texty\[[a-z0-9]*\.odkaz' "$WORK/response" || true)|$(grep -c 'for="text-nadp-text"' "$WORK/response")" "124| 1 data-editor=\"radek\" 1 data-editor=\"texty\" |0|1"
+expect "4.0.7 texts: every text of the page with its label (4.7.0: a picture and its description too), a formatted one for the editor, no link address among the fields" \
+  "$(grep -c '<label for="text-' "$WORK/response")|$(grep -o 'data-editor="[a-z]*"' "$WORK/response" | sort | uniq -c | tr -s ' \n' ' ')|$(grep -c 'name="texty\[[a-z0-9]*\.odkaz' "$WORK/response" || true)|$(grep -c 'for="text-nadp-text"' "$WORK/response")" "126| 1 data-editor=\"radek\" 1 data-editor=\"texty\" |0|1"
 S6420_STATUS=$(s6420_send)
 expect "4.0.7 texts: the form sent back unchanged writes nothing – no draft, the same build, no row in the change log" "$S6420_STATUS|$(s6420_state)|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE modul = 'pages' AND idp > $S6420_ROWS")" "302|$S6420_BEFORE|0"
 

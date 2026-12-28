@@ -33,15 +33,15 @@ $sections = PageTexts::sections($build);
 $fields = array_column(array_merge(...array_column($sections, 'fields')), null, 'key');
 
 check('page texts: sections by their heading or their name, without empty ones', array_column($sections, 'name'), ['Our work.', 'Questions']);
-check('page texts: the texts in page order – no token, no empty caption, nothing of a collection list or a form', array_keys($fields),
-    ['nadpisa.text', 'texta.html', 'textb.html', 'textc.html', 'tlac.text', 'faqa.polozky.0.otazka', 'faqa.polozky.0.odpoved', 'faqa.polozky.1.otazka', 'faqa.polozky.1.odpoved', 'pocet.pred', 'pocet.za', 'pocet.popisek', 'sez.polozky']);
+check('page texts: the texts in page order – no token, no empty caption, a picture with its description (4.7.0), nothing of a collection list or a form', array_keys($fields),
+    ['nadpisa.text', 'texta.html', 'textb.html', 'textc.html', 'tlac.text', 'obra.src', 'obra.alt', 'faqa.polozky.0.otazka', 'faqa.polozky.0.odpoved', 'faqa.polozky.1.otazka', 'faqa.polozky.1.odpoved', 'pocet.pred', 'pocet.za', 'pocet.popisek', 'sez.polozky']);
 check('page texts: formatting goes to the editor, a table is left to the builder', array_column($fields, 'kind', 'key'),
-    ['nadpisa.text' => 'rich', 'texta.html' => 'plain', 'textb.html' => 'rich', 'textc.html' => 'locked'] + array_fill_keys(array_keys($fields), 'plain'));
+    ['nadpisa.text' => 'rich', 'texta.html' => 'plain', 'textb.html' => 'rich', 'textc.html' => 'locked', 'tlac.text' => 'plain', 'obra.src' => 'photo'] + array_fill_keys(array_keys($fields), 'plain'));
 check('page texts: paragraphs and line breaks as typed text', $fields['texta.html']['value'], "First & best in{$nbsp}Prague.\n\nLine one\nline two");
 
 // every text of the form, written back as it was shown, gives the same build
 foreach ($fields as $key => $f) {
-    if ($f['kind'] !== 'locked') {
+    if (!in_array($f['kind'], ['locked', 'photo'], true)) {
         $stored = PageTexts::stored($build, $key);
         check('page texts: there and back – ' . $key, PageTexts::toStored($f['type'], $f['kind'], $f['value'], $stored), $stored);
     }
@@ -87,7 +87,7 @@ $keys = fn (array $b): array => array_column(array_merge(...array_column(PageTex
 [$emptied] = Build::sanitize(Edits::apply($filled, PageTexts::operations($filled, array_fill_keys($keys($filled), ''))), true, $filled);
 check('page texts: an emptied text stays in the form, only the caption of a picture leaves it', array_values(array_diff($keys($filled), $keys($emptied))), ['obr.popisek']);
 check('page texts: the form knows which text leaves it', array_column(array_filter(PageTexts::sections($filled)[0]['fields'], fn (array $f): bool => $f['optional']), 'key'), ['obr.popisek']);
-check('page texts: only a heading, a text and a button need no label besides their name', array_column(array_filter([...PageTexts::sections($filled)[0]['fields'], ...$fields], fn (array $f): bool => $f['label'] === ''), 'element', 'element'), ['Heading' => 'Heading', 'Text' => 'Text', 'Button' => 'Button']);
+check('page texts: only a heading, a text, a button and a picture itself need no label besides their name', array_column(array_filter([...PageTexts::sections($filled)[0]['fields'], ...$fields], fn (array $f): bool => $f['label'] === ''), 'element', 'element'), ['Image' => 'Image', 'Heading' => 'Heading', 'Text' => 'Text', 'Button' => 'Button']);
 check('page texts: a long label of the builder is a short one with a hint, without the builder’s tokens', array_map(PageTexts::label(...), ['Label', 'Period (e.g. / month)', 'Features – one per line; a line starting with "-" is not included', 'Number – or a token ({{fact.x}}, {{count:y}})', 'Za číslem (např. „ %“)', '']),
     [['Label', ''], ['Period', 'E.g. / month'], ['Features', 'One per line; a line starting with "-" is not included'], ['Number', ''], ['Za číslem', 'Např. „ %“'], ['', '']]);
 check('[source-pin] page texts: pasting lets in exactly the formatting the form opens again', str_contains((string) file_get_contents(KALETA_ROOT . '/image/editor.js'), 'texty: /<(?!\/?(?:' . implode('|', (new ReflectionClassConstant(PageTexts::class, 'RICH_TAGS'))->getValue()) . ')\b)/i'), true);

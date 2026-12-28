@@ -1088,6 +1088,58 @@
 		show();
 	});
 
+	/* ---------- a photo in "Texts of this page" (4.7.0) ---------- */
+
+	// the chosen photo is scaled down and shown at once, before the form is sent; without JavaScript it is a plain file field
+	document.querySelectorAll('form.texty-stranky .texty-foto').forEach(function (box) {
+		var file = box.querySelector('input[type=file]'), picked = box.querySelector('input[type=hidden]'), preview = box.querySelector('img'), status = box.querySelector('[data-foto-stav]');
+		var before = [preview.getAttribute('src'), picked.value, status.textContent];
+		var show = function (src, url, text) { preview.hidden = !src; if (src) { preview.src = src; } picked.value = url; status.textContent = text; };
+		var changed = status.getAttribute('data-nova');
+		preview.addEventListener('error', function () { preview.hidden = true; });
+		file.addEventListener('change', function () {
+			if (!file.files.length) { show.apply(null, before); return; }
+			var buttons = file.form.querySelectorAll('button[type=submit]');
+			buttons.forEach(function (b) { b.disabled = true; });
+			prepareFiles(file.files).then(function (files) {
+				buttons.forEach(function (b) { b.disabled = false; });
+				if (!files.length) { file.value = ''; show.apply(null, before); return; }
+				var transfer = new DataTransfer();
+				transfer.items.add(files[0]);
+				file.files = transfer.files;
+				show(URL.createObjectURL(files[0]), '', changed);
+			});
+		});
+		var media = document.createElement('button');
+		media.type = 'button';
+		media.className = 'navigace';
+		media.textContent = T('Choose from Media');
+		media.setAttribute('aria-describedby', box.querySelector('label').id);
+		picked.after(media);
+		media.addEventListener('click', function () {
+			pickImage(function (o) {
+				file.value = '';
+				show(o.nahled || o.url, o.url, changed);
+				// the description from Media, when the picture has none yet – as in the builder
+				var alt = document.getElementById(file.id.replace(/-src$/, '-alt'));
+				if (alt && !alt.value && o.nazev) { alt.value = o.nazev; }
+				picked.dispatchEvent(new Event('change', { bubbles: true }));
+			});
+		});
+	});
+	var photoForm = document.querySelector('form.texty-stranky');
+	if (photoForm) {
+		photoForm.addEventListener('submit', function (e) { // what PHP would drop without a word
+			var files = Array.prototype.filter.call(photoForm.querySelectorAll('input[type=file]'), function (f) { return f.files.length; }).map(function (f) { return f.files[0]; });
+			var most = parseInt(photoForm.getAttribute('data-foto-nejvic'), 10);
+			var total = files.reduce(function (sum, s) { return sum + s.size; }, 0);
+			if (files.length > most || (MAX_POST && total > MAX_POST - 200000)) {
+				e.preventDefault();
+				announce(T('Too many new photos at once. Save some of them first, then add the others.'));
+			}
+		});
+	}
+
 	/* ---------- a file field of a collection (2.11): any file from Media, shown by its name ---------- */
 
 	document.querySelectorAll('[data-soubor]').forEach(function (field) {

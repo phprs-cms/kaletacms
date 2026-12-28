@@ -564,7 +564,8 @@ final class Pages extends Module
                 $this->db->update('stranky', ['stavba_koncept' => Build::toJson($build)], ['ids' => $id]);
                 \Kaleta\Core\Menu::setPage($this->db, $id, $language, (bool) $data['v_menu']);
 
-                return \Kaleta\Core\Response::redirect($this->url('builder', ['id' => $id]));
+                // 4.7.0: the builder has no room on a narrow screen (image/admin.js says so) – the texts and photos of the layout as a form
+                return \Kaleta\Core\Response::redirect($this->url($r->post('uzka_obrazovka') === '1' ? 'texts' : 'builder', ['id' => $id]));
             }
             if ($template !== null && $data['text'] === '') {
                 // in the page's language, from what the site has switched on (1.9); with the text it may be shown as chosen

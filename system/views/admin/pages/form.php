@@ -56,7 +56,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 	<input class="textpole siroke titulek-pole" type="text" id="titulek" name="titulek" value="<?= e($page['titulek']) ?>" maxlength="200" required placeholder="<?= e(t('e.g. Garden design')) ?>"<?= $page['ids'] ? '' : ' autofocus' ?><?= $contentDir ?>><?= $error('titulek') ?>
 </div>
 <?php if ($choosing): ?>
-<fieldset class="radek pres-celou nova-stranka-start">
+<fieldset class="radek pres-celou nova-stranka-start" data-nova-stranka<?= $errors === [] ? '="nova"' : '' /* 4.7.0: on a narrow screen image/admin.js preselects the text page and leads a layout to its texts */ ?>>
 	<legend><?= e(t('How do you want to start?')) ?></legend>
 	<div class="karty-volby karty-volby-text">
 		<label class="karta-volba">
@@ -67,7 +67,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 		<label class="karta-volba">
 			<input type="radio" name="start" value="layout" id="start-layout"<?= $start === 'layout' ? ' checked' : '' ?>>
 			<strong><?= e(t('Ready-made layout')) ?></strong>
-			<span><?= e(t('Sections with sample texts to replace, opened in the builder.')) ?></span>
+			<span data-na-telefonu="<?= e(t('Sections with sample texts and photos, which you replace in a simple form.')) ?>"><?= e(t('Sections with sample texts to replace, opened in the builder.')) ?></span>
 		</label>
 		<label class="karta-volba">
 			<input type="radio" name="start" value="text" id="start-text"<?= $start === 'text' ? ' checked' : '' ?>>
@@ -210,7 +210,7 @@ foreach ($layouts as $key => [$name]):
 <?php if ($copyBuild): ?>
 <p class="tlacitka"><button class="tl" type="submit"><?= e(t('Create the translation and open the builder')) ?></button></p>
 <?php elseif ($choosing): ?>
-<p class="tlacitka"><span class="nova-jen-stavitel"><button class="tl" type="submit"><?= e(t('Create the page and open the builder')) ?></button></span><span class="nova-jen-text"><button class="tl" type="submit"><?= e(t('Save')) ?></button></span></p>
+<p class="tlacitka"><span class="nova-jen-stavitel"><button class="tl" type="submit" data-na-telefonu="<?= e(t('Create the page and fill in the texts')) ?>"><?= e(t('Create the page and open the builder')) ?></button></span><span class="nova-jen-text"><button class="tl" type="submit"><?= e(t('Save')) ?></button></span></p>
 <?php elseif (!$page['ids']): ?>
 <p class="tlacitka"><button class="tl" type="submit"><?= e(t('Save')) ?></button><?php if (($page['stavba'] ?? null) === null): ?> <button class="navigace" type="submit" name="po_ulozeni" value="stavitel"><?= e(t('Save and open in the builder')) ?></button><?php endif ?></p>
 <?php else: // 4.2.0: Save in reach all the way down; it stays in the form, as Ctrl+S ?>
