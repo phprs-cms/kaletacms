@@ -147,8 +147,8 @@ export default async (t) => {
     await visit('/admin.php?module=news&action=new');
     await page.locator('.menu-prepinac').click();
     await shoot(page, 'menu-over-save-390');
-    same('the sheet covers the fixed Save of a news item', await page.evaluate(() => { const bar = document.querySelector('.formular-clanek .ulozit-lista'), r = bar.getBoundingClientRect(), page_ = document.querySelector('.obsah'); page_.inert = false;
-      const at = [20, 150, 290, 380].map((x) => bar.contains(document.elementFromPoint(x, r.y + r.height / 2))); page_.inert = true; return [getComputedStyle(bar).position, r.bottom, ...at]; }), ['fixed', 844, false, false, false, false]);
+    same('the sheet covers the bar with Save of a news item', await page.evaluate(() => { const bar = document.querySelector('.formular-clanek .ulozit-pruh'), r = bar.getBoundingClientRect(), page_ = document.querySelector('.obsah'); page_.inert = false;
+      const at = [20, 150, 290, 380].map((x) => bar.contains(document.elementFromPoint(x, r.y + r.height / 2))); page_.inert = true; return [getComputedStyle(bar).position, r.bottom, ...at]; }), ['sticky', 844, false, false, false, false]);
     await page.keyboard.press('Escape');
   });
 

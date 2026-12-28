@@ -1634,4 +1634,7 @@ return [
     'More requests waiting for you' => 'Weitere Aufträge, die auf dich warten',
     'Menu – something is waiting for you' => 'Menü – etwas wartet auf dich',
     'Nothing was saved. If the request has attachments, choose them again.' => 'Es wurde nichts gespeichert. Wähle Anhänge des Auftrags bitte erneut aus.',
+    'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' => 'Der News-Beitrag ist im Papierkorb. Du kannst ihn %d Tage lang wiederherstellen; er kommt als Entwurf zurück.',
+    'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Er verschwindet von der Website; du kannst ihn 30 Tage lang als Entwurf wiederherstellen.',
+    'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => 'Die ausgewählten News-Beiträge in den Papierkorb verschieben? Sie verschwinden von der Website; du kannst sie 30 Tage lang als Entwürfe wiederherstellen.',
 ];

@@ -721,7 +721,6 @@ return [
     'Dashboard' => 'Dashboard',
     'Toggle light and dark mode' => 'Zwischen hellem und dunklem Modus wechseln',
     'Hide from search engines (noindex)' => 'Vor Suchmaschinen verbergen (noindex)',
-    'Delete selected' => 'Ausgewählte löschen',
     'Current password' => 'Aktuelles Passwort',
     'Status' => 'Status',
     'Light / dark mode' => 'Heller / dunkler Modus',
@@ -9965,4 +9964,10 @@ return [
     'Read why, then send it again or close it' => 'Grund lesen, dann erneut senden oder schließen',
     'Send it again or close it' => 'Erneut senden oder schließen',
     'Read the message and reply' => 'Nachricht lesen und antworten',
+    'Saved. The news item is on the site.' => 'Gespeichert. Der News-Beitrag ist auf der Website.',
+    'The news item stays where it is: it is already in the trash, or only an editor or administrator can move it there.' => 'Der News-Beitrag bleibt, wo er ist: Er liegt bereits im Papierkorb oder nur Redaktion und Administration dürfen ihn dorthin verschieben.',
+    'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' => 'Der News-Beitrag ist im Papierkorb. Sie können ihn %d Tage lang wiederherstellen; er kommt als Entwurf zurück.',
+    'The news item is back as a draft. Visitors see it once it is published.' => 'Der News-Beitrag ist als Entwurf zurück. Besucher sehen ihn, sobald er veröffentlicht ist.',
+    'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Er verschwindet von der Website; Sie können ihn 30 Tage lang als Entwurf wiederherstellen.',
+    'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => 'Die ausgewählten News-Beiträge in den Papierkorb verschieben? Sie verschwinden von der Website; Sie können sie 30 Tage lang als Entwürfe wiederherstellen.',
 ];

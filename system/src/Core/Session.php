@@ -75,11 +75,12 @@ final class Session
         $this->started = false;
     }
 
-    /** One-time message shown after a redirect. Type: "ok" | "chyba" | "info". $request (4.3.3): the request to Claude it is about – the message then has the button that opens Claude with it. */
-    public function flash(string $type, string $message, int $request = 0): void
+    /** One-time message shown after a redirect. Type: "ok" | "chyba" | "info". $request (4.3.3): the request to Claude it is about – the message then has the button that opens Claude with it.
+     * @param array{link?:array{url:string, text:string}, undo?:array{url:string, name:string, value:string}} $offer what follows the text (4.7.0): a link to look, or a button that takes the change back */
+    public function flash(string $type, string $message, int $request = 0, array $offer = []): void
     {
         $this->start();
-        $_SESSION['_flash'][] = ['typ' => $type, 'text' => $message] + ($request > 0 ? ['request' => $request] : []);
+        $_SESSION['_flash'][] = ['typ' => $type, 'text' => $message] + ($request > 0 ? ['request' => $request] : []) + $offer;
     }
 
     /** The types of the one-time messages waiting, oldest first (3.23.1: the admin tells a refused action from a change). @return list<string> */
@@ -90,7 +91,7 @@ final class Session
         return array_values(array_map(fn (array $f): string => (string) ($f['typ'] ?? ''), $_SESSION['_flash'] ?? []));
     }
 
-    /** @return list<array{typ:string, text:string, request?:int}> */
+    /** @return list<array{typ:string, text:string, request?:int, link?:array{url:string, text:string}, undo?:array{url:string, name:string, value:string}}> */
     public function takeFlashes(): array
     {
         $this->start();

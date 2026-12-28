@@ -1,6 +1,6 @@
 echo "== koš novinek"
 IDC=$("${MYSQL[@]}" "$DB_NAME" -N -e "SELECT idc FROM ka_novinky WHERE seo_link = 'vitejte-v-kalete'")
-check "výpis novinek" 200 "/admin.php?module=news" "Smazat označené"
+check "výpis novinek" 200 "/admin.php?module=news" "Přesunout do koše"
 TOKEN=$(csrf)
 curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=news&action=delete" -d "_csrf=$TOKEN" -d "smaz[]=$IDC"
 check "novinka v koši není na webu" 404 /novinky/vitejte-v-kalete

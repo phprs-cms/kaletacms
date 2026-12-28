@@ -12,7 +12,7 @@ s7085_is() { case "$2" in "$3"*) echo "  ok     4.1.7: $1";; *) echo "  CHYBA  4
 S7085_ON=$(s7085_text 'Saved. It will appear on the site on %s.'); S7085_ON=${S7085_ON%%%s*}
 s7085_is "a news item saved as a draft" "$(s7085_news draft -d stav=koncept)" "$(s7085_text 'Saved as a draft – visitors do not see it yet.')"
 s7085_is "a news item scheduled for later" "$(s7085_news later -d stav=vydany -d "datum=$S7085_LATER")" "$S7085_ON"
-s7085_is "a published news item" "$(s7085_news now -d stav=vydany)" "$(s7085_text 'News item saved.')"
+s7085_is "a published news item" "$(s7085_news now -d stav=vydany)" "$(s7085_text 'Saved. The news item is on the site.')"
 s7085_is "a hidden page" "$(s7085_save pages hidden -d ids=0 -d seo_link=s7085-hidden)" "$(s7085_text 'Page saved as hidden – visitors do not see it yet.')"
 s7085_is "a page that appears later" "$(s7085_save pages later -d ids=0 -d seo_link=s7085-later -d "zverejnit_od=$S7085_LATER")" "$S7085_ON"
 s7085_is "a visible page" "$(s7085_save pages shown -d ids=0 -d seo_link=s7085-shown -d zobrazit=1)" "$(s7085_text 'Page saved.')"

@@ -1,4 +1,4 @@
-echo "== 4.0.9 Ctrl+S (⌘S) in News and collection items: the Save and continue button carries the shortcut, a read-only item does not"
+echo "== 4.0.9 Ctrl+S (⌘S) in News and collection items: the button that saves and stays (Save, Save and continue) carries the shortcut, a read-only item does not"
 # image/admin.js presses the one button[data-save-shortcut] of the form the focus is in (tools/tests/browser/0560-… walks it in
 # Chrome); here: which buttons carry it. Only the Save and continue button of the main form, never a delete form, and a
 # disabled one where an author sees a published item they cannot save.
@@ -12,7 +12,7 @@ s6630_buttons() { php -r '
   echo implode(" ", $out);' -- "$WORK/response"; }
 
 curl -s -b "$JAR" -o "$WORK/response" "$B/admin.php?module=news&action=new"
-expect "4.0.9 Ctrl+S: a new news item – the Save and continue button of the main form carries the shortcut" "$(s6630_buttons)" "button:po_ulozeni=zustat:enabled:Control+S Meta+S:formular/save"
+expect "4.0.9 Ctrl+S: a new news item – Save (4.7.0: it stays in the form) of the main form carries the shortcut" "$(s6630_buttons)" "button:po_ulozeni=zustat:enabled:Control+S Meta+S:formular/save"
 
 S6630_IDU=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'autor'")
 sq "INSERT INTO ka_novinky (seo_link, titulek, uvod, text, tema, datum, visible, autor) SELECT 's6630-own', 'S6630 own', '', '<p>x</p>', tema, '$(site_time '-1 day')', 1, $S6630_IDU FROM ka_novinky ORDER BY idc LIMIT 1"

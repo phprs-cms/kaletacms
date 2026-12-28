@@ -105,8 +105,6 @@ $trash = $filter['status'] === 'kos';
 </p>
 </form>
 <?php else: $ask = (require dirname(__DIR__) . '/ask_link.php')($app, $modules); // 4.6.0 ?>
-<form method="post" id="hromadne" action="<?= e($module->url('delete')) ?>">
-<?= $csrf ?>
 <div class="tab-obal">
 <table class="vypis vypis-strucny">
 <thead>
@@ -116,7 +114,7 @@ $trash = $filter['status'] === 'kos';
 <?php foreach ($news as $c):
     $live = $c['visible'] && strtotime($c['datum']) <= time(); ?>
 <tr<?= $c['visible'] ? '' : ' class="nevydany"' ?>>
-	<td><input type="checkbox" name="smaz[]" value="<?= (int) $c['idc'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $c['titulek'])) ?>"></td>
+	<td><input type="checkbox" name="oznacene[]" value="<?= (int) $c['idc'] ?>" form="hromadne" aria-label="<?= e(t('Select %s', $c['titulek'])) ?>"></td>
 	<td class="vypis-nazev"><a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>"><bdi><?= mark_words((string) $c['titulek'], $filter['search']) ?></bdi></a><?= $c['valid_until'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Hides itself the day after.')) . '">' . e(t('true until %s', format_date($c['valid_until']))) . '</span>' : '' ?><?= $c['review_by'] ? ' <span class="stitek stitek-koncept" title="' . e(t('Asks for a review on this day.')) . '">' . e(t('review by %s', format_date($c['review_by']))) . '</span>' : '' ?></td>
 	<td class="vypis-tema"><?= bdi($c['tema_jm']) ?></td>
 	<td class="vypis-navic"><?= bdi($c['autor_jm'] ?: $c['autor_login']) ?></td>
@@ -137,32 +135,25 @@ $trash = $filter['status'] === 'kos';
 <?php if ((int) $c['social_open'] > 0): // social post drafts not posted yet (2.13) ?>
 			<a href="<?= e($module->url('edit', ['id' => $c['idc']])) ?>#social-posts" title="<?= e(t('Social post drafts waiting to be posted')) ?>"><?= e(t('Social posts')) ?> (<?= (int) $c['social_open'] ?>)</a>
 <?php endif ?>
-			<button type="submit" formaction="<?= e($module->url('duplicate')) ?>" name="idc" value="<?= (int) $c['idc'] ?>" formnovalidate><?= e(t('Duplicate')) ?></button>
+			<form method="post" action="<?= e($module->url('duplicate')) ?>"><?= $csrf ?><input type="hidden" name="idc" value="<?= (int) $c['idc'] ?>"><button type="submit"><?= e(t('Duplicate')) ?></button></form>
+<?php if (!$c['visible'] || $app->auth()->canPublish()): // 4.7.0: as in Pages; an author only an item that is not published ?>
+			<form method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $c['idc'] ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+<?php endif ?>
 		</div></td>
 </tr>
 <?php endforeach ?>
 </tbody>
 </table>
 </div>
-<p class="media-hromadne hromadne">
-	<label><?= e(t('With selected:')) ?>
-	<select name="provest">
-<?php if ($app->auth()->canPublish()): ?>
-		<option value="vydat"><?= e(t('Publish')) ?></option>
-<?php endif ?>
-		<option value="koncept"><?= e(t('Back to draft')) ?></option>
-		<option value="kategorie"><?= e(t('Category…')) ?></option>
-		<option value="kos"><?= e(t('Move to trash')) ?></option>
-	</select></label>
-	<select name="kategorie" aria-label="<?= e(t('Category')) ?>">
-<?php foreach ($category as $t): ?>
-		<option value="<?= (int) $t['idt'] ?>"><?= e($t['nazev']) ?><?= $t['jazyk'] !== '' ? ' (' . e(strtoupper($t['jazyk'])) . ')' : '' ?></option>
-<?php endforeach ?>
-	</select>
-	<button class="navigace" type="submit" formaction="<?= e($module->url('bulk')) ?>" data-potvrdit="<?= e(t('Apply the action to the selected items?')) ?>" data-needs-selection><?= e(t('Apply')) ?></button>
-	<button class="navigace nebezpecne" type="submit"><?= e(t('Delete selected')) ?></button>
-</p>
-</form>
+<?php
+$categories = [];
+foreach ($category as $k) {
+    $categories[(int) $k['idt']] = $k['nazev'] . ($k['jazyk'] !== '' ? ' (' . strtoupper($k['jazyk']) . ')' : '');
+}
+?>
+<?= $app->view->render('admin/bulk_actions', ['csrf' => $csrf, 'action' => $module->url('bulk'), 'siteLanguages' => [], 'categories' => $categories,
+    'actions' => ($app->auth()->canPublish() ? ['vydat' => t('Publish')] : []) + ['koncept' => t('Back to draft'), 'kos' => t('Move to trash')],
+    'confirm' => ['kos' => t('Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.')]]) ?>
 
 <?= $app->view->render('admin/paging', ['module' => $module, 'query' => ['category' => $filter['category'] ?: null] + $filter, 'page' => $pageNumber, 'pages' => $pageCount]) ?>
 <?php endif ?>

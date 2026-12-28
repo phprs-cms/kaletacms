@@ -1,6 +1,6 @@
 // Kaleta browser steps 0560 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
 // the contract; tools/tests/README.md). 4.0.9 – Ctrl+S (⌘S on a Mac) in a News item and in a collection item presses
-// "Save and continue": the item is saved and the form stays open. Nothing happens while the focus is outside the form, while a
+// the button that saves and stays ("Save" of a news item since 4.7.0, "Save and continue" of a collection item): the item is saved and the form stays open. Nothing happens while the focus is outside the form, while a
 // dialog is open, when the button is disabled (a published news item its author cannot save), or while the form is already
 // on its way (a second press on a slow server). The site is in English.
 export default async (t) => {

@@ -21,6 +21,6 @@ expect "4.2.0: Duplicate from the menu posts the same form as before" "$(sq "SEL
 admin_page 'module=news' > /dev/null
 L7230_NEWS=$(grep -c 'popovertarget="vice-novinka-' "$WORK/response")
 expect "4.2.0: News – the checkbox leads the row and belongs to the bulk form, no separate Edit link, Duplicate in the menu" \
-  "$(grep -c '<td><input type="checkbox" name="smaz\[\]" value="[0-9]*" form="hromadne"' "$WORK/response")|$(grep -c '<td class="akce"><a href="[^"]*action=edit' "$WORK/response")|$(grep -c 'formaction="[^"]*action=duplicate" name="idc"' "$WORK/response")|$(grep -c 'data-vybrat-vse="hromadne"' "$WORK/response")" "$L7230_NEWS|0|$L7230_NEWS|1"
+  "$(grep -c '<td><input type="checkbox" name="oznacene\[\]" value="[0-9]*" form="hromadne"' "$WORK/response")|$(grep -c '<td class="akce"><a href="[^"]*action=edit' "$WORK/response")|$(grep -c 'action="[^"]*module=news[^"]*action=duplicate"' "$WORK/response")|$(grep -c 'data-vybrat-vse="hromadne"' "$WORK/response")" "$L7230_NEWS|0|$L7230_NEWS|1"
 sq "DELETE FROM ka_stranky WHERE titulek LIKE 'L7230 text page%'" > /dev/null
 sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('home_page', '$L7230_BEFORE'); DELETE FROM ka_stranky WHERE seo_link = 'l7230-home'" > /dev/null

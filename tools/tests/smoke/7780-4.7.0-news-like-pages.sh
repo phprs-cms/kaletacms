@@ -1,0 +1,74 @@
+echo "== 4.7.0: a news item is saved, shown and moved to the trash like a page – Save stays, the message leads to the site, one item goes to the trash and back"
+S7780_CAT=$(sq "INSERT INTO ka_kategorie (nazev, seo_link, popis) VALUES ('S7780', 's7780', ''); SELECT LAST_INSERT_ID();")
+S7780_AUTHOR=$(sq "SELECT idu FROM ka_uzivatele WHERE user = 'autor'"); S7780_LOG=$(sq "SELECT COALESCE(MAX(idp), 0) FROM ka_protokol")
+s7780_t() { boot_php_args 'Kaleta\Core\Language::set("cs", "admin-"); echo t($argv[1], ...array_slice($argv, 2));' "$@"; }
+s7780_add() { sq "INSERT INTO ka_novinky (seo_link, titulek, uvod, text, tema, autor, datum, visible) VALUES ('s7780-$1', 'S7780 $1', '', '<p>x</p>', $S7780_CAT, $S7780_AUTHOR, '$(site_time '-1 day')', $2); SELECT LAST_INSERT_ID();"; }
+s7780_row() { sq "SELECT CONCAT(visible, '|', smazano IS NOT NULL) FROM ka_novinky WHERE idc = $1"; }
+# s7780_post <jar> <action> <fields…>: posts it and follows to the page it leads to; S7780_TO = where
+s7780_post() { local jar="$1" action="$2"; shift 2
+  curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?module=news"
+  S7780_TO=$(curl -s -b "$jar" -c "$jar" -o "$WORK/response" -w '%{redirect_url}' -X POST "$B/admin.php?module=news&action=$action" -d "_csrf=$(csrf)" "$@"); S7780_TO=${S7780_TO#"$B"/admin.php?}
+  [ -z "$S7780_TO" ] || curl -s -b "$jar" -c "$jar" -o "$WORK/response" "$B/admin.php?$S7780_TO"; }
+# the message: type, text, where its link leads, what its Undo sends
+s7780_says() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d);
+  foreach ($x->query("//p[contains(@class, \"hlaska-\") and @role=\"status\"]") as $p) { $link = $x->query("a[@target]", $p)->item(0); $undo = $x->query("button", $p)->item(0);
+    foreach ([$link, $undo] as $n) { if ($n) { $p->removeChild($n); } }
+    echo substr($p->getAttribute("class"), 14), ": ", trim($p->textContent), $link ? " [" . parse_url($link->getAttribute("href"), PHP_URL_PATH) . "]" : "";
+    if ($undo) { $f = $x->query("//form[@id=\"" . $undo->getAttribute("form") . "\"]")->item(0); echo " {", preg_replace("~^.*\?~", "", $f->getAttribute("action")), " ", $undo->getAttribute("name"), "=", $undo->getAttribute("value"), "}"; } }' -- "$WORK/response"; }
+s7780_buttons() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d); $out = [];
+  foreach ($x->query("//form[contains(@class, \"formular-clanek\")]//button[@type=\"submit\" and not(@form)]") as $b) { $out[] = trim($b->textContent) . ($b->getAttribute("value") !== "" ? "=" . $b->getAttribute("value") : "") . ($b->hasAttribute("disabled") ? " off" : ""); } echo implode(", ", $out);' -- "$WORK/response"; }
+S7780_LIVE=$(s7780_add live 1); S7780_DRAFT=$(s7780_add draft 0); S7780_OTHER=$(s7780_add other 0); sq "UPDATE ka_novinky SET autor = 1 WHERE idc = $S7780_OTHER" > /dev/null
+
+# ---------- the form ----------
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=news&action=edit&id=$S7780_LIVE"
+expect "4.7.0: the form sends only Save and Save and close, Save is the first (Enter in a field)" "$(s7780_buttons)" "$(s7780_t Save)=zustat, $(s7780_t 'Save and close')"
+expect "4.7.0: above it the live item on the site, under it the trash" "$(grep -c "/novinky/s7780-live\" target=\"_blank\" rel=\"noopener\">$(s7780_t 'View on site')<" "$WORK/response")|$(grep -c "action=delete\" data-potvrdit=.*name=\"smaz\[\]\" value=\"$S7780_LIVE\"" "$WORK/response")" "1|1"
+curl -s -b "$JAR2" -c "$JAR2" -o "$WORK/response" "$B/admin.php?module=news&action=edit&id=$S7780_LIVE"
+expect "4.7.0: an author cannot save their published item nor move it to the trash" "$(s7780_buttons)|$(grep -c 'action=delete"' "$WORK/response" || true)" "$(s7780_t Save)=zustat off, $(s7780_t 'Save and close') off|0"
+
+# ---------- saving ----------
+s7780_save() { local jar="$1" id="$2"; shift 2; s7780_post "$jar" save -d "idc=$id" -d "autor=$S7780_AUTHOR" -d "tema=$S7780_CAT" --data-urlencode "text=<p>S7780</p>" "$@"; }
+s7780_save "$JAR" "$S7780_LIVE" -d "titulek=S7780 live" -d seo_link=s7780-live -d stav=vydany -d "datum=$(site_time '-1 day' 'Y-m-d\TH:i')" -d po_ulozeni=zustat
+expect "4.7.0: Save of a live item stays in the form and leads to the site" "$S7780_TO|$(s7780_says)" "module=news&action=edit&id=$S7780_LIVE|ok: $(s7780_t 'Saved. The news item is on the site.') [/novinky/s7780-live]"
+expect "4.7.0: … the message is there once" "$(curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=news"; s7780_says)" ""
+s7780_save "$JAR" "$S7780_LIVE" -d "titulek=S7780 live" -d seo_link=s7780-live -d stav=vydany -d "datum=$(site_time '-1 day' 'Y-m-d\TH:i')" -d po_ulozeni=vypis
+expect "4.7.0: po_ulozeni=vypis and no po_ulozeni lead to the list as before" "$S7780_TO|$(s7780_says)" "module=news|ok: $(s7780_t 'Saved. The news item is on the site.') [/novinky/s7780-live]"
+s7780_save "$JAR" 0 -d "titulek=東京" -d stav=vydany; S7780_NEW=$(sq "SELECT MAX(idc) FROM ka_novinky WHERE tema = $S7780_CAT")
+expect "4.7.0: a new item without a Latin title – the link has the address it really got" "$(s7780_says | grep -o '\[.*\]')" "[/novinky/$(sq "SELECT seo_link FROM ka_novinky WHERE idc = $S7780_NEW")]"
+s7780_save "$JAR" "$S7780_NEW" -d "titulek=S7780 later" -d stav=vydany -d "datum=$(site_time '+3 days' 'Y-m-d\TH:i')"; S7780_SAYS=$(s7780_says)
+S7780_ON=$(s7780_t 'Saved. It will appear on the site on %s.' '|'); [ "${S7780_SAYS#"ok: ${S7780_ON%%|*}"}" = "$S7780_SAYS" ] || S7780_SAYS="on: $(echo "$S7780_SAYS" | grep -o '\[.*' || true)"
+expect "4.7.0: a scheduled item says when, without a link" "$S7780_SAYS" "on: "
+s7780_save "$JAR" "$S7780_NEW" -d "titulek=S7780 later" -d stav=vydany -d "datum=$(site_time '-3 days' 'Y-m-d\TH:i')" -d "valid_until=$(site_time '-1 day' Y-m-d)"
+expect "4.7.0: an item past its Visible until does not say it is on the site" "$(s7780_says)" "ok: $(s7780_t 'News item saved.')"
+s7780_save "$JAR2" "$S7780_DRAFT" -d "titulek=S7780 draft" -d seo_link=s7780-draft -d stav=vydany
+expect "4.7.0: an author's item waits for an editor as before" "$(s7780_says)|$(s7780_row "$S7780_DRAFT")" "ok: $(s7780_t 'News item saved. It will appear on the site once an editor publishes it.')|0|0"
+
+# ---------- the list and the trash ----------
+s7780_menu() { php -r 'preg_match("~id=\"vice-novinka-" . $argv[2] . "\".*?</div>~s", file_get_contents($argv[1]), $m); echo substr_count($m[0] ?? "", "action=duplicate"), "|", preg_match("~action=delete\" data-potvrdit=\"[^\"]+\">~", $m[0] ?? "");' -- "$WORK/response" "$1"; }
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=news&category=$S7780_CAT"
+expect "4.7.0: the menu of a row has Duplicate and Move to trash with a question; the selected rows have one way there, with its own" \
+  "$(s7780_menu "$S7780_LIVE")|$(grep -c '<option value="kos" data-potvrdit="' "$WORK/response")|$(grep -c 'action=bulk" data-potvrdit="[^"]*" data-needs-selection' "$WORK/response")|$(grep -c 'nebezpecne' "$WORK/response")" "1|1|1|1|$(sq "SELECT COUNT(*) FROM ka_novinky WHERE tema = $S7780_CAT AND smazano IS NULL")"
+curl -s -b "$JAR2" -c "$JAR2" -o "$WORK/response" "$B/admin.php?module=news&category=$S7780_CAT"
+expect "4.7.0: an author has it at their draft, not at what is published" "$(s7780_menu "$S7780_DRAFT") $(s7780_menu "$S7780_LIVE")" "1|1 1|0"
+S7780_NO="chyba: $(s7780_t 'The news item stays where it is: it is already in the trash, or only an editor or administrator can move it there.')"
+s7780_post "$JAR2" delete -d "smaz[]=$S7780_LIVE"
+expect "4.7.0: … and the server refuses their published item" "$(s7780_says)|$(s7780_row "$S7780_LIVE")" "$S7780_NO|1|0"
+s7780_post "$JAR2" delete -d "smaz[]=$S7780_OTHER"
+expect "4.7.0: … and an item of somebody else" "$(s7780_says)|$(s7780_row "$S7780_OTHER")" "$S7780_NO|0|0"
+s7780_post "$JAR" delete -d "smaz[]=$S7780_DRAFT"; S7780_DONE="ok: $(s7780_t 'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' 30)"
+s7780_post "$JAR" delete -d "smaz[]=$S7780_LIVE"
+expect "4.7.0: one item in the trash – the message offers to take back exactly this one" "$S7780_TO|$(s7780_says)|$(s7780_row "$S7780_LIVE")" "module=news|$S7780_DONE {module=news&action=restore smaz[]=$S7780_LIVE}|0|1"
+expect "4.7.0: … and it is not on the site" "$(curl -s -o /dev/null -w '%{http_code}' "$B/novinky/s7780-live")" "404"
+curl -s -b "$JAR" -o /dev/null -X POST "$B/admin.php?module=news&action=restore" -d "smaz[]=$S7780_LIVE" -d undo=1
+expect "4.7.0: Undo without the form token does nothing" "$(s7780_row "$S7780_LIVE")" "0|1"
+s7780_post "$JAR2" restore -d "smaz[]=$S7780_OTHER" -d undo=1
+expect "4.7.0: Undo of an item an author may not open restores nothing" "$S7780_TO|$(s7780_says | cut -d: -f1)" "module=news&status=kos|chyba"
+s7780_post "$JAR" restore -d "smaz[]=$S7780_LIVE" -d undo=1
+expect "4.7.0: Undo brings back this item only, as a draft, and returns to the list" "$S7780_TO|$(s7780_says)|$(s7780_row "$S7780_LIVE") $(s7780_row "$S7780_DRAFT")" "module=news|ok: $(s7780_t 'The news item is back as a draft. Visitors see it once it is published.')|0|0 0|1"
+s7780_post "$JAR" delete -d "smaz[]=$S7780_LIVE" -d "smaz[]=$S7780_OTHER"
+expect "4.7.0: more items at once keep their message" "$(s7780_says)" "ok: $(s7780_t 'News items moved to the trash: %d. They can be restored for 30 days (News → Trash).' 2)"
+s7780_post "$JAR" restore -d "smaz[]=$S7780_LIVE"; s7780_post "$JAR" bulk -d provest=kos -d "oznacene[]=$S7780_LIVE"
+expect "4.7.0: the bulk action moves the ticked rows (oznacene[], as in the other lists)" "$(s7780_says)|$(s7780_row "$S7780_LIVE")" "ok: $(s7780_t 'News items moved to the trash: %d. They can be restored for 30 days (News → Trash).' 1)|0|1"
+expect "4.7.0: the change log has every move and the way back" "$(sq "SELECT GROUP_CONCAT(akce ORDER BY idp SEPARATOR ', ') FROM ka_protokol WHERE idp > $S7780_LOG AND popis = 'S7780 live' AND akce <> 'save'")" \
+  "moved to trash, restored from trash, moved to trash, restored from trash, bulk moved to trash"
+sq "DELETE FROM ka_novinky WHERE tema = $S7780_CAT; DELETE FROM ka_kategorie WHERE idt = $S7780_CAT" > /dev/null

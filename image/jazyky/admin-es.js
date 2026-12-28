@@ -713,7 +713,6 @@ window.KALETA_PREKLAD = {
 	"Dashboard": "Panel",
 	"Toggle light and dark mode": "Alternar modo claro y oscuro",
 	"Hide from search engines (noindex)": "Ocultar a los buscadores (noindex)",
-	"Delete selected": "Eliminar seleccionados",
 	"Current password": "Contraseña actual",
 	"Status": "Estado",
 	"Light / dark mode": "Modo claro / oscuro",
