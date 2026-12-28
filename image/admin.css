@@ -2334,6 +2334,10 @@ table.vypis-stav tr:target { background: var(--akcent-svetly); }
 .uchazec-sablona-polozka { margin: 4px 0; }
 .uchazec-sablona-polozka > summary { min-height: 32px; padding: 6px 0; cursor: pointer; }
 
+/* 4.7.0: the change log – a link to the versions of the record, and the technical entry of Claude's tool folded in the row */
+.zaznam-verze { display: inline-block; margin-left: 12px; padding: 3px 0; font-size: 13px; }
+.zaznam-dvojce > summary { width: fit-content; padding: 3px 0; cursor: pointer; }
+@media (max-width: 640px) { .zaznam-verze, .zaznam-dvojce > summary { padding: 12px 0; } }
 /* 3.37: one record template for an enquiry, a deal and a customer (views/admin/enquiries|pipeline|contacts/detail.php) – the
    bar with the way back, one primary action, the secondary ones and "More" (sticky under the top bar on a wide screen); the
    main column (the message and the conversation, the history, the timeline) and a side column of panels (who handles it,

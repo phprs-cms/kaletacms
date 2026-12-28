@@ -16,7 +16,7 @@ $builtIn = array_filter($facts, fn (array $f): bool => $f['builtIn']);
 <p class="hlaska"><?= e(t('Write a fact once and use it everywhere: {{fact.key}} in a text, a button or a link (tel:{{fact.company_phone}}). The site fills in the value when a page is shown; change it here and every page says the new value.')) ?></p>
 <p><a class="tl" href="<?= e($module->url('edit')) ?>"><?= e(t('New fact')) ?></a> <a class="navigace" href="<?= e($module->url('claims')) ?>"><?= e(t('Sentences with numbers that are not facts yet')) ?></a></p>
 <?php if ($own === []): // 3.50.1 (UX-l3) ?>
-<?= $app->view->render('admin/empty', ['icon' => 'fakta', 'heading' => t('No facts yet.'), 'text' => t('No facts yet. Typical ones: the year the company was founded, the number of projects or clients, a price from, the warranty, the area you serve.'),
+<?= $app->view->render('admin/empty', ['icon' => 'fakta', 'heading' => t('No facts yet.'), 'text' => t('Typical ones: the year the company was founded, the number of projects or clients, a price from, the warranty, the area you serve.'),
     'action' => [$module->url('edit'), t('New fact')]]) ?>
 <?php else: ?>
 <div class="tab-obal"><table class="vypis">

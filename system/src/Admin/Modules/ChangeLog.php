@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Kaleta\Admin\Modules;
 
+use Kaleta\Admin\LogLinks;
+use Kaleta\Admin\LogNames;
+use Kaleta\Admin\LogTwins;
 use Kaleta\Admin\Module;
 use Kaleta\Admin\UndoSession;
 use Kaleta\Core\Response;
@@ -30,34 +33,48 @@ final class ChangeLog extends Module
         $whereParts = $this->request->get('area');
         $search = mb_substr(trim($this->request->get('search')), 0, 100);
         $by = in_array($this->request->get('by'), ['people', 'claude'], true) ? $this->request->get('by') : '';
-        $conditions = [];
-        $params = [];
-        if ($by !== '') {
-            $conditions[] = $by === 'claude' ? "via <> ''" : "via = ''"; // made through a Claude connection or by a person in the admin (2.2)
-        }
-        if ($who > 0) {
-            $conditions[] = 'kdo = ?';
-            $params[] = $who;
-        }
-        if ($whereParts !== '' && preg_match('/^[a-z_]{2,30}$/D', $whereParts)) {
-            $conditions[] = 'modul = ?';
-            $params[] = $whereParts;
-        }
-        if ($search !== '') {
-            // 3.52 (A9): also the reason Claude gave and the name of who did it
-            [$sql, $words] = \Kaleta\Core\Db::likeWords(['popis', 'duvod', 'jmeno'], $search);
-            $conditions[] = $sql;
-            array_push($params, ...$words);
-        }
-        $sql = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
-        $total = (int) $this->db->value('SELECT COUNT(*) FROM {protokol}' . $sql, $params);
+        $names = LogNames::areas(array_column($this->db->all('SELECT DISTINCT modul FROM {protokol} ORDER BY modul'), 'modul'));
+        // 4.7.0: one option per name – an area renamed in an older version has more codes ("mcp" and "claude")
+        $codes = array_values(array_filter($names, fn (array $codes): bool => in_array($whereParts, $codes, true)))[0] ?? [$whereParts];
+        // the filter for one row of the log; $t = its alias in the query
+        $filter = function (string $t) use ($who, $whereParts, $codes, $search, $by): array {
+            $conditions = [];
+            $params = [];
+            if ($by !== '') {
+                $conditions[] = $by === 'claude' ? "$t.via <> ''" : "$t.via = ''"; // made through a Claude connection or by a person in the admin (2.2)
+            }
+            if ($who > 0) {
+                $conditions[] = "$t.kdo = ?";
+                $params[] = $who;
+            }
+            if ($whereParts !== '' && preg_match('/^[a-z_]{2,30}$/D', $whereParts)) {
+                $conditions[] = "$t.modul IN (" . implode(',', array_fill(0, count($codes), '?')) . ')';
+                array_push($params, ...$codes);
+            }
+            if ($search !== '') {
+                // 3.52 (A9): also the reason Claude gave and the name of who did it
+                [$sql, $words] = \Kaleta\Core\Db::likeWords(["$t.popis", "$t.duvod", "$t.jmeno"], $search);
+                $conditions[] = $sql;
+                array_push($params, ...$words);
+            }
+
+            return [implode(' AND ', $conditions), $params];
+        };
+        // 4.7.0: the row of Claude's tool is folded into the row of what it changed – the count and the pages are of the shown rows
+        [$own, $params] = $filter('p');
+        [$twin, $twinParams] = $filter('c');
+        $all = (int) $this->db->value('SELECT COUNT(*) FROM {protokol} p' . ($own !== '' ? ' WHERE ' . $own : ''), $params);
+        $sql = ' WHERE ' . ($own !== '' ? $own . ' AND ' : '') . 'NOT ' . LogTwins::folded($twin);
+        array_push($params, ...$twinParams);
+        $total = (int) $this->db->value('SELECT COUNT(*) FROM {protokol} p' . $sql, $params);
         $pageCount = max(1, (int) ceil($total / self::PER_PAGE));
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
+        $records = $this->db->all('SELECT p.* FROM {protokol} p' . $sql . ' ORDER BY p.idp DESC LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
 
         return $this->view('list', 'Change log', [
-            'records' => $this->db->all('SELECT * FROM {protokol}' . $sql . ' ORDER BY idp DESC LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params),
+            'records' => $records, 'twins' => LogTwins::of($this->db, $records), 'links' => LogLinks::of($this->kernel, $records), 'folded' => $all - $total,
             'users' => $this->db->pairs("SELECT idu, IF(jmeno = '', user, jmeno) FROM {uzivatele} ORDER BY 2"),
-            'modules' => array_column($this->db->all('SELECT DISTINCT modul FROM {protokol} ORDER BY modul'), 'modul'),
+            'modules' => $names,
             'who' => $who, 'by' => $by, 'whereParts' => $whereParts, 'search' => $search, 'pageNumber' => $pageNumber, 'pageCount' => $pageCount, 'total' => $total,
         ]);
     }

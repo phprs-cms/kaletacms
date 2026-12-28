@@ -1915,7 +1915,6 @@ window.KALETA_PREKLAD = {
 	"collection changed": "Sammlung geändert",
 	"collection item saved": "Sammlungseintrag gespeichert",
 	"pop-up saved": "Pop-up gespeichert",
-	"build changed": "Builder-Entwurf geändert",
 	"shared classes changed": "gemeinsame Klassen geändert",
 	"file uploaded": "Datei hochgeladen",
 	"settings changed": "Einstellungen geändert",

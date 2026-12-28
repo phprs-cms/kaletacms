@@ -1915,7 +1915,6 @@ window.KALETA_PREKLAD = {
 	"collection changed": "úprava kolekce",
 	"collection item saved": "uložení položky kolekce",
 	"pop-up saved": "uložení pop-up okna",
-	"build changed": "úprava stavby",
 	"shared classes changed": "úprava sdílených tříd",
 	"file uploaded": "nahrání souboru",
 	"settings changed": "úprava nastavení",

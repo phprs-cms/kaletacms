@@ -426,7 +426,7 @@ final class Kernel
     /** The record a form of the admin changes: the first positive of its usual id fields (id, idp, ids…), 0 when none. */
     public static function recordId(\Kaleta\Core\Request $request): int
     {
-        foreach (['id', 'idp', 'ids', 'idc', 'idk', 'idr', 'idu', 'ido', 'idt'] as $field) {
+        foreach (['id', 'idp', 'ids', 'idc', 'idk', 'idr', 'idu', 'ido', 'idt', 'idpp', 'idm'] as $field) {
             if ($request->postInt($field) > 0) {
                 return $request->postInt($field);
             }

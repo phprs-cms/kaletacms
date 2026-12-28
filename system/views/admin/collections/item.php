@@ -136,7 +136,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if (($versions ?? []) !== []): ?>
 <details class="pokrocile">
 <summary><?= e(t('Item history (%s)', count($versions))) ?></summary>
-<ul class="revize">
+<ul class="revize" id="versions">
 <?php foreach ($versions as $v): ?>
 	<li><?= e(format_date($v['datum'], true)) ?><?= $v['kdo'] ? ' · ' . e($v['kdo']) : '' ?>
 		<form class="vradku" method="post" action="<?= e($module->url('restore_item_version')) ?>" data-potvrdit="<?= e(t('Restore this version of the item? The current version stays in the history.')) ?>"><?= $csrf ?><input type="hidden" name="idk" value="<?= (int) $k['idk'] ?>"><input type="hidden" name="idp" value="<?= (int) $p['idp'] ?>"><input type="hidden" name="idr" value="<?= (int) $v['idr'] ?>"><button class="navigace" type="submit"><?= e(t('Restore')) ?></button></form></li>
