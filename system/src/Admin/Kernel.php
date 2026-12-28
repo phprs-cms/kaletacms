@@ -552,6 +552,8 @@ final class Kernel
             'pending' => \Kaleta\Core\PendingReview::all($this->app, $modules),
             // only addresses that still end in 404 and nobody ignored (Core\NotFound cleans the rest up)
             'not_found' => isset($modules['redirects']) ? count(\Kaleta\Core\NotFound::pending($this->app)) : 0,
+            // 4.7.0: sample texts visitors read – for those who can publish a page without them
+            'samples' => isset($modules['pages']) && $this->app->auth()->canPublish() ? count(\Kaleta\Builder\SamplePages::visible($db)) : 0,
             // 4.5.0: read once for the menu too (page()); where the menu has no section (the public demo), neither has the list
             'requests' => $this->waitingRequests = MenuRequests::shown($modules) ? self::waitingRequests($db, $userId) : [],
             'news_awaiting' => isset($modules['news']) ? Modules\News::countAwaitingPublication($this->app) : 0,

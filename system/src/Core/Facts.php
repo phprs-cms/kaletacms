@@ -700,7 +700,7 @@ final class Facts
      * Every piece of content as plain text, with where it is: pages, news, collection items, site parts, pop-ups and
      * components (published versions).
      *
-     * @return \Generator<array{kind: string, where: string, target: array<string, int|string>, edit: string, text: string, build: ?array<string, mixed>}> build = the published build where the content is one (the audit looks at its elements)
+     * @return \Generator<array{kind: string, where: string, target: array<string, int|string>, edit: string, text: string, build: ?array<string, mixed>, language?: string, variant?: string}> build = the published build where the content is one (the audit looks at its elements); language and variant = of a site part (4.7.0)
      */
     public static function texts(Db $db): \Generator
     {
@@ -722,7 +722,7 @@ final class Facts
         foreach ($db->all('SELECT typ, jazyk, varianta, nazev, stavba FROM {casti}') as $c) {
             $build = Build::fromJson((string) ($c['stavba'] ?? ''));
             if ($build !== null) {
-                yield ['kind' => 'part', 'where' => (string) ($c['nazev'] ?: $c['typ']), 'target' => ['part' => (string) $c['typ']], 'edit' => 'admin.php?module=parts', 'text' => Build::asText($build, true), 'build' => $build];
+                yield ['kind' => 'part', 'where' => (string) ($c['nazev'] ?: $c['typ']), 'target' => ['part' => (string) $c['typ']], 'edit' => 'admin.php?module=parts', 'language' => (string) $c['jazyk'], 'variant' => (string) $c['varianta'], 'text' => Build::asText($build, true), 'build' => $build];
             }
         }
         foreach ($db->all('SELECT idpp, nazev, stavba FROM {popupy}') as $p) {

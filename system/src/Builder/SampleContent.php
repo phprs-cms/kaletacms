@@ -81,6 +81,26 @@ final class SampleContent
     }
 
     /**
+     * The placeholders in square brackets a text page (without a build) still has.
+     *
+     * @return list<string>
+     */
+    public static function placeholdersIn(string $html): array
+    {
+        preg_match_all(self::PLACEHOLDER, html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5), $m);
+
+        return array_values(array_unique($m[0]));
+    }
+
+    /** Does a page as it is stored still have sample content – its published build, or its text when it has none (4.7.0)? */
+    public static function inPage(?string $json, string $text): bool
+    {
+        $build = $json !== null ? Build::fromJson($json) : null;
+
+        return $build !== null ? self::find($build) !== [] : self::placeholdersIn($text) !== [];
+    }
+
+    /**
      * The findings for the pre-publish check: a summary with the counts first (on the first sample element), then one line
      * per element, at most $max lines in all.
      *
@@ -152,6 +172,14 @@ final class SampleContent
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
     }
 
+    /** What the recognised texts are made of: a new release or a changed dictionary has another stamp, and the caches that hold it are built again. */
+    public static function stamp(): string
+    {
+        $sources = [__FILE__, __DIR__ . '/Library.php', __DIR__ . '/Elements/Faq.php', ...(glob(KALETA_SYSTEM . '/jazyky/[a-z][a-z].php') ?: []), ...(glob(KALETA_SYSTEM . '/jazyky/[a-z][a-z]-du.php') ?: [])];
+
+        return KALETA_VERSION . '|' . implode(',', array_map(static fn (string $f): string => (string) @filemtime($f) . ':' . (string) @filesize($f), $sources));
+    }
+
     /**
      * Everything recognised as sample content, in every site language: the placeholders the library uses, its paragraphs
      * and quotes, and the sample reviews and names of earlier releases.
@@ -163,9 +191,7 @@ final class SampleContent
         if (self::$known !== null) {
             return self::$known;
         }
-        // the cache follows the texts: a new release or a changed dictionary builds it again
-        $sources = [__FILE__, __DIR__ . '/Library.php', __DIR__ . '/Elements/Faq.php', ...(glob(KALETA_SYSTEM . '/jazyky/[a-z][a-z].php') ?: []), ...(glob(KALETA_SYSTEM . '/jazyky/[a-z][a-z]-du.php') ?: [])];
-        $stamp = KALETA_VERSION . '|' . implode(',', array_map(static fn (string $f): string => (string) @filemtime($f) . ':' . (string) @filesize($f), $sources));
+        $stamp = self::stamp();
         $cached = is_file(self::CACHE) ? json_decode((string) @file_get_contents(self::CACHE), true) : null;
         if (is_array($cached) && ($cached['stamp'] ?? null) === $stamp && is_array($cached['known'] ?? null)) {
             return self::$known = $cached['known'];

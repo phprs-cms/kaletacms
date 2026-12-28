@@ -126,8 +126,8 @@ final class Audit
             $sample = $build !== null ? \Kaleta\Builder\SampleContent::find($build) : [];
             if ($sample !== []) {
                 $this->add('sample', $where, \Kaleta\Builder\SampleContent::summary($sample), $builder, $url, $target, $sample[0]['id']);
-            } elseif ($build === null && preg_match_all(\Kaleta\Builder\SampleContent::PLACEHOLDER, html_entity_decode(strip_tags((string) $p['text']), ENT_QUOTES | ENT_HTML5), $m) > 0) {
-                $this->add('sample', $where, t('The page text still has placeholders in square brackets (%s) – fill them in or delete them.', implode(', ', array_slice(array_unique($m[0]), 0, 3))), $edit, $url, $target);
+            } elseif ($build === null && ($placeholders = \Kaleta\Builder\SampleContent::placeholdersIn((string) $p['text'])) !== []) {
+                $this->add('sample', $where, t('The page text still has placeholders in square brackets (%s) – fill them in or delete them.', implode(', ', array_slice($placeholders, 0, 3))), $edit, $url, $target);
             }
             if ($build !== null) {
                 foreach ([...Check::builds($build, true, 50), ...Check::collections($db, $build, null, 50), ...Check::formLimits($build, Files::limit(), Files::postLimit()),

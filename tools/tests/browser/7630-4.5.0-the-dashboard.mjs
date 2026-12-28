@@ -40,7 +40,7 @@ export default async (t) => {
       INSERT INTO ka_uzivatele_prava (fk_id_user, ident_modulu) SELECT LAST_INSERT_ID(), m.i FROM (${sections.map((s) => `SELECT '${s}' AS i`).join(' UNION ')}) m`);
     sql(`DROP TABLE IF EXISTS ka_b7630_s, ka_b7630_e, ka_b7630_r, ka_b7630_p, ka_b7630_t, ka_b7630_v, ka_b7630_n, ka_b7630_i, ka_b7630_404, ka_b7630_b;
       CREATE TABLE ka_b7630_s AS SELECT * FROM ka_nastaveni WHERE promenna IN (${settings}); CREATE TABLE ka_b7630_t AS SELECT * FROM ka_api_tokeny; CREATE TABLE ka_b7630_v AS SELECT * FROM ka_stat_dny;
-      CREATE TABLE ka_b7630_e AS SELECT idp, kategorie FROM ka_poptavky; CREATE TABLE ka_b7630_r AS SELECT id, status, author_id FROM ka_requests; CREATE TABLE ka_b7630_p AS SELECT ids, stavba_koncept FROM ka_stranky;
+      CREATE TABLE ka_b7630_e AS SELECT idp, kategorie FROM ka_poptavky; CREATE TABLE ka_b7630_r AS SELECT id, status, author_id FROM ka_requests; CREATE TABLE ka_b7630_p AS SELECT ids, stavba_koncept, zobrazit FROM ka_stranky;
       CREATE TABLE ka_b7630_n AS SELECT idc, smazano FROM ka_novinky; CREATE TABLE ka_b7630_i AS SELECT idp, smazano FROM ka_kolekce_polozky; CREATE TABLE ka_b7630_404 AS SELECT * FROM ka_nenalezeno;
       CREATE TABLE ka_b7630_b AS SELECT id, status FROM ka_bookings;
       DELETE FROM ka_nastaveni WHERE promenna IN (${settings}); INSERT INTO ka_nastaveni (promenna, hodnota) VALUES ('site_name', 'Harbour Bakery');
@@ -146,7 +146,7 @@ export default async (t) => {
       for (const [width, height] of SIZES) { await p.setViewportSize({ width, height }); await open(p); same(`${code} ${width}`, await faults(p), []); if (width === 390) { await shot(p, `busy-${code}-390-light`); } }
     }
     sql(`UPDATE ka_uzivatele SET jazyk = 'en' WHERE idu = ${admin}`);
-    for (const [user, order, kinds] of [['b7630-editor', /^ask-claude quick pozornost prehled-odkazy$/, /^request request request enquiries unanswered page_drafts( draft_comments)? news_drafts$/], ['b7630-author', /^quick pozornost prehled-odkazy$/, /^news_drafts$/]]) {
+    for (const [user, order, kinds] of [['b7630-editor', /^ask-claude quick pozornost prehled-odkazy$/, /^samples request request request enquiries unanswered page_drafts( draft_comments)? news_drafts$/], ['b7630-author', /^quick pozornost prehled-odkazy$/, /^news_drafts$/]]) {
       const tab = await signIn(user);
       try {
         for (const [width, height] of SIZES) { await tab.setViewportSize({ width, height }); await open(tab); same(`${user} ${width}`, await faults(tab), []); }
@@ -159,7 +159,7 @@ export default async (t) => {
 
   await step('4.5.0 dashboard: a calm site has the calm sentence instead of the list', async () => {
     try {
-      sql(`UPDATE ka_nastaveni SET hodnota = 'Harbour Bakery' WHERE promenna = 'site_name'; DELETE FROM ka_requests WHERE text = 'B7630'; UPDATE ka_poptavky SET stav = 2 WHERE formular = 'B7630'; UPDATE ka_stranky SET stavba_koncept = NULL; DELETE FROM ka_novinky WHERE seo_link LIKE 'b7630-%';
+      sql(`UPDATE ka_nastaveni SET hodnota = 'Harbour Bakery' WHERE promenna = 'site_name'; DELETE FROM ka_requests WHERE text = 'B7630'; UPDATE ka_poptavky SET stav = 2 WHERE formular = 'B7630'; UPDATE ka_stranky SET stavba_koncept = NULL, zobrazit = 0 /* 4.7.0: the starter pages have sample texts, a row of their own */; DELETE FROM ka_novinky WHERE seo_link LIKE 'b7630-%';
         DELETE FROM ka_tasks WHERE title LIKE 'B7630%'; DELETE FROM ka_nenalezeno`);
       const tab = await signIn('b7630-editor');
       try {
@@ -171,7 +171,7 @@ export default async (t) => {
       } finally { await tab.context().close(); }
     } finally {
       await p.context().close();
-      sql(`DELETE FROM ka_poptavky WHERE formular = 'B7630'; UPDATE ka_poptavky a JOIN ka_b7630_e b ON a.idp = b.idp SET a.kategorie = b.kategorie; UPDATE ka_requests a JOIN ka_b7630_r b ON a.id = b.id SET a.status = b.status, a.author_id = b.author_id; UPDATE ka_stranky a JOIN ka_b7630_p b ON a.ids = b.ids SET a.stavba_koncept = b.stavba_koncept;
+      sql(`DELETE FROM ka_poptavky WHERE formular = 'B7630'; UPDATE ka_poptavky a JOIN ka_b7630_e b ON a.idp = b.idp SET a.kategorie = b.kategorie; UPDATE ka_requests a JOIN ka_b7630_r b ON a.id = b.id SET a.status = b.status, a.author_id = b.author_id; UPDATE ka_stranky a JOIN ka_b7630_p b ON a.ids = b.ids SET a.stavba_koncept = b.stavba_koncept, a.zobrazit = b.zobrazit;
         UPDATE ka_novinky a JOIN ka_b7630_n b ON a.idc = b.idc SET a.smazano = b.smazano; UPDATE ka_kolekce_polozky a JOIN ka_b7630_i b ON a.idp = b.idp SET a.smazano = b.smazano; INSERT INTO ka_nenalezeno SELECT * FROM ka_b7630_404; UPDATE ka_bookings a JOIN ka_b7630_b b ON a.id = b.id SET a.status = b.status;
         DELETE FROM ka_nastaveni WHERE promenna IN (${settings}); INSERT INTO ka_nastaveni SELECT * FROM ka_b7630_s; DELETE FROM ka_api_tokeny; INSERT INTO ka_api_tokeny SELECT * FROM ka_b7630_t; DELETE FROM ka_stat_dny; INSERT INTO ka_stat_dny SELECT * FROM ka_b7630_v;
         DELETE FROM ka_uzivatele_prava WHERE fk_id_user IN (SELECT idu FROM ka_uzivatele WHERE user LIKE 'b7630-%'); DELETE FROM ka_uzivatele WHERE user LIKE 'b7630-%'; DROP TABLE ka_b7630_s, ka_b7630_e, ka_b7630_r, ka_b7630_p, ka_b7630_t, ka_b7630_v, ka_b7630_n, ka_b7630_i, ka_b7630_404, ka_b7630_b`);

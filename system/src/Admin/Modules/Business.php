@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\HoursActions;
+use Kaleta\Admin\MenuRequests;
 use Kaleta\Admin\SettingsForm;
+use Kaleta\Core\OldDetails;
 use Kaleta\Core\Response;
 
 /**
@@ -49,7 +51,7 @@ final class Business extends SettingsForm
             $this->app->session->flash($error === null ? 'ok' : 'chyba', $error ?? 'The exception is saved.');
         }
 
-        return parent::actionSave();
+        return $this->saveDetails();
     }
 
     /** 4.3.1: "Add closed day" is a button of the same form – the hours and the details typed beside it are saved with the closed day. */
@@ -61,7 +63,59 @@ final class Business extends SettingsForm
         $error = $this->addException();
         $this->app->session->flash($error === null ? 'ok' : 'chyba', $error ?? 'The exception is saved.');
 
-        return parent::actionSave();
+        return $this->saveDetails();
+    }
+
+    /** 4.7.0: saves the details; when the phone, e-mail or address changed, the next screen says once where the old one still stands. */
+    private function saveDetails(): Response
+    {
+        $keys = array_keys(parent::fields('company')); // all of them – a value moved to another field is not an old one
+        $now = fn (): array => array_combine($keys, array_map($this->app->settings()->get(...), $keys));
+        $before = $now();
+        $response = parent::actionSave();
+        $changes = $this->request->isPost() ? OldDetails::changes($before, $now()) : [];
+        if ($changes !== []) {
+            $this->app->session->set('old_details', OldDetails::find($this->db, $changes, $this->place()) ?: null);
+        }
+
+        return $response;
+    }
+
+    /** How a place with an old detail is named and opened – null when this person may not open it. */
+    private function place(): \Closure
+    {
+        $modules = $this->kernel->modules();
+        $scope = $this->app->auth()->articleScope();
+        $news = $scope === '' ? null : array_column($this->db->all('SELECT idc FROM {novinky} WHERE 1 = 1' . $scope), 'idc', 'idc');
+        $kinds = ['page' => ['pages', 'Page'], 'news' => ['news', 'News item'], 'item' => ['collections', 'Item'], 'part' => ['parts', 'Site part'], 'popup' => ['popups', 'Pop-up'], 'component' => ['components', 'Component']];
+
+        return function (array $text) use ($modules, $news, $kinds): ?array {
+            [$module, $kind] = $kinds[$text['kind']];
+            if (!isset($modules[$module]) || ($text['kind'] === 'news' && $news !== null && !isset($news[$text['target']['news']]))) {
+                return null;
+            }
+            $name = $text['where'];
+            $url = $text['edit'];
+            if ($text['kind'] === 'part') {
+                $type = $text['target']['part'];
+                $name = t(\Kaleta\Builder\SiteParts::TYPES[$type][0] ?? $type) . ($text['variant'] !== '' ? ' – ' . $text['where'] : '') . ($text['language'] !== '' ? ' (' . strtoupper($text['language']) . ')' : '');
+                $url .= '&' . http_build_query(['action' => 'builder', 'type' => $type, 'language' => $text['language'], 'variant' => $text['variant']]);
+            }
+
+            return ['label' => t($kind) . ': ' . $name, 'url' => $url];
+        };
+    }
+
+    protected function view(string $template, string $heading, array $data = [], string $record = ''): Response
+    {
+        $found = $this->app->session->get('old_details');
+        if ($template === 'list' && is_array($found)) {
+            $this->app->session->set('old_details', null);
+            $data['oldDetails'] = $found;
+            $data['askClaude'] = MenuRequests::shown($this->kernel->modules());
+        }
+
+        return parent::view($template, $heading, $data, $record);
     }
 
     protected function tab(string $tab): string

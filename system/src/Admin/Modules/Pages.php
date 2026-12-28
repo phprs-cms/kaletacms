@@ -55,6 +55,9 @@ final class Pages extends Module
     /** 3.33: the tab of the imported pages whose layout waits to be rebuilt (Core\ImportLayout::pending) – query status=layout. */
     public const string LAYOUT = 'layout';
 
+    /** 4.7.0: the tab the dashboard row about sample texts leads to (Builder\SamplePages) – query status=sample, there only while it is open. */
+    public const string SAMPLE = 'sample';
+
     /** 3.36: the bulk action (and the row button) that takes imported pages off that tab – Core\ImportLayout::markRebuilt. */
     public const string REBUILT = 'rebuilt';
 
@@ -93,7 +96,7 @@ final class Pages extends Module
         // T1 (Q5): the threads of pages and items some other path deleted for good are swept by the daily job 'trash', not on this GET
         // status tab (3.20, C1): published | hidden | draft (unpublished changes) | kos (trash); anything else is All
         $status = $this->request->get('status');
-        $status = isset(self::STATUSES[$status]) || $status === self::MINE || $status === self::LAYOUT ? $status : '';
+        $status = isset(self::STATUSES[$status]) || in_array($status, [self::MINE, self::LAYOUT, self::SAMPLE], true) ? $status : '';
         $trash = $status === 'kos';
         $search = mb_substr(trim($this->request->get('search')), 0, 100);
         [$siteLanguages, $language, $column] = $this->readLanguageFilter();
@@ -102,9 +105,11 @@ final class Pages extends Module
         $waiting = $trash ? [] : \Kaleta\Core\ImportLayout::pending($this->db); // 3.33: imported pages whose layout waits to be rebuilt
         $untouched = \Kaleta\Core\UntouchedDrafts::pages($this->db);
         $withoutUntouched = \Kaleta\Core\UntouchedDrafts::without($untouched);
+        $samples = $status === self::SAMPLE ? \Kaleta\Builder\SamplePages::visible($this->db) : [];
         $where = [match ($status) {
             self::MINE => 'owner_id = ' . $me . ' AND smazano IS NULL',
             self::LAYOUT => $waiting === [] ? '0 = 1' : 'ids IN (' . implode(', ', array_keys($waiting)) . ')', // pending() already leaves out the trash
+            self::SAMPLE => $samples === [] ? '0 = 1' : 'ids IN (' . implode(', ', $samples) . ')',
             default => self::statusCondition($status, $withoutUntouched),
         }];
         $params = [];
@@ -133,7 +138,7 @@ final class Pages extends Module
         $names = $editors === [] ? [] : array_column($this->db->all('SELECT idu, IF(jmeno = \'\', user, jmeno) AS jmeno FROM {uzivatele} WHERE idu IN (' . implode(', ', array_fill(0, count($editors), '?')) . ')', $editors), 'jmeno', 'idu');
         // the count of every tab, in one query (the whole site, not the language or search filter – the tiles on the dashboard count the same way)
         $row = $this->db->one('SELECT SUM(smazano IS NULL) AS all_pages, SUM(owner_id = ' . $me . ' AND smazano IS NULL) AS mine, ' . implode(', ', array_map(fn (string $key): string => 'SUM(' . self::statusCondition($key, $withoutUntouched) . ') AS `' . $key . '`', array_keys(self::STATUSES))) . ' FROM {stranky}') ?? [];
-        $counts = ['' => (int) ($row['all_pages'] ?? 0), self::MINE => (int) ($row['mine'] ?? 0), self::LAYOUT => count($trash ? \Kaleta\Core\ImportLayout::pending($this->db) : $waiting)];
+        $counts = ['' => (int) ($row['all_pages'] ?? 0), self::MINE => (int) ($row['mine'] ?? 0), self::LAYOUT => count($trash ? \Kaleta\Core\ImportLayout::pending($this->db) : $waiting), self::SAMPLE => count($samples)];
         foreach (array_keys(self::STATUSES) as $key) {
             $counts[$key] = (int) ($row[$key] ?? 0);
         }
