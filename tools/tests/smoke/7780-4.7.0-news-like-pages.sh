@@ -40,6 +40,12 @@ S7780_ON=$(s7780_t 'Saved. It will appear on the site on %s.' '|'); [ "${S7780_S
 expect "4.7.0: a scheduled item says when, without a link" "$S7780_SAYS" "on: "
 s7780_save "$JAR" "$S7780_NEW" -d "titulek=S7780 later" -d stav=vydany -d "datum=$(site_time '-3 days' 'Y-m-d\TH:i')" -d "valid_until=$(site_time '-1 day' Y-m-d)"
 expect "4.7.0: an item past its Visible until does not say it is on the site" "$(s7780_says)" "ok: $(s7780_t 'News item saved.')"
+# a refused save changed nothing – the link above the form leads to what is stored, not to what was typed
+s7780_link() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); $a = (new DOMXPath($d))->query("//p[contains(@class, \"navigace-radek\")]/a[@target]")->item(0); $u = parse_url($a->getAttribute("href")); echo trim($a->textContent), " ", $u["path"], isset($u["query"]) ? "?" . $u["query"] : "";' -- "$WORK/response"; }
+s7780_save "$JAR" "$S7780_DRAFT" -d "titulek=S7780 draft" -d seo_link=s7780-typed -d stav=vydany -d canonical_url=nonsense
+expect "4.7.0: a refused publishing of a draft – the link is still its preview at its own address" "$S7780_TO|$(s7780_row "$S7780_DRAFT")|$(s7780_link)" "|0|0|$(s7780_t Preview) /novinky/s7780-draft?preview=1"
+s7780_save "$JAR" "$S7780_LIVE" -d "titulek=S7780 live" -d seo_link=s7780-typed -d stav=koncept -d canonical_url=nonsense
+expect "4.7.0: … and of a live item turned to a draft – it is still on the site" "$S7780_TO|$(s7780_row "$S7780_LIVE")|$(s7780_link)" "|1|0|$(s7780_t 'View on site') /novinky/s7780-live"
 s7780_save "$JAR2" "$S7780_DRAFT" -d "titulek=S7780 draft" -d seo_link=s7780-draft -d stav=vydany
 expect "4.7.0: an author's item waits for an editor as before" "$(s7780_says)|$(s7780_row "$S7780_DRAFT")" "ok: $(s7780_t 'News item saved. It will appear on the site once an editor publishes it.')|0|0"
 

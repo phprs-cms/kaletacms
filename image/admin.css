@@ -769,15 +769,22 @@ table.vypis.vypis-strucny th:last-child { text-align: end; }
 	}
 	@container vypis (max-width: 880px) { table.vypis.vypis-strucny .vypis-navic { display: none; } } /* a tablet: the author and In navigation give their room to the name */
 	/* 4.7.0: Pages in a narrow window – what the form of the page has as well goes first, so nothing scrolls sideways: In navigation, then the
-	   address; beside a column of languages also when the page was edited. Long labels take two lines. */
+	   address, then when the page was edited (beside a column of languages earlier). Long labels take two lines, a name of one long word breaks. */
+	table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev > a { overflow-wrap: anywhere; }
 	@container vypis (max-width: 980px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-navic { display: none; } }
-	@container vypis (max-width: 880px) { table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-stav:has(.stitek[title]) { min-width: 125px; } }
+	@container vypis (max-width: 956px) {
+		table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-navic { display: none; }
+		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-stav:has(.stitek[title]) { min-width: 125px; }
+		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev { min-width: 180px; }
+	}
+	@container vypis (max-width: 810px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-adresa { display: none; } }
 	@container vypis (max-width: 790px) { table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-adresa { display: none; } }
 	@container vypis (max-width: 720px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-kdy { display: none; } }
 	@container vypis (max-width: 690px) {
 		table.vypis.vypis-strucny:has(td.vypis-adresa) :is(td.vypis-nazev .stitek, td.vypis-kdy) { white-space: normal; }
 		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev { min-width: 160px; }
 	}
+	@container vypis (max-width: 575px) { table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-kdy { display: none; } } /* where the menu has just appeared beside the list */
 }
 table.vypis.vypis-strucny td.vypis-nazev ~ td.akce { width: 1%; white-space: nowrap; text-align: end; anchor-scope: --radek-vice; }
 .radek-vice { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-inline-start: 6px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: 700 18px/1 var(--pismo); vertical-align: middle; cursor: pointer; anchor-name: --radek-vice; }

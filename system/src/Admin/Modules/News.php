@@ -303,7 +303,7 @@ final class News extends Module
             $errors['autor'] = 'Select an author.';
         }
         if ($errors !== []) {
-            return $this->form(['idc' => $id] + $data + ($previous ?? $this->defaults()), $errors);
+            return $this->form(['idc' => $id] + $data + ($previous ?? $this->defaults()), $errors, $previous);
         }
         // the language version is taken from the category; a translation is linked to the news item in the default language (slug or number)
         $data['jazyk'] = (string) $this->db->value('SELECT jazyk FROM {kategorie} WHERE idt = ?', [$data['tema']]);
@@ -761,7 +761,7 @@ final class News extends Module
      * @param array<string, mixed> $newsItem
      * @param array<string, string> $errors
      */
-    private function form(array $newsItem, array $errors = []): Response
+    private function form(array $newsItem, array $errors = [], ?array $stored = null): Response
     {
         $auth = $this->app->auth();
         $allowedIds = $auth->managedAuthors();
@@ -781,6 +781,7 @@ final class News extends Module
         return $this->view('form', $newsItem['idc'] ? 'Edit news item' : 'New news item', [
             'socialDrafts' => $published ? \Kaleta\Core\SocialDrafts::forNews($this->db, (int) $newsItem['idc']) : null,
             'newsItem' => $newsItem,
+            'stored' => $stored ?? $newsItem, // 4.7.0: after a refused save the typed values are in newsItem, what the site has is here
             'errors' => $errors,
             'category' => Categories::listAll($this->db),
             'authors' => $authors,

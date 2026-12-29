@@ -111,19 +111,20 @@ export default async (t) => {
       same('both', [row(live), row(draft)], ['0|1', '0|1']);
     });
 
-    await step('4.7.0 Pages: no sideways scroll in a narrow window, with a page hidden until published and drafts, in en, cs, de and es, with a column of languages too', async () => {
-      for (const [slug, name, state] of [['references-and-realised-projects', 'References and realised projects of the workshop from 2024 to 2026', "1, 1, 0, NULL"], ['kitchens-made-to-measure', 'Kitchens made to measure', '1, 1, 0, @d'], ['wardrobes', 'Wardrobes and built-in furniture', '0, 1, 1, @d'], ['prices', 'Prices', '0, 0, 0, NULL']]) {
+    await step('4.7.0 Pages: no sideways scroll in a narrow window, with a page hidden until published, drafts and a name of one long word, in en, cs, de and es, with a column of languages too', async () => {
+      for (const [slug, name, state] of [['references-and-realised-projects', 'References and realised projects of the workshop from 2024 to 2026', "1, 1, 0, NULL"], ['kitchens-made-to-measure', 'Kitchens made to measure', '1, 1, 0, @d'], ['wardrobes', 'Wardrobes and built-in furniture', '0, 1, 1, @d'], ['prices', 'Prices', '0, 0, 0, NULL'],
+        ['privacy', 'Datenschutzbestimmungen', '1, 1, 0, NULL'], ['company', 'Donaudampfschifffahrtsgesellschaftskapitän', '1, 1, 0, @d']]) {
         const id = add(`SET @d = '${build}'; INSERT INTO ka_stranky (seo_link, titulek, text, zmeneno, zmenil, stavba, zobrazit, v_menu, show_on_publish, stavba_koncept) VALUES ('b7780-${slug}', 'B7780 ${name}', '', NOW(), ${admin}, ${state.startsWith('1') ? '@d' : 'NULL'}, ${state})`);
         if (state.includes('@d')) { sql(`INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, popis) VALUES (NOW() + INTERVAL 1 SECOND, ${admin}, 'Petr Dub', 'Claude', 'pages', 'draft edited', '#${id} B7780')`); }
       }
-      const wide = [];
+      const wide = []; // 861: the menu appears beside the list, which is the narrowest there
       for (const more of [false, true]) {
         if (more) { sql(`UPDATE ka_nastaveni SET hodnota = '${features},jazyky' WHERE promenna = 'extensions'; REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('additional_languages', 'de')`); }
         for (const code of ['en', 'cs', 'de', 'es']) {
           speak(code);
           await open('?module=pages');
           same(`${code}: the languages`, await p.locator('table.vypis thead th').count(), more ? 8 : 7);
-          for (const width of [641, 700, 768, 860, 900, 960, 1024, 1080, 1100, 1200, 1280]) {
+          for (const width of [641, 700, 768, 860, 861, 880, 900, 960, 1024, 1080, 1100, 1200, 1220, 1280]) {
             await p.setViewportSize({ width, height: 900 });
             const [over, page, nav, name] = await p.locator('table.vypis-strucny').evaluate((e) => { const box = e.closest('.tab-obal'); return [box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - innerWidth, e.querySelector('td.vypis-navic').checkVisibility(), Math.round(Math.min(...[...e.querySelectorAll('td.vypis-nazev')].map((n) => n.clientWidth)))]; });
             if (over > 0 || page > 0) { wide.push(`${code}${more ? ' + language' : ''} ${width}: ${over}/${page} nav ${nav} name ${name}`); }

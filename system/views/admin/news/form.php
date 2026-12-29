@@ -5,6 +5,7 @@
  * @var Kaleta\Admin\Modules\News $module
  * @var string $csrf
  * @var array<string, mixed> $newsItem
+ * @var array<string, mixed> $stored  the saved news item – after a refused save $newsItem has what was typed
  * @var array<string, string> $errors
  * @var list<array<string, mixed>> $category
  * @var array<int, string> $authors
@@ -26,8 +27,8 @@ $contentDir = Kaleta\Core\Language::dirAttribute(Kaleta\Core\Language::ofContent
 $error = fn (string $field): string => isset($errors[$field]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$field])) . '</span>' : '';
 ?>
 <p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to the news list')) ?></a>
-<?php if ($newsItem['idc']): $live = $newsItem['visible'] && strtotime((string) $newsItem['datum']) <= time(); ?>
-	<a class="navigace" href="<?= e($module->app()->newsItemUrl((string) $newsItem['seo_link'], (string) ($newsItem['jazyk'] ?? '')) . ($live ? '' : '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View on site' : 'Preview')) ?></a>
+<?php if ($newsItem['idc']): $live = $stored['visible'] && strtotime((string) $stored['datum']) <= time(); ?>
+	<a class="navigace" href="<?= e($module->app()->newsItemUrl((string) $stored['seo_link'], (string) ($stored['jazyk'] ?? '')) . ($live ? '' : '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View on site' : 'Preview')) ?></a>
 <?php endif ?></p>
 
 <?php if (!empty($draftOnServer)): ?>
