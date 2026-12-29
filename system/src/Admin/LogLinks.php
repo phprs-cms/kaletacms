@@ -111,7 +111,7 @@ final class LogLinks
      * Links of the rows of one page of the log – one query per kind of record, not per row.
      *
      * @param list<array<string, mixed>> $rows
-     * @return array<int, array{url: string, versions: string}> idp of the row => its links
+     * @return array<int, array{url: string, versions: string, name: string}> idp of the row => its links and the record's name of today ('' = it has none)
      */
     public static function of(Kernel $kernel, array $rows): array
     {
@@ -140,7 +140,7 @@ final class LogLinks
             [$module, $action] = self::KINDS[$record['kind']];
             $url = 'admin.php?module=' . $module . '&action=' . $action . '&id=' . ($record['kind'] === 'item' ? (int) $row['idk'] . '&item=' : '') . $record['id'];
             $version = $versions[$record['kind']][$record['id']] ?? '';
-            $out[$idp] = ['url' => $app->url($url), 'versions' => match ($version) {
+            $out[$idp] = ['url' => $app->url($url), 'name' => trim((string) $row['name']), 'versions' => match ($version) {
                 '' => '',
                 'builder' => $app->url('admin.php?module=pages&action=builder&id=' . $record['id'] . '#versions'),
                 default => $app->url($url . '#versions'),

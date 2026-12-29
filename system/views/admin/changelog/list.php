@@ -10,7 +10,7 @@
  * @var string $search
  * @var array<string, list<string>> $modules  name of an area => its codes in the log
  * @var array<int, array<string, mixed>> $twins  idp of a row => the row of Claude's tool folded into it (4.7.0)
- * @var array<int, array{url: string, versions: string}> $links  idp of a row => its record and versions (4.7.0)
+ * @var array<int, array{url: string, versions: string, name: string}> $links  idp of a row => its record and versions (4.7.0)
  * @var int $folded
  * @var int $pageNumber
  * @var int $pageCount
@@ -49,7 +49,7 @@ use Kaleta\Admin\LogNames;
     'action' => $filtered ? [$module->url(), t('Show the whole log')] : null]) ?>
 <?php else: ?>
 <div class="tab-obal">
-<table class="vypis">
+<table class="vypis vypis-zaznam">
 <thead><tr><th scope="col"><?= e(t('When')) ?></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Where')) ?></th><th scope="col"><?= e(t('What')) ?></th><th scope="col"><?= e(t('Detail')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($records as $z): ?>
@@ -60,7 +60,10 @@ use Kaleta\Admin\LogNames;
 	<td><?= e(LogNames::action((string) $z['modul'], (string) $z['akce'])) ?></td>
 	<td class="zaznam-detail">
 <?php $link = $links[(int) $z['idp']] ?? null; $twin = $twins[(int) $z['idp']] ?? null; $why = ($z['duvod'] ?? '') !== '' ? (string) $z['duvod'] : (string) ($twin['duvod'] ?? ''); ?>
-		<bdi><?= $link !== null ? '<a href="' . e($link['url']) . '">' . mark_words((string) $z['popis'], $search) . '</a>' : mark_words((string) $z['popis'], $search) ?></bdi>
+<?php $detail = mark_words((string) $z['popis'], $search); if ($link !== null && ctype_digit((string) $z['popis'])): // a tool of Claude wrote only the number of the record ?>
+<?php $detail = '#' . $detail . ($link['name'] !== '' ? ' ' . e($link['name']) : ''); ?>
+<?php endif ?>
+		<bdi><?= $link !== null ? '<a href="' . e($link['url']) . '">' . $detail . '</a>' : $detail ?></bdi>
 <?php if (($link['versions'] ?? '') !== ''): ?>
 		<a class="zaznam-verze" href="<?= e($link['versions']) ?>"><?= e(t('Versions')) ?></a>
 <?php endif ?>

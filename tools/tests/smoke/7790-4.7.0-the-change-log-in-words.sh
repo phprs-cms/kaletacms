@@ -11,10 +11,10 @@ s7790_total() { grep -o '(Total: [0-9]*)' "$WORK/response" | tr -dc 0-9; }
 s7790_folded() { grep -o 'data-folded="[0-9]*"' "$WORK/response" | tr -dc 0-9 || true; }
 
 # names: a new action, one of an older version, a removed one and one nobody knows
-s7790_log 1 '' enquiries 'bulk shown' '3 S7790n' > /dev/null; s7790_log 2 '' stranky uloz '#1 S7790n' > /dev/null; s7790_log 3 '' claude save_hours_exception 'S7790n' > /dev/null; s7790_log 4 '' my_addon 'some_new-thing' 'S7790n <b>x</b>' > /dev/null
+s7790_log 1 '' collections 'bulk shown' '3 S7790n' > /dev/null; s7790_log 2 '' stranky uloz '#1 S7790n' > /dev/null; s7790_log 3 '' claude save_hours_exception 'S7790n' > /dev/null; s7790_log 4 '' my_addon 'some_new-thing' 'S7790n <b>x</b>' > /dev/null
 S7790_NAMES=$(s7790_rows 'search=S7790n')
 expect "4.7.0 names: no code is on the screen, a row of an old version has the name of today, an unknown code is tidied" \
-  "$(echo "$S7790_NAMES" | grep -c '_')|$(echo "$S7790_NAMES" | sed -n 1p)|$(echo "$S7790_NAMES" | sed -n 3p | cut -d'|' -f1,2)|$(echo "$S7790_NAMES" | sed -n 4p | cut -d'|' -f1)|$(response_has_text '<b>x</b>')" "0|my addon|some new thing|S7790n <b>x</b>|Pages|$(boot_php 'Kaleta\Core\Language::set("en", "admin-"); echo Kaleta\Admin\LogNames::action("pages", "save");')|Enquiries|0"
+  "$(echo "$S7790_NAMES" | grep -c '_')|$(echo "$S7790_NAMES" | sed -n 1p)|$(echo "$S7790_NAMES" | sed -n 3p | cut -d'|' -f1,2)|$(echo "$S7790_NAMES" | sed -n 4p | cut -d'|' -f1)|$(response_has_text '<b>x</b>')" "0|my addon|some new thing|S7790n <b>x</b>|Pages|$(boot_php 'Kaleta\Core\Language::set("en", "admin-"); echo Kaleta\Admin\LogNames::action("pages", "save");')|Collections|0"
 expect "4.7.0 names: the row in the database stays as it was written" "$(sq "SELECT CONCAT(modul, '/', akce) FROM ka_protokol WHERE idp > $S7790_FROM AND popis = '#1 S7790n'")" "stranky/uloz"
 S7790_ALL=$(sq "SELECT COUNT(*) FROM ka_protokol WHERE idp > $S7790_FROM AND modul IN ('pages', 'stranky') AND popis LIKE '%S7790n%'")
 s7790_rows 'area=pages&search=S7790n' > /dev/null; S7790_NEW=$(grep -c 'class="cislo"' "$WORK/response"); s7790_rows 'area=stranky&search=S7790n' > /dev/null
@@ -26,6 +26,9 @@ sq "INSERT INTO ka_stranky_revize (ids, datum, kdo, titulek, text) VALUES ($S779
 S7790_COL=$(sq "INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('S7790 cars', 's7790-cars', '[]', 1); SELECT LAST_INSERT_ID()"); S7790_ITEM=$(sq "INSERT INTO ka_kolekce_polozky (idk, nazev, seo_link, data, zobrazit, datum) VALUES ($S7790_COL, 'S7790 van', 's7790-van', '{}', 1, '$(site_time)'); SELECT LAST_INSERT_ID()")
 s7790_log 10 '' pages save "#$S7790_PAGE S7790 page" > /dev/null; s7790_log 11 '' pages save "#$S7790_PAGE S7790 renamed since" > /dev/null; s7790_log 12 '' pages duplicate "#$S7790_GONE S7790 gone" > /dev/null; s7790_log 13 '' pages save 'S7790 page' > /dev/null
 s7790_log 14 '' collections save_item "#$S7790_ITEM S7790 van" > /dev/null; s7790_log 15 '' pages duplicate "#99999999 S7790 never" > /dev/null
+s7790_log 16 'S7790t' claude publish_build "$S7790_PAGE" 'S7790t' > /dev/null
+expect "4.7.0 links: a row with nothing but a number says the name of the record" "$(s7790_rows 'search=S7790t' | cut -d'|' -f3 | grep -c "^#$S7790_PAGE S7790 page")$(response_has "action=edit&amp;id=$S7790_PAGE\"")" "11"
+sq "DELETE FROM ka_protokol WHERE via = 'S7790t'" > /dev/null
 s7790_rows 'search=S7790' > /dev/null
 expect "4.7.0 links: a page and a collection item lead to their screens, a page with older texts to its versions" \
   "$(grep -c "action=edit&amp;id=$S7790_PAGE\">" "$WORK/response")|$(grep -c "action=item&amp;id=$S7790_COL&amp;item=$S7790_ITEM\">" "$WORK/response")|$(grep -c "action=edit&amp;id=$S7790_PAGE#versions\">" "$WORK/response")" "1|1|1"
