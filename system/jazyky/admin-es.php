@@ -9984,6 +9984,7 @@ return [
     'Without a time it is the whole day.' => 'Sin hora es todo el día.',
     'Date of sending' => 'Fecha de envío',
     'In person' => 'En persona',
+    'Online meeting' => 'Reunión en línea',
     'In person, with a link for joining online' => 'En persona, con un enlace para unirse en línea',
     'Type of the interview' => 'Tipo de entrevista',
     'Address of the meeting' => 'Dirección del encuentro',

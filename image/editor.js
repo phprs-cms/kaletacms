@@ -1031,6 +1031,9 @@
 		tabList.children[0].addEventListener('click', function () {
 			field.forEach(function (p) {
 				if (!(p.name in storedForm.pole)) { return; }
+				// a draft from before 4.7.0 has the date and the time in one value
+				var moment = p.type === 'date' && form.elements[p.name + '_time'] ? /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(storedForm.pole[p.name]) : null;
+				if (moment) { p.value = moment[1]; form.elements[p.name + '_time'].value = moment[2]; return; }
 				if (p.type === 'checkbox') { p.checked = storedForm.pole[p.name] !== null; } else if (p.type === 'radio') { p.checked = p.value === storedForm.pole[p.name]; } else { p.value = storedForm.pole[p.name]; }
 			});
 			editors.forEach(function (ed) { ed.obnov(); });

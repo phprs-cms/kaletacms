@@ -1,7 +1,7 @@
 <?php
 /**
- * How and where an interview is held (4.7.0), in one line wherever it is shown: "In person · <the place>", "Online ·
- * Video call" (a link to it), or all of it for an interview with a place and a link.
+ * How and where an interview is held (4.7.0), in one line wherever it is shown: "In person · <the place>", "Online
+ * meeting · Video call" (a link to it), or all of it for an interview with a place and a link.
  *
  * @var array<string, mixed> $interview a row with place and video_url
  */

@@ -35,3 +35,7 @@ check('4.7.0 no native time picker in the administration and the builder – Adm
 
 check('4.7.0 the type of an interview follows from what is stored', array_map(Interviews::type(...), [['place' => 'Office', 'video_url' => ''], ['place' => '', 'video_url' => 'https://meet.example.com/a'],
     ['place' => 'Office', 'video_url' => 'https://meet.example.com/a'], ['place' => null, 'video_url' => null]]), ['in_person', 'online', 'both', 'in_person']);
+check('4.7.0 the online interview has its own words – the uptime column of the Fleet health table still says "Online" in every language', array_map(function (string $l): array {
+    $words = require KALETA_SYSTEM . '/jazyky/admin-' . $l . '.php';
+    return [$words[Kaleta\Fleet\Health::SHORT['uptime']] ?? Kaleta\Fleet\Health::SHORT['uptime'], $words[Interviews::TYPES['online']] ?? ''];
+}, ['cs', 'de', 'es']), [['Online', 'Online schůzka'], ['Online', 'Online-Termin'], ['En línea', 'Reunión en línea']]);

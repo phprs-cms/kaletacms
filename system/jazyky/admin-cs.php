@@ -9727,7 +9727,7 @@ return [
     'Without a time it is the whole day.' => 'Bez času platí celý den.',
     'Date of sending' => 'Datum odeslání',
     'In person' => 'Osobní setkání',
-    'Online' => 'Online schůzka',
+    'Online meeting' => 'Online schůzka',
     'In person, with a link for joining online' => 'Osobní setkání s odkazem na připojení online',
     'Type of the interview' => 'Typ pohovoru',
     'Address of the meeting' => 'Adresa setkání',

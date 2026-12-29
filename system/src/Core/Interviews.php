@@ -28,7 +28,7 @@ final class Interviews
     public const array LENGTHS = [30, 45, 60, 90, 120];
 
     /** 4.7.0: how the interview is held – it follows from what is stored (type()): a place, a link of the call, or both. */
-    public const array TYPES = ['in_person' => 'In person', 'online' => 'Online', 'both' => 'In person, with a link for joining online'];
+    public const array TYPES = ['in_person' => 'In person', 'online' => 'Online meeting', 'both' => 'In person, with a link for joining online'];
     public const int DEFAULT_LENGTH = 60;
 
     /** Interviews one person's My work shows at most. */

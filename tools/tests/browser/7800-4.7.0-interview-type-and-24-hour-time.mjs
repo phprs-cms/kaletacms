@@ -80,13 +80,13 @@ export default async (t) => {
       await p.fill('#pohovor-video', 'https://meet.example.com/abc-defg');
       await p.locator('label', { hasText: 'In person' }).click();
       is('back in person: the address as typed', await p.locator('#pohovor-misto').inputValue(), 'Meeting room 2, Example Street 12');
-      await p.locator('label', { hasText: 'Online' }).click();
+      await p.locator('label', { hasText: 'Online meeting' }).click();
       is('online again: the link as typed', await p.locator('#pohovor-video').inputValue(), 'https://meet.example.com/abc-defg');
       await shot(p, 'interview-online-1440-light');
       await save(p);
       is('stored', stored(), '14:30||https://meet.example.com/abc-defg');
       const where = p.locator('.pohovor-souhrn');
-      if (!/Online · Video call/.test(await where.textContent()) || /Example Street/.test(await p.locator('.pohovor-email').textContent())) { fail(`the e-mail screen: ${await where.textContent()}`); }
+      if (!/Online meeting · Video call/.test(await where.textContent()) || /Example Street/.test(await p.locator('.pohovor-email').textContent())) { fail(`the e-mail screen: ${await where.textContent()}`); }
       is('the link opens the call', await where.locator('a').getAttribute('href'), 'https://meet.example.com/abc-defg');
       await shot(p, 'interview-mail-online-1440-light');
       await p.goto(`${BASE}/admin.php?module=applications&action=detail&id=${id}`, { waitUntil: 'networkidle' });
@@ -147,7 +147,7 @@ export default async (t) => {
       await save(plain);
       is('the refused form', `${await plain.locator('.hlaska-chyba').textContent().then((x) => /“7:x” is not understood/.test(x))} ${await plain.inputValue('#pohovor-cas')} ${await plain.inputValue('#pohovor-den')}`, `true 7:x ${day}`);
       await plain.fill('#pohovor-cas', '745');
-      await plain.locator('label', { hasText: 'Online' }).click();
+      await plain.locator('label', { hasText: 'Online meeting' }).click();
       await plain.fill('#pohovor-video', 'https://meet.example.com/plain');
       await save(plain);
       is('stored without JavaScript', stored(), '07:45||https://meet.example.com/plain');
@@ -187,6 +187,26 @@ export default async (t) => {
       for (const c of contexts) { await c.close(); }
       sql(`DELETE FROM ka_kolekce WHERE seo_link = 'b7800'; DELETE FROM ka_newsletters WHERE subject = 'B7800 letter'; DELETE FROM ka_interview_people WHERE interview_id IN (SELECT id FROM ka_interviews WHERE application_id = ${id}); DELETE FROM ka_interviews WHERE application_id = ${id}; DELETE FROM ka_applications WHERE id = ${id};
         DELETE FROM ka_nastaveni WHERE promenna LIKE 'company_%' OR promenna IN ('extensions', 'mail_mode', 'smtp_host', 'tasks_last_run'); INSERT INTO ka_nastaveni SELECT * FROM ka_b7800_set; DROP TABLE ka_b7800_set`);
+    }
+  });
+
+  // a draft kept before 4.7.0 has the date and the time in one value – Restore it puts each into its own field
+  await step('4.7.0 a draft kept before the update keeps its publish date and time (news, a page); a new draft too', async () => {
+    const c = await browser.newContext({ storageState: await context.storageState(), locale: 'en-US', viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await c.newPage();
+      for (const [module, draft, name] of [['news', 'novinka-0', 'datum'], ['pages', 'stranka-0', 'zverejnit_od']]) {
+        for (const [what, kept, wanted] of [['an old draft', { [name]: '2027-03-04T10:20' }, '2027-03-04 10:20'], ['a new draft', { [name]: '2027-03-05', [`${name}_time`]: '09:10' }, '2027-03-05 09:10']]) {
+          await p.goto(`${BASE}/admin.php?module=${module}&action=new`, { waitUntil: 'networkidle' });
+          await p.evaluate(([key, pole]) => localStorage.setItem(key, JSON.stringify({ cas: Date.now(), pole })), [`kaleta-koncept:${draft}`, { titulek: 'B7800 kept draft', ...kept }]);
+          await p.reload({ waitUntil: 'networkidle' });
+          await p.locator('.hlaska button', { hasText: 'Restore it' }).click();
+          is(`${module}: ${what}`, await p.evaluate((n) => ['titulek', n, `${n}_time`].map((x) => document.querySelector(`form[data-koncept] [name="${x}"]`).value).join(' '), name), `B7800 kept draft ${wanted}`);
+          await p.evaluate((key) => localStorage.removeItem(key), `kaleta-koncept:${draft}`);
+        }
+      }
+    } finally {
+      await c.close();
     }
   });
 };

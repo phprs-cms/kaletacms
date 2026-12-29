@@ -9967,7 +9967,7 @@ return [
     'Without a time it is the whole day.' => 'Ohne Uhrzeit gilt der ganze Tag.',
     'Date of sending' => 'Datum des Versands',
     'In person' => 'Persönliches Treffen',
-    'Online' => 'Online-Termin',
+    'Online meeting' => 'Online-Termin',
     'In person, with a link for joining online' => 'Persönliches Treffen mit Link für die Online-Teilnahme',
     'Type of the interview' => 'Art des Gesprächs',
     'Address of the meeting' => 'Adresse des Treffens',

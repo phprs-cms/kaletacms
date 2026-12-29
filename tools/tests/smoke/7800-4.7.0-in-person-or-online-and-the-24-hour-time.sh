@@ -31,12 +31,12 @@ expect "4.7.0 type: in person without an address is refused; the link typed befo
 s7800_post "$S7800_SAVE" -d "application=$S7800_A" -d "date=$S7800_DAY" -d time=1430 -d minutes=60 -d where=online --data-urlencode 'place=Mill Lane 4' -d video_url=https://meet.example.com/s7800 -d "people[]=$S7800_ME"
 S7800_I=$(sq "SELECT MAX(id) FROM ka_interviews WHERE application_id = $S7800_A")
 expect "4.7.0 type: online – only the link is stored, 1430 is 14:30; the e-mail screen says Online with the link to open and no address" \
-  "$(s7800_stored)|$(grep -c '>Online</span> · <a href="https://meet.example.com/s7800"' "$WORK/response")|$(grep -c 'Mill Lane\|Place:' "$WORK/response" || true)|$(grep -c ': https://meet.example.com/s7800' "$WORK/response")" "14:30||https://meet.example.com/s7800|1|0|1"
+  "$(s7800_stored)|$(grep -c '>Online meeting</span> · <a href="https://meet.example.com/s7800"' "$WORK/response")|$(grep -c 'Mill Lane\|Place:' "$WORK/response" || true)|$(grep -c ': https://meet.example.com/s7800' "$WORK/response")" "14:30||https://meet.example.com/s7800|1|0|1"
 s7800_get "module=applications&action=interview_ics&id=$S7800_I" > /dev/null
 expect "4.7.0 type: the calendar file has the link as the place" "$(tr -d '\r' < "$WORK/response" | grep -c '^LOCATION:https://meet.example.com/s7800$')" "1"
 for S7800_WHERE in "module=applications&action=detail&id=$S7800_A" "module=applications&action=interviews&date=$S7800_DAY" "module=my_work"; do
   s7800_get "$S7800_WHERE" > /dev/null
-  expect "4.7.0 type: said in words with the link – ${S7800_WHERE%%&date*}" "$(grep -c 'data-interview-type="online">Online</span> · <a href="https://meet.example.com/s7800"' "$WORK/response")" "1"
+  expect "4.7.0 type: said in words with the link – ${S7800_WHERE%%&date*}" "$(grep -c 'data-interview-type="online">Online meeting</span> · <a href="https://meet.example.com/s7800"' "$WORK/response")" "1"
 done
 s7800_seq() { sq "SELECT sequence FROM ka_interviews WHERE id = $S7800_I"; }
 s7800_get "module=applications&action=interview&id=$S7800_I" > /dev/null
