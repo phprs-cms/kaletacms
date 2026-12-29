@@ -71,6 +71,9 @@ $movedFields = $tab === 'general' ? array_map(fn (string $to): string => $module
 	<noscript><button class="navigace" type="submit"><?= e(t('Show')) ?></button></noscript>
 </form>
 <?php endif ?>
+<?php if (($oldDetails ?? []) !== []) {
+    require __DIR__ . '/../old_details.php'; // 4.7.0: it has a form of its own, so it stands before the settings form
+} ?>
 <?php $proof ??= null; $proofPasskey = $proof !== null && $proof['passkeyOnly'] && !$proof['fresh']; // 3.35 review M3: "Confirm with your passkey" (views/admin/settings/proof.php) ?>
 <form class="formular" method="post" action="<?= e($module->url('save')) ?>"<?= $proofPasskey ? ' data-klice="' . e($app->url('admin.php?action=account')) . '"' : '' ?><?= $invalidFields !== [] || ($tab === 'company' && $app->session->get('hours_exception_draft') !== null) ? ' data-unsaved-changed' : '' /* 4.3.1: something came back refused, it is not saved yet */ ?>>
 <?php /* the first submit button in the form determines what Enter does: save the settings (not a backup, an update check or a test e-mail) */ ?>

@@ -635,6 +635,22 @@ a.nebezpecne:hover {
 	background: color-mix(in srgb, var(--varovani-text) 10%, var(--plocha));
 	color: var(--varovani-text);
 }
+/* 4.7.0: where the old phone, e-mail or address still stands (views/admin/old_details.php) – sentences, lists of links and a button */
+.stare-udaje { color: var(--text); font-weight: 400; }
+.stare-udaje h2 { margin: 0 0 6px; font-size: 16px; color: var(--varovani-text); }
+.stare-udaje p { margin: 10px 0 0; overflow-wrap: anywhere; }
+.stare-udaje ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.stare-udaje :is(li a, summary) { display: block; width: fit-content; padding-block: 4px; overflow-wrap: anywhere; }
+.stare-udaje summary { cursor: pointer; font-weight: 500; }
+.stare-udaje summary::before { content: "▸ "; }
+.stare-udaje [open] > summary::before { content: "▾ "; }
+.stare-udaje form { margin: 12px 0 2px; }
+.stare-udaje .navigace { display: inline-flex; align-items: center; gap: 8px; }
+.stare-udaje .navigace svg { flex: none; width: 16px; height: 16px; }
+@media (pointer: coarse), (max-width: 640px) {
+	.stare-udaje :is(li a, summary) { min-height: 44px; padding-block: 11px; }
+	.stare-udaje .navigace { min-height: 44px; }
+}
 
 /* listing tables */
 

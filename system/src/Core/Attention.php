@@ -43,6 +43,7 @@ final class Attention
      *  - bookings, preorders, whistleblowing (int): what the menu counts there;
      *  - my_work (int): what else My work has – tasks, quotes, reviews that are due;
      *  - not_found (int): addresses that keep ending with "page not found";
+     *  - samples (int): pages visitors see that still have sample texts (4.7.0, Builder\SamplePages);
      *  - backup (int): when the last backup was made (Unix time, 0 = never);
      *  - update ({version, days}): a release that has waited long enough for a reminder;
      *  - security_update (bool): a security release waits – the message above the page says so, so nothing here is "all right";
@@ -73,6 +74,11 @@ final class Attention
                 'text' => t('Addresses that ended with “page not found” this week'),
                 'title' => t('Addresses on your site that repeatedly ended with “page not found” this week: %d. Visitors came from an old link or a typo – send each one to the right page with a redirect, or ignore it.', (int) $facts['not_found']),
                 'action' => 'admin.php?module=redirects&action=ignore_all', 'action_label' => t('Ignore all')];
+        }
+        if (($facts['samples'] ?? 0) > 0) {
+            $rows[] = ['state' => 'warning', 'kind' => 'samples', 'url' => 'admin.php?module=pages&status=sample', 'count' => (int) $facts['samples'],
+                'text' => t('Pages on the website with sample texts'),
+                'title' => t('Visitors see the sample texts a page starts with. Write your own or delete them, then publish the page.')];
         }
         $backup = $facts['backup'] ?? null;
         if ($backup !== null && $now - $backup > self::BACKUP_DAYS * 86400) {
