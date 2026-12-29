@@ -625,6 +625,8 @@ a.nebezpecne:hover {
 /* a warning with its own actions (start screen): the text, then the buttons */
 .hlaska-akce p { margin: 0; }
 .hlaska-akce .navigace-radek { margin-top: 10px; }
+.hlaska > .navigace { margin-inline-start: 6px; } /* 4.7.0: Undo after the text */
+@media (max-width: 640px) { .hlaska > .navigace { display: block; min-height: 44px; margin: 8px 0 0; } }
 .hlaska-chyba {
 	border-color: color-mix(in srgb, var(--chyba) 35%, transparent);
 	background: var(--chyba-podklad);
@@ -782,6 +784,23 @@ table.vypis.vypis-strucny th:last-child { text-align: end; }
 		table.vypis.vypis-strucny td.vypis-kdy .smltxt:not([data-draft-by])::before { content: " · "; }
 	}
 	@container vypis (max-width: 880px) { table.vypis.vypis-strucny .vypis-navic { display: none; } } /* a tablet: the author and In navigation give their room to the name */
+	/* 4.7.0: Pages in a narrow window – what the form of the page has as well goes first, so nothing scrolls sideways: In navigation, then the
+	   address, then when the page was edited (beside a column of languages earlier). Long labels take two lines, a name of one long word breaks. */
+	table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev > a { overflow-wrap: anywhere; }
+	@container vypis (max-width: 980px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-navic { display: none; } }
+	@container vypis (max-width: 956px) {
+		table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-navic { display: none; }
+		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-stav:has(.stitek[title]) { min-width: 125px; }
+		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev { min-width: 180px; }
+	}
+	@container vypis (max-width: 810px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-adresa { display: none; } }
+	@container vypis (max-width: 790px) { table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-adresa { display: none; } }
+	@container vypis (max-width: 720px) { table.vypis.vypis-strucny:has(.vypis-jazyk) .vypis-kdy { display: none; } }
+	@container vypis (max-width: 690px) {
+		table.vypis.vypis-strucny:has(td.vypis-adresa) :is(td.vypis-nazev .stitek, td.vypis-kdy) { white-space: normal; }
+		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev { min-width: 160px; }
+	}
+	@container vypis (max-width: 575px) { table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-kdy { display: none; } } /* where the menu has just appeared beside the list */
 }
 table.vypis.vypis-strucny td.vypis-nazev ~ td.akce { width: 1%; white-space: nowrap; text-align: end; anchor-scope: --radek-vice; }
 .radek-vice { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-inline-start: 6px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: 700 18px/1 var(--pismo); vertical-align: middle; cursor: pointer; anchor-name: --radek-vice; }
@@ -1252,7 +1271,9 @@ body.login {
 	gap: 16px;
 	position: sticky;
 	top: calc(var(--vyska-listy) + 16px);
-	max-height: calc(100vh - var(--vyska-listy) - 32px);
+	padding-bottom: 60px; /* before the page scrolls the column ends lower, under the bar: its last fields can still go above it */
+	scroll-padding-bottom: 76px;
+	max-height: calc(100vh - var(--vyska-listy) - 92px); /* ends above the bar with Save */
 	overflow-y: auto;
 }
 .clanek-nastaveni fieldset,
@@ -1277,10 +1298,7 @@ body.login {
 .clanek-nastaveni .textpole {
 	width: 100%;
 }
-.clanek-nastaveni .tlacitka {
-	margin-top: 4px;
-	padding-top: 16px;
-}
+.clanek-nastaveni select + a { display: inline-block; padding-block: 5px; } /* Manage categories: a target of its own under the select */
 .clanek-nastaveni legend {
 	margin-bottom: 12px;
 }
@@ -1309,6 +1327,7 @@ body.login {
 	.clanek-nastaveni {
 		position: static;
 		max-height: none;
+		padding-bottom: 0;
 	}
 }
 
@@ -1541,23 +1560,6 @@ body.login {
 label.galerie-vyfotit { display: none; }
 @media (pointer: coarse) { label.galerie-vyfotit { display: inline-block; } }
 @media (max-width: 860px) {
-	.formular-clanek { padding-bottom: 76px; }
-	html:has(.formular-clanek .ulozit-lista) { scroll-padding-bottom: 90px; } /* 4.1.7: nor under the fixed Save */
-	.formular-clanek .ulozit-lista {
-		position: fixed;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 40;
-		display: flex;
-		gap: 8px;
-		margin: 0;
-		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		border-top: 1px solid var(--linka);
-		background: var(--plocha);
-		box-shadow: 0 -6px 18px rgba(15, 17, 21, 0.08);
-	}
-	.formular-clanek .ulozit-lista .tl { flex: 1; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 	.formular-clanek .titulek-pole { font-size: 17px; letter-spacing: -0.01em; }
 }
 
@@ -1836,6 +1838,7 @@ table.preklady td[data-stav] form { margin-inline-start: 6px; }
 .socialni-prispevek h3 { margin: 0 0 8px; font-size: 1rem; }
 .socialni-prispevek .textbox { width: 100%; box-sizing: border-box; }
 .socialni-prispevek .tlacitka { margin-block-end: 0; }
+.socialni-prispevek .smltxt a { overflow-wrap: anywhere; } /* 4.7.0: the address of the picture on a phone */
 .socialni-prispevek--hotovo .textbox { opacity: .7; }
 
 /* 3.17: the uptime trend of a fleet site (views/admin/fleet/trend.php) – one bar a day; the summary and the table say the same in words */
@@ -2697,6 +2700,8 @@ html:has(.ulozit-pruh) { scroll-padding-bottom: 140px; } /* the next field with 
 	.ulozit-pruh :is(button, input) { min-height: 44px; }
 	.ulozit-pruh :is(.smltxt, [value="stavitel"], a) { display: none; } /* one row on a phone; the builder has its link under the text */
 }
+
+.formular-clanek > .ulozit-pruh { grid-column: 1 / -1; margin: 0; padding-inline: 20px; border: 1px solid var(--linka); border-radius: var(--radius) var(--radius) 0 0; } /* 4.7.0: a news item is more cards, the bar is one of them */
 
 /* pre-orders (4.1.0): the day of the kitchen and the counter */
 .predobjednavky-souhrn { display: grid; gap: 4px; margin-block: 12px; padding: 12px 14px; border: 1px solid var(--linka, #d0d5dd); border-radius: 0.5rem; }

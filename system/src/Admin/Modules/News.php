@@ -153,7 +153,7 @@ final class News extends Module
         if (!in_array($action, ['vydat', 'koncept', 'kategorie', 'kos'], true)) {
             return $this->back('Unknown action.', '', [], 'chyba');
         }
-        // the list's checkboxes are the ones of "Delete selected" (smaz[]); oznacene[] is what the other lists send
+        // the checkboxes are oznacene[] as in the other lists; smaz[] is what this list sent before 4.7.0
         $ids = array_unique(array_map(intval(...), [...$this->request->postList('smaz'), ...$this->request->postList('oznacene')]));
         if ($ids === []) {
             return $this->nothingSelected();
@@ -303,7 +303,7 @@ final class News extends Module
             $errors['autor'] = 'Select an author.';
         }
         if ($errors !== []) {
-            return $this->form(['idc' => $id] + $data + ($previous ?? $this->defaults()), $errors);
+            return $this->form(['idc' => $id] + $data + ($previous ?? $this->defaults()), $errors, $previous);
         }
         // the language version is taken from the category; a translation is linked to the news item in the default language (slug or number)
         $data['jazyk'] = (string) $this->db->value('SELECT jazyk FROM {kategorie} WHERE idt = ?', [$data['tema']]);
@@ -345,10 +345,15 @@ final class News extends Module
             !$auth->canPublish() => 'News item saved. It will appear on the site once an editor publishes it.',
             !$data['visible'] => 'Saved as a draft – visitors do not see it yet.',
             strtotime($data['datum']) > time() => t('Saved. It will appear on the site on %s.', format_date($data['datum'], true)),
-            default => 'News item saved.',
+            $data['valid_until'] !== null && $data['valid_until'] < date('Y-m-d') => 'News item saved.', // about to hide itself (Core\Validity)
+            default => 'Saved. The news item is on the site.',
         };
+        // 4.7.0: what visitors see is one click away; a new item may have got another address (Slug::fromId)
+        $offer = $message !== 'Saved. The news item is on the site.' ? []
+            : ['link' => ['url' => $this->app->newsItemUrl((string) $this->db->value('SELECT seo_link FROM {novinky} WHERE idc = ?', [$id]), $data['jazyk']), 'text' => 'View on site']];
+        $this->app->session->flash('ok', $message, offer: $offer);
 
-        return $r->post('po_ulozeni') === 'zustat' ? $this->back($message, 'edit', ['id' => $id]) : $this->back($message);
+        return Response::redirect($r->post('po_ulozeni') === 'zustat' ? $this->url('edit', ['id' => $id]) : $this->url());
     }
 
     /**
@@ -671,11 +676,12 @@ final class News extends Module
         if (!$this->request->isPost()) {
             return $this->back();
         }
-        if ($this->request->postList('smaz') === []) {
+        $ids = $this->request->postList('smaz');
+        if ($ids === []) {
             return $this->nothingSelected();
         }
         $moved = 0;
-        foreach ($this->request->postList('smaz') as $id) {
+        foreach ($ids as $id) {
             $newsItem = $this->load((int) $id);
             if ($newsItem === null || ($newsItem['visible'] && !$this->app->auth()->canPublish())) {
                 continue;
@@ -683,6 +689,16 @@ final class News extends Module
             // trash: the news item disappears from the site and from lists, but can be restored for 30 days; it returns as a draft, never published by itself
             $moved += $this->db->update('novinky', ['smazano' => date('Y-m-d H:i:s'), 'visible' => 0], ['idc' => $newsItem['idc']]);
             \Kaleta\Core\ChangeLog::write($this->app, 'news', 'moved to trash', mb_substr($newsItem['titulek'], 0, 80));
+        }
+
+        if (count($ids) === 1) { // 4.7.0: one item, from its menu or its form – the message takes it back with one click
+            if ($moved === 0) {
+                return $this->back('The news item stays where it is: it is already in the trash, or only an editor or administrator can move it there.', type: 'chyba');
+            }
+            $this->app->session->flash('ok', t('The news item is in the trash. You can restore it for %d days; it comes back as a draft.', \Kaleta\Core\Retention::TRASH_DAYS),
+                offer: ['undo' => ['url' => $this->url('restore'), 'name' => 'smaz[]', 'value' => (string) (int) $ids[0]]]);
+
+            return Response::redirect($this->url());
         }
 
         return $this->back(t('News items moved to the trash: %d. They can be restored for 30 days (News → Trash).', $moved), type: $moved > 0 ? 'ok' : 'chyba');
@@ -705,6 +721,10 @@ final class News extends Module
             }
             $restored += $this->db->update('novinky', ['smazano' => null], ['idc' => $newsItem['idc']]);
             \Kaleta\Core\ChangeLog::write($this->app, 'news', 'restored from trash', mb_substr($newsItem['titulek'], 0, 80));
+        }
+
+        if ($this->request->postBool('undo') && $restored > 0) { // 4.7.0: Undo of the message – back to the list the item is in again
+            return $this->back('The news item is back as a draft. Visitors see it once it is published.');
         }
 
         return $this->back(t('News items restored: %d. They are back as drafts.', $restored), '', ['status' => 'kos'], $restored > 0 ? 'ok' : 'chyba');
@@ -741,7 +761,7 @@ final class News extends Module
      * @param array<string, mixed> $newsItem
      * @param array<string, string> $errors
      */
-    private function form(array $newsItem, array $errors = []): Response
+    private function form(array $newsItem, array $errors = [], ?array $stored = null): Response
     {
         $auth = $this->app->auth();
         $allowedIds = $auth->managedAuthors();
@@ -761,6 +781,7 @@ final class News extends Module
         return $this->view('form', $newsItem['idc'] ? 'Edit news item' : 'New news item', [
             'socialDrafts' => $published ? \Kaleta\Core\SocialDrafts::forNews($this->db, (int) $newsItem['idc']) : null,
             'newsItem' => $newsItem,
+            'stored' => $stored ?? $newsItem, // 4.7.0: after a refused save the typed values are in newsItem, what the site has is here
             'errors' => $errors,
             'category' => Categories::listAll($this->db),
             'authors' => $authors,

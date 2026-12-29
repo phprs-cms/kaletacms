@@ -23,7 +23,7 @@ $pagesList320 = (string) file_get_contents(KALETA_SYSTEM . '/views/admin/pages/l
 check('[source-pin] 3.20 (C1, C11) pages list: the tabs carry the count and the search keeps the tab; Edited always, Language only with language versions', [
     str_contains($pagesList320, "['published' => 'Published', 'hidden' => 'Hidden', 'draft' => 'Unpublished changes', 'layout' => 'Layout not rebuilt' /* 3.33 */, 'sample' => 'Sample texts' /* 4.7.0 */, 'kos' => 'Trash']"),
     str_contains($pagesList320, '<input type="hidden" name="status" value="<?= e($status) ?>">'), substr_count($pagesList320, "e(t('Edited'))"),
-    str_contains($pagesList320, "\$siteLanguages !== [] ? '<th scope=\"col\">' . e(t('Language')) . '</th>' : ''"), str_contains($pagesList320, "'heading' => t('No page matches this filter.')")],
+    str_contains($pagesList320, "\$siteLanguages !== [] ? '<th scope=\"col\" class=\"vypis-jazyk\">' . e(t('Language')) . '</th>' : ''"), str_contains($pagesList320, "'heading' => t('No page matches this filter.')")],
     [true, true, 1, true, true]);
 
 // ---- 3.20 "Connected admin", part B (CPO audit C2, C5, C16, C19, C20) ----

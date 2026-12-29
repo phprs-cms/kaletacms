@@ -5,6 +5,7 @@
  * @var Kaleta\Admin\Modules\News $module
  * @var string $csrf
  * @var array<string, mixed> $newsItem
+ * @var array<string, mixed> $stored  the saved news item – after a refused save $newsItem has what was typed
  * @var array<string, string> $errors
  * @var list<array<string, mixed>> $category
  * @var array<int, string> $authors
@@ -25,7 +26,10 @@ $dt = fn (?string $v): string => $v ? date('Y-m-d\TH:i', strtotime($v)) : '';
 $contentDir = Kaleta\Core\Language::dirAttribute(Kaleta\Core\Language::ofContent($app->settings(), (string) ($newsItem['jazyk'] ?? '')));
 $error = fn (string $field): string => isset($errors[$field]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$field])) . '</span>' : '';
 ?>
-<p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to the news list')) ?></a></p>
+<p class="navigace-radek"><a class="navigace" href="<?= e($module->url()) ?>"><?= e(t('Back to the news list')) ?></a>
+<?php if ($newsItem['idc']): $live = $stored['visible'] && strtotime((string) $stored['datum']) <= time(); ?>
+	<a class="navigace" href="<?= e($module->app()->newsItemUrl((string) $stored['seo_link'], (string) ($stored['jazyk'] ?? '')) . ($live ? '' : '?preview=1')) ?>" target="_blank" rel="noopener"><?= e(t($live ? 'View on site' : 'Preview')) ?></a>
+<?php endif ?></p>
 
 <?php if (!empty($draftOnServer)): ?>
 <script type="application/json" id="koncept-server"><?= json_encode(['cas' => strtotime($draftOnServer['cas']) * 1000, 'pole' => json_decode($draftOnServer['data'], true)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
@@ -89,13 +93,6 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if ($readOnly): ?>
 <p class="napoveda"><?= e(t('This news item is published – only an editor or administrator can save changes to it. Ask them to edit it.')) ?></p>
 <?php endif ?>
-<p class="tlacitka ulozit-lista">
-	<button class="tl" type="submit" name="po_ulozeni" value="vypis"<?= $readOnly ? ' disabled' : '' ?>><?= e(t('Save')) ?></button>
-	<button class="tl" type="submit" name="po_ulozeni" value="zustat"<?= $readOnly ? ' disabled' : '' ?> data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save and continue')) ?></button>
-<?php if ($newsItem['idc']): ?>
-	<a class="navigace" href="<?= e($module->app()->newsItemUrl((string) $newsItem['seo_link'], (string) ($newsItem['jazyk'] ?? '')) . '?preview=1') ?>" target="_blank" rel="noopener"><?= e(t('Preview')) ?></a>
-<?php endif ?>
-</p>
 </fieldset>
 
 <fieldset>
@@ -165,7 +162,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if (isset($translations[$languageCode])): ?>
 		<a class="navigace" href="<?= e($module->url('edit', ['id' => $translations[$languageCode]])) ?>"><?= e($languageName) ?>: <?= e(t('open translation')) ?></a>
 <?php elseif ($assistant): ?>
-		<button class="navigace" type="submit" name="prelozit_do" value="<?= e($languageCode) ?>" formaction="<?= e($module->url('translate')) ?>" formnovalidate data-potvrdit="<?= e(t('Translate the saved version with the assistant? A draft is created for you to read before publishing. Translation can take up to a minute.')) ?>"><?= e(t('Translate with the assistant')) ?>: <?= e($languageName) ?></button>
+		<button class="navigace" type="submit" name="prelozit_do" value="<?= e($languageCode) ?>" form="preklad" data-potvrdit="<?= e(t('Translate the saved version with the assistant? A draft is created for you to read before publishing. Translation can take up to a minute.')) ?>"><?= e(t('Translate with the assistant')) ?>: <?= e($languageName) ?></button>
 <?php else: ?>
 		<span class="napoveda vradku"><?= e($languageName) ?>: <?= e(t('no translation yet')) ?></span>
 <?php endif ?>
@@ -232,7 +229,20 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 </details>
 <?php endif ?>
 </aside>
+<p class="tlacitka ulozit-pruh"><button class="tl" type="submit" name="po_ulozeni" value="zustat"<?= $readOnly ? ' disabled' : '' ?> data-save-shortcut aria-keyshortcuts="Control+S Meta+S" title="<?= e(t('Ctrl+S (⌘S on a Mac) saves and keeps the form open')) ?>"><?= e(t('Save')) ?></button>
+	<button class="navigace" type="submit"<?= $readOnly ? ' disabled' : '' ?>><?= e(t('Save and close')) ?></button>
+<?php if ($newsItem['idc'] && !empty($newsItem['zmeneno'])): ?>
+	<span class="smltxt"><?= e(t('Edited %s', format_date((string) $newsItem['zmeneno'], true))) ?></span>
+<?php endif ?></p>
 </form>
+<?php if ($newsItem['idc'] && $assistant && $translationLanguages !== []): // its buttons stand in the form above; a form of their own, so Enter in a field presses Save, not the first of them ?>
+<form id="preklad" method="post" action="<?= e($module->url('translate')) ?>"><?= $csrf ?><input type="hidden" name="idc" value="<?= (int) $newsItem['idc'] ?>"></form>
+<?php endif ?>
+<?php if ($newsItem['idc'] && !$readOnly): ?>
+<div class="navigace-radek akce-dole">
+<form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $newsItem['idc'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+</div>
+<?php endif ?>
 <?php if ($socialDrafts !== null): // social post drafts (2.13): one card per network, each its own form – outside the editor form ?>
 <section class="socialni-prispevky" id="social-posts" aria-labelledby="social-posts-nadpis">
 <h2 id="social-posts-nadpis"><?= e(t('Social posts')) ?></h2>

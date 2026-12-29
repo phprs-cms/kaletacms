@@ -720,7 +720,6 @@ return [
     'Dashboard' => 'Přehled',
     'Toggle light and dark mode' => 'Přepnout světlý a tmavý režim',
     'Hide from search engines (noindex)' => 'Skrýt před vyhledávači (noindex)',
-    'Delete selected' => 'Smazat označené',
     'Current password' => 'Současné heslo',
     'Status' => 'Stav',
     'Light / dark mode' => 'Světlý / tmavý režim',
@@ -9761,4 +9760,10 @@ return [
     'Create the page and fill in the texts' => 'Vytvořit stránku a doplnit texty',
     'There is no longer a place on the page for a photo you chose.' => 'Pro vybranou fotku už na stránce není místo.',
     'At most %d new photos can be saved at once. Add the others after saving.' => 'Najednou lze uložit nejvýše %d nových fotek. Další přidejte po uložení.',
+    'Saved. The news item is on the site.' => 'Uloženo. Novinka je na webu.',
+    'The news item stays where it is: it is already in the trash, or only an editor or administrator can move it there.' => 'Novinka zůstává na svém místě: buď už v koši je, nebo ji tam může přesunout jen editor či správce.',
+    'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' => 'Novinka je v koši. Obnovit ji můžete %d dní; vrátí se jako koncept.',
+    'The news item is back as a draft. Visitors see it once it is published.' => 'Novinka je zpět jako koncept. Návštěvníci ji uvidí, až bude vydaná.',
+    'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => 'Přesunout novinku do koše? Z webu zmizí; obnovit ji můžete 30 dní, vrátí se jako koncept.',
+    'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => 'Přesunout vybrané novinky do koše? Z webu zmizí; obnovit je můžete 30 dní, vrátí se jako koncepty.',
 ];

@@ -1641,4 +1641,7 @@ return [
     'This picture is not in Media – choose another one.' => 'Dieses Bild ist nicht in den Medien – wähle ein anderes.',
     'A photo in the HEIC format cannot be shown on the web. Save it as JPG first, or take a new one here.' => 'Ein Foto im HEIC-Format kann im Web nicht angezeigt werden. Speichere es zuerst als JPG oder nimm hier ein neues auf.',
     'Sections with sample texts and photos, which you replace in a simple form.' => 'Abschnitte mit Beispieltexten und Plätzen für Fotos, die du in einem einfachen Formular ersetzt.',
+    'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' => 'Der News-Beitrag ist im Papierkorb. Du kannst ihn %d Tage lang wiederherstellen; er kommt als Entwurf zurück.',
+    'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Er verschwindet von der Website; du kannst ihn 30 Tage lang als Entwurf wiederherstellen.',
+    'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => 'Die ausgewählten News-Beiträge in den Papierkorb verschieben? Sie verschwinden von der Website; du kannst sie 30 Tage lang als Entwürfe wiederherstellen.',
 ];

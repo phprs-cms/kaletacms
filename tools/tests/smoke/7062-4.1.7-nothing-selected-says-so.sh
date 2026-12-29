@@ -10,7 +10,7 @@ S7062_TEXT=$(php -r 'echo (require $argv[1])["Nothing is selected. Tick the box 
 S7062_IDK=$(sq "SELECT MIN(idk) FROM ka_kolekce")
 if [ -z "$S7062_IDK" ] || [ "$S7062_IDK" = NULL ]; then sq "INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('S7062', 's7062', '[]', 1)" > /dev/null; S7062_IDK=$(sq "SELECT MIN(idk) FROM ka_kolekce"); fi
 expect "4.1.7: News – Apply" "$(s7062 news bulk -d provest=vydat)" "module=news|$S7062_TEXT"
-expect "4.1.7: News – Delete selected" "$(s7062 news delete)" "module=news|$S7062_TEXT"
+expect "4.1.7: News – Move to trash without a row" "$(s7062 news delete)" "module=news|$S7062_TEXT"
 expect "4.1.7: News – the trash: Restore and Delete permanently" "$(s7062 news restore)|$(s7062 news delete_permanently)" "module=news&status=kos|$S7062_TEXT|module=news&status=kos|$S7062_TEXT"
 expect "4.1.7: Pages" "$(s7062 pages bulk -d provest=zobrazit)" "module=pages|$S7062_TEXT"
 expect "4.1.7: Enquiries" "$(s7062 enquiries bulk -d provest=vyrizeno)" "module=enquiries|$S7062_TEXT"

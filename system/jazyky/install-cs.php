@@ -722,7 +722,6 @@ return [
     'Dashboard' => 'Přehled',
     'Toggle light and dark mode' => 'Přepnout světlý a tmavý režim',
     'Hide from search engines (noindex)' => 'Skrýt před vyhledávači (noindex)',
-    'Delete selected' => 'Smazat označené',
     'Current password' => 'Současné heslo',
     'Status' => 'Stav',
     'Light / dark mode' => 'Světlý / tmavý režim',

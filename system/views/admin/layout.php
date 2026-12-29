@@ -199,7 +199,12 @@ foreach (Kaleta\Admin\MenuGroups::groups($menuRequests !== null ? array_diff_key
 <?php endif ?>
 <?php foreach ($flashes as $message): ?>
 <p class="hlaska hlaska-<?= e($message['typ']) ?>" role="status"><?= Kaleta\Admin\MenuPaths::links($app->url('admin.php'), t($message['text']), array_keys($modules)) ?><?php
-if (($message['request'] ?? 0) > 0 && ($claudePrompt = Kaleta\Core\AskClaude::requestPrompt($app, (int) $message['request'])) !== null): // 4.3.3: the sent request leads to Claude ?><?= $app->view->render('admin/open_claude', ['id' => (int) $message['request'], 'prompt' => $claudePrompt]) ?><?php endif ?></p>
+if (($message['request'] ?? 0) > 0 && ($claudePrompt = Kaleta\Core\AskClaude::requestPrompt($app, (int) $message['request'])) !== null): // 4.3.3: the sent request leads to Claude ?><?= $app->view->render('admin/open_claude', ['id' => (int) $message['request'], 'prompt' => $claudePrompt]) ?><?php endif ?><?php
+if (isset($message['link'])): // 4.7.0: the saved content on the site ?> <a href="<?= e($message['link']['url']) ?>" target="_blank" rel="noopener"><?= e(t($message['link']['text'])) ?></a><?php endif ?><?php
+if (isset($message['undo'])): // 4.7.0: takes back what was just done – its form stands after the paragraph ?> <button class="navigace" type="submit" form="hlaska-vratit" name="<?= e($message['undo']['name']) ?>" value="<?= e($message['undo']['value']) ?>"><?= e(t('Undo')) ?></button><?php endif ?></p>
+<?php if (isset($message['undo'])): ?>
+<form id="hlaska-vratit" method="post" action="<?= e($message['undo']['url']) ?>"><?= $app->session->csrfField() ?><input type="hidden" name="undo" value="1"></form>
+<?php endif ?>
 <?php endforeach ?>
 <?php
 // a draft look waits until it is published or discarded – not at the two-factor gate (N3183-2); 3.23: a user

@@ -721,7 +721,6 @@ return [
     'Dashboard' => 'Panel',
     'Toggle light and dark mode' => 'Alternar modo claro y oscuro',
     'Hide from search engines (noindex)' => 'Ocultar a los buscadores (noindex)',
-    'Delete selected' => 'Eliminar seleccionados',
     'Current password' => 'Contraseña actual',
     'Status' => 'Estado',
     'Light / dark mode' => 'Modo claro / oscuro',
@@ -10018,4 +10017,10 @@ return [
     'Create the page and fill in the texts' => 'Crear la página y rellenar los textos',
     'There is no longer a place on the page for a photo you chose.' => 'Una de las fotos elegidas ya no tiene sitio en la página.',
     'At most %d new photos can be saved at once. Add the others after saving.' => 'Se pueden guardar como máximo %d fotos nuevas a la vez. Añade las demás después de guardar.',
+    'Saved. The news item is on the site.' => 'Guardado. La noticia está en el sitio.',
+    'The news item stays where it is: it is already in the trash, or only an editor or administrator can move it there.' => 'La noticia se queda donde está: ya está en la papelera o solo un editor o administrador puede moverla allí.',
+    'The news item is in the trash. You can restore it for %d days; it comes back as a draft.' => 'La noticia está en la papelera. Puedes restaurarla durante %d días; vuelve como borrador.',
+    'The news item is back as a draft. Visitors see it once it is published.' => 'La noticia ha vuelto como borrador. Los visitantes la verán cuando se publique.',
+    'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => '¿Mover la noticia a la papelera? Desaparecerá del sitio; puedes restaurarla durante 30 días, como borrador.',
+    'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => '¿Mover las noticias seleccionadas a la papelera? Desaparecerán del sitio; puedes restaurarlas durante 30 días, como borradores.',
 ];
