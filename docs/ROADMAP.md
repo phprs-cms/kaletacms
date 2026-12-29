@@ -18,6 +18,7 @@ each released version brought is in the [changelog](CHANGELOG.md); what stays co
 | 4.5.0 | Released 24 December 2026: a calmer menu with the requests to Claude, one top bar on every screen and a Dashboard in one column. |
 | 4.6.0 | Released 24 December 2026: Ask Claude at every page, news item and collection item and in the quick search, and an open enquiry with its list beside it. |
 | 4.6.1 | Released 24 December 2026: what you typed stays when you were signed out in another tab, Send reply right under the text, lower rows in Pages, the same buttons and names in the lists. |
+| 4.7.0 | In preparation: interviews in person or online, 24-hour times in the whole administration, old company details and sample texts found, a page photo changed from the phone, News saved and deleted like Pages, a readable change log. |
 | Later in 4.x | The unused `relay_*` columns of the fleet console are dropped (its first migration); a unique key on the normalised old address of redirects (`source_norm`), once the collisions System status reports are resolved; UTC instants table by table ([data model](design/4.0-data-model.md), §6 step 2); the entry points kept only for the update request of 3.61 go. |
 
 A full-text engine for the site search (FULLTEXT, an ngram parser or an outside service) waits until measurements ask for

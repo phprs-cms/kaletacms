@@ -32,7 +32,9 @@ Under the box one line says when Claude starts; **Examples and other ways** open
 Claude app without saving it. **Waiting for you** is the one list of what waits for a person: problems first, then requests to Claude ready for review or with a
 message from Claude – each says what to do, and declined or taken back ones stand last –, new enquiries and those **waiting for your answer** – with how long the oldest has waited – drafts to review and
 reminders. At most twenty requests are there by name, the others behind one row. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
-about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently. **First steps** lead a new
+about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently.
+A row **Pages on the website with sample texts** (4.7.0) counts the published pages that still have the texts Kaleta starts a
+page with; it opens the list of them. Write your own texts or delete the sample ones, then publish the page. **First steps** lead a new
 site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
@@ -86,8 +88,10 @@ admin warns on every page until the line is removed – register a passkey again
 
 Open the builder from **Pages → Builder** (or the “Open in builder” link in the corner of the page on the site). The middle is the **canvas – the real
 page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
-a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page in one
-form, saved as a draft or published; pictures, links, forms and the layout wait for a computer.
+a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page and its photos with their
+descriptions in one form, saved as a draft or published. **Replace the photo** takes a new one from the camera or the gallery, **Choose from Media** one you
+already have; the size, link and caption stay. After publishing, the form names the sample texts that are still on the page. A new page made on a phone from a
+**ready-made layout** opens in this form too. Links, galleries, forms and the layout wait for a computer.
 
 - **Adding:** click an element or a ready-made section in the Add panel, or **drag it onto the canvas** – a blue line shows
   where it will land (a frame means inside a container). Hover over a ready-made section to see its preview. The
@@ -708,10 +712,18 @@ sentences with numbers, years and amounts still written as plain text, so you ca
 stale. Some numbers work themselves out – years since a date, counts of what is on the site. Claude reads and changes facts
 with `list_facts` and `save_fact`.
 
+**When the phone, e-mail or address changes (4.7.0),** the Company details element on the website follows by itself. A number
+somebody typed in a text does not – so after the save Kaleta says where the old one is still written, with links to those
+places. "Ask Claude to correct it" opens a request with the list filled in. The message shows once. It looks in published
+texts and in hidden pages; it does not look in drafts of the builder, in the menu, in templates of collection items, in the
+descriptions for search engines and in the settings of a form (who gets its enquiries).
+
 ## 9. News, SEO and languages
 
-**News** is the company blog: categories, tags, scheduled publishing, trash, version history. In the editor **Ctrl+S**
-(⌘S on a Mac, 4.0.9) does *Save and continue*. SEO takes care of itself
+**News** is the company blog: categories, tags, scheduled publishing, trash, version history.
+**Save** (or **Ctrl+S**, ⌘S on a Mac) saves the news item and keeps it open, **Save and close** returns to the list. When the item is on the site, the
+message has a link to it. *Move to trash* is in the ⋯ menu of the list and under the form: the item disappears from the site and you can
+restore it for 30 days. *Undo* in the message brings it back at once – always as a draft, so publish it again if it was on the site. SEO takes care of itself
 (sitemap, canonical URLs, structured data, `llms.txt` for AI search). Enable further language versions (`/de/…`) under
 **Features → Language versions** and pick the languages in Settings – around forty languages, including all EU languages.
 Visitor texts (Search, Read more, forms, cookie bar) are translated into Czech, English, German, French, Spanish, Italian,
@@ -1236,8 +1248,9 @@ template (received, invitation, rejection) and the status moves with it; the tem
 settings of Applications. The invitation template, now called *Invitation – the applicant suggests times*, still asks the
 applicant to propose a time and sets Invited to interview.
 
-**Interviews.** On the application, **Plan an interview**: the date and time, the length, a place or a video link (https)
-and the colleagues taking part – any active account, also someone without the section Applications. A colleague's other
+**Interviews.** On the application, **Plan an interview**: first choose **In person** or **Online meeting**. In person asks for the address (ready from Business details), Online meeting for the link of
+the call (https), for example from Teams, Google Meet or Zoom. Then the date, the start, the length and
+the colleagues taking part – any active account, also someone without the section Applications. A colleague's other
 interview, booking or absence at that time is a warning, never a block. Saving sends nothing: the next screen offers the
 e-mail to the applicant in their language, ready to edit, with a calendar file. The first e-mail – or **The applicant
 already knows**, after a call – moves a new or reviewed application to Invited to interview; nothing else moves the status
@@ -1254,7 +1267,7 @@ The colleagues taking part get a notification when they are added, when the time
 cancelled – never the one who made the change – and a reminder from 7:00 the day before. They see their interviews in **My
 work**. Someone without Applications sees the time, place, position and application number, never the applicant's name;
 write nothing about the applicant into the place. The tab **Interviews** is the calendar of all interviews by week or month,
-filtered by position and colleague; an entry shows the place (or *Video call*), opens that interview on its application and
+filtered by position and colleague; an entry says *In person* with the address or *Online meeting* with the link of the call, opens that interview on its application and
 offers **Change** for an interview still ahead. After the last interview has ended, an application still *Invited to
 interview* offers **Move to Interview** on it – one click instead of the status menu. Rejecting or hiring an applicant with an interview ahead does not cancel it: the message
 says so and the interview offers Cancel. Deleting an application deletes its interviews: the colleagues taking part in one
@@ -1326,6 +1339,8 @@ right in the list. **Summary** shows how much the team did in a period, as count
 only when enough other people share it, and work they gave to a colleague does not count towards that. Giving a record a
 **Responsible person** never hides it from anybody else.
 
+**Times** are 24-hour in the whole administration. Type `14:30` (`1430`, `14.30` and `9` work too), or open the list and choose.
+
 **Notifications.** The bell collects mentions, comments on what you are responsible for, things assigned to you and review
 dates, kept for 90 days. **Mark all as read** clears the count. How you hear about them by e-mail – each one right away,
 one summary every morning, or none – is your own choice in My account; a notification about a record opens that record,
@@ -1382,6 +1397,9 @@ connection – who, when, what and in which section – newest first. Filter it 
 people in the admin, or Claude), by section and by a word in the detail; every change Claude made carries the name of its
 connection. The log keeps the history for six months, not the content: an older text comes back from a page's versions
 or an item's history. Claude reads the log with `list_changes`.
+
+When a row knows its record, the detail is a link to it, and *Versions* opens its history. What Claude changed is one row: *Technical entry* in it shows
+the tool Claude used. The line above the table says how many such entries are folded, so nothing is missing from the log.
 
 **Undoing a Claude session.** Changes one Claude connection makes in a row form a **session** (Change log → Claude
 sessions). **Undo** puts back everything the session changed – pages, builds and drafts, news, collection items, menus,

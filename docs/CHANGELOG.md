@@ -4,9 +4,77 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.7.0 – old details and sample texts are found, a photo changes from the phone (date to be set)
+## 4.7.0 – interviews in person or online, 24-hour times, old details found, a photo changed from the phone (date to be set)
 
 Installs in one step from any earlier 4.x. No database change (still 149); the MCP tools are the same.
+
+**Interviews**
+- **Plan an interview starts with its type: In person or Online meeting.** In person asks for the address (ready from Business details), Online meeting
+  for the link of the call, for example from Teams, Google Meet or Zoom. Only the field of the chosen type is shown, required and saved;
+  switching between the two keeps what was typed. The type is said in words, with the link to open, on the application, in the calendar of
+  interviews, in My work and above the e-mail to the applicant. An interview that has both an address and a link keeps both: only it
+  offers a third type, *In person, with a link for joining online*.
+- The date, the start and the length stand on one line, and the form says when the interview ends.
+
+**Time**
+- **The time of day is 24-hour everywhere in the administration.** Until now the field followed the browser and the region of the
+  computer, so some people had to choose AM or PM. Type `14:30`, `14.30`, `1430`, `930` or `9`, or choose from a list of quarter hours, with
+  the mouse, a finger or the keyboard. A time between the quarters, such as 09:10, stays exactly as it is.
+- The same field replaces the time of interviews, tasks, activities of a contact, bookings entered by hand, scheduled runs, the pre-order deadline
+  and maintenance windows, and – next to the date – of news, pages, collection items, newsletters and the builder.
+
+**Old details and sample texts**
+- After a new phone, e-mail or address is saved in Business details, the screen says where the old one is still written in the
+  texts of the website: pages, news, collection items, site parts, pop-ups and components, with a link to each place. Phone
+  numbers are found however they are spaced, with or without the country code, and in phone and WhatsApp links too. When the
+  field holds two numbers (577 123 456 / 602 111 222), only the one that is gone counts as old.
+- "Ask Claude to correct it" opens a new request with the text filled in. Nothing is changed or sent by itself.
+- The message shows once. Places in sections you cannot open are only counted, without their names.
+- The Dashboard says how many published pages still have sample texts, for administrators and editors with Pages. The row leads to
+  a list of those pages (Pages, tab "Sample texts"). Until they are written over, "Everything is all right" does not show.
+
+**Pages from the phone**
+- "Texts of this page" shows the photos of the page at their place among the texts. Replace a photo from the camera, the gallery or Media and edit its
+  description; the size, crop, link and caption stay as they are, and the photo goes to the draft like a text. Galleries, backgrounds
+  and photos of components and collection lists still wait for a computer.
+- A photo that cannot be used (not a picture, too large, HEIC) says so at its field, and nothing you typed is lost. A photo from a save that did not go through is not left in Media.
+  When someone else removed the picture meanwhile, the form says that your photo has no place any more.
+- After "Save and publish" the form names the sample texts that are still on the page, also a photo description left as [Name], each with a link to its field. Publishing is never blocked.
+- A new page on a phone starts as a simple text page. A ready-made layout is created there too and goes straight to its texts and photos,
+  not to the builder, which needs a larger screen. On a computer nothing changes.
+- **Restore it** on a new page also brings back what depends on the choices, such as the text of the button.
+
+**News**
+- **Save keeps a news item open, Save and close returns to the list** – the same bar, words and order as in the form of a page. Until now
+  Save left the form and *Save and continue* stayed. The bar is in view all the way down, also on a phone; *View on site* or *Preview*
+  stands at the top of the form, as in Pages.
+- After a news item that visitors can see is saved, the message says that it is on the site and has a link to it.
+- One news item goes to the trash from its ⋯ menu in the list and from the bottom of its form, after a question. The message offers
+  *Undo*, which brings back exactly this item, as a draft.
+- Under the list there is one way to move the ticked items to the trash – *Move to trash* among the actions – and it asks first. The
+  button *Delete selected*, which did not ask, is gone.
+
+**Pages**
+- The list fits a narrow window without scrolling sideways. *In navigation* leaves first, then the address and then
+  when the page was edited. All of it is in the form of the page. A name of one long word breaks into two lines.
+
+**Change log**
+- **Every row says in words where and what was done**, in all languages of the administration – also rows written by older versions, by
+  actions that are gone and by Claude. The stored log is not changed. An action nobody named is shown without underscores.
+- A row leads to its page, news item, collection item, pop-up, enquiry, customer… when the row itself or its technical entry holds the number of the record, the
+  record still exists and you may open its section. *Versions* beside it opens the history where there is one (of a page in the builder).
+- **One change by Claude is one row.** The technical entry of the tool opens in that row; the screen says how many entries are folded, and the
+  count and the pages are of the rows you see. When it is not certain that two entries belong together, both stay.
+- *Claude sessions* say what was done instead of the names of tools.
+- The filter *Where* offers one name once, although older versions wrote it under another code.
+- The whole row fits a tablet without scrolling the table sideways.
+
+**Fixed**
+- A time that Kaleta does not understand is refused with a message. It used to become 23:59 in the pre-order deadline, "any time" in a
+  maintenance window, and *now* in the publish date of a news item.
+- A long address of a picture among the social posts of a news item no longer makes the page wider than a phone.
+- Czech: the description of *Quotes and internal prices* in Features is translated; Facts no longer say twice, in two forms, that there are none; the
+  length of a title and a description reads correctly for every number.
 
 ## 4.6.1 – what you typed stays, and the lists agree (24 December 2026)
 

@@ -30,7 +30,9 @@ kdy se Claude do požadavků pustí; **Příklady a další možnosti** otevřou
 jediný seznam všeho, co čeká na člověka: nejdřív problémy, pak požadavky, které Claude připravil ke kontrole nebo se v nich na něco ptá (u každého stojí, co s ním; odmítnuté a vrácené jsou poslední), nové
 poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho čeká nejstarší), koncepty a ostatní. Jménem je v něm nejvýš dvacet požadavků, k dalším vede jeden řádek. Vidět je osm řádků, zbytek otevře
 **Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm celých dní (dnešek se ještě nepočítá)
-s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
+s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci.
+Řádek **Stránky na webu s ukázkovými texty** (4.7.0) počítá zveřejněné stránky, na kterých zůstaly texty, se kterými stránka
+vznikla, a otevře jejich seznam. Napište vlastní texty, nebo ukázkové smažte, a stránku publikujte. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
@@ -81,8 +83,10 @@ každé stránce, dokud řádek nezmizí – v **Mém účtu** si znovu zaregist
 
 Builder otevřete v **Stránky → Builder** (nebo odkazem „Otevřít v builderu“ v rohu stránky na webu). Uprostřed je **plátno – skutečná stránka
 webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku. Builder potřebuje počítač nebo tablet;
-na telefonu nabídne **Změnit texty** – nadpisy, texty, popisky tlačítek, seznamy, citace a otázky stránky v jednom formuláři,
-uložené jako koncept nebo publikované; obrázky, odkazy, formuláře a rozložení počkají na počítač.
+na telefonu nabídne **Změnit texty** – nadpisy, texty, popisky tlačítek, seznamy, citace a otázky stránky i její fotky s popisy v jednom formuláři,
+uložené jako koncept nebo publikované. **Vyměnit fotku** vezme novou z fotoaparátu nebo galerie telefonu, **Vybrat z médií** tu, kterou už na webu máte;
+velikost, odkaz a popisek zůstanou. Po publikování formulář vypíše ukázkové texty, které na stránce ještě zůstaly. V tomto formuláři se na telefonu otevře
+i nová stránka z **hotového rozložení**. Odkazy, galerie, formuláře a rozložení počkají na počítač.
 
 - **Vkládání:** klepněte na prvek nebo hotovou sekci v panelu Přidat, nebo je **přetáhněte na plátno** – modrá čára
   ukáže, kam dopadnou (rámeček = dovnitř kontejneru). Po najetí na hotovou sekci uvidíte její náhled. **Knihovna sekcí**
@@ -669,10 +673,18 @@ Seznam ukáže, kde se který fakt používá, a **Tvrzení** najdou věty s č�
 textem, abyste z nich udělali fakta dřív, než zastarají. Některá čísla se spočítají sama – roky od data, počty toho, co
 je na webu. Claude fakta čte a mění nástroji `list_facts` a `save_fact`.
 
+**Když se změní telefon, e-mail nebo adresa (4.7.0),** prvek Údaje firmy na webu se změní sám. Číslo, které někdo napsal do
+textu, ale ne – proto Kaleta po uložení řekne, kde je staré ještě napsané, s odkazy na ta místa. „Požádat Clauda o opravu“
+otevře požadavek s vyplněným seznamem. Hlášení se ukáže jednou. Hledá se v publikovaných textech a na skrytých stránkách,
+ne v konceptech builderu, v menu, v šablonách položek kolekcí, v popisech pro vyhledávače
+ani v nastavení formuláře (komu chodí poptávky).
+
 ## 9. Novinky, SEO a jazyky
 
-**Novinky** jsou blog firmy: kategorie, štítky, plánované vydání, koš, historie verzí. V editoru **Ctrl+S** (na Macu
-⌘S, 4.0.9) udělá *Uložit a pokračovat*. SEO se stará samo (mapa webu,
+**Novinky** jsou blog firmy: kategorie, štítky, plánované vydání, koš, historie verzí.
+**Uložit** (nebo **Ctrl+S**, na Macu ⌘S) novinku uloží a nechá ji otevřenou, **Uložit a zavřít** se vrátí na výpis. Když je novinka na webu, zpráva na ni
+má odkaz. *Přesunout do koše* najdete v nabídce ⋯ ve výpisu a pod formulářem: novinka z webu zmizí a obnovit ji můžete 30 dní. *Vrátit* ve
+zprávě ji přinese hned zpátky – vždy jako koncept, takže novinku, která byla na webu, znovu vydejte. SEO se stará samo (mapa webu,
 kanonické adresy, strukturovaná data, `llms.txt` pro AI vyhledávače). Další jazykové verze (`/de/…`) zapnete v
 **Rozšíření → Jazykové verze webu** a jazyky vyberete v Nastavení – na výběr je kolem čtyřiceti jazyků včetně všech
 jazyků EU. Texty pro návštěvníky (Hledat, Číst dál, formuláře, cookie lišta) jsou přeložené do češtiny, angličtiny,
@@ -1174,7 +1186,8 @@ pohovor proběhl nebo se po něm rozhoduje, a nastavuje ho jen člověk. Odpově
 i stav; šablony pro každý jazyk jsou v nastavení Žádostí. Dosavadní šablona pozvánky se teď jmenuje *Pozvánka – uchazeč navrhne
 termíny*, dál uchazeče žádá o návrh termínu a nastaví Pozvání na pohovor.
 
-**Pohovory.** U žádosti zvolte **Naplánovat pohovor**: datum a čas, délku, místo nebo odkaz na videohovor (https) a kolegy,
+**Pohovory.** U žádosti zvolte **Naplánovat pohovor**: nejdřív vyberte **Osobní setkání**, nebo **Online schůzka**. U osobního setkání vyplníte adresu (předvyplní se z Údajů o firmě), u online
+schůzky odkaz na hovor (https), například z Teams, Google Meet nebo Zoomu. Potom datum, začátek, délku a kolegy,
 kteří se zúčastní – kterýkoli aktivní účet, i bez sekce Žádosti. Jiný pohovor, rezervace nebo nepřítomnost kolegy v tu dobu je
 jen upozornění, nikdy překážka. Uložení nic neposílá: další obrazovka nabídne e-mail uchazeči v jeho jazyce, připravený
 k úpravě, se souborem do kalendáře. První e-mail – nebo **Uchazeč už to ví**, když jste mu volali – posune novou nebo posouzenou
@@ -1191,7 +1204,7 @@ ho poslal. Soubor do kalendáře si můžete i stáhnout a přiložit ve vlastn�
 Kolegové, kteří se účastní, dostanou upozornění, když je přidáte, když se změní čas a když se pohovor zruší – nikdy ten, kdo
 změnu udělal – a připomínku od 7:00 den předem. Své pohovory vidí v **Mojí práci**. Kdo nemá sekci Žádosti, uvidí čas, místo,
 pozici a číslo žádosti, nikdy jméno uchazeče; do místa proto o uchazeči nic nepište. Záložka **Pohovory** je kalendář všech
-pohovorů po týdnech nebo měsících s filtrem pozice a kolegy; položka ukáže místo (nebo *Videohovor*), otevře ten pohovor
+pohovorů po týdnech nebo měsících s filtrem pozice a kolegy; u položky je *Osobní setkání* s adresou, nebo *Online schůzka* s odkazem na hovor, otevře ten pohovor
 u jeho žádosti a pohovoru před námi nabídne **Změnit**. Když poslední pohovor skončí, žádost ve stavu *Pozvání na pohovor*
 u něj nabídne **Přesunout do stavu Pohovor** – jedno kliknutí místo nabídky stavů. Zamítnutí nebo přijetí uchazeče s pohovorem před sebou pohovor
 nezruší: hlášení na to upozorní a pohovor nabídne Zrušit. Smazáním žádosti se smažou i její pohovory: kolegové, kteří se
@@ -1259,6 +1272,8 @@ v seznamu. **Shrnutí** ukáže, kolik tým za období udělal, jen v počtech, 
 úkoly všech a s úkoly, které nemá nikdo. Kdo není správce, vidí součet týmu jen tehdy, když ho sdílí dost dalších lidí, a práce,
 kterou sám přidělil kolegovi, se do toho nepočítá. **Odpovědná osoba** u záznamu ho nikdy nikomu jinému neskryje.
 
+**Čas** se v celé administraci zadává ve 24hodinovém formátu. Napište `14:30` (stačí i `1430`, `14.30` nebo `9`), nebo ho vyberte ze seznamu.
+
 **Upozornění.** Zvonek sbírá zmínky, komentáře k tomu, za co odpovídáte, věci, které vám někdo přidělil, a termíny
 kontroly; drží je 90 dní. **Označit vše jako přečtené** vynuluje počet. Jak se o nich dozvíte e-mailem – o každém hned,
 jedním souhrnem každé ráno, nebo vůbec – si volíte sami v Mém účtu; upozornění na záznam otevře ten záznam a nic ze
@@ -1314,6 +1329,9 @@ konverzní události (odeslaný formulář, přihlášení k odběru, klik na te
 kdy, co a v které sekci – od nejnovější. Filtrovat jde podle toho, kdo změnu udělal (lidé i Claude, lidé v administraci,
 nebo Claude), podle sekce a podle slova v detailu; každá změna od Clauda nese název svého napojení. Protokol drží historii
 šest měsíců, ne obsah: starší text vrátí verze stránky nebo historie položky. Claude protokol čte nástrojem `list_changes`.
+
+Když řádek ví, čeho se týká, vede podrobnost přímo na daný záznam a *Verze* otevřou jeho historii. Co změnil Claude, je jeden řádek: *Technický záznam*
+v něm ukáže nástroj, který Claude použil. Kolik takových záznamů je sbalených, říká věta nad tabulkou – v protokolu tedy nic nechybí.
 
 **Vrácení relace Clauda.** Změny, které jedno napojení Clauda udělá za sebou, tvoří **relaci** (Protokol změn → Relace
 Clauda). **Vrátit** vrátí všechno, co relace změnila – stránky, stavby a koncepty, novinky, položky kolekcí, menu,

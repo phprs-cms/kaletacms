@@ -551,7 +551,7 @@ popis a kód rozcházejí, platí kód a testy; závazná pravidla jsou v [CLAUD
   combobox (šipky, Enter jen se zvoleným řádkem – s napsaným hledáním formulář neodešle, Escape, živý region), pod dva znaky filtr
   možností, od dvou čtecí adresy `search_json` (kontakty, firmy, otevřené obchody, produkty, hotové interní soubory); formulář
   obchodu, editor nabídky, formulář kontaktu; „Nový zákazník…“ na formuláři obchodu (existující kontakt podle e-mailu se použije).
-- **Ctrl+S / ⌘S (4.0.9):** formulář novinky a položky kolekce – tlačítko „Save and continue“ má `data-save-shortcut` a `aria-keyshortcuts`;
+- **Ctrl+S / ⌘S (4.0.9):** formulář novinky (od 4.7.0 „Save“) a položky kolekce („Save and continue“) – tlačítko má `data-save-shortcut` a `aria-keyshortcuts`;
   `image/admin.js` ho stiskne přes `requestSubmit` jen s fokusem uvnitř toho formuláře a bez otevřeného dialogu, zakázané tlačítko nechá
   prohlížeči a druhý stisk po odeslání (formulář označený jako odeslaný, zrušeno na `pageshow`) nic neudělá.
 - **Blok Přílohy nabízí soubory záznamu (3.49):** odpověď na poptávku nabídne soubory připojené k zákazníkovi poptávky, e-mail
