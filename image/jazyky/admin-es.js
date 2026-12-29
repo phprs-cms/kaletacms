@@ -2903,4 +2903,8 @@ window.KALETA_PREKLAD = {
 	"Go to another page (Ctrl+K)": "Ir a otra página (Ctrl+K)",
 	"Go to another page or section": "Ir a otra página o sección",
 	"Ask Claude: %s": "Preguntar a Claude: %s",
+	"e.g. 14:30": "p. ej., 14:30",
+	"Times": "Horas",
+	"Write the time like 14:30, or choose it from the list.": "Escribe la hora así: 14:30, o elígela de la lista.",
+	"ends at %s": "termina a las %s",
 };

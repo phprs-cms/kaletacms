@@ -19,12 +19,10 @@ $id = (int) $a['id'];
 $decided = in_array((string) $a['status'], Applications::DECIDED, true);
 $states = ['planned' => t('Planned'), 'cancelled' => t('Cancelled'), 'past' => t('Past')];
 $when = fn (array $i): string => format_date_long((string) $i['starts_at']) . ', ' . substr((string) $i['starts_at'], 11, 5) . '–' . substr((string) $i['ends_at'], 11, 5);
-$item = function (array $i) use ($module, $csrf, $states, $when, $interviews): void { ?>
+$item = function (array $i) use ($app, $module, $csrf, $states, $when, $interviews): void { ?>
 	<li class="pohovor<?= $i['state'] !== 'planned' ? ' pohovor-jiny' : '' ?>" id="interview-<?= (int) $i['id'] ?>" data-interview="<?= (int) $i['id'] ?>" data-interview-state="<?= e($i['state']) ?>">
 		<p class="pohovor-kdy"><strong><?= e($when($i)) ?></strong> <span class="stitek<?= $i['state'] === 'planned' ? ' stitek-vydano' : '' ?>" data-interview-label><?= e($states[$i['state']]) ?></span></p>
-<?php if ((string) $i['place'] !== '' || (string) $i['video_url'] !== ''): ?>
-		<p class="pohovor-kde"><?= (string) $i['place'] !== '' ? bdi((string) $i['place']) : '' ?><?= (string) $i['place'] !== '' && (string) $i['video_url'] !== '' ? ' · ' : '' ?><?php if ((string) $i['video_url'] !== ''): ?><a href="<?= e((string) $i['video_url']) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('Video call')) ?></a><?php endif ?></p>
-<?php endif ?>
+		<p class="pohovor-kde"><?= $app->view->render('admin/applications/interview_where', ['interview' => $i]) ?></p>
 		<p class="pohovor-kdo"><?= e(t('Taking part: %s', implode(', ', array_map(fn (int $user): string => $interviews['names'][$user] ?? '', $i['people'])))) ?></p>
 <?php if ($i['applicant'] !== ''): ?>
 		<p class="pohovor-uchazec<?= in_array(Kaleta\Core\Interviews::applicantState($i), ['sent', 'known'], true) ? '' : ' pohovor-nevi' ?>" data-interview-applicant="<?= e(Kaleta\Core\Interviews::applicantState($i)) ?>"><?= e($i['applicant']) ?></p>

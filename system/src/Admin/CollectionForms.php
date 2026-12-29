@@ -58,15 +58,15 @@ trait CollectionForms
     {
         $r = $this->request;
         $typed = $r->postMap('data');
+        $times = $r->postMap('data_time');
         foreach ($k['pole'] as $f) {
             if ($f['typ'] !== 'html' || isset($dropped[$f['klic']])) {
-                $data[$f['klic']] = $typed[$f['klic']] ?? '';
+                $data[$f['klic']] = $f['typ'] === 'termin' ? TimeField::typed($typed[$f['klic']] ?? '', $times[$f['klic']] ?? null) : $typed[$f['klic']] ?? '';
             }
         }
         $text = fn (string $key, int $max): string => mb_substr($r->post($key), 0, $max);
-        $from = strtotime($r->post('zverejnit_od'));
         $p = ['idp' => (int) ($previous['idp'] ?? 0), 'nazev' => $text('nazev', 200), 'seo_link' => $text('seo_link', 150), 'data' => $data, 'poradi' => $r->postInt('poradi'),
-            'order_offered' => $text('order_offered', 60), 'zobrazit' => (int) $r->postBool('zobrazit'), 'zverejnit_od' => $from === false ? null : date('Y-m-d H:i:s', $from), 'jazyk' => $language,
+            'order_offered' => $text('order_offered', 60), 'zobrazit' => (int) $r->postBool('zobrazit'), 'zverejnit_od' => TimeField::typed(...TimeField::posted($r, 'zverejnit_od')) ?: null, 'jazyk' => $language,
             'valid_until' => Validity::date($r->post('valid_until')), 'review_by' => Validity::date($r->post('review_by')), 'seo_titulek' => $text('seo_titulek', 200), 'popis' => $text('popis', 300),
             'obrazek' => $text('obrazek', 255), 'noindex' => (int) $r->postBool('noindex'), 'canonical_url' => $text('canonical_url', 500), 'owner_id' => $r->postInt('owner_id')];
         $this->flashErrors($errors);
@@ -152,6 +152,32 @@ trait CollectionForms
 
             return $value === '' || mb_strlen($value) > 500 ? $label : $label . ' (' . mb_strimwidth($value, 0, 80, '…') . ')';
         }, array_keys($dropped), $dropped);
+    }
+
+    /**
+     * The posted fields of an item with the date and the time of a "date and time" field joined (4.7.0, Admin\TimeField) – the
+     * value the single field used to send. Without a time it is the whole day; a time that is not understood refuses the save.
+     *
+     * @param list<array<string, mixed>> $fields
+     * @param array<array-key, mixed> $data
+     * @param array<string, string> $errors
+     * @return array<array-key, mixed>
+     */
+    private function joinedMoments(array $fields, array $data, array &$errors): array
+    {
+        $times = $this->request->postMap('data_time');
+        foreach ($fields as $f) {
+            if ($f['typ'] === 'termin' && is_string($data[$f['klic']] ?? null)) {
+                try {
+                    $data[$f['klic']] = TimeField::moment($data[$f['klic']], $times[$f['klic']] ?? null, false);
+                } catch (\DomainException $e) {
+                    $errors['data.' . $f['klic']] = $f['popisek'] . ': ' . $e->getMessage();
+                    $data[$f['klic']] = '';
+                }
+            }
+        }
+
+        return $data;
     }
 
     /** The messages also above the form: the field may be far down it. @param array<string, string> $errors */

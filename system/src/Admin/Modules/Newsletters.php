@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\Audience;
 use Kaleta\Core\Language;
 use Kaleta\Core\Mailing;
@@ -129,14 +130,19 @@ final class Newsletters extends Module
         if (!$r->isPost() || !$this->app->auth()->canPublish()) {
             return $this->back('Sending to subscribers needs the publishing permission.', 'edit', ['id' => $id], 'chyba');
         }
+        $later = $r->post('when') === 'later';
+        if ($later) { // a refused time comes back as it was written
+            $this->app->session->set('newsletter_time', [$id, TimeField::typed(...TimeField::posted($r, 'at'))]);
+        }
         try {
             // 3.54 (A2): the number the form showed – a different number at the start sends nothing and the form asks again
-            Mailing::send($this->app, $id, $r->post('when') === 'later' ? $r->post('at') : null, array_key_exists('expected', $_POST) ? $r->postInt('expected') : null);
+            Mailing::send($this->app, $id, $later ? TimeField::moment(...TimeField::posted($r, 'at')) : null, array_key_exists('expected', $_POST) ? $r->postInt('expected') : null);
         } catch (RecipientCountChanged $e) {
             return $this->back(t('The number of recipients changed: was %d, now %d. Nothing was sent – check the number and send again.', $e->expected, $e->actual), 'edit', ['id' => $id], 'chyba');
         } catch (\InvalidArgumentException | \DomainException $e) {
             return $this->back(t($e->getMessage()), 'edit', ['id' => $id], 'chyba');
         }
+        $this->app->session->remove('newsletter_time');
         $n = (array) Mailing::byId($this->db, $id);
 
         return $this->back($n['status'] === 'scheduled'
@@ -232,7 +238,11 @@ final class Newsletters extends Module
         }
         $news = array_column([...array_filter($chosen), ...$news], null, 'idc');
 
+        $time = $this->app->session->get('newsletter_time');
+        $this->app->session->remove('newsletter_time');
+
         return $this->view('form', (int) $n['id'] > 0 ? (string) $n['subject'] : 'New newsletter', [
+            'sendAt' => is_array($time) && (int) $time[0] === (int) $n['id'] ? (string) $time[1] : '',
             'n' => $n, 'news' => $news, 'languages' => $languages, 'newsEnabled' => \Kaleta\Core\Extensions::isEnabled($s, 'novinky'),
             'confirmed' => Mailing::confirmedCount($this->db), 'problem' => Mailing::problem($this->app), 'canPublish' => $this->app->auth()->canPublish(),
             'email' => (string) ($this->app->auth()->user()['email'] ?? ''), 'warnings' => Mailing::warnings($s),

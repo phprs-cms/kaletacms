@@ -21,7 +21,6 @@ $id = (int) $interview['id'];
 $applicationId = (int) $interview['application_id'];
 $who = trim((string) $interview['name']) !== '' ? (string) $interview['name'] : t('Application #%s', (string) $applicationId);
 $numbers = '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="sequence" value="' . (int) $interview['sequence'] . '"><input type="hidden" name="told_count" value="' . (int) $interview['told_count'] . '">';
-$where = implode(' · ', array_filter([trim((string) $interview['place']), trim((string) $interview['video_url'])]));
 ?>
 <div class="zaznam-lista">
 <a class="navigace" href="<?= e($module->url('detail', ['id' => $applicationId])) ?>#interviews">← <?= bdi($who) ?></a>
@@ -35,7 +34,7 @@ $where = implode(' · ', array_filter([trim((string) $interview['place']), trim(
 	<p><a href="<?= e($module->url('interview', ['id' => $id])) ?>"><?= e(t('Change the time')) ?></a></p>
 </div>
 <?php endif ?>
-<p class="pohovor-souhrn"><strong><?= e(format_date_long((string) $interview['starts_at']) . ', ' . substr((string) $interview['starts_at'], 11, 5) . '–' . substr((string) $interview['ends_at'], 11, 5)) ?></strong><?= $where !== '' ? ' · ' . bdi($where) : '' ?><?= $mail['kind'] === 'cancellation' ? ' · <span class="stitek stitek-chyba">' . e(t('Cancelled')) . '</span>' : '' ?></p>
+<p class="pohovor-souhrn"><strong><?= e(format_date_long((string) $interview['starts_at']) . ', ' . substr((string) $interview['starts_at'], 11, 5) . '–' . substr((string) $interview['ends_at'], 11, 5)) ?></strong> · <?= $app->view->render('admin/applications/interview_where', ['interview' => $interview]) ?><?= $mail['kind'] === 'cancellation' ? ' · <span class="stitek stitek-chyba">' . e(t('Cancelled')) . '</span>' : '' ?></p>
 <?php if ($mail['to'] === ''): ?>
 <p class="hlaska" data-interview-no-address><?= e(t('This application has no e-mail address – call the applicant, then press the button below.')) ?></p>
 <?php elseif ($blocked !== null): ?>

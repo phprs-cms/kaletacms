@@ -1039,7 +1039,6 @@ return [
     'You cannot open what the task is about.' => 'Du kannst nicht öffnen, worum es in der Aufgabe geht.',
     'This person cannot open what the task is about – give it to someone who can.' => 'Diese Person kann nicht öffnen, worum es in der Aufgabe geht – gib sie jemandem, der es kann.',
     'Your tasks' => 'Deine Aufgaben',
-    'The time “%s” is not understood – use HH:MM.' => 'Die Uhrzeit „%s“ wird nicht verstanden – verwende HH:MM.',
     'Choose when the task should come back.' => 'Wähle, wann die Aufgabe wiederkommen soll.',
     'Choose when to follow up.' => 'Wähle, wann nachgefasst werden soll.',
     '“%s”, for you on that day – Edit changes the person or the time.' => '„%s“, für dich an diesem Tag – über Bearbeiten änderst du Person oder Uhrzeit.',
@@ -1634,4 +1633,9 @@ return [
     'More requests waiting for you' => 'Weitere Aufträge, die auf dich warten',
     'Menu – something is waiting for you' => 'Menü – etwas wartet auf dich',
     'Nothing was saved. If the request has attachments, choose them again.' => 'Es wurde nichts gespeichert. Wähle Anhänge des Auftrags bitte erneut aus.',
+    'The time “%s” is not understood – write it like 14:30.' => 'Die Uhrzeit „%s“ wird nicht verstanden – schreib sie zum Beispiel als 14:30.',
+    'Fill in the date as well, not only the time.' => 'Fülle auch das Datum aus, nicht nur die Uhrzeit.',
+    'Fill in the time as well, not only the date.' => 'Fülle auch die Uhrzeit aus, nicht nur das Datum.',
+    'Fill in the address where you will meet.' => 'Fülle die Adresse des Treffens aus.',
+    'Fill in the link of the call.' => 'Fülle den Link zum Videoanruf aus.',
 ];

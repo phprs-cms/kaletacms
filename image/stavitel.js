@@ -2481,16 +2481,26 @@
 	}
 
 	/**
-	 * A date-and-time field (typ termin, 3.21 U24): the browser's picker instead of a typed "YYYY-MM-DD HH:MM". The picker works
-	 * with "YYYY-MM-DDTHH:MM"; the build keeps the stored form with a space, so pages saved before the picker are valid as they are.
+	 * A date-and-time field (typ termin, 3.21 U24): the browser's date picker and the administration's 24-hour time field
+	 * (4.7.0, kaletaTimeField in image/admin.js) instead of a typed "YYYY-MM-DD HH:MM", which is what the build keeps. A date
+	 * chosen without a time starts at 00:00; a time without a date, or one that is no time, waits.
 	 */
 	function dateTimeField(value, change) {
 		const stored = String(value || '').trim();
-		const local = /^\d{4}-\d{2}-\d{2}$/.test(stored) ? stored + 'T00:00' : stored.replace(' ', 'T');
-		return el('input', { type: 'datetime-local', value: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? local : '', oninput: (e) => {
-			if (e.target.value === '' && e.target.validity.badInput) { return; } // a half-typed date: the stored value waits until the picker has a whole one
-			change(e.target.value.replace('T', ' '));
-		} });
+		const known = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/.exec(stored);
+		const date = el('input', { type: 'date', value: known ? known[1] : '' });
+		const time = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: T('e.g. 14:30'), 'aria-label': T('Time'), value: known ? known[2] || '00:00' : '' });
+		const wrap = el('span', { class: 'vyber vyber-cas' }, time);
+		const save = () => {
+			if (date.validity.badInput) { return; } // a half-typed date: the stored value waits until the picker has a whole one
+			if (date.value !== '' && time.value.trim() === '' && document.activeElement !== time) { time.value = '00:00'; }
+			const at = window.kaletaTimeOf(time.value);
+			if (date.value === '' || at) { change(date.value === '' ? '' : date.value + ' ' + at); }
+		};
+		date.addEventListener('input', save);
+		time.addEventListener('change', save);
+		window.kaletaTimeField(time);
+		return el('span', { class: 'datum-cas' }, date, ' ', wrap);
 	}
 
 	/** A control for a content field according to the type from the schema. */

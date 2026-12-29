@@ -2836,4 +2836,8 @@ window.KALETA_PREKLAD = {
 	"Go to another page (Ctrl+K)": "Přejít na jinou stránku (Ctrl+K)",
 	"Go to another page or section": "Přejít na jinou stránku nebo do jiné sekce",
 	"Ask Claude: %s": "Zeptejte se Clauda: %s",
+	"e.g. 14:30": "např. 14:30",
+	"Times": "Časy",
+	"Write the time like 14:30, or choose it from the list.": "Napište čas například jako 14:30, nebo ho vyberte ze seznamu.",
+	"ends at %s": "končí v %s",
 };

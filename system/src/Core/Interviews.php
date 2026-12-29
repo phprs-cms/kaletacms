@@ -27,6 +27,8 @@ final class Interviews
     /** Minutes the form offers. */
     public const array LENGTHS = [30, 45, 60, 90, 120];
 
+    /** 4.7.0: how the interview is held – it follows from what is stored (type()): a place, a link of the call, or both. */
+    public const array TYPES = ['in_person' => 'In person', 'online' => 'Online', 'both' => 'In person, with a link for joining online'];
     public const int DEFAULT_LENGTH = 60;
 
     /** Interviews one person's My work shows at most. */
@@ -55,6 +57,12 @@ final class Interviews
     public static function find(Db $db, int $id): ?array
     {
         return self::read($db, 'i.id = ?', [$id])[0] ?? null;
+    }
+
+    /** A key of TYPES for a stored interview (Interviews::save never stores one without a place and a link). @param array<string, mixed> $interview */
+    public static function type(array $interview): string
+    {
+        return (string) ($interview['video_url'] ?? '') === '' ? 'in_person' : ((string) ($interview['place'] ?? '') === '' ? 'online' : 'both');
     }
 
     /**

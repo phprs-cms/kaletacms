@@ -1,0 +1,192 @@
+// Kaleta browser steps 7800 (tools/test-browser.mjs runs the files of this folder in number order on one site – the order is
+// the contract; tools/tests/README.md). 4.7.0 – planning an interview: in person or online, the time of day always 24-hour
+// (typed, or chosen from the list with the mouse, a finger and the keyboard), in a browser in American English and in
+// Czech; the same field with a date in News, a page, a collection item and a newsletter; light, dark, 1440–320 px, axe, and without JavaScript.
+export default async (t) => {
+  const { BASE, SHOTS, sql, browser, context, step, AXE, WCAG } = t;
+  const day = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+  const fail = (text) => { throw new Error(text); };
+  const is = (what, got, wanted) => { if (got !== wanted) { fail(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(wanted)}`); } };
+
+  await step('4.7.0 an interview is in person or online and its time is 24-hour – en-US, cs-CZ, a phone, no JavaScript, axe', async () => {
+    const extensions = sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'").trim();
+    sql(`DROP TABLE IF EXISTS ka_b7800_set; CREATE TABLE ka_b7800_set AS SELECT * FROM ka_nastaveni WHERE promenna LIKE 'company_%' OR promenna IN ('extensions', 'mail_mode', 'smtp_host', 'tasks_last_run');
+      REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('extensions', '${extensions || 'novinky,poptavky,customers,pipeline,statistika,presmerovani,claude'},applications,newsletter'), ('mail_mode', 'smtp'), ('smtp_host', '127.0.0.1'), ('tasks_last_run', UNIX_TIMESTAMP()),
+        ('company_street', 'Example Street 12'), ('company_postcode', '760 01'), ('company_city', 'Exampleton');
+      INSERT INTO ka_applications (received_at, job_title, form, name, email, data, status, status_at, last_activity_at)
+        VALUES (NOW(), 'Warehouse coordinator', 'Job application', 'Dana Example', 'dana-b7800@example.com', '[]', 'reviewed', NOW(), NOW())`);
+    const id = sql("SELECT MAX(id) FROM ka_applications WHERE email = 'dana-b7800@example.com'").trim();
+    const planUrl = `${BASE}/admin.php?module=applications&action=interview&application=${id}`;
+    const stored = () => sql(`SELECT CONCAT_WS('|', DATE_FORMAT(starts_at, '%H:%i'), place, video_url) FROM ka_interviews WHERE application_id = ${id} ORDER BY id DESC LIMIT 1`).trim();
+    const state = await context.storageState();
+    const contexts = [];
+    const open = async (options) => { const c = await browser.newContext({ storageState: state, viewport: { width: 1440, height: 900 }, ...options }); contexts.push(c); return c.newPage(); };
+    const shot = async (p, name, fullPage = false) => { if (SHOTS) { await p.screenshot({ path: `${SHOTS}/470e-${name}.png`, fullPage }); } };
+    const save = (p) => Promise.all([p.waitForNavigation(), p.locator('[data-interview-form] button[type="submit"]').click()]);
+    try {
+      // ---------- a browser in American English: the field of the browser would show AM and PM ----------
+      const p = await open({ locale: 'en-US' });
+      await p.goto(planUrl, { waitUntil: 'networkidle' });
+      const time = p.locator('#pohovor-cas'), rows = p.locator('.vyber-casy:popover-open li'), marked = p.locator('.vyber-casy li[aria-selected="true"]');
+      is('native time fields', await p.locator('input[type="time"], input[type="datetime-local"]').count(), 0);
+      is('in person: the address and no link', `${await p.locator('#pohovor-misto').isVisible()} ${await p.locator('#pohovor-video').isVisible()}`, 'true false');
+      is('two types', await p.locator('input[name="where"]').count(), 2);
+
+      // the loose forms, all times stay in the list, the typed time wins
+      for (const [typed, wanted] of [['1430', '14:30'], ['14.30', '14:30'], ['930', '09:30'], ['9', '09:00'], [' 9:10 ', '09:10'], ['0', '00:00']]) {
+        await time.fill('');
+        await time.pressSequentially(typed);
+        is(`the list while typing "${typed}"`, await rows.count(), 96);
+        await time.press('Tab');
+        is(`"${typed}"`, await time.inputValue(), wanted);
+        is('the list after leaving the field', await rows.count(), 0);
+      }
+      // the list opens at the present value; between two quarters the arrows go to the next one
+      await time.fill('09:10');
+      await time.press('Tab');
+      await time.click();
+      await rows.first().waitFor();
+      const seen = await p.evaluate(() => { const l = document.querySelector('.vyber-casy:popover-open'), b = l.getBoundingClientRect(); return [...l.children].filter((li) => { const r = li.getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }).map((li) => li.textContent); });
+      if (!seen.includes('09:00') || !seen.includes('09:15')) { fail(`the list does not open at the present value: ${seen}`); }
+      await time.press('ArrowDown');
+      is('arrow down from 09:10', await marked.textContent(), '09:15');
+      is('the marked row is announced', await time.getAttribute('aria-activedescendant'), await marked.getAttribute('id'));
+      await time.press('ArrowUp'); await time.press('ArrowUp');
+      is('two arrows up', await marked.textContent(), '08:45');
+      await time.press('Escape');
+      is('Escape keeps the value', `${await time.inputValue()} ${await rows.count()}`, '09:10 0');
+      await time.press('ArrowDown'); await time.press('ArrowDown'); await time.press('Enter');
+      is('Enter takes the row and sends nothing', `${await time.inputValue()} ${p.url() === planUrl}`, '09:15 true');
+      await time.click();
+      await rows.filter({ hasText: '14:30' }).click();
+      is('a click in the list', `${await time.inputValue()} ${await rows.count()}`, '14:30 0');
+      is('the end in words', await p.locator('[data-interview-end]').textContent(), 'ends at 15:30');
+      await p.selectOption('#pohovor-delka', '45');
+      is('the end follows the length', await p.locator('[data-interview-end]').textContent(), 'ends at 15:15');
+      // nonsense is not sent and says why
+      await p.fill('#pohovor-den', day);
+      await time.fill('25:00');
+      await p.locator('[data-interview-form] button[type="submit"]').click();
+      is('25:00 is not sent', `${p.url() === planUrl} ${await time.evaluate((f) => f.validationMessage)}`, 'true Write the time like 14:30, or choose it from the list.');
+
+      // the type: by keyboard, nothing typed is lost, only the chosen one is stored
+      await time.fill('14:30');
+      await p.fill('#pohovor-misto', 'Meeting room 2, Example Street 12');
+      await p.locator('input[name="where"][value="in_person"]').focus();
+      await p.keyboard.press('ArrowRight');
+      is('online: the link and no address', `${await p.locator('#pohovor-misto').isVisible()} ${await p.locator('#pohovor-video').isVisible()}`, 'false true');
+      await p.locator('[data-interview-form] button[type="submit"]').click();
+      is('online without a link is not sent', p.url(), planUrl);
+      await p.fill('#pohovor-video', 'https://meet.example.com/abc-defg');
+      await p.locator('label', { hasText: 'In person' }).click();
+      is('back in person: the address as typed', await p.locator('#pohovor-misto').inputValue(), 'Meeting room 2, Example Street 12');
+      await p.locator('label', { hasText: 'Online' }).click();
+      is('online again: the link as typed', await p.locator('#pohovor-video').inputValue(), 'https://meet.example.com/abc-defg');
+      await shot(p, 'interview-online-1440-light');
+      await save(p);
+      is('stored', stored(), '14:30||https://meet.example.com/abc-defg');
+      const where = p.locator('.pohovor-souhrn');
+      if (!/Online · Video call/.test(await where.textContent()) || /Example Street/.test(await p.locator('.pohovor-email').textContent())) { fail(`the e-mail screen: ${await where.textContent()}`); }
+      is('the link opens the call', await where.locator('a').getAttribute('href'), 'https://meet.example.com/abc-defg');
+      await shot(p, 'interview-mail-online-1440-light');
+      await p.goto(`${BASE}/admin.php?module=applications&action=detail&id=${id}`, { waitUntil: 'networkidle' });
+      await shot(p, 'application-online-1440-light', true);
+      const interview = sql(`SELECT MAX(id) FROM ka_interviews WHERE application_id = ${id}`).trim();
+
+      // ---------- every width, light and dark: no sideways scroll, big enough, the list inside the window ----------
+      for (const colorScheme of ['light', 'dark']) {
+        for (const [width, height] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
+          const phone = width < 641;
+          const q = await open({ locale: 'en-US', colorScheme, viewport: { width, height }, hasTouch: phone, isMobile: phone });
+          await q.goto(planUrl, { waitUntil: 'networkidle' });
+          await q.fill('#pohovor-den', day);
+          await q.fill('#pohovor-cas', '14:30');
+          if (phone) { await q.locator('#pohovor-cas').tap(); } else { await q.locator('#pohovor-cas').click(); }
+          await q.locator('.vyber-casy:popover-open').waitFor();
+          await q.waitForTimeout(200);
+          const m = await q.evaluate(() => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect(), list = box('.vyber-casy:popover-open');
+            return { wide: document.documentElement.scrollWidth > innerWidth + 1, row: box('.vyber-casy li').height, inside: list.top >= 0 && list.left >= 0 && list.right <= innerWidth && list.bottom <= innerHeight,
+              radio: box('.pohovor-typ label').height, field: box('#pohovor-cas').height, oneLine: Math.abs(box('#pohovor-den').top - box('#pohovor-delka').top) < 8 };
+          });
+          if (m.wide || !m.inside || m.radio < 44 || m.field < 40 || m.row < (phone ? 44 : 40) || (!phone && !m.oneLine)) { fail(`${width} px ${colorScheme}: ${JSON.stringify(m)}`); }
+          await shot(q, `interview-${width}-${colorScheme}`);
+          if (phone) {
+            await q.locator('.vyber-casy:popover-open li', { hasText: '14:45' }).tap();
+            is(`a tap in the list at ${width} px`, await q.locator('#pohovor-cas').inputValue(), '14:45');
+          }
+        }
+      }
+
+      // ---------- Czech: the same field; an interview with both keeps both; the change form ----------
+      sql(`UPDATE ka_interviews SET place = 'Example Street 12' WHERE id = ${interview}`);
+      const cs = await open({ locale: 'cs-CZ' });
+      const me = sql("SELECT idu, jazyk FROM ka_uzivatele WHERE user = 'admin'").trim().split('\t');
+      sql(`UPDATE ka_uzivatele SET jazyk = 'cs' WHERE idu = ${me[0]}`);
+      try {
+        await cs.goto(`${BASE}/admin.php?module=applications&action=interview&id=${interview}`, { waitUntil: 'networkidle' });
+        is('both: three types, the third chosen', `${await cs.locator('input[name="where"]').count()} ${await cs.locator('input[name="where"]:checked').getAttribute('value')}`, '3 both');
+        is('both fields', `${await cs.locator('#pohovor-misto').isVisible()} ${await cs.locator('#pohovor-video').isVisible()}`, 'true true');
+        is('the end in Czech', await cs.locator('[data-interview-end]').textContent(), 'končí v 15:15');
+        await shot(cs, 'interview-both-cs-1440-light');
+        await cs.locator('#pohovor-cas').fill('8.5');
+        await cs.locator('#pohovor-cas').blur();
+        is('nonsense in Czech', await cs.locator('#pohovor-cas').evaluate((f) => f.validationMessage), 'Napište čas například jako 14:30, nebo ho vyberte ze seznamu.');
+        await cs.locator('#pohovor-cas').fill('16');
+        await save(cs);
+        is('both stay', stored(), '16:00|Example Street 12|https://meet.example.com/abc-defg');
+      } finally {
+        sql(`UPDATE ka_uzivatele SET jazyk = '${me[1] || ''}' WHERE idu = ${me[0]}`);
+      }
+
+      // ---------- without JavaScript: the server reads the same forms and saves the chosen type ----------
+      const plain = await open({ locale: 'en-US', javaScriptEnabled: false });
+      await plain.goto(planUrl);
+      await plain.fill('#pohovor-den', day);
+      await plain.fill('#pohovor-cas', '7:x');
+      await save(plain);
+      is('the refused form', `${await plain.locator('.hlaska-chyba').textContent().then((x) => /“7:x” is not understood/.test(x))} ${await plain.inputValue('#pohovor-cas')} ${await plain.inputValue('#pohovor-den')}`, `true 7:x ${day}`);
+      await plain.fill('#pohovor-cas', '745');
+      await plain.locator('label', { hasText: 'Online' }).click();
+      await plain.fill('#pohovor-video', 'https://meet.example.com/plain');
+      await save(plain);
+      is('stored without JavaScript', stored(), '07:45||https://meet.example.com/plain');
+
+      // ---------- a date with a time (News), the new fields under axe ----------
+      const axePage = await open({ locale: 'en-US', bypassCSP: true });
+      for (const url of [planUrl, `${BASE}/admin.php?module=news&action=new`, `${BASE}/admin.php?module=my_work`]) {
+        await axePage.goto(url, { waitUntil: 'networkidle' });
+        const field = axePage.locator('input[data-time]:visible').first();
+        if (url.includes('my_work')) { await axePage.locator('[data-new-task] > summary').click(); }
+        await field.click();
+        await axePage.locator('.vyber-casy:popover-open').waitFor();
+        await axePage.addScriptTag({ path: AXE });
+        const found = await axePage.evaluate((tags) => axe.run(document, { runOnly: tags }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target).join(', ')}`)), [...WCAG, 'wcag22aa']);
+        if (found.length) { fail(`axe on ${url}: ${found.join('; ')}`); }
+        await shot(axePage, url.includes('news') ? 'news-1440-light' : url.includes('my_work') ? 'task-1440-light' : 'interview-axe');
+      }
+      // the date and its time side by side in every form that has them (at 320 px they may take two lines), without a sideways scroll on a phone, light and dark
+      sql(`INSERT INTO ka_kolekce (nazev, seo_link, pole, detail) VALUES ('B7800 events', 'b7800', '[{"klic":"starts","popisek":"Starts","typ":"termin"}]', 0);
+        INSERT INTO ka_newsletters (subject, intro, status, created) VALUES ('B7800 letter', '', 'draft', NOW())`);
+      const forms = { news: 'module=news&action=new', page: 'module=pages&action=new', schedule: 'module=schedules&action=edit',
+        item: `module=collections&action=item&id=${sql("SELECT idk FROM ka_kolekce WHERE seo_link = 'b7800'").trim()}`,
+        newsletter: `module=newsletters&action=edit&id=${sql("SELECT id FROM ka_newsletters WHERE subject = 'B7800 letter'").trim()}` };
+      for (const [width, height, colorScheme] of [[1440, 900, 'dark'], [390, 844, 'light'], [320, 640, 'light']]) {
+        const f = await open({ locale: 'en-US', colorScheme, viewport: { width, height } });
+        for (const [name, query] of Object.entries(forms)) {
+          await f.goto(`${BASE}/admin.php?${query}`, { waitUntil: 'networkidle' });
+          await f.evaluate(() => document.querySelectorAll('details').forEach((d) => { if (d.querySelector('input[data-time]')) { d.open = true; } }));
+          const m = await f.evaluate(() => ({ wide: document.documentElement.scrollWidth > innerWidth + 1, fields: document.querySelectorAll('input[data-time]').length,
+            apart: [...document.querySelectorAll('.datum-cas')].filter((x) => x.offsetParent && Math.abs(x.firstElementChild.getBoundingClientRect().top - x.querySelector('[data-time]').getBoundingClientRect().top) > 6).length }));
+          if (m.wide || (width > 320 && m.apart) || !m.fields) { fail(`${name} at ${width} px: ${JSON.stringify(m)}`); }
+          await f.locator('input[data-time]:visible').first().scrollIntoViewIfNeeded();
+          await shot(f, `form-${name}-${width}-${colorScheme}`);
+        }
+      }
+    } finally {
+      for (const c of contexts) { await c.close(); }
+      sql(`DELETE FROM ka_kolekce WHERE seo_link = 'b7800'; DELETE FROM ka_newsletters WHERE subject = 'B7800 letter'; DELETE FROM ka_interview_people WHERE interview_id IN (SELECT id FROM ka_interviews WHERE application_id = ${id}); DELETE FROM ka_interviews WHERE application_id = ${id}; DELETE FROM ka_applications WHERE id = ${id};
+        DELETE FROM ka_nastaveni WHERE promenna LIKE 'company_%' OR promenna IN ('extensions', 'mail_mode', 'smtp_host', 'tasks_last_run'); INSERT INTO ka_nastaveni SELECT * FROM ka_b7800_set; DROP TABLE ka_b7800_set`);
+    }
+  });
+};

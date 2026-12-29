@@ -56,7 +56,7 @@ trait TaskActions
         } catch (\DomainException $e) {
             if ($op === 'add') {
                 // what was written is not lost: the form shows it again once (taskPanel)
-                $this->app->session->set('task_draft', ['target' => $target, 'title' => mb_substr($this->request->post('title'), 0, Tasks::TITLE)]);
+                $this->app->session->set('task_draft', TaskPanel::draft($this->request, $target));
             }
             $this->app->session->flash('chyba', $e->getMessage());
 
@@ -196,9 +196,11 @@ trait TaskActions
             $this->app->session->remove('task_draft');
         }
 
+        $draft = is_array($draft) && ($draft['target'] ?? '') === $target ? $draft : [];
+
         return ['target' => $target, 'tasks' => $tasks, 'fields' => $fields, 'action' => $this->url('task'), 'people' => $people, 'me' => $me,
             'claude' => isset($this->kernel->modules()['requests']), 'requestUrl' => $this->app->url('admin.php?module=requests&action=detail&id='),
-            'draft' => is_array($draft) && ($draft['target'] ?? '') === $target ? (string) ($draft['title'] ?? '') : '',
+            'draft' => (string) ($draft['title'] ?? ''), 'typed' => $draft,
             'followUp' => (bool) ($options['follow_up'] ?? false), 'replied' => (bool) ($options['replied'] ?? false),
             'review' => $review !== null ? ['date' => $review, 'title' => TaskPanel::reviewTitle((string) ($options['title'] ?? ''))] : null];
     }

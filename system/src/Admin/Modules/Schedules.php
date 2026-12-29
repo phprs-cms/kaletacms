@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\AgentSchedules;
 use Kaleta\Core\Response;
 
@@ -38,8 +39,12 @@ final class Schedules extends Module
         if ($id > 0 && $schedule === null) {
             return $this->back('The schedule does not exist.', '', [], 'chyba');
         }
+        // a refused save comes back as it was written
+        $draft = $this->app->session->get('schedule_draft');
+        $this->app->session->remove('schedule_draft');
 
-        return $this->view('edit', $schedule !== null ? (string) $schedule['name'] : 'New schedule', ['s' => $schedule]);
+        return $this->view('edit', $schedule !== null ? (string) $schedule['name'] : 'New schedule', ['s' => $schedule,
+            'typed' => is_array($draft) && (int) $draft['id'] === $id ? $draft['data'] : []]);
     }
 
     protected function actionSave(): Response
@@ -50,9 +55,11 @@ final class Schedules extends Module
         $id = $this->request->postInt('id');
         $cadence = $this->request->post('cadence');
         $data = ['name' => $this->request->post('name'), 'task' => $this->request->post('task'), 'text' => $this->request->post('text'), 'cadence' => $cadence,
-            'day' => $cadence === 'monthly' ? $this->request->postInt('monthday') : $this->request->postInt('weekday'), 'time' => $this->request->post('time'), 'active' => $this->request->postBool('active')];
+            'day' => $cadence === 'monthly' ? $this->request->postInt('monthday') : $this->request->postInt('weekday'), 'time' => TimeField::parse($this->request->post('time')) ?? $this->request->post('time'), 'active' => $this->request->postBool('active')];
         $error = AgentSchedules::validate($data);
         if ($error !== null) {
+            $this->app->session->set('schedule_draft', ['id' => $id, 'data' => ['name' => mb_substr($data['name'], 0, 150), 'text' => mb_substr($data['text'], 0, AgentSchedules::MAX_TEXT), 'time' => mb_substr($data['time'], 0, 20)] + $data]);
+
             return $this->back($error, 'edit', $id > 0 ? ['id' => $id] : [], 'chyba');
         }
         AgentSchedules::save($this->app, $id, $data);

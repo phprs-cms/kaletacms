@@ -2261,6 +2261,17 @@ table.flotila-okruhy th.cislo, table.flotila-okruhy thead th { white-space: norm
 .pohovor-akce :is(.tl, .navigace) { min-height: 40px; box-sizing: border-box; }
 .pohovory-drive > summary { cursor: pointer; font-weight: 600; }
 .pohovory-drive > .pohovory { margin-top: 10px; }
+.pohovor-typ { display: flex; flex-wrap: wrap; gap: 8px; }
+.pohovor-typ label { display: flex; flex: 1 1 11rem; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; border: 1px solid var(--linka-pole); border-radius: var(--radius); background: var(--plocha); cursor: pointer; }
+.pohovor-typ label:has(input:checked) { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: var(--akcent-svetly); font-weight: 600; }
+.pohovor-typ input { flex: none; margin: 0; }
+.pohovor-formular:has(input[name="where"][value="online"]:checked) .pohovor-adresa, .pohovor-formular:has(input[name="where"][value="in_person"]:checked) .pohovor-odkaz { display: none; }
+.pohovor-termin { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.pohovor-termin > div { display: grid; gap: 4px; }
+.pohovor-termin label { font-size: 13px; font-weight: 600; }
+.pohovor-termin :is(input, select) { min-height: 42px; box-sizing: border-box; }
+.pohovor-konec { padding-bottom: 10px; color: var(--text-slaby); }
+.pohovor-konec:empty { display: none; }
 .pohovor-lide { display: grid; gap: 6px; padding-top: 8px; }
 .pohovor-lide label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .pohovor-lide label .napoveda { flex-basis: 100%; margin: 0; padding-left: 24px; }
@@ -2507,6 +2518,17 @@ dl.nabidka-soucty { margin-top: 14px; }
 	.vyber { width: 100%; }
 	.vyber-seznam li { min-height: 44px; }
 }
+
+/* 4.7.0: the time of day (Admin\TimeField, input[data-time] in image/admin.js) – always 24-hour, typed or chosen from the list
+   of quarter hours; the list is a popover, so no table or panel cuts it off (the script gives it its place). The arrow is
+   there only with the list. A date with a time: both fields side by side */
+.vyber-cas { width: 7rem; }
+.vyber-cas:has(> ul)::after { content: ""; position: absolute; inset-inline-end: 12px; top: 50%; width: 7px; height: 7px; border: solid var(--text-slaby); border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); pointer-events: none; }
+.vyber-casy { position: fixed; inset: auto; width: 7rem; color: var(--text); font-weight: 400; font-size: 15px; font-variant-numeric: tabular-nums; }
+.vyber-casy:not(:popover-open) { display: none; }
+.vyber-casy li { justify-content: center; }
+.datum-cas { display: inline-flex; flex-wrap: wrap; gap: 8px; max-width: 100%; vertical-align: middle; }
+.datum-cas > input[type="date"] { flex: 0 1 auto; width: 8.5rem; }
 
 /* ---------- 3.49 A: saved replies and the attachments of a reply or a quote e-mail (views/admin/attachments.php) ---------- */
 .prilohy-seznam { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }

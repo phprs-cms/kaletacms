@@ -21,7 +21,7 @@
 <div class="radek"><label for="osoba"><?= e(t('Person')) ?></label><div><select id="osoba" name="osoba"><option value="0"><?= e(t('Anyone available')) ?></option>
 <?php foreach ($staff as $m): ?><option value="<?= (int) $m['id'] ?>"<?= (int) ($old['osoba'] ?? 0) === $m['id'] ? ' selected' : '' ?>><?= e($m['name']) ?></option><?php endforeach ?>
 </select></div></div>
-<div class="radek"><label for="den"><?= e(t('Day and time')) ?></label><div><input class="textpole" type="date" id="den" name="den" required value="<?= e((string) ($old['den'] ?? date('Y-m-d'))) ?>"> <input class="textpole kratke" type="time" name="cas" required step="300" value="<?= e((string) ($old['cas'] ?? '')) ?>" aria-label="<?= e(t('Time')) ?>">
+<div class="radek"><label for="den"><?= e(t('Day and time')) ?></label><div><input class="textpole" type="date" id="den" name="den" required value="<?= e((string) ($old['den'] ?? date('Y-m-d'))) ?>"> <?= Kaleta\Admin\TimeField::html('cas', (string) ($old['cas'] ?? ''), ['required' => true, 'aria-label' => t('Time')]) ?>
 <span class="napoveda"><?= e(t('The time must be free for the person within their hours; the lead time for visitors does not apply here.')) ?></span></div></div>
 </fieldset>
 <fieldset><legend><?= e(t('Customer')) ?></legend>

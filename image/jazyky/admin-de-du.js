@@ -392,4 +392,5 @@ Object.assign(window.KALETA_PREKLAD, {
 	"Clear the filter to reorder.": "Heb den Filter auf, um die Reihenfolge zu ändern.",
 	"Some items share a number – give each its own number to reorder them by dragging.": "Einige Einträge haben dieselbe Nummer – gib jedem eine eigene, dann kannst du sie ziehen.",
 	"You are still on this page.": "Du bist weiterhin auf dieser Seite.",
+	"Write the time like 14:30, or choose it from the list.": "Schreib die Uhrzeit zum Beispiel als 14:30 oder wähle sie aus der Liste.",
 });

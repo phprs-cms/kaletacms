@@ -50,8 +50,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
         'odkaz' => '<input class="textpole siroke" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" maxlength="500" placeholder="' . e(t('https://… or /page')) . '">',
         'cislo' => '<input class="textpole" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" inputmode="decimal" size="12">',
         'datum' => '<input class="textpole" type="date" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '">',
-        // a whole day is stored without a time; the input shows it at midnight, which saves back as the whole day (Collections::cleanDateTime)
-        'termin' => '<input class="textpole" type="datetime-local" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h === '' ? '' : (strlen($h) === 10 ? $h . 'T00:00' : str_replace(' ', 'T', $h))) . '"> <span class="napoveda">' . e(t('00:00 = the whole day')) . '</span>',
+        'termin' => Kaleta\Admin\TimeField::dateAndTime($displayName, $h, ['id' => $id]) . $error('data.' . $field['klic']) . ' <span class="napoveda">' . e(t('Without a time it is the whole day.')) . '</span>',
         'soubor' => '<input class="textpole siroke" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" maxlength="500" data-soubor>',
         'poloha' => '<input class="textpole" id="' . e($id) . '" name="' . e($displayName) . '" value="' . e($h) . '" maxlength="40" placeholder="50.0875, 14.4214" inputmode="decimal">',
         'volba' => '<select id="' . e($id) . '" name="' . e($displayName) . '"><option value="">–</option>' . implode('', array_map(fn (string $option): string => '<option value="' . e($option) . '"' . ($option === $h ? ' selected' : '') . '>' . e(t($option)) . '</option>',
@@ -93,7 +92,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <div class="radek"><label for="poradi"><?= e(t('Order')) ?></label><div><input class="textpole" type="number" id="poradi" name="poradi" value="<?= (int) $p['poradi'] ?>" min="-9999" max="9999"><span class="napoveda"><?= e(t('Smaller number = earlier in the list.')) ?></span></div></div>
 <?php if ($mayPublish): ?>
 <div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div class="volby"><label><input type="checkbox" name="zobrazit" value="1"<?= $p['zobrazit'] ? ' checked' : '' ?>> <?= e(t('published on the site')) ?></label><?= $error('zobrazit') ?><br>
-	<span class="napoveda" data-aktivni-kdyz="zobrazit="><label for="zverejnit_od"><?= e(t('Publish the hidden item automatically at:')) ?></label> <input class="textpole" type="datetime-local" id="zverejnit_od" name="zverejnit_od" value="<?= e(($p['zverejnit_od'] ?? null) ? date('Y-m-d\TH:i', strtotime($p['zverejnit_od'])) : '') ?>"></span></div></div>
+	<span class="napoveda" data-aktivni-kdyz="zobrazit="><label for="zverejnit_od"><?= e(t('Publish the hidden item automatically at:')) ?></label> <?= Kaleta\Admin\TimeField::dateAndTime('zverejnit_od', (string) ($p['zverejnit_od'] ?? ''), ['id' => 'zverejnit_od']) ?><?= $error('zverejnit_od') ?></span></div></div>
 <?php else: ?>
 <div class="radek"><span class="popisek"><?= e(t('Display')) ?></span><div><span class="napoveda"><?= e(t('The item stays hidden until an editor or administrator publishes it.')) ?></span></div></div>
 <?php endif ?>

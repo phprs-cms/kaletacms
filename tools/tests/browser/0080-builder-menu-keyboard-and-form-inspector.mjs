@@ -115,11 +115,14 @@ export default async (t) => {
   await step('3.21 (U24) the Countdown has a date-and-time picker and saves "YYYY-MM-DD HH:MM"', async () => {
     await page.locator('.st-levy .st-zalozky [role="tab"]').first().click();
     await page.locator('.st-prvky button', { hasText: /^Countdown$/ }).first().click();
-    const picker = page.locator('.st-panel input[type="datetime-local"]');
+    const picker = page.locator('.st-panel .datum-cas input[type="date"]'), time = page.locator('.st-panel .datum-cas input[role="combobox"]'); // 4.7.0: the time is the 24-hour field
     await picker.waitFor();
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(await picker.inputValue())) { throw new Error(`the new Countdown shows "${await picker.inputValue()}"`); }
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(`${await picker.inputValue()} ${await time.inputValue()}`)) { throw new Error(`the new Countdown shows "${await picker.inputValue()} ${await time.inputValue()}"`); }
     if (SHOTS) { await page.locator('.st-pravy').screenshot({ path: `${SHOTS}/321-countdown-picker.png` }); }
-    await picker.fill('2031-05-06T07:08');
+    await picker.fill('2031-05-06');
+    await time.fill('7.08');
+    await time.press('Tab');
+    if (Math.abs((await picker.boundingBox()).y - (await time.boundingBox()).y) > 8) { throw new Error('the date and its time are not side by side in the panel'); }
     await builderIdle();
     const draft = sql('SELECT stavba_koncept FROM ka_stranky WHERE ids = 1');
     if (!draft.includes('"cil":"2031-05-06 07:08"')) { throw new Error('the draft does not keep the date as "YYYY-MM-DD HH:MM"'); }
@@ -128,7 +131,7 @@ export default async (t) => {
     await liveCanvas().locator('.ka-odpocet').first().waitFor();
     await builderIdle();
     await liveCanvas().locator('.ka-odpocet').first().click({ position: { x: 4, y: 4 } });
-    if ((await picker.inputValue()) !== '2031-05-06T07:08') { throw new Error(`after a reload the picker shows "${await picker.inputValue()}"`); }
+    if (`${await picker.inputValue()} ${await time.inputValue()}` !== '2031-05-06 07:08') { throw new Error(`after a reload the picker shows "${await picker.inputValue()} ${await time.inputValue()}"`); }
     await page.locator('body').press('Delete');
     await liveCanvas().locator('.ka-odpocet').waitFor({ state: 'detached', timeout: 15000 });
     await builderIdle();

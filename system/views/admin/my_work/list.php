@@ -10,7 +10,7 @@
  * 4.0.8: the interviews the person takes part in, the soonest first (Core\Interviews::forUser) – the applicant's name and whether
  * they were told only with Applications; without it "Application #12 · Welder" as plain text. Row anchor #interview-<id>.
  *
- * @var array{action: string, people: array<int, string>, draft: string} $newTask
+ * @var array{action: string, people: array<int, string>, draft: string, typed: array<string, mixed>} $newTask
  * @var string $csrf
  * @var bool $team  the Team tab (administrators); 3.41: everyone has the tabs Mine and Summary
  * @var Kaleta\Core\App $app
@@ -64,7 +64,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 ?>
 <?= $app->view->render('admin/my_work/tabs', ['module' => $module, 'current' => '', 'team' => $team]) ?>
 <details class="ukol-pridat moje-novy-ukol" data-new-task<?= $newTask['draft'] !== '' ? ' open' : '' ?>><summary><?= e(t('New task')) ?></summary>
-<?= $app->view->render('admin/task_form', ['csrf' => $csrf, 'action' => $newTask['action'], 'fields' => [], 'people' => $newTask['people'], 'me' => $app->auth()->id(), 'draft' => $newTask['draft'], 'prefix' => 'novy-ukol']) ?>
+<?= $app->view->render('admin/task_form', ['csrf' => $csrf, 'action' => $newTask['action'], 'fields' => [], 'people' => $newTask['people'], 'me' => $app->auth()->id(), 'draft' => $newTask['draft'], 'typed' => $newTask['typed'], 'prefix' => 'novy-ukol']) ?>
 </details>
 <?php if ($tasks !== []): ?>
 <section class="moje-prace" data-list="tasks" aria-labelledby="moje-tasks">
@@ -90,7 +90,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 			<div class="ukol-pole ukol-pole-uprava">
 				<div class="ukol-pole-nazev"><label for="<?= e($editId) ?>-nazev"><?= e(t('Task')) ?></label><input form="<?= e($editForm) ?>" class="textpole siroke" type="text" id="<?= e($editId) ?>-nazev" name="title" maxlength="<?= Kaleta\Core\Tasks::TITLE ?>" value="<?= e($r['title']) ?>" required></div>
 				<div><label for="<?= e($editId) ?>-datum"><?= e(t('Due')) ?></label><input form="<?= e($editForm) ?>" class="textpole" type="date" id="<?= e($editId) ?>-datum" name="due_date" value="<?= e(substr((string) $r['due_at'], 0, 10)) ?>"></div>
-				<div><label for="<?= e($editId) ?>-cas"><?= e(t('Time')) ?></label><input form="<?= e($editForm) ?>" class="textpole" type="time" id="<?= e($editId) ?>-cas" name="due_time" value="<?= e(substr((string) $r['due_at'], 11, 5)) ?>"></div>
+				<div><label for="<?= e($editId) ?>-cas"><?= e(t('Time')) ?></label><?= Kaleta\Admin\TimeField::html('due_time', substr((string) $r['due_at'], 11, 5), ['id' => $editId . '-cas', 'form' => $editForm]) ?></div>
 				<div><label for="<?= e($editId) ?>-pripominka"><?= e(t('Reminder')) ?></label><select form="<?= e($editForm) ?>" id="<?= e($editId) ?>-pripominka" name="remind">
 <?php foreach (Kaleta\Admin\TaskPanel::REMIND_LABELS + ($remindChoice === 'keep' ? ['keep' => ''] : []) as $remindKey => $remindLabel): ?>
 					<option value="<?= e($remindKey) ?>"<?= $remindKey === $remindChoice ? ' selected' : '' ?>><?= e($remindKey === 'keep' ? t('As set: %s', format_date((string) $r['remind_at'], true)) : t($remindLabel)) ?></option>
@@ -175,7 +175,7 @@ $aboutText = fn (array $about): string => isset($about['name'], $modules[Kaleta\
 <?php else: ?>
 	<td><?= e($about) ?></td>
 <?php endif ?>
-	<td><?= bdi((string) $r['place']) ?><?php if ((string) $r['video_url'] !== ''): ?><?= (string) $r['place'] !== '' ? '<br>' : '' ?><a href="<?= e((string) $r['video_url']) ?>" rel="noopener noreferrer"><?= e(t('Video call')) ?></a><?php endif ?></td>
+	<td><?= $app->view->render('admin/applications/interview_where', ['interview' => $r]) ?></td>
 </tr>
 <?php endforeach ?>
 </tbody>
