@@ -53,14 +53,15 @@ use Kaleta\Admin\LogNames;
 <thead><tr><th scope="col"><?= e(t('When')) ?></th><th scope="col"><?= e(t('Who')) ?></th><th scope="col"><?= e(t('Where')) ?></th><th scope="col"><?= e(t('What')) ?></th><th scope="col"><?= e(t('Detail')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($records as $z): ?>
+<?php $link = $links[(int) $z['idp']] ?? null; $twin = $twins[(int) $z['idp']] ?? null; $why = ($z['duvod'] ?? '') !== '' ? (string) $z['duvod'] : (string) ($twin['duvod'] ?? ''); ?>
+<?php $when = $twin !== null && $z['akce'] === \Kaleta\Core\DraftAttribution::ACTION ? $twin['cas'] : $z['cas']; // every later save of the draft within the hour moves the time of this row, but it speaks of the first change; the later ones have rows of their own ?>
 <tr<?= $z['akce'] === 'neuspech' ? ' class="nevydany"' : '' ?>>
-	<td class="cislo"><?= e(format_date($z['cas'], true)) ?></td>
+	<td class="cislo"><?= e(format_date($when, true)) ?></td>
 	<td><bdi><?= mark_words($z['jmeno'] !== '' ? (string) $z['jmeno'] : '–', $search) ?></bdi><?php if (($z['via'] ?? '') !== ''): ?> <span class="stitek" title="<?= e(t('Made by Claude through the connection %s', $z['via'])) ?>"><?= e(t('Claude: %s', $z['via'])) ?></span><?php endif ?></td>
 	<td><?= e(LogNames::area((string) $z['modul'])) ?></td>
 	<td><?= e(LogNames::action((string) $z['modul'], (string) $z['akce'])) ?></td>
 	<td class="zaznam-detail">
-<?php $link = $links[(int) $z['idp']] ?? null; $twin = $twins[(int) $z['idp']] ?? null; $why = ($z['duvod'] ?? '') !== '' ? (string) $z['duvod'] : (string) ($twin['duvod'] ?? ''); ?>
-<?php $detail = mark_words((string) $z['popis'], $search); if ($link !== null && ctype_digit((string) $z['popis'])): // a tool of Claude wrote only the number of the record ?>
+<?php $detail = mark_words((string) $z['popis'], $search); if ($link !== null && $z['modul'] === 'claude' && ctype_digit((string) $z['popis'])): // a tool of Claude wrote only the number of the record ?>
 <?php $detail = '#' . $detail . ($link['name'] !== '' ? ' ' . e($link['name']) : ''); ?>
 <?php endif ?>
 		<bdi><?= $link !== null ? '<a href="' . e($link['url']) . '">' . $detail . '</a>' : $detail ?></bdi>

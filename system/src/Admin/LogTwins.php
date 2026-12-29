@@ -42,12 +42,16 @@ final class LogTwins
     private const int SECONDS = 30;
 
     /**
-     * An SQL condition: the row (alias p) is a tool's row that is folded into another one. $shown is the condition of the screen's
-     * filter for that other row (alias c) – a tool's row is never folded into a row the filter leaves out.
+     * The tools' rows that are folded into another one, in the whole log. $shown is the condition of the screen's filter for that
+     * other row (alias c) – a tool's row is never folded into a row the filter leaves out. The log is read through once here, so
+     * one view of the screen asks once and uses the answer for its count and its page.
+     *
+     * @param list<mixed> $params of $shown
+     * @return list<int>
      */
-    public static function folded(string $shown = ''): string
+    public static function folded(Db $db, string $shown = '', array $params = []): array
     {
-        return '(p.idp IN (SELECT t.idp ' . self::twins() . ($shown !== '' ? ' AND ' . $shown : '') . '))';
+        return array_map(intval(...), $db->run('SELECT t.idp ' . self::twins() . ($shown !== '' ? ' AND ' . $shown : ''), $params)->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     /**
@@ -73,7 +77,7 @@ final class LogTwins
 
     /**
      * FROM … WHERE: the tool's row t and the row c belong together. The neighbours come from one pass over Claude's rows
-     * (a window), so the log is read once however long it is. $from and $to bound that pass to a part of the log.
+     * (a window) that carries only the numbers of the rows – with their texts it takes three times as long in a long log. $from and $to bound that pass to a part of the log.
      */
     private static function twins(int $from = 0, int $to = 0): string
     {
@@ -83,7 +87,7 @@ final class LogTwins
             $results[] = "(z.modul = '$area' AND z.akce IN (" . self::list($actions) . '))';
         }
         // tools' rows and the rows tools cause, each with the one before and after it of the same user and connection
-        $rows = 'SELECT z.idp, z.kdo, z.jmeno, z.via, z.cas, z.modul, z.akce, z.popis, z.duvod, LAG(z.idp) OVER w AS before_row, LEAD(z.idp) OVER w AS after_row FROM {protokol} z'
+        $rows = 'SELECT z.idp, LAG(z.idp) OVER w AS before_row, LEAD(z.idp) OVER w AS after_row FROM {protokol} z'
             . " WHERE z.via <> ''" . ($to > 0 ? " AND z.idp BETWEEN $from AND $to" : '') . " AND (z.modul = 'claude' OR " . implode(' OR ', $results) . ') WINDOW w AS (PARTITION BY z.via, z.kdo ORDER BY z.idp)';
         // the tool's row holds a bare number ("5"), the other one "#5 …"; an interview is written under the number of its application
         $number = "SUBSTRING_INDEX(c.popis, ' ', 1) = CONCAT('#', t.popis)";
@@ -94,7 +98,7 @@ final class LogTwins
         // two calls at once: the row before could have caused the same – then only an equal number decides
         $another = "(q.idp IS NOT NULL AND q.modul = 'claude' AND (q.akce, c.modul, c.akce) IN ($pairs) AND q.cas >= t.cas - INTERVAL " . self::SECONDS . ' SECOND)';
 
-        return "FROM ($rows) t JOIN {protokol} c ON c.idp = t.after_row LEFT JOIN {protokol} q ON q.idp = t.before_row"
+        return "FROM ($rows) n JOIN {protokol} t ON t.idp = n.idp JOIN {protokol} c ON c.idp = n.after_row LEFT JOIN {protokol} q ON q.idp = n.before_row"
             . " WHERE t.modul = 'claude' AND c.idp <= t.idp + " . self::ROWS . " AND (t.akce, c.modul, c.akce) IN ($pairs) AND NOT $contradicts AND $moment AND ($number OR NOT $another)";
     }
 

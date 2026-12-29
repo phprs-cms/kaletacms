@@ -63,16 +63,18 @@ final class ChangeLog extends Module
         // 4.7.0: the row of Claude's tool is folded into the row of what it changed – the count and the pages are of the shown rows
         [$own, $params] = $filter('p');
         [$twin, $twinParams] = $filter('c');
-        $all = (int) $this->db->value('SELECT COUNT(*) FROM {protokol} p' . ($own !== '' ? ' WHERE ' . $own : ''), $params);
-        $sql = ' WHERE ' . ($own !== '' ? $own . ' AND ' : '') . 'NOT ' . LogTwins::folded($twin);
-        array_push($params, ...$twinParams);
-        $total = (int) $this->db->value('SELECT COUNT(*) FROM {protokol} p' . $sql, $params);
+        // numbers only, read once for both: finding the folded rows goes through all that Claude has in the log
+        $matching = $this->db->run('SELECT p.idp FROM {protokol} p' . ($own !== '' ? ' WHERE ' . $own : '') . ' ORDER BY p.idp DESC', $params)->fetchAll(\PDO::FETCH_COLUMN);
+        $shown = array_keys(array_diff_key(array_flip($matching), array_flip(LogTwins::folded($this->db, $twin, $twinParams))));
+        $total = count($shown);
         $pageCount = max(1, (int) ceil($total / self::PER_PAGE));
         $pageNumber = $this->pageNumber($total, self::PER_PAGE); // 3.52: past the end = the last page
-        $records = $this->db->all('SELECT p.* FROM {protokol} p' . $sql . ' ORDER BY p.idp DESC LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($pageNumber - 1) * self::PER_PAGE), $params);
+        $page = array_slice($shown, ($pageNumber - 1) * self::PER_PAGE, self::PER_PAGE);
+        $records = $page === [] ? [] : $this->db->all('SELECT * FROM {protokol} WHERE idp IN (' . implode(',', $page) . ') ORDER BY idp DESC');
+        $twins = LogTwins::of($this->db, $records);
 
         return $this->view('list', 'Change log', [
-            'records' => $records, 'twins' => LogTwins::of($this->db, $records), 'links' => LogLinks::of($this->kernel, $records), 'folded' => $all - $total,
+            'records' => $records, 'twins' => $twins, 'links' => LogLinks::of($this->kernel, $records, $twins), 'folded' => count($matching) - $total,
             'users' => $this->db->pairs("SELECT idu, IF(jmeno = '', user, jmeno) FROM {uzivatele} ORDER BY 2"),
             'modules' => $names,
             'who' => $who, 'by' => $by, 'whereParts' => $whereParts, 'search' => $search, 'pageNumber' => $pageNumber, 'pageCount' => $pageCount, 'total' => $total,

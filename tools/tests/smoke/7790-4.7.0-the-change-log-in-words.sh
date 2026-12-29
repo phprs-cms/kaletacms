@@ -1,6 +1,6 @@
 echo "== 4.7.0: the change log in words – names, links to the record, one row for one change by Claude"
 S7790_LANG=$(sq "SELECT jazyk FROM ka_uzivatele WHERE user = 'admin'"); sq "UPDATE ka_uzivatele SET jazyk = 'en' WHERE user = 'admin'" > /dev/null
-S7790_ADMIN=$(user_id admin); S7790_FEATURES=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'extensions'"); features +novinky
+S7790_ADMIN=$(user_id admin); S7790_FEATURES=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'extensions'"); features +novinky,+quotes,+newsletter
 S7790_FROM=$(sq "SELECT COALESCE(MAX(idp), 0) FROM ka_protokol")
 # s7790_log <seconds from now> <via> <area> <action> <detail> [reason] [user]: one row of the log, its number
 s7790_log() { sq "INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, popis, duvod) VALUES ('$(site_time '-2 days')' + INTERVAL $1 SECOND, ${7:-$S7790_ADMIN}, 'S7790 Eva', '$2', '$3', '$4', '$5', '${6:-}'); SELECT LAST_INSERT_ID()"; }
@@ -53,6 +53,27 @@ s7790_pair 100 S7790a 5 101 S7790a '#5 new → won'; s7790_pair 200 S7790a 5 201
 expect "4.7.0 fold: the same connection, record and moment – one row; another connection, another record or a minute later – two" "$(for S7790_I in 100 200 300 400; do sq "SELECT COUNT(*) FROM ka_protokol WHERE duvod = 'S7790f $S7790_I'" | tr -d '\n'; done)|$(s7790_rows 'search=S7790f' | wc -l | tr -d ' ')|$(s7790_folded)" "2222|7|1"
 s7790_log 600 S7790c claude save_price 'S7790g one' > /dev/null; s7790_log 600 S7790c claude save_price 'S7790g two' > /dev/null; s7790_log 601 S7790c quotes price 'S7790g one' > /dev/null
 expect "4.7.0 fold: two calls at once and one result – not certain, so all three stay" "$(s7790_shown S7790g)" "3"
+# the row of the change does not say its record, the folded one does: the link comes from there (real calls, then a sent newsletter)
+S7790_QUOTE=$(sq "INSERT INTO ka_quotes (number, status, price_list_id, currency, created_at, updated_at) VALUES ('S7790-1', 'sent', 0, 'CZK', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID()")
+S7790_NOTE=$(sq "INSERT INTO ka_notebook (topic, title, text, created_at, updated_at) VALUES ('other', '7790', 'x', '$(site_time)', '$(site_time)'); SELECT LAST_INSERT_ID()")
+S7790_LETTER=$(sq "INSERT INTO ka_newsletters (subject, intro, created) VALUES ('S7790 spring', '', '$(site_time)'); SELECT LAST_INSERT_ID()")
+mcp mark_quote "{\"id\":$S7790_QUOTE,\"status\":\"accepted\",\"reason\":\"S7790r\"}" > "$WORK/response"
+mcp write_notebook "{\"id\":$S7790_NOTE,\"text\":\"S7790 y\",\"reason\":\"S7790r\"}" > "$WORK/response"
+s7790_log 700 S7790d claude send_newsletter "$S7790_LETTER" > /dev/null; s7790_log 701 S7790d newsletters send 'S7790 spring' > /dev/null
+s7790_log 710 S7790d claude mark_quote 99999999 > /dev/null; s7790_log 711 S7790d quotes status 'Quote S7790-gone: Won' > /dev/null
+s7790_rows '' > /dev/null
+# s7790_link <address after module=>: the text of the link in the detail, without the marks of the search
+s7790_link() { sed -n "s|.*<bdi><a href=\"[^\"]*module=$1\">\(.*\)</a></bdi>.*|\1|p" "$WORK/response" | sed 's/<[^>]*>//g'; }
+expect "4.7.0 fold: a quote, a note and a newsletter keep the link to the record that only the technical entry names" \
+  "$(s7790_link "quotes&amp;action=detail&amp;id=$S7790_QUOTE" | grep -c '^Quote S7790-1')|$(s7790_link "notebook&amp;action=edit&amp;id=$S7790_NOTE")|$(s7790_link "newsletters&amp;action=edit&amp;id=$S7790_LETTER")" "1|7790|S7790 spring"
+expect "4.7.0 fold: a record that is gone has no link from the technical entry either" "$(grep -c '<bdi>Quote S7790-gone: Won</bdi>' "$WORK/response")$(response_has 'id=99999999')" "10"
+# "draft edited" moves its time with every save within the hour, but the row tells of the first change: it shows that one's time
+s7790_log 7200 S7790e claude edit_build "$S7790_PAGE" 'S7790h one' > /dev/null; s7790_log 9600 S7790e pages 'draft edited' "#$S7790_PAGE S7790 page" 'S7790h' > /dev/null; s7790_log 9600 S7790e claude edit_build "$S7790_PAGE" 'S7790h two' > /dev/null
+s7790_rows 'search=S7790h' > /dev/null
+S7790_WHEN=$(sed -n 's|.*<td class="cislo">\(.*\)</td>.*|\1|p' "$WORK/response")
+expect "4.7.0 fold: two edits of a page within an hour – each reason stands at the time of its own edit" \
+  "$(echo "$S7790_WHEN" | wc -l | tr -d ' ')|$([ "$(echo "$S7790_WHEN" | sed -n 1p)" != "$(echo "$S7790_WHEN" | sed -n 2p)" ] && echo apart)|$(grep -c "</summary>$(echo "$S7790_WHEN" | sed -n 2p) · " "$WORK/response")" "2|apart|1"
+sq "DELETE FROM ka_quotes WHERE id = $S7790_QUOTE; DELETE FROM ka_notebook WHERE id = $S7790_NOTE; DELETE FROM ka_newsletters WHERE id = $S7790_LETTER; DELETE FROM ka_protokol WHERE via = 'S7790d'" > /dev/null
 # paging is of the shown rows
 sq "INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, popis) WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 240) SELECT '$(site_time '-1 day')' + INTERVAL i MINUTE, $S7790_ADMIN, 'S7790p', 'S7790p', IF(i % 2, 'claude', 'pipeline'), IF(i % 2, 'move_deal', 'move'), IF(i % 2, CEIL(i / 2), CONCAT('#', CEIL(i / 2), ' a → b')) FROM n" > /dev/null
 sq "UPDATE ka_protokol SET cas = cas - INTERVAL 59 SECOND WHERE jmeno = 'S7790p' AND modul = 'pipeline'" > /dev/null

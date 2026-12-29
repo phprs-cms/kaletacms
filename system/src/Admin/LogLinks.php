@@ -108,19 +108,21 @@ final class LogLinks
     }
 
     /**
-     * Links of the rows of one page of the log – one query per kind of record, not per row.
+     * Links of the rows of one page of the log – one query per kind of record, not per row. A row that does not say its record
+     * ("Quote 2026-001: Won") takes it from the row of Claude's tool folded into it: the two are one change.
      *
      * @param list<array<string, mixed>> $rows
+     * @param array<int, array<string, mixed>> $twins idp of a row => the tool's row folded into it (LogTwins::of)
      * @return array<int, array{url: string, versions: string, name: string}> idp of the row => its links and the record's name of today ('' = it has none)
      */
-    public static function of(Kernel $kernel, array $rows): array
+    public static function of(Kernel $kernel, array $rows, array $twins = []): array
     {
         $app = $kernel->app;
         $modules = $kernel->modules();
         $records = [];
         $ids = [];
         foreach ($rows as $row) {
-            $record = self::record($row);
+            $record = self::record($row) ?? (isset($twins[(int) $row['idp']]) ? self::record($twins[(int) $row['idp']]) : null);
             if ($record !== null && isset($modules[self::KINDS[$record['kind']][0]])) {
                 $records[(int) $row['idp']] = $record;
                 $ids[$record['kind']][$record['id']] = $record['id'];
