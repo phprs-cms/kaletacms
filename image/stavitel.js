@@ -3222,14 +3222,16 @@
 	// 3.20 (C2): #element=<id> in the address selects that element on opening (an enquiry links to the form it came from) and the
 	// canvas scrolls to it once drawn; an unknown id is ignored. The hash is dropped so a reload after a save does not reselect it.
 	const wanted = /(?:^#|[#&])element=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+	const wantsVersions = location.hash === '#versions'; // 4.7.0: from a row of the change log
 	if (wanted && find(wanted[1])) {
 		state.vybrane = wanted[1];
 		state.pravo = 'obsah';
 		scrollToId = state.vybrane;
 	}
-	if (wanted) { history.replaceState(null, '', location.pathname + location.search); }
+	if (wanted || wantsVersions) { history.replaceState(null, '', location.pathname + location.search); }
 	redraw();
 	refreshPreview();
+	if (wantsVersions && D.adresy.revize) { versionsDialog(); }
 	document.addEventListener('keydown', keys);
 	document.addEventListener('kaleta:leave', (e) => { e.preventDefault(); leave(e.detail); }); // 4.3: the palette (image/admin.js)
 	document.addEventListener('paste', onPaste);

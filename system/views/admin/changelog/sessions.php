@@ -18,14 +18,14 @@
 <?php else: ?>
 <div class="tab-obal"><?php /* 3.50.1 (UX-l4): the table scrolls on its own on a phone */ ?>
 <table class="vypis">
-<thead><tr><th scope="col"><?= e(t('Connection')) ?></th><th scope="col"><?= e(t('When')) ?></th><th scope="col"><?= e(t('Changes')) ?></th><th scope="col"><?= e(t('Tools')) ?></th><th scope="col"></th></tr></thead>
+<thead><tr><th scope="col"><?= e(t('Connection')) ?></th><th scope="col"><?= e(t('When')) ?></th><th scope="col"><?= e(t('Changes')) ?></th><th scope="col"><?= e(t('What was done')) ?></th><th scope="col"></th></tr></thead>
 <tbody>
 <?php foreach ($sessions as $s): ?>
 <tr>
 	<td><?= e((string) $s['connection']) ?></td>
 	<td><?= e(format_date((string) $s['started_at'], true)) ?> – <?= e(substr((string) $s['last_at'], 11, 5)) ?></td>
 	<td><?= (int) $s['rows_changed'] ?><?= (int) $s['rows_untracked'] > 0 ? ' <span class="stitek" title="' . e(t('Changes that undo cannot follow')) . '">+' . (int) $s['rows_untracked'] . '</span>' : '' ?></td>
-	<td class="smltxt"><?= e((string) ($s['tools'] ?? '')) ?></td>
+	<td class="smltxt"><?= e(Kaleta\Admin\LogNames::tools((string) ($s['tools'] ?? ''))) ?></td>
 	<td class="akce">
 <?php if ($s['undone_at'] !== null): ?>
 		<span class="smltxt"><?= e(t('Undone %s by %s', format_date((string) $s['undone_at'], true), (string) $s['undone_by'])) ?></span>

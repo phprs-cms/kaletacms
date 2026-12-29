@@ -170,7 +170,6 @@ return [
     'Vydaná' => 'Published',
     'Prvek se nepodařilo vykreslit.' => 'The element could not be rendered.',
     'kopie' => 'copy',
-    'publikování' => 'published',
     'Claude (MCP)' => 'Claude (MCP)',
     'Doprava' => 'Delivery',
     'Karty' => 'Tabs',

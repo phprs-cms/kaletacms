@@ -250,7 +250,7 @@ foreach ($layouts as $key => [$name]):
 <?php if ($versions !== []): ?>
 <details class="pokrocile">
 <summary><?= e(t('Text history (%s)', count($versions))) ?></summary>
-<ul class="revize">
+<ul class="revize" id="versions">
 <?php foreach ($versions as $v): ?>
 	<li><?= e(format_date($v['datum'], true)) ?><?= $v['kdo'] ? ' · ' . e($v['kdo']) : '' ?> · <?= e($v['titulek']) ?>
 		<form class="vradku" method="post" action="<?= e($module->url('restore_version')) ?>" data-potvrdit="<?= e(t('Restore this version of the text? The current version stays in the history.')) ?>"><?= $csrf ?><input type="hidden" name="idr" value="<?= (int) $v['idr'] ?>"><button class="navigace" type="submit"><?= e(t('Restore')) ?></button></form></li>

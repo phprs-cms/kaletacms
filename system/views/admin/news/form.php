@@ -220,7 +220,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php if ($versions !== []): ?>
 <details class="pokrocile">
 <summary><?= e(t('Version history (%s)', count($versions))) ?></summary>
-<ul class="revize">
+<ul class="revize" id="versions">
 <?php foreach ($versions as $version): ?>
 	<li><a href="<?= e($module->url('versions', ['id' => $newsItem['idc'], 'revision' => $version['idr']])) ?>" title="<?= e($version['titulek']) ?>"><?= e(format_date($version['datum'], true)) ?></a> <span class="napoveda vradku"><?= e($version['kdo_jm'] ?? '') ?></span> · <a href="<?= e($module->url('compare', ['id' => $newsItem['idc'], 'revision' => $version['idr']])) ?>"><?= e(t('what changed')) ?></a></li>
 <?php endforeach ?>

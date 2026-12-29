@@ -93,12 +93,13 @@ expect "4.4.0 request: a second click publishes nothing and says so by name" "$(
 s7520_post publish "$S7520_R" "$JAR" -d "items[]=$(printf '%s\n' "$S7520_ITEMS" | grep ":$S7520_H:")"; sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7520_H" > /dev/null
 expect "4.4.0 request: a hidden page with its layout published has a link to its settings and waits until somebody shows it" "$(grep -c 'data-does="hidden"' "$WORK/response")|$(grep -c 'module=pages&amp;action=edit&amp;id='"$S7520_H" "$WORK/response" | sed 's/^[1-9]$/link/')" "1|link"
 # one kind after another; a news item with a future date is scheduled, and that ends the request
-sq "UPDATE ka_novinky SET datum = '$(site_time '+3 days')' WHERE idc = $S7520_N" > /dev/null; s7520_screen "$S7520_R"
+S7520_AT="$(site_time '+3 days')" # kept: the message below names this very minute
+sq "UPDATE ka_novinky SET datum = '$S7520_AT' WHERE idc = $S7520_N" > /dev/null; s7520_screen "$S7520_R"
 s7520_post publish "$S7520_R" "$JAR" -d "$(s7520_fields "$(s7520_items | grep -v '^news:')")"
 expect "4.4.0 request: page, item and hours are on the website; the news item still waits for the click, so the request does too" "$(s7520_visible "$S7520_P" 'rate 750')|$(s7520_waiting)|$(s7520_flash | cut -d' ' -f1)|$(s7520_status)" "1|0100|ok|review"
 s7520_post publish "$S7520_R" "$JAR" -d "$(s7520_fields "$(s7520_items)")"
 expect "4.4.0 request: the last draft is scheduled – the request is done by itself, and the message says both" \
-  "$(s7520_waiting)|$(s7520_flash | grep -c 'S7520 Novinka.*'"$(site_time '+3 days' H:i)")|$(s7520_status)|$(sq "SELECT GROUP_CONCAT(sender) FROM ka_request_messages WHERE request_id = $S7520_R AND sender = 'reviewed'")" "0000|1|done|reviewed"
+  "$(s7520_waiting)|$(s7520_flash | grep -c 'S7520 Novinka.*'"${S7520_AT:11:5}")|$(s7520_status)|$(sq "SELECT GROUP_CONCAT(sender) FROM ka_request_messages WHERE request_id = $S7520_R AND sender = 'reviewed'")" "0000|1|done|reviewed"
 expect "4.4.0 request: the change log names what was published" "$(sq "SELECT COUNT(*) FROM ka_protokol WHERE (modul = 'pages' AND akce = 'build published' AND popis LIKE 'S7520 Prices%') OR (modul = 'news' AND akce = 'bulk published' AND popis LIKE 'S7520 Novinka%')")" "2"
 
 # what keeps the request open: a hidden page without a layout and a draft on another screen; an item that appears by itself does not
