@@ -9,7 +9,8 @@ namespace Kaleta\Builder;
  *
  * sections() lists the texts of the common content elements in page order. A text is shown as "plain" (no formatting – a
  * line break is a line break, a blank line a new paragraph), "rich" (bold, links, lists… – the small editor of image/editor.js)
- * or "locked" (a table, an image… – only mentioned, it is changed on a computer). toStored() turns what was typed back into
+ * or "locked" (a table, an image… – only mentioned, it is changed on a computer). A picture of its own is a "photo" (4.7.0):
+ * the value is its address, a new one is uploaded or picked in Media, and its description is a text next to it. toStored() turns what was typed back into
  * the stored form. The page is saved elsewhere (Modules\Pages::actionTexts): operations() for Builder\Edits, then Build::sanitize().
  */
 final class PageTexts
@@ -49,7 +50,7 @@ final class PageTexts
      * The texts in page order, by the top-level sections; a section without texts is left out.
      *
      * @param array<string, mixed> $build
-     * @return list<array{number: int, name: string, fields: list<array{key: string, element: string, label: string, item: int, type: string, kind: string, value: string, max: int, optional: bool}>}>
+     * @return list<array{number: int, name: string, fields: list<array{key: string, element: string, label: string, item: int, type: string, kind: string, value: string, max: int, optional: bool, decorative?: bool}>}>
      */
     public static function sections(array $build): array
     {
@@ -79,6 +80,13 @@ final class PageTexts
             $content = is_array($p['obsah'] ?? null) ? $p['obsah'] : [];
             if ($type === 'nadpis' && $name === '' && !str_contains((string) ($content['text'] ?? ''), '{{')) {
                 $name = trim((string) preg_replace('/\s+/u', ' ', self::decode((string) preg_replace('#<br ?/?>#i', ' ', (string) ($content['text'] ?? '')))));
+            }
+            if ($type === 'obrazek' && !str_contains((string) ($content['src'] ?? ''), '{{')) { // 4.7.0; an address from a token is filled in by the site
+                $decorative = ($content['dekorativni'] ?? false) === true;
+                $fields[] = ['key' => $p['id'] . '.src', 'element' => $className::NAME, 'label' => '', 'item' => 0, 'type' => 'obrazek', 'kind' => 'photo', 'value' => (string) ($content['src'] ?? ''), 'max' => 0, 'optional' => false, 'decorative' => $decorative];
+                if (!$decorative) {
+                    self::add($fields, $p['id'] . '.alt', $className::NAME, $properties['alt'], $content['alt'] ?? '', 0, false);
+                }
             }
             foreach (self::TEXTS[$type] ?? [] as $property => $texts) {
                 if (is_array($texts)) {
@@ -229,6 +237,48 @@ final class PageTexts
         }
 
         return $edited;
+    }
+
+    /**
+     * The field that holds a text found in an element (Builder\SampleContent), or its first one; null = the element has none in the form.
+     *
+     * @param list<array{fields: list<array<string, mixed>>}> $sections
+     */
+    public static function fieldOf(array $sections, string $id, string $text): ?string
+    {
+        $words = fn (string $value): string => trim((string) preg_replace('/\s+/u', ' ', $value));
+        $first = null;
+        foreach (array_merge(...array_column($sections, 'fields')) as $f) {
+            if (str_starts_with($f['key'], $id . '.') && in_array($f['kind'], ['plain', 'rich'], true)) {
+                $first ??= $f['key'];
+                if (str_contains($words($f['kind'] === 'rich' ? self::decode($f['value']) : $f['value']), $words($text))) {
+                    return $f['key'];
+                }
+            }
+        }
+
+        return $first;
+    }
+
+    /**
+     * The own pictures with a photo whose description is still a placeholder of the library ([Name]) – screen readers read it
+     * out. In the shape of SampleContent::find(), which does not look at pictures (4.7.0).
+     *
+     * @return list<array{id: string, text: string}>
+     */
+    public static function samplePhotos(array $build): array
+    {
+        $found = [];
+        $photo = null;
+        foreach (array_merge(...array_column(self::sections($build), 'fields')) as $f) {
+            if ($f['kind'] === 'photo') {
+                $photo = $f['value'] !== '' ? explode('.', $f['key'])[0] : null;
+            } elseif ($photo !== null && $f['key'] === $photo . '.alt' && preg_match(SampleContent::PLACEHOLDER, $f['value'], $m)) {
+                $found[] = ['id' => $photo, 'text' => $m[0]];
+            }
+        }
+
+        return $found;
     }
 
     /** The stored value under a key of sections(). */

@@ -2648,6 +2648,17 @@ dl.nabidka-soucty { margin-top: 14px; }
 .texty-formatovany .editor-nastroje button { min-width: 40px; min-height: 40px; }
 .texty-formatovany .editor-maly .editor-plocha { min-height: 48px; padding: 10px 12px; font-family: inherit; line-height: 1.55; }
 .textpole:not(:placeholder-shown) ~ .texty-prazdny { display: none; } /* what an emptied caption means, only while it is empty */
+.texty-ukazky { margin: 4px 0 0; padding: 0; list-style: none; } /* 4.7.0: the sample texts that are on the site */
+.hlaska:has(> .texty-ukazky) > p { margin: 0; }
+.texty-ukazky li { overflow-wrap: anywhere; }
+.texty-ukazky a { display: block; padding-block: 4px; }
+@media (max-width: 640px) { .texty-ukazky a { padding-block: 12px; } }
+.texty-foto img { display: block; max-width: min(100%, 240px); max-height: 180px; margin-bottom: 8px; border: 1px solid var(--linka); border-radius: 6px; background: var(--podklad); }
+.texty-foto img[hidden] { display: none; }
+.texty-foto input[type="file"] { display: block; margin-bottom: 8px; }
+.texty-foto input[type="file"]::file-selector-button, .texty-foto .navigace { min-height: 44px; }
+.texty-foto [data-foto-stav] { display: block; margin-top: 6px; }
+.texty-foto [data-foto-stav]:empty { display: none; }
 .texty-jinde { margin: 0; color: var(--text-slaby); overflow-wrap: anywhere; }
 .texty-nyni { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--linka-pole); overflow-wrap: anywhere; }
 .texty-ulozit button { min-height: 44px; }

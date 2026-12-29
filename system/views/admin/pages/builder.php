@@ -29,7 +29,7 @@ $siteUrl = $data['stranka']['adresa'] . ($data['stranka']['zobrazena'] || str_co
 <body class="stavitel-telo">
 <?= $app->session->csrfField() ?>
 <noscript><p class="hlaska hlaska-chyba"><?= e(t('The builder needs JavaScript. The page content can also be edited without it in the page form.')) ?></p></noscript>
-<div class="st-uzky" role="note"><p><strong><?= e(t('The builder needs a larger screen.')) ?></strong> <?= e(t($data['adresy']['texty'] === null ? 'The content can be changed on a computer or tablet.' : 'The texts can be changed here too, everything else on a computer or tablet.')) ?></p>
+<div class="st-uzky" role="note"><p><strong><?= e(t('The builder needs a larger screen.')) ?></strong> <?= e(t($data['adresy']['texty'] === null ? 'The content can be changed on a computer or tablet.' : 'The texts and photos can be changed here too, everything else on a computer or tablet.')) ?></p>
 <?php if ($data['adresy']['texty'] !== null): ?>
 	<p><a class="tl" href="<?= e($data['adresy']['texty']) ?>"><?= e(t('Change the texts')) ?></a></p>
 <?php endif ?>

@@ -2836,4 +2836,5 @@ window.KALETA_PREKLAD = {
 	"Go to another page (Ctrl+K)": "Přejít na jinou stránku (Ctrl+K)",
 	"Go to another page or section": "Přejít na jinou stránku nebo do jiné sekce",
 	"Ask Claude: %s": "Zeptejte se Clauda: %s",
+	"Too many new photos at once. Save some of them first, then add the others.": "Nových fotek je najednou příliš mnoho. Nejdřív některé uložte a pak přidejte další.",
 };
