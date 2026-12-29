@@ -1039,7 +1039,6 @@ return [
     'You cannot open what the task is about.' => 'Du kannst nicht öffnen, worum es in der Aufgabe geht.',
     'This person cannot open what the task is about – give it to someone who can.' => 'Diese Person kann nicht öffnen, worum es in der Aufgabe geht – gib sie jemandem, der es kann.',
     'Your tasks' => 'Deine Aufgaben',
-    'The time “%s” is not understood – use HH:MM.' => 'Die Uhrzeit „%s“ wird nicht verstanden – verwende HH:MM.',
     'Choose when the task should come back.' => 'Wähle, wann die Aufgabe wiederkommen soll.',
     'Choose when to follow up.' => 'Wähle, wann nachgefasst werden soll.',
     '“%s”, for you on that day – Edit changes the person or the time.' => '„%s“, für dich an diesem Tag – über Bearbeiten änderst du Person oder Uhrzeit.',
@@ -1645,4 +1644,9 @@ return [
     'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Er verschwindet von der Website; du kannst ihn 30 Tage lang als Entwurf wiederherstellen.',
     'Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.' => 'Die ausgewählten News-Beiträge in den Papierkorb verschieben? Sie verschwinden von der Website; du kannst sie 30 Tage lang als Entwürfe wiederherstellen.',
     'Prices for your products that nobody outside sees, in one or more price lists, and numbered quotes made from them – from an enquiry or by hand, with VAT – in Workspace for the people you choose. Prices never reach the site, search, exports or blueprints.' => 'Preise für deine Produkte, die niemand von außen sieht, in einer oder mehreren Preislisten, und daraus nummerierte Angebote – aus einer Anfrage oder von Hand, mit MwSt. – im Arbeitsbereich für die Personen, die du wählst. Preise gelangen nie auf die Website, in die Suche, in Exporte oder Branchenvorlagen.',
+    'The time “%s” is not understood – write it like 14:30.' => 'Die Uhrzeit „%s“ wird nicht verstanden – schreib sie zum Beispiel als 14:30.',
+    'Fill in the date as well, not only the time.' => 'Fülle auch das Datum aus, nicht nur die Uhrzeit.',
+    'Fill in the time as well, not only the date.' => 'Fülle auch die Uhrzeit aus, nicht nur das Datum.',
+    'Fill in the address where you will meet.' => 'Fülle die Adresse des Treffens aus.',
+    'Fill in the link of the call.' => 'Fülle den Link zum Videoanruf aus.',
 ];

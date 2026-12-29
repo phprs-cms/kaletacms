@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\PublishOne;
 use Kaleta\Core\RedirectStore;
 use Kaleta\Core\Response;
@@ -261,6 +262,12 @@ final class News extends Module
                 $errors[$field] = $e->localized();
             }
         }
+        try {
+            $date = TimeField::moment(...TimeField::posted($r, 'datum'));
+        } catch (\DomainException $e) {
+            $date = null;
+            $errors['datum'] = $e->getMessage();
+        }
         $data = [
             'titulek' => $r->post('titulek'),
             'seo_link' => slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $r->post('titulek'), 150),
@@ -271,7 +278,7 @@ final class News extends Module
             'obrazek_autor' => mb_substr(trim($r->post('obrazek_autor')), 0, 120),
             'tema' => $r->postInt('tema'),
             'autor' => $r->postInt('autor'),
-            'datum' => self::parseFormDate($r->post('datum')) ?? date('Y-m-d H:i:s'),
+            'datum' => $date === null ? TimeField::typed(...TimeField::posted($r, 'datum')) : self::parseFormDate($date) ?? date('Y-m-d H:i:s'), // a refused one is only shown again, never saved
             'visible' => (int) ($r->post('stav') === 'vydany' && $auth->canPublish()),
             't_slova' => mb_substr($r->post('t_slova'), 0, 500),
             'seo_titulek' => mb_substr($r->post('seo_titulek'), 0, 255),
@@ -852,7 +859,7 @@ final class News extends Module
         return \Kaleta\Core\Slug::makeUnique($seo, fn (string $a): bool => \Kaleta\Core\Slug::taken($this->db, 'novinky', $a, $language, $idc));
     }
 
-    /** Value from <input type="datetime-local"> -> DATETIME; empty or invalid = null. */
+    /** "YYYY-MM-DDTHH:MM" (TimeField::moment) -> DATETIME; empty or invalid = null. */
     private static function parseFormDate(string $value): ?string
     {
         if ($value === '') {

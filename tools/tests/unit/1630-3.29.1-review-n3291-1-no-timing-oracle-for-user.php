@@ -76,7 +76,7 @@ check('[source-pin] 3.32 (U35): list row buttons are 32/40 px; My work links the
     (bool) preg_match('/table\.vypis button\.navigace,\s*table\.vypis a\.navigace,[^{]*\{[^}]*min-height: 32px;/', $u35Css),
     (bool) preg_match('/@media \(pointer: coarse\), \(max-width: 640px\) \{\s*table\.vypis button\.navigace,[^{]*\{ min-height: 40px;/', $u35Css),
     str_contains($u35Css, 'table.vypis button.navigace {' . "\n\tpadding: 2px 8px;"),
-    str_contains($u35View, 'class="moje-ukol-nazev"'), substr_count($u35View, 'form="<?= e($editForm) ?>"'),
+    str_contains($u35View, 'class="moje-ukol-nazev"'), substr_count($u35View, 'form="<?= e($editForm) ?>"') + substr_count($u35View, "'form' => \$editForm]"), // 4.7.0: the time is Admin\TimeField
     strpos($u35View, "action=\"<?= e(\$module->url('task_edit')) ?>\"") > strpos($u35View, '</form>'),
     str_contains($u35View, "\$module->url('take')"),
     method_exists(Kaleta\Admin\Modules\MyWork::class, 'actionTaskEdit'), method_exists(Kaleta\Admin\Modules\MyWork::class, 'actionTake'),

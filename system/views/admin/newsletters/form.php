@@ -168,8 +168,8 @@ $locked = $n['status'] === 'scheduled';
 <input type="hidden" name="id" value="<?= $id ?>">
 <input type="hidden" name="expected" value="<?= $recipients ?>">
 <div class="radek"><span class="popisek"><?= e(t('When')) ?></span><div class="volby">
-	<label><input type="radio" name="when" value="now" checked> <?= e(t('now')) ?></label>
-	<label><input type="radio" name="when" value="later"> <?= e(t('at')) ?> <span data-aktivni-kdyz="when=later"><input class="textpole" type="datetime-local" name="at" aria-label="<?= e(t('Date and time of sending')) ?>"></span></label>
+	<label><input type="radio" name="when" value="now"<?= $sendAt === '' ? ' checked' : '' ?>> <?= e(t('now')) ?></label>
+	<label><input type="radio" name="when" value="later"<?= $sendAt !== '' ? ' checked' : '' ?>> <?= e(t('at')) ?> <span data-aktivni-kdyz="when=later"><?= Kaleta\Admin\TimeField::dateAndTime('at', $sendAt, ['aria-label' => t('Date of sending')]) ?></span></label>
 <span class="napoveda"><?= e(t('A scheduled newsletter is counted again when it starts; with nobody in its audience then, it goes back to the drafts.')) ?></span>
 </div></div>
 <p class="tlacitka"><button class="tl" type="submit"<?= $problem !== null || $recipients === 0 ? ' disabled' : '' ?>><?= e(t('Send to subscribers (%d)', $recipients)) ?></button></p>

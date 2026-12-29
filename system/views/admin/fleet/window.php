@@ -14,5 +14,5 @@ $hm = fn (int $min): string => sprintf('%02d:%02d', intdiv($min, 60), $min % 60)
 	<label><input type="checkbox" name="window_days[]" value="<?= $day ?>"<?= $window !== null && in_array($day, $window['days'], true) ? ' checked' : '' ?>> <?= e($name) ?></label>
 <?php endforeach ?>
 </div>
-<p class="flotila-cas"><label for="<?= e($prefix) ?>-from"><?= e(t('From')) ?></label> <input class="textpole" type="time" id="<?= e($prefix) ?>-from" name="window_from" value="<?= e($window !== null ? $hm($window['from']) : '22:00') ?>">
-<label for="<?= e($prefix) ?>-to"><?= e(t('to')) ?></label> <input class="textpole" type="time" id="<?= e($prefix) ?>-to" name="window_to" value="<?= e($window !== null ? $hm($window['to']) : '05:00') ?>"></p>
+<p class="flotila-cas"><label for="<?= e($prefix) ?>-from"><?= e(t('From')) ?></label> <?= Kaleta\Admin\TimeField::html('window_from', $window !== null ? $hm($window['from']) : '22:00', ['id' => $prefix . '-from']) ?>
+<label for="<?= e($prefix) ?>-to"><?= e(t('to')) ?></label> <?= Kaleta\Admin\TimeField::html('window_to', $window !== null ? $hm($window['to']) : '05:00', ['id' => $prefix . '-to']) ?></p>

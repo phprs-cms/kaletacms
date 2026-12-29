@@ -2012,6 +2012,146 @@
 		});
 	});
 
+	/* ---------- 4.7.0: the time of day – input[data-time] (Admin\TimeField), always 24-hour ---------- */
+	// A text field: the time is typed (14:30, 14.30, 1430, 930, 9 – timeOf reads it like Admin\TimeField::parse) or chosen from
+	// a list of all quarter hours. The list opens at the present value and typing only moves it – it never filters. Arrows go
+	// to the next quarter hour, Enter and Tab take the marked row; a typed time wins over the list and is written as HH:MM
+	// when the field is left. The form is not sent with something that is no time. kaletaTimeField also serves the fields the
+	// builder makes (image/stavitel.js).
+	var timeOf = window.kaletaTimeOf = function (typed) {
+		var m = /^([01]?\d|2[0-3])(?:[:.]?([0-5]\d)(?::[0-5]\d)?)?$/.exec(typed.trim());
+		return m ? (m[1].length < 2 ? '0' : '') + m[1] + ':' + (m[2] || '00') : '';
+	};
+	var timeNumber = 0;
+	var timeField = window.kaletaTimeField = function (field) {
+		if (field.kaletaTime) { return; }
+		field.kaletaTime = true;
+		timeNumber += 1;
+		var wrap = field.parentNode, list = document.createElement('ul'), active = -1;
+		list.className = 'vyber-seznam vyber-casy';
+		list.id = 'casy-' + timeNumber;
+		list.setAttribute('role', 'listbox');
+		list.setAttribute('aria-label', T('Times'));
+		list.setAttribute('popover', 'manual');
+		wrap.appendChild(list);
+		field.setAttribute('role', 'combobox');
+		field.setAttribute('aria-autocomplete', 'none');
+		field.setAttribute('aria-expanded', 'false');
+		field.setAttribute('aria-controls', list.id);
+
+		var isOpen = function () { return field.getAttribute('aria-expanded') === 'true'; };
+		var minutes = function () { var t = timeOf(field.value); return t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : -1; };
+		var check = function () { field.setCustomValidity(field.value.trim() !== '' && !timeOf(field.value) ? T('Write the time like 14:30, or choose it from the list.') : ''); };
+		var place = function () { // under the field, or above it where there is more room; never under the keyboard of a phone
+			var box = field.getBoundingClientRect(), seen = window.visualViewport;
+			var below = (seen ? seen.offsetTop + seen.height : window.innerHeight) - box.bottom - 8, above = box.top - (seen ? seen.offsetTop : 0) - 8;
+			var down = below >= 280 || below >= above;
+			list.style.maxHeight = Math.max(88, Math.min(280, down ? below : above)) + 'px';
+			list.style.left = Math.max(4, Math.min(box.left, document.documentElement.clientWidth - list.offsetWidth - 4)) + 'px';
+			list.style.top = (down ? box.bottom + 4 : box.top - 4 - list.offsetHeight) + 'px';
+		};
+		var unmark = function () {
+			if (list.children[active]) { list.children[active].setAttribute('aria-selected', 'false'); }
+			active = -1;
+			field.removeAttribute('aria-activedescendant');
+		};
+		var mark = function (index, chosen) {
+			unmark();
+			if (chosen) {
+				active = index;
+				list.children[index].setAttribute('aria-selected', 'true');
+				field.setAttribute('aria-activedescendant', list.children[index].id);
+			}
+			list.scrollTop = list.children[index].offsetTop - (list.clientHeight - list.children[index].offsetHeight) / 2;
+		};
+		var follow = function () { // the row of the present value; between two quarters, or for an empty field (8:00), it only comes into view
+			var m = minutes();
+			mark(m < 0 ? 32 : Math.floor(m / 15), m >= 0 && m % 15 === 0);
+		};
+		var open = function () {
+			if (isOpen() || !list.showPopover) { return; }
+			if (!list.children.length) {
+				for (var i = 0; i < 96; i++) {
+					var li = document.createElement('li');
+					li.id = list.id + '-' + i;
+					li.setAttribute('role', 'option');
+					li.setAttribute('aria-selected', 'false');
+					li.textContent = ('0' + Math.floor(i / 4)).slice(-2) + ':' + ('0' + (i % 4) * 15).slice(-2);
+					list.appendChild(li);
+				}
+			}
+			list.showPopover();
+			field.setAttribute('aria-expanded', 'true');
+			window.addEventListener('scroll', moved, true);
+			(window.visualViewport || window).addEventListener('resize', place);
+			place();
+			follow();
+		};
+		var close = function () {
+			if (!isOpen()) { return; }
+			list.hidePopover();
+			unmark();
+			field.setAttribute('aria-expanded', 'false');
+			window.removeEventListener('scroll', moved, true);
+			(window.visualViewport || window).removeEventListener('resize', place);
+		};
+		var moved = function (e) { if (e.target !== list) { place(); } };
+		var set = function (value) {
+			if (field.value === value) { return; }
+			field.value = value;
+			check();
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			field.dispatchEvent(new Event('change', { bubbles: true }));
+		};
+		var finish = function () { set(timeOf(field.value) || field.value.trim()); };
+
+		list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // the field keeps the focus
+		list.addEventListener('click', function (e) {
+			e.preventDefault(); // inside a <label> the click would go to its field and open the list again
+			var li = e.target.closest('li');
+			if (li) { close(); set(li.textContent); }
+		});
+		field.addEventListener('click', open);
+		field.addEventListener('input', function (e) {
+			check();
+			if (e.isTrusted) { open(); if (minutes() >= 0) { follow(); } else { unmark(); } }
+		});
+		field.addEventListener('blur', function () { close(); finish(); });
+		field.addEventListener('keydown', function (e) {
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				e.preventDefault();
+				if (!isOpen()) { open(); return; }
+				var m = active >= 0 ? active * 15 : minutes(), down = e.key === 'ArrowDown';
+				var next = m < 0 ? 32 : (down ? Math.floor(m / 15) + 1 : Math.ceil(m / 15) - 1);
+				mark((next + 96) % 96, true);
+			} else if (e.key === 'Enter' || e.key === 'Tab') {
+				if (isOpen() && e.key === 'Enter') { e.preventDefault(); } // the first Enter takes the time, it does not send the form
+				if (active >= 0) { var chosen = list.children[active].textContent; close(); set(chosen); } else { close(); finish(); }
+			} else if (e.key === 'Escape' && isOpen()) {
+				e.preventDefault();
+				e.stopPropagation(); // the panel around stays
+				close();
+			}
+		});
+		check();
+	};
+	document.querySelectorAll('input[data-time]').forEach(timeField);
+
+	// 4.7.0: the form of an interview – the field of the chosen type is required (the styles show only that one), and the end in words
+	var interviewForm = document.querySelector('[data-interview-form]');
+	if (interviewForm) {
+		var refreshInterview = function () {
+			var f = interviewForm.elements, where = f.where.value, end = interviewForm.querySelector('[data-interview-end]'), start = timeOf(f.time.value);
+			f.place.required = where !== 'online';
+			f.video_url.required = where !== 'in_person';
+			var total = start ? (Number(start.slice(0, 2)) * 60 + Number(start.slice(3)) + Number(f.minutes.value)) % 1440 : 0;
+			end.textContent = start ? T('ends at %s').replace('%s', ('0' + Math.floor(total / 60)).slice(-2) + ':' + ('0' + total % 60).slice(-2)) : '';
+		};
+		interviewForm.addEventListener('input', refreshInterview);
+		interviewForm.addEventListener('change', refreshInterview);
+		refreshInterview();
+	}
+
 	/* ---------- 3.49: saved reply (part A) ---------- */
 	// select[data-saved-reply] (views/admin/enquiries/detail.php): choosing a saved reply asks the address in the attribute
 	// (&id=…, GET, read-only) for it filled for this enquiry; the subject is replaced while it is still the default one, the

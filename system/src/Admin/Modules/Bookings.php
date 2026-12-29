@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\Booking;
 use Kaleta\Core\EnquiryVisibility;
 use Kaleta\Core\Response;
@@ -230,7 +231,7 @@ final class Bookings extends Module
             return $this->back();
         }
         $r = $this->request;
-        $input = ['service_id' => $r->postInt('sluzba'), 'staff_id' => $r->postInt('osoba'), 'slot' => trim($r->post('den')) . ' ' . trim($r->post('cas')), 'name' => $r->post('jmeno'), 'email' => $r->post('email'),
+        $input = ['service_id' => $r->postInt('sluzba'), 'staff_id' => $r->postInt('osoba'), 'slot' => trim($r->post('den')) . ' ' . (TimeField::parse($r->post('cas')) ?? $r->post('cas')), 'name' => $r->post('jmeno'), 'email' => $r->post('email'),
             'phone' => $r->post('telefon'), 'note' => $r->post('poznamka'), 'source' => 'admin', 'language' => '', 'by' => 'admin'];
         [$booking, $error] = Booking::book($this->app, $input);
         if ($booking === null) {
@@ -239,7 +240,7 @@ final class Bookings extends Module
             return $this->back(match ($error) {
                 'taken' => 'This time is not free for the chosen person – pick another time.',
                 'service' => 'Choose a service.',
-                'slot' => 'Enter the day as YYYY-MM-DD and the time as HH:MM.',
+                'slot' => TimeField::parse($r->post('cas')) === null ? t(TimeField::NOT_UNDERSTOOD, mb_strimwidth($r->post('cas'), 0, 20, '…')) : 'Enter the day as YYYY-MM-DD and the time as HH:MM.',
                 'email' => 'Enter a valid e-mail address, or leave it empty.',
                 'phone' => 'Enter a valid phone number, or leave it empty.',
                 default => 'Enter the name of the customer.',

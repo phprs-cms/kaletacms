@@ -347,7 +347,7 @@ final class Contacts extends Module
             $entry = Customers::logActivity($this->app, $id, $this->request->post('kind'), $this->request->post('text'), $user, $at);
         } catch (\DomainException $e) {
             $this->app->session->set('activity_draft', ['id' => $id, 'kind' => $this->request->post('kind'), 'text' => mb_substr($this->request->post('text'), 0, Customers::MAX_TEXT),
-                'date' => mb_substr($this->request->post('date'), 0, 10), 'time' => mb_substr($this->request->post('time'), 0, 5)]);
+                'date' => mb_substr($this->request->post('date'), 0, 10), 'time' => mb_substr($this->request->post('time'), 0, 20)]);
             $this->app->session->flash('chyba', $e->getMessage());
 
             return Response::redirect($back);

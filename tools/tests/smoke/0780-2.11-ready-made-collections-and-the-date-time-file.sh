@@ -17,7 +17,7 @@ expect "fields: the date and time, the file and the location are stored clean" "
 curl -s -o "$WORK/response" "$B/typy-poli/den-otevrenych-dveri"
 grep -q '2. 11. 2026 17:00' "$WORK/response" && grep -q 'href="[^"]*media/cenik-2026.pdf"' "$WORK/response" && grep -q 'cenik-2026.pdf)' "$WORK/response" \
   && echo "  ok     fields: the item page shows the day and time and a button to the file with its name" || { echo "  CHYBA  stránka položky s termínem a souborem"; ERRORS=$((ERRORS+1)); }
-check "fields: the item form has a date-time input and a Media file picker" 200 "/admin.php?module=collections&action=item&id=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'typy-poli'")&item=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE seo_link = 'den-otevrenych-dveri'")" 'type="datetime-local" id="pole-zacatek" name="data\[zacatek\]" value="2026-11-02T17:00"'
+check "fields: the item form has a date field with a 24-hour time field (4.7.0) and a Media file picker" 200 "/admin.php?module=collections&action=item&id=$(sq "SELECT idk FROM ka_kolekce WHERE seo_link = 'typy-poli'")&item=$(sq "SELECT idp FROM ka_kolekce_polozky WHERE seo_link = 'den-otevrenych-dveri'")" 'type="date" name="data\[zacatek\]" value="2026-11-02" id="pole-zacatek">.* name="data_time\[zacatek\]" value="17:00"'
 grep -q 'data-soubor' "$WORK/response" && echo "  ok     fields: the file field opens Media" || { echo "  CHYBA  data-soubor"; ERRORS=$((ERRORS+1)); }
 # the period of a Collection list (2.11): upcoming, current and past by a start and an end field – the SQL condition run on real rows
 mcp create_collection '{"name":"Období","slug":"obdobi-test","fields":[{"label":"Od","type":"datetime"},{"label":"Do","type":"datetime"}]}' > /dev/null

@@ -2902,4 +2902,8 @@ window.KALETA_PREKLAD = {
 	"Go to another page or section": "Ir a otra página o sección",
 	"Ask Claude: %s": "Preguntar a Claude: %s",
 	"Too many new photos at once. Save some of them first, then add the others.": "Demasiadas fotos nuevas a la vez. Guarda primero algunas y añade después las demás.",
+	"e.g. 14:30": "p. ej., 14:30",
+	"Times": "Horas",
+	"Write the time like 14:30, or choose it from the list.": "Escribe la hora así: 14:30, o elígela de la lista.",
+	"ends at %s": "termina a las %s",
 };

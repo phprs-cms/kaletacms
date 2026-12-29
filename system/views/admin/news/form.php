@@ -21,7 +21,6 @@
  * @var list<array<string, mixed>> $versions
  * @var list<array<string, mixed>>|null $socialDrafts  social post drafts (2.13, Core\SocialDrafts); null = the news item is not published
  */
-$dt = fn (?string $v): string => $v ? date('Y-m-d\TH:i', strtotime($v)) : '';
 // the content fields of a news item in a right-to-left version (Arabic) are written from the right
 $contentDir = Kaleta\Core\Language::dirAttribute(Kaleta\Core\Language::ofContent($app->settings(), (string) ($newsItem['jazyk'] ?? '')));
 $error = fn (string $field): string => isset($errors[$field]) ? '<span class="chyba-pole" role="alert">' . e(t($errors[$field])) . '</span>' : '';
@@ -73,7 +72,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 </div>
 <div class="radek">
 	<label for="datum"><?= e(t('Publish date')) ?></label>
-	<div><input class="textpole" type="datetime-local" id="datum" name="datum" value="<?= e($dt($newsItem['datum'])) ?>" required>
+	<div><?= Kaleta\Admin\TimeField::dateAndTime('datum', (string) $newsItem['datum'], ['id' => 'datum', 'required' => true]) ?><?= $error('datum') ?>
 	<span class="napoveda"><?= e(t('A future date = the news item is published automatically at that time.')) ?></span></div>
 </div>
 <div class="radek">

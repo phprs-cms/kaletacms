@@ -178,7 +178,7 @@ foreach ($layouts as $key => [$name]):
 <?php elseif (!$page['ids']): ?>
 		<span class="napoveda"><?= e(t('A page from a template or the builder stays hidden until you publish it there.')) ?></span><br>
 <?php endif ?>
-		<span class="napoveda" data-aktivni-kdyz="zobrazit="><label for="zverejnit_od"><?= e(t('Publish the hidden page automatically at:')) ?></label> <input class="textpole" type="datetime-local" id="zverejnit_od" name="zverejnit_od" value="<?= e(($page['zverejnit_od'] ?? null) ? date('Y-m-d\TH:i', strtotime($page['zverejnit_od'])) : '') ?>"></span><br>
+		<span class="napoveda" data-aktivni-kdyz="zobrazit="><label for="zverejnit_od"><?= e(t('Publish the hidden page automatically at:')) ?></label> <?= Kaleta\Admin\TimeField::dateAndTime('zverejnit_od', (string) ($page['zverejnit_od'] ?? ''), ['id' => 'zverejnit_od']) ?><?= $error('zverejnit_od') ?></span><br>
 		<label><input type="checkbox" name="v_menu" value="1"<?= ($inMenu ?? (bool) $page['v_menu']) ? ' checked' : '' ?>> <?= e(t('Show in the site\'s main navigation')) ?></label>
 <?php if ($customMenu): ?>
 		<span class="napoveda"><?= $module->hint(t('The site has a custom menu – the page is added to its end. Change the order and submenus in Appearance → Menu.')) ?></span>

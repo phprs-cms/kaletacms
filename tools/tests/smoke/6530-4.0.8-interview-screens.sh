@@ -79,8 +79,8 @@ M6530_AHEAD=$(m6530_interview "$(site_time '+3 days' 'Y-m-d 10:07:00')" "$(site_
 m6530_marked() { applications_get "action=interviews&date=$1" > /dev/null; grep -A1 "data-interview=\"$2\"" "$WORK/response" | grep -c 'data-interview-unaware'; }
 expect "4.0.8 calendar: a past interview never told shows no warning, one ahead does" "$(m6530_marked "$(site_time '-1 day' 'Y-m-d')" "$M6530_PAST")|$(m6530_marked "$(site_time '+3 days' 'Y-m-d')" "$M6530_AHEAD")" "0|1"
 applications_get "action=interview&id=$M6530_AHEAD" > /dev/null
-expect "4.0.8 screens: a start at 10:07 is offered with a one-minute step, a start on the 5-minute grid keeps its step" \
-  "$(response_has_text 'value="10:07" step="60"')|$(applications_get "action=interview&id=$M6530_I" > /dev/null; response_has_text 'step="300"')" "1|1"
+expect "4.0.8 screens: a start at 10:07 is offered exactly, in the 24-hour time field without a step (4.7.0)" \
+  "$(grep -cE 'name="time" value="10:07"[^>]* data-time>' "$WORK/response")|$(grep -c ' step="' "$WORK/response" || true)" "1|0"
 applications_get "action=interview&id=$M6530_AHEAD" > /dev/null
 M6530_TO=$(m6530_post interview_save -d "id=$M6530_AHEAD" -d "application=$M6530_P" -d sequence=0 -d "date=$(site_time '+3 days' 'Y-m-d')" -d time=10:07 -d minutes=60 -d place=Room-M6530-B -d "people[]=$M6530_ADMIN")
 expect "4.0.8 screens: … saved with a new room and the same start" "${M6530_TO##*action=}|$(sq "SELECT CONCAT(TIME(starts_at), '|', place) FROM ka_interviews WHERE id = $M6530_AHEAD")" "interview_mail&id=$M6530_AHEAD|10:07:00|Room-M6530-B"

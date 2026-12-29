@@ -18,6 +18,7 @@
  * @var bool $claude the signed-in person may hand a task to Claude (the Requests section)
  * @var string $requestUrl the admin URL of a request without its id
  * @var string $draft a refused title
+ * @var array<string, mixed>|null $typed the other fields of that refused task (Admin\TaskPanel::draft)
  * @var bool $followUp the follow-up buttons (an enquiry)
  * @var bool $replied a reply was just sent – the follow-up is offered first
  * @var array{date: string, title: string}|null $review
@@ -89,7 +90,7 @@ $row = function (array $t) use ($csrf, $hidden, $action, $claude, $requestUrl, $
             . $form('edit', '<div class="ukol-pole ukol-pole-uprava"><div class="ukol-pole-nazev"><label for="' . $id . '-nazev">' . e(t('Task')) . '</label><input class="textpole siroke" type="text" id="' . $id . '-nazev" name="title" maxlength="' . Kaleta\Core\Tasks::TITLE . '" value="' . e($t['title']) . '" required></div>'
                 . '<div><label for="' . $id . '-kdo">' . e(t('Responsible person')) . '</label><select id="' . $id . '-kdo" name="assignee_id">' . $people . '</select></div>'
                 . '<div><label for="' . $id . '-datum">' . e(t('Due')) . '</label><input class="textpole" type="date" id="' . $id . '-datum" name="due_date" value="' . e(substr((string) $t['due_at'], 0, 10)) . '"></div>'
-                . '<div><label for="' . $id . '-cas">' . e(t('Time')) . '</label><input class="textpole" type="time" id="' . $id . '-cas" name="due_time" value="' . e(substr((string) $t['due_at'], 11, 5)) . '"></div>'
+                . '<div><label for="' . $id . '-cas">' . e(t('Time')) . '</label>' . Kaleta\Admin\TimeField::html('due_time', substr((string) $t['due_at'], 11, 5), ['id' => $id . '-cas']) . '</div>'
                 . '<div><label for="' . $id . '-pripominka">' . e(t('Reminder')) . '</label><select id="' . $id . '-pripominka" name="remind">' . $remind . '</select></div></div>'
                 . '<p class="tlacitka"><button class="navigace" type="submit">' . e(t('Save the task')) . '</button></p>', ' data-task-edit')
             . '</details>';
@@ -145,6 +146,6 @@ $row = function (array $t) use ($csrf, $hidden, $action, $claude, $requestUrl, $
 </details>
 <?php endif ?>
 <details class="ukol-pridat"<?= $draft !== '' ? ' open' : '' ?>><summary><?= e(t('Add a task')) ?></summary>
-<?= $app->view->render('admin/task_form', ['csrf' => $csrf, 'action' => $action, 'fields' => $fields, 'people' => $people, 'me' => $me, 'draft' => $draft, 'prefix' => 'ukol-novy']) ?>
+<?= $app->view->render('admin/task_form', ['csrf' => $csrf, 'action' => $action, 'fields' => $fields, 'people' => $people, 'me' => $me, 'draft' => $draft, 'typed' => $typed ?? [], 'prefix' => 'ukol-novy']) ?>
 </details>
 </section>

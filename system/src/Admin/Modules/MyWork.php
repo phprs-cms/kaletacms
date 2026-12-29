@@ -47,7 +47,8 @@ final class MyWork extends Module
         $modules = $this->kernel->modules();
 
         $draft = $this->app->session->get('task_draft');
-        if (is_array($draft) && ($draft['target'] ?? null) === '') {
+        $draft = is_array($draft) && ($draft['target'] ?? null) === '' ? $draft : [];
+        if ($draft !== []) {
             $this->app->session->remove('task_draft');
         }
 
@@ -59,7 +60,7 @@ final class MyWork extends Module
             'team' => $this->app->auth()->isAdmin(),
             // 3.27: "New task" – the shared form of a record's task panel, for a task about nothing; anyone active may get it
             'newTask' => ['action' => $this->url('task'), 'people' => \Kaleta\Admin\TaskPanel::people($this->app, null, $this->app->auth()->id()),
-                'draft' => is_array($draft) && ($draft['target'] ?? null) === '' ? (string) ($draft['title'] ?? '') : '']]);
+                'draft' => (string) ($draft['title'] ?? ''), 'typed' => $draft]]);
     }
 
     /**
@@ -75,7 +76,7 @@ final class MyWork extends Module
             $fields = \Kaleta\Admin\TaskPanel::fromForm($this->request);
             $id = Tasks::create($this->app, ['target' => null] + $fields, $this->app->auth()->id());
         } catch (\DomainException $e) {
-            $this->app->session->set('task_draft', ['target' => '', 'title' => mb_substr($this->request->post('title'), 0, Tasks::TITLE)]);
+            $this->app->session->set('task_draft', \Kaleta\Admin\TaskPanel::draft($this->request, ''));
 
             return $this->back($e->getMessage(), type: 'chyba');
         }

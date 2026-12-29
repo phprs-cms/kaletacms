@@ -47,28 +47,32 @@ final class TaskPanel
             'remind_at' => self::remindAt($due, $request->post('remind'))];
     }
 
+    /** A refused "Add a task" as it was written, for the form to show once more ($target '' = about nothing). @return array<string, string|int> */
+    public static function draft(Request $request, string $target): array
+    {
+        return ['target' => $target, 'title' => mb_substr($request->post('title'), 0, Tasks::TITLE), 'assignee_id' => $request->postInt('assignee_id'),
+            'date' => mb_substr($request->post('due_date'), 0, 10), 'time' => mb_substr($request->post('due_time'), 0, 20), 'remind' => $request->post('remind')];
+    }
+
     /**
      * The due moment as Tasks::parseMoment takes it: "YYYY-MM-DD" (DEFAULT_TIME), "YYYY-MM-DD HH:MM", or '' for none. A
      * quick day (a key of QUICK) counts from $today (the site's day). A time without a date is today's.
      *
-     * @throws \DomainException a time that is not HH:MM
+     * @throws \DomainException a time that is not understood (TimeField)
      */
     public static function due(string $date, string $time, string $quick = '', ?string $today = null): string
     {
         $today ??= Clock::today();
         $date = trim($date);
-        $time = trim($time);
+        $time = TimeField::read($time);
         if (isset(self::QUICK[$quick])) {
             $date = (new \DateTimeImmutable($today . ' +' . self::QUICK[$quick] . ' days'))->format('Y-m-d');
         }
-        if ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/D', $time) !== 1) {
-            throw new \DomainException(t('The time “%s” is not understood – use HH:MM.', $time));
-        }
         if ($date === '') {
-            return $time === '' ? '' : $today . ' ' . substr($time, 0, 5);
+            return $time === '' ? '' : $today . ' ' . $time;
         }
 
-        return $time === '' ? $date : $date . ' ' . substr($time, 0, 5);
+        return $time === '' ? $date : $date . ' ' . $time;
     }
 
     /** The reminder for a REMIND choice: that many hours before the due moment; null without a due moment or for ''. */

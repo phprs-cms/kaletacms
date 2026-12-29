@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Admin\BuilderActions;
 use Kaleta\Core\Language;
 use Kaleta\Core\Notices;
@@ -341,7 +342,7 @@ final class Collections extends Module
         $name = mb_substr(trim($r->post('nazev')), 0, 200);
         $errors = $name === '' ? ['nazev' => 'The item needs a name.'] : []; // 4.3.2: a refused save returns the form as typed
         $dropped = [];
-        $data = KolekceObsahu::sanitizeData($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $dropped);
+        $data = KolekceObsahu::sanitizeData($k['pole'], $this->joinedMoments($k['pole'], is_array($_POST['data'] ?? null) ? $_POST['data'] : [], $errors), $dropped);
         $seo = slugify($r->post('seo_link') !== '' ? $r->post('seo_link') : $name, 150);
         // the slug is unique within a language: a translation of the item can have the same one (/compare/wordpress, /de/compare/wordpress)
         // 4.3.1: an item of a version that is switched off keeps its language – the form does not show it
@@ -360,7 +361,7 @@ final class Collections extends Module
         $row = ['idk' => $k['idk'], 'nazev' => $name, 'seo_link' => $seo, 'data' => (string) json_encode($data, JSON_UNESCAPED_UNICODE),
             'poradi' => max(-9999, min(9999, $order)), 'jazyk' => $language, 'zmeneno' => date('Y-m-d H:i:s'),
             'valid_until' => \Kaleta\Core\Validity::date($r->post('valid_until')), 'review_by' => \Kaleta\Core\Validity::date($r->post('review_by'))] // 2.10
-            + KolekceObsahu::pageFields($_POST, $r->postBool('zobrazit'));
+            + KolekceObsahu::pageFields(['zverejnit_od' => TimeField::publishAt($r, $errors)] + $_POST, $r->postBool('zobrazit'));
         if ($k['detail']) {
             // 3.22 (C13): the canonical address of the item page (the field is in the form only for a collection with item pages)
             $canonical = \Kaleta\Core\CanonicalUrl::clean($r->post('canonical_url'));

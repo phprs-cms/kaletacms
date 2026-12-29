@@ -87,7 +87,9 @@ trait InterviewActions
         $start = $interview !== null ? (string) $interview['starts_at'] : '';
         $values = ['date' => substr($start, 0, 10), 'time' => substr($start, 11, 5),
             'minutes' => $interview !== null ? self::interviewMinutes($interview) : Interviews::DEFAULT_LENGTH,
-            'place' => $interview !== null ? (string) $interview['place'] : implode(', ', array_filter([trim($s->get('company_street')), trim($s->get('company_postcode') . ' ' . $s->get('company_city'))])),
+            'where' => $interview !== null ? Interviews::type($interview) : 'in_person',
+            // an online interview changed to one in person starts with the address from Business details too
+            'place' => trim((string) ($interview['place'] ?? '')) ?: implode(', ', array_filter([trim($s->get('company_street')), trim($s->get('company_postcode') . ' ' . $s->get('company_city'))])),
             'video_url' => (string) ($interview['video_url'] ?? ''), 'people' => $interview !== null ? $interview['people'] : ($me > 0 ? [$me] : [])];
         // a refused save comes back as it was written
         $draft = $this->app->session->get('interview_draft');
@@ -102,6 +104,7 @@ trait InterviewActions
 
         return $this->view('interview', $interview !== null ? 'Change the interview' : 'Plan an interview', ['a' => $application, 'interview' => $interview, 'values' => $values,
             'days' => Interviews::dateLimits((string) ($interview['starts_at'] ?? ''), Clock::now()),
+            'types' => array_diff_key(Interviews::TYPES, $values['where'] === 'both' || ($interview !== null && Interviews::type($interview) === 'both') ? [] : ['both' => 1]),
             'colleagues' => $colleagues, 'withSection' => Assignment::candidates($this->db, 'application'), 'me' => $me, 'lengths' => self::lengths((int) $values['minutes'])]);
     }
 
@@ -114,14 +117,25 @@ trait InterviewActions
             return $this->back('', 'detail', ['id' => $applicationId]);
         }
         $people = array_values(array_filter(array_map('intval', $this->request->postList('people')), fn (int $user): bool => $user > 0));
-        $data = ['starts_at' => trim($this->request->post('date')) . ' ' . trim($this->request->post('time')), 'minutes' => $this->request->postInt('minutes'),
+        $where = $this->request->post('where'); // 4.7.0: only the field of the chosen type is saved; a request without it saves both, as before
+        $data = ['starts_at' => '', 'minutes' => $this->request->postInt('minutes'),
             'place' => $this->request->post('place'), 'video_url' => trim($this->request->post('video_url'))];
         try {
+            $data['starts_at'] = trim($this->request->post('date')) . ' ' . TimeField::read($this->request->post('time'));
+            if (isset(Interviews::TYPES[$where])) {
+                if ($where !== 'online' && trim($data['place']) === '') {
+                    throw new \DomainException('Fill in the address where you will meet.');
+                }
+                if ($where !== 'in_person' && $data['video_url'] === '') {
+                    throw new \DomainException('Fill in the link of the call.');
+                }
+                $data = array_replace($data, ['in_person' => ['video_url' => ''], 'online' => ['place' => ''], 'both' => []][$where]);
+            }
             $saved = Interviews::save($this->app, $id > 0 ? $id : null, $applicationId, $data, $people, $id > 0 ? $this->request->postInt('sequence') : null, $this->app->auth()->id());
         } catch (\DomainException $e) {
             $this->app->session->set('interview_draft', ['id' => $id, 'application' => $applicationId, 'date' => mb_substr($this->request->post('date'), 0, 10),
-                'time' => mb_substr($this->request->post('time'), 0, 5), 'minutes' => $data['minutes'], 'place' => mb_substr($data['place'], 0, 200),
-                'video_url' => mb_substr($data['video_url'], 0, 500), 'people' => $people]);
+                'time' => mb_substr($this->request->post('time'), 0, 20), 'minutes' => $data['minutes'], 'place' => mb_substr($this->request->post('place'), 0, 200),
+                'video_url' => mb_substr(trim($this->request->post('video_url')), 0, 500), 'people' => $people] + (isset(Interviews::TYPES[$where]) ? ['where' => $where] : []));
 
             return $this->back($e->getMessage(), 'interview', $id > 0 ? ['id' => $id] : ['application' => $applicationId], 'chyba');
         }

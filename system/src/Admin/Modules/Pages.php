@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\Response;
 use Kaleta\Builder\Publisher;
 use Kaleta\Builder\ApplicationForms;
@@ -462,7 +463,8 @@ final class Pages extends Module
             }
         }
         // scheduled publishing: only for a hidden page with a future time; a past time publishes the page right away
-        $from = strtotime(str_replace('T', ' ', $r->post('zverejnit_od'))) ?: null;
+        $errors = $textError !== null ? ['text' => $textError] : [];
+        $from = strtotime(str_replace('T', ' ', TimeField::publishAt($r, $errors))) ?: null;
         $data['zverejnit_od'] = !$data['zobrazit'] && $from !== null && $from > time() ? date('Y-m-d H:i:s', $from) : null;
         if (!$data['zobrazit'] && $from !== null && $from <= time()) {
             $data['zobrazit'] = 1;
@@ -484,7 +486,9 @@ final class Pages extends Module
             }
         }
         $data = self::visibility((bool) $data['zobrazit'], (bool) ($stored['zobrazit'] ?? false), self::hasContent(['stavba' => $stored['stavba'] ?? null, 'text' => $data['text']])) + $data;
-        $errors = $textError !== null ? ['text' => $textError] : [];
+        if (isset($errors['zverejnit_od'])) {
+            $data['zverejnit_od'] = TimeField::typed(...TimeField::posted($r, 'zverejnit_od')); // only shown again in the form, never saved
+        }
         if ($data['titulek'] === '') {
             $errors['titulek'] = 'Enter the page title.';
         }

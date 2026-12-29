@@ -6,6 +6,7 @@ namespace Kaleta\Admin\Modules;
 
 use Kaleta\Core\ChangeLog;
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\Response;
 use Kaleta\Fleet\Acceptances;
 use Kaleta\Fleet\AlertRules;
@@ -413,7 +414,10 @@ final class Fleet extends Module
             $update = ['ring' => $ring];
             $mode = $this->request->post('window_mode');
             if (in_array($mode, ['customer', 'any', 'own'], true)) {
-                $own = Rollout::windowFromInput(is_array($_POST['window_days'] ?? null) ? $_POST['window_days'] : [], $this->request->post('window_from'), $this->request->post('window_to'));
+                if ($mode === 'own' && ($refusal = $this->windowRefusal()) !== null) {
+                    return $this->back($refusal, 'detail', ['id' => (int) $site['id']], 'chyba');
+                }
+                $own = Rollout::windowFromInput(is_array($_POST['window_days'] ?? null) ? $_POST['window_days'] : [], (string) TimeField::parse($this->request->post('window_from')), (string) TimeField::parse($this->request->post('window_to')));
                 $update['update_window'] = match ($mode) {
                     'customer' => null,
                     'any' => '',
@@ -790,6 +794,20 @@ final class Fleet extends Module
         return $this->back('Saved.', 'rollout');
     }
 
+    /** Why the times of a posted window are refused (4.7.0): one that is not understood never becomes "any time"; null = they are fine. */
+    private function windowRefusal(): ?string
+    {
+        try {
+            foreach (['window_from', 'window_to'] as $field) {
+                TimeField::read($this->request->post($field));
+            }
+        } catch (\DomainException $e) {
+            return $e->getMessage();
+        }
+
+        return null;
+    }
+
     /** Saves the maintenance window of one customer (no day ticked = any time). */
     protected function actionWindow(): Response
     {
@@ -801,7 +819,10 @@ final class Fleet extends Module
         if ($name === null) {
             return $this->back('', 'rollout');
         }
-        $window = Rollout::windowFromInput(is_array($_POST['window_days'] ?? null) ? $_POST['window_days'] : [], $this->request->post('window_from'), $this->request->post('window_to'));
+        if (($refusal = $this->windowRefusal()) !== null) {
+            return $this->back($refusal, 'rollout', [], 'chyba');
+        }
+        $window = Rollout::windowFromInput(is_array($_POST['window_days'] ?? null) ? $_POST['window_days'] : [], (string) TimeField::parse($this->request->post('window_from')), (string) TimeField::parse($this->request->post('window_to')));
         if (!Rollout::longEnough($window)) {
             return $this->back(t('A maintenance window must be at least %d hours long – the sites ask the console once an hour. Nothing was saved.', intdiv(Rollout::MIN_WINDOW_MINUTES, 60)), 'rollout', [], 'chyba');
         }

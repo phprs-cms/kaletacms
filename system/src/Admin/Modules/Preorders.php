@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaleta\Admin\Modules;
 
 use Kaleta\Admin\Module;
+use Kaleta\Admin\TimeField;
 use Kaleta\Core\ChangeLog;
 use Kaleta\Core\PreorderUndo;
 use Kaleta\Core\Preorders as Core;
@@ -201,7 +202,20 @@ final class Preorders extends Module
         $s = $this->app->settings();
         $collections = $this->db->all('SELECT seo_link AS slug, nazev FROM {kolekce} ORDER BY nazev');
 
-        return ['collections' => $collections] + array_combine(array_keys(Core::SETTINGS), array_map(fn (string $k): string => $s->get($k), array_keys(Core::SETTINGS)));
+        // a refused save comes back as it was written
+        $draft = $this->app->session->get('preorder_settings');
+        $this->app->session->remove('preorder_settings');
+
+        return ['collections' => $collections] + (is_array($draft) ? $draft : []) + array_combine(array_keys(Core::SETTINGS), array_map(fn (string $k): string => $s->get($k), array_keys(Core::SETTINGS)));
+    }
+
+    /** Nothing of the form was saved: the message, and the form as it was written. */
+    private function refusedSettings(string $message): Response
+    {
+        $typed = array_map(fn (string $key): string => mb_substr($this->request->post($key), 0, 500), array_combine(array_keys(Core::SETTINGS), array_keys(Core::SETTINGS)));
+        $this->app->session->set('preorder_settings', ['preorder_payments' => implode(',', $this->request->postList('preorder_payments'))] + $typed);
+
+        return $this->back($message, '', [], 'chyba');
     }
 
     protected function actionSettings(): Response
@@ -217,11 +231,16 @@ final class Preorders extends Module
         // checked before anything is saved, so a refused form changes nothing
         $iban = strtoupper((string) preg_replace('/\s+/', '', $r->post('preorder_account')));
         if ($iban !== '' && !Core::ibanValid($iban)) {
-            return $this->back('Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.', '', [], 'chyba');
+            return $this->refusedSettings('Enter the account as an IBAN, for example CZ65 0800 0000 1920 0014 5399.');
         }
         $hours = trim($r->post('preorder_hours'));
         if ($hours !== '' && \Kaleta\Core\Hours::parseOpeningHours($hours, \Kaleta\Core\Language::defaults($s)) === null) {
-            return $this->back('The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.', '', [], 'chyba');
+            return $this->refusedSettings('The pickup hours could not be read. Write them like the opening hours, for example Tue–Fri 11:00–18:00.');
+        }
+        try {
+            $cutoff = TimeField::read($r->post('preorder_cutoff_time')) ?: '23:59';
+        } catch (\DomainException $e) {
+            return $this->refusedSettings($e->getMessage());
         }
         $slug = $r->post('preorder_collection');
         $s->set('preorder_collection', $slug === '' || $this->db->value('SELECT 1 FROM {kolekce} WHERE seo_link = ?', [$slug]) !== null ? $slug : $s->get('preorder_collection'));
@@ -230,7 +249,7 @@ final class Preorders extends Module
         foreach (['preorder_slot_minutes' => [5, 240], 'preorder_capacity' => [1, 500], 'preorder_horizon_days' => [1, 90], 'preorder_no_show_minutes' => [0, 1440]] as $key => [$min, $max]) {
             $s->set($key, (string) max($min, min($max, $r->postInt($key, (int) $s->get($key)))));
         }
-        $s->set('preorder_cutoff_time', preg_match(Core::TIME_PATTERN, $r->post('preorder_cutoff_time')) ? $r->post('preorder_cutoff_time') : '23:59');
+        $s->set('preorder_cutoff_time', $cutoff);
         $payments = array_values(array_intersect(array_keys(Core::PAYMENTS), $r->postList('preorder_payments')));
         $s->set('preorder_payments', implode(',', $payments === [] ? ['cash'] : $payments));
         $s->set('preorder_paused', $r->postBool('preorder_paused') ? '1' : '0');

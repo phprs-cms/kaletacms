@@ -11,9 +11,11 @@
  * @var array<int, string> $people who may get the task (user id => name)
  * @var int $me the signed-in user (chosen by default)
  * @var string $draft a refused title to show again
+ * @var array<string, mixed>|null $typed the other fields of that refused task (Admin\TaskPanel::draft)
  * @var string $prefix makes the ids of the fields unique on the page
  */
 $prefix ??= 'ukol';
+$typed ??= [];
 ?>
 <form method="post" action="<?= e($action) ?>" class="ukol-novy" data-task-add data-check-sign-in>
 	<?= $csrf ?><?php foreach ($fields as $name => $value): ?><input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>"><?php endforeach ?><input type="hidden" name="op" value="add">
@@ -22,15 +24,15 @@ $prefix ??= 'ukol';
 		<div><label for="<?= e($prefix) ?>-kdo"><?= e(t('Responsible person')) ?></label>
 			<select id="<?= e($prefix) ?>-kdo" name="assignee_id">
 <?php foreach ($people as $id => $name): ?>
-				<option value="<?= (int) $id ?>"<?= (int) $id === $me ? ' selected' : '' ?>><?= e((int) $id === $me ? t('Me (%s)', $name) : $name) ?></option>
+				<option value="<?= (int) $id ?>"<?= (int) $id === (int) ($typed['assignee_id'] ?? $me) ? ' selected' : '' ?>><?= e((int) $id === $me ? t('Me (%s)', $name) : $name) ?></option>
 <?php endforeach ?>
 			</select></div>
-		<div><label for="<?= e($prefix) ?>-datum"><?= e(t('Due')) ?></label><input class="textpole" type="date" id="<?= e($prefix) ?>-datum" name="due_date"></div>
-		<div><label for="<?= e($prefix) ?>-cas"><?= e(t('Time')) ?></label><input class="textpole" type="time" id="<?= e($prefix) ?>-cas" name="due_time"></div>
+		<div><label for="<?= e($prefix) ?>-datum"><?= e(t('Due')) ?></label><input class="textpole" type="date" id="<?= e($prefix) ?>-datum" name="due_date" value="<?= e((string) ($typed['date'] ?? '')) ?>"></div>
+		<div><label for="<?= e($prefix) ?>-cas"><?= e(t('Time')) ?></label><?= Kaleta\Admin\TimeField::html('due_time', (string) ($typed['time'] ?? ''), ['id' => $prefix . '-cas']) ?></div>
 		<div><label for="<?= e($prefix) ?>-pripominka"><?= e(t('Reminder')) ?></label>
 			<select id="<?= e($prefix) ?>-pripominka" name="remind">
 <?php foreach (Kaleta\Admin\TaskPanel::REMIND_LABELS as $key => $label): ?>
-				<option value="<?= e($key) ?>"><?= e(t($label)) ?></option>
+				<option value="<?= e($key) ?>"<?= (string) $key === (string) ($typed['remind'] ?? '') ? ' selected' : '' ?>><?= e(t($label)) ?></option>
 <?php endforeach ?>
 			</select></div>
 	</div>

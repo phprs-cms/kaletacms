@@ -393,4 +393,5 @@ Object.assign(window.KALETA_PREKLAD, {
 	"Some items share a number – give each its own number to reorder them by dragging.": "Einige Einträge haben dieselbe Nummer – gib jedem eine eigene, dann kannst du sie ziehen.",
 	"You are still on this page.": "Du bist weiterhin auf dieser Seite.",
 	"Too many new photos at once. Save some of them first, then add the others.": "Zu viele neue Fotos auf einmal. Speichere zuerst einige davon und füge dann die anderen hinzu.",
+	"Write the time like 14:30, or choose it from the list.": "Schreib die Uhrzeit zum Beispiel als 14:30 oder wähle sie aus der Liste.",
 });

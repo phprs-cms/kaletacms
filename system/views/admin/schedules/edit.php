@@ -6,10 +6,12 @@
  * @var Kaleta\Admin\Modules\Schedules $module
  * @var string $csrf
  * @var array<string, mixed>|null $s the schedule, null for a new one
+ * @var array<string, mixed> $typed a refused save as it was written, [] = none
  */
 use Kaleta\Core\AgentSchedules;
 
 $isNew = $s === null;
+$s = $typed + ($s ?? []);
 $task = (string) ($s['task'] ?? 'review');
 $cadence = (string) ($s['cadence'] ?? 'weekly');
 $day = (int) ($s['day'] ?? 1);
@@ -42,9 +44,9 @@ $day = (int) ($s['day'] ?? 1);
 </select><span class="napoveda"><?= e(t('For a weekly schedule.')) ?></span></div></div>
 <div class="radek" data-kadence="monthly"><label for="monthday"><?= e(t('Day of the month')) ?></label><div><input class="textpole kratke" type="number" id="monthday" name="monthday" min="1" max="28" value="<?= $cadence === 'monthly' ? $day : 1 ?>">
 <span class="napoveda"><?= e(t('For a monthly schedule, 1–28 – so that every month has it.')) ?></span></div></div>
-<div class="radek"><label for="time"><?= e(t('Time')) ?></label><div><input class="textpole kratke" type="time" id="time" name="time" required value="<?= e((string) ($s['time'] ?? '07:00')) ?>">
+<div class="radek"><label for="time"><?= e(t('Time')) ?></label><div><?= Kaleta\Admin\TimeField::html('time', (string) ($s['time'] ?? '07:00'), ['id' => 'time', 'required' => true]) ?>
 <span class="napoveda"><?= e(t('In the site’s time zone (%s). Set the routine in Claude to run a little later – it picks the run up when it is due.', $app->settings()->get('time_zone'))) ?></span></div></div>
-<div class="radek"><label for="active"><?= e(t('Active')) ?></label><div><label class="prepinac"><input type="checkbox" id="active" name="active" value="1"<?= $isNew || (int) $s['active'] === 1 ? ' checked' : '' ?>> <?= e(t('runs are handed out when due')) ?></label></div></div>
+<div class="radek"><label for="active"><?= e(t('Active')) ?></label><div><label class="prepinac"><input type="checkbox" id="active" name="active" value="1"<?= (int) ($s['active'] ?? 1) === 1 ? ' checked' : '' ?>> <?= e(t('runs are handed out when due')) ?></label></div></div>
 </fieldset>
 <p class="tlacitka"><input class="tl" type="submit" value="<?= e(t('Save')) ?>">
 <?php if (!$isNew): ?> <a class="navigace" href="<?= e($module->url('history', ['id' => (int) $s['id']])) ?>"><?= e(t('History')) ?></a>
