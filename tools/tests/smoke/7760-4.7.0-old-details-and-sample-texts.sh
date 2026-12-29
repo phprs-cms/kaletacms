@@ -37,6 +37,13 @@ s7760_save "$JAR" 'company_phone=+420 577 000 111'; expect "4.7.0 an old number 
 s7760_set; s7760_save "$JAR" 'company_name=S7760 Ltd'; expect "4.7.0 no phone, e-mail or address changed: nothing" "$(s7760_places)" "none"
 s7760_save "$JAR" 'company_email=not an address'; expect "4.7.0 a refused value changed nothing" "$(s7760_places)" "none"
 s7760_save "$JAR" 'company_email=new@s7760.example.com'; expect "4.7.0 a new e-mail, any case" "$(s7760_places)|$(response_has_text 'The old e-mail info@s7760.example.com is still written')" "Page: S7760 Contact &lt;b&gt;|1"
+S7760_FORM=$(sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, stavba) VALUES ('s7760-form', 'S7760 Form', '', 1, 0, '{\"v\":1,\"deti\":[{\"id\":\"s7760f\",\"typ\":\"formular\",\"znacka\":\"form\",\"obsah\":{\"prijemce\":\"info@s7760.example.com\"}},{\"id\":\"s7760g\",\"typ\":\"tlacitko\",\"znacka\":\"a\",\"obsah\":{\"text\":\"WhatsApp\",\"odkaz\":\"https://wa.me/420577123456\"}}]}'); SELECT LAST_INSERT_ID()")
+s7760_set; s7760_save "$JAR" 'company_email=new@s7760.example.com'; expect "4.7.0 who gets the enquiries of a form is not a text of the website" "$(s7760_places)" "Page: S7760 Contact &lt;b&gt;"
+sq "UPDATE ka_nastaveni SET hodnota = '577 123 456' WHERE promenna = 'company_phone'" > /dev/null; s7760_save "$JAR" 'company_phone=577 123 456 / 602 111 222'; expect "4.7.0 a second number added: the first is not old" "$(s7760_places)" "none"
+s7760_save "$JAR" 'company_phone=602 111 222'; expect "4.7.0 … the first one removed: only it is old, also in a WhatsApp link with the country code; without a code in the details any country may be meant" \
+  "$(s7760_places)|$(response_has_text 'The old phone number 577 123 456 is still written')" \
+  "Page: S7760 Contact &lt;b&gt;|Page: S7760 Only a link|Page: S7760 Other number|Page: S7760 Form|News item: S7760 Moved|Site part: Footer – S7760 landing|Pop-up: S7760 pop-up|Component: S7760 component|1"
+sq "DELETE FROM ka_stranky WHERE ids = $S7760_FORM" > /dev/null
 s7760_set; s7760_save "$JAR" 'company_street=Nová 5' 'company_city=Jinov' 'company_postcode=100 00'; expect "4.7.0 a new address, one message for all of it" "$(s7760_places)|$(response_has_text 'The old address (Stará 7760/1, 760 01 Vzorov) is still written')" "News item: S7760 Moved|1"
 s7760_set; curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=business&action=save" -d "_csrf=forged" -d company_phone=577000222; admin_page "module=business" > /dev/null
 expect "4.7.0 without the form token nothing is saved and nothing is said" "$(s7760_places)|$(sq "SELECT hodnota FROM ka_nastaveni WHERE promenna = 'company_phone'")" "none|+420 577 123 456"

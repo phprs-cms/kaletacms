@@ -18,12 +18,15 @@ final class OldDetails
     /** So many places are named, then "and more". */
     public const int LIMIT = 50;
 
+    /** Settings of a form, not texts of the page: who gets its enquiries. */
+    private const array NOT_WRITTEN = ['prijemce', 'skryta_kopie'];
+
     /** What may stand between two digits of a phone number, and the spaces between two words. */
     private const string GAP = '[\s\x{00A0}\x{202F}().\/\-\x{2010}-\x{2013}]{0,3}';
     private const string SPACE = '[\s\x{00A0}\x{202F}]';
 
     /** Country codes of one and two digits; all the others have three (ITU E.164). */
-    private const string COUNTRY = '/^(?:1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})/';
+    private const string COUNTRY = '(?>1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})';
 
     /**
      * What changed and is worth looking for: an old value that was there, is not said anywhere in the details any more and
@@ -39,8 +42,11 @@ final class OldDetails
         $new = array_map(trim(...), $after) + array_fill_keys(self::KEYS, '');
         $gone = fn (string $key): bool => $old[$key] !== '' && !in_array(mb_strtolower($old[$key]), array_map(mb_strtolower(...), $new), true);
         $changes = [];
-        if ($gone('company_phone') && !self::samePhone($old['company_phone'], $new['company_phone'])) {
-            $changes[] = ['kind' => 'phone', 'old' => $old['company_phone'], 'new' => $new['company_phone'], 'patterns' => array_filter([self::phone($old['company_phone'])])];
+        // the field may hold two numbers: only those the new value does not have are old, and only the added ones replace them
+        $phones = $gone('company_phone') ? self::missing($old['company_phone'], $new['company_phone']) : [];
+        if ($phones !== []) {
+            $added = self::missing($new['company_phone'], $old['company_phone']);
+            $changes[] = ['kind' => 'phone', 'old' => implode(' / ', $phones), 'new' => $added !== [] ? implode(' / ', $added) : $new['company_phone'], 'patterns' => array_values(array_filter(array_map(self::phone(...), $phones)))];
         }
         if ($gone('company_email')) {
             $changes[] = ['kind' => 'email', 'old' => $old['company_email'], 'new' => $new['company_email'], 'patterns' => [self::email($old['company_email'])]];
@@ -114,7 +120,8 @@ final class OldDetails
 
     /**
      * What a content says, in pieces: its text as one line (an address goes over several), and the targets of its phone and
-     * e-mail links. A build gives every text of its elements too – a pin of a map or a form has texts a page's text leaves out.
+     * e-mail links (a phone link as "tel:…"). A build gives every text of its elements too – a pin of a map or a form has texts
+     * a page's text leaves out – but not its settings: who gets the enquiries of a form is written nowhere on the page.
      *
      * @param array{text: string, build: ?array<string, mixed>, ...} $text
      * @return list<string>
@@ -125,7 +132,8 @@ final class OldDetails
         $walk = function (array $elements) use (&$walk, &$pieces): void {
             foreach ($elements as $element) {
                 if (is_array($element['obsah'] ?? null)) {
-                    array_walk_recursive($element['obsah'], function (mixed $value) use (&$pieces): void {
+                    $content = array_diff_key($element['obsah'], array_flip(self::NOT_WRITTEN));
+                    array_walk_recursive($content, function (mixed $value) use (&$pieces): void {
                         if (is_string($value)) {
                             $pieces[] = $value;
                         }
@@ -142,11 +150,28 @@ final class OldDetails
             // a comma for every line end: two numbers under each other are not one long number
             $lines = strip_tags((string) preg_replace('#<(br|/p|/h[1-6]|/li|/div|/td|/th|/blockquote|/figcaption)\b[^>]*>#i', "\n", $piece));
             $said[] = trim((string) preg_replace('/\s*\R\s*/u', ', ', html_entity_decode($lines, ENT_QUOTES | ENT_HTML5)));
-            preg_match_all('#(?:(?:tel|sms|mailto):|//wa\.me/)([^"\'<>?&]+)#i', html_entity_decode($piece, ENT_QUOTES | ENT_HTML5), $links);
-            array_push($said, ...array_map(rawurldecode(...), $links[1]));
+            preg_match_all('#(?:(?:tel|sms|(mailto)):|//wa\.me/)([^"\'<>?&]+)#i', html_entity_decode($piece, ENT_QUOTES | ENT_HTML5), $links);
+            array_push($said, ...array_map(fn (string $mail, string $to): string => ($mail === '' ? 'tel:' : '') . ltrim(rawurldecode($to), ' /'), $links[1], $links[2]));
         }
 
         return array_values(array_unique(array_filter($said, fn (string $s): bool => $s !== '')));
+    }
+
+    /**
+     * The numbers of one phone field another does not have. A slash or a plus parts two numbers only when each is long enough
+     * to be one – "030 / 1234567" is a single number.
+     *
+     * @return list<string>
+     */
+    private static function missing(string $phones, string $others): array
+    {
+        $split = function (string $value): array {
+            $parts = array_values(array_filter(array_map(trim(...), preg_split('/\/|\s(?=\(?\+)/', $value) ?: []), fn (string $p): bool => $p !== ''));
+
+            return array_filter($parts, fn (string $p): bool => strlen(self::number($p)[1]) < 7) === [] ? $parts : [$value];
+        };
+
+        return array_values(array_filter($split($phones), fn (string $a): bool => array_filter($split($others), fn (string $b): bool => self::samePhone($a, $b)) === []));
     }
 
     /** The same number written another way is no change. */
@@ -163,7 +188,7 @@ final class OldDetails
         $digits = (string) preg_replace('/(?!^\+)\D+/', '', str_replace('(0)', '', trim($phone, " \t\n(")));
         $code = '';
         if (preg_match('/^(?:\+|00)(\d+)$/', $digits, $m) === 1) {
-            preg_match(self::COUNTRY, $m[1], $c);
+            preg_match('/^' . self::COUNTRY . '/', $m[1], $c);
             $code = $c[0] ?? '';
             $digits = substr($m[1], strlen($code));
         }
@@ -178,13 +203,14 @@ final class OldDetails
         if (strlen($number) < 7) {
             return '';
         }
-        // an unknown country code may be any, a known one only that one – the same digits in another country are another number
-        $country = $code === '' ? '(?:\+|00)\s?\d{1,3}' : '(?:\+|00)?' . implode(self::GAP, str_split($code));
+        // an unknown country code may be any, a known one only that one – the same digits in another country are another number;
+        // a link needs no plus before it (wa.me never has one)
+        $country = $code === '' ? '(?:(?:\+|00)\s?\d{1,3}|(?<=tel:)' . self::COUNTRY . ')' : '(?:\+|00)?' . implode(self::GAP, str_split($code));
 
         // never a part of a longer number: no digit right before or after, not even over one space, dot or dash – but a time
-        // ("8:00") may follow, and an extension after a slash that is no bank code
-        return '/(?<![\p{L}\d_+])(?<!\d[\s\x{00A0}.\-\/])(?:' . $country . self::GAP . ')?(?:0' . self::GAP . ')?' . implode(self::GAP, str_split($number))
-            . '(?!\d)(?![\s\x{00A0}.\-]\d+(?![\d:.]))(?!\s?\/\s?\d{4}(?!\d))/u';
+        // ("8:00") may follow, an extension after a slash that is no bank code, and a second number on either side of a slash
+        return '/(?<![\p{L}\d_+])(?<!\d[\s\x{00A0}.\-])(?:(?<!\d\/)|(?<=[\d\s\x{00A0}]{7}\/))(?:' . $country . self::GAP . ')?(?:0' . self::GAP . ')?' . implode(self::GAP, str_split($number))
+            . '(?!\d)(?![\s\x{00A0}.\-]\d+(?![\d:.]))(?!\s?\/\s?\d{4}(?!\d|[\s\x{00A0}]\d{3}))/u';
     }
 
     private static function email(string $email): string
