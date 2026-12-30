@@ -310,6 +310,8 @@ final class News extends Module
             $errors['autor'] = 'Select an author.';
         }
         if ($errors !== []) {
+            $data['seo_link'] = mb_substr($r->post('seo_link'), 0, 150); // as typed: an empty one is made from the corrected headline (4.7.0)
+
             return $this->form(['idc' => $id] + $data + ($previous ?? $this->defaults()), $errors, $previous);
         }
         // the language version is taken from the category; a translation is linked to the news item in the default language (slug or number)
@@ -798,7 +800,9 @@ final class News extends Module
             // for a news item in the default language: which languages it can be translated into and which translations already exist (language => number)
             'translationLanguages' => $newsItem['idc'] && ($newsItem['jazyk'] ?? '') === '' ? \Kaleta\Core\Language::additional($this->app->settings()) : [],
             'translations' => $newsItem['idc'] ? array_map(intval(...), $this->db->pairs("SELECT jazyk, idc FROM {novinky} WHERE preklad_z = ? AND jazyk <> ''", [(int) $newsItem['idc']])) : [],
-            'original' => empty($newsItem['preklad_z']) ? '' : (string) $this->db->value('SELECT seo_link FROM {novinky} WHERE idc = ?', [$newsItem['preklad_z']]),
+            // as 'tags' below: a refused form (POST) keeps what was typed (4.7.0)
+            'markUpdated' => $this->request->isPost() && $this->request->postBool('oznacit_aktualizaci'),
+            'original' => $this->request->isPost() ? $this->request->post('preklad_z') : (empty($newsItem['preklad_z']) ? '' : (string) $this->db->value('SELECT seo_link FROM {novinky} WHERE idc = ?', [$newsItem['preklad_z']])),
             'assistant' => (new \Kaleta\Core\Assistant($this->app->settings()))->isReady(),
             // content check of the saved version (2.14, Core\ContentCheck); a news item not saved yet has nothing to check
             'contentCheck' => $newsItem['idc'] && !$this->request->isPost() ? \Kaleta\Core\ContentCheck::forNews($newsItem) : [],

@@ -2906,4 +2906,6 @@ window.KALETA_PREKLAD = {
 	"Times": "Horas",
 	"Write the time like 14:30, or choose it from the list.": "Escribe la hora así: 14:30, o elígela de la lista.",
 	"ends at %s": "termina a las %s",
+	"Fill in the date as well, not only the time.": "Rellena también la fecha, no solo la hora.",
+	"Not saved – %s": "Sin guardar – %s",
 };

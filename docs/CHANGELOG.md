@@ -20,6 +20,10 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
 - **The time of day is 24-hour everywhere in the administration.** Until now the field followed the browser and the region of the
   computer, so some people had to choose AM or PM. Type `14:30`, `14.30`, `1430`, `930` or `9`, or choose from a list of quarter hours, with
   the mouse, a finger or the keyboard. A time between the quarters, such as 09:10, stays exactly as it is.
+- A click selects the time, so typing replaces it. The arrows write the next quarter hour into the field at once; Escape gives back the time
+  from before.
+- The builder takes a time as you type it. One it does not understand is named at its field, and nothing is saved or published until you
+  correct it.
 - The same field replaces the time of interviews, tasks, activities of a contact, bookings entered by hand, scheduled runs, the pre-order deadline
   and maintenance windows, and – next to the date – of news, pages, collection items, newsletters and the builder.
 
@@ -72,6 +76,8 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
 **Fixed**
 - A time that Kaleta does not understand is refused with a message. It used to become 23:59 in the pre-order deadline, "any time" in a
   maintenance window, and *now* in the publish date of a news item.
+- A news item that could not be saved comes back with the address, the original of a translation and *Mark as updated* as you left them. An empty
+  address stays empty, so it is made from the corrected headline.
 - A long address of a picture among the social posts of a news item no longer makes the page wider than a phone.
 - Czech: the description of *Quotes and internal prices* in Features is translated; Facts no longer say twice, in two forms, that there are none; the
   length of a title and a description reads correctly for every number.

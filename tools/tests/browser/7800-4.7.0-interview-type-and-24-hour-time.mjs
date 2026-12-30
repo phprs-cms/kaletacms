@@ -209,4 +209,139 @@ export default async (t) => {
       await c.close();
     }
   });
+
+  // ---------- the corrections of the final review ----------
+  await step('4.7.0 the arrows write the time at once, Escape gives it back, a click selects it; a reset, a restored draft and a new item without a text', async () => {
+    sql(`INSERT INTO ka_contacts (email, name, created_at, updated_at) VALUES ('b7800@example.com', 'B7800 Dana Example', NOW(), NOW());
+      INSERT INTO ka_applications (received_at, job_title, form, name, email, data, status, status_at, last_activity_at) VALUES (NOW(), 'B7800', 'Job application', 'Dana Example', 'dana-b7800@example.com', '[]', 'reviewed', NOW(), NOW())`);
+    const id = sql("SELECT MAX(id) FROM ka_applications WHERE job_title = 'B7800'").trim(), extensions = sql("SELECT hodnota FROM ka_nastaveni WHERE promenna = 'extensions'").trim();
+    sql(`UPDATE ka_nastaveni SET hodnota = CONCAT(hodnota, ',applications') WHERE promenna = 'extensions'`);
+    const c = await browser.newContext({ storageState: await context.storageState(), locale: 'en-US', viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await c.newPage();
+      const stored = () => sql(`SELECT DATE_FORMAT(starts_at, '%H:%i') FROM ka_interviews WHERE application_id = ${id} ORDER BY id DESC LIMIT 1`).trim();
+      const time = p.locator('#pohovor-cas'), end = p.locator('[data-interview-end]');
+      await p.goto(`${BASE}/admin.php?module=applications&action=interview&application=${id}`, { waitUntil: 'networkidle' });
+      await p.fill('#pohovor-den', day);
+      await p.fill('#pohovor-misto', 'Example Street 12');
+      await time.fill('9:10');
+      await time.press('Tab');
+      await time.click();
+      await p.keyboard.type('1005');
+      is('a click selects the old time', await time.inputValue(), '1005');
+      await time.press('ArrowDown'); await time.press('ArrowDown');
+      is('the arrows write the marked time', `${await time.inputValue()} ${await end.textContent()}`, '10:30 ends at 11:30');
+      await time.press('Escape');
+      is('Escape gives back what was there before the arrows', await time.inputValue(), '1005');
+      await time.press('ArrowDown'); await time.press('ArrowDown');
+      is('… and the arrows go on from it', await time.inputValue(), '10:15');
+      await Promise.all([p.waitForNavigation(), p.locator('[data-interview-form] button[type="submit"]').click()]);
+      is('saved with the mouse: the marked time', stored(), '10:15');
+      await p.goto(`${BASE}/admin.php?module=applications&action=interview&application=${id}`, { waitUntil: 'networkidle' });
+      await time.fill('10:00'); await time.fill('25:00');
+      await p.evaluate(() => document.querySelector('[data-interview-form]').reset());
+      await p.waitForTimeout(50);
+      is('a reset form: no message, no end', `${await time.inputValue()}|${await time.evaluate((f) => f.validationMessage === 'Write the time like 14:30, or choose it from the list.')}|${await end.textContent()}`, '|false|');
+
+      // the name of the time in the log of a contact does not change with the list
+      await p.goto(`${BASE}/admin.php?module=contacts&action=detail&id=${sql("SELECT id FROM ka_contacts WHERE email = 'b7800@example.com'").trim()}`, { waitUntil: 'networkidle' });
+      await p.locator('[data-activity-form] input[name="time"]').click();
+      await p.keyboard.press('ArrowDown');
+      is('the name of the time field', await p.locator('[data-activity-form]').getByRole('combobox', { name: 'Time', exact: true }).count(), 1);
+
+      // Restore it over a time that was refused; a kept copy that differs only in the time is not offered
+      const news = `${BASE}/admin.php?module=news&action=new`, key = 'kaleta-koncept:novinka-0';
+      const keep = (pole) => p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify({ cas: Date.now(), pole: v })), [key, pole]);
+      await p.goto(news, { waitUntil: 'networkidle' });
+      await keep({ titulek: 'B7800 kept', datum: day, datum_time: '09:10' });
+      await p.reload({ waitUntil: 'networkidle' });
+      const at = p.locator('form[data-koncept] [name="datum_time"]');
+      await at.fill('25:00');
+      await p.locator('.hlaska button', { hasText: 'Restore it' }).click();
+      is('a restored time is a good one', `${await at.inputValue()} ${await at.evaluate((f) => f.validationMessage)}`, '09:10 ');
+      for (const module of ['news', 'pages']) {
+        const k = module === 'news' ? key : 'kaleta-koncept:stranka-0';
+        await p.goto(`${BASE}/admin.php?module=${module}&action=new`, { waitUntil: 'networkidle' });
+        await p.evaluate(([name, field]) => localStorage.setItem(name, JSON.stringify({ cas: Date.now(), pole: { titulek: '', [field]: '00:01' } })), [k, module === 'news' ? 'datum_time' : 'zverejnit_od_time']);
+        await p.reload({ waitUntil: 'networkidle' });
+        is(`${module}: nothing was written, nothing is offered`, await p.locator('.hlaska button', { hasText: 'Restore it' }).count(), 0);
+      }
+    } finally {
+      await c.close();
+      sql(`UPDATE ka_nastaveni SET hodnota = '${extensions}' WHERE promenna = 'extensions'; DELETE FROM ka_contacts WHERE email = 'b7800@example.com'; DELETE FROM ka_novinky_koncepty WHERE idc = 0;
+        DELETE FROM ka_interview_people WHERE interview_id IN (SELECT id FROM ka_interviews WHERE application_id = ${id}); DELETE FROM ka_interviews WHERE application_id = ${id}; DELETE FROM ka_applications WHERE id = ${id}`);
+    }
+  });
+
+  await step('4.7.0 the builder takes a time as it is typed; one it does not understand is named and stops saving and publishing', async () => {
+    const build = JSON.stringify({ v: 1, deti: [{ id: 'b7800s', typ: 'sekce', znacka: 'section', obsah: {}, deti: [{ id: 'b7800h', typ: 'nadpis', znacka: 'h1', obsah: { text: 'B7800' } }, { id: 'b7800o', typ: 'odpocet', znacka: 'div', obsah: { cil: '2031-02-02 09:10', konec: '' } }] }] });
+    sql(`INSERT INTO ka_stranky (seo_link, titulek, text, v_menu, stavba) VALUES ('b7800-countdown', 'B7800 countdown', '', 0, '${build}')`);
+    const id = sql("SELECT ids FROM ka_stranky WHERE seo_link = 'b7800-countdown'").trim();
+    const goal = (column) => (/"cil":"([^"]*)"/.exec(sql(`SELECT COALESCE(${column}, '') FROM ka_stranky WHERE ids = ${id}`)) || ['', ''])[1];
+    const c = await browser.newContext({ storageState: await context.storageState(), locale: 'en-US', viewport: { width: 1440, height: 900 } });
+    await c.addInitScript(() => { try { localStorage.setItem('ka-st-prohlidka', '1'); } catch (e) { /* ignore */ } });
+    try {
+      const p = await c.newPage();
+      const bar = p.locator('.st-lista .st-stav'), date = p.locator('.st-panel .datum-cas input[type="date"]'), time = p.locator('.st-panel .datum-cas input[role="combobox"]'), note = p.locator('.st-panel .datum-cas .st-chyba-pole');
+      const says = (text) => p.waitForFunction((x) => document.querySelector('.st-lista .st-stav').textContent.includes(x), text, { timeout: 15000 }).catch(async () => fail(`the bar says "${await bar.textContent()}", not "${text}"`));
+      const select = (x) => p.locator('.st-platno iframe').last().contentFrame().locator(x).first().click({ position: { x: 4, y: 4 } });
+      await p.goto(`${BASE}/admin.php?module=pages&action=builder&id=${id}#element=b7800o`, { waitUntil: 'networkidle' });
+      await time.waitFor();
+      // Ctrl+S with the list open
+      await time.click();
+      await p.keyboard.type('1015');
+      await p.keyboard.press('Control+s');
+      await says('Draft saved');
+      is('typed and saved with the keyboard', goal('stavba_koncept'), '2031-02-02 10:15');
+      // no time: named at the field and in the bar, another change waits with it, nothing is published
+      await time.fill('25:00');
+      await p.locator('.st-panel [data-pole="konec"] input').fill('Over');
+      await says('Not saved – Countdown: Write the time like 14:30, or choose it from the list.');
+      is('named at the field', await note.textContent(), 'Write the time like 14:30, or choose it from the list.');
+      if (SHOTS) { await p.screenshot({ path: `${SHOTS}/470f-builder-wrong-time.png` }); }
+      await p.locator('.st-lista .st-tl-hlavni').click();
+      await p.waitForTimeout(1200);
+      is('nothing is published and nothing saved', `${await p.locator('dialog[open]').count()} ${goal('stavba')} ${sql(`SELECT stavba_koncept LIKE '%Over%' FROM ka_stranky WHERE ids = ${id}`).trim()}`, '0 2031-02-02 09:10 0');
+      await says('Not saved');
+      // another element and back: the time is still there with its message
+      await select('h1');
+      await time.waitFor({ state: 'detached' });
+      await p.keyboard.press('Control+s');
+      await says('Not saved – Countdown');
+      await select('.ka-odpocet');
+      is('back at the element', `${await time.inputValue()} ${await note.textContent()}`, '25:00 Write the time like 14:30, or choose it from the list.');
+      // leaving asks
+      let asked = 0;
+      p.once('dialog', (d) => { asked++; d.dismiss(); });
+      await p.evaluate(() => { location.href = 'admin.php'; });
+      await p.waitForTimeout(500);
+      is('leaving asks', asked, 1);
+      // corrected: everything that waited is saved, and published
+      await time.click();
+      await p.keyboard.type('1130');
+      await says('Draft saved');
+      is('corrected', `${goal('stavba_koncept')} ${sql(`SELECT stavba_koncept LIKE '%Over%' FROM ka_stranky WHERE ids = ${id}`).trim()} ${await note.textContent()}`, '2031-02-02 11:30 1 ');
+      // the date cleared = no countdown date; a time alone asks for the date
+      await date.fill('');
+      await says('Draft saved');
+      is('cleared', goal('stavba_koncept'), '');
+      await time.fill('12:00');
+      await time.press('Tab');
+      await says('Not saved – Countdown: Fill in the date as well, not only the time.');
+      await date.fill('2031-03-04');
+      await says('Draft saved');
+      is('the date is there', goal('stavba_koncept'), '2031-03-04 12:00');
+      await time.click();
+      await p.keyboard.type('1345');
+      await p.locator('.st-lista .st-tl-hlavni').click();
+      const anyway = p.locator('dialog[open] .st-tl-hlavni');
+      await anyway.or(bar.filter({ hasText: /^Published/ })).first().waitFor();
+      if (await anyway.count()) { await anyway.click(); }
+      await says('Published');
+      is('published right after typing', goal('stavba'), '2031-03-04 13:45');
+    } finally {
+      await c.close();
+      sql(`DELETE FROM ka_stavba_revize WHERE ids = ${id}; DELETE FROM ka_stranky WHERE ids = ${id}`);
+    }
+  });
 };

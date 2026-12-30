@@ -1273,6 +1273,7 @@ v seznamu. **Shrnutí** ukáže, kolik tým za období udělal, jen v počtech, 
 kterou sám přidělil kolegovi, se do toho nepočítá. **Odpovědná osoba** u záznamu ho nikdy nikomu jinému neskryje.
 
 **Čas** se v celé administraci zadává ve 24hodinovém formátu. Napište `14:30` (stačí i `1430`, `14.30` nebo `9`), nebo ho vyberte ze seznamu.
+Šipkami na klávesnici se posouvá po čtvrthodinách, klávesa Escape vrátí předchozí čas.
 
 **Upozornění.** Zvonek sbírá zmínky, komentáře k tomu, za co odpovídáte, věci, které vám někdo přidělil, a termíny
 kontroly; drží je 90 dní. **Označit vše jako přečtené** vynuluje počet. Jak se o nich dozvíte e-mailem – o každém hned,

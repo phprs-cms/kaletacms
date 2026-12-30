@@ -1340,6 +1340,7 @@ only when enough other people share it, and work they gave to a colleague does n
 **Responsible person** never hides it from anybody else.
 
 **Times** are 24-hour in the whole administration. Type `14:30` (`1430`, `14.30` and `9` work too), or open the list and choose.
+The arrow keys move the time by quarter hours and Escape gives back the previous one.
 
 **Notifications.** The bell collects mentions, comments on what you are responsible for, things assigned to you and review
 dates, kept for 90 days. **Mark all as read** clears the count. How you hear about them by e-mail – each one right away,

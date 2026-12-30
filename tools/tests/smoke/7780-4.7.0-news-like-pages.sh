@@ -46,6 +46,20 @@ s7780_save "$JAR" "$S7780_DRAFT" -d "titulek=S7780 draft" -d seo_link=s7780-type
 expect "4.7.0: a refused publishing of a draft – the link is still its preview at its own address" "$S7780_TO|$(s7780_row "$S7780_DRAFT")|$(s7780_link)" "|0|0|$(s7780_t Preview) /novinky/s7780-draft?preview=1"
 s7780_save "$JAR" "$S7780_LIVE" -d "titulek=S7780 live" -d seo_link=s7780-typed -d stav=koncept -d canonical_url=nonsense
 expect "4.7.0: … and of a live item turned to a draft – it is still on the site" "$S7780_TO|$(s7780_row "$S7780_LIVE")|$(s7780_link)" "|1|0|$(s7780_t 'View on site') /novinky/s7780-live"
+# the refused form has everything as it was typed: the address (an empty one stays empty and follows the corrected headline), the original of a translation, "Mark as updated"
+s7780_typed() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d); $v = fn($n) => $x->query("//input[@name=\"$n\"]")->item(0);
+  echo $v("seo_link")?->getAttribute("value"), "|", $v("preklad_z") ? $v("preklad_z")->getAttribute("value") : "-", "|", (int) $v("oznacit_aktualizaci")?->hasAttribute("checked");' -- "$WORK/response"; }
+S7780_FEATURES=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'extensions'"); S7780_LANGS=$(sq "SELECT COALESCE(MAX(hodnota), '') FROM ka_nastaveni WHERE promenna = 'additional_languages'")
+features +jazyky; sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('additional_languages', 'en')" > /dev/null
+s7780_save "$JAR" "$S7780_LIVE" -d "titulek=S7780 live" -d "seo_link=S7780 Typed" -d stav=vydany -d canonical_url=nonsense -d preklad_z=s7780-original -d oznacit_aktualizaci=1
+expect "4.7.0: a refused form keeps the address, the original and Mark as updated as typed" "$S7780_TO|$(s7780_typed)" "|S7780 Typed|s7780-original|1"
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=news&action=edit&id=$S7780_LIVE"
+expect "4.7.0: … the stored item is as it was" "$(s7780_typed)" "s7780-live||0"
+sq "REPLACE INTO ka_nastaveni (promenna, hodnota) VALUES ('additional_languages', '$S7780_LANGS')" > /dev/null; features --exact "$S7780_FEATURES"
+s7780_save "$JAR" 0 -d "titulek=S7780 Wrokshop" -d stav=koncept -d "datum=$(site_time '+1 day' Y-m-d)" -d datum_time=8h
+expect "4.7.0: an empty address of a refused item stays empty" "$(s7780_typed | cut -d'|' -f1)" ""
+s7780_save "$JAR" 0 -d "titulek= " -d stav=koncept
+expect "4.7.0: … also without a headline" "$(s7780_typed | cut -d'|' -f1)" ""
 s7780_save "$JAR2" "$S7780_DRAFT" -d "titulek=S7780 draft" -d seo_link=s7780-draft -d stav=vydany
 expect "4.7.0: an author's item waits for an editor as before" "$(s7780_says)|$(s7780_row "$S7780_DRAFT")" "ok: $(s7780_t 'News item saved. It will appear on the site once an editor publishes it.')|0|0"
 

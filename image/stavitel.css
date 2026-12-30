@@ -107,6 +107,8 @@ body.stavitel-telo { display: block; margin: 0; padding: 0; max-width: none; ove
 .st-pole > span { font-size: 12px; font-weight: 600; color: var(--text-slaby); }
 .st-pole input:not([type=checkbox]), .st-pole select, .st-pole textarea { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--linka-pole); border-radius: 6px; background: var(--plocha); }
 .st-pole .datum-cas > input:not([type=checkbox]) { width: 8.5rem; } /* 4.7.0: the time stands next to the date */
+.st-pole .datum-cas > .st-chyba-pole { flex-basis: 100%; margin: 0; }
+.st-pole .datum-cas > .st-chyba-pole:empty { display: none; }
 .st-pole textarea { min-height: 80px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 .st-pole .editor { font-size: 14px; }
 .st-pole .editor-plocha { min-height: 140px; max-height: 360px; overflow: auto; }

@@ -394,4 +394,5 @@ Object.assign(window.KALETA_PREKLAD, {
 	"You are still on this page.": "Du bist weiterhin auf dieser Seite.",
 	"Too many new photos at once. Save some of them first, then add the others.": "Zu viele neue Fotos auf einmal. Speichere zuerst einige davon und füge dann die anderen hinzu.",
 	"Write the time like 14:30, or choose it from the list.": "Schreib die Uhrzeit zum Beispiel als 14:30 oder wähle sie aus der Liste.",
+	"Fill in the date as well, not only the time.": "Fülle auch das Datum aus, nicht nur die Uhrzeit.",
 });
