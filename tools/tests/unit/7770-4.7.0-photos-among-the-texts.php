@@ -43,5 +43,10 @@ $fields = PageTexts::sections($whole);
 check('4.7.0 sample texts: the same words in two answers – the next field first, then the last one again', [PageTexts::fieldOf($fields, 'dotazy', '[address]', ['dotazy.polozky.0.odpoved']),
     PageTexts::fieldOf($fields, 'dotazy', '[address]', ['dotazy.polozky.0.odpoved', 'dotazy.polozky.1.odpoved'])], ['dotazy.polozky.1.odpoved', 'dotazy.polozky.1.odpoved']);
 check('4.7.0 sample texts: a placeholder left as the description of a photo is one, at its field; not without a photo or at a decorative one; what MCP reports stays the same',
-    [PageTexts::samplePhotos($named), PageTexts::fieldOf(PageTexts::sections($named), 'clen', '[Name]'), Kaleta\Builder\SampleContent::find($named)], [[['id' => 'clen', 'text' => '[Name]']], 'clen.alt', []]);
+    [PageTexts::placeholders(PageTexts::sections($named)), PageTexts::fieldOf(PageTexts::sections($named), 'clen', '[Name]'), Kaleta\Builder\SampleContent::find($named)], [[['key' => 'clen.alt', 'text' => '[Name]']], 'clen.alt', []]);
+$other = Build::sanitize(['deti' => [['id' => 'tla', 'typ' => 'tlacitko', 'obsah' => ['text' => '[Call us]', 'odkaz' => '/kontakt']], ['id' => 'cen', 'typ' => 'cenik', 'obsah' => ['plany' => [['nazev' => '[Plan]', 'cena' => '[price]', 'funkce' => "One\n[Two]\n[Two]"]]]],
+    ['id' => 'osa', 'typ' => 'casova_osa', 'obsah' => ['udalosti' => [['datum' => '[year]', 'nazev' => 'Opened', 'obsah' => '<p>With <a href="/a?b[]=c" title="[no]"><strong>[who]</strong></a>.</p>']]]]]])[0];
+check('4.7.0 sample texts: placeholders in a button, a price table and a timeline are at their fields, once in a field, no address of a link; the audit and MCP report what they did',
+    [array_map(fn (array $f): string => $f['key'] . ' ' . $f['text'], PageTexts::placeholders(PageTexts::sections($other))), Kaleta\Builder\SampleContent::find($other)],
+    [['tla.text [Call us]', 'cen.plany.0.nazev [Plan]', 'cen.plany.0.cena [price]', 'cen.plany.0.funkce [Two]', 'osa.udalosti.0.datum [year]', 'osa.udalosti.0.obsah [who]'], []]);
 })();

@@ -107,7 +107,7 @@ export default async (t) => {
       await open(list);
       await p.locator('[data-vybrat-vse]').check(); await p.locator('select[name="provest"]').selectOption('kos');
       await p.locator('#hromadne').getByRole('button', { name: 'Apply' }).click(); await p.locator('dialog.potvrzeni[open]').waitFor(); await shoot('bulk');
-      same('the ticked rows', [await p.locator('dialog.potvrzeni p').textContent(), row(draft)], ['Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.', '0|0']);
+      same('the ticked rows', [await p.locator('dialog.potvrzeni p').textContent(), row(draft)], ['Move the selected news items to the trash? You can restore them for 30 days, as drafts.', '0|0']);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('dialog.potvrzeni').getByRole('button', { name: 'Move to trash' }).click()]);
       same('both', [row(live), row(draft)], ['0|1', '0|1']);
     });

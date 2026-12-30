@@ -801,6 +801,11 @@ table.vypis.vypis-strucny th:last-child { text-align: end; }
 		table.vypis.vypis-strucny:has(td.vypis-adresa) td.vypis-nazev { min-width: 160px; }
 	}
 	@container vypis (max-width: 575px) { table.vypis.vypis-strucny:has(td.vypis-adresa) .vypis-kdy { display: none; } } /* where the menu has just appeared beside the list */
+	/* the tab Sample texts has one more link in a row, so the same columns go sooner */
+	@container vypis (max-width: 1100px) { table.vypis.vypis-strucny.vypis-ukazky .vypis-navic { display: none; } }
+	@container vypis (max-width: 910px) { table.vypis.vypis-strucny.vypis-ukazky .vypis-adresa { display: none; } }
+	@container vypis (max-width: 760px) { table.vypis.vypis-strucny.vypis-ukazky .vypis-kdy { display: none; } }
+	@container vypis (max-width: 600px) { table.vypis.vypis-strucny.vypis-ukazky td.vypis-nazev:not(:empty) { min-width: 120px; } }
 }
 table.vypis.vypis-strucny td.vypis-nazev ~ td.akce { width: 1%; white-space: nowrap; text-align: end; anchor-scope: --radek-vice; }
 .radek-vice { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-inline-start: 6px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: 700 18px/1 var(--pismo); vertical-align: middle; cursor: pointer; anchor-name: --radek-vice; }

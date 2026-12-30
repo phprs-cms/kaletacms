@@ -32,7 +32,7 @@ final class LogNames
         'moved to trash' => 'moved to the trash', 'restored from trash' => 'restored from trash', 'restore' => 'restored from trash', 'deleted permanently' => 'deleted permanently', 'delete_permanently' => 'deleted permanently',
         'restore_version' => 'version restored', 'bulk published' => 'published', 'bulk shown' => 'shown on the site', 'shown' => 'shown on the site', 'bulk hidden' => 'hidden from the site', 'bulk moved to trash' => 'moved to the trash',
         'bulk back to draft' => 'back to a draft', 'bulk category' => 'category changed', 'bulk layout marked done' => 'layout marked done', 'layout marked done' => 'layout marked done',
-        'edited directly on the site' => 'edited directly on the site', 'save_text' => 'edited directly on the site', 'texts' => 'texts for search engines saved', 'responsible person' => 'responsible person changed',
+        'edited directly on the site' => 'edited directly on the site', 'save_text' => 'edited directly on the site', 'texts' => 'texts of the page saved', 'responsible person' => 'responsible person changed',
         'owner' => 'responsible person changed', 'assign' => 'responsible person changed',
         // the builder
         'draft edited' => 'draft edited', 'build_save' => 'draft edited', 'build published' => 'layout published', 'build_publish' => 'layout published', 'build_discard' => 'draft discarded', 'build_restore' => 'version restored',

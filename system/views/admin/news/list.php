@@ -153,7 +153,7 @@ foreach ($category as $k) {
 ?>
 <?= $app->view->render('admin/bulk_actions', ['csrf' => $csrf, 'action' => $module->url('bulk'), 'siteLanguages' => [], 'categories' => $categories,
     'actions' => ($app->auth()->canPublish() ? ['vydat' => t('Publish')] : []) + ['koncept' => t('Back to draft'), 'kos' => t('Move to trash')],
-    'confirm' => ['kos' => t('Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.')]]) ?>
+    'confirm' => ['kos' => t('Move the selected news items to the trash? You can restore them for 30 days, as drafts.')]]) ?>
 
 <?= $app->view->render('admin/paging', ['module' => $module, 'query' => ['category' => $filter['category'] ?: null] + $filter, 'page' => $pageNumber, 'pages' => $pageCount]) ?>
 <?php endif ?>

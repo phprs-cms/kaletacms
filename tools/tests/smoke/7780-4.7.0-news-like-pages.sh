@@ -34,6 +34,11 @@ s7780_question() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php
 expect "4.7.0: only an item visitors see is said to disappear from the site – not a draft or a scheduled one, in the form and in the list" \
   "$(for S7780_I in "$S7780_LIVE" "$S7780_DRAFT" "$S7780_PLAN"; do s7780_question "action=edit&id=$S7780_I" "$S7780_I"; s7780_question "category=$S7780_CAT" "$S7780_I"; done | tr '\n' ' ')" "goes goes moves moves moves moves "
 sq "DELETE FROM ka_novinky WHERE idc = $S7780_PLAN" > /dev/null
+S7780_PG=$(page_new 'S7780 page' s7780-page); s7780_page() { sq "UPDATE ka_stranky SET zobrazit = $1 WHERE ids = $S7780_PG" > /dev/null; curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages"
+  php -r 'preg_match("#action=delete\" data-potvrdit=\"([^\"]*)\">(?:(?!</form>).)*name=\"ids\" value=\"" . $argv[2] . "\"#s", (string) file_get_contents($argv[1]), $m); echo html_entity_decode($m[1] ?? "none", ENT_QUOTES);' -- "$WORK/response" "$S7780_PG"; }
+expect "4.7.0: a page – the same: only a visible one disappears from the site; both come back hidden" "$(s7780_page 1)|$(s7780_page 0)" \
+  "$(s7780_t 'Move the page to the trash? It disappears from the site; you can restore it for 30 days, it comes back hidden.')|$(s7780_t 'Move the page to the trash? You can restore it for 30 days, it comes back hidden.')"
+sq "DELETE FROM ka_stranky WHERE ids = $S7780_PG" > /dev/null
 
 # ---------- saving ----------
 s7780_save() { local jar="$1" id="$2"; shift 2; s7780_post "$jar" save -d "idc=$id" -d "autor=$S7780_AUTHOR" -d "tema=$S7780_CAT" --data-urlencode "text=<p>S7780</p>" "$@"; }

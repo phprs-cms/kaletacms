@@ -1826,7 +1826,6 @@ window.KALETA_PREKLAD = {
 	"You are building this page in the builder. The site still shows the text below – once you publish in the builder, the build replaces it.": "Sie bauen diese Seite im Builder auf. Auf der Website steht vorerst der Text unten – sobald Sie im Builder veröffentlichen, ersetzt der Builder-Entwurf ihn.",
 	"Preview hidden page": "Vorschau der verborgenen Seite",
 	"Duplicate": "Duplizieren",
-	"Move the page to the trash? It disappears from the site; you can restore it for 30 days.": "Die Seite in den Papierkorb verschieben? Sie verschwindet von der Website; Sie können sie 30 Tage lang wiederherstellen.",
 	"Most read news": "Meistgelesene News",
 	"Where visitors come from": "Woher die Besucher kommen",
 	"You cannot remove administrator rights from your own account.": "Sie können Ihrem eigenen Konto die Administratorrechte nicht entziehen.",

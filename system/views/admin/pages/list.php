@@ -37,8 +37,8 @@ if ($tabs !== []): ?>
 <?php endforeach ?>
 </nav>
 <?php endif ?>
-<?php if ($status === 'sample' && $pages !== []): // on a phone "Change the texts" of a row names them itself ?>
-<p class="smltxt jen-pocitac"><?= e(t('Open a page and write your own texts in place of the sample ones or delete them – when you publish, the builder names those that are left.')) ?></p>
+<?php if ($status === 'sample' && $pages !== []): // on a phone the rows have "Change the texts" everywhere ?>
+<p class="smltxt jen-pocitac"><?= e(t('“Change the texts” lists the sample texts of a page at the top, with links to their fields. Write your own in their place or delete them, then publish. A page without this link has “Edit text”.')) ?></p>
 <?php endif ?>
 <?php if (!$trash && ($pages !== [] || $search !== '' || $language !== '' || $status !== '')): ?>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt">
@@ -85,7 +85,7 @@ if ($tabs !== []): ?>
 </div>
 <?php else: $ask = (require dirname(__DIR__) . '/ask_link.php')($app, $modules); // 4.6.0 ?>
 <div class="tab-obal">
-<table class="vypis vypis-strucny">
+<table class="vypis vypis-strucny<?= $status === 'sample' ? ' vypis-ukazky' : '' ?>">
 <thead><tr><th scope="col"><input type="checkbox" data-vybrat-vse="hromadne" aria-label="<?= e(t('Select all')) ?>"></th><th scope="col"><?= e(t('Název')) ?></th><th scope="col" class="vypis-adresa"><?= e(t('URL')) ?></th><?= $siteLanguages !== [] ? '<th scope="col" class="vypis-jazyk">' . e(t('Language')) . '</th>' : '' ?><th scope="col"><?= e(t('Status')) ?></th><th scope="col" class="vypis-navic"><?= e(t('In navigation')) ?></th><th scope="col" class="vypis-kdy"><?= e(t('Edited')) ?></th><th scope="col"><?= e(t('Actions')) ?></th></tr></thead>
 <tbody>
 <?php foreach ($pages as $s):
@@ -107,8 +107,9 @@ if ($tabs !== []): ?>
 	<td class="akce"><?php // 4.2: one visible action, the rest under ⋯ – a row is one line; 4.6.0: before it Ask Claude ?>
 		<?= $ask('page:' . (int) $s['ids'], (string) $s['titulek']) ?>
 
-<?php if ($built): // 4.0.7: on a phone the builder has no room, the texts have their form ?>
-		<a class="jen-telefon" href="<?= e($module->url('texts', ['id' => $s['ids']])) ?>"><?= e(t('Change the texts')) ?></a>
+<?php if ($built): // 4.0.7: on a phone the builder has no room, the texts have their form; 4.7.0: it names every sample text, so their tab leads to it on a computer too ?>
+		<a<?= $status === 'sample' ? '' : ' class="jen-telefon"' ?> href="<?= e($module->url('texts', ['id' => $s['ids']])) ?>"><?= e(t('Change the texts')) ?></a><?= $status === 'sample' ? '<span class="jen-pocitac"> ·</span>' : '' ?>
+
 		<a class="jen-pocitac" href="<?= e($module->url('builder', ['id' => $s['ids']])) ?>"><?= e(t('Builder')) ?></a>
 <?php else: ?>
 		<a href="<?= e($module->url('edit', ['id' => $s['ids']])) ?>"><?= e(t('Edit text')) ?></a>
@@ -129,7 +130,7 @@ if ($tabs !== []): ?>
 			<form method="post" action="<?= e($module->url('bulk')) ?>"><?= $csrf ?><input type="hidden" name="provest" value="<?= e($module::REBUILT) ?>"><input type="hidden" name="oznacene[]" value="<?= (int) $s['ids'] ?>"><button type="submit" data-layout-done="<?= (int) $s['ids'] ?>" title="<?= e(t('Takes the page off the list of layouts to rebuild – nothing on the page changes.')) ?>"><?= e(t('Layout done')) ?></button></form>
 <?php endif ?>
 <?php if ((int) $s['ids'] !== $home): ?>
-			<form method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Move the page to the trash? It disappears from the site; you can restore it for 30 days.')) ?>"><?= $csrf ?><input type="hidden" name="ids" value="<?= (int) $s['ids'] ?>"><input type="hidden" name="titulek" value="<?= e($s['titulek']) ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+			<form method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t($s['zobrazit'] ? 'Move the page to the trash? It disappears from the site; you can restore it for 30 days, it comes back hidden.' : 'Move the page to the trash? You can restore it for 30 days, it comes back hidden.')) ?>"><?= $csrf ?><input type="hidden" name="ids" value="<?= (int) $s['ids'] ?>"><input type="hidden" name="titulek" value="<?= e($s['titulek']) ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
 <?php endif ?>
 		</div></td>
 </tr>

@@ -258,7 +258,7 @@ trait PageTextsActions
     }
 
     /**
-     * Every sample text of what the form shows, the descriptions of its photos too.
+     * Every sample text of what the form shows: what SampleContent knows, then the placeholders in the other fields.
      *
      * @param list<array<string, mixed>> $sections PageTexts::sections
      * @return list<array{text: string, field: ?string}> field = its key in the form
@@ -266,13 +266,21 @@ trait PageTextsActions
     private static function samplesOf(array $target, array $sections): array
     {
         $build = Build::fromJson($target['koncept'] ?? $target['stavba']) ?? [];
-        $out = $taken = [];
-        foreach ([...array_merge(...SampleContent::all($build)), ...PageTexts::samplePhotos($build)] as $found) {
+        $every = PageTexts::sections($build);
+        $offered = array_column(array_merge(...array_column($sections, 'fields')), 'key', 'key'); // a page may have more texts than one form takes
+        $out = $taken = $named = [];
+        foreach (array_merge(...SampleContent::all($build)) as $found) {
             $same = $found['id'] . ' ' . $found['text'];
-            $field = PageTexts::fieldOf($sections, (string) $found['id'], $found['text'], $taken[$same] ?? []);
+            $field = PageTexts::fieldOf($every, (string) $found['id'], $found['text'], $taken[$same] ?? []);
             if ($field === null || !in_array($field, $taken[$same] ?? [], true)) { // the same words twice in one field are one line
                 $taken[$same][] = (string) $field;
-                $out[] = ['text' => $found['text'], 'field' => $field];
+                $named[(string) $field] = true;
+                $out[] = ['text' => $found['text'], 'field' => $offered[(string) $field] ?? null];
+            }
+        }
+        foreach (PageTexts::placeholders($every) as $found) {
+            if (!isset($named[$found['key']])) {
+                $out[] = ['text' => $found['text'], 'field' => $offered[$found['key']] ?? null];
             }
         }
 
@@ -283,10 +291,7 @@ trait PageTextsActions
     private function textsSaved(array $target, bool $texts, bool $photos): Response
     {
         $id = $target['parametry'];
-        $edited = $texts || $photos;
-        if (!$edited) {
-            ChangeLog::nothingChanged(); // publishing the waiting draft writes its own row
-        }
+        ChangeLog::nothingChanged(); // no second row: the draft has its own line (Core\DraftAttribution), publishing too
         if ($this->request->post('publikovat') !== '1') {
             return $this->back(match (true) {
                 $photos => 'The changes are saved as a draft. The site shows them after publishing.',

@@ -34,7 +34,7 @@ message from Claude – each says what to do, and declined or taken back ones st
 reminders. At most twenty requests are there by name, the others behind one row. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
 about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently.
 A row **Pages on the website with sample texts** (4.7.0) counts the published pages that still have the texts Kaleta starts a
-page with; it opens the list of them. Write your own texts or delete the sample ones, then publish the page. **First steps** lead a new
+page with; it opens the list of them. **Change the texts** at a page names each sample text with a link to its field, also on a computer. Write your own texts or delete the sample ones, then publish the page. **First steps** lead a new
 site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,

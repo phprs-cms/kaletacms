@@ -1826,7 +1826,6 @@ window.KALETA_PREKLAD = {
 	"You are building this page in the builder. The site still shows the text below – once you publish in the builder, the build replaces it.": "Stránku skládáte v builderu. Na webu je zatím text níže – po publikování v builderu ho nahradí stavba.",
 	"Preview hidden page": "Náhled skryté stránky",
 	"Duplicate": "Duplikovat",
-	"Move the page to the trash? It disappears from the site; you can restore it for 30 days.": "Přesunout stránku do koše? Z webu zmizí, obnovit ji můžete 30 dní.",
 	"Most read news": "Nejčtenější novinky",
 	"Where visitors come from": "Odkud návštěvníci přicházejí",
 	"You cannot remove administrator rights from your own account.": "Vlastní účet nemůžete zbavit práv správce.",

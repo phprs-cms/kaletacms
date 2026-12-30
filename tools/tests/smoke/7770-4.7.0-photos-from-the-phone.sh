@@ -69,11 +69,12 @@ S7770_ID="$S7770_M" app_db_php '
   [$build] = Kaleta\Builder\Build::sanitize(["deti" => [["id" => "sekce", "typ" => "sekce", "deti" => [
     ["id" => "ohlas", "typ" => "citat", "obsah" => ["text" => "[A short review from a real customer]", "autor" => "[Customer’s name]", "pozice" => "[Role, company]"]],
     ["id" => "otazky", "typ" => "faq", "obsah" => ["polozky" => [["otazka" => "Where?", "odpoved" => "<p>At [address].</p>"], ["otazka" => "And the garage?", "odpoved" => "<p>At [address].</p>"]]]],
-    ["id" => "body", "typ" => "seznam", "obsah" => ["polozky" => "Open since [year]\nReal\n[number] people"]]]]]]);
+    ["id" => "body", "typ" => "seznam", "obsah" => ["polozky" => "Open since [year]\nReal\n[number] people"]],
+    ["id" => "tlac", "typ" => "tlacitko", "obsah" => ["text" => "[Call us]", "odkaz" => "/kontakt"]], ["id" => "cen", "typ" => "cenik", "obsah" => ["plany" => [["nazev" => "[Plan]", "cena" => "[price]"]]]]]]]]);
   $db->update("stranky", ["stavba" => Kaleta\Builder\Build::toJson($build), "zobrazit" => 1], ["ids" => (int) getenv("S7770_ID")]);' > /dev/null
 curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages&action=texts&id=$S7770_M"
-expect "4.7.0 sample texts: the first note names all of a testimonial, of both answers of the questions and of a list" "$(s7770_note)" \
-  "Na stránce zůstaly ukázkové texty: 7 ohlas-text ohlas-autor ohlas-pozice otazky-polozky-0-odpoved otazky-polozky-1-odpoved body-polozky body-polozky"
+expect "4.7.0 sample texts: the first note names all of a testimonial, of both answers of the questions, of a list, a button and a price table" "$(s7770_note)" \
+  "Na stránce zůstaly ukázkové texty: 10 ohlas-text ohlas-autor ohlas-pozice otazky-polozky-0-odpoved otazky-polozky-1-odpoved body-polozky body-polozky tlac-text cen-plany-0-nazev cen-plany-0-cena"
 s7770_open; s7770_send --form-string 'texty[druha.alt]=Our shed' -F publikovat=1 > /dev/null; s7770_open
 expect "4.7.0 sample texts: a page without them is published as before" "$(grep -c 'class="texty-ukazky"' "$WORK/response" || true)|$(grep -c 'class="hlaska hlaska-ok"' "$WORK/response")" "0|1"
 

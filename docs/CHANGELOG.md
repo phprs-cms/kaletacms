@@ -32,7 +32,7 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
 - A hidden page, a draft and a scheduled news item are listed with their state, for example *– draft*.
 - The message shows once. Places in sections you cannot open are only counted, without their names.
 - The Dashboard says how many published pages still have sample texts, for administrators and editors with Pages. The row leads to
-  a list of those pages (Pages, tab "Sample texts"), which on a computer says what to do with them. Until they are written over, "Everything is all right" does not show.
+  a list of those pages (Pages, tab "Sample texts"), where each page leads to "Texts of this page", also on a computer, with a sentence that says what to do. Until they are written over, "Everything is all right" does not show.
 
 **Pages from the phone**
 - "Texts of this page" shows the photos of the page at their place among the texts. Replace a photo from the camera, the gallery or Media and edit its
@@ -40,7 +40,7 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
   and photos of components and collection lists still wait for a computer.
 - A photo that cannot be used (not a picture, too large, HEIC) says so at its field, and nothing you typed is lost. A photo from a save that did not go through is not left in Media.
   When someone else removed the picture meanwhile, the form says that your photo has no place any more.
-- The form names every sample text that is still on a page visitors can see, also a photo description left as [Name], each with a link to its field – whenever it is opened, and after "Save and publish". Publishing is never blocked.
+- The form names every sample text that is still on a page visitors can see, also a placeholder in square brackets in a button, a price table or a photo description, with links to the fields – whenever it is opened, and after "Save and publish". Publishing is never blocked.
 - A new page on a phone starts as a simple text page. A ready-made layout is created there too and goes straight to its texts and photos,
   not to the builder, which needs a larger screen. On a computer nothing changes.
 - **Restore it** on a new page also brings back what depends on the choices, such as the text of the button.
@@ -58,7 +58,7 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
 **Pages**
 - The list fits a narrow window without scrolling sideways. *In navigation* leaves first, then the address and then
   when the page was edited. All of it is in the form of the page. A name of one long word breaks into two lines.
-- After a page is moved to the trash, the message offers *Undo*. The page comes back hidden.
+- After a page is moved to the trash, the message offers *Undo*. The page comes back hidden. The question before it says so too, and speaks of the site only when the page is on it.
 
 **Change log**
 - **Every row says in words where and what was done**, in all languages of the administration – also rows written by older versions, by

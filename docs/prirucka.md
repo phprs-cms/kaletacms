@@ -32,7 +32,7 @@ poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho če
 **Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm celých dní (dnešek se ještě nepočítá)
 s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci.
 Řádek **Stránky na webu s ukázkovými texty** (4.7.0) počítá zveřejněné stránky, na kterých zůstaly texty, se kterými stránka
-vznikla, a otevře jejich seznam. Napište vlastní texty, nebo ukázkové smažte, a stránku publikujte. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
+vznikla, a otevře jejich seznam. **Změnit texty** u stránky vypíše každý ukázkový text s odkazem na jeho pole, i na počítači. Napište vlastní texty, nebo ukázkové smažte, a stránku publikujte. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
