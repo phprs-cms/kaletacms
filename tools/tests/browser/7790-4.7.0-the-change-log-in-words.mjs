@@ -36,11 +36,11 @@ export default async (t) => {
     const list = (query = '') => p.goto(`${BASE}/admin.php?module=changelog${query}`, { waitUntil: 'networkidle' });
     await step('4.7.0: one change by Claude is one row; its technical entry opens with the keyboard', async () => {
       await list();
-      const row = p.locator('table.vypis tbody tr', { hasText: 'draft edited' });
+      const row = p.locator('table.vypis tbody tr', { hasText: 'draft edited' }).filter({ hasText: 'Kitchens made to measure' });
       same('rows of the change', await row.count(), 1);
       same('no code on the screen', await p.locator('table.vypis tbody td:nth-child(3), table.vypis tbody td:nth-child(4)').evaluateAll((c) => c.map((x) => x.textContent).filter((x) => x.includes('_'))), []);
       same('the reason stands in the row', (await row.innerText()).includes('The owner asked'), true);
-      same('a bare number of a tool has the name of its record', await p.locator('tbody tr', { hasText: 'layout published' }).locator('td.zaznam-detail bdi a').innerText(), `#${page} Kitchens made to measure`);
+      same('a bare number of a tool has the name of its record', await p.locator('tbody tr', { hasText: 'layout published' }).filter({ hasText: 'Kitchens made to measure' }).locator('td.zaznam-detail bdi a').innerText(), `#${page} Kitchens made to measure`);
       const code = row.locator('.zaznam-dvojce code');
       same('closed at first', await code.isVisible(), false);
       await row.locator('.zaznam-dvojce summary').focus();
@@ -53,11 +53,11 @@ export default async (t) => {
       await p.waitForSelector('#versions', { state: 'visible' });
       same('the news item', new URL(p.url()).searchParams.get('id'), String(news));
       await list();
-      await p.locator('tbody tr', { hasText: 'draft edited' }).locator('td.zaznam-detail bdi a').first().click();
+      await p.locator('tbody tr', { hasText: 'draft edited' }).filter({ hasText: 'Kitchens made to measure' }).locator('td.zaznam-detail bdi a').first().click();
       await p.waitForSelector('input[name="titulek"]');
       same('the page', new URL(p.url()).searchParams.get('id'), String(page));
       await list();
-      await p.locator('tbody tr', { hasText: 'draft edited' }).locator('a.zaznam-verze').click();
+      await p.locator('tbody tr', { hasText: 'draft edited' }).filter({ hasText: 'Kitchens made to measure' }).locator('a.zaznam-verze').click();
       await p.waitForSelector('dialog.st-verze[open] .st-verze-publikovane li');
       same('the address is clean again', new URL(p.url()).hash, '');
     });
