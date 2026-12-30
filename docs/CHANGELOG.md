@@ -4,7 +4,7 @@ What each released version brought, newest first. Owner decisions that set the d
 ("Direction after …"). What comes next is in the [roadmap](ROADMAP.md); compatibility promises are in the
 [release policy](RELEASE-POLICY.md). Entries are history: names of classes, tools and settings are the ones of that release.
 
-## 4.7.0 – interviews in person or online, 24-hour times, old details found, a photo changed from the phone (date to be set)
+## 4.7.0 – interviews in person or online, 24-hour times, old details found, a photo changed from the phone (30 December 2026)
 
 Installs in one step from any earlier 4.x. No database change (still 149); the MCP tools are the same.
 
