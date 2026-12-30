@@ -7,7 +7,7 @@ s7790_log() { sq "INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, po
 # the rows of the screen as text, one per line: where|what|detail and what is folded in it
 s7790_rows() { admin_page "module=changelog&$1" > /dev/null; php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"utf-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d);
   foreach ($x->query("//table[contains(@class, \"vypis\")]/tbody/tr") as $r) { $c = $x->query("td", $r); $o = []; foreach ([2, 3, 4] as $i) { $o[] = trim(preg_replace("/\s+/u", " ", $c->item($i)->textContent)); } echo implode("|", $o), "\n"; }' "$WORK/response"; }
-s7790_total() { grep -o '(Total: [0-9]*)' "$WORK/response" | tr -dc 0-9; }
+s7790_total() { grep -o '(Total: [0-9,]*)' "$WORK/response" | tr -dc 0-9; }
 s7790_folded() { grep -o 'data-folded="[0-9]*"' "$WORK/response" | tr -dc 0-9 || true; }
 
 # names: a new action, one of an older version, a removed one and one nobody knows
@@ -43,7 +43,7 @@ expect "4.7.0 Claude: two rows are stored, one is shown – what changed, why, a
   "$S7790_STORED|$(echo "$S7790_VIEW" | cut -d'|' -f1)|$(echo "$S7790_VIEW" | grep -c "#$S7790_PAGE S7790 page.*Why:.*S7790 the owner asked.*Technical entry")|$(sed -n '/<tbody>/,/<\/tr>/p' "$WORK/response" | grep -c '<details class="zaznam-dvojce.*<code>[a-z_]*</code>')" "2|Pages|1|1"
 expect "4.7.0 count: the shown and the folded rows together are all rows of the log" "$(( $(s7790_total) + $(s7790_folded) ))" "$(sq "SELECT COUNT(*) FROM ka_protokol WHERE via <> ''")"
 expect "4.7.0 Claude: list_changes still gives both rows with their codes" "$(mcp list_changes '{"limit":2}' > "$WORK/response"; mcp_text; grep -o '"action":"[^"]*"' "$WORK/text" | tr '\n' ' ')" '"action":"draft edited" "action":"'"$(sq "SELECT akce FROM ka_protokol WHERE idp > $S7790_BEFORE ORDER BY idp LIMIT 1")"'" '
-s7790_rows 'area=claude&search=asked' > /dev/null
+s7790_rows 'area=claude&search=S7790' > /dev/null
 expect "4.7.0 filter: the technical entry is not lost when its row is filtered out" "$(grep -c 'class="cislo"' "$WORK/response")|$(s7790_folded)" "1|"
 
 # what does not certainly belong together stays: another connection, another record, too late, two calls at once

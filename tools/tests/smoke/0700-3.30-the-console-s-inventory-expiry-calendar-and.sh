@@ -28,7 +28,7 @@ curl -s -b "$JAR_CON" -c "$JAR_CON" -D "$WORK/head330.txt" -o "$WORK/inventory33
 expect "3.30 Inventory CSV: a download of what is filtered (the three X330 sites and the header), a site name starting with = cannot run as a formula" \
   "$(grep -ci '^content-type: text/csv' "$WORK/head330.txt")|$(grep -ci 'attachment; filename="fleet-inventory-' "$WORK/head330.txt")|$(grep -c 'X330' "$WORK/inventory330.csv")|$(grep -c "^\"'=SUM(1) X330 Old\";" "$WORK/inventory330.csv")|$(wc -l < "$WORK/inventory330.csv" | tr -d ' ')" "1|1|3|1|4"
 # the calendar and its reminders: sent once per date and "days before", e-mail and the bell
-curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" -w '%{http_code}' "$B3/admin.php?module=fleet&action=calendar" > "$WORK/code330.txt"
+curl -s -b "$JAR_CON" -c "$JAR_CON" -o "$WORK/response" -w '%{http_code}' "$B3/admin.php?module=fleet&action=calendar&month=${CERT330%-*}" > "$WORK/code330.txt" # the month of the certificate: in the last days of a month it is the next one
 expect "3.30 Calendar: the month view and the list carry the pilot's certificate (red) and domain (amber), the careful site's recovery key waits" \
   "$(cat "$WORK/code330.txt")|$(grep -c 'class="flotila-stav flotila-stav-bad" href="/admin.php?module=fleet&amp;action=detail&amp;id='"$PILOT330"'"' "$WORK/response" | awk '{print ($1 >= 1)}')|$(grep -c 'class="vypis vypis-karty flotila-terminy"' "$WORK/response")|$(grep -A3 'X330 Careful' "$WORK/response" | grep -c 'flotila-stav-bad')" "200|1|1|1"
 SMTP_PORT=$((PORT + 3)); mkdir -p "$WORK/smtp330"
