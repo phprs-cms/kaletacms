@@ -296,7 +296,7 @@ export default async (t) => {
       // no time: named at the field and in the bar, another change waits with it, nothing is published
       await time.fill('25:00');
       await p.locator('.st-panel [data-pole="konec"] input').fill('Over');
-      await says('Not saved – Countdown: Write the time like 14:30, or choose it from the list.');
+      await says('Not saved – Countdown: check the time');
       is('named at the field', await note.textContent(), 'Write the time like 14:30, or choose it from the list.');
       if (SHOTS) { await p.screenshot({ path: `${SHOTS}/470f-builder-wrong-time.png` }); }
       await p.locator('.st-lista .st-tl-hlavni').click();
@@ -327,7 +327,8 @@ export default async (t) => {
       is('cleared', goal('stavba_koncept'), '');
       await time.fill('12:00');
       await time.press('Tab');
-      await says('Not saved – Countdown: Fill in the date as well, not only the time.');
+      await says('Not saved – Countdown: check the time');
+      is('the date is asked for at the field', await note.textContent(), 'Fill in the date as well, not only the time.');
       await date.fill('2031-03-04');
       await says('Draft saved');
       is('the date is there', goal('stavba_koncept'), '2031-03-04 12:00');
@@ -339,6 +340,76 @@ export default async (t) => {
       if (await anyway.count()) { await anyway.click(); }
       await says('Published');
       is('published right after typing', goal('stavba'), '2031-03-04 13:45');
+
+      // a refused time never leaves its first digits ("2" = 02:00) in the build: leaving, a copy, Undo, publishing
+      const drafts = () => sql(`SELECT COALESCE(stavba_koncept, '') FROM ka_stranky WHERE ids = ${id}`).match(/"cil":"[^"]*"/g) || [];
+      const open = () => p.goto(`${BASE}/admin.php?module=pages&action=builder&id=${id}#element=b7800o`, { waitUntil: 'networkidle' });
+      const undo = p.getByRole('button', { name: 'Undo (Ctrl+Z)' });
+      const leave = async () => {
+        p.once('dialog', (d) => d.accept());
+        await p.goto(`${BASE}/admin.php?module=pages`, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(400);
+      };
+      await open();
+      await time.click();
+      await p.keyboard.type('25:00');
+      await p.keyboard.press('Tab');
+      await says('Not saved – Countdown: check the time');
+      await leave();
+      is('left with a refused time: no draft', drafts().join(), '');
+      await open();
+      is('… and the old time is back', await time.inputValue(), '13:45');
+      await time.click();
+      await p.keyboard.type('2');
+      await says('Draft saved'); // a pause after the first digit
+      await p.keyboard.type('5:00');
+      await p.keyboard.press('Tab');
+      await says('Not saved');
+      const covered = () => p.evaluate(() => { // what of the page name lies under the buttons beside it
+        const next = document.querySelector('.st-lista .st-nazev').nextElementSibling.getBoundingClientRect().left;
+        return [...document.querySelectorAll('.st-lista .st-nazev *')].filter((x) => x.getBoundingClientRect().right > next).map((x) => x.className).join();
+      });
+      for (const width of [1440, 1280, 1024]) {
+        await p.setViewportSize({ width, height: 900 });
+        is(`the name of the page at ${width} px`, await covered(), '');
+      }
+      await p.setViewportSize({ width: 1440, height: 900 });
+      await leave();
+      is('left after a pause: the old time', drafts().join(), '"cil":"2031-03-04 13:45"');
+      await open();
+      await time.click();
+      await p.keyboard.type('25:00');
+      await p.keyboard.press('Tab');
+      await select('.ka-odpocet');
+      await p.keyboard.press('Control+d');
+      await p.waitForFunction(() => document.querySelector('.st-panel .datum-cas input[role="combobox"]').value === '13:45');
+      is('a copy has the old time', await note.textContent(), '');
+      await says('Not saved');
+      await undo.click();
+      await says('Draft saved');
+      is('the first Undo clears only the refused time', drafts().join(), '"cil":"2031-03-04 13:45","cil":"2031-03-04 13:45"');
+      await undo.click();
+      await p.waitForTimeout(1200);
+      is('the second one takes back the copy', drafts().join(), '"cil":"2031-03-04 13:45"');
+      is('nothing more to undo', await undo.isDisabled(), true);
+      await select('.ka-odpocet');
+      is('the stored time stands there', `${await time.inputValue()}|${await note.textContent()}`, '13:45|');
+      // a time saved with Ctrl+S is the one that comes back; 99 was never a time
+      await time.click();
+      await p.keyboard.type('1015');
+      await p.keyboard.press('Control+s');
+      await says('Draft saved');
+      await p.keyboard.type('9');
+      await p.keyboard.press('Tab');
+      await says('Not saved');
+      await undo.click();
+      await says('Draft saved');
+      is('the time saved on purpose stays', `${await time.inputValue()} ${drafts().join()}`, '10:15 "cil":"2031-03-04 10:15"');
+      await p.locator('.st-lista .st-tl-hlavni').click();
+      await anyway.or(bar.filter({ hasText: /^Published/ })).first().waitFor();
+      if (await anyway.count()) { await anyway.click(); }
+      await says('Published');
+      is('published after Undo', goal('stavba'), '2031-03-04 10:15');
     } finally {
       await c.close();
       sql(`DELETE FROM ka_stavba_revize WHERE ids = ${id}; DELETE FROM ka_stranky WHERE ids = ${id}`);

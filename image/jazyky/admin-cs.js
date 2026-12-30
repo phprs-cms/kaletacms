@@ -2840,5 +2840,5 @@ window.KALETA_PREKLAD = {
 	"Write the time like 14:30, or choose it from the list.": "Napište čas například jako 14:30, nebo ho vyberte ze seznamu.",
 	"ends at %s": "končí v %s",
 	"Fill in the date as well, not only the time.": "Vyplňte i datum, nejen čas.",
-	"Not saved – %s": "Neuloženo – %s",
+	"Not saved – %s: check the time": "Neuloženo – %s: zkontrolujte čas",
 };

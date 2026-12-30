@@ -2906,5 +2906,5 @@ window.KALETA_PREKLAD = {
 	"Write the time like 14:30, or choose it from the list.": "Schreiben Sie die Uhrzeit zum Beispiel als 14:30 oder wählen Sie sie aus der Liste.",
 	"ends at %s": "endet um %s",
 	"Fill in the date as well, not only the time.": "Füllen Sie auch das Datum aus, nicht nur die Uhrzeit.",
-	"Not saved – %s": "Nicht gespeichert – %s",
+	"Not saved – %s: check the time": "Nicht gespeichert – %s: Uhrzeit prüfen",
 };

@@ -23,7 +23,7 @@ Installs in one step from any earlier 4.x. No database change (still 149); the M
 - A click selects the time, so typing replaces it. The arrows write the next quarter hour into the field at once; Escape gives back the time
   from before.
 - The builder takes a time as you type it. One it does not understand is named at its field, and nothing is saved or published until you
-  correct it.
+  correct it. Until then the page keeps the time from before: *Undo* shows it again, and a copy of the element or leaving the page works with it.
 - The same field replaces the time of interviews, tasks, activities of a contact, bookings entered by hand, scheduled runs, the pre-order deadline
   and maintenance windows, and – next to the date – of news, pages, collection items, newsletters and the builder.
 

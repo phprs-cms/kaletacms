@@ -212,8 +212,12 @@
 		scheduleSave();
 		if (!key) { redraw(); } else { redrawTree(); redrawBar(); }
 	}
-	function back() { if (!state.zpet.length) { return; } state.vpred.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.zpet.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
-	function forward() { if (!state.vpred.length) { return; } state.zpet.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.vpred.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
+	function back() {
+		if (wrongTime()) { state.casy = {}; scheduleSave(); redraw(); return; } // first only the refused time goes, the build has the one from before it
+		if (!state.zpet.length) { return; }
+		state.vpred.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.zpet.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw();
+	}
+	function forward() { if (!state.vpred.length) { return; } state.casy = {}; state.zpet.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.vpred.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
 
 	function scheduleSave(after) {
 		clearTimeout(state.casovac);
@@ -224,7 +228,7 @@
 	const wrongTime = () => Object.values(state.casy).find((w) => find(w.id));
 	function tellWrongTime(w) {
 		w.ukaz();
-		setState(T('Not saved – %s').replace('%s', () => labelText(find(w.id).p) + ': ' + w.zprava), true);
+		setState(T('Not saved – %s: check the time').replace('%s', () => labelText(find(w.id).p)), true); // the whole sentence stands at the field
 	}
 	const rejectInvalid = () => JSON.stringify(state.stavba) !== state.ulozeno;
 
@@ -1431,7 +1435,7 @@
 	let draftBy = null;
 	function redrawBar() {
 		// the bar is rebuilt only when what it shows changes – re-rendering under the cursor would "swallow" a click in progress
-		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0, state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
+		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0 || !!wrongTime(), state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
 		updateDeviceDots();
 		if (look === barLook && tabList.childElementCount) { return; }
 		if (state.stisk && tabList.childElementCount) { return; } // 4.3: a press that ends an edit on the canvas – rebuilt when it is released, so that the click lands
@@ -1461,7 +1465,7 @@
 			el('select', { class: 'st-lupa', 'aria-label': T('Preview size'), title: T('Preview size'), onchange: (e) => { state.lupa = e.target.value; previewSize(preview); } },
 				[['', T('Fit')], ['1920', T('Wide monitor (1920 px)')], ['100', '100 %'], ['75', '75 %'], ['50', '50 %']].map(([k, n]) => el('option', { value: k, selected: state.lupa === k }, n))),
 			el('div', { class: 'st-skupina', role: 'group', 'aria-label': T('History') },
-				el('button', { type: 'button', title: T('Undo (Ctrl+Z)'), disabled: !state.zpet.length, onclick: back }, icon('zpet')),
+				el('button', { type: 'button', title: T('Undo (Ctrl+Z)'), disabled: !state.zpet.length && !wrongTime(), onclick: back }, icon('zpet')),
 				el('button', { type: 'button', title: T('Redo (Ctrl+Shift+Z)'), disabled: !state.vpred.length, onclick: forward }, icon('vpred'))),
 			stateText,
 			...barMenu(),
@@ -2492,7 +2496,8 @@
 	 * A date-and-time field (typ termin, 3.21 U24): the browser's date picker and the administration's 24-hour time field
 	 * (4.7.0, kaletaTimeField in image/admin.js) instead of a typed "YYYY-MM-DD HH:MM", which is what the build keeps. A date
 	 * chosen without a time starts at 00:00. A time is taken as it is typed; one without a date, or one that is no time, waits in
-	 * state.casy – also when another element is selected – and stops saving (wrongTime).
+	 * state.casy – also when another element is selected – and stops saving (wrongTime). The build then gets back the value from
+	 * before the typing: the "2" of a 25:00 was a time as well, and leaving the page or a copy of the element would keep 02:00.
 	 */
 	function dateTimeField(value, change, id, key) {
 		const stored = String(value || '').trim();
@@ -2504,6 +2509,9 @@
 		const message = el('small', { class: 'st-chyba-pole', role: 'alert' });
 		const show = () => { message.textContent = state.casy[memo] ? state.casy[memo].zprava : ''; };
 		if (waits) { waits.ukaz = show; show(); }
+		let present = value, before = value, history = state.zpet.slice();
+		const put = (v) => { present = v; change(v); };
+		const begin = () => { before = present; history = state.zpet.slice(); };
 		const take = (e) => {
 			if (e.target === date && date.value !== '' && time.value.trim() === '') { time.value = '00:00'; }
 			const typed = time.value.trim() !== '', at = window.kaletaTimeOf(time.value), waited = !!state.casy[memo];
@@ -2511,16 +2519,20 @@
 				: typed && date.value === '' && (waited || e.target === time) ? T('Fill in the date as well, not only the time.') : '';
 			if (wrong) {
 				state.casy[memo] = { id, den: date.value, cas: time.value, zprava: wrong, ukaz: show };
+				if (present !== before) { put(before); state.zpet = history.slice(); state.posledniKlic = null; }
+				redrawBar();
 				if (e.type === 'change') { tellWrongTime(state.casy[memo]); } else if (!state.pokusy) { setState(T('Unsaved…')); } // half a time is not an error yet
 				return;
 			}
 			delete state.casy[memo];
 			show();
-			if (waited) { scheduleSave(); } // what waited with it
-			if (!date.validity.badInput) { change(date.value === '' ? '' : date.value + ' ' + (at || '00:00')); } // a half-typed date: the stored value waits until the picker has a whole one
+			if (waited) { scheduleSave(); redrawBar(); } // what waited with it
+			if (!date.validity.badInput) { put(date.value === '' ? '' : date.value + ' ' + (at || '00:00')); } // a half-typed date: the stored value waits until the picker has a whole one
 		};
 		date.addEventListener('input', take);
 		['input', 'change'].forEach((type) => time.addEventListener(type, take));
+		time.addEventListener('focus', begin);
+		time.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !state.casy[memo]) { begin(); } }); // saved on purpose
 		time.addEventListener('blur', () => { if (date.value !== '' && time.value.trim() === '') { time.value = '00:00'; } });
 		window.kaletaTimeField(time);
 		return el('span', { class: 'datum-cas' }, date, ' ', wrap, message);
