@@ -82,7 +82,7 @@ $sources = ['enquiry' => 'from an enquiry', 'booking' => 'from a booking', 'subs
 	<textarea class="textbox nizky" id="zapis-text" name="text" rows="3" maxlength="<?= Customers::MAX_TEXT ?>" required placeholder="<?= e(t('What happened – e.g. called about the offer, will decide by Friday.')) ?>"><?= e($activityDraft['text'] ?? '') ?></textarea>
 	<div class="zakaznik-zapis-kdy">
 		<label><span><?= e(t('Date')) ?></span> <input class="textpole" type="date" name="date" value="<?= e($activityDraft['date'] ?? '') ?>"></label>
-		<label><span><?= e(t('Time')) ?></span> <?= Kaleta\Admin\TimeField::html('time', (string) ($activityDraft['time'] ?? '')) ?></label>
+		<div><label for="zapis-cas"><span><?= e(t('Time')) ?></span></label> <?= Kaleta\Admin\TimeField::html('time', (string) ($activityDraft['time'] ?? ''), ['id' => 'zapis-cas']) ?></div>
 		<button class="tl" type="submit"><?= e(t('Log it')) ?></button>
 	</div>
 	<span class="napoveda"><?= e(t('Without a date it is logged now. Only administration users see it.')) ?></span>

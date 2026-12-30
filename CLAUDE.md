@@ -45,9 +45,10 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
 - **Role:** správce (2), editor (1 – veškerý obsah, vydává), autor novinek (0 – jen své, nevydává); `Auth::canPublish()`,
   `managedAuthors()`, `articleScope()`; práva k sekcím `ka_uzivatele_prava` (`Users::defaultModules()`); vlastní role (`ka_role`)
   přepisují práva a úroveň členů. Sekce s `Module::GRANTED_EXPLICITLY` se přidělují výslovně.
-- **Administrace:** CSP `script-src 'self'` – žádné inline skripty ani `on*=`, chování do `image/admin.js` přes `data-`; nikdy
-  `window.confirm()` (atribut `data-potvrdit="text"`); prázdný výpis přes `views/admin/empty.php`; jediný vzhled `image/admin.css`,
-  kontrola ve světlém i tmavém režimu a v šířce telefonu; písmo Google Sans z `image/pisma/`.
+- **Administrace:** CSP `script-src 'self'` – bez inline skriptů a `on*=`, chování do `image/admin.js` přes `data-`; nikdy
+  `window.confirm()` (`data-potvrdit="text"`); prázdný výpis `views/admin/empty.php`; jediný vzhled `image/admin.css`,
+  kontrola světle, tmavě i na telefonu; písmo Google Sans z `image/pisma/`. Čas vždy přes
+  `Admin\TimeField` (nikdy `type="time"`/`datetime-local`); nová logovaná akce = řádek v `Admin\LogNames` + překlady.
 - **Značka:** „kaleta.“ se signální tečkou, ikona „k.“; Ink `#121212`, Paper `#F6F4EE`, Signal `#FF4F2E` (jen tečka a akcenty,
   nikdy malý text). Logo jen z `views/admin/logo.php` / `image/kaleta-*`, nikdy písmem ani na webech uživatelů.
 
@@ -58,7 +59,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
   Doplňuj `tools/add-translations.py <soubor>` (stdin `English|překlad`); `admin-de-du.*` ručně.
   Hodnoty formulářů nepřekládej.
 - **Slovníky se slučují `merge=union`** (`.gitattributes`): jedna položka = jeden řádek a **každá končí čárkou, i poslední** před
-  `];`/`};`. Duplicitní klíč či chybějící čárku hlídá unit 3860 – pusť ho po sloučení větví.
+  `];`/`};`. Hlídá unit 3860 – pusť ho po sloučení větví.
 - Bez češtiny v rozhraní: `tools/find-czech.php` (`--js`), `tools/test-english.sh` (CI). Stránky startovacích webů projdou
   kontrolou před publikováním (unit test).
 
@@ -90,7 +91,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
   na webu se vadný prvek vynechá, nikdy výjimka. Jeden prvek = jedna značka. Třídy `ka-…` jsou vyhrazené Kaletě (`Build::CLASS_PATTERN`);
   `Html::safe` pouští jen povolené prvky, neznámý rozbalí.
 - **Prvek** = třída v `Builder\Elements\` zapsaná v `Build::ELEMENTS`, základní CSS do vrstvy `stavitel` přes `:where()`; nový prvek,
-  pole, vlastnost stylu nebo token = záznam v `Mcp\Vocabulary` (unit test převádí knihovnu tam a zpět).
+  pole, vlastnost stylu nebo token = záznam v `Mcp\Vocabulary` (unit test).
 - **Tokeny design systému počítá jen PHP** (`DesignSystem`, akce `nahled`), nikdy JS. Vlastní CSS tříd přes
   `Style::customCss()` (bez `url()`, bloků, `@`).
 - **Publikování** přes `Builder\Publisher` (verze v `ka_stavba_revize`, text bez rozložení `Build::asText`). Koncept vzhledu (`Core\Look`):
@@ -99,7 +100,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
   z adresy; `Core\Antispam` bez cookies. Souhlas s novinkami = vlastnost `souhlas_novinky` (`Form::newsConsentText`), odběr
   jen přes `Subscription::request` (double opt-in, doklad z publikované stavby). Formulář žádosti o místo bez sekce Žádosti
   nejde změnit, skrýt, zastínit ani smazat (`Publisher::guard`, `guardRemoval`).
-- **Kolekce a komponenty:** `{{pole}}` jen přes `Collections::fill()` (escapuje podle typu cílového pole); ochrana proti zanoření.
+- **Kolekce a komponenty:** `{{pole}}` jen přes `Collections::fill()` (escapuje dle cílového pole); ochrana proti zanoření.
 
 ## Obsah, služby, bezpečnost
 
@@ -134,7 +135,7 @@ Jen závazná pravidla, strop **16 KB** (unit 3870); popisy do FEATURES/ARCHITEC
 ## MCP
 
 - MCP (`/mcp`) je hlavní cesta stavby webů – **co jde v administraci, musí jít i tady** (`unit_admin_parity()` v testech:
-  čtení, nástroj, nebo „admin: důvod“). Žádné PHP šablony ani kód přes MCP; žádný nástroj nesmí zapisovat mimo obsah,
+  čtení, nástroj, nebo „admin: důvod“). Žádné PHP šablony přes MCP; žádný nástroj nesmí zapisovat mimo obsah,
   spouštět kód ani dotaz.
 - **Rozhraní je anglické** (`Mcp\Translator`, `Mcp\Vocabulary`); české názvy jsou skryté aliasy. Řádek v `Translator::TOOLS`
   jen pro český alias nebo mapu parametrů (3.60); hlášení do `MESSAGES`/`MESSAGE_PATTERNS`. Nový nástroj do sady z `Catalog`

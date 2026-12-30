@@ -1022,7 +1022,8 @@
 		var isFromServer = !!(fromServer && fromServer.pole && (!storedForm || !storedForm.cas || fromServer.cas > storedForm.cas));
 		if (isFromServer) { storedForm = fromServer; }
 		if (!storedForm || !storedForm.pole || Date.now() - storedForm.cas > 14 * 86400000) { return; }
-		var differs = field.some(function (p) { return (p.tagName === 'TEXTAREA' || p.type === 'text') && storedForm.pole[p.name] !== undefined && storedForm.pole[p.name] !== p.value; });
+		// the time of day is not a text somebody wrote: a new item starts with the present minute, so it would always differ (4.7.0)
+		var differs = field.some(function (p) { return (p.tagName === 'TEXTAREA' || (p.type === 'text' && !p.hasAttribute('data-time'))) && storedForm.pole[p.name] !== undefined && storedForm.pole[p.name] !== p.value; });
 		if (!differs) { if (!isFromServer) { try { localStorage.removeItem(key); } catch (e) { /* nothing */ } } return; }
 		var tabList = document.createElement('p');
 		tabList.className = 'hlaska';
@@ -1036,6 +1037,7 @@
 				if (moment) { p.value = moment[1]; form.elements[p.name + '_time'].value = moment[2]; return; }
 				if (p.type === 'checkbox') { p.checked = storedForm.pole[p.name] !== null; } else if (p.type === 'radio') { p.checked = p.value === storedForm.pole[p.name]; } else { p.value = storedForm.pole[p.name]; }
 			});
+			field.forEach(function (p) { if (p.hasAttribute('data-time')) { p.dispatchEvent(new Event('input')); } }); // the check of the time reads the new value
 			editors.forEach(function (ed) { ed.obnov(); });
 			document.querySelectorAll('[data-obrazek]').forEach(function (p) { p.dispatchEvent(new Event('change')); });
 			form.dispatchEvent(new Event('change', { bubbles: true })); // what follows the choices (the button of a new page) and the guard of unsaved changes

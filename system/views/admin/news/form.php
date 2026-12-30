@@ -16,6 +16,7 @@
  * @var array{cas:string, data:string}|null $draftOnServer  unsaved work stored on the server (from another device)
  * @var bool $siteLanguages  the site has other language versions
  * @var string $original  url of the news item this one is a translation of
+ * @var bool $markUpdated  "Mark as updated" ticked in a refused form
  * @var string $tags  comma-separated tags
  * @var list<string> $allTags
  * @var list<array<string, mixed>> $versions
@@ -86,7 +87,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 	<span class="napoveda"><?= e(t('On this day the site audit and the alert e-mail remind you to check it.')) ?></span></div>
 </div>
 <?php if ($newsItem['visible']): ?>
-<div class="radek"><span class="popisek"></span><div class="volby"><label><input type="checkbox" name="oznacit_aktualizaci" value="1"> <?= e(t('Mark as updated (with today\'s date)')) ?></label></div></div>
+<div class="radek"><span class="popisek"></span><div class="volby"><label><input type="checkbox" name="oznacit_aktualizaci" value="1"<?= $markUpdated ? ' checked' : '' ?>> <?= e(t('Mark as updated (with today\'s date)')) ?></label></div></div>
 <?php endif ?>
 <?php $readOnly = $newsItem['visible'] && !$canPublish; /* a published news item is edited only by an editor – the author sees it but cannot save it */ ?>
 <?php if ($readOnly): ?>

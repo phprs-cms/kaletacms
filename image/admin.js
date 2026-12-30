@@ -2015,8 +2015,8 @@
 	/* ---------- 4.7.0: the time of day – input[data-time] (Admin\TimeField), always 24-hour ---------- */
 	// A text field: the time is typed (14:30, 14.30, 1430, 930, 9 – timeOf reads it like Admin\TimeField::parse) or chosen from
 	// a list of all quarter hours. The list opens at the present value and typing only moves it – it never filters. Arrows go
-	// to the next quarter hour, Enter and Tab take the marked row; a typed time wins over the list and is written as HH:MM
-	// when the field is left. The form is not sent with something that is no time. kaletaTimeField also serves the fields the
+	// to the next quarter hour and write it into the field at once, Escape gives back the value from before them; a typed time
+	// is written as HH:MM when the field is left. The form is not sent with something that is no time. kaletaTimeField also serves the fields the
 	// builder makes (image/stavitel.js).
 	var timeOf = window.kaletaTimeOf = function (typed) {
 		var m = /^([01]?\d|2[0-3])(?:[:.]?([0-5]\d)(?::[0-5]\d)?)?$/.exec(typed.trim());
@@ -2027,7 +2027,7 @@
 		if (field.kaletaTime) { return; }
 		field.kaletaTime = true;
 		timeNumber += 1;
-		var wrap = field.parentNode, list = document.createElement('ul'), active = -1;
+		var wrap = field.parentNode, list = document.createElement('ul'), active = -1, before = null; // before = the value the arrows replaced
 		list.className = 'vyber-seznam vyber-casy';
 		list.id = 'casy-' + timeNumber;
 		list.setAttribute('role', 'listbox');
@@ -2088,6 +2088,7 @@
 			follow();
 		};
 		var close = function () {
+			before = null;
 			if (!isOpen()) { return; }
 			list.hidePopover();
 			unmark();
@@ -2111,10 +2112,14 @@
 			var li = e.target.closest('li');
 			if (li) { close(); set(li.textContent); }
 		});
-		field.addEventListener('click', open);
+		field.addEventListener('click', function () {
+			if (!isOpen()) { field.select(); } // typing replaces the old time; the next click places the cursor
+			open();
+		});
+		if (field.form) { field.form.addEventListener('reset', function () { setTimeout(check, 0); }); } // the values change after the event
 		field.addEventListener('input', function (e) {
 			check();
-			if (e.isTrusted) { open(); if (minutes() >= 0) { follow(); } else { unmark(); } }
+			if (e.isTrusted) { before = null; open(); if (minutes() >= 0) { follow(); } else { unmark(); } }
 		});
 		field.addEventListener('blur', function () { close(); finish(); });
 		field.addEventListener('keydown', function (e) {
@@ -2123,14 +2128,20 @@
 				if (!isOpen()) { open(); return; }
 				var m = active >= 0 ? active * 15 : minutes(), down = e.key === 'ArrowDown';
 				var next = m < 0 ? 32 : (down ? Math.floor(m / 15) + 1 : Math.ceil(m / 15) - 1);
-				mark((next + 96) % 96, true);
+				next = (next + 96) % 96;
+				mark(next, true);
+				if (before === null) { before = field.value; }
+				set(list.children[next].textContent);
 			} else if (e.key === 'Enter' || e.key === 'Tab') {
 				if (isOpen() && e.key === 'Enter') { e.preventDefault(); } // the first Enter takes the time, it does not send the form
-				if (active >= 0) { var chosen = list.children[active].textContent; close(); set(chosen); } else { close(); finish(); }
+				close();
+				finish();
 			} else if (e.key === 'Escape' && isOpen()) {
 				e.preventDefault();
 				e.stopPropagation(); // the panel around stays
+				var old = before;
 				close();
+				if (old !== null) { set(old); }
 			}
 		});
 		check();
@@ -2149,6 +2160,7 @@
 		};
 		interviewForm.addEventListener('input', refreshInterview);
 		interviewForm.addEventListener('change', refreshInterview);
+		interviewForm.addEventListener('reset', function () { setTimeout(refreshInterview, 0); });
 		refreshInterview();
 	}
 

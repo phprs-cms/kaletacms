@@ -82,7 +82,7 @@
 	const state = {
 		stavba: D.stavba && Array.isArray(D.stavba.deti) ? D.stavba : { v: 1, deti: [] },
 		vybrane: null, bp: 'zaklad', stavPrvku: '', levo: 'pridat', pravo: 'obsah', zpet: [], vpred: [], posledniKlic: null, posledniCas: 0,
-		zmeny: !!D.zmeny, uklada: false, skryte: {}, casovac: null, verze: D.verze || '', ulozeno: '', pokusy: 0, prihlaseni: false, konflikt: false, vycistena: null, chyby: {}, sbalene: {}, otevrene: {}, trida: null, tazeny: null, tazeno: null, upravaNaPlatne: false, dialogNaPlatne: false, umistovani: null, lupa: '', vlozeni: null,
+		zmeny: !!D.zmeny, uklada: false, skryte: {}, casovac: null, verze: D.verze || '', ulozeno: '', pokusy: 0, prihlaseni: false, konflikt: false, vycistena: null, chyby: {}, casy: {}, sbalene: {}, otevrene: {}, trida: null, tazeny: null, tazeno: null, upravaNaPlatne: false, dialogNaPlatne: false, umistovani: null, lupa: '', vlozeni: null,
 		prijemci: Array.isArray(D.prijemci) ? D.prijemci : [], // forms of the saved draft that notify nobody or not everyone named, found by the server (4.0.1)
 		vzory: Array.isArray(D.vzory) ? D.vzory : [], // sample content of the saved draft, found by the server (3.11, UX310-1)
 	};
@@ -212,13 +212,23 @@
 		scheduleSave();
 		if (!key) { redraw(); } else { redrawTree(); redrawBar(); }
 	}
-	function back() { if (!state.zpet.length) { return; } state.vpred.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.zpet.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
-	function forward() { if (!state.vpred.length) { return; } state.zpet.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.vpred.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
+	function back() {
+		if (wrongTime()) { state.casy = {}; scheduleSave(); redraw(); return; } // first only the refused time goes, the build has the one from before it
+		if (!state.zpet.length) { return; }
+		state.vpred.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.zpet.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw();
+	}
+	function forward() { if (!state.vpred.length) { return; } state.casy = {}; state.zpet.push(JSON.stringify(state.stavba)); state.stavba = JSON.parse(state.vpred.pop()); state.posledniKlic = null; state.zmeny = true; scheduleSave(); redraw(); }
 
 	function scheduleSave(after) {
 		clearTimeout(state.casovac);
 		if (!state.pokusy) { setState(T('Unsaved…')); }
 		state.casovac = setTimeout(save, after || 600);
+	}
+	/** A typed time the build cannot take (dateTimeField): nothing is saved or published until it is corrected (4.7.0). */
+	const wrongTime = () => Object.values(state.casy).find((w) => find(w.id));
+	function tellWrongTime(w) {
+		w.ukaz();
+		setState(T('Not saved – %s: check the time').replace('%s', () => labelText(find(w.id).p)), true); // the whole sentence stands at the field
 	}
 	const rejectInvalid = () => JSON.stringify(state.stavba) !== state.ulozeno;
 
@@ -238,6 +248,8 @@
 	}
 	function saveNow() {
 		if (state.konflikt) { return Promise.resolve(false); }
+		const wrong = wrongTime();
+		if (wrong) { tellWrongTime(wrong); return Promise.resolve(false); }
 		const sent = JSON.stringify(state.stavba);
 		if (sent === state.ulozeno) {
 			if (!state.pokusy) { setState(T('Draft saved')); } // a change that changed nothing (e.g. leaving a field)
@@ -265,7 +277,7 @@
 			if (j.koncept && draftBy) { draftBy.textContent = j.koncept; draftBy.title = j.koncept; } // in place: rebuilding the bar under the cursor would swallow a click
 			if ('koncept' in j) { D.stranka.koncept = j.koncept || null; }
 			const count = Object.keys(state.chyby).length;
-			if (!rejectInvalid()) { setState(count ? T('Saved, but with warnings: ') + count : T('Draft saved'), count > 0); }
+			if (wrongTime()) { tellWrongTime(wrongTime()); } else if (!rejectInvalid()) { setState(count ? T('Saved, but with warnings: ') + count : T('Draft saved'), count > 0); }
 			redrawBar();
 			if (rejectInvalid()) { scheduleSave(300); } else { refreshPreview(); }
 			return true;
@@ -324,7 +336,7 @@
 				el('button', { type: 'button', class: 'st-tl', onclick: () => {
 					d.close();
 					state.zpet.push(JSON.stringify(state.stavba));
-					state.stavba = j.stavba; state.ulozeno = JSON.stringify(j.stavba); state.verze = j.verze; state.konflikt = false; state.vybrane = null; state.zmeny = true;
+					state.stavba = j.stavba; state.ulozeno = JSON.stringify(j.stavba); state.verze = j.verze; state.konflikt = false; state.casy = {}; state.vybrane = null; state.zmeny = true;
 					setState(T('Newer version loaded')); redraw(); refreshPreview();
 				} }, T('Load newer')),
 				el('button', { type: 'button', class: 'st-tl st-tl-hlavni', onclick: () => {
@@ -1423,7 +1435,7 @@
 	let draftBy = null;
 	function redrawBar() {
 		// the bar is rebuilt only when what it shows changes – re-rendering under the cursor would "swallow" a click in progress
-		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0, state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
+		const look = [state.zmeny, state.bp, state.lupa, state.zpet.length > 0 || !!wrongTime(), state.vpred.length > 0, D.stranka.publikovana, D.stranka.zobrazena, openComments().length, !!D.stranka.koncept, D.vzhled.koncept].join();
 		updateDeviceDots();
 		if (look === barLook && tabList.childElementCount) { return; }
 		if (state.stisk && tabList.childElementCount) { return; } // 4.3: a press that ends an edit on the canvas – rebuilt when it is released, so that the click lands
@@ -1433,7 +1445,7 @@
 		tabList.replaceChildren(...[
 			el('a', { class: 'st-tl', href: D.zpet.adresa, title: D.zpet.text, onclick: (e) => {
 				// 4.3: an unsaved change is saved first; after a failed save the next click goes, with the browser's own question
-				if (stayed || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(rejectInvalid() || state.uklada)) { return; }
+				if (stayed || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(rejectInvalid() || state.uklada || wrongTime())) { return; }
 				e.preventDefault();
 				leave(() => { location.href = D.zpet.adresa; });
 			} }, icon('rodic'), el('span', { class: 'st-text' }, D.zpet.text)),
@@ -1453,7 +1465,7 @@
 			el('select', { class: 'st-lupa', 'aria-label': T('Preview size'), title: T('Preview size'), onchange: (e) => { state.lupa = e.target.value; previewSize(preview); } },
 				[['', T('Fit')], ['1920', T('Wide monitor (1920 px)')], ['100', '100 %'], ['75', '75 %'], ['50', '50 %']].map(([k, n]) => el('option', { value: k, selected: state.lupa === k }, n))),
 			el('div', { class: 'st-skupina', role: 'group', 'aria-label': T('History') },
-				el('button', { type: 'button', title: T('Undo (Ctrl+Z)'), disabled: !state.zpet.length, onclick: back }, icon('zpet')),
+				el('button', { type: 'button', title: T('Undo (Ctrl+Z)'), disabled: !state.zpet.length && !wrongTime(), onclick: back }, icon('zpet')),
 				el('button', { type: 'button', title: T('Redo (Ctrl+Shift+Z)'), disabled: !state.vpred.length, onclick: forward }, icon('vpred'))),
 			stateText,
 			...barMenu(),
@@ -1662,7 +1674,7 @@
 			// a scheduled save would recreate the draft after discarding; a running one is left to finish
 			stopSaving().then(() => query(D.adresy.zahod, { ok: 1 })).then((j) => {
 				if (!j.ok) { setState(j.chyba, true); return; }
-				state.stavba = j.stavba; state.ulozeno = JSON.stringify(j.stavba); state.verze = j.verze; state.konflikt = false;
+				state.stavba = j.stavba; state.ulozeno = JSON.stringify(j.stavba); state.verze = j.verze; state.konflikt = false; state.casy = {};
 				state.zpet = []; state.vpred = []; state.zmeny = false; state.vybrane = null;
 				setState(T('Changes discarded')); redraw(); refreshPreview();
 			});
@@ -1706,7 +1718,7 @@
 	function restoreVersion(idr, draft) {
 		stopSaving().then(() => query(D.adresy.obnov, { idr })).then((o) => {
 			if (!o.ok) { setState(o.chyba, true); return; }
-			state.zpet.push(JSON.stringify(state.stavba)); state.vpred = []; state.stavba = o.stavba; state.ulozeno = JSON.stringify(o.stavba); state.verze = o.verze; state.konflikt = false;
+			state.zpet.push(JSON.stringify(state.stavba)); state.vpred = []; state.stavba = o.stavba; state.ulozeno = JSON.stringify(o.stavba); state.verze = o.verze; state.konflikt = false; state.casy = {};
 			state.zmeny = true; state.vybrane = null;
 			setState(draft ? T('The earlier draft is back – Undo takes it back') : T('The older version is in the draft – publish it when ready')); redraw(); refreshPreview();
 		});
@@ -2483,24 +2495,47 @@
 	/**
 	 * A date-and-time field (typ termin, 3.21 U24): the browser's date picker and the administration's 24-hour time field
 	 * (4.7.0, kaletaTimeField in image/admin.js) instead of a typed "YYYY-MM-DD HH:MM", which is what the build keeps. A date
-	 * chosen without a time starts at 00:00; a time without a date, or one that is no time, waits.
+	 * chosen without a time starts at 00:00. A time is taken as it is typed; one without a date, or one that is no time, waits in
+	 * state.casy – also when another element is selected – and stops saving (wrongTime). The build then gets back the value from
+	 * before the typing: the "2" of a 25:00 was a time as well, and leaving the page or a copy of the element would keep 02:00.
 	 */
-	function dateTimeField(value, change) {
+	function dateTimeField(value, change, id, key) {
 		const stored = String(value || '').trim();
 		const known = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/.exec(stored);
-		const date = el('input', { type: 'date', value: known ? known[1] : '' });
-		const time = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: T('e.g. 14:30'), 'aria-label': T('Time'), value: known ? known[2] || '00:00' : '' });
+		const memo = id + ':' + key, waits = state.casy[memo];
+		const date = el('input', { type: 'date', value: waits ? waits.den : known ? known[1] : '' });
+		const time = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: T('e.g. 14:30'), 'aria-label': T('Time'), value: waits ? waits.cas : known ? known[2] || '00:00' : '' });
 		const wrap = el('span', { class: 'vyber vyber-cas' }, time);
-		const save = () => {
-			if (date.validity.badInput) { return; } // a half-typed date: the stored value waits until the picker has a whole one
-			if (date.value !== '' && time.value.trim() === '' && document.activeElement !== time) { time.value = '00:00'; }
-			const at = window.kaletaTimeOf(time.value);
-			if (date.value === '' || at) { change(date.value === '' ? '' : date.value + ' ' + at); }
+		const message = el('small', { class: 'st-chyba-pole', role: 'alert' });
+		const show = () => { message.textContent = state.casy[memo] ? state.casy[memo].zprava : ''; };
+		if (waits) { waits.ukaz = show; show(); }
+		let present = value, before = value, history = state.zpet.slice();
+		const put = (v) => { present = v; change(v); };
+		const begin = () => { before = present; history = state.zpet.slice(); };
+		const take = (e) => {
+			if (e.target === date && date.value !== '' && time.value.trim() === '') { time.value = '00:00'; }
+			const typed = time.value.trim() !== '', at = window.kaletaTimeOf(time.value), waited = !!state.casy[memo];
+			const wrong = typed && !at ? T('Write the time like 14:30, or choose it from the list.')
+				: typed && date.value === '' && (waited || e.target === time) ? T('Fill in the date as well, not only the time.') : '';
+			if (wrong) {
+				state.casy[memo] = { id, den: date.value, cas: time.value, zprava: wrong, ukaz: show };
+				if (present !== before) { put(before); state.zpet = history.slice(); state.posledniKlic = null; }
+				redrawBar();
+				if (e.type === 'change') { tellWrongTime(state.casy[memo]); } else if (!state.pokusy) { setState(T('Unsaved…')); } // half a time is not an error yet
+				return;
+			}
+			delete state.casy[memo];
+			show();
+			if (waited) { scheduleSave(); redrawBar(); } // what waited with it
+			if (!date.validity.badInput) { put(date.value === '' ? '' : date.value + ' ' + (at || '00:00')); } // a half-typed date: the stored value waits until the picker has a whole one
 		};
-		date.addEventListener('input', save);
-		time.addEventListener('change', save);
+		date.addEventListener('input', take);
+		['input', 'change'].forEach((type) => time.addEventListener(type, take));
+		time.addEventListener('focus', begin);
+		time.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !state.casy[memo]) { begin(); } }); // saved on purpose
+		time.addEventListener('blur', () => { if (date.value !== '' && time.value.trim() === '') { time.value = '00:00'; } });
 		window.kaletaTimeField(time);
-		return el('span', { class: 'datum-cas' }, date, ' ', wrap);
+		return el('span', { class: 'datum-cas' }, date, ' ', wrap, message);
 	}
 
 	/** A control for a content field according to the type from the schema. */
@@ -2524,7 +2559,7 @@
 				inputEl = el('input', { type: 'number', min: def.min ?? 0, max: def.max ?? 100, value: value, oninput: (e) => change(parseInt(e.target.value, 10) || 0) });
 				break;
 			case 'termin':
-				inputEl = dateTimeField(value, change);
+				inputEl = dateTimeField(value, change, options.prvek.id, options.klic);
 				break;
 			case 'radky': case 'kod':
 				inputEl = el('textarea', { rows: def.typ === 'kod' ? 8 : 5, dir: def.typ === 'radky' ? contentDir : null, oninput: (e) => change(e.target.value) });
@@ -3269,7 +3304,7 @@
 		});
 	});
 	// unsaved changes: the browser asks whether to really leave the page; if so, they are sent once more in the background (keepalive)
-	window.addEventListener('beforeunload', (e) => { if (rejectInvalid() || state.uklada || Object.keys(classUnsaved).length) { save(); saveClasses(); e.preventDefault(); e.returnValue = ''; } });
+	window.addEventListener('beforeunload', (e) => { if (rejectInvalid() || state.uklada || wrongTime() || Object.keys(classUnsaved).length) { save(); saveClasses(); e.preventDefault(); e.returnValue = ''; } });
 	window.addEventListener('pagehide', () => {
 		if (!rejectInvalid() || state.konflikt) { return; }
 		const f = new FormData();

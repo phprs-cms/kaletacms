@@ -2029,7 +2029,7 @@ form.moje-predat select { max-width: 100%; }
 .zakaznik-druh input { margin: 0; }
 .zakaznik-druh .ikona { width: 16px; height: 16px; }
 .zakaznik-zapis-kdy { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
-.zakaznik-zapis-kdy label { display: grid; gap: 4px; font-size: 13px; }
+.zakaznik-zapis-kdy > :is(label, div) { display: grid; gap: 4px; font-size: 13px; }
 .zakaznik-zapis-kdy label > span { font-weight: 600; color: var(--text-slaby); }
 .zakaznik-udalosti .stitek { margin-left: 6px; }
 .zakaznik-smazat-zapis button.navigace { margin-top: 6px; padding: 2px 10px; font-size: 13px; }
