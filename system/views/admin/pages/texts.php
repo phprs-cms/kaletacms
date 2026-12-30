@@ -20,7 +20,8 @@ use Kaleta\Builder\PageTexts;
  * @var array<string, string> $now  after a conflict: what the other person wrote into a text edited here too
  * @var list<string> $lost  after a conflict: typed texts whose place is no longer on the page
  * @var bool $lostPhoto  after a conflict: a photo was chosen for a picture that is no longer on the page
- * @var list<array{text: string, field: ?string}> $samples  right after publishing: the sample texts that are on the site, with their field in the form (4.7.0)
+ * @var list<array{text: string, field: ?string}> $samples  the sample texts still on the page, with their field in the form (4.7.0)
+ * @var bool $published  the page was published from this form a moment ago
  * @var bool $visible  the page is on the site (false = hidden)
  * @var bool $changed  the form holds texts that are not saved
  * @var bool $waiting  the draft has changes that are not on the site
@@ -60,7 +61,7 @@ foreach ($sections as $section) {
 <p class="hlaska hlaska-chyba" role="alert"><a href="#text-<?= e(str_replace('.', '-', (string) array_key_first($errors))) ?>-pole"><?= e(t(str_ends_with((string) array_key_first($errors), '.src') ? 'Nothing was saved yet – choose another photo where it is marked.' : 'Nothing was saved yet – correct the marked texts.')) ?></a></p>
 <?php endif ?>
 <?php if ($samples !== []): ?>
-<div class="hlaska hlaska-varovani" role="status"><p><?= $visible ? e(t('Published – changes are live')) . '. ' : '' ?><?= e(t('Sample texts still on the page: %d', count($samples))) ?></p>
+<div class="hlaska hlaska-varovani" role="status"><p><?= $published && $visible ? e(t('Published – changes are live')) . '. ' : '' ?><?= e(t('Sample texts still on the page: %d', count($samples))) ?></p>
 <ul class="texty-ukazky">
 <?php foreach ($samples as $sample): ?>
 	<li<?= $dir ?>><?php if ($sample['field'] !== null): ?><a href="#text-<?= e(str_replace('.', '-', $sample['field'])) ?>-pole"><?= e($sample['text']) ?></a><?php else: ?><?= e($sample['text']) ?><?php endif ?></li>

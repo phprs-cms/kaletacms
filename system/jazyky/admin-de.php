@@ -1759,7 +1759,6 @@ return [
     'Lower number = earlier in the page list and in the automatic menu.' => 'Kleinere Zahl = weiter oben in der Seitenliste und im automatischen Menü.',
     'Which menu' => 'Welches Menü',
     'First fill in the Site e-mail on the General tab.' => 'Füllen Sie zuerst die Website-E-Mail im Tab „Allgemein“ aus.',
-    'The page is in the trash. You can restore it for %d days.' => 'Die Seite befindet sich im Papierkorb. Sie können sie %d Tage lang wiederherstellen.',
     '%s (copy)' => '%s (Kopie)',
     'The page shows the text from the editor (the build\'s content without the layout). You will find the build in versions when you open the builder.' => 'Die Seite zeigt den Text aus dem Editor (den Inhalt des Builder-Entwurfs ohne das Layout). Den Builder-Entwurf finden Sie in den Versionen, wenn Sie den Builder öffnen.',
     'The home page cannot be deleted. First choose another home page in Settings → General.' => 'Die Startseite kann nicht gelöscht werden. Wählen Sie zuerst unter Einstellungen → Allgemein eine andere Startseite.',
@@ -10383,4 +10382,7 @@ return [
     'The link that opens the call, for example from Teams, Google Meet or Zoom. It starts with https://.' => 'Der Link, der den Videoanruf öffnet, zum Beispiel von Teams, Google Meet oder Zoom. Er beginnt mit https://.',
     'Fill in the address where you will meet.' => 'Füllen Sie die Adresse des Treffens aus.',
     'Fill in the link of the call.' => 'Füllen Sie den Link zum Videoanruf aus.',
+    'The page is in the trash. You can restore it for %d days; it comes back hidden.' => 'Die Seite ist im Papierkorb. Sie können sie %d Tage lang wiederherstellen; sie kommt verborgen zurück.',
+    'Move the news item to the trash? You can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Sie können ihn 30 Tage lang als Entwurf wiederherstellen.',
+    'Open a page and write your own texts in place of the sample ones or delete them – when you publish, the builder names those that are left.' => 'Öffnen Sie eine Seite und ersetzen Sie die Beispieltexte durch Ihre eigenen oder löschen Sie sie – beim Veröffentlichen nennt der Builder die, die noch da sind.',
 ];

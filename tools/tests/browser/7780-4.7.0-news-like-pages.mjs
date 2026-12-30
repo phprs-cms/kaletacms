@@ -99,6 +99,7 @@ export default async (t) => {
       await p.setViewportSize({ width: 1440, height: 900 }); await p.emulateMedia({ colorScheme: 'light' });
       await open(`?module=news&action=edit&id=${draft}`);
       await p.locator('.akce-dole').getByRole('button', { name: 'Move to trash' }).click();
+      same('a draft does not disappear from the site', await p.locator('dialog.potvrzeni[open] p').textContent(), 'Move the news item to the trash? You can restore it for 30 days, as a draft.');
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('dialog.potvrzeni[open]').getByRole('button', { name: 'Move to trash' }).click()]);
       same('from the form', [row(draft), p.url().endsWith('module=news')], ['0|1', true]);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('.hlaska').getByRole('button', { name: 'Undo' }).click()]);
@@ -109,6 +110,22 @@ export default async (t) => {
       same('the ticked rows', [await p.locator('dialog.potvrzeni p').textContent(), row(draft)], ['Move the selected news items to the trash? They disappear from the site; you can restore them for 30 days, as drafts.', '0|0']);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('dialog.potvrzeni').getByRole('button', { name: 'Move to trash' }).click()]);
       same('both', [row(live), row(draft)], ['0|1', '0|1']);
+    });
+
+    await step('4.7.0: a page to the trash from its ⋯ menu and back with Undo, hidden', async () => {
+      const id = add("INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('b7780-back', 'B7780 back', '<p>x</p>', 1, 0)"), state = () => sql(`SELECT CONCAT(zobrazit, '|', smazano IS NOT NULL) FROM ka_stranky WHERE ids = ${id}`).trim();
+      for (const [width, height] of [[1440, 900], [390, 844]]) {
+        await p.setViewportSize({ width, height });
+        await open('?module=pages');
+        await p.locator(`[popovertarget="vice-stranka-${id}"]`).click();
+        await p.locator(`#vice-stranka-${id}`).getByRole('button', { name: 'Move to trash' }).click();
+        await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('dialog.potvrzeni[open]').getByRole('button', { name: 'Move to trash' }).click()]);
+        same('in the trash', [state(), await message()], ['0|1', 'The page is in the trash. You can restore it for 30 days; it comes back hidden. Undo']);
+        await shoot(`page-undo-${width}`);
+        await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('.hlaska').getByRole('button', { name: 'Undo' }).click()]);
+        same('Undo', [state(), await message()], ['0|0', 'The page has been restored as hidden – publish it in its settings.']);
+      }
+      await p.setViewportSize({ width: 1440, height: 900 });
     });
 
     await step('4.7.0 Pages: no sideways scroll in a narrow window, with a page hidden until published, drafts and a name of one long word, in en, cs, de and es, with a column of languages too', async () => {

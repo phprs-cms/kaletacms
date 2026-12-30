@@ -90,7 +90,7 @@ Open the builder from **Pages → Builder** (or the “Open in builder” link i
 page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
 a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page and its photos with their
 descriptions in one form, saved as a draft or published. **Replace the photo** takes a new one from the camera or the gallery, **Choose from Media** one you
-already have; the size, link and caption stay. After publishing, the form names the sample texts that are still on the page. A new page made on a phone from a
+already have; the size, link and caption stay. On a page visitors can see, the form names the sample texts that are still there, with links to their fields. A new page made on a phone from a
 **ready-made layout** opens in this form too. Links, galleries, forms and the layout wait for a computer.
 
 - **Adding:** click an element or a ready-made section in the Add panel, or **drag it onto the canvas** – a blue line shows
@@ -715,7 +715,7 @@ with `list_facts` and `save_fact`.
 **When the phone, e-mail or address changes (4.7.0),** the Company details element on the website follows by itself. A number
 somebody typed in a text does not – so after the save Kaleta says where the old one is still written, with links to those
 places. "Ask Claude to correct it" opens a request with the list filled in. The message shows once. It looks in published
-texts and in hidden pages; it does not look in drafts of the builder, in the menu, in templates of collection items, in the
+texts, in hidden pages and in news drafts, and names their state; it does not look in drafts of the builder, in the menu, in templates of collection items, in the
 descriptions for search engines and in the settings of a form (who gets its enquiries).
 
 ## 9. News, SEO and languages

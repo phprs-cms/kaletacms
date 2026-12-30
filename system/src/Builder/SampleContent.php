@@ -44,6 +44,28 @@ final class SampleContent
      */
     public static function find(array $build): array
     {
+        $found = [];
+        foreach (self::all($build) as $elementTexts) {
+            $strongest = $elementTexts[0];
+            foreach ($elementTexts as $f) {
+                $strongest = self::KINDS[$f['match']] > self::KINDS[$strongest['match']] ? $f : $strongest;
+            }
+            unset($strongest['match']);
+            $found[] = $strongest;
+        }
+
+        return $found;
+    }
+
+    /**
+     * Every sample text of a build, by the elements that have some – find() names one text of an element, "Texts of this
+     * page" all of them (4.7.0).
+     *
+     * @param array<string, mixed> $build a sanitized build
+     * @return list<non-empty-list<array{id: ?string, kind: string, text: string, match: string}>> match = the kind of the text itself (kind = of its element)
+     */
+    public static function all(array $build): array
+    {
         $known = self::known();
         $found = [];
         $walk = static function (array $children) use (&$walk, &$found, $known): void {
@@ -52,23 +74,21 @@ final class SampleContent
                     continue;
                 }
                 $type = (string) ($p['typ'] ?? '');
-                $kind = null;
-                $text = '';
+                $texts = [];
                 foreach (self::units($type, is_array($p['obsah'] ?? null) ? $p['obsah'] : []) as $unit) {
                     $key = self::normalize($unit);
                     $match = $known[$key] ?? null;
                     if ($match === 'text' && count(explode(' ', $key)) < self::MIN_WORDS) {
                         $match = null; // a short library text (a label) is not sample text on its own
                     }
-                    if ($match === null && preg_match(self::PLACEHOLDER, $unit, $m)) {
-                        [$match, $unit] = ['text', $m[0]];
-                    }
-                    if ($match !== null && ($kind === null || self::KINDS[$match] > self::KINDS[$kind])) {
-                        [$kind, $text] = [$match, $unit];
+                    if ($match === null && preg_match_all(self::PLACEHOLDER, $unit, $m)) {
+                        array_push($texts, ...array_map(static fn (string $placeholder): array => ['text', $placeholder], $m[0]));
+                    } elseif ($match !== null) {
+                        $texts[] = [$match, $unit];
                     }
                 }
-                if ($kind !== null) {
-                    $found[] = ['id' => isset($p['id']) ? (string) $p['id'] : null, 'kind' => $type === 'citat' ? 'testimonial' : $kind, 'text' => mb_substr(trim($text), 0, 80)];
+                if ($texts !== []) {
+                    $found[] = array_map(static fn (array $t): array => ['id' => isset($p['id']) ? (string) $p['id'] : null, 'kind' => $type === 'citat' ? 'testimonial' : $t[0], 'text' => mb_substr(trim($t[1]), 0, 80), 'match' => $t[0]], $texts);
                 }
                 if (is_array($p['deti'] ?? null) && $type !== 'komponenta') {
                     $walk($p['deti']);

@@ -37,6 +37,9 @@ if ($tabs !== []): ?>
 <?php endforeach ?>
 </nav>
 <?php endif ?>
+<?php if ($status === 'sample' && $pages !== []): // on a phone "Change the texts" of a row names them itself ?>
+<p class="smltxt jen-pocitac"><?= e(t('Open a page and write your own texts in place of the sample ones or delete them – when you publish, the builder names those that are left.')) ?></p>
+<?php endif ?>
 <?php if (!$trash && ($pages !== [] || $search !== '' || $language !== '' || $status !== '')): ?>
 <form method="get" action="<?= e($app->url('admin.php')) ?>" class="stred smltxt">
 	<input type="hidden" name="module" value="pages">

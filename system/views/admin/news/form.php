@@ -239,7 +239,7 @@ $error = fn (string $field): string => isset($errors[$field]) ? '<span class="ch
 <?php endif ?>
 <?php if ($newsItem['idc'] && !$readOnly): ?>
 <div class="navigace-radek akce-dole">
-<form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $newsItem['idc'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+<form class="vradku" method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t($live ? 'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' : 'Move the news item to the trash? You can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $newsItem['idc'] ?>"><button class="navigace nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
 </div>
 <?php endif ?>
 <?php if ($socialDrafts !== null): // social post drafts (2.13): one card per network, each its own form – outside the editor form ?>

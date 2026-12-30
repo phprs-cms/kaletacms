@@ -10,7 +10,7 @@ export default async (t) => {
     imagefilledellipse($i, 2300, 480, 420, 420, imagecolorallocate($i, 250, 236, 180)); imagejpeg($i, $argv[1] . "/$n.jpg", 92); }`, '--', fold]);
   const shot = async (p, name) => { if (SHOTS) { await p.screenshot({ path: `${SHOTS}/7770-${name}.png`, fullPage: true }); } };
   const open = async (options) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', storageState: await context.storageState(), bypassCSP: true, ...options }); const p = await c.newPage(); watch(p); return [c, p]; };
-  const clean = () => sql("DELETE FROM ka_stavba_revize WHERE ids IN (SELECT ids FROM ka_stranky WHERE titulek LIKE '%B7770%'); DELETE FROM ka_stranky WHERE titulek LIKE '%B7770%'");
+  const clean = () => sql("DELETE FROM ka_stavba_revize WHERE ids IN (SELECT ids FROM ka_stranky WHERE titulek LIKE '%B7770%'); DELETE FROM ka_stranky WHERE titulek LIKE '%B7770%'; DELETE FROM ka_protokol WHERE popis LIKE '%B7770%'");
   const fits = async (p, what) => { const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (wide > 0) { throw new Error(`${what} scrolls sideways by ${wide} px`); } };
 
   await step('4.7.0 a new page on a phone: a text page is preselected, a layout says and does what follows – its texts and photos in a form; a photo is previewed, saved and published, the sample texts left are linked', async () => {
@@ -62,6 +62,14 @@ export default async (t) => {
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.getByRole('button', { name: 'Save draft' }).click()]);
       if (!/Choose the photo again/.test(await photo.innerText())) { throw new Error('a refused form does not ask for the photo again'); }
       await alt.fill('Our garden in the evening');
+      // the old error goes with a good photo and comes back when the choice is taken back
+      const error = photo.locator('.chyba-pole'), told470 = async () => [await error.isVisible(), await file.getAttribute('aria-invalid'), !!await file.getAttribute('aria-describedby')].join('|');
+      if (await told470() !== 'true|true|true') { throw new Error(`before another photo: ${await told470()}`); }
+      await file.setInputFiles(`${fold}/garden.jpg`);
+      await photo.locator('img[src^="blob:"]').waitFor();
+      if (await told470() !== 'false||false') { throw new Error(`with a good photo: ${await told470()}`); }
+      await file.setInputFiles([]);
+      if (await told470() !== 'true|true|true') { throw new Error(`the choice taken back: ${await told470()}`); }
       await file.setInputFiles(`${fold}/garden.jpg`);
       await photo.locator('img[src^="blob:"]').waitFor();
       await p.waitForFunction(() => ![...document.querySelectorAll('.texty-ulozit button')].some((b) => b.disabled));
@@ -75,6 +83,10 @@ export default async (t) => {
       const told = Number((/Sample texts still on the page: (\d+)/.exec(await note.innerText()) || [])[1]);
       if (!links || told !== await note.locator('li').count()) { throw new Error(`the note: ${await note.innerText()}`); }
       await shot(p, 'texts-published-390-light');
+      await p.reload({ waitUntil: 'networkidle' });
+      if (await note.locator('a').count() !== links || /Published/.test(await note.innerText())) { throw new Error(`the list when the form is opened again: ${await note.innerText()}`); }
+      for (const width of [390, 320]) { await p.setViewportSize({ width, height: 844 }); await fits(p, `the list of sample texts at ${width} px`); }
+      await p.setViewportSize({ width: 390, height: 844 });
       const target = await note.locator('a').last().getAttribute('href');
       await note.locator('a').last().click();
       await p.waitForTimeout(600);
@@ -113,6 +125,17 @@ export default async (t) => {
       sql(`UPDATE ka_stranky SET stavba = REPLACE(stavba, 'Our garden in the evening', '') WHERE ids = ${id}`);
       await p.goto(`${BASE}/admin.php?module=pages&action=texts&id=${id}`, { waitUntil: 'networkidle' });
       const photo = p.locator('.texty-foto').first(), alt = p.locator('.texty-foto + .texty-pole input').first();
+      await photo.locator('input[type=file]').setInputFiles(`${fold}/workshop.jpg`); // a refused form asks for the photo again; one from Media answers it too
+      await photo.locator('img[src^="blob:"]').waitFor();
+      await p.waitForFunction(() => ![...document.querySelectorAll('.texty-ulozit button')].some((b) => b.disabled));
+      await alt.fill('under <5 kg');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.getByRole('button', { name: 'Save draft' }).click()]);
+      if (!await photo.locator('.chyba-pole').isVisible()) { throw new Error('a refused form does not ask for the photo again'); }
+      await photo.getByRole('button', { name: 'Choose from Media' }).click();
+      await p.locator('.galerie-okno[open] img').first().click();
+      if (await photo.locator('.chyba-pole').isVisible() || await photo.locator('[aria-invalid]').count()) { throw new Error('the error stays with a picture from Media'); }
+      p.once('dialog', (d) => d.accept().catch(() => {}));
+      await p.goto(`${BASE}/admin.php?module=pages&action=texts&id=${id}`, { waitUntil: 'networkidle' });
       const before = await photo.locator('input[type=hidden]').inputValue();
       await photo.getByRole('button', { name: 'Choose from Media' }).click();
       await p.locator('.galerie-okno[open] img').first().click();

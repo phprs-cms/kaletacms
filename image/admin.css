@@ -998,6 +998,7 @@ form.stred.smltxt .navigace {
 	font-weight: 600;
 	color: var(--chyba);
 }
+.formular .chyba-pole[hidden] { display: none; } /* 4.7.0: another photo was chosen */
 .req-about-name { margin: 0 0 16px; overflow-wrap: anywhere; }
 .formular .volby {
 	padding-top: 8px;

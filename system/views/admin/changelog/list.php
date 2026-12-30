@@ -61,7 +61,7 @@ use Kaleta\Admin\LogNames;
 	<td><?= e(LogNames::area((string) $z['modul'])) ?></td>
 	<td><?= e(LogNames::action((string) $z['modul'], (string) $z['akce'])) ?></td>
 	<td class="zaznam-detail">
-<?php $detail = mark_words((string) $z['popis'], $search); if ($link !== null && $z['modul'] === 'claude' && ctype_digit((string) $z['popis'])): // a tool of Claude wrote only the number of the record ?>
+<?php $detail = mark_words(LogNames::detail((string) $z['modul'], (string) $z['popis']), $search); if ($link !== null && $z['modul'] === 'claude' && ctype_digit((string) $z['popis'])): // a tool of Claude wrote only the number of the record ?>
 <?php $detail = '#' . $detail . ($link['name'] !== '' ? ' ' . e($link['name']) : ''); ?>
 <?php endif ?>
 		<bdi><?= $link !== null ? '<a href="' . e($link['url']) . '">' . $detail . '</a>' : $detail ?></bdi>

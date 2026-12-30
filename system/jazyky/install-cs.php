@@ -1754,7 +1754,6 @@ return [
     'Lower number = earlier in the page list and in the automatic menu.' => 'Menší číslo = dřív v seznamu stránek a v automatickém menu.',
     'Which menu' => 'Které menu',
     'First fill in the Site e-mail on the General tab.' => 'Nejprve vyplňte E-mail webu v záložce Základní.',
-    'The page is in the trash. You can restore it for %d days.' => 'Stránka je v koši. Obnovit ji můžete %d dní.',
     '%s (copy)' => '%s (kopie)',
     'The page shows the text from the editor (the build\'s content without the layout). You will find the build in versions when you open the builder.' => 'Stránka zobrazuje text z editoru (obsah stavby bez rozložení). Stavbu najdete ve verzích, když otevřete builder.',
     'The home page cannot be deleted. First choose another home page in Settings → General.' => 'Úvodní stránku nejde smazat. Nejdřív v Nastavení → Základní vyberte jinou úvodní stránku.',

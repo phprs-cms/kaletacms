@@ -252,7 +252,6 @@ return [
     'The menu could not be saved – please try again.' => 'Das Menü konnte nicht gespeichert werden – bitte versuche es erneut.',
     'The site has a custom menu – the page is added to its end. Change the order and submenus in Appearance → Menu.' => 'Die Website hat ein individuell zusammengestelltes Menü – die Seite wird an dessen Ende angehängt. Reihenfolge und Untermenüs änderst du unter Erscheinungsbild → Menü.',
     'First fill in the Site e-mail on the General tab.' => 'Fülle zuerst die Website-E-Mail im Tab „Allgemein“ aus.',
-    'The page is in the trash. You can restore it for %d days.' => 'Die Seite befindet sich im Papierkorb. Du kannst sie %d Tage lang wiederherstellen.',
     'The page shows the text from the editor (the build\'s content without the layout). You will find the build in versions when you open the builder.' => 'Die Seite zeigt den Text aus dem Editor (den Inhalt des Builder-Entwurfs ohne das Layout). Den Builder-Entwurf findest du in den Versionen, wenn du den Builder öffnest.',
     'The home page cannot be deleted. First choose another home page in Settings → General.' => 'Die Startseite kann nicht gelöscht werden. Wähle zuerst unter Einstellungen → Allgemein eine andere Startseite.',
     'The home page cannot be hidden. First choose another home page in Settings → General.' => 'Die Startseite kann nicht verborgen werden. Wähle zuerst unter Einstellungen → Allgemein eine andere Startseite.',
@@ -1649,4 +1648,7 @@ return [
     'Fill in the time as well, not only the date.' => 'Fülle auch die Uhrzeit aus, nicht nur das Datum.',
     'Fill in the address where you will meet.' => 'Fülle die Adresse des Treffens aus.',
     'Fill in the link of the call.' => 'Fülle den Link zum Videoanruf aus.',
+    'The page is in the trash. You can restore it for %d days; it comes back hidden.' => 'Die Seite ist im Papierkorb. Du kannst sie %d Tage lang wiederherstellen; sie kommt verborgen zurück.',
+    'Move the news item to the trash? You can restore it for 30 days, as a draft.' => 'Den News-Beitrag in den Papierkorb verschieben? Du kannst ihn 30 Tage lang als Entwurf wiederherstellen.',
+    'Open a page and write your own texts in place of the sample ones or delete them – when you publish, the builder names those that are left.' => 'Öffne eine Seite und ersetze die Beispieltexte durch deine eigenen oder lösche sie – beim Veröffentlichen nennt der Builder die, die noch da sind.',
 ];

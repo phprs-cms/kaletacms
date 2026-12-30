@@ -700,18 +700,18 @@ final class Facts
      * Every piece of content as plain text, with where it is: pages, news, collection items, site parts, pop-ups and
      * components (published versions).
      *
-     * @return \Generator<array{kind: string, where: string, target: array<string, int|string>, edit: string, text: string, build: ?array<string, mixed>, language?: string, variant?: string}> build = the published build where the content is one (the audit looks at its elements); language and variant = of a site part (4.7.0)
+     * @return \Generator<array{kind: string, where: string, target: array<string, int|string>, edit: string, text: string, build: ?array<string, mixed>, language?: string, variant?: string, state?: string}> state = why visitors do not see a page or a news item (4.7.0); build = the published build where the content is one (the audit looks at its elements); language and variant = of a site part (4.7.0)
      */
     public static function texts(Db $db): \Generator
     {
-        foreach ($db->all('SELECT ids, titulek, text, stavba, jazyk FROM {stranky} WHERE smazano IS NULL') as $p) {
+        foreach ($db->all('SELECT ids, titulek, text, stavba, jazyk, zobrazit FROM {stranky} WHERE smazano IS NULL') as $p) {
             $build = Build::fromJson((string) ($p['stavba'] ?? ''));
             yield ['kind' => 'page', 'where' => (string) $p['titulek'], 'target' => ['page' => (int) $p['ids']], 'edit' => 'admin.php?module=pages&action=' . ($build !== null ? 'builder' : 'edit') . '&id=' . (int) $p['ids'],
-                'text' => $build !== null ? Build::asText($build, true) : (string) $p['text'], 'build' => $build]; // HTML – sentences() breaks it at block ends
+                'text' => $build !== null ? Build::asText($build, true) : (string) $p['text'], 'build' => $build] + ($p['zobrazit'] ? [] : ['state' => 'skrytá']); // HTML – sentences() breaks it at block ends
         }
-        foreach ($db->all('SELECT idc, titulek, uvod, text FROM {novinky} WHERE smazano IS NULL') as $n) {
+        foreach ($db->all('SELECT idc, titulek, uvod, text, visible, datum FROM {novinky} WHERE smazano IS NULL') as $n) {
             yield ['kind' => 'news', 'where' => (string) $n['titulek'], 'target' => ['news' => (int) $n['idc']], 'edit' => 'admin.php?module=news&action=edit&id=' . (int) $n['idc'],
-                'text' => $n['titulek'] . "\n" . $n['uvod'] . "\n" . $n['text'], 'build' => null];
+                'text' => $n['titulek'] . "\n" . $n['uvod'] . "\n" . $n['text'], 'build' => null] + (!$n['visible'] ? ['state' => 'koncept'] : ((string) $n['datum'] > Clock::now() ? ['state' => 'naplánováno'] : []));
         }
         foreach ($db->all('SELECT p.idp, p.idk, p.nazev, p.popis, p.data, k.nazev AS kolekce FROM {kolekce_polozky} p JOIN {kolekce} k ON k.idk = p.idk WHERE p.smazano IS NULL') as $i) {
             $values = json_decode((string) $i['data'], true);

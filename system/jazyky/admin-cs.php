@@ -1758,7 +1758,6 @@ return [
     'Lower number = earlier in the page list and in the automatic menu.' => 'Menší číslo = dřív v seznamu stránek a v automatickém menu.',
     'Which menu' => 'Které menu',
     'First fill in the Site e-mail on the General tab.' => 'Nejprve vyplňte E-mail webu v záložce Základní.',
-    'The page is in the trash. You can restore it for %d days.' => 'Stránka je v koši. Obnovit ji můžete %d dní.',
     '%s (copy)' => '%s (kopie)',
     'The page shows the text from the editor (the build\'s content without the layout). You will find the build in versions when you open the builder.' => 'Stránka zobrazuje text z editoru (obsah stavby bez rozložení). Stavbu najdete ve verzích, když otevřete builder.',
     'The home page cannot be deleted. First choose another home page in Settings → General.' => 'Úvodní stránku nejde smazat. Nejdřív v Nastavení → Základní vyberte jinou úvodní stránku.',
@@ -10142,4 +10141,7 @@ return [
     'The link that opens the call, for example from Teams, Google Meet or Zoom. It starts with https://.' => 'Odkaz, kterým se hovor otevře, například z Teams, Google Meet nebo Zoomu. Začíná na https://.',
     'Fill in the address where you will meet.' => 'Vyplňte adresu, kde se setkáte.',
     'Fill in the link of the call.' => 'Vyplňte odkaz na hovor.',
+    'The page is in the trash. You can restore it for %d days; it comes back hidden.' => 'Stránka je v koši. Obnovit ji můžete %d dní; vrátí se jako skrytá.',
+    'Move the news item to the trash? You can restore it for 30 days, as a draft.' => 'Přesunout novinku do koše? Obnovit ji můžete 30 dní, vrátí se jako koncept.',
+    'Open a page and write your own texts in place of the sample ones or delete them – when you publish, the builder names those that are left.' => 'Otevřete stránku a ukázkové texty přepište svými nebo je smažte – při publikování vypíše builder ty, které zůstaly.',
 ];

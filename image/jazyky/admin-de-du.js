@@ -239,7 +239,6 @@ Object.assign(window.KALETA_PREKLAD, {
 	"The menu could not be saved – please try again.": "Das Menü konnte nicht gespeichert werden – bitte versuche es erneut.",
 	"The site has a custom menu – the page is added to its end. Change the order and submenus in Appearance → Menu.": "Die Website hat ein eigenes Menü – die Seite wird an dessen Ende hinzugefügt. Reihenfolge und Untermenüs änderst du unter Erscheinungsbild → Menü.",
 	"First fill in the Site e-mail on the General tab.": "Trage zuerst die E-Mail-Adresse der Website auf dem Tab „Allgemein“ ein.",
-	"The page is in the trash. You can restore it for %d days.": "Die Seite befindet sich im Papierkorb. Du kannst sie %d Tage lang wiederherstellen.",
 	"The page shows the text from the editor (the build's content without the layout). You will find the build in versions when you open the builder.": "Die Seite zeigt den Text aus dem Editor (den Inhalt des Builder-Entwurfs ohne das Layout). Den Builder-Entwurf findest du in den Versionen, wenn du den Builder öffnest.",
 	"The home page cannot be deleted. First choose another home page in Settings → General.": "Die Startseite kann nicht gelöscht werden. Wähle zuerst unter Einstellungen → Allgemein eine andere Startseite.",
 	"The home page cannot be hidden. First choose another home page in Settings → General.": "Die Startseite kann nicht verborgen werden. Wähle zuerst unter Einstellungen → Allgemein eine andere Startseite.",

@@ -137,7 +137,7 @@ $trash = $filter['status'] === 'kos';
 <?php endif ?>
 			<form method="post" action="<?= e($module->url('duplicate')) ?>"><?= $csrf ?><input type="hidden" name="idc" value="<?= (int) $c['idc'] ?>"><button type="submit"><?= e(t('Duplicate')) ?></button></form>
 <?php if (!$c['visible'] || $app->auth()->canPublish()): // 4.7.0: as in Pages; an author only an item that is not published ?>
-			<form method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t('Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $c['idc'] ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
+			<form method="post" action="<?= e($module->url('delete')) ?>" data-potvrdit="<?= e(t($live ? 'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.' : 'Move the news item to the trash? You can restore it for 30 days, as a draft.')) ?>"><?= $csrf ?><input type="hidden" name="smaz[]" value="<?= (int) $c['idc'] ?>"><button class="nebezpecne" type="submit"><?= e(t('Move to trash')) ?></button></form>
 <?php endif ?>
 		</div></td>
 </tr>

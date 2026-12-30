@@ -85,7 +85,11 @@ export default async (t) => {
       const count = (await p.locator('[data-kind="samples"] strong').textContent()).trim();
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('[data-kind="samples"] a').click()]);
       same('the list', [(await p.locator('.zalozky [aria-current="true"]').textContent()).replace(/\s+/g, ' ').trim(), await p.locator('table.vypis tbody tr', { hasText: 'B7760 sample' }).count(), await p.locator('table.vypis tbody tr', { hasText: 'Careers' }).count()], [`Sample texts (${count})`, 1, 0]);
+      const tells = p.getByText('Open a page and write your own texts');
+      same('what to do, on a computer', await tells.isVisible(), true);
       await shoot('pages-sample-1440-light');
+      await p.setViewportSize({ width: 390, height: 844 }); same('a phone has "Change the texts" in the row', await tells.isVisible(), false);
+      await p.setViewportSize({ width: 1440, height: 900 });
     });
   } finally {
     await ctx.close();

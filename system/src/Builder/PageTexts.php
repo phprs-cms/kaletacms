@@ -243,21 +243,25 @@ final class PageTexts
      * The field that holds a text found in an element (Builder\SampleContent), or its first one; null = the element has none in the form.
      *
      * @param list<array{fields: list<array<string, mixed>>}> $sections
+     * @param list<string> $taken  fields already named for the same text – the next one that holds it comes first
      */
-    public static function fieldOf(array $sections, string $id, string $text): ?string
+    public static function fieldOf(array $sections, string $id, string $text, array $taken = []): ?string
     {
         $words = fn (string $value): string => trim((string) preg_replace('/\s+/u', ' ', $value));
-        $first = null;
+        $first = $again = null;
         foreach (array_merge(...array_column($sections, 'fields')) as $f) {
             if (str_starts_with($f['key'], $id . '.') && in_array($f['kind'], ['plain', 'rich'], true)) {
                 $first ??= $f['key'];
                 if (str_contains($words($f['kind'] === 'rich' ? self::decode($f['value']) : $f['value']), $words($text))) {
-                    return $f['key'];
+                    if (!in_array($f['key'], $taken, true)) {
+                        return $f['key'];
+                    }
+                    $again = $f['key'];
                 }
             }
         }
 
-        return $first;
+        return $again ?? $first;
     }
 
     /**

@@ -74,6 +74,15 @@ S7790_WHEN=$(sed -n 's|.*<td class="cislo">\(.*\)</td>.*|\1|p' "$WORK/response")
 expect "4.7.0 fold: two edits of a page within an hour – each reason stands at the time of its own edit" \
   "$(echo "$S7790_WHEN" | wc -l | tr -d ' ')|$([ "$(echo "$S7790_WHEN" | sed -n 1p)" != "$(echo "$S7790_WHEN" | sed -n 2p)" ] && echo apart)|$(grep -c "</summary>$(echo "$S7790_WHEN" | sed -n 2p) · " "$WORK/response")" "2|apart|1"
 sq "DELETE FROM ka_quotes WHERE id = $S7790_QUOTE; DELETE FROM ka_notebook WHERE id = $S7790_NOTE; DELETE FROM ka_newsletters WHERE id = $S7790_LETTER; DELETE FROM ka_protokol WHERE via = 'S7790d'" > /dev/null
+# a page in the trash is not deleted, and the code of a settings tab is no detail
+S7790_BIN=$(page_new 'S7790 bin' s7790-bin); admin_page "module=pages" > /dev/null; S7790_TOKEN=$(csrf)
+for S7790_DO in delete restore delete delete_permanently; do curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=pages&action=$S7790_DO" -d "_csrf=$S7790_TOKEN" -d "ids=$S7790_BIN" -d "titulek=S7790 bin"; done
+expect "4.7.0 names: a page goes to the trash like a news item, only the permanent deletion is one" "$(s7790_rows 'search=S7790+bin' | cut -d'|' -f2 | tr '\n' ',')" "deleted permanently,moved to the trash,restored from trash,moved to the trash,"
+s7790_log 800 S7790x business save company > /dev/null; s7790_log 801 S7790x settings save mail > /dev/null; s7790_log 802 S7790x claude_settings save claude > /dev/null; s7790_log 803 S7790x settings site_host_change 'company' > /dev/null
+s7790_log 804 S7790x pages save company > /dev/null; s7790_log 805 S7790x settings hours_exception 2026-12-24 > /dev/null; s7790_rows 'by=claude' > "$WORK/s7790-rows"
+expect "4.7.0 names: Settings name the tab, Business details have no code for a detail, another detail stays" "$(sed -n 1,6p "$WORK/s7790-rows" | cut -d'|' -f3 | tr '\n' ',')" "2026-12-24,company,Company,,Mail,,"
+rm -f "$WORK/s7790-rows"; sq "DELETE FROM ka_protokol WHERE via = 'S7790x'" > /dev/null
+
 # paging is of the shown rows
 sq "INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, popis) WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 240) SELECT '$(site_time '-1 day')' + INTERVAL i MINUTE, $S7790_ADMIN, 'S7790p', 'S7790p', IF(i % 2, 'claude', 'pipeline'), IF(i % 2, 'move_deal', 'move'), IF(i % 2, CEIL(i / 2), CONCAT('#', CEIL(i / 2), ' a → b')) FROM n" > /dev/null
 sq "UPDATE ka_protokol SET cas = cas - INTERVAL 59 SECOND WHERE jmeno = 'S7790p' AND modul = 'pipeline'" > /dev/null

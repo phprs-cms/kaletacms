@@ -1729,7 +1729,6 @@ window.KALETA_PREKLAD = {
 	"Lower number = earlier in the page list and in the automatic menu.": "Número más bajo = antes en la lista de páginas y en el menú automático.",
 	"Which menu": "Qué menú",
 	"First fill in the Site e-mail on the General tab.": "Primero rellena el correo del sitio en la pestaña General.",
-	"The page is in the trash. You can restore it for %d days.": "La página está en la papelera. Puedes restaurarla durante %d días.",
 	"%s (copy)": "%s (copia)",
 	"The page shows the text from the editor (the build's content without the layout). You will find the build in versions when you open the builder.": "La página muestra el texto del editor (el contenido del diseño sin la maquetación). Encontrarás el diseño en las versiones al abrir el builder.",
 	"The home page cannot be deleted. First choose another home page in Settings → General.": "No se puede eliminar la página de inicio. Primero elige otra página de inicio en Ajustes → General.",
