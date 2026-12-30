@@ -35,6 +35,7 @@ export default async (t) => {
     sql(`DROP TABLE IF EXISTS ka_b7760_s; CREATE TABLE ka_b7760_s AS SELECT * FROM ka_nastaveni WHERE promenna IN (${keys});
       INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('b7760-contact', 'Contact and directions', '<p>Call 01736 555 010.</p><p>Harbour Road 12<br>TR18 4AB Penzance</p>', 1, 0), ('b7760-careers', 'Careers', '<p>Call <a href="tel:+441736555010">our office</a>.</p>', 1, 0),
         ('b7760-privacy', 'Privacy policy', '<p>Harbour Bakery Ltd, Harbour Road 12, TR18 4AB Penzance, +44 1736 555 010</p>', 1, 0), ('b7760-delivery', 'Delivery to Penzance, Newlyn, Mousehole, Marazion and to the villages around them on Saturdays', '<p>Order at 01736 555 010.</p>', 1, 0), ('b7760-sample', 'B7760 sample', '<p>Write to [your e-mail].</p>', 1, 0);
+      INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu, stavba) VALUES ('b7760-built', 'B7760 built', '', 1, 0, '{"v":1,"deti":[{"id":"b7760a","typ":"sekce","znacka":"section","deti":[{"id":"b7760b","typ":"nadpis","znacka":"h1","obsah":{"text":"Since [year]"}}]}]}');
       INSERT INTO ka_novinky (titulek, seo_link, uvod, text, tema, autor, datum, visible) SELECT 'Christmas opening hours', 'b7760-christmas', '', '<p>Order by phone: 01736 555 010</p>', COALESCE(MIN(idt), 0), 1, NOW(), 1 FROM ka_kategorie`);
     for (let i = 1; i <= 9; i++) { sql(`INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) VALUES ('b7760-shop-${i}', 'Our shop ${i}', '<p>01736 555 010</p>', 1, 0)`); }
     ctx = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1440, height: 900 }, locale: 'en-GB', bypassCSP: true }); // only so axe can be injected
@@ -85,7 +86,19 @@ export default async (t) => {
       const count = (await p.locator('[data-kind="samples"] strong').textContent()).trim();
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.locator('[data-kind="samples"] a').click()]);
       same('the list', [(await p.locator('.zalozky [aria-current="true"]').textContent()).replace(/\s+/g, ' ').trim(), await p.locator('table.vypis tbody tr', { hasText: 'B7760 sample' }).count(), await p.locator('table.vypis tbody tr', { hasText: 'Careers' }).count()], [`Sample texts (${count})`, 1, 0]);
+      const tells = p.getByText('lists the sample texts of a page');
+      same('what to do, on a computer', await tells.isVisible(), true);
+      const built = p.locator('table.vypis tbody tr', { hasText: 'B7760 built' });
+      same('a page of the builder leads to its texts first, on a computer too', (await built.locator('td.akce a:visible').allInnerTexts()).slice(-2), ['Change the texts', 'Builder']);
       await shoot('pages-sample-1440-light');
+      await p.setViewportSize({ width: 390, height: 844 }); same('a phone has "Change the texts" in the row', await tells.isVisible(), false);
+      speak('es');
+      for (const width of [1280, 900]) {
+        await p.setViewportSize({ width, height: 900 }); await open('?module=pages&status=sample');
+        same(`both links fit at ${width}`, await p.locator('.tab-obal:has(table.vypis)').evaluate((box) => box.scrollWidth - box.clientWidth), 0);
+      }
+      speak('en');
+      await p.setViewportSize({ width: 1440, height: 900 });
     });
   } finally {
     await ctx.close();

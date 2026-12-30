@@ -54,6 +54,14 @@ expect "4.7.0 an editor with Pages: the two pages, the other four places as a nu
 s7760_set; s7760_save "$S7760_SHOP" 'company_phone=+420 577 999 999'
 expect "4.7.0 an editor without Pages and Requests: no page by its name, no button" "$(s7760_places)|$(response_has_text 'Places in sections you cannot open: 5')|$(response_has 'S7760 Contact')|$(response_has_text 'Ask Claude to correct it')" "News item: S7760 Moved|1|0|0"
 
+# what visitors do not see is named with its state
+sq "UPDATE ka_stranky SET zobrazit = 0 WHERE ids = $S7760_LINK; UPDATE ka_novinky SET visible = 0 WHERE seo_link = 's7760-moved';
+  INSERT INTO ka_novinky (titulek, seo_link, uvod, text, tema, autor, datum, visible) SELECT 'S7760 Later', 's7760-later', '', '<p>577 123 456</p>', MIN(idt), 1, '$(site_time '+3 days')', 1 FROM ka_kategorie" > /dev/null
+s7760_set; s7760_save "$JAR" 'company_phone=+420 577 999 999'
+expect "4.7.0 a hidden page, a draft and a scheduled news item say so; what is on the site has no state" "$(s7760_places | tr '|' '\n' | sed -n 1,4p | tr '\n' '|')$(response_has_text '- News item: S7760 Moved – draft')" \
+  "Page: S7760 Contact &lt;b&gt;|Page: S7760 Only a link – hidden|News item: S7760 Moved – draft|News item: S7760 Later – scheduled|1"
+sq "DELETE FROM ka_novinky WHERE seo_link = 's7760-later'; UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7760_LINK; UPDATE ka_novinky SET visible = 1 WHERE seo_link = 's7760-moved'" > /dev/null
+
 # more than fifty places
 s7760_set; sq "INSERT INTO ka_stranky (seo_link, titulek, text, zobrazit, v_menu) SELECT CONCAT('s7760-many-', n), CONCAT('S7760 many ', n), '<p>577 123 456</p>', 1, 0 FROM (WITH RECURSIVE s (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 55) SELECT n FROM s) q" > /dev/null
 s7760_save "$JAR" 'company_phone=+420 577 999 999'; expect "4.7.0 at most fifty places, five in view, then and more" "$(s7760_places | tr '|' '\n' | grep -c .)|$(response_has_text '<summary>Show 45 more</summary>')$(response_has_text '<p>and more</p>')$(response_has_text 'Places: 50+')" "50|111"
@@ -70,6 +78,8 @@ admin_page "" > /dev/null; expect "4.7.0 samples: … and not everything is all 
 admin_page_as "module=pages&status=sample" "$S7760_EDITOR" > /dev/null; expect "4.7.0 samples: the row leads to the list of those pages; the tab is there only while it is open" "$(response_has_text 'S7760 Sample')$(response_has_text 'S7760 Contact')$(response_has_text 'Sample texts')|$(admin_page "module=pages")$(response_has_text 'Sample texts')" "101|2000"
 S7760_QUERIES=$(admin_queries ''); sq "UPDATE ka_stranky SET stavba = '$(s7760_build s7760e '<p>Call [your phone].</p>')' WHERE ids = $S7760_PAGE; UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7760_PAGE" > /dev/null
 expect "4.7.0 samples: published and shown – counted at once; what was read is remembered, the next dashboard costs no more than before" "$(s7760_row)|$([ "$(admin_queries '')" -le "$S7760_QUERIES" ] && echo same)" "2 leads|same"
+admin_page "module=pages&status=sample" > /dev/null; S7760_TELLS=$(response_has 'class="smltxt jen-pocitac">“Change the texts” lists the sample texts' || true)$(response_has '<a href="[^"]*action=texts' || true)$(response_has '<a class="jen-telefon" href="[^"]*action=texts' || true); admin_page "module=pages" > /dev/null
+expect "4.7.0 samples: the tab says on a computer what to do and leads to the texts of a page there too, the list of all pages does not" "$S7760_TELLS|$(response_has 'lists the sample texts')$(response_has '<a href="[^"]*action=texts')$(response_has '<a class="jen-telefon" href="[^"]*action=texts')" "110|001"
 sq "UPDATE ka_stranky SET stavba = '$(s7760_build s7760e '<p>Call 577 999 999.</p>')' WHERE ids = $S7760_PAGE" > /dev/null; expect "4.7.0 samples: written over – one left" "$(s7760_row)" "1 leads"
 sq "UPDATE ka_stranky SET zobrazit = 0 WHERE ids = $S7760_SAMPLE" > /dev/null; S7760_HIDDEN=$(s7760_row); sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7760_SAMPLE" > /dev/null; S7760_SHOWN=$(s7760_row)
 sq "UPDATE ka_stranky SET smazano = '$(site_time)' WHERE ids = $S7760_SAMPLE" > /dev/null; S7760_GONE=$(s7760_row); sq "UPDATE ka_stranky SET smazano = NULL WHERE ids = $S7760_SAMPLE" > /dev/null

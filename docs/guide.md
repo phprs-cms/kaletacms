@@ -34,7 +34,7 @@ message from Claude – each says what to do, and declined or taken back ones st
 reminders. At most twenty requests are there by name, the others behind one row. The first eight are open, the rest is one click away; when nothing waits, one line says so. Below are one sentence
 about the visits of the last seven whole days (today is not counted yet) and links to the latest enquiries and to what was edited recently.
 A row **Pages on the website with sample texts** (4.7.0) counts the published pages that still have the texts Kaleta starts a
-page with; it opens the list of them. Write your own texts or delete the sample ones, then publish the page. **First steps** lead a new
+page with; it opens the list of them. **Change the texts** at a page names each sample text with a link to its field, also on a computer. Write your own texts or delete the sample ones, then publish the page. **First steps** lead a new
 site through its set-up until every step is done; the office has its own list.
 
 **Finding anything (Ctrl K, ⌘K on a Mac).** The palette finds every record you may open – pages, news, collection items,
@@ -90,7 +90,7 @@ Open the builder from **Pages → Builder** (or the “Open in builder” link i
 page**, on the left the **Add / Structure** panel, on the right the properties of the selected element. The builder needs
 a computer or a tablet; on a phone it offers **Change the texts** – the headings, texts, button labels, lists, quotes and questions of the page and its photos with their
 descriptions in one form, saved as a draft or published. **Replace the photo** takes a new one from the camera or the gallery, **Choose from Media** one you
-already have; the size, link and caption stay. After publishing, the form names the sample texts that are still on the page. A new page made on a phone from a
+already have; the size, link and caption stay. On a page visitors can see, the form names the sample texts that are still there, with links to their fields. A new page made on a phone from a
 **ready-made layout** opens in this form too. Links, galleries, forms and the layout wait for a computer.
 
 - **Adding:** click an element or a ready-made section in the Add panel, or **drag it onto the canvas** – a blue line shows
@@ -715,7 +715,7 @@ with `list_facts` and `save_fact`.
 **When the phone, e-mail or address changes (4.7.0),** the Company details element on the website follows by itself. A number
 somebody typed in a text does not – so after the save Kaleta says where the old one is still written, with links to those
 places. "Ask Claude to correct it" opens a request with the list filled in. The message shows once. It looks in published
-texts and in hidden pages; it does not look in drafts of the builder, in the menu, in templates of collection items, in the
+texts, in hidden pages and in news drafts, and names their state; it does not look in drafts of the builder, in the menu, in templates of collection items, in the
 descriptions for search engines and in the settings of a form (who gets its enquiries).
 
 ## 9. News, SEO and languages

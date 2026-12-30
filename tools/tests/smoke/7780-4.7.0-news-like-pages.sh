@@ -15,6 +15,8 @@ s7780_says() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"U
     foreach ([$link, $undo] as $n) { if ($n) { $p->removeChild($n); } }
     echo substr($p->getAttribute("class"), 14), ": ", trim($p->textContent), $link ? " [" . parse_url($link->getAttribute("href"), PHP_URL_PATH) . "]" : "";
     if ($undo) { $f = $x->query("//form[@id=\"" . $undo->getAttribute("form") . "\"]")->item(0); echo " {", preg_replace("~^.*\?~", "", $f->getAttribute("action")), " ", $undo->getAttribute("name"), "=", $undo->getAttribute("value"), "}"; } }' -- "$WORK/response"; }
+# the question before the trash in the form of an item, else in its row of the list
+s7780_asks() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); echo (new DOMXPath($d))->evaluate("string(//form[contains(@action, \"action=delete\") and input[@value=\"" . $argv[2] . "\"]]/@data-potvrdit)");' -- "$WORK/response" "$1"; }
 s7780_buttons() { php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"UTF-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d); $out = [];
   foreach ($x->query("//form[contains(@class, \"formular-clanek\")]//button[@type=\"submit\" and not(@form)]") as $b) { $out[] = trim($b->textContent) . ($b->getAttribute("value") !== "" ? "=" . $b->getAttribute("value") : "") . ($b->hasAttribute("disabled") ? " off" : ""); } echo implode(", ", $out);' -- "$WORK/response"; }
 S7780_LIVE=$(s7780_add live 1); S7780_DRAFT=$(s7780_add draft 0); S7780_OTHER=$(s7780_add other 0); sq "UPDATE ka_novinky SET autor = 1 WHERE idc = $S7780_OTHER" > /dev/null
@@ -25,6 +27,18 @@ expect "4.7.0: the form sends only Save and Save and close, Save is the first (E
 expect "4.7.0: above it the live item on the site, under it the trash" "$(grep -c "/novinky/s7780-live\" target=\"_blank\" rel=\"noopener\">$(s7780_t 'View on site')<" "$WORK/response")|$(grep -c "action=delete\" data-potvrdit=.*name=\"smaz\[\]\" value=\"$S7780_LIVE\"" "$WORK/response")" "1|1"
 curl -s -b "$JAR2" -c "$JAR2" -o "$WORK/response" "$B/admin.php?module=news&action=edit&id=$S7780_LIVE"
 expect "4.7.0: an author cannot save their published item nor move it to the trash" "$(s7780_buttons)|$(grep -c 'action=delete"' "$WORK/response" || true)" "$(s7780_t Save)=zustat off, $(s7780_t 'Save and close') off|0"
+
+S7780_GOES=$(s7780_t 'Move the news item to the trash? It disappears from the site; you can restore it for 30 days, as a draft.'); S7780_MOVES=$(s7780_t 'Move the news item to the trash? You can restore it for 30 days, as a draft.')
+S7780_PLAN=$(s7780_add plan 1); sq "UPDATE ka_novinky SET datum = '$(site_time '+3 days')' WHERE idc = $S7780_PLAN" > /dev/null
+s7780_question() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=news&$1"; [ "$(s7780_asks "$2")" = "$S7780_GOES" ] && echo goes || { [ "$(s7780_asks "$2")" = "$S7780_MOVES" ] && echo moves || echo "?"; }; }
+expect "4.7.0: only an item visitors see is said to disappear from the site – not a draft or a scheduled one, in the form and in the list" \
+  "$(for S7780_I in "$S7780_LIVE" "$S7780_DRAFT" "$S7780_PLAN"; do s7780_question "action=edit&id=$S7780_I" "$S7780_I"; s7780_question "category=$S7780_CAT" "$S7780_I"; done | tr '\n' ' ')" "goes goes moves moves moves moves "
+sq "DELETE FROM ka_novinky WHERE idc = $S7780_PLAN" > /dev/null
+S7780_PG=$(page_new 'S7780 page' s7780-page); s7780_page() { sq "UPDATE ka_stranky SET zobrazit = $1 WHERE ids = $S7780_PG" > /dev/null; curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages"
+  php -r 'preg_match("#action=delete\" data-potvrdit=\"([^\"]*)\">(?:(?!</form>).)*name=\"ids\" value=\"" . $argv[2] . "\"#s", (string) file_get_contents($argv[1]), $m); echo html_entity_decode($m[1] ?? "none", ENT_QUOTES);' -- "$WORK/response" "$S7780_PG"; }
+expect "4.7.0: a page – the same: only a visible one disappears from the site; both come back hidden" "$(s7780_page 1)|$(s7780_page 0)" \
+  "$(s7780_t 'Move the page to the trash? It disappears from the site; you can restore it for 30 days, it comes back hidden.')|$(s7780_t 'Move the page to the trash? You can restore it for 30 days, it comes back hidden.')"
+sq "DELETE FROM ka_stranky WHERE ids = $S7780_PG" > /dev/null
 
 # ---------- saving ----------
 s7780_save() { local jar="$1" id="$2"; shift 2; s7780_post "$jar" save -d "idc=$id" -d "autor=$S7780_AUTHOR" -d "tema=$S7780_CAT" --data-urlencode "text=<p>S7780</p>" "$@"; }
@@ -91,4 +105,15 @@ s7780_post "$JAR" restore -d "smaz[]=$S7780_LIVE"; s7780_post "$JAR" bulk -d pro
 expect "4.7.0: the bulk action moves the ticked rows (oznacene[], as in the other lists)" "$(s7780_says)|$(s7780_row "$S7780_LIVE")" "ok: $(s7780_t 'News items moved to the trash: %d. They can be restored for 30 days (News → Trash).' 1)|0|1"
 expect "4.7.0: the change log has every move and the way back" "$(sq "SELECT GROUP_CONCAT(akce ORDER BY idp SEPARATOR ', ') FROM ka_protokol WHERE idp > $S7780_LOG AND popis = 'S7780 live' AND akce <> 'save'")" \
   "moved to trash, restored from trash, moved to trash, restored from trash, bulk moved to trash"
+
+# ---------- a page has the same way back ----------
+S7780_PAGE=$(page_new 'S7780 page' s7780-page); sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7780_PAGE" > /dev/null
+s7780_page() { sq "SELECT CONCAT(zobrazit, '|', smazano IS NOT NULL) FROM ka_stranky WHERE ids = $S7780_PAGE"; }
+s7780_pages() { curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages"
+  curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=pages&action=$1" -d "_csrf=$(csrf)" -d "ids=$S7780_PAGE" -d undo=1; curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages"; }
+S7780_BIN="ok: $(s7780_t 'The page is in the trash. You can restore it for %d days; it comes back hidden.' 30)"
+s7780_pages delete; expect "4.7.0: a page in the trash – the message says it comes back hidden and offers Undo" "$(s7780_says)|$(s7780_page)" "$S7780_BIN {module=pages&action=restore ids=$S7780_PAGE}|0|1"
+s7780_pages delete; expect "4.7.0: … nothing to take back when it was there already" "$(s7780_says)" "$S7780_BIN"
+s7780_pages restore; expect "4.7.0: … Undo brings it back, hidden" "$(s7780_says)|$(s7780_page)" "ok: $(s7780_t 'The page has been restored as hidden – publish it in its settings.')|0|0"
+sq "DELETE FROM ka_stranky WHERE ids = $S7780_PAGE" > /dev/null
 sq "DELETE FROM ka_novinky WHERE tema = $S7780_CAT; DELETE FROM ka_kategorie WHERE idt = $S7780_CAT" > /dev/null

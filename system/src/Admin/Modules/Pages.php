@@ -807,14 +807,18 @@ final class Pages extends Module
             return $refusal;
         }
         try { // 3.61 (ADMIN-8): the home page never goes to the trash; a page with a published application form only with Applications (3.50.1 review)
-            \Kaleta\Core\PageTrash::trash($this->app, $ids, fn (?string $build) => Publisher::guardRemoval($build, $this->app));
+            $moved = \Kaleta\Core\PageTrash::trash($this->app, $ids, fn (?string $build) => Publisher::guardRemoval($build, $this->app));
         } catch (\DomainException $e) {
             return $e->getCode() === \Kaleta\Core\PageTrash::HOME_PAGE
                 ? $this->back('The home page cannot be deleted. First choose another home page in Settings → General.', '', [], 'chyba')
                 : $this->back('Only a user who may open Applications can remove a job application form – nothing was deleted.', '', [], 'chyba');
         }
 
-        return $this->back(t('The page is in the trash. You can restore it for %d days.', self::TRASH_DAYS));
+        // 4.7.0: the way back is in the message, as at a news item
+        $this->app->session->flash('ok', t('The page is in the trash. You can restore it for %d days; it comes back hidden.', self::TRASH_DAYS),
+            offer: $moved ? ['undo' => ['url' => $this->url('restore'), 'name' => 'ids', 'value' => (string) $ids]] : []);
+
+        return Response::redirect($this->url());
     }
 
     /** Restore from the trash: the page returns hidden, only the user publishes it. */

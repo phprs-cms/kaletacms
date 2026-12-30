@@ -32,7 +32,7 @@ poptávky a ty, které **čekají na vaši odpověď** (i s tím, jak dlouho če
 **Zobrazit další**. Když nic nečeká, řekne to jeden řádek s poslední zálohou a verzí. Následuje věta o návštěvách za posledních sedm celých dní (dnešek se ještě nepočítá)
 s odkazem na Statistiky, tři poslední poptávky a tři naposledy upravené věci.
 Řádek **Stránky na webu s ukázkovými texty** (4.7.0) počítá zveřejněné stránky, na kterých zůstaly texty, se kterými stránka
-vznikla, a otevře jejich seznam. Napište vlastní texty, nebo ukázkové smažte, a stránku publikujte. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
+vznikla, a otevře jejich seznam. **Změnit texty** u stránky vypíše každý ukázkový text s odkazem na jeho pole, i na počítači. Napište vlastní texty, nebo ukázkové smažte, a stránku publikujte. **První kroky** provedou nový web nastavením, dokud není hotový každý krok; kancelář má vlastní seznam.
 
 **Najít cokoli (Ctrl K, na Macu ⌘K).** Paleta najde každý záznam, který smíte otevřít – stránky, novinky, položky kolekcí,
 média, poptávky, zákazníky, obchody, nabídky, své úkoly, žádosti o práci, interní soubory – i sekce, záložky nastavení
@@ -85,7 +85,7 @@ Builder otevřete v **Stránky → Builder** (nebo odkazem „Otevřít v builde
 webu**, vlevo panel **Přidat / Struktura**, vpravo vlastnosti vybraného prvku. Builder potřebuje počítač nebo tablet;
 na telefonu nabídne **Změnit texty** – nadpisy, texty, popisky tlačítek, seznamy, citace a otázky stránky i její fotky s popisy v jednom formuláři,
 uložené jako koncept nebo publikované. **Vyměnit fotku** vezme novou z fotoaparátu nebo galerie telefonu, **Vybrat z médií** tu, kterou už na webu máte;
-velikost, odkaz a popisek zůstanou. Po publikování formulář vypíše ukázkové texty, které na stránce ještě zůstaly. V tomto formuláři se na telefonu otevře
+velikost, odkaz a popisek zůstanou. Na stránce, kterou návštěvníci vidí, formulář vypíše ukázkové texty, které tam ještě zůstaly, s odkazy na jejich pole. V tomto formuláři se na telefonu otevře
 i nová stránka z **hotového rozložení**. Odkazy, galerie, formuláře a rozložení počkají na počítač.
 
 - **Vkládání:** klepněte na prvek nebo hotovou sekci v panelu Přidat, nebo je **přetáhněte na plátno** – modrá čára
@@ -675,7 +675,7 @@ je na webu. Claude fakta čte a mění nástroji `list_facts` a `save_fact`.
 
 **Když se změní telefon, e-mail nebo adresa (4.7.0),** prvek Údaje firmy na webu se změní sám. Číslo, které někdo napsal do
 textu, ale ne – proto Kaleta po uložení řekne, kde je staré ještě napsané, s odkazy na ta místa. „Požádat Clauda o opravu“
-otevře požadavek s vyplněným seznamem. Hlášení se ukáže jednou. Hledá se v publikovaných textech a na skrytých stránkách,
+otevře požadavek s vyplněným seznamem. Hlášení se ukáže jednou. Hledá se v publikovaných textech, na skrytých stránkách a v konceptech novinek (stav je u místa napsaný),
 ne v konceptech builderu, v menu, v šablonách položek kolekcí, v popisech pro vyhledávače
 ani v nastavení formuláře (komu chodí poptávky).
 

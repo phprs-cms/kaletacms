@@ -102,7 +102,7 @@ final class Business extends SettingsForm
                 $url .= '&' . http_build_query(['action' => 'builder', 'type' => $type, 'language' => $text['language'], 'variant' => $text['variant']]);
             }
 
-            return ['label' => t($kind) . ': ' . $name, 'url' => $url];
+            return ['label' => t($kind) . ': ' . $name . (isset($text['state']) ? ' – ' . t($text['state']) : ''), 'url' => $url];
         };
     }
 

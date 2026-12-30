@@ -74,6 +74,23 @@ S7790_WHEN=$(sed -n 's|.*<td class="cislo">\(.*\)</td>.*|\1|p' "$WORK/response")
 expect "4.7.0 fold: two edits of a page within an hour – each reason stands at the time of its own edit" \
   "$(echo "$S7790_WHEN" | wc -l | tr -d ' ')|$([ "$(echo "$S7790_WHEN" | sed -n 1p)" != "$(echo "$S7790_WHEN" | sed -n 2p)" ] && echo apart)|$(grep -c "</summary>$(echo "$S7790_WHEN" | sed -n 2p) · " "$WORK/response")" "2|apart|1"
 sq "DELETE FROM ka_quotes WHERE id = $S7790_QUOTE; DELETE FROM ka_notebook WHERE id = $S7790_NOTE; DELETE FROM ka_newsletters WHERE id = $S7790_LETTER; DELETE FROM ka_protokol WHERE via = 'S7790d'" > /dev/null
+# "Texts of this page": the line of the draft is the only one, also when a second save of the hour only moves it; an older row has its name
+S7790_SAVES=""; for S7790_WORD in one two; do curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages&action=texts&id=$S7790_PAGE"
+  S7790_FORM=$(php -r '$d = new DOMDocument(); @$d->loadHTML("<?xml encoding=\"utf-8\">" . file_get_contents($argv[1])); $x = new DOMXPath($d); $o = []; foreach (["_csrf", "verze", "puvodni"] as $n) { $o[$n] = $x->evaluate("string(//form[contains(@class, \"texty-stranky\")]//input[@name=\"$n\"]/@value)"); }
+    foreach (json_decode($o["puvodni"], true) as $k => $m) { $o["texty"][$k] = "S7790 " . $argv[2]; } echo http_build_query($o);' -- "$WORK/response" "$S7790_WORD")
+  S7790_SAVES="$S7790_SAVES$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code} ' -X POST "$B/admin.php?module=pages&action=texts&id=$S7790_PAGE" -d "$S7790_FORM")"; done
+expect "4.7.0 names: two saves of the texts of a page write no row of their own; one of an older version speaks of the texts of the page" \
+  "$S7790_SAVES$(sq "SELECT stavba_koncept LIKE '%S7790 two%' FROM ka_stranky WHERE ids = $S7790_PAGE")|$(sq "SELECT COUNT(*) FROM ka_protokol WHERE idp > $S7790_FROM AND modul = 'pages' AND akce = 'texts'")|$(s7790_log 790 S7790x pages texts '' > /dev/null; s7790_rows 'by=claude' | sed -n 1p)" "302 302 1|0|Pages|texts of the page saved|"
+sq "DELETE FROM ka_protokol WHERE via = 'S7790x'" > /dev/null
+# a page in the trash is not deleted, and the code of a settings tab is no detail
+S7790_BIN=$(page_new 'S7790 bin' s7790-bin); admin_page "module=pages" > /dev/null; S7790_TOKEN=$(csrf)
+for S7790_DO in delete restore delete delete_permanently; do curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST "$B/admin.php?module=pages&action=$S7790_DO" -d "_csrf=$S7790_TOKEN" -d "ids=$S7790_BIN" -d "titulek=S7790 bin"; done
+expect "4.7.0 names: a page goes to the trash like a news item, only the permanent deletion is one" "$(s7790_rows 'search=S7790+bin' | cut -d'|' -f2 | tr '\n' ',')" "deleted permanently,moved to the trash,restored from trash,moved to the trash,"
+s7790_log 800 S7790x business save company > /dev/null; s7790_log 801 S7790x settings save mail > /dev/null; s7790_log 802 S7790x claude_settings save claude > /dev/null; s7790_log 803 S7790x settings site_host_change 'company' > /dev/null
+s7790_log 804 S7790x pages save company > /dev/null; s7790_log 805 S7790x settings hours_exception 2026-12-24 > /dev/null; s7790_rows 'by=claude' > "$WORK/s7790-rows"
+expect "4.7.0 names: Settings name the tab, Business details have no code for a detail, another detail stays" "$(sed -n 1,6p "$WORK/s7790-rows" | cut -d'|' -f3 | tr '\n' ',')" "2026-12-24,company,Company,,Mail,,"
+rm -f "$WORK/s7790-rows"; sq "DELETE FROM ka_protokol WHERE via = 'S7790x'" > /dev/null
+
 # paging is of the shown rows
 sq "INSERT INTO ka_protokol (cas, kdo, jmeno, via, modul, akce, popis) WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 240) SELECT '$(site_time '-1 day')' + INTERVAL i MINUTE, $S7790_ADMIN, 'S7790p', 'S7790p', IF(i % 2, 'claude', 'pipeline'), IF(i % 2, 'move_deal', 'move'), IF(i % 2, CEIL(i / 2), CONCAT('#', CEIL(i / 2), ' a → b')) FROM n" > /dev/null
 sq "UPDATE ka_protokol SET cas = cas - INTERVAL 59 SECOND WHERE jmeno = 'S7790p' AND modul = 'pipeline'" > /dev/null

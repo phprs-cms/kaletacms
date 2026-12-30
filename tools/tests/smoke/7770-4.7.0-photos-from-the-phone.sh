@@ -50,10 +50,32 @@ expect "4.7.0 photos: a picture from Media, saved and published in one step" "$(
 expect "4.7.0 sample texts: the page is published and the note names them with links to their fields" \
   "$(sq "SELECT stavba_koncept IS NULL FROM ka_stranky WHERE ids = $S7770_P")|$(grep -c 'Na stránce zůstaly ukázkové texty: 3' "$WORK/s7770-published")|$(sed -n '/class="texty-ukazky"/,/<\/ul>/p' "$WORK/s7770-published" | grep -o 'href="#[^"]*"' | tr '\n' ' ')|$(grep -c 'id="text-ukazka-html-pole"' "$WORK/s7770-published")" \
   '1|1|href="#text-ukazka-html-pole" href="#text-cislo-cislo-pole" href="#text-druha-alt-pole" |1'
-s7770_open; expect "4.7.0 sample texts: the note is there once, after publishing" "$(grep -c 'class="texty-ukazky"' "$WORK/response" || true)" 0
+s7770_note() { php -r 'preg_match("#<div class=\"hlaska[^>]*><p>([^<]*)</p>\s*<ul class=\"texty-ukazky\">.*?</ul>#s", (string) file_get_contents($argv[1]), $m); preg_match_all("~href=\"#text-([^\"]*)-pole\"~", $m[0] ?? "", $l); echo $m === [] ? "none" : $m[1] . " " . implode(" ", $l[1]);' -- "$WORK/response"; }
+S7770_LEFT="Na stránce zůstaly ukázkové texty: 3 ukazka-html cislo-cislo druha-alt"
+S7770_NOTE=$(cp "$WORK/s7770-published" "$WORK/response"; s7770_note); s7770_open
+expect "4.7.0 sample texts: the list stays whenever the form of a visible page is opened, only the word about publishing is there once" "$S7770_NOTE|$(s7770_note)" "Publikováno – změny jsou na webu. $S7770_LEFT|$S7770_LEFT"
+s7770_send -F publikovat=1 > /dev/null; s7770_open
+expect "4.7.0 sample texts: … also when there was nothing to publish" "$(grep -c 'Není co publikovat' "$WORK/response")|$(s7770_note)" "1|$S7770_LEFT"
+s7770_send --form-string 'texty[cislo.cislo]=under <5 kg' > /dev/null
+expect "4.7.0 sample texts: a refused form speaks of what was refused only" "$(grep -c 'class="hlaska hlaska-chyba"' "$WORK/response")|$(s7770_note)" "1|none"
+sq "UPDATE ka_stranky SET zobrazit = 0 WHERE ids = $S7770_P" > /dev/null; s7770_open
+expect "4.7.0 sample texts: a hidden page has no list when it is opened" "$(s7770_note)" "none"
+sq "UPDATE ka_stranky SET zobrazit = 1 WHERE ids = $S7770_P" > /dev/null; s7770_open
 s7770_send --form-string 'texty[ukazka.html]=Call us at 555 0100.' --form-string 'texty[cislo.cislo]=12' -F publikovat=1 > /dev/null; s7770_open
 expect "4.7.0 sample texts: only the description of a photo is left – it is named too" "$(grep -c 'Na stránce zůstaly ukázkové texty: 1' "$WORK/response")|$(grep -c 'href="#text-druha-alt-pole">\[Jméno\]' "$WORK/response")" "1|1"
-s7770_send --form-string 'texty[druha.alt]=Our shed' -F publikovat=1 > /dev/null; s7770_open
+# every sample text of an element at once, each with its own field; the same words twice lead to two fields
+S7770_M=$(page_new 'S7770 many' s7770-many)
+S7770_ID="$S7770_M" app_db_php '
+  [$build] = Kaleta\Builder\Build::sanitize(["deti" => [["id" => "sekce", "typ" => "sekce", "deti" => [
+    ["id" => "ohlas", "typ" => "citat", "obsah" => ["text" => "[A short review from a real customer]", "autor" => "[Customer’s name]", "pozice" => "[Role, company]"]],
+    ["id" => "otazky", "typ" => "faq", "obsah" => ["polozky" => [["otazka" => "Where?", "odpoved" => "<p>At [address].</p>"], ["otazka" => "And the garage?", "odpoved" => "<p>At [address].</p>"]]]],
+    ["id" => "body", "typ" => "seznam", "obsah" => ["polozky" => "Open since [year]\nReal\n[number] people"]],
+    ["id" => "tlac", "typ" => "tlacitko", "obsah" => ["text" => "[Call us]", "odkaz" => "/kontakt"]], ["id" => "cen", "typ" => "cenik", "obsah" => ["plany" => [["nazev" => "[Plan]", "cena" => "[price]"]]]]]]]]);
+  $db->update("stranky", ["stavba" => Kaleta\Builder\Build::toJson($build), "zobrazit" => 1], ["ids" => (int) getenv("S7770_ID")]);' > /dev/null
+curl -s -b "$JAR" -c "$JAR" -o "$WORK/response" "$B/admin.php?module=pages&action=texts&id=$S7770_M"
+expect "4.7.0 sample texts: the first note names all of a testimonial, of both answers of the questions, of a list, a button and a price table" "$(s7770_note)" \
+  "Na stránce zůstaly ukázkové texty: 10 ohlas-text ohlas-autor ohlas-pozice otazky-polozky-0-odpoved otazky-polozky-1-odpoved body-polozky body-polozky tlac-text cen-plany-0-nazev cen-plany-0-cena"
+s7770_open; s7770_send --form-string 'texty[druha.alt]=Our shed' -F publikovat=1 > /dev/null; s7770_open
 expect "4.7.0 sample texts: a page without them is published as before" "$(grep -c 'class="texty-ukazky"' "$WORK/response" || true)|$(grep -c 'class="hlaska hlaska-ok"' "$WORK/response")" "0|1"
 
 expect "4.7.0 photos: few pictures – no word about the limit of the server" "$(grep -c 'Najednou lze uložit nejvýše' "$WORK/response" || true)" 0

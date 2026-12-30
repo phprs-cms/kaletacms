@@ -32,7 +32,7 @@ final class LogNames
         'moved to trash' => 'moved to the trash', 'restored from trash' => 'restored from trash', 'restore' => 'restored from trash', 'deleted permanently' => 'deleted permanently', 'delete_permanently' => 'deleted permanently',
         'restore_version' => 'version restored', 'bulk published' => 'published', 'bulk shown' => 'shown on the site', 'shown' => 'shown on the site', 'bulk hidden' => 'hidden from the site', 'bulk moved to trash' => 'moved to the trash',
         'bulk back to draft' => 'back to a draft', 'bulk category' => 'category changed', 'bulk layout marked done' => 'layout marked done', 'layout marked done' => 'layout marked done',
-        'edited directly on the site' => 'edited directly on the site', 'save_text' => 'edited directly on the site', 'texts' => 'texts for search engines saved', 'responsible person' => 'responsible person changed',
+        'edited directly on the site' => 'edited directly on the site', 'save_text' => 'edited directly on the site', 'texts' => 'texts of the page saved', 'responsible person' => 'responsible person changed',
         'owner' => 'responsible person changed', 'assign' => 'responsible person changed',
         // the builder
         'draft edited' => 'draft edited', 'build_save' => 'draft edited', 'build published' => 'layout published', 'build_publish' => 'layout published', 'build_discard' => 'draft discarded', 'build_restore' => 'version restored',
@@ -173,7 +173,7 @@ final class LogNames
 
     /** The same code means something else in one place: "area/action" => an admin text. */
     private const array IN_AREA = [
-        'pages/create' => 'page created', 'pages/import' => 'page imported', 'pages/duplicate' => 'page copied', 'media/save' => 'file changed', 'internal_files/upload' => 'file uploaded', 'internal_files/save' => 'file changed',
+        'pages/create' => 'page created', 'pages/import' => 'page imported', 'pages/duplicate' => 'page copied', 'pages/delete' => 'moved to the trash' /* permanently = delete_permanently */, 'media/save' => 'file changed', 'internal_files/upload' => 'file uploaded', 'internal_files/save' => 'file changed',
         'internal_files/link' => 'file linked to a record', 'internal_files/unlink' => 'file unlinked from a record', 'collections/delete' => 'collection deleted', 'collections/save' => 'collection saved',
         'contacts/link' => 'linked with a customer', 'contacts/create' => 'contact created', 'contacts/save' => 'contact saved', 'pipeline/create' => 'deal created',
         'pipeline/save' => 'deal saved', 'pipeline/move' => 'deal moved', 'pipeline/delete' => 'deal deleted', 'quotes/create' => 'quote created', 'quotes/save' => 'quote saved', 'quotes/send' => 'quote sent', 'quotes/duplicate' => 'quote copied',
@@ -214,6 +214,16 @@ final class LogNames
     {
         // versions before 1.4 added a detail after a comma ("password changed, tokens revoked (2)", in Czech)
         return self::IN_AREA[$area . '/' . $action] ?? self::ACTIONS[$action] ?? self::ACTIONS[explode(',', $action, 2)[0]] ?? null;
+    }
+
+    /** What a row is about, without the code of a settings tab: Settings name the tab, a screen with one tab has nothing to add. */
+    public static function detail(string $area, string $detail): string
+    {
+        return match (true) {
+            $area === 'settings' => isset(Modules\Settings::TABS[$detail]) ? t(Modules\Settings::TABS[$detail]) : $detail,
+            $detail === (['business' => 'company', 'status' => 'health', 'claude_settings' => 'claude', 'extensions' => 'extensions'][$area] ?? null) => '',
+            default => $detail,
+        };
     }
 
     public static function areaText(string $area): ?string

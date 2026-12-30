@@ -1099,8 +1099,15 @@
 	// the chosen photo is scaled down and shown at once, before the form is sent; without JavaScript it is a plain file field
 	document.querySelectorAll('form.texty-stranky .texty-foto').forEach(function (box) {
 		var file = box.querySelector('input[type=file]'), picked = box.querySelector('input[type=hidden]'), preview = box.querySelector('img'), status = box.querySelector('[data-foto-stav]');
-		var before = [preview.getAttribute('src'), picked.value, status.textContent];
-		var show = function (src, url, text) { preview.hidden = !src; if (src) { preview.src = src; } picked.value = url; status.textContent = text; };
+		var before = [preview.getAttribute('src'), picked.value, status.textContent, false];
+		// a refused file: another photo takes the error away, taking the choice back returns it
+		var error = box.querySelector('.chyba-pole');
+		var show = function (src, url, text, chosen) {
+			preview.hidden = !src; if (src) { preview.src = src; } picked.value = url; status.textContent = text;
+			if (!error) { return; }
+			error.hidden = chosen;
+			if (chosen) { file.removeAttribute('aria-invalid'); file.removeAttribute('aria-describedby'); } else { file.setAttribute('aria-invalid', 'true'); file.setAttribute('aria-describedby', error.id); }
+		};
 		var changed = status.getAttribute('data-nova');
 		preview.addEventListener('error', function () { preview.hidden = true; });
 		file.addEventListener('change', function () {
@@ -1113,7 +1120,7 @@
 				var transfer = new DataTransfer();
 				transfer.items.add(files[0]);
 				file.files = transfer.files;
-				show(URL.createObjectURL(files[0]), '', changed);
+				show(URL.createObjectURL(files[0]), '', changed, true);
 			});
 		});
 		var media = document.createElement('button');
@@ -1125,7 +1132,7 @@
 		media.addEventListener('click', function () {
 			pickImage(function (o) {
 				file.value = '';
-				show(o.nahled || o.url, o.url, changed);
+				show(o.nahled || o.url, o.url, changed, true);
 				// the description from Media, when the picture has none yet or only a placeholder of a ready-made layout ([Name]) – as in the builder
 				var alt = document.getElementById(file.id.replace(/-src$/, '-alt'));
 				if (alt && /^\s*(\[[^\[\]{}<>]*\p{L}[^\[\]{}<>]*\]\s*)?$/u.test(alt.value) && o.nazev) { alt.value = o.nazev; }

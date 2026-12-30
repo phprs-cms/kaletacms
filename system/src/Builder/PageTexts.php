@@ -243,38 +243,46 @@ final class PageTexts
      * The field that holds a text found in an element (Builder\SampleContent), or its first one; null = the element has none in the form.
      *
      * @param list<array{fields: list<array<string, mixed>>}> $sections
+     * @param list<string> $taken  fields already named for the same text – the next one that holds it comes first
      */
-    public static function fieldOf(array $sections, string $id, string $text): ?string
+    public static function fieldOf(array $sections, string $id, string $text, array $taken = []): ?string
     {
         $words = fn (string $value): string => trim((string) preg_replace('/\s+/u', ' ', $value));
-        $first = null;
+        $first = $again = null;
         foreach (array_merge(...array_column($sections, 'fields')) as $f) {
             if (str_starts_with($f['key'], $id . '.') && in_array($f['kind'], ['plain', 'rich'], true)) {
                 $first ??= $f['key'];
                 if (str_contains($words($f['kind'] === 'rich' ? self::decode($f['value']) : $f['value']), $words($text))) {
-                    return $f['key'];
+                    if (!in_array($f['key'], $taken, true)) {
+                        return $f['key'];
+                    }
+                    $again = $f['key'];
                 }
             }
         }
 
-        return $first;
+        return $again ?? $first;
     }
 
     /**
-     * The own pictures with a photo whose description is still a placeholder of the library ([Name]) – screen readers read it
-     * out. In the shape of SampleContent::find(), which does not look at pictures (4.7.0).
+     * The placeholders ([Name]) in the fields of the form, each once in a field – also where SampleContent does not look: buttons,
+     * price tables, timelines, the descriptions of photos (screen readers read them out). A picture without a photo is not on the
+     * page, so its texts are left out (4.7.0).
      *
-     * @return list<array{id: string, text: string}>
+     * @param list<array{fields: list<array<string, mixed>>}> $sections
+     * @return list<array{key: string, text: string}>
      */
-    public static function samplePhotos(array $build): array
+    public static function placeholders(array $sections): array
     {
         $found = [];
-        $photo = null;
-        foreach (array_merge(...array_column(self::sections($build), 'fields')) as $f) {
+        $empty = '';
+        foreach (array_merge(...array_column($sections, 'fields')) as $f) {
             if ($f['kind'] === 'photo') {
-                $photo = $f['value'] !== '' ? explode('.', $f['key'])[0] : null;
-            } elseif ($photo !== null && $f['key'] === $photo . '.alt' && preg_match(SampleContent::PLACEHOLDER, $f['value'], $m)) {
-                $found[] = ['id' => $photo, 'text' => $m[0]];
+                $empty = $f['value'] === '' ? explode('.', $f['key'])[0] . '.' : '';
+            } elseif ($f['kind'] !== 'locked' && ($empty === '' || !str_starts_with($f['key'], $empty))) {
+                foreach (SampleContent::placeholdersIn($f['kind'] === 'rich' ? $f['value'] : htmlspecialchars($f['value'])) as $text) {
+                    $found[] = ['key' => $f['key'], 'text' => $text];
+                }
             }
         }
 
