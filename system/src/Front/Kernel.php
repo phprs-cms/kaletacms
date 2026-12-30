@@ -2269,12 +2269,7 @@ final class Kernel
      */
     private function previewPopup(int $idpp): Response
     {
-        $p = null;
-        try {
-            $p = \Kaleta\Builder\Popups::byId($this->app->db(), $idpp);
-        } catch (\Throwable) {
-            // site before migration
-        }
+        $p = \Kaleta\Builder\Popups::byId($this->app->db(), $idpp); // a database error is an error, not a pop-up that is gone
         if ($p === null || $this->app->request->get('build') !== 'koncept' || !$this->canSeeDraft('popup:' . $idpp)) {
             return $this->notFound();
         }
