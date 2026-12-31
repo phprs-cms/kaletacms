@@ -77,5 +77,5 @@ jobs:
         run: grep -q "const KALETA_VERSION = '${TAG#v}';" system/bootstrap.php
       - name: Koncept vydání
         if: steps.tag.outputs.release == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with: { tag_name: '${{ steps.tag.outputs.tag }}', draft: true, generate_release_notes: true, files: '${{ steps.tag.outputs.files }}', fail_on_unmatched_files: true }
